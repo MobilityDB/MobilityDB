@@ -18505,7 +18505,7 @@ towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2])
   assert(p); assert(q); assert(out);
   /* Two segments whose four orientations the doubles decide are apart or
    * cross within both, as #towerseg_meet_segs reads the signs */
-  if (! q->centred)
+  if (! q->ext->centred)
   {
     int n = towerseg_meet_filter(p, q, out);
     if (n >= 0)
@@ -19584,7 +19584,7 @@ static bool
 towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
   ArcsegFilter *fx, ArcsegFilter *fy)
 {
-  const TangentPoint *tp = end ? e->to : e->from;
+  const TangentPoint *tp = end ? e->ext->to : e->ext->from;
   if (! tp)
   {
     *fx = arcseg_f_diff(end ? e->x2 : e->x1, ox);
@@ -19631,7 +19631,7 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
 static bool
 tangent_lines_bounds(const MeetPoint *m, double *x, double *y, double box[4])
 {
-  if (! m->p || ! m->q || m->p->centred || m->q->centred ||
+  if (! m->p || ! m->q || m->p->ext->centred || m->q->ext->centred ||
       m->p->etype == EDGE_LINEARC || m->p->etype == EDGE_POLYARC ||
       m->q->etype == EDGE_LINEARC || m->q->etype == EDGE_POLYARC)
     return false;
