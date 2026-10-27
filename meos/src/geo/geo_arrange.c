@@ -2176,6 +2176,36 @@ arr_offset_of(const Edge *e, POINT2D *u, POINT2D *v, int *side, double *r)
   return true;
 }
 
+/* The two directions of a turn in intervals, d1 = V - U and d2 = W - V, with
+ * |d1 x d2|, their squared lengths, their lengths, d1 . d2 and
+ * den = |d1| |d2| + d1 . d2 (#ival_cross, #ival_dot) */
+typedef struct
+{
+  Ival c, q1, q2, l1, l2, dot, den;
+} ArrTurn;
+
+/* The intervals of the turn U, V, W, of the sign @p turn decided exactly
+ * (#arr_right_turn_of, #arr_offsets_cross) */
+static void
+arr_turn_ivals(const POINT2D *u, const POINT2D *v, const POINT2D *w,
+  int turn, ArrTurn *t)
+{
+  Ival d1x = ival_sub(ival(v->x), ival(u->x));
+  Ival d1y = ival_sub(ival(v->y), ival(u->y));
+  Ival d2x = ival_sub(ival(w->x), ival(v->x));
+  Ival d2y = ival_sub(ival(w->y), ival(v->y));
+  /* |d1 x d2| is d1 x d2 of the sign of the turn */
+  Ival c = ival_cross(d1x, d1y, d2x, d2y);
+  t->c = (turn > 0) ? c : ival_neg(c);
+  t->q1 = ival_dot(d1x, d1y, d1x, d1y);
+  t->q2 = ival_dot(d2x, d2y, d2x, d2y);
+  t->l1 = ival_sqrt(t->q1);
+  t->l2 = ival_sqrt(t->q2);
+  t->dot = ival_dot(d1x, d1y, d2x, d2y);
+  t->den = ival_add(ival_mul(t->l1, t->l2), t->dot);
+  return;
+}
+
 /**
  * @brief Return how the offsets of two consecutive segments of the input
  * meet, where the turn at their common vertex and intervals tell it
@@ -2218,17 +2248,11 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
     return -2;
   if (turn != sside)
     return 0;
-  Ival d1x = ival_sub(ival(v->x), ival(u->x));
-  Ival d1y = ival_sub(ival(v->y), ival(u->y));
-  Ival d2x = ival_sub(ival(w->x), ival(v->x));
-  Ival d2y = ival_sub(ival(w->y), ival(v->y));
-  Ival c = ival_cross(d1x, d1y, d2x, d2y);
-  Ival rc = ival_mul(ival(sr), (turn > 0) ? c : ival_neg(c));
-  Ival l1 = ival_sqrt(ival_dot(d1x, d1y, d1x, d1y));
-  Ival l2 = ival_sqrt(ival_dot(d2x, d2y, d2x, d2y));
-  Ival den = ival_add(ival_mul(l1, l2), ival_dot(d1x, d1y, d2x, d2y));
-  int in1 = ival_sign(ival_sub(ival_mul(l1, den), rc));
-  int in2 = ival_sign(ival_sub(ival_mul(l2, den), rc));
+  ArrTurn t;
+  arr_turn_ivals(u, v, w, turn, &t);
+  Ival rc = ival_mul(ival(sr), t.c);
+  int in1 = ival_sign(ival_sub(ival_mul(t.l1, t.den), rc));
+  int in2 = ival_sign(ival_sub(ival_mul(t.l2, t.den), rc));
   if (in1 == -1 || in2 == -1)
     return 0;
   if (in1 != 1 || in2 != 1)
@@ -2250,6 +2274,25 @@ arr_offsets_meet(const Arr *a, uint32_t s, uint32_t o, TowerMeet tm[2])
     return c;
   towerseg_crossing_meet(&tm[0], &a->e[s], &a->e[o], sign);
   return 1;
+}
+
+/* Whether two edges are the offsets to the right, at one distance @p r, of a
+ * segment from U to V and of one from V to W where the boundary turns right
+ * at V, the turn decided exactly (#cross_product_sign), each offset read as
+ * #arr_offset_of reads it */
+static bool
+arr_right_turn_of(const Edge *p, const Edge *q, POINT2D *u, POINT2D *v,
+  POINT2D *w, double *r)
+{
+  POINT2D v2;
+  int ps, qs;
+  double qr;
+  if (! arr_offset_of(p, u, v, &ps, r) ||
+      ! arr_offset_of(q, &v2, w, &qs, &qr) || ps != -1 || qs != -1 ||
+      *r != qr || v->x != v2.x || v->y != v2.y)
+    return false;
+  return cross_product_sign(u->x, u->y, v->x, v->y, v->x, v->y, w->x,
+    w->y) == -1;
 }
 
 /**
@@ -2277,14 +2320,11 @@ arr_offsets_meet(const Arr *a, uint32_t s, uint32_t o, TowerMeet tm[2])
 static bool
 arr_offsets_trim(const Edge *p, const Edge *q)
 {
-  POINT2D u, v, v2, w;
-  int ps, qs;
-  double pr, qr;
-  if (! arr_offset_of(p, &u, &v, &ps, &pr) ||
-      ! arr_offset_of(q, &v2, &w, &qs, &qr) || ps != -1 || qs != -1 ||
-      pr != qr || v.x != v2.x || v.y != v2.y)
-    return false;
-  if (cross_product_sign(u.x, u.y, v.x, v.y, v.x, v.y, w.x, w.y) != -1)
+  /* The two offsets of a right turn (#arr_right_turn_of), as
+   * #arr_bevel_trim reads them */
+  POINT2D u, v, w;
+  double pr;
+  if (! arr_right_turn_of(p, q, &u, &v, &w, &pr))
     return false;
   /* First in doubles. Each difference is off by half a unit of the machine
    * epsilon d of its size, each length by 1.5 d, d1 . d2 and the cross
@@ -2312,21 +2352,57 @@ arr_offsets_trim(const Edge *p, const Edge *q)
       }
     }
   }
-  Ival d1x = ival_sub(ival(v.x), ival(u.x));
-  Ival d1y = ival_sub(ival(v.y), ival(u.y));
-  Ival d2x = ival_sub(ival(w.x), ival(v.x));
-  Ival d2y = ival_sub(ival(w.y), ival(v.y));
-  /* The turn is right: |d1 x d2| = - d1 x d2 */
-  Ival c = ival_neg(ival_cross(d1x, d1y, d2x, d2y));
-  Ival l1 = ival_sqrt(ival_dot(d1x, d1y, d1x, d1y));
-  Ival l2 = ival_sqrt(ival_dot(d2x, d2y, d2x, d2y));
-  Ival den = ival_add(ival_mul(l1, l2), ival_dot(d1x, d1y, d2x, d2y));
-  if (ival_sign(den) != 1)
+  ArrTurn t;
+  arr_turn_ivals(&u, &v, &w, -1, &t);
+  if (ival_sign(t.den) != 1)
     return false;
   /* L den > 2 r (den + 2 |d1 x d2|) for each */
-  Ival need = ival_mul(ival(2.0 * pr), ival_add(den, ival_add(c, c)));
-  return ival_sign(ival_sub(ival_mul(l1, den), need)) == 1 &&
-    ival_sign(ival_sub(ival_mul(l2, den), need)) == 1;
+  Ival need = ival_mul(ival(2.0 * pr), ival_add(t.den, ival_add(t.c, t.c)));
+  return ival_sign(ival_sub(ival_mul(t.l1, t.den), need)) == 1 &&
+    ival_sign(ival_sub(ival_mul(t.l2, t.den), need)) == 1;
+}
+
+/**
+ * @brief Whether the offsets to the right of a segment arriving at a vertex
+ * and of the one leaving it, where the boundary turns right by at most a
+ * quarter turn, may end where they cross, the bevel join between them,
+ * from the end of the first to the vertex and on to the start of the
+ * second, dropped
+ * @details With that join they close a loop X, end of the first, vertex,
+ * start of the second, winding once counterclockwise, and dropping it lowers
+ * the winding number by one within the loop and nowhere else. The loop is
+ * the convex quadrilateral of those four points. Where the turn t is at most
+ * a quarter turn, the start of the second offset stands r cos(t) to the
+ * right of the first segment and r sin(t) back from its end, and the end of
+ * the first likewise of the second; where each segment is longer than
+ * r sin(t), which is at least r tan(t/2), X lies on both offsets and the
+ * start of the second within the extent of the first, and likewise. All four
+ * points then lie in the rectangle each segment sweeps to its right by the
+ * distance, and so does the loop, which those two rectangles hold twice: the
+ * winding number there is two at least (#buffer_join_rings) and stays one at
+ * least. The factor 2 keeps the crossings of the two ends of a segment
+ * apart, each standing at most half its length back from its end. Both
+ * conditions are read on the input doubles in intervals, as
+ * L^2 |d| > 2 r |d1 x d2| for L the length of each segment and |d| that of
+ * the other, an undecided one keeping the join
+ */
+static bool
+arr_bevel_trim(const Edge *p, const Edge *q)
+{
+  /* The two offsets of a right turn and their intervals
+   * (#arr_right_turn_of, #arr_turn_ivals), as #arr_offsets_trim reads them */
+  POINT2D u, v, w;
+  double pr;
+  if (! arr_right_turn_of(p, q, &u, &v, &w, &pr))
+    return false;
+  ArrTurn t;
+  arr_turn_ivals(&u, &v, &w, -1, &t);
+  if (ival_sign(t.dot) != 1)
+    return false;
+  /* L^2 |d| > 2 r |d1 x d2| for each */
+  Ival rc = ival_mul(ival(2.0 * pr), t.c);
+  return ival_sign(ival_sub(ival_mul(t.q1, t.l2), rc)) == 1 &&
+    ival_sign(ival_sub(ival_mul(t.q2, t.l1), rc)) == 1;
 }
 
 /**
@@ -9221,6 +9297,27 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
     const Edge *s = &e[i];
     if (i > 0 && s->from != e[i - 1].to)
       cstart = i;
+    /* A bevel join through the vertex where the boundary turns right: the
+     * segment to the point of the circle of radius zero about the vertex and
+     * the one from it, dropped where #arr_bevel_trim allows */
+    if (! s->centred && s->to && s->to->r1 == 0.0 && s->to->r2 == 0.0 &&
+        i != cstart && i + 1 < n && e[i + 1].from == s->to &&
+        ! e[i + 1].centred)
+    {
+      uint32_t k = i + 1;
+      uint32_t j = (k + 1 < n && e[k + 1].from == e[k].to) ? k + 1 : cstart;
+      const Edge *p = &e[i - 1], *q = &e[j];
+      if (! p->centred && ! q->centred && p->to == s->from &&
+          q->from == e[k].to && p->to->c2x == s->to->c1x &&
+          p->to->c2y == s->to->c1y && arr_bevel_trim(p, q))
+      {
+        drop[i] = drop[k] = true;
+        ArrMeet x = {MEET_LINES, p, q, 0, 0.0, 0.0, NULL};
+        mto[i - 1] = x;
+        mfrom[j] = x;
+      }
+      continue;
+    }
     if (! s->centred || s->ccw || i == cstart)
       continue;
     uint32_t j = (i + 1 < n && e[i + 1].from == s->to) ? i + 1 : cstart;
@@ -9240,6 +9337,8 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
   {
     const Edge *s = &e[i];
     assert(s->from && s->to);
+    if (drop[i])
+      continue;
     if (! s->centred)
     {
       w[m] = 1;
