@@ -1278,6 +1278,33 @@ towerseg_crossing_meet(TowerMeet *out, const Edge *p, const Edge *q,
   return;
 }
 
+/* Whether a segment between tangent points runs from a vertex V of the input,
+ * the point of the circle of radius zero about V, which its doubles hold
+ * (#TangentPoint), to where the offset of an edge from or to V touches the
+ * circle of the distance about V, as a bevel join runs at a right turn
+ * (#edges_add_tangent_segment): that end is V plus side r rot(d) / |d|, d the
+ * edge of its pair (#tangent_point_bounds), so the segment lies on the line
+ * d . (X - V) = 0. @p end asks for V at the first end (0), the second (1) or
+ * either (-1); @p at receives the end at V and @p vx, @p vy its coordinates,
+ * as #towerseg_crossing_meet is shared by #towerseg_meet and the
+ * arrangement */
+static inline bool
+towerseg_vertex_spoke(const Edge *e, int end, int *at, double *vx,
+  double *vy)
+{
+  const TangentPoint *a = e->from, *b = e->to;
+  if (! a || ! b || (end >= 0 && (end ? b : a)->r1 != 0.0) ||
+      (a->r1 == 0.0) == (b->r1 == 0.0) || a->r1 != a->r2 ||
+      b->r1 != b->r2 || a->along || b->along)
+    return false;
+  *at = (b->r1 == 0.0) ? 1 : 0;
+  const TangentPoint *v = *at ? b : a, *o = *at ? a : b;
+  *vx = v->k ? v->c2x : v->c1x;
+  *vy = v->k ? v->c2y : v->c1y;
+  return o->r1 > 0.0 && o->side != 0 &&
+    (o->k ? o->c2x : o->c1x) == *vx && (o->k ? o->c2y : o->c1y) == *vy;
+}
+
 extern void edges_add_tangent_segment(MeosArray *edges,
   const TangentPoint *from, const TangentPoint *to);
 extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,
