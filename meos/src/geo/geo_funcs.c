@@ -18045,6 +18045,55 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
   return true;
 }
 
+/* The line of a segment between tangent points of circles of one radius
+ * each as N . (X - O) = H, N and H filtered values, read from the centres the
+ * points are built on rather than from the points: for the offset on the
+ * side s of d = C2 - C1, rot(d) . (X - C1) = s r |d|; for a chord between
+ * the points of the circle about V where the tangents of d1 and d2 touch
+ * it, V + r u1 and V + r u2 with u = s rot(d) / |d|, the line
+ * (u1 + u2) . (X - V) = r (1 + u1 . u2), multiplied through by |d1| |d2|;
+ * for the segment from such a point to V, the point of the circle of radius
+ * zero about V, d . (X - V) = 0. False for any other segment */
+static bool
+towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
+  ArcsegFilter *ny, ArcsegFilter *h)
+{
+  const TangentPoint *a = e->from, *b = e->to;
+  if (! a || ! b || a->r1 != a->r2 || b->r1 != b->r2)
+    return false;
+  int s;
+  if (towerseg_offset(e, &s))
+  {
+    filter_offset_line(a, s, ox, oy, nx, ny, h);
+    return true;
+  }
+  double vx = a->k ? a->c2x : a->c1x, vy = a->k ? a->c2y : a->c1y;
+  if (vx != (b->k ? b->c2x : b->c1x) || vy != (b->k ? b->c2y : b->c1y))
+    return false;
+  ArcsegFilter wx = arcseg_f_diff(vx, ox), wy = arcseg_f_diff(vy, oy);
+  ArcsegFilter d1x = arcseg_f_diff(a->c2x, a->c1x);
+  ArcsegFilter d1y = arcseg_f_diff(a->c2y, a->c1y);
+  ArcsegFilter d2x = arcseg_f_diff(b->c2x, b->c1x);
+  ArcsegFilter d2y = arcseg_f_diff(b->c2y, b->c1y);
+  if (a->r1 == 0.0 || b->r1 == 0.0)
+  {
+    if (a->r1 == b->r1)
+      return false;
+    /* Along the normal of the point of the circle of the distance */
+    *nx = (a->r1 == 0.0) ? d2x : d1x;
+    *ny = (a->r1 == 0.0) ? d2y : d1y;
+    *h = arcseg_f_dot(*nx, *ny, wx, wy);
+    return true;
+  }
+  if (a->r1 != b->r1)
+    return false;
+  /* The chord of the corner about V (#filter_corner_normal) */
+  ArcsegFilter r = {a->r1, 0.0}, den;
+  filter_corner_normal(d1x, d1y, a->side, d2x, d2y, b->side, nx, ny, &den);
+  *h = arcseg_f_add(arcseg_f_mul(r, den), arcseg_f_dot(*nx, *ny, wx, wy));
+  return true;
+}
+
 /* The crossing of the lines of two segments between tangent points that
  * #offset_lines_bounds does not read, as the chords of a bevel join and its
  * segments to a vertex are, and a box holding it exactly, read off their
@@ -18063,8 +18112,18 @@ tangent_lines_bounds(const MeetPoint *m, double *x, double *y, double box[4])
     return false;
   double ox, oy;
   towerseg_filter_origin(m->p, &ox, &oy);
-  /* The lines through their ends (#towerseg_ends_filter) */
+  /* The lines read from the centres they are built on, as
+   * #offset_lines_bounds reads two offsets, where both are among the forms
+   * #towerseg_line_filter knows: a short segment loses nothing there */
   ArcsegFilter n1x, n1y, h1, n2x, n2y, h2, yx, yy;
+  if (towerseg_line_filter(m->p, ox, oy, &n1x, &n1y, &h1) &&
+      towerseg_line_filter(m->q, ox, oy, &n2x, &n2y, &h2))
+  {
+    if (filter_lines_cross(n1x, n1y, h1, n2x, n2y, h2, &yx, &yy) &&
+        filter_point_bounds(ox, oy, yx, yy, x, y, box))
+      return true;
+  }
+  /* Otherwise the lines through their ends (#towerseg_ends_filter) */
   ArcsegFilter ex[4], ey[4];
   if (! towerseg_ends_filter(m->p, m->q, ox, oy, ex, ey))
     return false;
