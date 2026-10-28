@@ -2609,27 +2609,15 @@ arr_ival_where(const Arr *a, uint32_t i, Ival t)
 
 /* Node stretches i and j at a meeting strictly within both, placed by the
  * intervals @p px, @p py holding it, its coordinates their middles until the
- * rings are written (#arr_nodes_narrow). Intervals that hold it loosely, as
- * at the crossing of two nearly parallel segments, are narrowed exactly
- * first (#meet_point_bounds): the box is carried to the arrangements after
- * this one, whose filters and rays read it (#arr_point_clear) */
+ * answer is written: only a node the answer holds is narrowed exactly
+ * (#arr_nodes_narrow), and one whose box a ray cannot clear is narrowed
+ * where the ray reads it (#arr_component_ray_point) */
 static ArrangeStatus
 arr_ival_crossing(Arr *a, uint32_t i, uint32_t j, ArrMeet m, Ival px,
   Ival py, int sign)
 {
   double box[4] = {px.lo, px.hi, py.lo, py.hi};
   double x = 0.5 * (px.lo + px.hi), y = 0.5 * (py.lo + py.hi);
-  if (box[1] - box[0] > 0x1p-40 * fabs(x) ||
-      box[3] - box[2] > 0x1p-40 * fabs(y))
-  {
-    MeetPoint mp = arr_meet_point(&m);
-    double nx, ny, nb[4];
-    if (meet_point_bounds(&mp, &nx, &ny, nb))
-    {
-      x = nx; y = ny;
-      memcpy(box, nb, sizeof(box));
-    }
-  }
   uint32_t node = arr_tower_node_at(a, &m, x, y, box);
   a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
   ArrMeet am = a->nodes[node].meet;
@@ -6334,18 +6322,31 @@ arr_mapped_pairs(const double (*box)[4], const ArrPair *pairs,
 static ArrangeStatus arr_stretches_write(Arr *a, int sgn, uint32_t outer,
   ArrStretch **out, uint32_t *nout);
 
-/* Write every node no double holds that the intervals placed, wider than a
- * few units in the last place (#arr_meet_ival), at its coordinates rounded
- * from the exact point (#meet_point_bounds), so that only the vertices
- * written are rounded and each once; one the bounds do not place keeps the
- * middle of its intervals */
+/* Write every node of a piece the answer holds, one bounding the region of
+ * sense @p sgn (#arr_rings) or a piece of linework outside it where the
+ * linework is answered (#arr_lines_points), that no double holds and that
+ * the intervals placed, wider than a few units in the last place
+ * (#arr_meet_ival), at its coordinates rounded from the exact point
+ * (#meet_point_bounds), so that only the vertices written are rounded and
+ * each once; one the bounds do not place keeps the middle of its intervals.
+ * A node of no such piece is never written and is left as the intervals
+ * placed it */
 static void
-arr_nodes_narrow(Arr *a)
+arr_nodes_narrow(Arr *a, int sgn)
 {
+  bool *written = palloc0(sizeof(bool) * Max(a->nnodes, 1u));
+  for (uint32_t k = 0; k < a->npieces; k++)
+  {
+    const ArrPiece *p = &a->pieces[k];
+    bool inl = sgn * p->left >= 1;
+    if (inl != (sgn * p->right >= 1) ||
+        (a->lout && ! inl && arr_weight(a, p->edge) == 0))
+      written[p->from] = written[p->to] = true;
+  }
   for (uint32_t v = 0; v < a->nnodes; v++)
   {
     ArrNode *nd = &a->nodes[v];
-    if (! nd->tower)
+    if (! nd->tower || ! written[v])
       continue;
     if (coord_few_ulps(nd->x, (nd->bx.hi - nd->bx.lo) / 2) &&
         coord_few_ulps(nd->y, (nd->by.hi - nd->by.lo) / 2))
@@ -6360,6 +6361,7 @@ arr_nodes_narrow(Arr *a)
     nd->bx = ival_out(box[0], box[1]);
     nd->by = ival_out(box[2], box[3]);
   }
+  pfree(written);
   return;
 }
 
@@ -7356,11 +7358,11 @@ arr_finish(Arr *a, ArrPair *pairs, uint32_t npairs, MeosArray ***rings,
     if (a->sense != 0)
       sgn = a->sense;
     uint32_t *rp = NULL, *roff = NULL;
+    arr_nodes_narrow(a, sgn);
     if (sout)
       st = arr_stretches_write(a, sgn, outer, sout, nsout);
     else
     {
-      arr_nodes_narrow(a);
       st = arr_rings(a, sgn, outer, rings, nrings, owner ? &rp : NULL,
         owner ? &roff : NULL);
       if (st == ARR_ANSWERED && cert && a->ekept)
