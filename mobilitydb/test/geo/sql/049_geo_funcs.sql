@@ -382,6 +382,24 @@ SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Polygon((0 0,
 SELECT relate(geometry 'Multipolygon(((0 0,0 1,1 1,0 0)),((0 0,1 1,1 0,0 0)))',
   geometry 'Linestring(0 0,2 2)');
 SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Linestring(0 0,2 2)');
+-- Two areas overlap where a thin one runs along the side of the other, however
+-- thin the part they share is
+SELECT relate(geometry 'Polygon((0 0,6 1,3 5,0 0))',
+  geometry 'Polygon((0 0,600000000 100000000,600000000 100000006,0 0))');
+SELECT relate(geometry 'Polygon((100 100,100 200,200 200,200 100,100 100))',
+  geometry 'Polygon((100 100,1e15 110,1e15 100,100 100))');
+-- Two areas whose boundaries cross, without and with a stretch they share
+SELECT relate(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', geometry 'Polygon((1 1,3 1,3 3,1 3,1 1))');
+SELECT relate(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', geometry 'Polygon((1 0,3 0,3 1,1 1,1 0))');
+-- The boundary of the second area leaves the first through the points where the
+-- hole of the first touches its shell, and never enters its interior
+SELECT relate(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0),(3 0,1 6,9 6,7 0,6 3,4 3,3 0))',
+  geometry 'Polygon((3 -2,7 -2,7 4.5,3 4.5,3 -2))');
+-- The union of two members that overlap covers each of them
+SELECT relate(geometry 'GeometryCollection(Polygon((3 1,8 2,2 7,3 1)),CurvePolygon(CircularString(2 0,4 2,2 4,0 2,2 0)))',
+  geometry 'Polygon((3 1,8 2,2 7,3 1))');
+SELECT covers(geometry 'GeometryCollection(Polygon((3 1,8 2,2 7,3 1)),CurvePolygon(CircularString(2 0,4 2,2 4,0 2,2 0)))',
+  geometry 'Polygon((3 1,8 2,2 7,3 1))');
 -- Two discs of one radius whose centres lie a radius apart overlap, their
 -- circles crossing at two points, at every size the doubles hold
 SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e104 1e104,2e104 0,1e104 -1e104,0 0))',
