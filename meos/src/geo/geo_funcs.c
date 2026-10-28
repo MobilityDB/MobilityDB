@@ -767,6 +767,22 @@ edges_add_arc(MeosArray *edges, const POINT2D *a, const POINT2D *m,
 }
 
 /**
+ * @brief Add to an edge array the two halves of the circle on the diameter
+ * from @p a to @p m, both counterclockwise, each from its own start to its
+ * own end as an arrangement reads an arc (#arrange_relate_areas)
+ */
+void
+edges_add_half_circles(MeosArray *edges, const POINT2D *a, const POINT2D *m)
+{
+  assert(edges); assert(a); assert(m);
+  emit_arc_edge(a, m, a, edges, EDGE_POLYSEG, EDGE_POLYARC, false);
+  EdgeExt *ext = ((Edge *) meos_array_get_intl(edges, edges->count - 1))->ext;
+  ext->sx = m->x; ext->sy = m->y;
+  ext->ex = a->x; ext->ey = a->y;
+  return;
+}
+
+/**
  * @brief Add to an edge array the whole circle of a centre and a radius, the
  * boundary of the disc they bound, turning counterclockwise where @p ccw is
  * true
@@ -13538,6 +13554,18 @@ tower_circle_of(DyadicCtx *ctx, const Edge *e, double ox, double oy,
   out->rr.c[0] = dx_add(ctx, r2, dx_mul(ctx, rw, rw));
   out->rr.c[1] = dx_scale(ctx, rw, 2.0 * e->ext->side);
   out->unit = false;
+  return;
+}
+
+/* Have an edge holding the three points of an input arc stand for the circle
+ * of that arc as the towers hold it: the offset of the arc by a distance of 0
+ * (#tower_circle_of) */
+void
+arc_edge_input_circle(Edge *e)
+{
+  e->ext->centred = e->ext->offset = true;
+  e->ext->side = 1;
+  e->ext->radius = 0.0;
   return;
 }
 
@@ -26607,6 +26635,28 @@ relate_return_edges(const RelateOperands *ops, MeosArray *arr)
 }
 
 /**
+ * @brief Return true if the members of a geometry meet, so that the edges its
+ * interior and boundary are read from are cut from its own
+ * (#relate_union_edges), at points constructed in doubles
+ * @details An operand whose edges are read already answers with them, and no
+ * edge is cut to answer
+ * @param[in] ops Operands of the relationship, NULL where the caller stands
+ * outside one @nullable
+ * @param[in] geom Geometry
+ */
+static bool
+relate_union_cut(const RelateOperands *ops, const LWGEOM *geom)
+{
+  if (! relate_reads_union(geom))
+    return false;
+  if (ops)
+    for (int i = 0; i < 2; i++)
+      if (ops->op[i].geom == geom && *ops->op[i].kept)
+        return *ops->op[i].kept != relate_operand_own(&ops->op[i]);
+  return ! relate_members_apart(geom);
+}
+
+/**
  * @brief Accumulate a dimension into a DE-9IM cell
  * @details A cell records the @b maximum dimension of the corresponding
  * intersection, so a contribution can only raise it. Assigning instead of
@@ -29501,26 +29551,51 @@ relate_orientation(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
+ * @brief How two edges stand to each other
+ */
+typedef enum
+{
+  EDGES_APART,       /**< They share no point */
+  EDGES_CROSS,       /**< They meet at one point interior to both */
+  EDGES_TOUCH,       /**< They meet at an endpoint, or the signs do not tell */
+  EDGES_ALONG,       /**< They may share a stretch */
+} EdgesWay;
+
+/**
+ * @brief Return how two straight edges stand to each other
+ * @details Four determinants on the four input vertices decide it, with no
+ * point constructed and no tolerance anywhere. Two edges are apart where one
+ * lies strictly on one side of the other, and cross where each carries the
+ * endpoints of the other STRICTLY on either side of it. A sign the filter
+ * declines to carry reads as 0, so it answers a touch or a shared stretch and
+ * never a crossing nor two edges apart
+ */
+static EdgesWay
+relate_edges_way(const Edge *e1, const Edge *e2)
+{
+  int d1 = relate_orientation(e1->x1, e1->y1, e1->x2, e1->y2, e2->x1, e2->y1);
+  int d2 = relate_orientation(e1->x1, e1->y1, e1->x2, e1->y2, e2->x2, e2->y2);
+  if (d1 != 0 && d1 == d2)
+    return EDGES_APART;
+  int d3 = relate_orientation(e2->x1, e2->y1, e2->x2, e2->y2, e1->x1, e1->y1);
+  int d4 = relate_orientation(e2->x1, e2->y1, e2->x2, e2->y2, e1->x2, e1->y2);
+  if (d3 != 0 && d3 == d4)
+    return EDGES_APART;
+  if (d1 != 0 && d2 != 0 && d3 != 0 && d4 != 0)
+    return EDGES_CROSS;
+  return ((d1 == 0 && d2 == 0) || (d3 == 0 && d4 == 0)) ?
+    EDGES_ALONG : EDGES_TOUCH;
+}
+
+/**
  * @brief Return true if two straight edges properly cross
- * @details Proper means each edge carries the endpoints of the other STRICTLY
- * on either side of it, so the two meet at a single point interior to both.
- * Four determinants on the four input vertices decide it, with no point
- * constructed and no tolerance anywhere. An endpoint that merely touches, a
- * collinear pair, and a sign the filter declines to carry all read as NOT
- * crossing, which leaves each of those to the routes that already answer them
+ * (#relate_edges_way), which leaves an endpoint that merely touches and a
+ * collinear pair to the routes that already answer them
  */
 static bool
 relate_edges_cross(const Edge *e1, const Edge *e2)
 {
-  int d1 = relate_orientation(e1->x1, e1->y1, e1->x2, e1->y2, e2->x1, e2->y1);
-  int d2 = relate_orientation(e1->x1, e1->y1, e1->x2, e1->y2, e2->x2, e2->y2);
-  if (d1 == 0 || d2 == 0 || d1 == d2)
-    return false;
-  int d3 = relate_orientation(e2->x1, e2->y1, e2->x2, e2->y2, e1->x1, e1->y1);
-  if (d3 == 0)
-    return false;
-  int d4 = relate_orientation(e2->x1, e2->y1, e2->x2, e2->y2, e1->x2, e1->y2);
-  return d4 != 0 && d3 != d4;
+  return relate_edges_way(e1, e2) == EDGES_CROSS;
 }
 
 /**
@@ -30356,8 +30431,9 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
      * neighbourhood of itself inside B, and every neighbourhood of a boundary
      * point of A meets the interior of A, so the two interiors meet in a
      * two-dimensional set. The interiors are therefore what settles this
-     * branch, and #relate_area_interiors_intersect has already answered them
-     * from the operands' own vertices before this walk runs.
+     * branch, and #relate_area_area has already answered them, from the
+     * crossing of the boundaries or the operands' own vertices, before this
+     * walk runs.
      *
      * Reading that answer is what keeps the branch sound where the midpoint
      * cannot: the midpoint is CONSTRUCTED from two split parameters that are
@@ -30678,6 +30754,109 @@ relate_area_ring_point_located(const RelateEdges *self,
 }
 
 /**
+ * @brief Return true if no third edge of an area can pass through the point
+ * where one of its edges crosses an edge of the other area
+ * @details A third edge through the point meets both edges, so one the signs
+ * hold apart from either of them passes elsewhere, and so does one that shares
+ * a vertex with the edge of its own area and leaves its line, the crossing
+ * being interior to that edge. No point is constructed, and any other edge
+ * that meets both away from the point reads as passing through it
+ * @param[in] re Edges of the area
+ * @param[in] own Edge of the area that crosses
+ * @param[in] other Edge of the other area that crosses
+ */
+static bool
+relate_area_crossing_clear(const RelateEdges *re, const Edge *own,
+  const Edge *other)
+{
+  double xmin = Max(own->xmin, other->xmin), xmax = Min(own->xmax, other->xmax);
+  double ymin = Max(own->ymin, other->ymin), ymax = Min(own->ymax, other->ymax);
+  for (int i = 0; i < re->nedges; i++)
+  {
+    const Edge *e = re->edges[i];
+    if (e->xmax < xmin || xmax < e->xmin || e->ymax < ymin || ymax < e->ymin ||
+        e == own || ! relate_area_boundary_edge(e))
+      continue;
+    if (e->etype != EDGE_POLYSEG)
+      return false;
+    EdgesWay way = relate_edges_way(e, own);
+    bool vertex = (e->x1 == own->x1 && e->y1 == own->y1) ||
+      (e->x1 == own->x2 && e->y1 == own->y2) ||
+      (e->x2 == own->x1 && e->y2 == own->y1) ||
+      (e->x2 == own->x2 && e->y2 == own->y2);
+    if (way != EDGES_APART && ! (way == EDGES_TOUCH && vertex) &&
+        relate_edges_way(e, other) != EDGES_APART)
+      return false;
+  }
+  return true;
+}
+
+/**
+ * @brief Return how the boundaries of two areal geometries stand to each other
+ * @param[in] are,bre Edges of the two geometries, the second read out of its
+ * index where it carries one
+ * @param[in] clear True to take a crossing only of two straight edges and
+ * where no third edge passes (#relate_area_crossing_clear), a circular edge
+ * then reading as one that may share a stretch
+ * @param[in,out] along Set to true where two edges may share a stretch, NULL
+ * to stop at the first crossing @nullable
+ * @return #EDGES_CROSS where two edges properly cross, #EDGES_APART where the
+ * boundaries share no point, and #EDGES_TOUCH where they may meet otherwise
+ */
+static EdgesWay
+relate_area_boundaries_way(const RelateEdges *are, const RelateEdges *bre,
+  bool clear, bool *along)
+{
+  EdgesWay result = EDGES_APART;
+  MeosArray *candidates = bre->index ? index_result_create() : NULL;
+  for (int i = 0; i < are->nedges; i++)
+  {
+    const Edge *a = are->edges[i];
+    if (! relate_area_boundary_edge(a))
+      continue;
+    /* Two edges that cross meet at a point lying on both, so that point is
+     * in both boxes and the boxes overlap -- an arc's box being tight about
+     * the curve and not merely about its endpoints. The query therefore needs
+     * NO padding: an unpadded box already admits every crossing there is, and
+     * unlike the point-location queries the tests behind it only ever REFUSE
+     * a crossing near a boundary of either edge, so none of them reaches for a
+     * point a pad would have to admit */
+    int ncand = bre->index ?
+      edge_index_query(bre->index, bre->edges, a->xmin, a->xmax, a->ymin,
+        a->ymax, candidates) : bre->nedges;
+    for (int c = 0; c < ncand; c++)
+    {
+      const Edge *b = bre->edges[candidates ?
+        (int) INDEX_RESULT_ID_N(candidates, c) : c];
+      if (a->xmax < b->xmin || b->xmax < a->xmin || a->ymax < b->ymin ||
+          b->ymax < a->ymin || ! relate_area_boundary_edge(b))
+        continue;
+      EdgesWay way = EDGES_ALONG;
+      if (a->etype == EDGE_POLYSEG && b->etype == EDGE_POLYSEG)
+        way = relate_edges_way(a, b);
+      else if (! clear && relate_area_edges_cross(a, b))
+        way = EDGES_CROSS;
+      if (way == EDGES_APART)
+        continue;
+      if (way == EDGES_ALONG && along)
+        *along = true;
+      if (way == EDGES_CROSS && result != EDGES_CROSS && (! clear ||
+          (relate_area_crossing_clear(are, a, b) &&
+           relate_area_crossing_clear(bre, b, a))))
+        result = EDGES_CROSS;
+      else if (result == EDGES_APART)
+        result = EDGES_TOUCH;
+      if (result == EDGES_CROSS && (! along || *along))
+        goto done;
+    }
+  }
+done:
+  if (candidates)
+    meos_array_destroy(candidates);
+  return result;
+}
+
+/**
  * @brief Return true if a boundary edge of one areal geometry properly crosses
  * a boundary edge of the other
  * @details Where two boundaries cross transversally, the four sectors around
@@ -30700,40 +30879,7 @@ relate_area_ring_point_located(const RelateEdges *self,
 static bool
 relate_area_boundaries_cross(const RelateEdges *a, const RelateEdges *b)
 {
-  for (int i = 0; i < a->nedges; i++)
-  {
-    const Edge *ea = a->edges[i];
-    if (! b->index)
-    {
-      for (int j = 0; j < b->nedges; j++)
-      {
-        const Edge *eb = b->edges[j];
-        if (relate_area_edges_cross(ea, eb))
-          return true;
-      }
-      continue;
-    }
-    /* Two edges that cross meet at a point lying on both, so that point is
-     * in both boxes and the boxes overlap -- an arc's box being tight about
-     * the curve and not merely about its endpoints. The query therefore needs
-     * NO padding: an unpadded box already admits every crossing there is, and
-     * unlike the point-location queries the tests behind it only ever REFUSE
-     * a crossing near a boundary of either edge, so none of them reaches for a
-     * point a pad would have to admit */
-    MeosArray *candidates = index_result_create();
-    int nc = edge_index_query(b->index, b->edges, ea->xmin, ea->xmax,
-      ea->ymin, ea->ymax, candidates);
-    bool result = false;
-    for (int c = 0; c < nc && ! result; c++)
-    {
-      const Edge *eb = b->edges[INDEX_RESULT_ID_N(candidates, c)];
-      result = relate_area_edges_cross(ea, eb);
-    }
-    meos_array_destroy(candidates);
-    if (result)
-      return true;
-  }
-  return false;
+  return relate_area_boundaries_way(a, b, false, NULL) == EDGES_CROSS;
 }
 
 /**
@@ -30777,19 +30923,6 @@ relate_area_interiors_intersect(const RelateEdges *a, const RelateEdges *b)
   if (relate_area_ring_point_located(b, a, 0))
     return true;
 
-  /* Every route above answers by LOCATING A POINT, and each one a tolerance
-   * decides: a vertex of one geometry, a point sampled along a boundary edge,
-   * an interior witness stepped off the boundary. Where the two interiors
-   * share only a sliver thinner than that tolerance, no such point can be
-   * placed inside it -- the sliver's own corners are intersection points
-   * belonging to neither vertex set, and any witness constructed within it
-   * falls inside the band of both boundaries. All of them therefore decline
-   * while the interiors do share area.
-   * A crossing of the two boundaries proves that area without locating
-   * anything, so it is asked last: it costs an index probe per boundary edge
-   * and answers only what the routes above have already given up on */
-  if (relate_area_boundaries_cross(a, b))
-    return true;
   return false;
 }
 
@@ -30834,12 +30967,88 @@ relate_edges_init_kept(RelateEdges *re, Edge **edges, int nedges,
 }
 
 /**
+ * @brief Fill the DE-9IM matrix of two areas from a crossing of their
+ * boundaries
+ * @details Around a point where a straight edge of one boundary properly
+ * crosses one of the other and no third edge passes, the four sectors lie in
+ * the interior of both, in the interior of either one alone, and in neither,
+ * so that every cell but the one of the two boundaries holds its largest
+ * dimension. The boundaries share a point there, and a stretch only where two
+ * of their edges do. No point is constructed and every sign is the one of
+ * input vertices (#relate_edges_way)
+ * @param[in] are,bre Edges of the two areas, none of them cut
+ * @param[in] q Query, NULL where the whole matrix is asked for
+ * @param[in,out] m Matrix, filled where the boundaries cross
+ * @return #EDGES_CROSS where the matrix answers, #EDGES_APART where the
+ * boundaries share no point, and #EDGES_TOUCH where they may meet otherwise
+ */
+static EdgesWay
+relate_area_boundaries_matrix(const RelateEdges *are, const RelateEdges *bre,
+  const RelateQuery *q, MeosDE9IM *m)
+{
+  MeosDE9IM cross = *m;
+  de9im_add(&cross.ii, 2); de9im_add(&cross.ie, 2); de9im_add(&cross.ei, 2);
+  de9im_add(&cross.ib, 1); de9im_add(&cross.bi, 1);
+  de9im_add(&cross.be, 1); de9im_add(&cross.eb, 1);
+  de9im_add(&cross.bb, 0); de9im_add(&cross.ee, 2);
+  /* The cell of the two boundaries alone is left once they cross, and a
+   * stretch they share is asked for only where the query reads it */
+  bool along = false;
+  EdgesWay result = relate_area_boundaries_way(are, bre, true,
+    relate_query_decided(q, &cross) ? NULL : &along);
+  if (result != EDGES_CROSS)
+    return result;
+  if (along)
+    return EDGES_TOUCH;
+  *m = cross;
+  return EDGES_CROSS;
+}
+
+/**
+ * @brief Compute the DE-9IM matrix of two areal geometries off the
+ * arrangement of their boundaries (#arrange_relate_areas)
+ * @return False where a ring encloses nothing or the arrangement leaves a
+ * question unanswered, the matrix then being untouched
+ */
+static bool
+relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
+{
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  MeosArray *weights = meos_array_create(sizeof(int32_t));
+  int32_t members[2] = {0, 0};
+  int8_t c[3][3];
+  bool result = areal_add_weighted_edges(g1, 1, edges, weights, &members[0]) &&
+    areal_add_weighted_edges(g2, ARR_SECOND, edges, weights, &members[1]) &&
+    members[0] > 0 && members[1] > 0 && members[0] < INT16_MAX &&
+    members[1] < INT16_MAX &&
+    arrange_relate_areas(edges, (const int32_t *) weights->elems, members,
+      c) == ARR_ANSWERED;
+  if (result)
+  {
+    de9im_add(&m->ii, c[0][0]); de9im_add(&m->ib, c[0][1]);
+    de9im_add(&m->ie, c[0][2]); de9im_add(&m->bi, c[1][0]);
+    de9im_add(&m->bb, c[1][1]); de9im_add(&m->be, c[1][2]);
+    de9im_add(&m->ei, c[2][0]); de9im_add(&m->eb, c[2][1]);
+    de9im_add(&m->ee, c[2][2]);
+  }
+  edge_array_destroy(edges);
+  meos_array_destroy(weights);
+  return result;
+}
+
+/**
  * @brief Compute the DE-9IM matrix for two areal geometries
  */
 static void
 relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
   const RelateOperands *ops, const RelateQuery *q, MeosDE9IM *m)
 {
+  /* The union of the members of an operand is read off the arrangement alone,
+   * its edges being cut in doubles otherwise */
+  bool unions = relate_union_cut(ops, g1) || relate_union_cut(ops, g2);
+  if (unions && relate_area_area_arranged(g1, g2, m))
+    return;
+
   MeosArray *a1 = relate_borrow_edges(ops, g1);
   MeosArray *a2 = relate_borrow_edges(ops, g2);
   int n1 = (int) a1->count;
@@ -30862,6 +31071,13 @@ relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
   RelateMembers *memb1 = relate_edges_locate_init(&re1, ops, g1, index);
   RelateMembers *memb2 = relate_edges_locate_init(&re2, ops, g2, index);
 
+  /* Where the boundaries cross the matrix is read off the crossing, and where
+   * they are apart no step below reads a constructed point */
+  EdgesWay way = unions ? EDGES_TOUCH :
+    relate_area_boundaries_matrix(&re1, &re2, q, m);
+  if (way == EDGES_CROSS)
+    goto done;
+
   /* Two-dimensional interior/interior intersection. */
   if (relate_area_interiors_intersect(&re1, &re2))
   {
@@ -30872,6 +31088,23 @@ relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
    * meet the query is answered and no other cell is read */
   if (relate_query_decided(q, m))
     goto done;
+
+  if (! unions && way != EDGES_APART &&
+      relate_area_area_arranged(g1, g2, m))
+    goto done;
+
+  /* The interiors are located by points, each of which a tolerance decides, so
+   * where they share only a sliver thinner than it no point is found in it. A
+   * crossing of the two boundaries proves that they share an area without
+   * locating anything. It is asked last, as it costs an index probe per
+   * boundary edge and answers only what the steps above leave open */
+  if (m->ii != 2 && way != EDGES_APART &&
+      relate_area_boundaries_cross(&re1, &re2))
+  {
+    m->ii = 2;
+    if (relate_query_decided(q, m))
+      goto done;
+  }
 
   /* Boundary(A) / Interior(B) and Interior(A) / Boundary(B) are determined by
    * splitting every boundary edge at the intersections with the other
@@ -31114,14 +31347,14 @@ static RelateMembers *
 relate_edges_locate_init(RelateEdges *re, const RelateOperands *ops,
   const LWGEOM *geom, bool index)
 {
+  if (! relate_union_cut(ops, geom))
+    return NULL;
   if (ops)
     for (int k = 0; k < 2; k++)
     {
       const RelateOperand *op = &ops->op[k];
       if (op->geom != geom)
         continue;
-      if (relate_operand_arr(op) == relate_operand_own(op))
-        return NULL;
       if (! *op->membkept)
       {
         /* The members live as long as the context (#relate_operand_own) */
@@ -31133,8 +31366,6 @@ relate_edges_locate_init(RelateEdges *re, const RelateOperands *ops,
       re->members = &(*op->membkept)->re;
       return NULL;
     }
-  if (! relate_reads_union(geom) || relate_members_apart(geom))
-    return NULL;
   RelateMembers *result = relate_members_make(geom, index);
   re->members = &result->re;
   return result;
@@ -33771,7 +34002,13 @@ relate_spatialrel_ops(const RelateOperands *opsp, spatialRel rel, bool *result)
      * the exterior of the first, and a boundary of it running outside settles
      * that it does not. Few pairs survive that, so the matrix answers those */
     bool possible = true;
-    if (rel == COVERS || rel == CONTAINS)
+    /* The matrix of two areas is read off one arrangement of the boundaries,
+     * where the edges of a union this question reads are cut in doubles */
+    if ((rel == COVERS || rel == CONTAINS) &&
+        ! ((relate_union_cut(&ops, ops.op[0].geom) ||
+            relate_union_cut(&ops, ops.op[1].geom)) &&
+           relate_operand_dim_mask(&ops.op[0]) == 4 &&
+           relate_operand_dim_mask(&ops.op[1]) == 4))
       meos_covers_possible(&ops, &possible);
     if (! possible)
       *result = false;

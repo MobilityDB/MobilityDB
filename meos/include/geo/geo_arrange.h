@@ -89,6 +89,12 @@ typedef struct
   uint8_t told;   /**< #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
 } ArrPair;
 
+/* What a rise of the winding number of the second operand of a matrix weighs
+ * beside one of the first (#arrange_relate_areas) */
+#define ARR_SECOND 65536
+
+extern ArrangeStatus arrange_relate_areas(const MeosArray *edges,
+  const int32_t *weights, const int32_t members[2], int8_t cells[3][3]);
 extern ArrangeStatus arrange_wound_boundary(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings);
 extern ArrangeStatus arrange_wound_surfaces(const MeosArray *edges,
