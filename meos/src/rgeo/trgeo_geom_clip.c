@@ -632,6 +632,12 @@ trgeometry_geom_clip_polygon_posed(const POINT2D *p_a_local,
   if (! pose2d_read(pose1, &x1, &y1, &th1) ||
       ! pose2d_read(pose2, &x2, &y2, &th2))
     return -1;
+  /* The body turns the shorter way, as #posesegm_interpolate turns it, with
+   * a half turn counter-clockwise, so that th2 - th1 is in (-pi, pi] */
+  if (th2 - th1 > M_PI)
+    th2 -= 2.0 * M_PI;
+  else if (th2 - th1 <= -M_PI)
+    th2 += 2.0 * M_PI;
 
   /* Pure-translation fast path: delegate to M1. */
   if (fabs(th2 - th1) < MEOS_GEOM_TOLERANCE)
