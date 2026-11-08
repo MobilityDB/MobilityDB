@@ -31,8 +31,9 @@
  * @file
  * @brief Test of the clip of a moving edge by a polygon of
  * meos/src/rgeo/trgeo_geom_clip.c
- * @details A triangle moves between three 2D poses, translating and
- * rotating, across a square.  For each segment between two poses and each
+ * @details A triangle moves between five 2D poses, translating and
+ * rotating, across a square and back, the way back by two turns whose angles
+ * differ by more than a half turn.  For each segment between two poses and each
  * edge of the triangle, #trgeometry_geom_clip_polygon_posed answers the
  * intervals of the segment, as fractions in [0, 1], during which the edge
  * meets the square.  The test places the edge at NSAMPLES + 1 fractions of
@@ -54,6 +55,7 @@
 #include "pose/pose.h"
 #include "rgeo/trgeo_geom_clip.h"
 
+#define NPOSES 5
 #define NSAMPLES 1000
 #define TOL 1e-6
 
@@ -103,14 +105,19 @@ main(void)
   POINTARRAY **rings = lwalloc(sizeof(POINTARRAY *));
   rings[0] = ring;
   LWPOLY *square = lwpoly_construct(0, NULL, 1, rings);
-  /* The poses at the three instants, 0, 30 and 60 degrees */
-  Pose *poses[3] = {
+  /* The poses at the five instants: 0, 30 and 60 degrees across the square,
+   * then back across it at -150 and 120 degrees, two turns whose angles
+   * differ by more than a half turn, -210 and 270 degrees, so that the
+   * shorter way round is the other one, 150 and -90 degrees */
+  Pose *poses[NPOSES] = {
     pose_make_2d(0.0, 0.0, 0.0, false, 0),
     pose_make_2d(3.0, 3.0, M_PI / 6.0, false, 0),
-    pose_make_2d(6.0, 6.0, M_PI / 3.0, false, 0)};
+    pose_make_2d(6.0, 6.0, M_PI / 3.0, false, 0),
+    pose_make_2d(3.0, 3.0, -5.0 * M_PI / 6.0, false, 0),
+    pose_make_2d(0.0, 0.0, 2.0 * M_PI / 3.0, false, 0)};
 
   int nintervals = 0, nin = 0, nout = 0, nbad = 0;
-  for (int s = 0; s < 2; s++)
+  for (int s = 0; s < NPOSES - 1; s++)
   {
     for (int e = 0; e < 3; e++)
     {
@@ -165,7 +172,7 @@ main(void)
     nintervals, nin, nout, nbad);
 
   lwpoly_free(square);
-  for (int i = 0; i < 3; i++)
+  for (int i = 0; i < NPOSES; i++)
     free(poses[i]);
   meos_finalize();
   /* Both sides must be sampled, or the comparison proves nothing */
