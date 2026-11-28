@@ -208,13 +208,13 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the number of periods during which one linear moving disc segment of <code>D</code> microseconds is within a distance of the geometry of a context, decided exactly, or -1 for a geometry it does not answer. </p>
-<p >The single within engine (<a class="el" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a>), which does not answer an arc, nor faces that overlap; the bounds are microseconds from the start of the segment </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The single within engine (<a class="el" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a>), which does not answer faces that overlap; the bounds are microseconds from the start of the segment </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">cb1,cb2</td><td>Disc at the start and at the end of the segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ctxv</td><td>Geometry context (<a class="el" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a9d15592055842f59e3a15d9be64a9d7b.html#a9d15592055842f59e3a15d9be64a9d7b" title="Build the reusable geometry context for the native within kernel.">tcbuffer_geo_ctx_make</a>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">D</td><td>Duration of the segment in microseconds </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">lo,hi</td><td>Bounds of the periods, room for the number of edges of the context plus one each </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">lo,hi</td><td>Bounds of the periods, room for <a class="el" href="geo__funcs_8h_a70c3987a1b8da093548b11ea2eefcf47.html#a70c3987a1b8da093548b11ea2eefcf47" title="Most periods one edge gives motion_edges_dwithin_periods: an arc gives one for each of its ends and t...">MOTION_EDGE_PERIODS</a> times the number of edges of the context plus one each </td></tr>
   </table>
   </dd>
 </dl>

@@ -180,8 +180,9 @@ var searchData=
   ['minitems_5fpercentage_177',['MINITEMS_PERCENTAGE',['../temporal__rtree_8h_a178ab9c0110896ec7aa47f521d2e380e.html#a178ab9c0110896ec7aa47f521d2e380e',1,'temporal_rtree.h']]],
   ['mobdb_5fversion_5fstr_5fmaxlen_178',['MOBDB_VERSION_STR_MAXLEN',['../meos_2src_2temporal_2temporal_8c_aade493cf3e65a84c61e9ee0fb5de5963.html#aade493cf3e65a84c61e9ee0fb5de5963',1,'temporal.c']]],
   ['monotone_5fask_179',['MONOTONE_ASK',['../geo__dyadic_8h_a5582f5df6fa1fc86ee26c1c8136aadc2.html#a5582f5df6fa1fc86ee26c1c8136aadc2',1,'geo_dyadic.h']]],
-  ['motion_5ffilter_5fmaxmag_180',['MOTION_FILTER_MAXMAG',['../meos_2src_2geo_2geo__funcs_8c_a55d863c47fa63a20f1e73c23d1f8dd9d.html#a55d863c47fa63a20f1e73c23d1f8dd9d',1,'geo_funcs.c']]],
-  ['motion_5ffilter_5fminmag_181',['MOTION_FILTER_MINMAG',['../meos_2src_2geo_2geo__funcs_8c_ad0c09addfadf923a0c66ce04f714cd5f.html#ad0c09addfadf923a0c66ce04f714cd5f',1,'geo_funcs.c']]],
-  ['motion_5ffilter_5fslack_182',['MOTION_FILTER_SLACK',['../meos_2src_2geo_2geo__funcs_8c_a0de4d3963740243ada9dfcf55e9a384f.html#a0de4d3963740243ada9dfcf55e9a384f',1,'geo_funcs.c']]],
-  ['motion_5ffilter_5ftiny_183',['MOTION_FILTER_TINY',['../meos_2src_2geo_2geo__funcs_8c_aea1fd25607ffd48796dc3473143e396f.html#aea1fd25607ffd48796dc3473143e396f',1,'geo_funcs.c']]]
+  ['motion_5fedge_5fperiods_180',['MOTION_EDGE_PERIODS',['../geo__funcs_8h_a70c3987a1b8da093548b11ea2eefcf47.html#a70c3987a1b8da093548b11ea2eefcf47',1,'geo_funcs.h']]],
+  ['motion_5ffilter_5fmaxmag_181',['MOTION_FILTER_MAXMAG',['../meos_2src_2geo_2geo__funcs_8c_a55d863c47fa63a20f1e73c23d1f8dd9d.html#a55d863c47fa63a20f1e73c23d1f8dd9d',1,'geo_funcs.c']]],
+  ['motion_5ffilter_5fminmag_182',['MOTION_FILTER_MINMAG',['../meos_2src_2geo_2geo__funcs_8c_ad0c09addfadf923a0c66ce04f714cd5f.html#ad0c09addfadf923a0c66ce04f714cd5f',1,'geo_funcs.c']]],
+  ['motion_5ffilter_5fslack_183',['MOTION_FILTER_SLACK',['../meos_2src_2geo_2geo__funcs_8c_a0de4d3963740243ada9dfcf55e9a384f.html#a0de4d3963740243ada9dfcf55e9a384f',1,'geo_funcs.c']]],
+  ['motion_5ffilter_5ftiny_184',['MOTION_FILTER_TINY',['../meos_2src_2geo_2geo__funcs_8c_aea1fd25607ffd48796dc3473143e396f.html#aea1fd25607ffd48796dc3473143e396f',1,'geo_funcs.c']]]
 ];
