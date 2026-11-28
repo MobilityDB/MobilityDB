@@ -1427,31 +1427,39 @@ geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
   return true;
 }
 
-/* The operands of #geog_dwithin_grid_sign and the value at the start of
- * the bracket, for #geog_dwithin_cross_beyond */
-typedef struct
+/* The within sign of two geography point segments at a microsecond, as
+ * #grid_sign_within reads it: not positive where they are within the
+ * distance (#geog_dwithin_grid_sign) */
+static int
+geog_dwithin_within_sign(const void *ctx, int64 n)
 {
-  const GeogDWithinGrid *g;   /**< Operands of the sign */
-  int64 a;                    /**< Microsecond of the key 0 */
-  bool wa;                    /**< Value at that microsecond */
-} GeogDWithinCross;
+  int s = geog_dwithin_grid_sign((const GeogDWithinGrid *) ctx, n);
+  if (s < 0)
+    return GRID_SIGN_UNDECIDED;
+  return (s == 1) ? 0 : 1;
+}
 
 /**
- * @brief Return 1 where the value at the microsecond of a key is that at the
- * start of the bracket, 0 where it is not, 2 where the sign cannot tell: the
- * side #geog_dwithin_grid_walk gives #monotone_halve
- * @note @p arg is not const, as #MonotoneSide declares it for the sides that
- * write what they read through it
+ * @brief Add the crossing of the distance between the microseconds @p a and
+ * @p b, where the two are within it or not as @p wa and @p wb state and at
+ * most one crossing lies, dated as every within form dates one
+ * (#grid_sign_within)
+ * @return False where a sign is not decided or @p maxcross crossings are
+ * already held
  */
-static int
-/* cppcheck-suppress constParameterCallback */
-geog_dwithin_cross_beyond(uint64 key, void *arg)
+static bool
+geog_dwithin_grid_cross(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
+  bool wb, int64 *dated, bool *after, int *count, int maxcross)
 {
-  const GeogDWithinCross *gc = (const GeogDWithinCross *) arg;
-  int s = geog_dwithin_grid_sign(gc->g, gc->a + (int64) key);
-  if (s < 0)
-    return 2;
-  return ((s == 1) == gc->wa) ? 1 : 0;
+  if (wa == wb)
+    return true;
+  if (*count == maxcross)
+    return false;
+  if (! grid_sign_within(g, &geog_dwithin_within_sign, a, b,
+      (double) (a + (b - a) / 2), ! wa, &dated[*count]))
+    return false;
+  after[(*count)++] = wb;
+  return true;
 }
 
 /**
@@ -1465,10 +1473,7 @@ geog_dwithin_cross_beyond(uint64 key, void *arg)
  * 2 R V and |h''| at most 2 (V^2 + R w2): no crossing lies in the interval
  * where |h(m)| exceeds 2 R V times the half width, and at most one where
  * |h'(m)| exceeds 2 (V^2 + R w2) times it, which a search on the exact signs
- * of the microseconds then dates. A crossing between two consecutive
- * microseconds is dated by the first, as #point_motion_dwithin_period_exact
- * dates one by truncation: the answer at a microsecond is the exact one, and
- * after the date the value is the one at the next microsecond
+ * of the microseconds then dates (#geog_dwithin_grid_cross)
  * @return False where a sign is not decided or more than @p maxcross
  * crossings are found
  */
@@ -1477,15 +1482,8 @@ geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
   bool wb, int64 *dated, bool *after, int *count, int maxcross)
 {
   if (b - a <= 1)
-  {
-    if (wa == wb)
-      return true;
-    if (*count == maxcross)
-      return false;
-    dated[*count] = a;
-    after[(*count)++] = wb;
-    return true;
-  }
+    return geog_dwithin_grid_cross(g, a, b, wa, wb, dated, after, count,
+      maxcross);
   int64 m = a + (b - a) / 2;
   BoundedDouble dp[3], dv[3];
   geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, m), dp, dv);
@@ -1510,22 +1508,9 @@ geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
       2.0 * (fabs(dh.v) - dh.e) > 2.0 * (V * V + R * g->w2) * hw * up)
   {
     /* Monotone over the interval: no crossing where the ends agree, else
-     * one, after the last microsecond taking the value at a */
-    if (wa == wb)
-      return true;
-    /* The first microsecond whose value is that of b, halving the bracket
-     * (#monotone_halve), the keys counted from a */
-    GeogDWithinCross gc = {g, a, wa};
-    uint64 key = 0;
-    int asked = 0;
-    if (! monotone_halve(0, (uint64) (b - a), &geog_dwithin_cross_beyond,
-        &gc, 0, &asked, &key))
-      return false;
-    if (*count == maxcross)
-      return false;
-    dated[*count] = a + (int64) key - 1;
-    after[(*count)++] = wb;
-    return true;
+     * one */
+    return geog_dwithin_grid_cross(g, a, b, wa, wb, dated, after, count,
+      maxcross);
   }
   int sm = geog_dwithin_grid_sign(g, m);
   if (sm < 0)
@@ -1539,18 +1524,19 @@ geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
 /**
  * @brief Return the number of crossings of a distance on the sphere by two
  * geography point segments over a segment of @p D microseconds, each dated
- * in @p dated by the microsecond from the start of the segment before it,
- * with in @p after the value the two take after it, decided exactly; -1
+ * in @p dated by the microsecond from the start of the segment at which the
+ * two are within on its side, the first within for a crossing entering the
+ * distance and the last for one leaving it, with in @p after the value the
+ * two take after it, decided exactly; -1
  * where an end pair is antipodal, a sign is not decided or more than
  * @p maxcross crossings are found
  * @details The geodetic twin of #point_motion_dwithin_period_exact, whose
  * distance on the sphere is not convex in time, so that the two segments may
  * come within the distance and leave it several times. The answer at every
- * microsecond is the exact one (#geog_motion_dwithin_at_exact), and between
- * two consecutive microseconds the value is the one at the later, so that a
- * crossing is dated by the truncation of its exact instant, as MEOS dates a
- * crossing, and a touch between two microseconds states no instant
- * (#geog_dwithin_grid_walk)
+ * microsecond is the exact one (#geog_motion_dwithin_at_exact), so that a
+ * within period holds exactly the whole microseconds at which the two are
+ * within, as #point_motion_dwithin_period_exact states a planar one, and a
+ * touch between two microseconds states no instant (#geog_dwithin_grid_walk)
  * @param[in] a0,a1 Ends of the first segment, longitude and latitude
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in the units of @p radius, positive

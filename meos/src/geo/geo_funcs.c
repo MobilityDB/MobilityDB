@@ -5259,11 +5259,6 @@ dwithin_grid_start(double est, int64 lo, int64 hi)
   return start;
 }
 
-/**
- * @brief The sign of a quantity read at the whole microseconds of a segment
- */
-typedef int (*GridSignFn)(const void *ctx, int64 n);
-
 /* The sign of a grid search and the side #monotone_search reads of it,
  * the key being the offset from @p lo (#grid_search_beyond) */
 typedef struct
@@ -5290,7 +5285,47 @@ grid_search_beyond(uint64 key, void *arg)
   if (key == 0)
     return 1;
   int s = g->fn(g->ctx, g->lo + (int64) key);
+  if (s == GRID_SIGN_UNDECIDED)
+    return 2;
   return g->last ? (s <= 0) : (s > 0);
+}
+
+/**
+ * @brief Return true where the one crossing of a within sign in a bracket of
+ * microseconds is dated, set in @p n: the microsecond at which the two are
+ * within on its side of the crossing, false where a sign it reads is
+ * #GRID_SIGN_UNDECIDED
+ * @details The sign @p fn is not positive where the two are within. Where it
+ * is not positive at @p lo and positive at @p hi the crossing leaves the
+ * distance and is dated by the last microsecond within, in [@p lo, @p hi);
+ * where it is positive at @p lo and not positive at @p hi it enters it and
+ * is dated by the first, in (@p lo, @p hi]. So a within period holds exactly
+ * the whole microseconds at which the two are within, the rule every within
+ * form states (#point_motion_dwithin_period_exact). The one search
+ * (#monotone_search) starts from the estimate @p est
+ * @param[in] ctx,fn The sign and its operands
+ * @param[in] lo,hi Bracket, @p lo below @p hi, the sign changing once in it
+ * @param[in] est Estimate of the crossing, in microseconds
+ * @param[in] entering True where the sign is positive at @p lo
+ * @param[out] n The dated microsecond
+ */
+bool
+grid_sign_within(const void *ctx, GridSignFn fn, int64 lo, int64 hi,
+  double est, bool entering, int64 *n)
+{
+  if (hi - lo <= 1)
+  {
+    *n = entering ? hi : lo;
+    return true;
+  }
+  int64 start = dwithin_grid_start(est, lo, hi);
+  GridSearch g = {ctx, fn, lo, ! entering};
+  uint64 key = 0;
+  if (! monotone_search((uint64) (start - lo), (uint64) (hi - lo),
+      &grid_search_beyond, &g, 0, &key))
+    return false;
+  *n = entering ? lo + (int64) key : lo + (int64) key - 1;
+  return true;
 }
 
 /**
@@ -5304,14 +5339,9 @@ static int64
 grid_sign_last(const void *ctx, GridSignFn fn, int64 lo, int64 hi,
   double est)
 {
-  if (hi - lo <= 1)
-    return lo;
-  int64 start = dwithin_grid_start(est, lo, hi);
-  GridSearch g = {ctx, fn, lo, true};
-  uint64 key = 0;
-  (void) monotone_search((uint64) (start - lo), (uint64) (hi - lo),
-    &grid_search_beyond, &g, 0, &key);
-  return lo + (int64) key - 1;
+  int64 n = lo;
+  (void) grid_sign_within(ctx, fn, lo, hi, est, false, &n);
+  return n;
 }
 
 /**
@@ -5323,14 +5353,9 @@ static int64
 grid_sign_first(const void *ctx, GridSignFn fn, int64 lo, int64 hi,
   double est)
 {
-  if (hi - lo <= 1)
-    return hi;
-  int64 start = dwithin_grid_start(est, lo, hi);
-  GridSearch g = {ctx, fn, lo, false};
-  uint64 key = 0;
-  (void) monotone_search((uint64) (start - lo), (uint64) (hi - lo),
-    &grid_search_beyond, &g, 0, &key);
-  return lo + (int64) key;
+  int64 n = hi;
+  (void) grid_sign_within(ctx, fn, lo, hi, est, true, &n);
+  return n;
 }
 
 /* The sign of `D^2 q(n / D)` (#dwithin_grid_sign) */
