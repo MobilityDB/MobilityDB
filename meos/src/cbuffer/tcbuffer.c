@@ -337,7 +337,8 @@ tcbuffersegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
   int result = point_motion_dwithin_period_exact(a0, a1, b0, b1, 2,
     sv1->radius, ev1->radius, sv2->radius, ev2->radius, d, upper - lower,
     &n1, &n2);
-  if (result == 0)
+  /* Within at no whole microsecond: no instant dates it */
+  if (result == 0 || n1 > n2)
     return 0;
   tps[0] = lower + n1;
   tps[1] = lower + n2;

@@ -5371,8 +5371,11 @@ dwithin_grid_first(const DWithinGrid *g, int64 lo, int64 hi, double est)
 
 /**
  * @brief Return the microsecond, from the start of a segment of @p D
- * microseconds, at which truncation dates a root of the quadratic of
- * #point_motion_dwithin_coeffs
+ * microseconds, that bounds a period at a root of the quadratic of
+ * #point_motion_dwithin_coeffs: the last whole microsecond within before a
+ * root at which the discs leave, the first one within after a root at which
+ * they come within, so that the period holds exactly the whole microseconds
+ * at which they are within
  * @param[in] g The quadratic at the whole microseconds
  * @param[in] root A double estimate of the root, a fraction of the segment
  * @param[in] D Duration of the segment
@@ -5387,15 +5390,13 @@ dwithin_grid_root(const DWithinGrid *g, double root, int64 D, bool rising,
   int64 lo, int64 hi)
 {
   double est = root * (double) D;
-  /* A root at which the quadratic turns positive lies in [n, n + 1) for the
-   * last n at which it is not positive, so truncation dates it at n */
+  /* A root at which the quadratic turns positive: the last n at which it is
+   * not positive */
   if (rising)
     return dwithin_grid_last(g, lo, hi, est, false);
-  /* A root at which it stops being positive lies in (m - 1, m] for the first
-   * m at which it is not positive: at m where it is zero there, and inside
-   * (m - 1, m) otherwise, which truncation dates at m - 1 */
-  int64 m = dwithin_grid_first(g, lo, hi, est);
-  return (dwithin_grid_sign(g, m, false) == 0) ? m : m - 1;
+  /* A root at which it stops being positive: the first m at which it is not
+   * positive */
+  return dwithin_grid_first(g, lo, hi, est);
 }
 
 /**
@@ -5532,15 +5533,14 @@ static int point_motion_dwithin_period_wide(const double *a0,
  * affine map less an affine map, and `L` is not negative, so the fractions at
  * which they are within form one interval of [0, 1], possibly a single
  * fraction or none. Each bound of it is an end of the segment or a root of
- * `q`, and is dated as MEOS dates a crossing, by truncating its exact offset
- * to a whole microsecond: a microsecond `n` lies at or after a bound at which
- * the discs come within, and at or before one at which they leave, exactly
- * where `D^2 q(n / D)` is not positive, an exact sign on the input doubles
- * and the integer @p D, so the dates are found by galloping searches on that
- * sign from a double estimate (#dwithin_grid_root), and no root of a rounded
- * value decides one. A period narrower than a microsecond holds no whole
- * microsecond, and both its bounds are dated at the truncation of its vertex,
- * a single instant. Points are discs of radius 0. The filter
+ * `q`, and the period holds exactly the whole microseconds at which the
+ * discs are within, where `D^2 q(n / D)` is not positive, an exact sign on
+ * the input doubles and the integer @p D: its bounds are the first and the
+ * last of them, found by galloping searches on that sign from a double
+ * estimate (#dwithin_grid_root), and no root of a rounded value decides one.
+ * A period holding no whole microsecond is answered 1, the discs being within
+ * there over continuous time, with the empty range `n1 = n2 + 1` stating
+ * that no microsecond dates it. Points are discs of radius 0. The filter
  * #point_motion_dwithin_period_filter answers where doubles decide that the
  * discs are within over the whole segment or never.
  * @param[in] a0,a1 Centre of the first disc at the start and at the end
@@ -5751,11 +5751,13 @@ dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
     inside = nv;
   else if (nv + 1 <= D && dwithin_grid_sign(&g, nv + 1, false) <= 0)
     inside = nv + 1;
-  /* A period holding no whole microsecond lies inside (nv, nv + 1), and
-   * truncation dates both its bounds at nv */
+  /* A period holding no whole microsecond lies inside (nv, nv + 1): the two
+   * are within there, over continuous time, and no microsecond dates it, the
+   * empty range nv + 1 > nv stating so (a caller dating periods skips it) */
   if (inside < 0)
   {
-    *n1 = *n2 = nv;
+    *n1 = nv + 1;
+    *n2 = nv;
     return 1;
   }
   *n1 = dwithin_grid_root(&g, rlo, D, false, 0, inside);
@@ -5984,32 +5986,30 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
      * microsecond and none of them is within, the projection leaves the
      * segment wherever the disc is within of the line, and at an end of
      * the segment the line and that end are as near, so the disc is within
-     * of an end there, which is answered above */
+     * of an end there, which is answered above. The disc is within there
+     * over continuous time and no microsecond dates it, the empty range
+     * n + 1 > n after its microsecond n stating so */
     for (int i = 0; i < 2; i++)
       if (k[i] != 0)
       {
-        *n1 = *n2 = lo[i];
+        *n1 = lo[i] + 1;
+        *n2 = lo[i];
         return 1;
       }
     if (k[2] != 1)
       return 0;
     /* (s0 A - s1 B) / A is the projection at the vertex, A > 0 */
-    const DyadicWide *vs = dyadic_wide_sub(ar, dyadic_wide_mul(ar, s0, A), dyadic_wide_mul(ar, s.s1, B));
+    const DyadicWide *vs = dyadic_wide_sub(ar, dyadic_wide_mul(ar, s0, A),
+      dyadic_wide_mul(ar, s.s1, B));
     if (vs->sign < 0 || dyadic_wide_cmp(vs, dyadic_wide_mul(ar, l2, A)) > 0)
       return 0;
-    *n1 = *n2 = lo[2];
+    *n1 = lo[2] + 1;
+    *n2 = lo[2];
     return 1;
   }
-  /* A bound at which the disc comes within dates at the microsecond before
-   * the first one within, unless it is exactly at the distance there */
-  if (sign0 <= 0)
-    *n1 = 0;
-  else
-  {
-    int64 m = grid_sign_first(&s, segm_within_sign, 0, inside,
-      (double) first_est);
-    *n1 = (segm_within_sign(&s, m) == 0) ? m : m - 1;
-  }
+  /* The first whole microsecond within */
+  *n1 = (sign0 <= 0) ? 0 :
+    grid_sign_first(&s, segm_within_sign, 0, inside, (double) first_est);
   *n2 = (signD <= 0) ? D :
     grid_sign_last(&s, segm_within_sign, inside, D, (double) last_est);
   return (*n1 == *n2) ? 1 : 2;
@@ -6027,10 +6027,9 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
  * the line where its projection lies on the segment (#segm_within_sign). A
  * microsecond within it is found among the bounds of those three, and each
  * bound of the interval is dated from it, by a search on the exact sign
- * (#grid_sign_first, #grid_sign_last), as
- * #point_motion_dwithin_period_exact dates its own: a period holding no whole
- * microsecond is a single instant at the truncation of the bounds of the part
- * that holds it
+ * (#grid_sign_within), as #point_motion_dwithin_period_exact dates its own:
+ * a period holding no whole microsecond is answered 1 with the empty range
+ * `n1 = n2 + 1`
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
@@ -6392,7 +6391,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
     int64 n1, n2;
     if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, d, D,
-        &n1, &n2) > 0)
+        &n1, &n2) > 0 && n1 <= n2)
     {
       per[2 * np] = n1;
       per[2 * np + 1] = n2;
@@ -13249,47 +13248,26 @@ arc_periods_add(int64 *per, int *np, int64 lo, int64 hi)
   return;
 }
 
-/* Add to @p per the microseconds from @p ka to @p kb whose cell [n, n + 1)
- * holds a fraction of [l, u] at which G is not positive: a cell holding a
- * root of G (@p roots, ascending) holds one, and G keeps its sign over the
- * cells between two of them, read at one fraction they hold in [l, u] */
+/* Add to @p per the microseconds n from @p ka to @p kb, those of [l, u], at
+ * which G is not positive: a cell [n, n + 1) holding a root of G (@p roots,
+ * ascending) is read at n, and G keeps its sign over the microseconds of the
+ * cells between two of them, read at the first */
 static void
-arc_band_cells(DyadicWideArena *ar, const WidePoly *G, const WideFrac *l,
-  const WideFrac *u, int64 D, const int64 *roots, int nroots, int64 ka,
-  int64 kb, int64 *per, int *np)
+arc_band_cells(DyadicWideArena *ar, const WidePoly *G, int64 D,
+  const int64 *roots, int nroots, int64 ka, int64 kb, int64 *per, int *np)
 {
   int64 start = -1;
   int r = 0;
   for (int64 k = ka; k <= kb; )
   {
-    bool in;
-    int64 next;
     while (r < nroots && roots[r] < k)
       r++;
-    if (r < nroots && roots[r] == k)
-    {
-      in = true;
-      next = k + 1;
-    }
-    else
-    {
-      int64 last = (r < nroots) ? Min(roots[r] - 1, kb) : kb;
-      WideFrac a = wide_frac_grid(ar, k, D), b = wide_frac_grid(ar, last + 1,
-        D);
-      const WideFrac *lo = wide_frac_max(ar, &a, l, true);
-      const WideFrac *hi = wide_frac_max(ar, &b, u, false);
-      WideFrac mid = *lo;
-      if (wide_frac_cmp(ar, lo, hi) < 0)
-      {
-        /* (lo + hi) / 2 = (lo.p hi.q + hi.p lo.q) / (2 lo.q hi.q) */
-        mid.p = dyadic_wide_add(ar, dyadic_wide_mul(ar, lo->p, hi->q),
-          dyadic_wide_mul(ar, hi->p, lo->q));
-        mid.q = dyadic_wide_mul(ar, dyadic_wide_mul(ar, lo->q, hi->q),
-          dyadic_wide_of_int64(ar, 2));
-      }
-      in = wide_poly_sign_at(ar, G, &mid) <= 0;
-      next = last + 1;
-    }
+    /* The sign holds up to the next cell of a root, a cell of a root alone */
+    int64 next = kb + 1;
+    if (r < nroots)
+      next = (roots[r] == k) ? k + 1 : Min(roots[r], kb + 1);
+    WideFrac x = wide_frac_grid(ar, k, D);
+    bool in = wide_poly_sign_at(ar, G, &x) <= 0;
     if (in && start < 0)
       start = k;
     if (! in && start >= 0)
@@ -13467,13 +13445,15 @@ cell_cmp(const void *a, const void *b)
  * the centre that #tower_arc_circle forms, every coefficient of G and of the
  * cross products is dyadic, and every sign is
  * read exactly at fractions `n / D` or at the roots of the cross products,
- * quotients of two exact values. A microsecond n is within a part where the
- * part holds an instant of [n, n + 1), which is how a within bound is dated,
- * by truncation (#point_motion_dwithin_period_exact): the cells holding a
- * root of G are found by halving the cells on the count of the Sturm chain
- * of its square-free part, each holds a fraction at which G is zero, and
- * between two of them G keeps its sign, read at one fraction. The periods of
- * the parts are merged where no whole microsecond separates them.
+ * quotients of two exact values. A part holds the microseconds n of its
+ * interval at which `G(n / D) <= 0`, as a within period holds the whole
+ * microseconds at which the two are within
+ * (#point_motion_dwithin_period_exact): the cells holding a root of G are
+ * found by halving the cells on the count of the Sturm chain of its
+ * square-free part, and between two of them G keeps its sign, so each run of
+ * microseconds between roots is read at its first. A part holding no whole
+ * microsecond gives no period, and the periods of the parts are merged where
+ * no whole microsecond separates them.
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] e Arc, an edge of type #EDGE_LINEARC or #EDGE_POLYARC
@@ -13491,10 +13471,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   int64 n1, n2;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
   if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, d, D, &n1,
-      &n2) > 0)
+      &n2) > 0 && n1 <= n2)
     arc_periods_add(per, &np, n1, n2);
   if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, d, D, &n1,
-      &n2) > 0)
+      &n2) > 0 && n1 <= n2)
     arc_periods_add(per, &np, n1, n2);
 
   /* The circle of the arc and its radii to the ends, from the end the arc
@@ -13605,7 +13585,11 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
     const WideSpan *w = &wedge[j];
     if (w->empty)
       continue;
+    /* The microseconds of [lo, hi]: from the first at or after lo */
     int64 ka = wide_frac_floor(ar, &w->lo, D);
+    WideFrac gka = wide_frac_grid(ar, ka, D);
+    if (wide_frac_cmp(ar, &gka, &w->lo) < 0)
+      ka++;
     int64 kb = wide_frac_floor(ar, &w->hi, D);
     int64 roots[ARC_BAND_ROOTS] = {0};
     int nroots = 0;
@@ -13618,8 +13602,8 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
           &nroots);
       qsort(roots, nroots, sizeof(int64), cell_cmp);
     }
-    arc_band_cells(ar, &G, &w->lo, &w->hi, D, roots, nroots, ka, kb, per,
-      &np);
+    if (ka <= kb)
+      arc_band_cells(ar, &G, D, roots, nroots, ka, kb, per, &np);
   }
   dyadic_ctx_free(&ctx);
   return np;
