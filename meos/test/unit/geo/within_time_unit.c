@@ -288,6 +288,43 @@ microsecond_cases(void)
   return;
 }
 
+/* The geodetic twins of #microsecond_cases, on the sphere and on the
+ * spheroid: a point along the equator from longitude 0 to 3e-5 over 3
+ * microseconds reaches half its arc from either end at 1.5 microseconds */
+static void
+geodetic_microsecond_cases(void)
+{
+  Temporal *p = tgeogpoint_in("[POINT(0 0)@2001-01-01 00:00:00+00, "
+    "POINT(0.00003 0)@2001-01-01 00:00:00.000003+00]");
+  GSERIALIZED *end = geog_in("POINT(0.00003 0)", -1);
+  GSERIALIZED *mid = geog_in("POINT(0.000015 0)", -1);
+  /* The arc of the segment, in metres, on the sphere and on the equator of
+   * the spheroid */
+  const double rad = 0.00003 * M_PI / 180.0;
+  const double arc[2] = {rad * 6371008.8, rad * 6378137.0};
+  const char *name[2][2] = {
+    {"sphere: entering between two microseconds",
+     "sphere: within between two microseconds"},
+    {"spheroid: entering between two microseconds",
+     "spheroid: within between two microseconds"}};
+  const long long lo[] = {2}, hi[] = {3};
+  for (int i = 0; i < 2; i++)
+  {
+    /* Within half the arc of its end from 1.5 microseconds on: microseconds
+     * 2 and 3 */
+    Temporal *r = tdwithin_tgeo_geo(p, end, arc[i] / 2.0, i == 1);
+    check_periods(name[i][0], 1.0, p, r, 1, lo, hi);
+    free(r);
+    /* Within a twelfth of the arc of its middle from 1.25 to 1.75
+     * microseconds: no whole one */
+    r = tdwithin_tgeo_geo(p, mid, arc[i] / 12.0, i == 1);
+    check_periods(name[i][1], 1.0, p, r, 0, NULL, NULL);
+    free(r);
+  }
+  free(p); free(end); free(mid);
+  return;
+}
+
 static void
 within_cases(double s)
 {
@@ -358,6 +395,7 @@ main(void)
     region_cases(scales[k]);
   }
   microsecond_cases();
+  geodetic_microsecond_cases();
   printf("%d of %d checks pass\n", checks - failures, checks);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
