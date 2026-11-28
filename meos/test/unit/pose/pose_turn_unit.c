@@ -33,8 +33,9 @@
  * @details A segment of 2D poses whose two angles differ turns, however small
  * the difference: the pose interpolated on it carries an angle between the
  * two, and the location of that pose on the segment, which compares the
- * angles exactly, finds it at the ratio it was interpolated at. A segment
- * whose two angles are equal does not turn.
+ * angles exactly, finds it at the ratio it was interpolated at where its
+ * angle is that ratio exactly, and on no segment where rounding moves it. A
+ * segment whose two angles are equal does not turn.
  */
 
 #include <stdbool.h>
@@ -83,10 +84,15 @@ check_turn(double t1, double t2, const char *name)
       "the two (%.17g)", name, theta);
     check(fmin(t1, t2) < theta && theta < fmax(t1, t2), msg);
   }
+  /* The position at 1/2 is exact, so the pose lies on the segment where its
+   * angle is the exact middle of the two, and rounding puts it off the
+   * segment otherwise, as it puts an interpolated point off it */
   long double r = posesegm_locate(start, end, mid);
-  snprintf(msg, sizeof(msg), "%s: the pose at 1/2 is located at 1/2 (%.17g)",
+  bool middle = theta - t1 == t2 - theta;
+  snprintf(msg, sizeof(msg), "%s: the pose at 1/2 is located at 1/2 where "
+    "its angle is the exact middle, and not located otherwise (%.17g)",
     name, (double) r);
-  check(r == 0.5L, msg);
+  check(middle ? r == 0.5L : r < 0.0L, msg);
   free(start); free(end); free(mid);
 }
 
@@ -122,6 +128,31 @@ main(void)
     free(value);
   }
   free(temp);
+
+  /* A pose lies on a segment where one ratio answers its position and its
+   * angle: on the segment from (0 0) at angle 0 to (4 0) at angle 1, the pose
+   * (2 0) at angle 1/2 lies at 1/2, and the poses 2^-30 off it in the angle
+   * or in the position lie on no segment the temporal pose takes */
+  Temporal *line = tpose_in("[Pose(Point(0 0), 0)@2001-01-01, "
+    "Pose(Point(4 0), 1)@2001-01-03]");
+  Pose *on = pose_make_2d(2, 0, 0.5, false, 0);
+  Pose *off_angle = pose_make_2d(2, 0, 0.5 + 0x1p-30, false, 0);
+  Pose *off_position = pose_make_2d(2 + 0x1p-30, 0, 0.5, false, 0);
+  Pose *p0 = tpose_start_value(line), *p1 = tpose_end_value(line);
+  long double r = posesegm_locate(p0, p1, on);
+  check(r == 0.5L, "the pose on the line is located at 1/2");
+  check(posesegm_locate(p0, p1, off_angle) < 0.0,
+    "the pose 2^-30 off the line in its angle is not located");
+  check(posesegm_locate(p0, p1, off_position) < 0.0,
+    "the pose 2^-30 off the line in its position is not located");
+  free(p0); free(p1);
+  check(ever_eq_tpose_pose(line, on) == 1, "tpose: the pose on the line is "
+    "a value it takes");
+  check(ever_eq_tpose_pose(line, off_angle) == 0, "tpose: the pose off the "
+    "line in its angle is no value it takes");
+  check(ever_eq_tpose_pose(line, off_position) == 0, "tpose: the pose off "
+    "the line in its position is no value it takes");
+  free(on); free(off_angle); free(off_position); free(line);
 
   printf("%d/%d checks passed\n", checks - failures, checks);
   meos_finalize();
