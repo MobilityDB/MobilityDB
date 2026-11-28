@@ -437,6 +437,14 @@ extern double point_motion_nad_approx(const double *p0, const double *p1,
 extern bool point_motion_nad_exceeds(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
   int64 ta, int64 tb, double d);
+/**
+ * @brief The sign of a quantity read at the whole microseconds of a segment,
+ * -1, 0 or 1, or #GRID_SIGN_UNDECIDED where it is not decided
+ */
+typedef int (*GridSignFn)(const void *ctx, int64 n);
+#define GRID_SIGN_UNDECIDED (-2)
+extern bool grid_sign_within(const void *ctx, GridSignFn fn, int64 lo,
+  int64 hi, double est, bool entering, int64 *n);
 extern int point_motion_dwithin_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
