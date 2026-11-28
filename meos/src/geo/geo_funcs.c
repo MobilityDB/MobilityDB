@@ -57,6 +57,7 @@
 #include "meos_tls.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_dyadic.h"
+#include "geo/geo_arrange.h"
 #include "geo/postgis_funcs.h"
 #include "geo/meos_transform.h"
 #include "temporal/type_util.h"
@@ -24683,9 +24684,409 @@ relate_area_edge_inside_area(const Edge *edge, const RelateEdges *area)
   return relate_point_in_area_index(x, y, area, false) == 0;
 }
 
+/* Where the start of a boundary edge that was not cut stands in the exterior
+ * of the other area, a stretch of this boundary lies outside it, however near
+ * a meeting is: the start is an input vertex, the end of the edge before it on
+ * its ring, located exactly (#relate_point_in_area_index), and the exterior
+ * is open. Read while no interval has said so */
+static void
+relate_area_edge_start_outside(const Edge *edge, const RelateEdges *other,
+  MeosDE9IM *m, bool first)
+{
+  if (! edge->cut && (first ? m->be : m->eb) < 1 &&
+      relate_point_in_area_index(edge->x1, edge->y1, other, true) == 2)
+  {
+    if (first)
+      m->be = 1;
+    else
+      m->eb = 1;
+  }
+  return;
+}
+
+/* A meeting of #relate_area_segm_intervals_exact and the interval of its
+ * position along the edge, computed once (#relate_segm_meet_position), as
+ * #arr_line_order reads each point with its interval */
+typedef struct
+{
+  MeetPoint m;   /**< The meeting */
+  Ival t;        /**< Interval of its parameter along the edge */
+} RelateSegmMeet;
+
+static Ival relate_segm_meet_position(const Edge *edge, const MeetPoint *m);
+
+/* A meeting of the other boundary with a segment `a b`: the point an input
+ * vertex of the other boundary is, or the crossing of the two lines */
+static void
+relate_segm_meet(const Edge *edge, const Edge *oedge, int at,
+  RelateSegmMeet *rm)
+{
+  MeetPoint *m = &rm->m;
+  memset(m, 0, sizeof(MeetPoint));
+  if (at == 0 || at == 1)
+    towerseg_end_meet(m, oedge, at);
+  else
+  {
+    m->kind = MEET_SEGSEG;
+    m->p = edge;
+    m->q = oedge;
+  }
+  rm->t = relate_segm_meet_position(edge, m);
+  return;
+}
+
+/* A meeting at an end of a segment */
+static void
+relate_segm_end_meet(const Edge *edge, bool end, RelateSegmMeet *rm)
+{
+  MeetPoint *m = &rm->m;
+  memset(m, 0, sizeof(MeetPoint));
+  towerseg_end_meet(m, edge, end ? 1 : 0);
+  rm->t = relate_segm_meet_position(edge, m);
+  return;
+}
+
+/* The position along a straight edge of a meeting of
+ * #relate_area_segm_intervals_exact, as an interval of its parameter
+ * (#arr_segment_position, #arr_cross_ivals), the whole line where the
+ * meeting is of another kind */
+static Ival
+relate_segm_meet_position(const Edge *edge, const MeetPoint *m)
+{
+  if (m->kind == MEET_VERTEX)
+    return arr_segment_position(edge, ival(m->x), ival(m->y));
+  if (m->kind == MEET_SEGSEG && m->p == edge)
+  {
+    Ival tp, tq, bx, by;
+    arr_cross_ivals(edge, m->q, &tp, &tq, &bx, &by);
+    return tp;
+  }
+  return ival_out(-INFINITY, INFINITY);
+}
+
+/**
+ * @brief Return -1, 0 or 1 as a meeting of #relate_area_segm_intervals_exact
+ * lies before, at or after another along a straight edge, 2 where the order
+ * is not told
+ * @details As #arr_line_order orders two points of the line of an edge: by
+ * the intervals of their positions (#RelateSegmMeet) where they lie apart,
+ * and else exactly. Each meeting is an input vertex on the line
+ * of the edge, an end of the edge included, or the crossing of the edge with
+ * the line of an input segment, so every order is a sign of the input
+ * doubles, read by the exact predicates of their kind: two vertices by the
+ * sign of `(p - q) . (b - a)` (#point_segment_dot_sign_inputs), two
+ * crossings by #segment_edge_cross_cmp, and a vertex against a crossing by
+ * the sides of the line of that segment (#cross_product_sign): the vertex
+ * lies before where it lies strictly on the side of the start of the edge,
+ * at the crossing where it lies on the line, and where the start lies on
+ * that line, the crossing is the start. Any other meeting is ordered by
+ * #meets_order_exact
+ */
+static int
+relate_segm_meet_order(const Edge *edge, const RelateSegmMeet *ra,
+  const RelateSegmMeet *rb)
+{
+  if (ra->t.hi < rb->t.lo)
+    return -1;
+  if (rb->t.hi < ra->t.lo)
+    return 1;
+  const MeetPoint *a = &ra->m, *b = &rb->m;
+  const double ea[2] = {edge->x1, edge->y1}, eb[2] = {edge->x2, edge->y2};
+  bool va = a->kind == MEET_VERTEX, vb = b->kind == MEET_VERTEX;
+  bool ca = a->kind == MEET_SEGSEG && a->p == edge;
+  bool cb = b->kind == MEET_SEGSEG && b->p == edge;
+  if (va && vb)
+  {
+    const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y};
+    return point_segment_dot_sign_inputs(pa, pb, ea, eb, 2);
+  }
+  if (ca && cb)
+    return segment_edge_cross_cmp(edge->x1, edge->y1, edge->x2, edge->y2,
+      a->q->x1, a->q->y1, 0.0, a->q->x2, a->q->y2, 0.0,
+      b->q->x1, b->q->y1, 0.0, b->q->x2, b->q->y2, 0.0);
+  if ((va && cb) || (ca && vb))
+  {
+    const MeetPoint *v = va ? a : b;
+    const Edge *q = va ? b->q : a->q;
+    int s0 = cross_product_sign(q->x1, q->y1, q->x2, q->y2, q->x1, q->y1,
+      edge->x1, edge->y1);
+    int r;
+    if (s0 == 0)
+    {
+      const double pv[2] = {v->x, v->y};
+      r = point_segment_dot_sign_inputs(pv, ea, ea, eb, 2);
+    }
+    else
+    {
+      int sv = cross_product_sign(q->x1, q->y1, q->x2, q->y2, q->x1, q->y1,
+        v->x, v->y);
+      r = (sv == 0) ? 0 : ((sv == s0) ? -1 : 1);
+    }
+    return va ? r : -r;
+  }
+  return meets_order_exact(edge, false, a, b);
+}
+
+/**
+ * @brief Classify the open portions of a straight boundary edge against a
+ * straight other boundary, decided exactly, or return false where it leaves
+ * them to #relate_area_edge_intervals
+ * @details Along the edge `a b`, whether a point lies inside the other area
+ * changes exactly where the other boundary crosses the edge. With the edge
+ * moved an infinitesimal to its left, an edge of the other boundary crosses
+ * it where its ends lie on either side of the line of `a b`, an end on the
+ * line counting as on its right (the signs of #cross_product_sign), so a
+ * vertex of the other boundary on the edge is one crossing where that
+ * boundary passes through and none where it touches, and an edge running
+ * along `a b` crosses nothing: the stretches it shares are on the boundary.
+ * The crossings strictly between `a` and `b`, a crossing of two segments or
+ * an input vertex, are ordered by #relate_segm_meet_order, and so are the
+ * ends of the shared stretches. The first portion lies inside where `a` does, `a`
+ * lying off the other boundary, located exactly as an input vertex
+ * (#relate_point_in_area_index); every crossing then turns inside and
+ * outside, and no portion is read at a constructed point or dropped for its
+ * width. The portion after a shared stretch is read the same way, the moved
+ * edge crossing nothing along it. Where `a` lies on the other boundary, `b`
+ * is read instead, counting the crossings back from it.
+ * @param[in] edge Straight boundary edge
+ * @param[in] other The other boundary, every candidate edge straight
+ * @param[in] candidates,ncand The candidate edges of @p other, as
+ * #relate_area_edge_intervals reads them
+ * @param[in] loc0,loc1 Where the start and, where the start lies on the other
+ * boundary, the end of the edge stand (#relate_point_in_area_index), read
+ * before the candidates, whose array the index queries share
+ * @param[out] m Matrix
+ * @param[in] first True where @p edge is of the first geometry
+ * @return False where an end of the edge does not tell the side to start
+ * from, or an order is not told, @p m untouched
+ */
+static bool
+relate_area_segm_intervals_exact(const Edge *edge, const RelateEdges *other,
+  const MeosArray *candidates, int ncand, int loc0, int loc1, MeosDE9IM *m,
+  bool first)
+{
+  /* The side to start from: an end of the edge off the other boundary */
+  if (loc0 == 1 && loc1 == 1)
+    return false;
+  bool from_end = loc0 == 1;
+  /* The crossings, and the shared stretches as pairs of meetings */
+  RelateSegmMeet *cross = palloc(sizeof(RelateSegmMeet) * Max(ncand, 1));
+  RelateSegmMeet *shlo = palloc(sizeof(RelateSegmMeet) * Max(ncand, 1));
+  RelateSegmMeet *shhi = palloc(sizeof(RelateSegmMeet) * Max(ncand, 1));
+  int ncross = 0, nshared = 0;
+  bool told = true;
+  RelateSegmMeet ma, mb;
+  relate_segm_end_meet(edge, false, &ma);
+  relate_segm_end_meet(edge, true, &mb);
+  for (int c = 0; c < ncand && told; c++)
+  {
+    int j = candidates ? (int) INDEX_RESULT_ID_N(candidates, c) : c;
+    const Edge *o = other->edges[j];
+    if (! relate_area_boundary_edge(o))
+      continue;
+    int sp = cross_product_sign(edge->x1, edge->y1, edge->x2, edge->y2,
+      edge->x1, edge->y1, o->x1, o->y1);
+    int sq = cross_product_sign(edge->x1, edge->y1, edge->x2, edge->y2,
+      edge->x1, edge->y1, o->x2, o->y2);
+    if (sp == 0 && sq == 0)
+    {
+      /* Along the line of the edge: the stretch both hold, if any */
+      RelateSegmMeet mp, mq;
+      relate_segm_meet(edge, o, 0, &mp);
+      relate_segm_meet(edge, o, 1, &mq);
+      int pq = relate_segm_meet_order(edge, &mp, &mq);
+      if (pq == 2)
+      {
+        told = false;
+        break;
+      }
+      const RelateSegmMeet *lo = (pq <= 0) ? &mp : &mq,
+        *hi = (pq <= 0) ? &mq : &mp;
+      int r1 = relate_segm_meet_order(edge, lo, &ma);
+      int r2 = relate_segm_meet_order(edge, hi, &mb);
+      if (r1 == 2 || r2 == 2)
+      {
+        told = false;
+        break;
+      }
+      shlo[nshared] = (r1 < 0) ? ma : *lo;
+      shhi[nshared] = (r2 > 0) ? mb : *hi;
+      int len = relate_segm_meet_order(edge, &shlo[nshared],
+        &shhi[nshared]);
+      if (len == 2)
+      {
+        told = false;
+        break;
+      }
+      if (len < 0)
+        nshared++;
+      continue;
+    }
+    if ((sp > 0) == (sq > 0))
+      continue;
+    RelateSegmMeet mc;
+    relate_segm_meet(edge, o, (sp == 0) ? 0 : ((sq == 0) ? 1 : -1), &mc);
+    int r1 = relate_segm_meet_order(edge, &ma, &mc);
+    int r2 = relate_segm_meet_order(edge, &mc, &mb);
+    if (r1 == 2 || r2 == 2)
+    {
+      told = false;
+      break;
+    }
+    if (r1 < 0 && r2 < 0)
+      cross[ncross++] = mc;
+  }
+  /* The events along the edge in order: its ends, the crossings, the ends of
+   * the shared stretches, each with what it is */
+  int nev = 2 + ncross + 2 * nshared;
+  RelateSegmMeet *ev = palloc(sizeof(RelateSegmMeet) * nev);
+  int *flip = palloc(sizeof(int) * nev);
+  int k = 0;
+  ev[k] = ma; flip[k++] = 0;
+  ev[k] = mb; flip[k++] = 0;
+  for (int i = 0; i < ncross; i++)
+  {
+    ev[k] = cross[i]; flip[k++] = 1;
+  }
+  for (int i = 0; i < nshared; i++)
+  {
+    ev[k] = shlo[i]; flip[k++] = 0;
+    ev[k] = shhi[i]; flip[k++] = 0;
+  }
+  /* Insertion sort by the exact order along the edge, keeping in same[i]
+   * whether event i lies at event i + 1: an inserted event lies at its left
+   * neighbour where the comparison that stops it says so, and strictly
+   * before its right one, which it was compared with */
+  bool *same = palloc0(sizeof(bool) * nev);
+  for (int i = 1; i < nev && told; i++)
+  {
+    RelateSegmMeet e = ev[i];
+    int f = flip[i], p = i - 1, r = -1;
+    while (p >= 0)
+    {
+      r = relate_segm_meet_order(edge, &ev[p], &e);
+      if (r == 2)
+      {
+        told = false;
+        break;
+      }
+      if (r <= 0)
+        break;
+      ev[p + 1] = ev[p];
+      flip[p + 1] = flip[p];
+      same[p + 1] = same[p];
+      p--;
+    }
+    ev[p + 1] = e;
+    flip[p + 1] = f;
+    same[p + 1] = false;
+    if (p >= 0)
+      same[p] = (r == 0);
+  }
+  bool *on = told ? palloc0(sizeof(bool) * nev) : NULL;
+  /* A portion from event i to event i + 1 is on a shared stretch where both
+   * lie within one */
+  for (int i = 0; told && i + 1 < nev; i++)
+  {
+    for (int s = 0; s < nshared && ! on[i]; s++)
+    {
+      int r1 = relate_segm_meet_order(edge, &shlo[s], &ev[i]);
+      int r2 = relate_segm_meet_order(edge, &ev[i + 1], &shhi[s]);
+      if (r1 == 2 || r2 == 2)
+      {
+        told = false;
+        break;
+      }
+      on[i] = r1 <= 0 && r2 <= 0;
+    }
+  }
+  if (told)
+  {
+    /* The side of each portion, from the end that tells it */
+    int nflips = 0;
+    for (int i = 0; i < nev; i++)
+      nflips += flip[i];
+    int seen = 0;
+    for (int i = 0; i + 1 < nev; i++)
+    {
+      seen += flip[i];
+      /* A portion between two events at one point holds no point */
+      if (same[i] || on[i])
+        continue;
+      bool in = from_end ? ((loc1 == 0) != ((nflips - seen) % 2 == 1)) :
+        ((loc0 == 0) != (seen % 2 == 1));
+      if (in && m->ii == 2)
+      {
+        /* Boundary(A) in Interior(B) or Interior(A) in Boundary(B), as
+         * #relate_area_edge_intervals reads it */
+        if (first)
+          m->bi = 1;
+        else
+          m->ib = 1;
+      }
+      else if (! in)
+      {
+        if (first)
+          m->be = 1;
+        else
+          m->eb = 1;
+      }
+    }
+  }
+  pfree(cross); pfree(shlo); pfree(shhi); pfree(ev); pfree(flip); pfree(same);
+  if (on)
+    pfree(on);
+  return told;
+}
+
+/* Whether every candidate boundary edge of the other boundary is an input
+ * segment, so that #relate_area_segm_intervals_exact reads them: a piece cut
+ * from an input segment at a crossing no double holds has its ends rounded
+ * off the segment's line (#Edge, member cut), and is not */
+static bool
+relate_area_candidates_straight(const RelateEdges *other,
+  const MeosArray *candidates, int ncand)
+{
+  for (int c = 0; c < ncand; c++)
+  {
+    int j = candidates ? (int) INDEX_RESULT_ID_N(candidates, c) : c;
+    const Edge *o = other->edges[j];
+    if (relate_area_boundary_edge(o) &&
+        (o->etype != EDGE_POLYSEG || o->from || o->cut))
+      return false;
+  }
+  return true;
+}
+
 /* Split parameters an edge holds on the stack, which covers an edge meeting up
  * to 31 candidate edges of the other boundary */
 #define RELATE_INTERVAL_PARAMS 64
+
+/* The edges of an array whose box can meet a given box grown by @p pad,
+ * read out of the array's index: the one query of #relate_edges_candidates
+ * and #relate_edge_candidates */
+static int
+relate_edges_query(const RelateEdges *re, double xmin, double xmax,
+  double ymin, double ymax, double pad, MeosArray *candidates)
+{
+  return edge_index_query(re->index, re->edges, xmin - pad, xmax + pad,
+    ymin - pad, ymax + pad, candidates);
+}
+
+/**
+ * @brief Return the edges of an array whose box can meet that of an edge,
+ * read out of the array's index, the query grown by the wider of the two
+ * tolerances, as #relate_edges_candidates grows it by the array's
+ * @details The tolerance only admits candidates: every edge the unindexed
+ * scan tests is among the ones it answers
+ */
+static int
+relate_edge_candidates(const RelateEdges *re, const Edge *edge,
+  MeosArray *candidates)
+{
+  return relate_edges_query(re, edge->xmin, edge->xmax, edge->ymin,
+    edge->ymax, fmax(re->tol, edge->tol), candidates);
+}
 
 /**
  * @brief Classify the open portions of one polygon boundary edge
@@ -24722,17 +25123,34 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
    * answers them in the place of a pass over the whole array. A boundary of a
    * few thousand edges leaves every pair but a handful standing apart, so the
    * pass is what the walk costs and the index is what removes it */
+  /* The ends of a segment, which locate its portions exactly, are read
+   * before the candidates: the index answers both into one array */
+  bool straight = edge->etype == EDGE_POLYSEG && ! edge->from && ! edge->cut;
+  int loc0 = 1, loc1 = 1;
+  if (straight)
+  {
+    loc0 = relate_point_in_area_index(edge->x1, edge->y1, other, true);
+    if (loc0 == 1)
+      loc1 = relate_point_in_area_index(edge->x2, edge->y2, other, true);
+  }
   MeosArray *candidates = NULL;
   int ncand = other->nedges;
   if (other->index)
   {
-    double pad = fmax(other->tol, edge->tol);
     /* The ids are collected into the array the edges carry for their index,
      * which nothing else reads while this loop runs, rather than into one
      * made and released for every edge */
     candidates = other->results;
-    ncand = edge_index_query(other->index, other->edges, edge->xmin - pad,
-      edge->xmax + pad, edge->ymin - pad, edge->ymax + pad, candidates);
+    ncand = relate_edge_candidates(other, edge, candidates);
+  }
+
+  /* A segment against segments is read exactly, by its crossings */
+  if (straight && relate_area_candidates_straight(other, candidates, ncand) &&
+      relate_area_segm_intervals_exact(edge, other, candidates, ncand, loc0,
+        loc1, m, first))
+  {
+    relate_area_edge_start_outside(edge, other, m, first);
+    return;
   }
 
   /* Maximum number of intersections between one edge and one
@@ -24879,19 +25297,8 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
 
   /* An interval narrower than the band above is not classified, so the
    * stretch between an end of the edge and a meeting near it is not read
-   * there. The start of an edge that was not cut is an input vertex, the end
-   * of the edge before it on its ring, located against the other area
-   * exactly (#relate_point_in_area_index), and the exterior is open: a start
-   * standing in it carries a stretch of this boundary outside the other area,
-   * however near the meeting is. Read while no interval has said so */
-  if (! edge->cut && (first ? m->be : m->eb) < 1 &&
-      relate_point_in_area_index(edge->x1, edge->y1, other, true) == 2)
-  {
-    if (first)
-      m->be = 1;
-    else
-      m->eb = 1;
-  }
+   * there */
+  relate_area_edge_start_outside(edge, other, m, first);
   if (heap)
   {
     pfree(params);
@@ -27566,8 +27973,7 @@ static int
 relate_edges_candidates(const RelateEdges *re, double xmin, double xmax,
   double ymin, double ymax, MeosArray *candidates)
 {
-  return edge_index_query(re->index, re->edges, xmin - re->tol,
-    xmax + re->tol, ymin - re->tol, ymax + re->tol, candidates);
+  return relate_edges_query(re, xmin, xmax, ymin, ymax, re->tol, candidates);
 }
 
 /**
