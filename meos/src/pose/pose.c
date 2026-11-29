@@ -515,31 +515,15 @@ bool
 pose2dsegm_ratio(const Pose *start, const Pose *end, const Pose *value,
   PoseRatio *ratio)
 {
-  /* The whole turns of the angle's step, read on D - M_PI and D + M_PI */
-  int kd = 0;
-  bool turns = start->data[2] != end->data[2];
-  if (turns)
-  {
-    DyadicWideArena arena, *ar = &arena;
-    dyadic_wide_arena_init(ar);
-    const DyadicWide *d = dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, end->data[2]), start->data[2], -1);
-    int above = dyadic_wide_add_double(ar, d, M_PI, -1)->sign;
-    int below = dyadic_wide_add_double(ar, d, M_PI, 1)->sign;
-    if (above > 0)
-      kd = -1;
-    else if (below <= 0)
-      kd = 1;
-    dyadic_wide_arena_free(ar);
-  }
   /* The position is located as a point is, exactly (#pointsegm_meet_coord):
    * a locate is a meeting with the segment standing still at the value */
   const double *p0 = start->data, *p1 = end->data, *p = value->data;
   PoseRatio pos = {0.0, 0.0, 0.0, 0, 0};
+  int k = -1;
   bool moves = p0[0] != p1[0] || p0[1] != p1[1];
   if (moves)
   {
-    int k = pointsegm_meet_coord(p0, p1, p, p, 2);
+    k = pointsegm_meet_coord(p0, p1, p, p, 2);
     if (k < 0)
       return false;
     pos.v0 = p0[k];
@@ -548,20 +532,58 @@ pose2dsegm_ratio(const Pose *start, const Pose *end, const Pose *value,
   }
   else if (p[0] != p0[0] || p[1] != p0[1])
     return false;
-  /* The angle, read as it is or a whole turn off, lies at the ratio of the
-   * position, or strictly inside (0, 1) where the position stands still */
-  if (! turns)
+  /* An angle that does not turn is the value's, at the ratio of the
+   * position */
+  if (p0[2] == p1[2])
   {
     if (p[2] != p0[2] || ! moves)
       return false;
     *ratio = pos;
     return true;
   }
-  PoseRatio ang = {p0[2], p1[2], p[2], kd, 0};
-  const int kns[3] = {0, 1, -1};
-  for (int k = 0; k < 3; k++)
+  /* The whole turns of the angle's step, `D = a1 - a0` against M_PI: the
+   * double nearest D is above or below M_PI only where D is, rounding being
+   * monotone, so D is read exactly only where that double is +-M_PI */
+  int kd = 0;
+  double dd = p1[2] - p0[2];
+  if (dd > M_PI)
+    kd = -1;
+  else if (dd < -M_PI)
+    kd = 1;
+  else if (dd == M_PI || dd == -M_PI)
   {
-    ang.kn = kns[k];
+    DyadicWideArena arena, *ar = &arena;
+    dyadic_wide_arena_init(ar);
+    const DyadicWide *d = dyadic_wide_add_double(ar,
+      dyadic_wide_of_double(ar, p1[2]), p0[2], -1);
+    if (dyadic_wide_add_double(ar, d, M_PI, -1)->sign > 0)
+      kd = -1;
+    else if (dyadic_wide_add_double(ar, d, M_PI, 1)->sign <= 0)
+      kd = 1;
+    dyadic_wide_arena_free(ar);
+  }
+  PoseRatio ang = {p0[2], p1[2], p[2], kd, 0};
+  /* A step taking no whole turn keeps the angles in (-M_PI, M_PI], so the
+   * value's angle is read as it is: it lies strictly between the two where
+   * the position stands still, and at the ratio of the position where the
+   * three poses are collinear in the coordinate that moves and the angle
+   * (#cross_product_sign), the position lying strictly inside */
+  if (kd == 0)
+  {
+    bool on = moves ?
+      cross_product_sign(p[k], p[2], p0[k], p0[2], p[k], p[2], p1[k],
+        p1[2]) == 0 :
+      (p0[2] < p[2] && p[2] < p1[2]) || (p1[2] < p[2] && p[2] < p0[2]);
+    if (on)
+      *ratio = ang;
+    return on;
+  }
+  /* A step across the turn: the value's angle read as it is or a whole turn
+   * off, the ratios compared exactly (#pose_ratio_cmp) */
+  const int kns[3] = {0, 1, -1};
+  for (int j = 0; j < 3; j++)
+  {
+    ang.kn = kns[j];
     if (moves ? pose_ratio_cmp(&pos, &ang) == 0 : pose_ratio_inside(&ang))
     {
       *ratio = ang;
