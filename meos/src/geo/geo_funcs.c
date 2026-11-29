@@ -11312,29 +11312,9 @@ meet_val(ArcsegArena *arena, double v)
  * as #DyadicWide, the points of the question built again from what defines
  * them (#DyadicCtx).
  */
-#define TOWER_MAXDEPTH 4
-#define TOWER_SIZE (1 << TOWER_MAXDEPTH)
-
-/* A number of a tower, its coefficients by the products of the roots */
-typedef struct
-{
-  DyadicX c[TOWER_SIZE];
-} TowerNum;
-
-/* A tower: the numbers whose square roots it adds, h[i] a number of the i
- * roots below it */
-typedef struct
-{
-  int depth;
-  TowerNum h[TOWER_MAXDEPTH];
-  const TangentPoint *key[TOWER_MAXDEPTH]; /**< For a root of the tangent of
-                            two circles, a point of it, which tells the root
-                            of another tangent of the same two circles without
-                            arithmetic; NULL for any other root */
-} Tower;
-
-/* Whether a number of k roots is zero in every coefficient */
-static bool
+/* Whether a number of k roots is zero in every coefficient (#TowerNum,
+ * #Tower in geo_funcs.h) */
+bool
 tower_zero_k(const DyadicCtx *ctx, const DyadicX *x, int k)
 {
   for (int m = 0; m < (1 << k); m++)
@@ -11344,7 +11324,7 @@ tower_zero_k(const DyadicCtx *ctx, const DyadicX *x, int k)
 }
 
 /* A number of k roots that is the value v */
-static void
+void
 tower_set(DyadicCtx *ctx, DyadicX v, int k, DyadicX *out)
 {
   out[0] = v;
@@ -11353,7 +11333,7 @@ tower_set(DyadicCtx *ctx, DyadicX v, int k, DyadicX *out)
   return;
 }
 
-static void
+void
 tower_add_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y, int k,
   DyadicX *out)
 {
@@ -11362,7 +11342,7 @@ tower_add_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y, int k,
   return;
 }
 
-static void
+void
 tower_sub_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y, int k,
   DyadicX *out)
 {
@@ -11393,7 +11373,7 @@ tower_mulx_k(DyadicCtx *ctx, const DyadicX *x, DyadicX v, int k, DyadicX *out)
 
 /* The product of two numbers of k roots of a tower:
  * (a1 + b1 r)(a2 + b2 r) = (a1 a2 + b1 b2 h) + (a1 b2 + b1 a2) r */
-static void
+void
 tower_mul_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, const DyadicX *y,
   int k, DyadicX *out)
 {
@@ -11427,6 +11407,36 @@ tower_mul_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, const DyadicX *y,
     tower_set(ctx, dx_val(ctx, 0.0), k - 1, r1);
   memcpy(out, p, sizeof(DyadicX) * half);
   memcpy(out + half, r1, sizeof(DyadicX) * half);
+  return;
+}
+
+/**
+ * @brief Set @p out to a number of k roots of a tower to a power n >= 0, by
+ * squarings
+ */
+void
+tower_pow_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int64 n, int k,
+  DyadicX *out)
+{
+  DyadicX b[TOWER_SIZE], r[TOWER_SIZE], tmp[TOWER_SIZE];
+  int size = 1 << k;
+  memcpy(b, x, sizeof(DyadicX) * size);
+  tower_set(ctx, dx_val(ctx, 1.0), k, r);
+  while (n > 0)
+  {
+    if (n & 1)
+    {
+      tower_mul_k(ctx, t, r, b, k, tmp);
+      memcpy(r, tmp, sizeof(DyadicX) * size);
+    }
+    n >>= 1;
+    if (n > 0)
+    {
+      tower_mul_k(ctx, t, b, b, k, tmp);
+      memcpy(b, tmp, sizeof(DyadicX) * size);
+    }
+  }
+  memcpy(out, r, sizeof(DyadicX) * size);
   return;
 }
 

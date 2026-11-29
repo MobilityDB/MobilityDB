@@ -145,6 +145,42 @@ typedef struct
                                       touches a circle */
 } TangentPoint;
 
+/* The numbers of a tower of square roots Q(sqrt h_1)(sqrt h_2) ... (the
+ * section of geo_funcs.c that computes in it): a number of k roots is
+ * a + b sqrt(h_k), held as the 2^k coefficients of the products of the
+ * roots, each a value of a #DyadicCtx */
+#define TOWER_MAXDEPTH 4
+#define TOWER_SIZE (1 << TOWER_MAXDEPTH)
+
+/* A number of a tower, its coefficients by the products of the roots */
+typedef struct
+{
+  DyadicX c[TOWER_SIZE];
+} TowerNum;
+
+/* A tower: the numbers whose square roots it adds, h[i] a number of the i
+ * roots below it */
+typedef struct
+{
+  int depth;
+  TowerNum h[TOWER_MAXDEPTH];
+  const TangentPoint *key[TOWER_MAXDEPTH]; /**< For a root of the tangent of
+                            two circles, a point of it, which tells the root
+                            of another tangent of the same two circles without
+                            arithmetic; NULL for any other root */
+} Tower;
+
+extern bool tower_zero_k(const DyadicCtx *ctx, const DyadicX *x, int k);
+extern void tower_set(DyadicCtx *ctx, DyadicX v, int k, DyadicX *out);
+extern void tower_add_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y,
+  int k, DyadicX *out);
+extern void tower_sub_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y,
+  int k, DyadicX *out);
+extern void tower_mul_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
+  const DyadicX *y, int k, DyadicX *out);
+extern void tower_pow_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
+  int64 n, int k, DyadicX *out);
+
 /**
  * @brief Structure keeping a geometry edge
  */
@@ -1833,6 +1869,12 @@ extern void gnomonic_face_point_nearest(const GnomonicFacePoint *p,
   double *lon, double *lat);
 extern void ddb_gnomonic_face_point_nearest(const GnomonicFacePoint *p,
   double *lon, double *lat, bool *decided);
+extern void atan2_degrees_bound_exact(const DyadicWide *s,
+  const DyadicWide *c, DDBound *deg);
+extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
+  DDBound x2, DDBound p, DDBound q, DDBound *theta, DDBound *phi);
+extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
+  const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax);
 extern int geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   const double *a, const double *b, int64 num, int64 den);
 

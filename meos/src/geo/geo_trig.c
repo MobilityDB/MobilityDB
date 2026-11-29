@@ -1185,6 +1185,124 @@ fraction_cmp_rational(int64 fn, int64 fd, int64 num, int64 den)
   return (l > r) - (l < r);
 }
 
+static int fix_of_wide(const DyadicWide *a, int K, bool up, uint32_t *v,
+  int L);
+
+/**
+ * @brief Return the sign of atan2(y2, x2) / atan2(y1, x1) - p / q for bounded
+ * pairs of doubles, -1 or 1, and 2 where the bounds cannot separate the two
+ * @details The first tier of #atan2_ratio_cmp, which a caller holding its
+ * values in doubles reads before building any exact one: each angle bounded
+ * in degrees (#ddb_atan2_degrees_bound), the sign that of phi q - theta p.
+ * The coordinates are taken as they are, not squared, so that a caller
+ * holding them exactly keeps an exact tie, a half turn's 45 degrees
+ * @param[in] y1,x1 The first angle, the denominator, y1 >= 0, atan2 > 0
+ * @param[in] y2,x2 The second angle, the numerator, y2 >= 0
+ * @param[in] p,q The rational, p >= 0, q > 0
+ * @param[out] theta,phi Where not NULL, the bounds on the two angles in
+ * degrees, the first the denominator's, an infinite error where the bounded
+ * pairs cannot keep one
+ */
+int
+atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2, DDBound x2, DDBound p,
+  DDBound q, DDBound *theta, DDBound *phi)
+{
+  const DDBound unkept = {0.0, 0.0, INFINITY};
+  DDBound t1 = unkept, t2 = unkept;
+  bool ok1 = ddb_atan2_degrees_bound(y1, x1, &t1);
+  bool ok2 = ddb_atan2_degrees_bound(y2, x2, &t2);
+  if (! ok1)
+    t1 = unkept;
+  if (! ok2)
+    t2 = unkept;
+  if (theta)
+    *theta = t1;
+  if (phi)
+    *phi = t2;
+  if (! ok1 || ! ok2)
+    return 2;
+  int sign = ddb_sign(ddb_sub(ddb_mul(t2, q), ddb_mul(t1, p)));
+  return sign == 0 ? 2 : sign;
+}
+
+/**
+ * @brief Return the sign of atan2(sqrt(s2), c2) / atan2(sqrt(s1), c1) - r,
+ * -1, 0 never, or 1, and 2 where enclosures up to @p kmax bits cannot
+ * separate the two
+ * @details The ratio of two angles of exact values against an exact
+ * nonnegative rational, the one comparison the fraction of a geodetic arc
+ * (#geodetic_arc_fraction_cmp) and the spherical parameter of a 3D pose read:
+ * each angle is enclosed at the scale 2^-K (#fix_atan2_enclose) and r, brought
+ * by a power of two to a denominator in [1/2, 1), exactly for a dyadic, is
+ * enclosed at the same scale (#fix_of_wide), so phi q > theta p at every point
+ * of the enclosures states the ratio above r and phi q < theta p below; K is
+ * raised from #ANGLE_FIRST_BITS until one holds or K passes @p kmax. The
+ * first tier reads the four values and r as bounded pairs of doubles
+ * (#ddb_of_wide, #ddb_sqrt, #ddb_atan2_degrees_bound), which decide every
+ * ratio they separate. An equality is never stated: the caller decides it on
+ * its own algebra
+ * @param[in] s1,c1 The first angle, the denominator, s1 >= 0, atan2 > 0
+ * @param[in] s2,c2 The second angle, the numerator, s2 >= 0
+ * @param[in] r The rational, r->p >= 0, r->q > 0
+ * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS
+ */
+int
+atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
+  const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax)
+{
+  /* The first tier, in bounded pairs of doubles (#atan2_ratio_cmp_ddb), on
+   * the roots of the squares */
+  DDBound S1, C1, S2, C2, P, Q, R1, R2;
+  if (ddb_of_wide(s1, &S1) && ddb_of_wide(c1, &C1) && ddb_of_wide(s2, &S2) &&
+      ddb_of_wide(c2, &C2) && ddb_of_wide(r->p, &P) &&
+      ddb_of_wide(r->q, &Q) && ddb_sqrt(S1, &R1) && ddb_sqrt(S2, &R2))
+  {
+    int sign = atan2_ratio_cmp_ddb(R1, C1, R2, C2, P, Q, NULL, NULL);
+    if (sign != 2)
+      return sign;
+  }
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  int e;
+  dyadic_wide_frexp(r->q, &e);
+  const DyadicWide *f = dyadic_wide_of_double(ar, ldexp(1.0, -e));
+  const DyadicWide *p = dyadic_wide_mul(ar, r->p, f),
+    *q = dyadic_wide_mul(ar, r->q, f);
+  int result = 2;
+  for (int K = ANGLE_FIRST_BITS; K <= kmax && result == 2; K *= 2)
+  {
+    int L = (2 * K + 192) / 32;
+    size_t sz = L * sizeof(uint32_t);
+    uint32_t *tl = palloc(sz), *th = palloc(sz), *pl = palloc(sz),
+      *ph = palloc(sz), *ql = palloc0(sz), *qh = palloc0(sz),
+      *nl = palloc0(sz), *nh = palloc0(sz), *lhs = palloc(sz),
+      *rhs = palloc(sz);
+    fix_atan2_enclose(s1, c1, tl, th, L, K);
+    fix_atan2_enclose(s2, c2, pl, ph, L, K);
+    if (fix_of_wide(q, K, false, ql, L) != 2 &&
+        fix_of_wide(q, K, true, qh, L) != 2 &&
+        fix_of_wide(p, K, false, nl, L) != 2 &&
+        fix_of_wide(p, K, true, nh, L) != 2)
+    {
+      fix_mul(pl, ql, lhs, L, K, false);
+      fix_mul(th, nh, rhs, L, K, true);
+      if (fix_cmp(lhs, rhs, L) > 0)
+        result = 1;
+      else
+      {
+        fix_mul(ph, qh, lhs, L, K, true);
+        fix_mul(tl, nl, rhs, L, K, false);
+        if (fix_cmp(lhs, rhs, L) < 0)
+          result = -1;
+      }
+    }
+    pfree(tl); pfree(th); pfree(pl); pfree(ph); pfree(ql); pfree(qh);
+    pfree(nl); pfree(nh); pfree(lhs); pfree(rhs);
+  }
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
 /**
  * @brief Return the sign of f - num/den, f the fraction of the great-circle
  * arc from @p p0 to @p p1 at which it crosses the great circle of @p a and
@@ -1244,30 +1362,8 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
     const DyadicWide *s1 = wide_dot3(ar, M, M), *c1 = wide_dot3(ar, P0, P1);
     wide_cross3(ar, P0, X, C);
     const DyadicWide *s2 = wide_dot3(ar, C, C), *c2 = wide_dot3(ar, P0, X);
-    for (int K = ANGLE_FIRST_BITS; K <= ANGLE_LAST_BITS && result == 2;
-        K *= 2)
-    {
-      int L = (2 * K + 192) / 32;
-      uint32_t *tl = palloc(L * sizeof(uint32_t)), *th = palloc(L * sizeof(uint32_t));
-      uint32_t *pl = palloc(L * sizeof(uint32_t)), *ph = palloc(L * sizeof(uint32_t));
-      uint32_t *lhs = palloc(L * sizeof(uint32_t)), *rhs = palloc(L * sizeof(uint32_t));
-      fix_atan2_enclose(s1, c1, tl, th, L, K);
-      fix_atan2_enclose(s2, c2, pl, ph, L, K);
-      /* f > r where phi den > theta num at every point: pl den > th num;
-       * f < r where ph den < tl num */
-      memcpy(lhs, pl, L * sizeof(uint32_t)); fix_mul_u64(lhs, (uint64) den, L);
-      memcpy(rhs, th, L * sizeof(uint32_t)); fix_mul_u64(rhs, (uint64) num, L);
-      if (fix_cmp(lhs, rhs, L) > 0)
-        result = 1;
-      else
-      {
-        memcpy(lhs, ph, L * sizeof(uint32_t)); fix_mul_u64(lhs, (uint64) den, L);
-        memcpy(rhs, tl, L * sizeof(uint32_t)); fix_mul_u64(rhs, (uint64) num, L);
-        if (fix_cmp(lhs, rhs, L) < 0)
-          result = -1;
-      }
-      pfree(tl); pfree(th); pfree(pl); pfree(ph); pfree(lhs); pfree(rhs);
-    }
+    WideFrac r = {dyadic_wide_of_int64(ar, num), dyadic_wide_of_int64(ar, den)};
+    result = atan2_ratio_cmp(s1, c1, s2, c2, &r, ANGLE_LAST_BITS);
   }
   dyadic_wide_arena_free(ar);
   return result;
@@ -3106,6 +3202,45 @@ degree_angle_nearest(DegreeAngle *p, double approx)
   pfree(p->lo64);
   pfree(p->hi64);
   return result;
+}
+
+/**
+ * @brief Set @p deg to a bound on the degrees of atan2(sqrt(s), c) of exact
+ * values, s >= 0 and c not both 0, for any magnitudes
+ * @details The enclosure of #degree_angle_enclose at #TRIG_FIRST_BITS read as
+ * a bounded pair of doubles, its two ends moved outward: the bound the
+ * bounded pairs of #ddb_atan2_degrees_bound give, where the values lie
+ * outside their range or their signs or sides are not decided there, as
+ * #degree_angle_nearest rounds the same enclosure to a double
+ */
+void
+atan2_degrees_bound_exact(const DyadicWide *s, const DyadicWide *c,
+  DDBound *deg)
+{
+  DegreeAngle p;
+  memset(&p, 0, sizeof(p));
+  p.s = s;
+  p.c = c;
+  p.sign = 1;
+  degree_angle_enclose(&p, TRIG_FIRST_BITS);
+  /* Each end as an exact value, read by the one bounded reading of a wide
+   * value (#dyadic_wide_of_fixed, #dyadic_wide_approx_bound) and moved
+   * outward by its bound */
+  DyadicWideArena ar;
+  dyadic_wide_arena_init(&ar);
+  double elo, ehi;
+  double lo = dyadic_wide_approx_bound(dyadic_wide_of_fixed(&ar, 1, p.lo64,
+    p.n64, p.exp), &elo);
+  double hi = dyadic_wide_approx_bound(dyadic_wide_of_fixed(&ar, 1, p.hi64,
+    p.n64, p.exp), &ehi);
+  dyadic_wide_arena_free(&ar);
+  pfree(p.lo64);
+  pfree(p.hi64);
+  lo = fmax(0.0, lo - elo);
+  hi += ehi;
+  double mid = lo / 2.0 + hi / 2.0;
+  *deg = (DDBound) {mid, 0.0, fmax(hi - mid, mid - lo) * (1.0 + 0x1p-50) +
+    0x1p-1074};
 }
 
 /**
