@@ -180,8 +180,8 @@ extern STBox *cbuffer_timestamptz_to_stbox(const Cbuffer *cb, TimestampTz t);
 
 extern double distance_cbuffer_cbuffer(const Cbuffer *cb1, const Cbuffer *cb2);
 extern double distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs);
-extern double distance_cbuffer_stbox(const Cbuffer *cb, const STBox *box);
-extern double nad_cbuffer_stbox(const Cbuffer *cb, const STBox *box);
+extern double distance_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
+extern double nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
 
 /* Comparison functions */
 
@@ -295,10 +295,10 @@ extern Temporal *tcbuffer_translate(const Temporal *temp, double deltax, double 
 
 extern Temporal *tcbuffer_at_cbuffer(const Temporal *temp, const Cbuffer *cb);
 extern Temporal *tcbuffer_at_geom(const Temporal *temp, const GSERIALIZED *gs);
-extern Temporal *tcbuffer_at_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tcbuffer_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 extern Temporal *tcbuffer_minus_cbuffer(const Temporal *temp, const Cbuffer *cb);
 extern Temporal *tcbuffer_minus_geom(const Temporal *temp, const GSERIALIZED *gs);
-extern Temporal *tcbuffer_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tcbuffer_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 
 /*****************************************************************************
  * Distance functions
@@ -309,7 +309,7 @@ extern Temporal *tdistance_tcbuffer_geo(const Temporal *temp, const GSERIALIZED 
 extern Temporal *tdistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
 extern double nad_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb);
 extern double nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs);
-extern double nad_tcbuffer_stbox(const Temporal *temp, const STBox *box);
+extern double nad_tcbuffer_stbox(const Temporal *temp, const STBox *bbox);
 extern double nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
 extern double mindistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2, double threshold);
 extern double mindistance_tcbufferarr_tcbufferarr(const Temporal **arr1, int count1, const Temporal **arr2, int count2);
@@ -332,8 +332,8 @@ extern int always_eq_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *te
 extern int always_ne_cbuffer_tcbuffer(const Cbuffer *cb, const Temporal *temp);
 extern int always_ne_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb);
 extern int always_ne_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
-extern int always_overlaps_stbox_tcbuffer(const STBox *box, const Temporal *temp);
-extern int always_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *box);
+extern int always_overlaps_stbox_tcbuffer(const STBox *bbox, const Temporal *temp);
+extern int always_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *bbox);
 extern int always_overlaps_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
 extern int ever_eq_cbuffer_tcbuffer(const Cbuffer *cb, const Temporal *temp);
 extern int ever_eq_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb);
@@ -341,8 +341,8 @@ extern int ever_eq_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp
 extern int ever_ne_cbuffer_tcbuffer(const Cbuffer *cb, const Temporal *temp);
 extern int ever_ne_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb);
 extern int ever_ne_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
-extern int ever_overlaps_stbox_tcbuffer(const STBox *box, const Temporal *temp);
-extern int ever_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *box);
+extern int ever_overlaps_stbox_tcbuffer(const STBox *bbox, const Temporal *temp);
+extern int ever_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *bbox);
 extern int ever_overlaps_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2);
 
 /* Temporal comparison functions */

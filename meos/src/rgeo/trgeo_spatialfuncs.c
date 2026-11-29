@@ -993,14 +993,14 @@ trgeometry_restrict_stbox(const Temporal *temp, const STBox *box, bool border_in
  * @ingroup meos_rgeo_restrict
  * @brief Return a temporal rigid geometry restricted to a spatiotemporal box
  * @param[in] temp Temporal rigid geometry
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Trgeometry_at_stbox()
  */
 Temporal *
-trgeometry_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+trgeometry_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return trgeometry_restrict_stbox(temp, box, border_inc, REST_AT);
+  return trgeometry_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -1008,14 +1008,14 @@ trgeometry_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * @brief Return a temporal rigid geometry restricted to the complement of a
  * spatiotemporal box
  * @param[in] temp Temporal rigid geometry
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Trgeometry_minus_stbox()
  */
 Temporal *
-trgeometry_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+trgeometry_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return trgeometry_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return trgeometry_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /**

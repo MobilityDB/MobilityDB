@@ -577,28 +577,28 @@ tnpoint_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
  * @ingroup meos_npoint_restrict
  * @brief Return a temporal network point restricted to a geometry
  * @param[in] temp Temporal network point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tnpoint_at_stbox()
  */
 Temporal *
-tnpoint_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tnpoint_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tnpoint_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tnpoint_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
  * @ingroup meos_npoint_restrict
  * @brief Return a temporal point restricted to (the complement of) a geometry
  * @param[in] temp Temporal network point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tnpoint_minus_stbox()
  */
 Temporal *
-tnpoint_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tnpoint_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tnpoint_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tnpoint_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

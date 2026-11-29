@@ -289,27 +289,27 @@ eaoverlaps_tpose_stbox(const Temporal *temp, const STBox *box, bool ever)
  * @brief Return 1 if a temporal pose ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Ever_overlaps_tpose_stbox()
  */
 int
-ever_overlaps_tpose_stbox(const Temporal *temp, const STBox *box)
+ever_overlaps_tpose_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tpose_stbox(temp, box, EVER);
+  return eaoverlaps_tpose_stbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_pose_comp_ever
  * @brief Return 1 if a temporal pose ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal pose
  * @csqlfn #Ever_overlaps_stbox_tpose()
  */
 int
-ever_overlaps_stbox_tpose(const STBox *box, const Temporal *temp)
+ever_overlaps_stbox_tpose(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tpose_stbox(temp, box, EVER);
+  return eaoverlaps_tpose_stbox(temp, bbox, EVER);
 }
 
 /**
@@ -317,27 +317,27 @@ ever_overlaps_stbox_tpose(const STBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal pose always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Always_overlaps_tpose_stbox()
  */
 int
-always_overlaps_tpose_stbox(const Temporal *temp, const STBox *box)
+always_overlaps_tpose_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tpose_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tpose_stbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_pose_comp_ever
  * @brief Return 1 if a temporal pose always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal pose
  * @csqlfn #Always_overlaps_stbox_tpose()
  */
 int
-always_overlaps_stbox_tpose(const STBox *box, const Temporal *temp)
+always_overlaps_stbox_tpose(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tpose_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tpose_stbox(temp, bbox, ALWAYS);
 }
 
 /**

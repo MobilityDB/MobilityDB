@@ -3365,15 +3365,15 @@ distance_pose_geo(const Pose *pose, const GSERIALIZED *gs)
  * @csqlfn #NAD_pose_stbox() #NAD_stbox_pose()
  */
 double
-distance_pose_stbox(const Pose *pose, const STBox *box)
+distance_pose_stbox(const Pose *pose, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_pose_stbox(pose, box))
+  if (! ensure_valid_pose_stbox(pose, bbox))
     return -1.0;
 
   GSERIALIZED *geo1 = DatumGetGserializedP(
     datum_pose_geopoint(PointerGetDatum(pose)));
-  GSERIALIZED *geo2 = stbox_geo(box);
+  GSERIALIZED *geo2 = stbox_geo(bbox);
   double result = pose_geo_distance(geo1, geo2);
   pfree(geo1); pfree(geo2); 
   return result;

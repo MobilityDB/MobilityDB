@@ -1324,17 +1324,17 @@ distance_posechain_posechain(const PoseChain *pc1, const PoseChain *pc2)
  * @details A pose chain answers for the pose its composition gives, as
  * #distance_pose_stbox answers for that pose
  * @param[in] pc Pose chain
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @errval -1.0
  * @csqlfn #NAD_posechain_stbox() #NAD_stbox_posechain()
  */
 double
-distance_posechain_stbox(const PoseChain *pc, const STBox *box)
+distance_posechain_stbox(const PoseChain *pc, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(box, -1.0);
+  VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(bbox, -1.0);
   Pose *pose = posechain_to_pose(pc);
-  double result = distance_pose_stbox(pose, box);
+  double result = distance_pose_stbox(pose, bbox);
   pfree(pose);
   return result;
 }

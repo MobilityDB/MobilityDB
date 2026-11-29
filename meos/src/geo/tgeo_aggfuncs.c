@@ -318,7 +318,7 @@ tspatial_extent_transfn(STBox *state, const Temporal *temp)
  * @brief Transition function for temporal extent aggregate of spatiotemporal
  * boxes
  * @param[in,out] state Current aggregate state @nullable
- * @param[in] box Spatiotemporal box to aggregate @nullable
+ * @param[in] bbox Spatiotemporal box to aggregate @nullable
  * @note The function is also the combine function of the extent aggregates
  * of spatiotemporal boxes and spatiotemporal values, the box to aggregate
  * being the state of another partial aggregation
@@ -326,25 +326,25 @@ tspatial_extent_transfn(STBox *state, const Temporal *temp)
  * @csqlaggfn #extentTransition()
  */
 STBox *
-stbox_extent_transfn(STBox *state, const STBox *box)
+stbox_extent_transfn(STBox *state, const STBox *bbox)
 {
   /* Can't do anything with null inputs */
-  if (! state && ! box)
+  if (! state && ! bbox)
     return NULL;
   /* Null state and non-null box, return a copy of the box */
   if (! state)
-    return stbox_copy(box);
+    return stbox_copy(bbox);
   /* Non-null state and null box, return the state */
-  if (! box)
+  if (! bbox)
     return state;
 
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_stbox_stbox(state, box) ||
-      ! ensure_same_dimensionality(state->flags, box->flags))
+  if (! ensure_valid_stbox_stbox(state, bbox) ||
+      ! ensure_same_dimensionality(state->flags, bbox->flags))
     return NULL;
 
   /* Both state and box are not null */
-  stbox_expand(box, state);
+  stbox_expand(bbox, state);
   return state;
 }
 

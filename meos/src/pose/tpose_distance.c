@@ -229,25 +229,25 @@ nad_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the nearest approach distance of a temporal pose and a
  * spatiotemporal box
  * @param[in] temp Temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tpose_stbox() #NAD_stbox_tpose()
  * @errval -1.0
  */
 double
-nad_tpose_stbox(const Temporal *temp, const STBox *box)
+nad_tpose_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tpose_stbox(temp, box))
+  if (! ensure_valid_tpose_stbox(temp, bbox))
     return -1.0;
 
   /* Project the temporal value to the timespan of the box */
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   Span p, inter;
   Temporal *temp1 = (Temporal *) temp;
   if (hast)
   {
     temporal_set_tstzspan(temp, &p);
-    if (! inter_span_span(&p, &box->period, &inter))
+    if (! inter_span_span(&p, &bbox->period, &inter))
       return DBL_MAX;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
@@ -257,7 +257,7 @@ nad_tpose_stbox(const Temporal *temp, const STBox *box)
   }
 
   GSERIALIZED *traj = tpose_trajectory(temp1);
-  GSERIALIZED *geo = stbox_geo(box);
+  GSERIALIZED *geo = stbox_geo(bbox);
   double result = pose_geo_distance(traj, geo);
   pfree(traj); pfree(geo);
   if (hast)

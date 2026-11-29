@@ -611,15 +611,15 @@ tcellindex_restrict_stbox(const Temporal *temp, const STBox *box,
  * @brief Return a temporal cell restricted to a spatiotemporal box, the times
  * at which its cell shares a point with the box
  * @param[in] temp Temporal cell
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains its upper borders
  * @errval NULL
  * @csqlfn #Tquadbin_at_stbox()
  */
 Temporal *
-tcellindex_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tcellindex_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tcellindex_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tcellindex_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -628,16 +628,16 @@ tcellindex_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * spatiotemporal box, the times at which its cell shares no point with the
  * box
  * @param[in] temp Temporal cell
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains its upper borders
  * @errval NULL
  * @csqlfn #Tquadbin_minus_stbox()
  */
 Temporal *
-tcellindex_minus_stbox(const Temporal *temp, const STBox *box,
+tcellindex_minus_stbox(const Temporal *temp, const STBox *bbox,
   bool border_inc)
 {
-  return tcellindex_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tcellindex_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /**
@@ -672,14 +672,14 @@ eaoverlaps_tcellindex_stbox(const Temporal *temp, const STBox *box,
  * @brief Return 1 if a temporal cell ever lies in a spatiotemporal box, 0 if
  * not, and -1 on error
  * @param[in] temp Temporal cell
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @errval -1
  * @csqlfn #Ever_overlaps_tquadbin_stbox()
  */
 int
-ever_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *box)
+ever_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tcellindex_stbox(temp, box, EVER);
+  return eaoverlaps_tcellindex_stbox(temp, bbox, EVER);
 }
 
 /**
@@ -687,14 +687,14 @@ ever_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *box)
  * @brief Return 1 if a temporal cell always lies in a spatiotemporal box, 0
  * if not, and -1 on error
  * @param[in] temp Temporal cell
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @errval -1
  * @csqlfn #Always_overlaps_tquadbin_stbox()
  */
 int
-always_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *box)
+always_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tcellindex_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tcellindex_stbox(temp, bbox, ALWAYS);
 }
 
 /**
@@ -702,15 +702,15 @@ always_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *box)
  * @brief Return 1 if a temporal cell ever lies in a spatiotemporal box, 0 if
  * not, and -1 on error, as #ever_overlaps_stbox_tpose answers it for a
  * temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal cell
  * @errval -1
  * @csqlfn #Ever_overlaps_stbox_tquadbin()
  */
 int
-ever_overlaps_stbox_tcellindex(const STBox *box, const Temporal *temp)
+ever_overlaps_stbox_tcellindex(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tcellindex_stbox(temp, box, EVER);
+  return eaoverlaps_tcellindex_stbox(temp, bbox, EVER);
 }
 
 /**
@@ -718,15 +718,15 @@ ever_overlaps_stbox_tcellindex(const STBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal cell always lies in a spatiotemporal box, 0
  * if not, and -1 on error, as #always_overlaps_stbox_tpose answers it for a
  * temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal cell
  * @errval -1
  * @csqlfn #Always_overlaps_stbox_tquadbin()
  */
 int
-always_overlaps_stbox_tcellindex(const STBox *box, const Temporal *temp)
+always_overlaps_stbox_tcellindex(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tcellindex_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tcellindex_stbox(temp, bbox, ALWAYS);
 }
 
 /*****************************************************************************

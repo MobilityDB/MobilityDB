@@ -2249,19 +2249,19 @@ tcbufferseg_boundary_roots(const Cbuffer *cb1, const Cbuffer *cb2,
  * @brief Return the nearest approach distance between a circular buffer
  * and a spatiotemporal box
  * @param[in] cb Circular buffer
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_cbuffer_stbox() #NAD_stbox_cbuffer()
  * @errval -1.0
  */
 double
-nad_cbuffer_stbox(const Cbuffer *cb, const STBox *box)
+nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_cbuffer_stbox(cb, box))
+  if (! ensure_valid_cbuffer_stbox(cb, bbox))
     return -1.0;
 
   Datum geocbuf = PointerGetDatum(cbuffer_to_geom(cb));
-  Datum geobox = PointerGetDatum(stbox_geo(box));
+  Datum geobox = PointerGetDatum(stbox_geo(bbox));
   double result = DatumGetFloat8(datum_geom_distance2d(geocbuf, geobox));
   pfree(DatumGetPointer(geocbuf)); pfree(DatumGetPointer(geobox)); 
   return result;
@@ -2312,25 +2312,25 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the nearest approach distance of a temporal circular buffer
  * and a spatiotemporal box
  * @param[in] temp Temporal circular buffer
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tcbuffer_stbox() #NAD_stbox_tcbuffer()
  * @errval -1.0
  */
 double
-nad_tcbuffer_stbox(const Temporal *temp, const STBox *box)
+nad_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tcbuffer_stbox(temp, box))
+  if (! ensure_valid_tcbuffer_stbox(temp, bbox))
     return -1.0;
 
   /* Project the temporal value to the timespan of the box */
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   Span p, inter;
   Temporal *temp1 = (Temporal *) temp;
   if (hast)
   {
     temporal_set_tstzspan(temp, &p);
-    if (! inter_span_span(&p, &box->period, &inter))
+    if (! inter_span_span(&p, &bbox->period, &inter))
       return DBL_MAX;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
@@ -2340,7 +2340,7 @@ nad_tcbuffer_stbox(const Temporal *temp, const STBox *box)
   }
 
   GSERIALIZED *trav = tcbuffer_traversed_area(temp1, false);
-  GSERIALIZED *geo = stbox_geo(box);
+  GSERIALIZED *geo = stbox_geo(bbox);
   double result = geom_distance2d(trav, geo);
   pfree(trav); pfree(geo);
   if (hast)

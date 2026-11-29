@@ -61,7 +61,7 @@ extern bytea *bstring2bytea(const uint8_t *wkb, size_t size);
 
 /* Input/output functions */
 
-extern bool basetype_in(const char *str, MeosType type, bool end, Datum *result);
+extern bool basetype_in(const char *str, MeosType basetype, bool end, Datum *result);
 extern char *basetype_out(Datum value, MeosType type, int maxdd);
 
 /* Array functions */

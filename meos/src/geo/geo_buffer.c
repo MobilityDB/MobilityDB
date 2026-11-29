@@ -12691,16 +12691,16 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
  * the given distance.
  * @param[in] gs Geometry
  * @param[in] size Distance
- * @param[in] params Buffer style parameters
+ * @param[in] options Buffer style parameters
  * @note PostGIS function: @p ST_Buffer(PG_FUNCTION_ARGS)
  * @csqlfn #Geom_buffer()
  */
 GSERIALIZED *
-geom_buffer(const GSERIALIZED *gs, double size, const char *params)
+geom_buffer(const GSERIALIZED *gs, double size, const char *options)
 {
   size_t size_out;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, NULL); VALIDATE_NOT_NULL(params, NULL);
+  VALIDATE_NOT_NULL(gs, NULL); VALIDATE_NOT_NULL(options, NULL);
   if (! ensure_finite(size))
     return NULL;
   if (! ensure_not_geodetic_geo(gs))
@@ -12715,9 +12715,9 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *params)
 
   /* In the for loop below the params parameter is modified.
    * Therefore we need to take a copy of it */
-  size_t params_size = strlen(params) + 1;
+  size_t params_size = strlen(options) + 1;
   char *params1 = palloc(params_size);
-  memcpy(params1, params, params_size);
+  memcpy(params1, options, params_size);
   char *param;
   for (param = params1; ; param = NULL)
   {

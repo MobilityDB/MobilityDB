@@ -990,60 +990,60 @@ pcpoint_schema_to_tpcbox(const Pcpoint *pt, PCSCHEMA *schema)
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the X coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks an X dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_x()
  */
 bool
-pcpoint_get_x(const Pcpoint *pt, double *out)
+pcpoint_get_x(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_x(pt, schema, out);
+  return pcpoint_schema_get_x(pt, schema, output);
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the Y coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks a Y dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_y()
  */
 bool
-pcpoint_get_y(const Pcpoint *pt, double *out)
+pcpoint_get_y(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_y(pt, schema, out);
+  return pcpoint_schema_get_y(pt, schema, output);
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the Z coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks a Z dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_z()
  */
 bool
-pcpoint_get_z(const Pcpoint *pt, double *out)
+pcpoint_get_z(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_z(pt, schema, out);
+  return pcpoint_schema_get_z(pt, schema, output);
 }
 
 /**
@@ -1051,18 +1051,18 @@ pcpoint_get_z(const Pcpoint *pt, double *out)
  * @brief Return any named dimension of a pcpoint
  * @param[in] pt Point
  * @param[in] name Dimension name
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the byte read fails
  * @note A name the schema does not state is an error, as pgPointCloud's
  * `PC_Get` raises it
  * @csqlfn #Pcpoint_get_dim()
  */
 bool
-pcpoint_get_dim(const Pcpoint *pt, const char *name, double *out)
+pcpoint_get_dim(const Pcpoint *pt, const char *name, double *output)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(name, false);
-  VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
@@ -1072,7 +1072,7 @@ pcpoint_get_dim(const Pcpoint *pt, const char *name, double *out)
       "dimension \"%s\" does not exist in schema", name);
     return false;
   }
-  return pcpoint_schema_get_dim(pt, schema, name, out);
+  return pcpoint_schema_get_dim(pt, schema, name, output);
 }
 
 /**

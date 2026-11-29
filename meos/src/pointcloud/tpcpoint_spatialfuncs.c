@@ -523,28 +523,28 @@ tpcpoint_restrict_tpcbox(const Temporal *temp, const TPCBox *box,
  * @ingroup meos_pointcloud_restrict
  * @brief Return a temporal point cloud point restricted to a point cloud box
  * @param[in] temp Temporal point cloud point
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpoint_at_tpcbox()
  */
 Temporal *
-tpcpoint_at_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc)
+tpcpoint_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc)
 {
-  return tpcpoint_restrict_tpcbox(temp, box, border_inc, REST_AT);
+  return tpcpoint_restrict_tpcbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
  * @ingroup meos_pointcloud_restrict
  * @brief Return a temporal point cloud point restricted to the complement of a point cloud box
  * @param[in] temp Temporal point cloud point
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpoint_minus_tpcbox()
  */
 Temporal *
-tpcpoint_minus_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc)
+tpcpoint_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc)
 {
-  return tpcpoint_restrict_tpcbox(temp, box, border_inc, REST_MINUS);
+  return tpcpoint_restrict_tpcbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

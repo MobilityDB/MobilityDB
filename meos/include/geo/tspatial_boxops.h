@@ -47,7 +47,7 @@
 
 /* Functions computing the bounding box at the creation of a temporal point */
 
-extern void tgeoinst_set_stbox(const TInstant *inst, STBox *box);
+extern void tgeoinst_set_stbox(const TInstant *inst, STBox *bbox);
 extern void tgeoinstarr_set_stbox(TInstant **instants, int count,
   STBox *box);
 extern void tgeoseq_expand_stbox(TSequence *seq, const TInstant *inst);

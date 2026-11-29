@@ -2787,21 +2787,21 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @errval -1.0
  */
 double
-nad_trgeometry_stbox(const Temporal *temp, const STBox *box)
+nad_trgeometry_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_trgeometry_stbox(temp, box) ||
+  if (! ensure_valid_trgeometry_stbox(temp, bbox) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1.0;
 
   /* Project the temporal value to the timespan of the box */
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   Span p, inter;
   Temporal *temp1 = (Temporal *) temp;
   if (hast)
   {
     temporal_set_tstzspan(temp, &p);
-    if (! inter_span_span(&p, &box->period, &inter))
+    if (! inter_span_span(&p, &bbox->period, &inter))
       return DBL_MAX;
     /* The restriction keeps the reference geometry, which it strips before
      * restricting the poses and gives back to the result */
@@ -2812,7 +2812,7 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *box)
       return DBL_MAX;
   }
   /* Convert the stbox to a geometry */
-  GSERIALIZED *geo = stbox_geo(box);
+  GSERIALIZED *geo = stbox_geo(bbox);
   /* Compute the result. The time the operands share is decided above, so the
    * temporal distance is NULL only where it raises an error */
   Temporal *dist = tdistance_trgeometry_geo_intl(temp1, geo, -1.0);
@@ -2835,9 +2835,9 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *box)
  * @errval -1.0
  */
 double
-nad_stbox_trgeometry(const STBox *box, const Temporal *temp)
+nad_stbox_trgeometry(const STBox *bbox, const Temporal *temp)
 {
-  return nad_trgeometry_stbox(temp, box);
+  return nad_trgeometry_stbox(temp, bbox);
 }
 
 /**

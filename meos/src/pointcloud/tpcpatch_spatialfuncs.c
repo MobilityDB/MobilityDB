@@ -561,28 +561,28 @@ tpcpatch_restrict_tpcbox(const Temporal *temp, const TPCBox *box,
  * @ingroup meos_pointcloud_restrict
  * @brief Return a temporal point cloud patch restricted to a point cloud box
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpatch_at_tpcbox()
  */
 Temporal *
-tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc)
+tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc)
 {
-  return tpcpatch_restrict_tpcbox(temp, box, border_inc, REST_AT);
+  return tpcpatch_restrict_tpcbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
  * @ingroup meos_pointcloud_restrict
  * @brief Return a temporal point cloud patch restricted to the complement of a point cloud box
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpatch_minus_tpcbox()
  */
 Temporal *
-tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc)
+tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc)
 {
-  return tpcpatch_restrict_tpcbox(temp, box, border_inc, REST_MINUS);
+  return tpcpatch_restrict_tpcbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************
@@ -759,15 +759,15 @@ tpcpatch_restrict_tpcbox_fine(const Temporal *temp, const TPCBox *box,
  * @brief Return a temporal point cloud patch restricted to the points in a
  * point cloud box
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpatch_at_tpcbox_fine()
  */
 Temporal *
-tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *box,
+tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *bbox,
   bool border_inc)
 {
-  return tpcpatch_restrict_tpcbox_fine(temp, box, border_inc, REST_AT);
+  return tpcpatch_restrict_tpcbox_fine(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -775,15 +775,15 @@ tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *box,
  * @brief Return a temporal point cloud patch restricted to the points outside
  * a point cloud box
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpcpatch_minus_tpcbox_fine()
  */
 Temporal *
-tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *box,
+tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox,
   bool border_inc)
 {
-  return tpcpatch_restrict_tpcbox_fine(temp, box, border_inc, REST_MINUS);
+  return tpcpatch_restrict_tpcbox_fine(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

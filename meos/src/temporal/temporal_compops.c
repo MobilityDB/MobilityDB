@@ -2550,27 +2550,27 @@ eaoverlaps_tnumber_tbox(const Temporal *temp, const TBox *box, bool ever)
  * @brief Return 1 if a temporal number ever lies in a temporal box, 0 if not,
  * and -1 on error
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Ever_overlaps_tnumber_tbox()
  */
 int
-ever_overlaps_tnumber_tbox(const Temporal *temp, const TBox *box)
+ever_overlaps_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
-  return eaoverlaps_tnumber_tbox(temp, box, EVER);
+  return eaoverlaps_tnumber_tbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_temporal_comp_ever
  * @brief Return 1 if a temporal number ever lies in a temporal box, 0 if not,
  * and -1 on error
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Ever_overlaps_tbox_tnumber()
  */
 int
-ever_overlaps_tbox_tnumber(const TBox *box, const Temporal *temp)
+ever_overlaps_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tnumber_tbox(temp, box, EVER);
+  return eaoverlaps_tnumber_tbox(temp, bbox, EVER);
 }
 
 /**
@@ -2578,27 +2578,27 @@ ever_overlaps_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal number always lies in a temporal box, 0 if
  * not, and -1 on error
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Always_overlaps_tnumber_tbox()
  */
 int
-always_overlaps_tnumber_tbox(const Temporal *temp, const TBox *box)
+always_overlaps_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
-  return eaoverlaps_tnumber_tbox(temp, box, ALWAYS);
+  return eaoverlaps_tnumber_tbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_temporal_comp_ever
  * @brief Return 1 if a temporal number always lies in a temporal box, 0 if
  * not, and -1 on error
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Always_overlaps_tbox_tnumber()
  */
 int
-always_overlaps_tbox_tnumber(const TBox *box, const Temporal *temp)
+always_overlaps_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tnumber_tbox(temp, box, ALWAYS);
+  return eaoverlaps_tnumber_tbox(temp, bbox, ALWAYS);
 }
 
 /**

@@ -2231,21 +2231,21 @@ tsequence_restart(TSequence *seq, int count)
  * @ingroup meos_internal_temporal_transf
  * @brief Return a subsequence of a temporal sequence specified by two instants
  * @param[in] seq Temporal sequence
- * @param[in] from,to Indexes of the first and the last instant kept
+ * @param[in] origin,to Indexes of the first and the last instant kept
  * @param[in] lower_inc,upper_inc True when the bounds are inclusive
  */
 TSequence *
-tsequence_subseq(const TSequence *seq, int from, int to, bool lower_inc,
+tsequence_subseq(const TSequence *seq, int origin, int to, bool lower_inc,
   bool upper_inc)
 {
   assert(seq);
-  assert (from <= to && from >= 0 && to >= 0 && from < seq->count &&
+  assert (origin <= to && origin >= 0 && to >= 0 && origin < seq->count &&
     to < seq->count);
   /* General case */
-  int count = to - from + 1;
+  int count = to - origin + 1;
   TInstant **instants = palloc(sizeof(TInstant *) * count);
   for (int i = 0; i < count; i++)
-    instants[i] = (TInstant *) TSEQUENCE_INST_N(seq, i + from);
+    instants[i] = (TInstant *) TSEQUENCE_INST_N(seq, i + origin);
   TSequence *result = tsequence_make(instants, count, lower_inc, upper_inc,
     MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE_NO);
   pfree(instants);
