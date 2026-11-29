@@ -2134,7 +2134,7 @@ raster_rescale(const Raster *rast, double scale_x, double scale_y,
 /**
  * @ingroup meos_raster_base_transf
  * @brief Release an array of polygons and the values they carry
- * @param[in] gvarr Array answered by #raster_dump_as_polygons() @nullable
+ * @param[in] gvarr Array answered by #raster_dump_as_polygons() @nullable @freed
  * @param[in] count Number of elements it holds
  * @note Each polygon is released with it, so a caller keeping one copies it
  * first
@@ -2282,7 +2282,7 @@ raster_read_band(const Raster *rast, int band, rt_raster *raster)
 /**
  * @ingroup meos_raster_base_transf
  * @brief Release an array of pixels and the points they carry
- * @param[in] pixarr Array answered by #raster_pixel_as_points() @nullable
+ * @param[in] pixarr Array answered by #raster_pixel_as_points() @nullable @freed
  * @param[in] count Number of elements in the array
  * @note Each point is released with it, so a caller keeping one copies it
  * first
@@ -4409,7 +4409,7 @@ raster_same_alignment_combinefn(RasterAlignState *state1,
  * same grid
  * @details The state is freed, as #set_union_finalfn frees its own. A NULL
  * state, an aggregate over no raster, answers false
- * @param[in] state Aggregate state @nullable
+ * @param[in] state Aggregate state @nullable @freed
  * @csqlfn #Raster_same_alignment_finalfn()
  */
 bool
@@ -6644,7 +6644,7 @@ raster_summary_stats_combinefn(RasterStatsState *state1,
  * square root of the sum of squared deviations over the count, as PostGIS's
  * `RASTER_summaryStats_finalfn` takes them when every pixel is read. The
  * state is freed, as #raster_same_alignment_finalfn frees its own
- * @param[in] state Aggregate state @nullable
+ * @param[in] state Aggregate state @nullable @freed
  * @return The statistics, which count no pixel where none of the rasters
  * carries a value, or NULL where the state is NULL, an aggregate over no
  * raster, in which case no error is stated
