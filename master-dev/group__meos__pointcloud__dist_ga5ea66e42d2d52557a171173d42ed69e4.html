@@ -110,11 +110,11 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the nearest-approach distance between a tpcpoint instant and a geometry. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Return the nearest-approach distance between a temporal point cloud point and a geometry. </p>
+<p >The distance is the one of its temporal geometry point (<a class="el" href="group__meos__pointcloud__conversion_ga5d084846358c0ebc2c2218d327f3ed4e.html#ga5d084846358c0ebc2c2218d327f3ed4e" title="Return a temporal pointcloud value projected onto a temporal geometry point.">tpcpoint_to_tgeompoint</a>) over every instant of the value, so the SRID, the geodetic flag and the Z dimension are validated and read as for a temporal geometry point (<a class="el" href="group__meos__geo__dist_gab6912ef09901f6b0cd3525ba14eaaa20.html#gab6912ef09901f6b0cd3525ba14eaaa20" title="Return the nearest approach distance between a temporal geo and a geometry/geography.">nad_tgeo_geo</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> pointcloud value (single instant) </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> point cloud point </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry @csqlfn <a class="el" href="group__mobilitydb__pointcloud__temp_ga4a5bc914068731405cf61c119b0a119f.html#ga4a5bc914068731405cf61c119b0a119f" title="Return the nearest-approach distance between a temporal point cloud point and a geometry,...">NAD_tpcpoint_geo()</a>, <a class="el" href="group__mobilitydb__pointcloud__temp_ga9a4701dcd0b4b1f75a7822e43158518c.html#ga9a4701dcd0b4b1f75a7822e43158518c" title="Return the nearest-approach distance between a geometry and a temporal point cloud point,...">NAD_geo_tpcpoint()</a> </td></tr>
   </table>
   </dd>
 </dl>
