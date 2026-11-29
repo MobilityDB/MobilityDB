@@ -118,6 +118,12 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   branch `meos/tpcpoint-geo-over-every-instant` rewrites `d39972281c` there, the sentence of
   `tools/codegen/inherited/INHERITANCE_MAP.md` stating `native_ever_intersects` for `tpcpatch` alone,
   which then states it for `tpcpoint` beside it.
+- **The ever and always equal of a temporal cell and a cell set answer through one walk**, as the
+  owner ordered ("make it generated and remove the hand-written form") and a redundancy audit found
+  the always walkers restating the ever ones; its state is #3928's:
+  branch `sql/cell-set-comparisons-generated` rewrites `cdbf4aeaae` there, the loops of
+  `tsequence_ever_in_set` and `tcellindex_ever_in_set` in `meos/src/temporal/tcellindex.c`, which
+  become `tsequence_ea_in_set` and `tcellindex_ea_in_set` with an ever flag.
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
