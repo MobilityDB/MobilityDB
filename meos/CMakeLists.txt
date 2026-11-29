@@ -239,6 +239,12 @@ foreach(_fe FE_INVALID FE_INEXACT FE_OVERFLOW FE_UNDERFLOW)
     target_compile_definitions(coremath PRIVATE ${_fe}=0)
   endif()
 endforeach()
+# For the same reason the STDC FENV_ACCESS pragma of core-math/ has no
+# floating-point environment to enable on WebAssembly, and Emscripten's clang
+# ignores it with a warning; the pragma keeps its meaning on every other target
+if(EMSCRIPTEN)
+  target_compile_options(coremath PRIVATE "-Wno-ignored-pragmas")
+endif()
 set_property(TARGET coremath PROPERTY C_VISIBILITY_PRESET hidden)
 set_property(TARGET coremath PROPERTY POSITION_INDEPENDENT_CODE ON)
 set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:coremath>")
