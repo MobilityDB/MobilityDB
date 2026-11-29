@@ -71,6 +71,7 @@
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"  /* cross_product_sign, mercator_lat_nearest */
+#include "geo/stbox.h"      /* geodstbox_area */
 
 /*****************************************************************************
  * Input/output
@@ -1450,13 +1451,11 @@ quadbin_cell_area(Quadbin cell)
 {
   double xmin, ymin, xmax, ymax;
   quadbin_cell_bounding_box(cell, &xmin, &ymin, &xmax, &ymax);
-  /* Spherical quadrangle area: R^2 * |lon2-lon1| * |sin(lat2)-sin(lat1)| */
-  const double R = 6371007.180918475; /* authalic radius (m) */
-  double dlon = (xmax - xmin) * M_PI / 180.0;
-  double s1 = sin(ymin * M_PI / 180.0);
-  double s2 = sin(ymax * M_PI / 180.0);
-  double a = R * R * dlon * fabs(s2 - s1);
-  return a;
+  /* The zone area of the cell on the authalic sphere of WGS 84, the radius
+   * H3 measures its cells on (#geodstbox_area) */
+  SPHEROID s;
+  spheroid_init(&s, 6371007.180918475, 6371007.180918475);
+  return geodstbox_area(xmin, xmax, ymin, ymax, &s, true);
 }
 
 /*****************************************************************************

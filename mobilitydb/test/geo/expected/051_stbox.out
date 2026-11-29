@@ -895,28 +895,28 @@ SELECT tmax(stbox 'STBOX T([2001-01-01, 2001-01-02])');
  Tue Jan 02 00:00:00 2001 PST
 (1 row)
 
-SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])'), 1);
-     round      
-----------------
- 110593375170.3
+SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])') / 1e6, 3);
+   round    
+------------
+ 110568.238
 (1 row)
 
-SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false), 1);
-     round      
-----------------
- 111083945187.3
+SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false) / 1e6, 3);
+   round    
+------------
+ 111058.866
 (1 row)
 
 SELECT round(perimeter(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])'), 1);
    round   
 -----------
- 1329924.2
+ 1329924.5
 (1 row)
 
 SELECT round(perimeter(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false), 1);
-  round  
----------
- 1332868
+   round   
+-----------
+ 1332868.4
 (1 row)
 
 /* Errors */

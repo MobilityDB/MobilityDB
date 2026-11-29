@@ -109,6 +109,7 @@
 #include "temporal/stratnum.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
+#include "geo/geo_funcs.h"   /* prime_vertical_radius */
 #include "geo/stbox.h"
 #include "geo/stbox_index.h"
 #include "temporal/tcellindex.h"
@@ -800,7 +801,7 @@ geodstbox_ecef_box(const STBox *box, double *lo, double *hi)
   for (int i = 0; i < nlat; i++)
   {
     double phi = lats[i] * M_PI / 180.0;
-    double n = WGS84_A / sqrt(1.0 - e2 * sin(phi) * sin(phi));
+    double n = prime_vertical_radius(WGS84_A, e2, sin(phi));
     double r = n * cos(phi), z = n * (1.0 - e2) * sin(phi);
     rlo = fmin(rlo, r); rhi = fmax(rhi, r);
     zlo = fmin(zlo, z); zhi = fmax(zhi, z);
