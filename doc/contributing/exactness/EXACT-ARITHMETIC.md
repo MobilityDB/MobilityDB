@@ -564,7 +564,7 @@ layer holds it for every question. The phases, each a series of pull requests:
    the circular buffer already decide a value they are given by their exact crossings
    (`tgeompointsegm_crossing`, `tcbuffersegm_crossing`) ahead of `datumsegm_locate`, and
    `pointsegm_locate` dates points MEOS constructs in the same call. The network point follows
-   as its own change (`fix/npoint-locate-exact`): `tfloatsegm_crossing` on the positions,
+   as its own change, #3990 (open, branch `fix/npoint-locate-exact`): `tfloatsegm_crossing` on the positions,
    `npointsegm_locate` and its 1e-6 band gone, CGAL 3000 of 3000. The 3D pose follows (EXACT-POSE.md P6), and
    `tposesegm_intersection_value` is declared and never called.
 4. **One arithmetic (EA1, EA4 to EA8, EA10, EA11).** One ladder, one pair type, one wide number, one
