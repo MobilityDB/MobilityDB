@@ -1037,6 +1037,40 @@ posechainsegm_locate(const PoseChain *start, const PoseChain *end,
     return -1.0;
 
   long double result = -1.0;
+  /* A 2D chain: a link that does not move equals the value's link, and every
+   * link that moves lies at one ratio, compared exactly (#pose_ratio_cmp) */
+  PoseRatio first;
+  bool have = false, exact2d = true, on = true;
+  for (int i = 0; i < start->count && on; i++)
+  {
+    Pose *pose1 = posechain_link_pose(start, i, i == 0);
+    Pose *pose2 = posechain_link_pose(end, i, i == 0);
+    Pose *pose = posechain_link_pose(value, i, i == 0);
+    if (MEOS_FLAGS_GET_Z(pose1->flags))
+      exact2d = false;
+    else if (pose1->data[0] == pose2->data[0] &&
+        pose1->data[1] == pose2->data[1] && pose1->data[2] == pose2->data[2])
+      on = pose->data[0] == pose1->data[0] && pose->data[1] ==
+        pose1->data[1] && pose->data[2] == pose1->data[2];
+    else
+    {
+      PoseRatio r;
+      on = pose2dsegm_ratio(pose1, pose2, pose, &r);
+      if (on && ! have)
+      {
+        first = r;
+        have = true;
+      }
+      else if (on)
+        on = pose_ratio_cmp(&first, &r) == 0;
+    }
+    pfree(pose1); pfree(pose2); pfree(pose);
+    if (! exact2d)
+      break;
+  }
+  if (exact2d)
+    return (on && have) ? pose_ratio_value(&first) : -1.0;
+
   for (int i = 0; i < start->count; i++)
   {
     Pose *pose1 = posechain_link_pose(start, i, i == 0);

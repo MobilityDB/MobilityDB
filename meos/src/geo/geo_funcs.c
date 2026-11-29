@@ -12936,12 +12936,6 @@ typedef struct
   const DyadicWide *c[5];
 } WidePoly;
 
-/** @brief A rational number `p / q`, `q > 0`, its two terms exact */
-typedef struct
-{
-  const DyadicWide *p, *q;
-} WideFrac;
-
 /* Drop the leading coefficients of a polynomial that are zero */
 static void
 wide_poly_trim(WidePoly *p)
@@ -13149,13 +13143,6 @@ wide_sturm_var(DyadicWideArena *ar, const WideSturm *st, const WideFrac *x)
     prev = s;
   }
   return var;
-}
-
-/* -1, 0 or 1 where a < b, a = b or a > b */
-static int
-wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
-{
-  return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
 }
 
 /* The microsecond n of a segment of D microseconds, as the fraction n / D */

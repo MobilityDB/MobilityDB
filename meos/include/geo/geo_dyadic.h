@@ -570,6 +570,19 @@ dyadic_wide_arena_grow(DyadicWideArena *ar, size_t words);
 extern int
 dyadic_wide_product_cmp(DyadicWideArena *ar, const DyadicWide *a,
   const DyadicWide *b, const DyadicWide *c, const DyadicWide *d);
+
+/** @brief A rational number `p / q`, `q > 0`, its two terms exact */
+typedef struct
+{
+  const DyadicWide *p, *q;
+} WideFrac;
+
+/* -1, 0 or 1 where a < b, a = b or a > b */
+static inline int
+wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
+{
+  return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
+}
 extern double
 dyadic_wide_frexp(const DyadicWide *a, int *exp);
 extern double
