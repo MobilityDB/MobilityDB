@@ -1111,6 +1111,51 @@ acontains_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
+ * @brief Ensure that a temporal geography value covering a geography is not
+ * asked for: it covers one only where the geography is its position, a
+ * meeting of a moving position that MEOS decides only where its inputs prove
+ * it
+ * @details A geography covering the value is answered through the
+ * restriction of the value to it (#tgeo_at_geom), which states the reason
+ * for every other case it refuses
+ * @param[in] invert True when the geography is the first argument
+ */
+bool
+ensure_geog_covers_tgeo(bool invert)
+{
+  if (invert)
+    return true;
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+    "Whether a temporal geography value covers a geography is not provided: "
+    "it covers one only where the geography is its position, a meeting of a "
+    "moving position that MEOS decides only where its inputs prove it");
+  return false;
+}
+
+/**
+ * @brief Return 1 if a polygonal geography ever/always covers a temporal
+ * geography point, 0 if not, and -1 on error
+ * @details The periods at which the point lies on the boundary of the
+ * geography or inside it, decided exactly on the degrees, are those of its
+ * restriction to the geography (#tgeo_at_geom), and the restriction to its
+ * complement (#tgeo_minus_geom) holds the others: the geography ever covers
+ * the point where the first holds an instant, and always where the second
+ * holds none
+ * @pre The arguments are valid
+ */
+static int
+ea_covers_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
+  bool ever)
+{
+  int last_errno = meos_errno_reset();
+  Temporal *res = ever ? tgeo_at_geom(temp, gs) : tgeo_minus_geom(temp, gs);
+  int result = ever ? (res != NULL) : (res == NULL);
+  if (res)
+    pfree(res);
+  return lifting_result_int(result, last_errno);
+}
+
+/**
  * @brief Return 1 if a temporal geo and a geometry ever/always satisfy the
  * covers relationship, 0 if not, and -1 on error
  * @details The relationship holds at an instant where it holds for the value
@@ -1137,13 +1182,20 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
   bool invert)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tgeo_geo(temp, gs) ||
-      ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
+  if (! ensure_valid_tgeo_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1;
   /* An empty geometry covers nothing and nothing covers it */
   if (gserialized_is_empty(gs))
     return 0;
+
+  /* A geography covers a temporal geography point exactly on the degrees */
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
+  {
+    if (! ensure_geog_covers_tgeo(invert))
+      return -1;
+    return ea_covers_geog_tgeogpoint(temp, gs, ever);
+  }
 
   if (tpoint_type(temp->temptype))
   {
