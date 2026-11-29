@@ -36,6 +36,9 @@ subtypes:
     # in manifest.d/tempspatialrel_families.yaml.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     details:
       spatialrels: &cell_spatialrels |-
@@ -69,6 +72,9 @@ subtypes:
     # in manifest.d/tempspatialrel_families.yaml.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     # An H3 cell is bounded by great-circle arcs, so its exact reading is the
     # temporal geography of its boundary: the relationships take a geography
@@ -120,6 +126,9 @@ subtypes:
     # distance function.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     geodetic_target: true
     index_support: true

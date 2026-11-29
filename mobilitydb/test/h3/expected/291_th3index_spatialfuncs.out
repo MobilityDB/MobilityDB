@@ -342,3 +342,157 @@ SELECT atStbox(th3index(h3index '832d5afffffffff', timestamptz '2001-01-01'),
   stbox 'SRID=4326;STBOX X((0,40),(90,50))');
 ERROR:  Operation on mixed planar and geodetic coordinates
 -------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- Ever equal to a cell of the set: an instant, a discrete sequence, a step
+-- sequence and a sequence set, held whole by the set and leaving it, and the
+-- commuted form
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?= th3index '831c02fffffffff@2001-01-01';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?= th3index '8a2a1072b59ffff@2001-01-01';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '{831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '{831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '[831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '[8a2a1072b59ffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '{[831c02fffffffff@2001-01-01], [871fa44a8ffffff@2001-01-02]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' ?=
+  th3index '{[8a2a1072b59ffff@2001-01-01], [871fa44a8ffffff@2001-01-02]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT th3index '[831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' ?= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT th3index '[8a2a1072b59ffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' ?= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
+ ?column? 
+----------
+ t
+(1 row)
+
+-- Always equal to a cell of the set: an instant, a discrete sequence, a step
+-- sequence and a sequence set, held whole by the set and leaving it, and the
+-- commuted form
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %= th3index '831c02fffffffff@2001-01-01';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %= th3index '8a2a1072b59ffff@2001-01-01';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '{831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '{831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '[831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '[8a2a1072b59ffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '{[831c02fffffffff@2001-01-01], [871fa44a8ffffff@2001-01-02]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
+  th3index '{[8a2a1072b59ffff@2001-01-01], [871fa44a8ffffff@2001-01-02]}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT th3index '[831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' %= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT th3index '[8a2a1072b59ffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' %= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
+ ?column? 
+----------
+ f
+(1 row)
+
+-- The always examples of the manual (tcell_ever_always_set)
+SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+  th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+  th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+ ?column? 
+----------
+ f
+(1 row)
+

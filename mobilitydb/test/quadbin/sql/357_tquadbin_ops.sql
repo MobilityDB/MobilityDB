@@ -407,6 +407,27 @@ SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' ?=
 SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' ?=
        tquadbin '{[48a6227bffffffff@2001-01-01], [48a62278ffffffff@2001-01-02]}';
 
+
+-- Always equal to a cell of the set: an instant, a discrete sequence, a step
+-- sequence and a sequence set, held whole by the set and leaving it, and the
+-- commuted form
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %= tquadbin '48a6227affffffff@2001-01-01';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %= tquadbin '48a6227bffffffff@2001-01-01';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02}';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02}';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '[48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02]';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '[48a6227bffffffff@2001-01-01, 480fffffffffffff@2001-01-02]';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{[48a6227affffffff@2001-01-01], [480fffffffffffff@2001-01-02]}';
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{[48a6227bffffffff@2001-01-01], [480fffffffffffff@2001-01-02]}';
+SELECT tquadbin '[48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02]' %= quadbinset '{48a6227affffffff, 480fffffffffffff}';
+SELECT tquadbin '[48a6227bffffffff@2001-01-01, 480fffffffffffff@2001-01-02]' %= quadbinset '{48a6227affffffff, 480fffffffffffff}';
+
 -------------------------------------------------------------------------------
 -- Split by the cells of the grid: quadbinSplit(tgeompoint|tgeogpoint, integer)
 -------------------------------------------------------------------------------
