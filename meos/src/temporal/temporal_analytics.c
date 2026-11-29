@@ -499,7 +499,7 @@ reach_distance(const ReachabilityState *state, const TInstant *inst1,
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown type for the reachability filter: %s",
         meostype_name(state->temptype));
-      return DBL_MAX;
+      return -1.0;
   }
 }
 
@@ -2156,7 +2156,7 @@ tinstant_distance(const TInstant *inst1, const TInstant *inst2,
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "Unknown distance function for type: %s", 
       meostype_name(inst1->temptype));
-    return DBL_MAX;
+    return -1.0;
   }
 }
 
