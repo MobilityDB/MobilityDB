@@ -119,9 +119,9 @@ int main(void)
   Temporal *tpcpatch2 = temporal_in(tpcpatch_out, T_TPCPATCH);
   assert(tpcpatch2 != NULL && temporal_eq(tpcpatch, tpcpatch2));
 
-  /* The position of a temporal point cloud point instant is compared with a
-   * geometry, and a value of another temporal type, or a temporal point
-   * cloud point that is not an instant, is refused with an error */
+  /* The position of a temporal point cloud point is compared with a geometry
+   * over every instant, as its temporal geometry point answers it, and a
+   * value of another temporal type is refused with an error */
   GSERIALIZED *line = geom_in("Linestring(0 0, 3 3)", -1);
   Temporal *tgp = tgeompoint_in("[Point(1 1)@2001-01-01, "
     "Point(2 2)@2001-01-02]");
@@ -132,8 +132,18 @@ int main(void)
   bool inter = eintersects_tpcpoint_geo(tpcpoint, line);
   printf("nad_tpcpoint_geo: %g, eintersects_tpcpoint_geo: %d\n", nad, inter);
   assert(nad != DBL_MAX && meos_errno() == 0);
-  const Temporal *refused[3] = { tgp, tpcpatch, pcseq };
-  for (int i = 0; i < 3; i++)
+  Temporal *pcseq_tgp = tpcpoint_to_tgeompoint(pcseq);
+  assert(pcseq_tgp != NULL);
+  double seqnad = nad_tpcpoint_geo(pcseq, line);
+  bool seqinter = eintersects_tpcpoint_geo(pcseq, line);
+  printf("sequence: nad_tpcpoint_geo %g, eintersects_tpcpoint_geo %d\n",
+    seqnad, seqinter);
+  assert(meos_errno() == 0);
+  assert(seqnad == nad_tgeo_geo(pcseq_tgp, line, false));
+  assert(seqinter == (eintersects_tgeo_geo(pcseq_tgp, line) == 1));
+  free(pcseq_tgp);
+  const Temporal *refused[2] = { tgp, tpcpatch };
+  for (int i = 0; i < 2; i++)
   {
     assert(nad_tpcpoint_geo(refused[i], line) == -1.0);
     assert(meos_errno() != 0);

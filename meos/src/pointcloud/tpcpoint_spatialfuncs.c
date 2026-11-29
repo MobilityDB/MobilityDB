@@ -62,37 +62,6 @@
 #include "pointcloud/tpc_boxops.h"  /* tpcpoint_restrict_tpcbox */
 
 /*****************************************************************************
- * Internal helpers
- *****************************************************************************/
-
-/**
- * @brief Return a palloc'd 2D geometry point for the position in @p pt, or NULL
- * when the schema lacks X or Y dimensions
- */
-static GSERIALIZED *
-pcpoint_to_geompoint2d(const Pcpoint *pt)
-{
-  PCSCHEMA *schema = meos_pc_schema(pt->pcid);
-  if (!schema)
-    return NULL;
-  double x = 0.0, y = 0.0;
-  if (!pcpoint_schema_get_x(pt, schema, &x) || !pcpoint_schema_get_y(pt, schema, &y))
-    return NULL;
-  return geompoint_make2d((int32_t) schema->srid, x, y);
-}
-
-/**
- * @brief Return the Pcpoint payload of a tpcpoint instant
- */
-static const Pcpoint *
-tpointcloudinst_pcpoint(const Temporal *temp)
-{
-  assert(temp->temptype == T_TPCPOINT);
-  return (const Pcpoint *) DatumGetPointer(
-    tinstant_value_p((const TInstant *) temp));
-}
-
-/*****************************************************************************
  * Projection to tgeompoint
  *
  * Per-instant mapper: pcpoint -> POINT gserialized with the schema's SRID
@@ -435,31 +404,41 @@ tpcpoint_get_dim(const Temporal *temp, const char *name)
 
 /**
  * @ingroup meos_pointcloud_ever
- * @brief Return true if the tpcpoint instant position intersects the geometry
- * @param[in] temp Temporal pointcloud value (single instant)
+ * @brief Return true if a temporal point cloud point ever intersects a
+ * geometry
+ * @details The answer is the one of its temporal geometry point, the
+ * positions of its points under the schema of its pcid
+ * (#tpcpoint_to_tgeompoint), over every instant of the value, so the SRID,
+ * the geodetic flag and the Z dimension are validated and read as for a
+ * temporal geometry point (#eintersects_tgeo_geo)
+ * @param[in] temp Temporal point cloud point
  * @param[in] gs Geometry
+ * @csqlfn #Eintersects_tpcpoint_geo()
  */
 bool
 eintersects_tpcpoint_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, false); VALIDATE_NOT_NULL(gs, false);
-  if (! ensure_temporal_isof_subtype(temp, TINSTANT))
+  Temporal *tpoint = tpcpoint_to_tgeompoint(temp);
+  if (! tpoint)
     return false;
-  GSERIALIZED *probe = pcpoint_to_geompoint2d(tpointcloudinst_pcpoint(temp));
-  if (!probe)
-    return false;
-  bool result = geom_intersects2d(probe, gs);
-  pfree(probe);
-  return result;
+  int result = eintersects_tgeo_geo(tpoint, gs);
+  pfree(tpoint);
+  return result == 1;
 }
 
 /**
  * @ingroup meos_pointcloud_dist
- * @brief Return the nearest-approach distance between a tpcpoint instant and
- *   a geometry
- * @param[in] temp Temporal pointcloud value (single instant)
+ * @brief Return the nearest-approach distance between a temporal point cloud
+ * point and a geometry
+ * @details The distance is the one of its temporal geometry point
+ * (#tpcpoint_to_tgeompoint) over every instant of the value, so the SRID, the
+ * geodetic flag and the Z dimension are validated and read as for a temporal
+ * geometry point (#nad_tgeo_geo)
+ * @param[in] temp Temporal point cloud point
  * @param[in] gs Geometry
+ * @csqlfn #NAD_tpcpoint_geo(), #NAD_geo_tpcpoint()
  * @errval -1.0
  */
 double
@@ -467,13 +446,11 @@ nad_tpcpoint_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
-  if (! ensure_temporal_isof_subtype(temp, TINSTANT))
+  Temporal *tpoint = tpcpoint_to_tgeompoint(temp);
+  if (! tpoint)
     return -1.0;
-  GSERIALIZED *probe = pcpoint_to_geompoint2d(tpointcloudinst_pcpoint(temp));
-  if (!probe)
-    return -1.0;
-  double result = geom_distance2d(probe, gs);
-  pfree(probe);
+  double result = nad_tgeo_geo(tpoint, gs, false);
+  pfree(tpoint);
   return result;
 }
 

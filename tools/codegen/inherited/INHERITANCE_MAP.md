@@ -1042,10 +1042,11 @@ Reading the table:
   `tnpoint::tgeompoint` / `tpose::tgeompoint` / `tposechain::tpose::tgeompoint` /
   `tpcpoint::tgeompoint` cast for the four point families, a
   `tpcpatch::tgeometry` cast for the patch. ⛔ `native_ever_intersects` is the
-  additive flag a family sets when its type file already declares
-  `eIntersects(<temp>, geometry)` over a kernel that reads the value directly —
-  `tpcpatch` walks the points of each instant and short-circuits — so the emitted
-  file covers 35 of the 36 cells and leaves that one where it is. cbuffer 212
+  additive flag a family sets when a MEOS kernel of its own answers
+  `eIntersects(<temp>, geometry)`: that one cell is emitted over the C wrapper
+  `Eintersects_<temp>_geo` in place of the cast. `tpcpatch` walks the points of
+  each instant and short-circuits; `tpcpoint` converts the value to its temporal
+  geometry point and answers as that type does, over every subtype. cbuffer 212
   and rgeo 170 stay hand — even though their underlying **C** ever/always kernel
   dispatch is generated (next bullet).
   ⛔ A family whose VALUES are positions carries `point_target: true`, the additive

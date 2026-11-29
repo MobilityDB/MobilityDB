@@ -76,14 +76,12 @@ CREATE OPERATOR <-> (
 
 CREATE FUNCTION nearestApproachDistance(geometry, tpcpoint)
   RETURNS float
-  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.nearestApproachDistance($1, $2::@extschema@.tgeompoint)
-  $$;
+  AS 'MODULE_PATHNAME', 'NAD_geo_tpcpoint'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION nearestApproachDistance(tpcpoint, geometry)
   RETURNS float
-  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.nearestApproachDistance($1::@extschema@.tgeompoint, $2)
-  $$;
+  AS 'MODULE_PATHNAME', 'NAD_tpcpoint_geo'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR |=| (
   PROCEDURE = nearestApproachDistance,

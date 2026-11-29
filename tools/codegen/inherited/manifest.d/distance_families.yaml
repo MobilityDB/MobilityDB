@@ -750,14 +750,12 @@ distance_families:
       - [geometry, tpcpoint]
       - [tpcpoint, geometry]
   - lit: "\n/******************************************************************************\n * nearestApproachDistance — geometry/tpcpoint cross-type\n *\n * The tpcpoint × tpcpoint functions and |=| operators are in\n * 438_tpc_distance.in.sql.\n ******************************************************************************/\n\n"
-  - delegfns:
+  - fns:
       proc: nearestApproachDistance
       ret: float
-      src: tpcpoint
-      via: tgeompoint
       rows:
-      - [geometry, tpcpoint]
-      - [tpcpoint, geometry]
+      - [geometry, tpcpoint, NAD_geo_tpcpoint]
+      - [tpcpoint, geometry, NAD_tpcpoint_geo]
   - lit: "\n"
   - ops:
       op: "|=|"
