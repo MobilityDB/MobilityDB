@@ -732,9 +732,8 @@ tnpointseq_tgeompointseq_disc(const TSequence *seq, double *bound)
  * @brief Convert a temporal network point into a temporal geometry point
  * @details A linear segment travels its route between the positions of its
  * instants, so each vertex of the route that a segment passes is an instant
- * of the result, located at the vertex. Its ratio in the segment is the one
- * #npointsegm_locate gives, and it is dated from the ratio as
- * #tnpointsegm_intersection dates a crossing
+ * of the result, located at the vertex and dated where the position of the
+ * segment crosses that of the vertex (#tfloatsegm_crossing)
  * @param[in] seq Temporal network point
  * @param[out] bound When not NULL, the largest bound of construction of the
  * route (#route_line_bound), at least its value on entry
