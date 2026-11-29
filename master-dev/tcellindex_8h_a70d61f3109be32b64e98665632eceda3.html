@@ -128,6 +128,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_a2600d966093d5a837f8c31b4d1ce65a0.html#a2600d966093d5a837f8c31b4d1ce65a0">ensure_valid_cell</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_a2bdb255c3cdc315410a94b3454cee9f9.html#a2bdb255c3cdc315410a94b3454cee9f9">ensure_valid_cell_resolution</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_a7dc1293de1fe44fece8c499d6269a671.html#a7dc1293de1fe44fece8c499d6269a671">ensure_valid_tcell</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_a15194fd019e9225ebde1fe6faf78574e.html#a15194fd019e9225ebde1fe6faf78574e">tcellindex_always_in_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_ab45545de481422550845181c75d76b2c.html#ab45545de481422550845181c75d76b2c">tcellindex_cover_border</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="tcellindex_8h_a70d61f3109be32b64e98665632eceda3.html#a70d61f3109be32b64e98665632eceda3">tcellindex_ever_in_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcellindex_8h_a6ce12f03d0fe6d06e708ff293221f923.html#a6ce12f03d0fe6d06e708ff293221f923">tcellindex_restrict_stbox</a></td></tr>
@@ -162,8 +163,8 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return true if a temporal cell index ever takes a cell of a cell set. </p>
-<p >The walk stops at the first instant the set contains. It reads the values of <code>temp</code> and of <code>cells</code> alone, so it answers for every grid; the types are validated by the family entry point that calls it. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return true if a temporal cell index ever takes a cell of a cell set (<a class="el" href="tcellindex_8c_aadf737589fd18f32a426d72de9b82a3f.html#aadf737589fd18f32a426d72de9b82a3f" title="Return true if a temporal cell index ever (or always) takes a cell of a cell set.">tcellindex_ea_in_set</a>) </p>
+<dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> cell index </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cells</td><td><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> of cells of the grid of <code>temp</code> </td></tr>
