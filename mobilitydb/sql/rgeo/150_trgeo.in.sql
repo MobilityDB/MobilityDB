@@ -467,16 +467,22 @@ CREATE FUNCTION trgeometryInst(trgeometry)
   RETURNS trgeometry
   AS 'MODULE_PATHNAME', 'Trgeometry_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION trgeometrySeq(trgeometry, text DEFAULT NULL)
+CREATE FUNCTION trgeometrySeq(trgeometry)
   RETURNS trgeometry
   AS 'MODULE_PATHNAME', 'Trgeometry_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION trgeometrySeqSet(trgeometry, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION trgeometrySeq(trgeometry, text)
+  RETURNS trgeometry
+  AS 'MODULE_PATHNAME', 'Trgeometry_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION trgeometrySeqSet(trgeometry)
   RETURNS trgeometry
   AS 'MODULE_PATHNAME', 'Trgeometry_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION trgeometrySeqSet(trgeometry, text)
+  RETURNS trgeometry
+  AS 'MODULE_PATHNAME', 'Trgeometry_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(trgeometry, text)
   RETURNS trgeometry

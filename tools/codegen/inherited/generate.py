@@ -3954,16 +3954,11 @@ def _xform_skeleton(sig: str, ret: str, sym: str, strict: bool, pre: str) -> str
 
 def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
     """The canonical signature for CORE transformation op `op` and temporal type
-    `temp`. `seqset_notext` drops the optional `text DEFAULT NULL` interpolation arg
-    from the SeqSet cast (the step-only json/pointcloud families)."""
+    `temp`. The Seq/SeqSet casts are rendered by #_xform_cast_fns, one signature
+    keeping the interpolation of the value and one stating it."""
     T = temp
     if op == "inst":
         return f"{T}Inst({T})"
-    if op == "seq":
-        return f"{T}Seq({T}, text DEFAULT NULL)"
-    if op == "seqset":
-        arg = T if fam.get("seqset_notext") else f"{T}, text DEFAULT NULL"
-        return f"{T}SeqSet({arg})"
     if op == "setInterp":
         return f"setInterp({T}, text)"
     if op == "shiftTime":
@@ -3990,15 +3985,29 @@ def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
     raise SystemExit(f"unknown transformation op {op!r}")
 
 
+def _xform_cast_fns(op: str, fam: dict, temp: str) -> str:
+    """Render the Seq or SeqSet cast of type `temp`: `<T>Seq(<T>)` keeps the
+    interpolation of the value, an instant taking the default one of its type, and
+    `<T>Seq(<T>, text)` states it, both STRICT, as shiftTime and scaleTime state
+    only the arguments they read. `seqset_notext` keeps the first alone for the
+    SeqSet cast (the families whose sequence sets have no interpolation to state)."""
+    T = temp
+    name = f"{T}Seq" if op == "seq" else f"{T}SeqSet"
+    sym = fam.get("syms", {}).get(op, _XFORM_SYM[op])
+    sigs = [f"{name}({T})"]
+    if op == "seq" or not fam.get("seqset_notext"):
+        sigs.append(f"{name}({T}, text)")
+    return "\n".join(_xform_skeleton(sig, T, sym, True, "") for sig in sigs)
+
+
 def _xform_op_fn(op: str, fam: dict, temp: str) -> str:
-    """Render one CORE transformation function for op `op` and type `temp`. The Seq/
-    SeqSet casts are NON-strict and each carries the `-- The function is not strict`
-    marker as its leading comment; every other op is STRICT."""
-    strict = op not in ("seq", "seqset")
-    pre = "-- The function is not strict\n" if op in ("seq", "seqset") else ""
+    """Render one CORE transformation function for op `op` and type `temp`; every
+    op is STRICT, the Seq/SeqSet casts rendered by #_xform_cast_fns."""
+    if op in ("seq", "seqset"):
+        return _xform_cast_fns(op, fam, temp)
     sym = fam.get("syms", {}).get(op, _XFORM_SYM[op])
     ret = _XFORM_RET.get(op, "{T}").replace("{T}", temp)
-    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, strict, pre)
+    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, True, "")
 
 
 def _xform_ops_block(blk: dict, fam: dict) -> str:

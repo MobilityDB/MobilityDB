@@ -1617,18 +1617,15 @@ PG_FUNCTION_INFO_V1(Temporal_as_tsequence);
 /**
  * @ingroup mobilitydb_temporal_transf
  * @brief Return a temporal value transformed to a temporal sequence
- * @note The SQL function is not strict
  * @sqlfn tintSeq(), tfloatSeq(), ...
  */
 Datum
 Temporal_as_tsequence(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequence *result = temporal_as_tsequence(temp, interp);
   PG_FREE_IF_COPY(temp, 0);
@@ -1640,18 +1637,15 @@ PG_FUNCTION_INFO_V1(Temporal_as_tsequenceset);
 /**
  * @ingroup mobilitydb_temporal_transf
  * @brief Return a temporal value transformed to a temporal sequence set
- * @note The SQL function is not strict
  * @sqlfn tintSeqSet(), tfloatSeqSet(), ...
  */
 Datum
 Temporal_as_tsequenceset(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequenceSet *result = temporal_as_tsequenceset(temp, interp);
   PG_FREE_IF_COPY(temp, 0);

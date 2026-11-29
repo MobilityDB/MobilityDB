@@ -455,16 +455,22 @@ CREATE FUNCTION tposechainInst(tposechain)
   RETURNS tposechain
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tposechainSeq(tposechain, text DEFAULT NULL)
+CREATE FUNCTION tposechainSeq(tposechain)
   RETURNS tposechain
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tposechainSeqSet(tposechain, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposechainSeq(tposechain, text)
+  RETURNS tposechain
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposechainSeqSet(tposechain)
   RETURNS tposechain
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposechainSeqSet(tposechain, text)
+  RETURNS tposechain
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tposechain, text)
   RETURNS tposechain
