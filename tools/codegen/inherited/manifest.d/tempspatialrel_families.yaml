@@ -107,6 +107,7 @@ tempspatialrel_families:
       - name: tCovers
         directions:
           - {l: geometry, r: tgeompoint}
+          - {l: geography, r: tgeogpoint}
       - name: tDisjoint
         directions:
           - {l: geometry,   r: tgeompoint}
