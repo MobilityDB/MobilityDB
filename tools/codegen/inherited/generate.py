@@ -6359,6 +6359,14 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
         # answering no overlaps of two of its values
         if direction == "temp_temp":
             applic = [p for p in applic if p.get("overlaps") != "box"]
+    # The equal compares a temporal value with a set of its base values as the
+    # overlaps compares it with its box: the set takes the place of the base type,
+    # in the SQL and in the C symbol alike (Ever_eq_h3indexset_th3index), true
+    # when the value ever (always) takes a value of the set; it states no not
+    # equal, so no NEGATOR, and no index support of its own
+    elif pred["key"] == "eq" and direction != "temp_temp":
+        applic = applic + [{**p, "base": p["set"], "basesym": p["set"], "setform": True}
+                           for p in pairs if p.get("set")]
     if not applic:
         return ""
     out = ""
@@ -6370,7 +6378,8 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
             l, r, lsym, rsym = _compops_lr(direction, p, p.get("basesym", basesym),
                 tempsym if direction == "temp_temp" else p.get("tempsym", tempsym))
             sym = f"{qual}_{pred['key']}_{lsym}_{rsym}"
-            support = p.get("eqsupport") if pred["key"] == "eq" else None
+            support = (p.get("eqsupport") if pred["key"] == "eq" and not p.get("setform")
+                       else None)
             funcs.append(_compops_func(f"{prefix}{pred['cap']}({l}, {r})",
                                         "boolean", sym, support))
             # Every ever or always comparison has a commutator, the operator
@@ -6380,7 +6389,8 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
             # converse (x ?< t is t ?> x); the commutator lets an index on the
             # temporal value answer the other operand written first
             ops.append(_compops_op_ea(pred[op_key], l, r, f"{prefix}{pred['cap']}",
-                                       pred[neg_key], p["rest"], p["join"],
+                                       None if p.get("setform") else pred[neg_key],
+                                       p["rest"], p["join"],
                                        _compops_ea_commutator(pred, pred[op_key])))
         out += "\n".join(funcs) + "\n\n" + "\n".join(ops) + "\n\n"
     return out
@@ -6451,6 +6461,17 @@ def render_compops_body(spec: dict) -> str:
     return out.rstrip("\n") + "\n" + _COMPOPS_SOLO + "\n"
 
 
+def _base_set(base: str) -> str:
+    """The set type of a base type, as the `setfamilies:` table of
+    manifest.d/setfamilies.yaml pairs them (`h3index` -> `h3indexset`): what the
+    equal of a set form compares with, as #_compops_box gives the box the
+    overlaps compares with."""
+    for row in load_manifest().get("setfamilies", []):
+        if row.get("base") == base:
+            return row["set"]
+    raise SystemExit(f"setfamilies: no set of the base type {base!r}")
+
+
 def _compops_spec_from_subtype(sub: dict) -> dict:
     """The one-pair spec for a `subtypes:` family reaching compops via its generic
     `files:` list. The selectivity pair and the Eq support function follow the
@@ -6469,6 +6490,11 @@ def _compops_spec_from_subtype(sub: dict) -> dict:
     if sub.get("overlaps"):
         pair["box"] = _compops_box(sub["temp"])
         pair["overlaps"] = sub["overlaps"]
+    # The ever and always equal to a value of a set of the base values, stated
+    # by the subtype as `eqset: true`; the set is the base's in the setfamilies
+    # table
+    if sub.get("eqset"):
+        pair["set"] = _base_set(sub["base"])
     return {
         "brief": sub["brief"],
         "basesym": sub.get("basesym", sub["base"]),

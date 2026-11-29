@@ -656,6 +656,75 @@ SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' ?=
  f
 (1 row)
 
+-- Always equal to a cell of the set: an instant, a discrete sequence, a step
+-- sequence and a sequence set, held whole by the set and leaving it, and the
+-- commuted form
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %= tquadbin '48a6227affffffff@2001-01-01';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %= tquadbin '48a6227bffffffff@2001-01-01';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '[48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '[48a6227bffffffff@2001-01-01, 480fffffffffffff@2001-01-02]';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{[48a6227affffffff@2001-01-01], [480fffffffffffff@2001-01-02]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT quadbinset '{48a6227affffffff, 480fffffffffffff}' %=
+  tquadbin '{[48a6227bffffffff@2001-01-01], [480fffffffffffff@2001-01-02]}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tquadbin '[48a6227affffffff@2001-01-01, 480fffffffffffff@2001-01-02]' %= quadbinset '{48a6227affffffff, 480fffffffffffff}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tquadbin '[48a6227bffffffff@2001-01-01, 480fffffffffffff@2001-01-02]' %= quadbinset '{48a6227affffffff, 480fffffffffffff}';
+ ?column? 
+----------
+ f
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Split by the cells of the grid: quadbinSplit(tgeompoint|tgeogpoint, integer)
 -------------------------------------------------------------------------------

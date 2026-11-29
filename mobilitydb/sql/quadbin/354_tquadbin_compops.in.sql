@@ -45,6 +45,10 @@ CREATE FUNCTION eEqual(quadbin, tquadbin)
   AS 'MODULE_PATHNAME', 'Ever_eq_quadbin_tquadbin'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eEqual(quadbinset, tquadbin)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_eq_quadbinset_tquadbin'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?= (
   LEFTARG = quadbin, RIGHTARG = tquadbin,
@@ -53,11 +57,21 @@ CREATE OPERATOR ?= (
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+CREATE OPERATOR ?= (
+  LEFTARG = quadbinset, RIGHTARG = tquadbin,
+  PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 
 CREATE FUNCTION aEqual(quadbin, tquadbin)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_eq_quadbin_tquadbin'
   SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aEqual(quadbinset, tquadbin)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_eq_quadbinset_tquadbin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %= (
@@ -65,6 +79,12 @@ CREATE OPERATOR %= (
   PROCEDURE = aEqual,
   COMMUTATOR = %=,
   NEGATOR = ?<>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR %= (
+  LEFTARG = quadbinset, RIGHTARG = tquadbin,
+  PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
@@ -125,6 +145,10 @@ CREATE FUNCTION eEqual(tquadbin, quadbin)
   AS 'MODULE_PATHNAME', 'Ever_eq_tquadbin_quadbin'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eEqual(tquadbin, quadbinset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_eq_tquadbin_quadbinset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?= (
   LEFTARG = tquadbin, RIGHTARG = quadbin,
@@ -133,11 +157,21 @@ CREATE OPERATOR ?= (
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+CREATE OPERATOR ?= (
+  LEFTARG = tquadbin, RIGHTARG = quadbinset,
+  PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 
 CREATE FUNCTION aEqual(tquadbin, quadbin)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_eq_tquadbin_quadbin'
   SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aEqual(tquadbin, quadbinset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_eq_tquadbin_quadbinset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %= (
@@ -145,6 +179,12 @@ CREATE OPERATOR %= (
   PROCEDURE = aEqual,
   COMMUTATOR = %=,
   NEGATOR = ?<>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR %= (
+  LEFTARG = tquadbin, RIGHTARG = quadbinset,
+  PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 

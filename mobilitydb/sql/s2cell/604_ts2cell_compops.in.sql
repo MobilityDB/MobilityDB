@@ -45,6 +45,10 @@ CREATE FUNCTION eEqual(s2cell, ts2cell)
   AS 'MODULE_PATHNAME', 'Ever_eq_s2cell_ts2cell'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eEqual(s2cellset, ts2cell)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_eq_s2cellset_ts2cell'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?= (
   LEFTARG = s2cell, RIGHTARG = ts2cell,
@@ -53,11 +57,21 @@ CREATE OPERATOR ?= (
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+CREATE OPERATOR ?= (
+  LEFTARG = s2cellset, RIGHTARG = ts2cell,
+  PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 
 CREATE FUNCTION aEqual(s2cell, ts2cell)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_eq_s2cell_ts2cell'
   SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aEqual(s2cellset, ts2cell)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_eq_s2cellset_ts2cell'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %= (
@@ -65,6 +79,12 @@ CREATE OPERATOR %= (
   PROCEDURE = aEqual,
   COMMUTATOR = %=,
   NEGATOR = ?<>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR %= (
+  LEFTARG = s2cellset, RIGHTARG = ts2cell,
+  PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
@@ -125,6 +145,10 @@ CREATE FUNCTION eEqual(ts2cell, s2cell)
   AS 'MODULE_PATHNAME', 'Ever_eq_ts2cell_s2cell'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eEqual(ts2cell, s2cellset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_eq_ts2cell_s2cellset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?= (
   LEFTARG = ts2cell, RIGHTARG = s2cell,
@@ -133,11 +157,21 @@ CREATE OPERATOR ?= (
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+CREATE OPERATOR ?= (
+  LEFTARG = ts2cell, RIGHTARG = s2cellset,
+  PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 
 CREATE FUNCTION aEqual(ts2cell, s2cell)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_eq_ts2cell_s2cell'
   SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aEqual(ts2cell, s2cellset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_eq_ts2cell_s2cellset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %= (
@@ -145,6 +179,12 @@ CREATE OPERATOR %= (
   PROCEDURE = aEqual,
   COMMUTATOR = %=,
   NEGATOR = ?<>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR %= (
+  LEFTARG = ts2cell, RIGHTARG = s2cellset,
+  PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
