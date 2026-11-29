@@ -2305,11 +2305,12 @@ tpointseq_at_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
         ! dggs_arc_init(q1->x, q1->y, q2->x, q2->y, &arc))
     {
       /* A segment holding one position is in the region when that position
-       * is */
+       * is; the last instant of a sequence that does not interpolate holds
+       * its own position, read below */
       if (geog_polys_cover_lonlat(covers, npolys, q1->x, q1->y))
         span_set(TimestampTzGetDatum(inst1->t), TimestampTzGetDatum(inst2->t),
-          true, last ? seq->period.upper_inc : false, T_TIMESTAMPTZ,
-          T_TSTZSPAN, &spans[nspans++]);
+          true, (last && linear) ? seq->period.upper_inc : false,
+          T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
       /* The last instant of a sequence that does not interpolate states its
        * own position rather than the one before it */
       if (! linear && last && seq->period.upper_inc &&
