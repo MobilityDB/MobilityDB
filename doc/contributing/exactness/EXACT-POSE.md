@@ -125,6 +125,24 @@ A geographic chain places each offset in the tangent plane of its parent on the 
 through Earth-centred coordinates. Its joints are geodetic constructed points, and the rules for
 them are those of [Geodetic operations](GEODETIC-OPERATIONS.md).
 
+### P6. A 3D pose is located on a segment within a fixed band
+
+`posesegm_locate` places a 3D pose on a segment where its position lies within `MEOS_EPSILON` of
+the segment (`pointsegm_locate`) and the ratio of its rotation, read by inverting SLERP through
+`acos`, lies within `MEOS_EPSILON` of the ratio of its position. A pose MEOS is given is an input,
+so whether it lies on the segment has one answer (the owner, 2026-11-29). The interpolation it
+inverts is piecewise: where the dot product of the two quaternions, the second flipped to a
+nonnegative product, exceeds 0.9995, `posesegm_interpolate` normalizes their linear interpolation
+(NLERP), elsewhere it takes SLERP, and the locate inverts SLERP on both. The exact locate follows
+the interpolation: the position as a point is located (`pointsegm_meet_coord`); the side of the
+threshold as a polynomial sign; on the NLERP side the quaternion, or its negation, a positive
+multiple of `q1 + t (q2 - q1)` for one `t` strictly inside (0, 1), and that `t` the ratio of the
+position, each a sign of a determinant of doubles; on the SLERP side the quaternion in the plane
+of the two and on the short arc between them, by the same signs, and the ratio of its angle,
+`angle(q1, q) / angle(q1, q2)`, compared with that of the position by exact enclosures of the two
+angles (the angle searches of EA8). Where the enclosures cannot separate the two, the locate
+states the question undecided rather than answering it from a numerical estimate.
+
 ## 4. Order
 
 1. **P1** with the consolidation's removal of the tolerances that stand beside an exact sign: the
@@ -144,3 +162,7 @@ them are those of [Geodetic operations](GEODETIC-OPERATIONS.md).
    holds at its instants.
 4. **P4** and **P5** follow their geometry: P4 with P3 in three dimensions, P5 with the geodetic
    operations.
+5. **P6** on the rule the 2D locate reads (`pointsegm_meet_coord`, `cross_product_sign`), with its
+   witness first: poses on the NLERP and the SLERP sides of segments whose quaternions are exact on
+   the doubles, each followed by the same pose one ulp off, judged on CGAL's exact kernel for the
+   algebraic tests and on certified enclosures for the angles.
