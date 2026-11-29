@@ -162,7 +162,7 @@ $(function() {
 <p>Release a reachability state and every report it holds. </p>
 <p >A stream releases the state of a walk with this function after <a class="el" href="group__meos__temporal__agg_ga5eb438d8b48fc8d0dbdf706d7d6fccd5.html#ga5eb438d8b48fc8d0dbdf706d7d6fccd5" title="Close the walk of a stream: choose the seed if fewer reports than the head arrived,...">reachabilitystate_close</a>, having read its counts </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">state</td><td>State (accepts <code>NULL</code>) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">state</td><td>State (accepts <code>NULL</code>) (freed by the call) </td></tr>
   </table>
   </dd>
 </dl>
