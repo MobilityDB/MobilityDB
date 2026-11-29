@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: geog_dwithin_cross_beyond</title>
+<title>MobilityDB: geog_dwithin_grid_cross</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -112,14 +112,15 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a3a47a1a1e65150c079d75300ba294bc3.html#a3a47a1a1e65150c079d75300ba294bc3">geo_bearing_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a34164276a01a7b12e434bdb070b5b549.html#a34164276a01a7b12e434bdb070b5b549">geog_bearing</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a7d122e80ad61ce06b76850b82b18edbb.html#a7d122e80ad61ce06b76850b82b18edbb">geog_distance_points</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tpoint__spatialfuncs_8c_a1672b9fabcaadd795286f09ff0c371e3.html#a1672b9fabcaadd795286f09ff0c371e3">geog_dwithin_cross_beyond</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a18bddf9e830e0c0c2c5c5e708faca2f6.html#a18bddf9e830e0c0c2c5c5e708faca2f6">geog_dwithin_grid_circle</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tpoint__spatialfuncs_8c_a3f7f5c5595afff3e3230541e64e27c37.html#a3f7f5c5595afff3e3230541e64e27c37">geog_dwithin_grid_cross</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a4a2b02577a48a2f40920f64dedcfbd22.html#a4a2b02577a48a2f40920f64dedcfbd22">geog_dwithin_grid_diff</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_ac40cfd58115c4e18c9050c36b1fc3bce.html#ac40cfd58115c4e18c9050c36b1fc3bce">geog_dwithin_grid_frac</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a9cde84ea206939299c14dc31ee142748.html#a9cde84ea206939299c14dc31ee142748">geog_dwithin_grid_h</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a70f380444547debf7941d05c48e1b0d0.html#a70f380444547debf7941d05c48e1b0d0">geog_dwithin_grid_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a63b71918a8f481b2e540759166169fbd.html#a63b71918a8f481b2e540759166169fbd">geog_dwithin_grid_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_af56f2e6c352375035c0ca2c0a2c20c3e.html#af56f2e6c352375035c0ca2c0a2c20c3e">geog_dwithin_grid_walk</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_ae2715b8dfc34faf5af3dbd361b76f081.html#ae2715b8dfc34faf5af3dbd361b76f081">geog_dwithin_within_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_aa036506a05cd70cc3cef79fdecc1809b.html#aa036506a05cd70cc3cef79fdecc1809b">geog_motion_dwithin_at_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a341450d8726f18c11fc786a78e20f40d.html#a341450d8726f18c11fc786a78e20f40d">geog_motion_dwithin_crossings_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__spatialfuncs_8c_a7b8337c89e4b0d2068839e0688b8a0a6.html#a7b8337c89e4b0d2068839e0688b8a0a6">geogpoint_same</a></td></tr>
@@ -245,8 +246,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a1672b9fabcaadd795286f09ff0c371e3" name="a1672b9fabcaadd795286f09ff0c371e3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1672b9fabcaadd795286f09ff0c371e3">&#9670;&#160;</a></span>geog_dwithin_cross_beyond()</h2>
+<a id="a3f7f5c5595afff3e3230541e64e27c37" name="a3f7f5c5595afff3e3230541e64e27c37"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3f7f5c5595afff3e3230541e64e27c37">&#9670;&#160;</a></span>geog_dwithin_grid_cross()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -255,16 +256,58 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static int geog_dwithin_cross_beyond </td>
+          <td class="memname">static bool geog_dwithin_grid_cross </td>
           <td>(</td>
-          <td class="paramtype">uint64&#160;</td>
-          <td class="paramname"><em>key</em>, </td>
+          <td class="paramtype">const <a class="el" href="structGeogDWithinGrid.html">GeogDWithinGrid</a> *&#160;</td>
+          <td class="paramname"><em>g</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">void *&#160;</td>
-          <td class="paramname"><em>arg</em>&#160;</td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>a</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>b</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>wa</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>wb</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64 *&#160;</td>
+          <td class="paramname"><em>dated</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *&#160;</td>
+          <td class="paramname"><em>after</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>count</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>maxcross</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -279,8 +322,8 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Return 1 where the value at the microsecond of a key is that at the start of the bracket, 0 where it is not, 2 where the sign cannot tell: the side <a class="el" href="tpoint__spatialfuncs_8c_af56f2e6c352375035c0ca2c0a2c20c3e.html#af56f2e6c352375035c0ca2c0a2c20c3e" title="Add the crossings of the distance between the microseconds a and b of a grid, at which the two segmen...">geog_dwithin_grid_walk</a> gives <a class="el" href="geo__dyadic_8h_ab6b297962e0b34acf543be9c58e8189e.html#ab6b297962e0b34acf543be9c58e8189e" title="Find the smallest key above lo and at most hi that side does not place below the answer,...">monotone_halve</a>. </p>
-<dl class="section note"><dt>Note</dt><dd><code>arg</code> is not const, as <a class="el" href="geo__dyadic_8h_a7a86fa359bb54cf0791922d581b524dc.html#a7a86fa359bb54cf0791922d581b524dc">MonotoneSide</a> declares it for the sides that write what they read through it </dd></dl>
+<p>Add the crossing of the distance between the microseconds <code>a</code> and <code>b</code>, where the two are within it or not as <code>wa</code> and <code>wb</code> state and at most one crossing lies, dated as every within form dates one (<a class="el" href="geo__funcs_8h_a3e0d90f4a2498d4e5940d1765349b5f7.html#a3e0d90f4a2498d4e5940d1765349b5f7" title="Return true where the one crossing of a within sign in a bracket of microseconds is dated,...">grid_sign_within</a>) </p>
+<dl class="section return"><dt>Returns</dt><dd>False where a sign is not decided or <code>maxcross</code> crossings are already held </dd></dl>
 
 </div>
 </div>
