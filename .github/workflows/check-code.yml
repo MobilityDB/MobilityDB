@@ -187,6 +187,14 @@ jobs:
       - name: Check that a SQL function is STRICT exactly where no argument reaches a MEOS argument accepting NULL
         run: python3 tools/scripts/check_strict_nullable.py
 
+  io_every_type_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that the input and output test of every type is its generator's output
+        run: python3 tools/gen_io_test.py --check
+
   fixture_dates_check:
     runs-on: ubuntu-latest
     steps:
