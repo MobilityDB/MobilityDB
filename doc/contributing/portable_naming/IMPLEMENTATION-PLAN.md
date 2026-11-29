@@ -115,6 +115,9 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   branch `meos/tpcpoint-geo-over-every-instant` rewrites `f69b861f64` there, the X and Y read of the
   static `pcpoint_to_geompoint2d` in `meos/src/pointcloud/tpcpoint_spatialfuncs.c`, which goes with
   the instant-only projection once both kernels convert the value to a temporal geometry point.
+  branch `meos/tpcpoint-geo-over-every-instant` rewrites `d39972281c` there, the sentence of
+  `tools/codegen/inherited/INHERITANCE_MAP.md` stating `native_ever_intersects` for `tpcpatch` alone,
+  which then states it for `tpcpoint` beside it.
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
