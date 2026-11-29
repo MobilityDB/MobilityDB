@@ -144,8 +144,12 @@ angles (the angle searches of EA8). Where the enclosures cannot separate the two
 states the question undecided rather than answering it from a numerical estimate. The exact locate is #3991 (open, branch `fix/pose3d-locate-exact`):
 every question is decided, the spherical parameter of a moving position in the field of the
 rotation, `Q(sqrt(d^2 - 1))`, a ratio of a denominator above `2 (k - 1)` for `d = m / 2^k` being
-none by Kronecker's theorem; CGAL agrees on 2016 of 2016 rows, 8 decided in the field, at 0.552
-and 0.375 of `GEOSIntersects` (GEOS 3.14).
+none by Kronecker's theorem. It reads only the shared layer, which it extends once for every
+family: the tower of square roots of `geo_funcs.c` with its power, the recognizer of a small
+rational, the comparison of two angles of exact values that the fraction of a geodetic arc reads
+too, and the bounds of an angle in degrees; seven independent redundancy audits leave no
+duplicate. CGAL agrees on 2016 of 2016 rows, 8 decided in the field, at 0.611 and 0.513 of
+`GEOSIntersects` (GEOS 3.14).
 
 ### P7. A geodetic pose moves linearly in degrees
 
