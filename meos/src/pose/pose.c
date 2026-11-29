@@ -180,7 +180,7 @@ geodetic_to_ecef(const SPHEROID *s, double lon, double lat, double h,
 {
   double lam = lon * (M_PI / 180.0), phi = lat * (M_PI / 180.0);
   double sphi = sin(phi), cphi = cos(phi);
-  double N = s->a / sqrt(1.0 - s->e_sq * sphi * sphi);
+  double N = prime_vertical_radius(s->a, s->e_sq, sphi);
   *X = (N + h) * cphi * cos(lam);
   *Y = (N + h) * cphi * sin(lam);
   *Z = (N * (1.0 - s->e_sq) + h) * sphi;
@@ -216,7 +216,7 @@ ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
     phi = atan2(Z + ep2 * b * st * st * st, p - e2 * a * ct * ct * ct);
   }
   double sphi = sin(phi), cphi = cos(phi);
-  double N = a / sqrt(1.0 - e2 * sphi * sphi);
+  double N = prime_vertical_radius(a, e2, sphi);
   /* Near the poles the height is read along the axis, since p / cos(phi)
    * loses all of its precision there */
   *h = (fabs(cphi) > 0.1) ? p / cphi - N : Z / sphi - N * (1.0 - e2);

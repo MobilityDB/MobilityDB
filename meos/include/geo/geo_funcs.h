@@ -2047,6 +2047,18 @@ point_on_segment_exact(double px, double py, double x1, double y1, double x2,
  * The nearest double of a value read exactly
  *****************************************************************************/
 
+/**
+ * @brief Return the radius of curvature in the prime vertical of an ellipsoid
+ * of semi-major axis @p a and squared eccentricity @p e2 at the latitude whose
+ * sine is @p sinlat, a / sqrt(1 - e2 sin^2 lat): the radius a parallel and
+ * the Earth-centred coordinates of a position read
+ */
+static inline double
+prime_vertical_radius(double a, double e2, double sinlat)
+{
+  return a / sqrt(1.0 - e2 * sinlat * sinlat);
+}
+
 /* The double nearest the sine and cosine of degrees (geo_trig.c) */
 extern double sind_nearest(double deg);
 extern double cosd_nearest(double deg);
