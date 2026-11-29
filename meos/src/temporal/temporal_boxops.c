@@ -609,7 +609,8 @@ index_distance_is_valid(MeosType bboxtype, const void *box, const void *query)
  * @param[in] bboxtype Type of the bounding boxes
  * @param[in] box Stored bounding box
  * @param[in] query Query bounding box
- * @errval DBL_MAX
+ * @errval -1.0
+ * @note A distance is never negative, so -1.0 states an error
  */
 double
 index_distance_apply(MeosType bboxtype, const void *box, const void *query)
@@ -618,7 +619,7 @@ index_distance_apply(MeosType bboxtype, const void *box, const void *query)
   if (span_type(bboxtype))
   {
     if (! ensure_same_span_type((const Span *) box, (const Span *) query))
-      return DBL_MAX;
+      return -1.0;
     return distance_span_span_double((const Span *) box, (const Span *) query);
   }
   if (bboxtype == T_TBOX)
@@ -626,7 +627,7 @@ index_distance_apply(MeosType bboxtype, const void *box, const void *query)
     const TBox *b = (const TBox *) box, *q = (const TBox *) query;
     if (! ensure_valid_tbox_tbox(b, q) || ! ensure_has_X(T_TBOX, b->flags) ||
         ! ensure_has_X(T_TBOX, q->flags))
-      return DBL_MAX;
+      return -1.0;
     return distance_double(nad_tbox_tbox_intl(b, q), b->span.basetype);
   }
 #if POINTCLOUD

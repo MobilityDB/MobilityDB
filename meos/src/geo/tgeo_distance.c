@@ -5402,8 +5402,7 @@ tspatialarr_pairs(const Temporal **arr1, int count1, const Temporal **arr2,
  * @param[in] count1,count2 Array lengths (must be > 0)
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only, as in #stbox_area
- * @return Minimum spatial distance; DBL_MAX on validation failure or on
- *   any empty input array.
+ * @return Minimum spatial distance, DBL_MAX for an empty array
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #Mindistance_tgeoarr_tgeoarr()
  * @errval -1.0
