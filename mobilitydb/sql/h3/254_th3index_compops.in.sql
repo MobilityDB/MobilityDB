@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(h3index, th3index)
 CREATE OPERATOR ?= (
   LEFTARG = h3index, RIGHTARG = th3index,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(h3index, th3index)
 CREATE OPERATOR %= (
   LEFTARG = h3index, RIGHTARG = th3index,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(h3index, th3index)
 CREATE OPERATOR ?<> (
   LEFTARG = h3index, RIGHTARG = th3index,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(h3index, th3index)
 CREATE OPERATOR %<> (
   LEFTARG = h3index, RIGHTARG = th3index,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(th3index, h3index)
 CREATE OPERATOR ?= (
   LEFTARG = th3index, RIGHTARG = h3index,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(th3index, h3index)
 CREATE OPERATOR %= (
   LEFTARG = th3index, RIGHTARG = h3index,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(th3index, h3index)
 CREATE OPERATOR ?<> (
   LEFTARG = th3index, RIGHTARG = h3index,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(th3index, h3index)
 CREATE OPERATOR %<> (
   LEFTARG = th3index, RIGHTARG = h3index,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(th3index, th3index)
 CREATE OPERATOR ?= (
   LEFTARG = th3index, RIGHTARG = th3index,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(th3index, th3index)
 CREATE OPERATOR %= (
   LEFTARG = th3index, RIGHTARG = th3index,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(th3index, th3index)
 CREATE OPERATOR ?<> (
   LEFTARG = th3index, RIGHTARG = th3index,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(th3index, th3index)
 CREATE OPERATOR %<> (
   LEFTARG = th3index, RIGHTARG = th3index,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
