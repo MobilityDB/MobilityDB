@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(quadbin, tquadbin)
 CREATE OPERATOR ?= (
   LEFTARG = quadbin, RIGHTARG = tquadbin,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(quadbin, tquadbin)
 CREATE OPERATOR %= (
   LEFTARG = quadbin, RIGHTARG = tquadbin,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(quadbin, tquadbin)
 CREATE OPERATOR ?<> (
   LEFTARG = quadbin, RIGHTARG = tquadbin,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(quadbin, tquadbin)
 CREATE OPERATOR %<> (
   LEFTARG = quadbin, RIGHTARG = tquadbin,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(tquadbin, quadbin)
 CREATE OPERATOR ?= (
   LEFTARG = tquadbin, RIGHTARG = quadbin,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(tquadbin, quadbin)
 CREATE OPERATOR %= (
   LEFTARG = tquadbin, RIGHTARG = quadbin,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(tquadbin, quadbin)
 CREATE OPERATOR ?<> (
   LEFTARG = tquadbin, RIGHTARG = quadbin,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(tquadbin, quadbin)
 CREATE OPERATOR %<> (
   LEFTARG = tquadbin, RIGHTARG = quadbin,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(tquadbin, tquadbin)
 CREATE OPERATOR ?= (
   LEFTARG = tquadbin, RIGHTARG = tquadbin,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(tquadbin, tquadbin)
 CREATE OPERATOR %= (
   LEFTARG = tquadbin, RIGHTARG = tquadbin,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(tquadbin, tquadbin)
 CREATE OPERATOR ?<> (
   LEFTARG = tquadbin, RIGHTARG = tquadbin,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(tquadbin, tquadbin)
 CREATE OPERATOR %<> (
   LEFTARG = tquadbin, RIGHTARG = tquadbin,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );

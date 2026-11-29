@@ -6317,6 +6317,16 @@ def _compops_op_ea(op: str, l: str, r: str, proc: str, neg: str | None,
                 .replace("{REST}", rest).replace("{JOIN}", join).rstrip("\n"))
 
 
+def _compops_ea_commutator(pred: dict, op: str) -> str:
+    """The commutator of an ever or always operator, as #_compops_op_t's callers give a
+    temporal comparison its own: the operator itself for the overlaps and the (not)
+    equal (`?=`, `%<>`), its converse for an order comparison (`?<` and `?>`, `%<=` and
+    `%>=`)."""
+    if pred.get("box") or pred["key"] in ("eq", "ne"):
+        return op
+    return op.translate(str.maketrans("<>", "><"))
+
+
 def _compops_op_t(op: str, proc: str, l: str, r: str, comm: str) -> str:
     tmpl = read_template("compops_op_temporal.sql.tmpl")
     return (tmpl.replace("{OP}", op).replace("{PROC}", proc).replace("{L}", l)
@@ -6354,12 +6364,15 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
             support = p.get("eqsupport") if pred["key"] == "eq" else None
             funcs.append(_compops_func(f"{prefix}{pred['cap']}({l}, {r})",
                                         "boolean", sym, support))
-            # The overlaps asks the same of its two arguments in either order,
-            # so each order is the commutator of the other, which lets an index
-            # on the temporal value answer the box written first
+            # Every ever or always comparison has a commutator, the operator
+            # answering it with its arguments swapped: the overlaps and the
+            # (not) equal ask the same of their two arguments in either order,
+            # so each is its own, and an order comparison commutes with its
+            # converse (x ?< t is t ?> x); the commutator lets an index on the
+            # temporal value answer the other operand written first
             ops.append(_compops_op_ea(pred[op_key], l, r, f"{prefix}{pred['cap']}",
                                        pred[neg_key], p["rest"], p["join"],
-                                       pred[op_key] if pred.get("box") else None))
+                                       _compops_ea_commutator(pred, pred[op_key])))
         out += "\n".join(funcs) + "\n\n" + "\n".join(ops) + "\n\n"
     return out
 
