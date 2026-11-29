@@ -551,8 +551,8 @@ layer holds it for every question. The phases, each a series of pull requests:
    restricted to a value, the position of a circular buffer; a caller locating a point MEOS
    constructs, and `datumsegm_locate` until its callers are read, keep their path and are the
    step after. A turn past pi is read on the unwrapped angle the interpolation
-   computes. A 3D pose follows apart: SLERP's parameter is transcendental, so its rotation keeps a
-   band sized to the rounding of the constructed value (EXACT-POSE.md P2), not a fixed 1e-6.
+   computes. A 3D pose is located by the same rule (the owner, 2026-11-29: "yes continue as you
+   suggested"), as [Temporal poses and pose chains](EXACT-POSE.md) P6 states it.
    The 2D pose is #3989, merged as `6e2321b59b`: its position is located by `pointsegm_meet_coord`, the test a
    temporal point already passes, and its angle at the ratio of the position by
    `cross_product_sign`, the turn decided on the double difference of the angles and read
@@ -565,7 +565,7 @@ layer holds it for every question. The phases, each a series of pull requests:
    (`tgeompointsegm_crossing`, `tcbuffersegm_crossing`) ahead of `datumsegm_locate`, and
    `pointsegm_locate` dates points MEOS constructs in the same call. The network point follows
    as its own change (`fix/npoint-locate-exact`): `tfloatsegm_crossing` on the positions,
-   `npointsegm_locate` and its 1e-6 band gone, CGAL 3000 of 3000. The 3D pose keeps its 1e-6, and
+   `npointsegm_locate` and its 1e-6 band gone, CGAL 3000 of 3000. The 3D pose follows (EXACT-POSE.md P6), and
    `tposesegm_intersection_value` is declared and never called.
 4. **One arithmetic (EA1, EA4 to EA8, EA10, EA11).** One ladder, one pair type, one wide number, one
    search, every sign with every tier; then one arc model and one time model, each merge after a
