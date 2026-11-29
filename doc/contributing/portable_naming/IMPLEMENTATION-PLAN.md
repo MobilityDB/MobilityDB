@@ -110,6 +110,11 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   branch `fix/npoint-locate-exact` rewrites `842c640e83` there, the comment of
   `tnpointseq_tgeompointseq_cont` in `meos/src/npoint/tnpoint.c`, which names the removed
   `npointsegm_locate` and states how the function dates each vertex (`tfloatsegm_crossing`).
+- **The native kernels of a temporal point cloud point answer over every instant**, as the owner
+  ruled ("part 1 generalise and part 2 agree with the surface"); its state is #3928's:
+  branch `meos/tpcpoint-geo-over-every-instant` rewrites `f69b861f64` there, the X and Y read of the
+  static `pcpoint_to_geompoint2d` in `meos/src/pointcloud/tpcpoint_spatialfuncs.c`, which goes with
+  the instant-only projection once both kernels convert the value to a temporal geometry point.
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
