@@ -489,6 +489,31 @@ SELECT dwithin(geography 'Point(0 0)', geography 'Point(0 1)', 110800),
 SELECT dwithin(geography 'Point(0 0)', geography 'Point(0 1)', 110800, false),
   ST_DWithin(geography 'Point(0 0)', geography 'Point(0 1)', 110800, false);
 
+-- A geography covers a point exactly on the degrees, its edges the
+-- great-circle arcs between its vertices. The top edge of the square rises to
+-- about 10.0374230459107 at longitude 5: a position one ulp under it is
+-- covered and one ulp above it is not, where ST_Covers answers covered for
+-- both; a position on the boundary of a hole is covered, where ST_Covers
+-- answers not covered
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 5)'),
+  ST_Covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 5)');
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 10.03742304591071)'),
+  covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 10.037423045910714)'),
+  ST_Covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 10.037423045910714)');
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', geography 'Point(4 5)'),
+  ST_Covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', geography 'Point(4 5)');
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'MultiPoint(1 1,5 5,10 10)'),
+  covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'MultiPoint(1 1,20 20)');
+-- A line covers the positions on its great-circle arcs, a point its own
+SELECT covers(geography 'Linestring(0 0,10 0)', geography 'Point(5 0)'),
+  covers(geography 'Linestring(0 10,10 10)', geography 'Point(5 10)'),
+  covers(geography 'Point(1 1)', geography 'Point(1 1)');
+SELECT covers(geography 'Point empty', geography 'Point(1 1)');
+/* Errors */
+-- Whether a geography covers a line or a polygon needs the meeting of two
+-- great-circle arcs decided exactly
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Linestring(1 1,2 2)');
+
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------

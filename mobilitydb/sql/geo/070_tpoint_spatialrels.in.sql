@@ -63,10 +63,20 @@ CREATE FUNCTION eCovers(geometry, tgeompoint)
   AS 'MODULE_PATHNAME', 'Ecovers_geo_tgeo'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eCovers(geography, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ecovers_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
 
 CREATE FUNCTION aCovers(geometry, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Acovers_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aCovers(geography, tgeogpoint)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Acovers_geo_tgeo'
   SUPPORT tspatial_supportfn
