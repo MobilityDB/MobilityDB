@@ -3225,27 +3225,39 @@ dggs_quadtree_cover_cells(const Set *cells, int32 resolution,
  *****************************************************************************/
 
 /**
- * @brief Return true if a temporal sequence holds a value the set contains
+ * @brief Return true if a temporal sequence ever (or always) takes a value a
+ * set contains
+ * @details The walk stops at the first instant whose membership answers it:
+ * for the ever form an instant the set contains, for the always form one it
+ * does not contain, as #eacomp_temporal_base answers both forms of a
+ * comparison in one walk
+ * @param[in] seq Temporal sequence
+ * @param[in] cells Set of values
+ * @param[in] ever True for the ever form, false for the always one
  */
 static bool
-tsequence_ever_in_set(const TSequence *seq, const Set *cells)
+tsequence_ea_in_set(const TSequence *seq, const Set *cells, bool ever)
 {
   for (int i = 0; i < seq->count; i++)
-    if (contains_set_value(cells, tinstant_value_p(TSEQUENCE_INST_N(seq, i))))
-      return true;
-  return false;
+    if (contains_set_value(cells,
+        tinstant_value_p(TSEQUENCE_INST_N(seq, i))) == ever)
+      return ever;
+  return ! ever;
 }
 
 /**
- * @brief Return true if a temporal cell index ever takes a cell of a cell set
- * @details The walk stops at the first instant the set contains. It reads the
- * values of @p temp and of @p cells alone, so it answers for every grid; the
- * types are validated by the family entry point that calls it.
+ * @brief Return true if a temporal cell index ever (or always) takes a cell of
+ * a cell set
+ * @details A temporal cell index is discrete or stepwise, so the cells it takes
+ * are the values of its instants (#tsequence_ea_in_set). It reads the values of
+ * @p temp and of @p cells alone, so it answers for every grid; the types are
+ * validated by the family entry point that calls it.
  * @param[in] temp Temporal cell index
  * @param[in] cells Set of cells of the grid of @p temp
+ * @param[in] ever True for the ever form, false for the always one
  */
-bool
-tcellindex_ever_in_set(const Temporal *temp, const Set *cells)
+static bool
+tcellindex_ea_in_set(const Temporal *temp, const Set *cells, bool ever)
 {
   assert(temp); assert(cells);
   assert(temptype_subtype(temp->subtype));
@@ -3255,16 +3267,41 @@ tcellindex_ever_in_set(const Temporal *temp, const Set *cells)
       return contains_set_value(cells,
         tinstant_value_p((TInstant *) temp));
     case TSEQUENCE:
-      return tsequence_ever_in_set((TSequence *) temp, cells);
+      return tsequence_ea_in_set((TSequence *) temp, cells, ever);
     default: /* TSEQUENCESET */
     {
       const TSequenceSet *ss = (TSequenceSet *) temp;
       for (int i = 0; i < ss->count; i++)
-        if (tsequence_ever_in_set(TSEQUENCESET_SEQ_N(ss, i), cells))
-          return true;
-      return false;
+        if (tsequence_ea_in_set(TSEQUENCESET_SEQ_N(ss, i), cells, ever) ==
+            ever)
+          return ever;
+      return ! ever;
     }
   }
+}
+
+/**
+ * @brief Return true if a temporal cell index ever takes a cell of a cell set
+ * (#tcellindex_ea_in_set)
+ * @param[in] temp Temporal cell index
+ * @param[in] cells Set of cells of the grid of @p temp
+ */
+bool
+tcellindex_ever_in_set(const Temporal *temp, const Set *cells)
+{
+  return tcellindex_ea_in_set(temp, cells, EVER);
+}
+
+/**
+ * @brief Return true if a temporal cell index always takes a cell of a cell set
+ * (#tcellindex_ea_in_set)
+ * @param[in] temp Temporal cell index
+ * @param[in] cells Set of cells of the grid of @p temp
+ */
+bool
+tcellindex_always_in_set(const Temporal *temp, const Set *cells)
+{
+  return tcellindex_ea_in_set(temp, cells, ALWAYS);
 }
 
 /*****************************************************************************
