@@ -494,33 +494,33 @@ eaoverlaps_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box,
  * @brief Return 1 if a temporal point cloud point ever lies in a point cloud box, 0 if not,
  * and -1 on error
  * @param[in] temp Temporal point cloud point
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @errval -1
  * @csqlfn #Ever_overlaps_tpcpoint_tpcbox()
  */
 int
-ever_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *box)
+ever_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, EVER);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_pointcloud_comp_ever
  * @brief Return 1 if a temporal point cloud point ever lies in a point cloud box, 0 if not,
  * and -1 on error
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud point
  * @errval -1
  * @csqlfn #Ever_overlaps_tpcbox_tpcpoint()
  */
 int
-ever_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp)
+ever_overlaps_tpcbox_tpcpoint(const TPCBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, EVER);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, EVER);
 }
 
 /**
@@ -528,33 +528,33 @@ ever_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal point cloud point always lies in a point cloud box, 0 if not,
  * and -1 on error
  * @param[in] temp Temporal point cloud point
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @errval -1
  * @csqlfn #Always_overlaps_tpcpoint_tpcbox()
  */
 int
-always_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *box)
+always_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, ALWAYS);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_pointcloud_comp_ever
  * @brief Return 1 if a temporal point cloud point always lies in a point cloud box, 0 if not,
  * and -1 on error
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud point
  * @errval -1
  * @csqlfn #Always_overlaps_tpcbox_tpcpoint()
  */
 int
-always_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp)
+always_overlaps_tpcbox_tpcpoint(const TPCBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPOINT(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, ALWAYS);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, ALWAYS);
 }
 
 /**
@@ -562,33 +562,33 @@ always_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal point cloud patch ever lies in a point cloud box, 0 if not,
  * and -1 on error
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @errval -1
  * @csqlfn #Ever_overlaps_tpcpatch_tpcbox()
  */
 int
-ever_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *box)
+ever_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPATCH(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, EVER);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_pointcloud_comp_ever
  * @brief Return 1 if a temporal point cloud patch ever lies in a point cloud box, 0 if not,
  * and -1 on error
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud patch
  * @errval -1
  * @csqlfn #Ever_overlaps_tpcbox_tpcpatch()
  */
 int
-ever_overlaps_tpcbox_tpcpatch(const TPCBox *box, const Temporal *temp)
+ever_overlaps_tpcbox_tpcpatch(const TPCBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPATCH(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, EVER);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, EVER);
 }
 
 /**
@@ -596,33 +596,33 @@ ever_overlaps_tpcbox_tpcpatch(const TPCBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal point cloud patch always lies in a point cloud box, 0 if not,
  * and -1 on error
  * @param[in] temp Temporal point cloud patch
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @errval -1
  * @csqlfn #Always_overlaps_tpcpatch_tpcbox()
  */
 int
-always_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *box)
+always_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPATCH(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, ALWAYS);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_pointcloud_comp_ever
  * @brief Return 1 if a temporal point cloud patch always lies in a point cloud box, 0 if not,
  * and -1 on error
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud patch
  * @errval -1
  * @csqlfn #Always_overlaps_tpcbox_tpcpatch()
  */
 int
-always_overlaps_tpcbox_tpcpatch(const TPCBox *box, const Temporal *temp)
+always_overlaps_tpcbox_tpcpatch(const TPCBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPATCH(temp, -1);
-  return eaoverlaps_tpointcloud_tpcbox(temp, box, ALWAYS);
+  return eaoverlaps_tpointcloud_tpcbox(temp, bbox, ALWAYS);
 }
 
 /*****************************************************************************

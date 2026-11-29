@@ -788,30 +788,30 @@ tnumber_at_span_tstzspan(const Temporal *temp, const Span *s, const Span *p)
  * @ingroup meos_temporal_restrict
  * @brief Return a temporal number restricted to a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Tnumber_at_tbox()
  */
 Temporal *
-tnumber_at_tbox(const Temporal *temp, const TBox *box)
+tnumber_at_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return NULL;
 
   /* Bounding box test */
   TBox box1;
   tnumber_set_tbox(temp, &box1);
-  if (! overlaps_tbox_tbox(box, &box1))
+  if (! overlaps_tbox_tbox(bbox, &box1))
     return NULL;
 
   /* At least one of MEOS_FLAGS_GET_T and MEOS_FLAGS_GET_X is true */
   Temporal *temp1;
-  bool hasx = MEOS_FLAGS_GET_X(box->flags);
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hasx = MEOS_FLAGS_GET_X(bbox->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   if (hasx && hast && MEOS_FLAGS_LINEAR_INTERP(temp->flags))
-    return tnumber_at_span_tstzspan(temp, &box->span, &box->period);
+    return tnumber_at_span_tstzspan(temp, &bbox->span, &bbox->period);
   if (hast)
-    temp1 = temporal_restrict_tstzspan(temp, &box->period, REST_AT);
+    temp1 = temporal_restrict_tstzspan(temp, &bbox->period, REST_AT);
   else
     temp1 = (Temporal *) temp;
   /* Despite the bounding box test above, temp1 may be NULL for discrete
@@ -821,7 +821,7 @@ tnumber_at_tbox(const Temporal *temp, const TBox *box)
 
   Temporal *result;
   if (hasx)
-    result = tnumber_restrict_span(temp1, &box->span, REST_AT);
+    result = tnumber_restrict_span(temp1, &bbox->span, REST_AT);
   else
     result = temp1;
   if (hasx && hast)
@@ -834,7 +834,7 @@ tnumber_at_tbox(const Temporal *temp, const TBox *box)
  * @brief Return a temporal number restricted to the complement of a temporal
  * box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @note It is not possible to make the difference from each dimension
  * separately, i.e., restrict at the period and then restrict to the span.
  * Therefore, we compute `atTbox` and then compute the complement of the
@@ -842,21 +842,21 @@ tnumber_at_tbox(const Temporal *temp, const TBox *box)
  * @csqlfn #Tnumber_minus_tbox()
  */
 Temporal *
-tnumber_minus_tbox(const Temporal *temp, const TBox *box)
+tnumber_minus_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return NULL;
 
   /* Bounding box test */
   TBox box1;
   tnumber_set_tbox(temp, &box1);
-  if (! overlaps_tbox_tbox(box, &box1))
+  if (! overlaps_tbox_tbox(bbox, &box1))
     return temporal_copy(temp);
 
   /* The boxes may overlap where the value never lies in the box, its
    * complement then being the whole value, as #tgeo_restrict_stbox answers */
-  Temporal *temp1 = tnumber_at_tbox(temp, box);
+  Temporal *temp1 = tnumber_at_tbox(temp, bbox);
   if (! temp1)
     return temporal_copy(temp);
   SpanSet *ss = temporal_time(temp1);

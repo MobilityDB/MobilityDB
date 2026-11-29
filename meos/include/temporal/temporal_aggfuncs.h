@@ -66,7 +66,7 @@ extern void **temporal_skiplist_merge(void **spliced, int spliced_count,
   void **values, int count, datum_func2 func, bool crossings, int *newcount,
   void ***tofree, int *nfree);
 extern void temporal_skiplist_splice(SkipList *list, void **values, int count,
-  datum_func2 func, bool crossings);
+  datum_func2 aggfunc, bool crossings);
 
 /* Generic aggregation functions */
 

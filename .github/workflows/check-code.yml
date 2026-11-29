@@ -163,6 +163,14 @@ jobs:
       - name: Check that every error sentinel is the maximum of the return type
         run: python3 tools/scripts/check_error_sentinels.py
 
+  param_keywords_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that no public parameter is named by a keyword of a binding language
+        run: python3 tools/scripts/check_param_keywords.py
+
   nullable_params_check:
     runs-on: ubuntu-latest
     steps:

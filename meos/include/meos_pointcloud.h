@@ -178,10 +178,10 @@ extern int pcpoint_mem_size(const Pcpoint *pt);
  * @p false when the requested dimension is absent from the schema or could
  * not be read. A pcid naming no registered schema is an error. */
 
-extern bool pcpoint_get_x(const Pcpoint *pt, double *out);
-extern bool pcpoint_get_y(const Pcpoint *pt, double *out);
-extern bool pcpoint_get_z(const Pcpoint *pt, double *out);
-extern bool pcpoint_get_dim(const Pcpoint *pt, const char *name, double *out);
+extern bool pcpoint_get_x(const Pcpoint *pt, double *output);
+extern bool pcpoint_get_y(const Pcpoint *pt, double *output);
+extern bool pcpoint_get_z(const Pcpoint *pt, double *output);
+extern bool pcpoint_get_dim(const Pcpoint *pt, const char *name, double *output);
 
 /* Conversion to TPCBox (degenerate single-point bbox), in the schema the
  * pcid of the point names. Returns @p NULL if the schema lacks the required
@@ -384,22 +384,22 @@ extern Set *pointcloudset_transform(const Set *s, uint32_t pcid);
 
 /* Input and output */
 
-extern uint8_t *tpcbox_as_ewkb(const TPCBox *box, uint8_t variant, size_t *size_out);
-extern char *tpcbox_as_hexewkb(const TPCBox *box, uint8_t variant, size_t *size_out);
-extern char *tpcbox_as_hexwkb(const TPCBox *box, uint8_t variant, size_t *size_out);
-extern uint8_t *tpcbox_as_wkb(const TPCBox *box, uint8_t variant, size_t *size_out);
+extern uint8_t *tpcbox_as_ewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
+extern char *tpcbox_as_hexewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
+extern char *tpcbox_as_hexwkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
+extern uint8_t *tpcbox_as_wkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
 extern TPCBox *tpcbox_from_hexwkb(const char *hexwkb);
 extern TPCBox *tpcbox_from_wkb(const uint8_t *wkb, size_t size);
-extern char *tpcbox_as_text(const TPCBox *box, int maxdd, size_t *size_out);
+extern char *tpcbox_as_text(const TPCBox *bbox, int maxdd, size_t *size_out);
 extern TPCBox *tpcbox_in(const char *str);
-extern char *tpcbox_out(const TPCBox *box, int maxdd, size_t *size_out);
+extern char *tpcbox_out(const TPCBox *bbox, int maxdd, size_t *size_out);
 
 /* Constructor */
 
 extern TPCBox *tpcbox_make(bool hasx, bool hasz, bool geodetic,
   uint32_t pcid, double xmin, double xmax, double ymin, double ymax,
   double zmin, double zmax, const Span *period);
-extern TPCBox *tpcbox_copy(const TPCBox *box);
+extern TPCBox *tpcbox_copy(const TPCBox *bbox);
 
 /* Conversion */
 
@@ -415,28 +415,28 @@ extern TPCBox *tpointcloud_merge_each_n_tpcboxes(const Temporal *temp, int elem_
 
 /* Accessors */
 
-extern bool tpcbox_hasx(const TPCBox *box);
-extern bool tpcbox_hasz(const TPCBox *box);
-extern bool tpcbox_hast(const TPCBox *box);
-extern bool tpcbox_geodetic(const TPCBox *box);
-extern bool tpcbox_xmin(const TPCBox *box, double *result);
-extern bool tpcbox_xmax(const TPCBox *box, double *result);
-extern bool tpcbox_ymin(const TPCBox *box, double *result);
-extern bool tpcbox_ymax(const TPCBox *box, double *result);
-extern bool tpcbox_zmin(const TPCBox *box, double *result);
-extern bool tpcbox_zmax(const TPCBox *box, double *result);
-extern bool tpcbox_tmin(const TPCBox *box, TimestampTz *result);
-extern bool tpcbox_tmin_inc(const TPCBox *box, bool *result);
-extern bool tpcbox_tmax(const TPCBox *box, TimestampTz *result);
-extern bool tpcbox_tmax_inc(const TPCBox *box, bool *result);
-extern int32_t tpcbox_srid(const TPCBox *box);
-extern uint32_t tpcbox_pcid(const TPCBox *box);
-extern STBox *tpcbox_to_stbox(const TPCBox *box);
+extern bool tpcbox_hasx(const TPCBox *bbox);
+extern bool tpcbox_hasz(const TPCBox *bbox);
+extern bool tpcbox_hast(const TPCBox *bbox);
+extern bool tpcbox_geodetic(const TPCBox *bbox);
+extern bool tpcbox_xmin(const TPCBox *bbox, double *result);
+extern bool tpcbox_xmax(const TPCBox *bbox, double *result);
+extern bool tpcbox_ymin(const TPCBox *bbox, double *result);
+extern bool tpcbox_ymax(const TPCBox *bbox, double *result);
+extern bool tpcbox_zmin(const TPCBox *bbox, double *result);
+extern bool tpcbox_zmax(const TPCBox *bbox, double *result);
+extern bool tpcbox_tmin(const TPCBox *bbox, TimestampTz *result);
+extern bool tpcbox_tmin_inc(const TPCBox *bbox, bool *result);
+extern bool tpcbox_tmax(const TPCBox *bbox, TimestampTz *result);
+extern bool tpcbox_tmax_inc(const TPCBox *bbox, bool *result);
+extern int32_t tpcbox_srid(const TPCBox *bbox);
+extern uint32_t tpcbox_pcid(const TPCBox *bbox);
+extern STBox *tpcbox_to_stbox(const TPCBox *bbox);
 
 /* Transformation */
 
-extern TPCBox *tpcbox_round(const TPCBox *box, int maxdd);
-extern TPCBox *tpcbox_transform(const TPCBox *box, uint32_t pcid);
+extern TPCBox *tpcbox_round(const TPCBox *bbox, int maxdd);
+extern TPCBox *tpcbox_transform(const TPCBox *bbox, uint32_t pcid);
 
 /* Set operations (same-pcid / same-srid required) */
 
@@ -460,7 +460,7 @@ extern bool adjacent_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2);
 extern int tpcbox_cmp(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_eq(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_ne(const TPCBox *box1, const TPCBox *box2);
-extern uint8_t *tpcbox_sortkey(const TPCBox *box, size_t *size);
+extern uint8_t *tpcbox_sortkey(const TPCBox *bbox, size_t *size);
 extern bool tpcbox_lt(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_le(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_gt(const TPCBox *box1, const TPCBox *box2);
@@ -565,8 +565,8 @@ extern SpanSet **tpcpoint_unnest(const Temporal *temp, Pcpoint ***values, int *c
 extern bool tpcpoint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, Pcpoint **value);
 extern Temporal *tpcpoint_at_value(const Temporal *temp, const Pcpoint *pt);
 extern Temporal *tpcpoint_minus_value(const Temporal *temp, const Pcpoint *pt);
-extern Temporal *tpcpoint_at_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc);
-extern Temporal *tpcpoint_minus_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc);
+extern Temporal *tpcpoint_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
+extern Temporal *tpcpoint_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern uint32_t tpcpoint_pcid(const Temporal *temp);
 
 extern TInstant *tpcpatchinst_make(const Pcpatch *pa, TimestampTz t);
@@ -583,10 +583,10 @@ extern SpanSet **tpcpatch_unnest(const Temporal *temp, Pcpatch ***values, int *c
 extern bool tpcpatch_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, Pcpatch **value);
 extern Temporal *tpcpatch_at_value(const Temporal *temp, const Pcpatch *pa);
 extern Temporal *tpcpatch_minus_value(const Temporal *temp, const Pcpatch *pa);
-extern Temporal *tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc);
-extern Temporal *tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *box, bool border_inc);
-extern Temporal *tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *box, bool border_inc);
-extern Temporal *tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *box, bool border_inc);
+extern Temporal *tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
+extern Temporal *tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
+extern Temporal *tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
+extern Temporal *tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern uint32_t tpcpatch_pcid(const Temporal *temp);
 extern uint32_t tpcpatch_start_npoints(const Temporal *temp);
 extern uint32_t tpcpatch_end_npoints(const Temporal *temp);
@@ -615,10 +615,10 @@ extern int always_ne_pcpoint_tpcpoint(const Pcpoint *pt, const Temporal *temp);
 extern int always_ne_tpcpoint_pcpoint(const Temporal *temp, const Pcpoint *pt);
 extern int always_ne_tpcpoint_tpcpoint(const Temporal *temp1,
   const Temporal *temp2);
-extern int ever_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp);
-extern int ever_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *box);
-extern int always_overlaps_tpcbox_tpcpoint(const TPCBox *box, const Temporal *temp);
-extern int always_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *box);
+extern int ever_overlaps_tpcbox_tpcpoint(const TPCBox *bbox, const Temporal *temp);
+extern int ever_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *bbox);
+extern int always_overlaps_tpcbox_tpcpoint(const TPCBox *bbox, const Temporal *temp);
+extern int always_overlaps_tpcpoint_tpcbox(const Temporal *temp, const TPCBox *bbox);
 
 extern int ever_eq_pcpatch_tpcpatch(const Pcpatch *pa, const Temporal *temp);
 extern int ever_eq_tpcpatch_pcpatch(const Temporal *temp, const Pcpatch *pa);
@@ -636,10 +636,10 @@ extern int always_ne_pcpatch_tpcpatch(const Pcpatch *pa, const Temporal *temp);
 extern int always_ne_tpcpatch_pcpatch(const Temporal *temp, const Pcpatch *pa);
 extern int always_ne_tpcpatch_tpcpatch(const Temporal *temp1,
   const Temporal *temp2);
-extern int ever_overlaps_tpcbox_tpcpatch(const TPCBox *box, const Temporal *temp);
-extern int ever_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *box);
-extern int always_overlaps_tpcbox_tpcpatch(const TPCBox *box, const Temporal *temp);
-extern int always_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *box);
+extern int ever_overlaps_tpcbox_tpcpatch(const TPCBox *bbox, const Temporal *temp);
+extern int ever_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *bbox);
+extern int always_overlaps_tpcbox_tpcpatch(const TPCBox *bbox, const Temporal *temp);
+extern int always_overlaps_tpcpatch_tpcbox(const Temporal *temp, const TPCBox *bbox);
 
 /* Temporal comparison functions */
 
@@ -663,166 +663,166 @@ extern Temporal *tne_tpcpatch_pcpatch(const Temporal *temp,
 
 /* Bounding box topological functions */
 
-extern bool adjacent_tpcbox_tpointcloud(const TPCBox *box,
+extern bool adjacent_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool adjacent_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool adjacent_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool contained_tpcbox_tpointcloud(const TPCBox *box,
+extern bool contained_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool contained_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool contained_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool contains_tpcbox_tpointcloud(const TPCBox *box,
+extern bool contains_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool contains_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool contains_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overlaps_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overlaps_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overlaps_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overlaps_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool same_tpcbox_tpointcloud(const TPCBox *box,
+extern bool same_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool same_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool same_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Bounding box position functions */
 
-extern bool left_tpcbox_tpointcloud(const TPCBox *box,
+extern bool left_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool left_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool left_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overleft_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overleft_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overleft_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overleft_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool right_tpcbox_tpointcloud(const TPCBox *box,
+extern bool right_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool right_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool right_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overright_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overright_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overright_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overright_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool below_tpcbox_tpointcloud(const TPCBox *box,
+extern bool below_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool below_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool below_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overbelow_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overbelow_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overbelow_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overbelow_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool above_tpcbox_tpointcloud(const TPCBox *box,
+extern bool above_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool above_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool above_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overabove_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overabove_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overabove_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overabove_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool front_tpcbox_tpointcloud(const TPCBox *box,
+extern bool front_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool front_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool front_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overfront_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overfront_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overfront_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overfront_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool back_tpcbox_tpointcloud(const TPCBox *box,
+extern bool back_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool back_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool back_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overback_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overback_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overback_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overback_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool before_tpcbox_tpointcloud(const TPCBox *box,
+extern bool before_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool before_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool before_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overbefore_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overbefore_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overbefore_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overbefore_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool after_tpcbox_tpointcloud(const TPCBox *box,
+extern bool after_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool after_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool after_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool overafter_tpcbox_tpointcloud(const TPCBox *box,
+extern bool overafter_tpcbox_tpointcloud(const TPCBox *bbox,
   const Temporal *temp);
 extern bool overafter_tpointcloud_tpcbox(const Temporal *temp,
-  const TPCBox *box);
+  const TPCBox *bbox);
 extern bool overafter_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Distance functions */
 
 extern double nad_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2);
-extern double nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box);
+extern double nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox);
 extern double nad_tpointcloud_tpointcloud(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Aggregate functions */
 
 extern TPCBox *tpc_extent_transfn(TPCBox *state, const Temporal *temp);
-extern TPCBox *tpcbox_extent_transfn(TPCBox *state, const TPCBox *box);
+extern TPCBox *tpcbox_extent_transfn(TPCBox *state, const TPCBox *bbox);
 extern SkipList *tpcpatch_tdensity_transfn(SkipList *state, const Temporal *temp);
 extern SkipList *tpcpatch_tnpoints_transfn(SkipList *state, const Temporal *temp);
 

@@ -283,25 +283,25 @@ nad_tbox_tbox_intl(const TBox *box1, const TBox *box2)
  * @brief Return the nearest approach distance between a temporal number
  * and a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @return The sentinel of the base type given by #distance_sentinel() where
  * the operands share no time, which is an answer and not an error: the
  * external function establishes every precondition, so no path here raises
  * @csqlfn #NAD_tnumber_tbox() #NAD_tbox_tnumber()
  */
 Datum
-nad_tnumber_tbox(const Temporal *temp, const TBox *box)
+nad_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
-  assert(temp); assert(box); assert(MEOS_FLAGS_GET_X(box->flags));
+  assert(temp); assert(bbox); assert(MEOS_FLAGS_GET_X(bbox->flags));
   assert(tnumber_type(temp->temptype));
-  assert(temptype_basetype(temp->temptype) == box->span.basetype);
+  assert(temptype_basetype(temp->temptype) == bbox->span.basetype);
 
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   Span p, inter;
   if (hast)
   {
     temporal_set_tstzspan(temp, &p);
-    if (! inter_span_span(&p, &box->period, &inter))
+    if (! inter_span_span(&p, &bbox->period, &inter))
       return distance_sentinel(temptype_basetype(temp->temptype));
   }
 
@@ -315,7 +315,7 @@ nad_tnumber_tbox(const Temporal *temp, const TBox *box)
   /* Test if the bounding boxes overlap */
   TBox box1;
   tnumber_set_tbox(temp1, &box1);
-  if (overlaps_tbox_tbox(box, &box1))
+  if (overlaps_tbox_tbox(bbox, &box1))
   {
     if (hast)
       pfree(temp1);
@@ -324,7 +324,7 @@ nad_tnumber_tbox(const Temporal *temp, const TBox *box)
 
   /* Get the minimum distance between the values of the boxes, on whichever
    * side of the temporal number the box lies, as #nad_tbox_tbox_intl does */
-  Datum res = distance_span_span(&box->span, &box1.span);
+  Datum res = distance_span_span(&bbox->span, &box1.span);
 
   if (hast)
     pfree(temp1);
@@ -338,22 +338,22 @@ nad_tnumber_tbox(const Temporal *temp, const TBox *box)
  * temporal box, the distance of the box of the span to the box, as
  * #nad_tbox_tbox_intl answers for two boxes
  * @param[in] s Span
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @return The distance in the base type of the span; the box of a span has no
  * period, so the operands always share their time
  * @csqlfn #NAD_intspan_tbox() #NAD_tbox_intspan() #NAD_bigintspan_tbox()
  * #NAD_tbox_bigintspan() #NAD_floatspan_tbox() #NAD_tbox_floatspan()
  */
 Datum
-nad_numspan_tbox(const Span *s, const TBox *box)
+nad_numspan_tbox(const Span *s, const TBox *bbox)
 {
   /* The preconditions the external function tests */
-  assert(s); assert(box); assert(numspan_type(s->spantype));
-  assert(MEOS_FLAGS_GET_X(box->flags));
-  assert(s->spantype == box->span.spantype);
+  assert(s); assert(bbox); assert(numspan_type(s->spantype));
+  assert(MEOS_FLAGS_GET_X(bbox->flags));
+  assert(s->spantype == bbox->span.spantype);
   TBox box1;
   numspan_set_tbox(s, &box1);
-  return nad_tbox_tbox_intl(&box1, box);
+  return nad_tbox_tbox_intl(&box1, bbox);
 }
 
 /**
@@ -463,19 +463,19 @@ nad_tfloat_float(const Temporal *temp, double d)
  * @brief Return the nearest approach distance between a temporal integer
  * and a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
 int
-nad_tint_tbox(const Temporal *temp, const TBox *box)
+nad_tint_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, -1);
-  if (! ensure_valid_tnumber_tbox(temp, box) ||
-      ! ensure_has_X(T_TBOX, box->flags))
+  if (! ensure_valid_tnumber_tbox(temp, bbox) ||
+      ! ensure_has_X(T_TBOX, bbox->flags))
     return -1;
-  return DatumGetInt32(nad_tnumber_tbox(temp, box));
+  return DatumGetInt32(nad_tnumber_tbox(temp, bbox));
 }
 
 /**
@@ -483,19 +483,19 @@ nad_tint_tbox(const Temporal *temp, const TBox *box)
  * @brief Return the nearest approach distance between a temporal big integer
  * and a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
 int64
-nad_tbigint_tbox(const Temporal *temp, const TBox *box)
+nad_tbigint_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, -1);
-  if (! ensure_valid_tnumber_tbox(temp, box) ||
-      ! ensure_has_X(T_TBOX, box->flags))
+  if (! ensure_valid_tnumber_tbox(temp, bbox) ||
+      ! ensure_has_X(T_TBOX, bbox->flags))
     return -1;
-  return DatumGetInt64(nad_tnumber_tbox(temp, box));
+  return DatumGetInt64(nad_tnumber_tbox(temp, bbox));
 }
 
 /**
@@ -503,19 +503,19 @@ nad_tbigint_tbox(const Temporal *temp, const TBox *box)
  * @brief Return the nearest approach distance between a temporal float
  * and a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1.0
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
 double
-nad_tfloat_tbox(const Temporal *temp, const TBox *box)
+nad_tfloat_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TFLOAT(temp, -1.0);
-  if (! ensure_valid_tnumber_tbox(temp, box) ||
-      ! ensure_has_X(T_TBOX, box->flags))
+  if (! ensure_valid_tnumber_tbox(temp, bbox) ||
+      ! ensure_has_X(T_TBOX, bbox->flags))
     return -1.0;
-  return DatumGetFloat8(nad_tnumber_tbox(temp, box));
+  return DatumGetFloat8(nad_tnumber_tbox(temp, bbox));
 }
 
 /**
@@ -549,21 +549,21 @@ nad_tbox_tbox(const TBox *box1, const TBox *box2)
  * @brief Return the nearest approach distance between an integer span and a
  * temporal box, the distance of the box of the span to the box
  * @param[in] s Span
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1
  * @note A distance is never negative, so -1 states an error, as in
  * #nad_tbox_tbox
  * @csqlfn #NAD_intspan_tbox(), #NAD_tbox_intspan()
  */
 int
-nad_intspan_tbox(const Span *s, const TBox *box)
+nad_intspan_tbox(const Span *s, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_INTSPAN(s, -1); VALIDATE_NOT_NULL(box, -1);
-  if (! ensure_has_X(T_TBOX, box->flags) ||
-      ! ensure_span_isof_type(&box->span, T_INTSPAN))
+  VALIDATE_INTSPAN(s, -1); VALIDATE_NOT_NULL(bbox, -1);
+  if (! ensure_has_X(T_TBOX, bbox->flags) ||
+      ! ensure_span_isof_type(&bbox->span, T_INTSPAN))
     return -1;
-  return DatumGetInt32(nad_numspan_tbox(s, box));
+  return DatumGetInt32(nad_numspan_tbox(s, bbox));
 }
 
 /**
@@ -571,21 +571,21 @@ nad_intspan_tbox(const Span *s, const TBox *box)
  * @brief Return the nearest approach distance between a big integer span and a
  * temporal box, the distance of the box of the span to the box
  * @param[in] s Span
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1
  * @note A distance is never negative, so -1 states an error, as in
  * #nad_tbox_tbox
  * @csqlfn #NAD_bigintspan_tbox(), #NAD_tbox_bigintspan()
  */
 int64
-nad_bigintspan_tbox(const Span *s, const TBox *box)
+nad_bigintspan_tbox(const Span *s, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_BIGINTSPAN(s, -1); VALIDATE_NOT_NULL(box, -1);
-  if (! ensure_has_X(T_TBOX, box->flags) ||
-      ! ensure_span_isof_type(&box->span, T_BIGINTSPAN))
+  VALIDATE_BIGINTSPAN(s, -1); VALIDATE_NOT_NULL(bbox, -1);
+  if (! ensure_has_X(T_TBOX, bbox->flags) ||
+      ! ensure_span_isof_type(&bbox->span, T_BIGINTSPAN))
     return -1;
-  return DatumGetInt64(nad_numspan_tbox(s, box));
+  return DatumGetInt64(nad_numspan_tbox(s, bbox));
 }
 
 /**
@@ -593,21 +593,21 @@ nad_bigintspan_tbox(const Span *s, const TBox *box)
  * @brief Return the nearest approach distance between a float span and a
  * temporal box, the distance of the box of the span to the box
  * @param[in] s Span
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error, as in
  * #nad_tbox_tbox
  * @csqlfn #NAD_floatspan_tbox(), #NAD_tbox_floatspan()
  */
 double
-nad_floatspan_tbox(const Span *s, const TBox *box)
+nad_floatspan_tbox(const Span *s, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_FLOATSPAN(s, -1.0); VALIDATE_NOT_NULL(box, -1.0);
-  if (! ensure_has_X(T_TBOX, box->flags) ||
-      ! ensure_span_isof_type(&box->span, T_FLOATSPAN))
+  VALIDATE_FLOATSPAN(s, -1.0); VALIDATE_NOT_NULL(bbox, -1.0);
+  if (! ensure_has_X(T_TBOX, bbox->flags) ||
+      ! ensure_span_isof_type(&bbox->span, T_FLOATSPAN))
     return -1.0;
-  return DatumGetFloat8(nad_numspan_tbox(s, box));
+  return DatumGetFloat8(nad_numspan_tbox(s, bbox));
 }
 
 /**

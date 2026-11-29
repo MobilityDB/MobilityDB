@@ -21,7 +21,7 @@ meos/src/temporal/meos_error.c	default_error_handler(int errlevel, int errcode, 
 meos/src/temporal/meos_error.c	meos_errcode_sqlstate(int code)	file-scope conditional
 meos/src/temporal/meos_error.c	meos_errno(void)	file-scope conditional
 meos/src/temporal/skiplist.c	#define MaxAllocSize   ((Size) 0x3fffffff) /* 1 gigabyte - 1 */	file-scope conditional
-meos/src/temporal/skiplist.c	datum_func2 func, bool crossings, SkipListType sktype)	file-scope conditional
+meos/src/temporal/skiplist.c	datum_func2 aggfunc, bool crossings, SkipListType sktype)	file-scope conditional
 meos/src/temporal/skiplist.c	extern FunctionCallInfo fetch_fcinfo(void);	file-scope conditional
 meos/src/temporal/skiplist.c	keyval_skiplist_common(SkipList *list, void **keys, void **values, int	file-scope conditional
 meos/src/temporal/skiplist.c	skiplist_elempos(const SkipList *list, void *key, void *value, int cur	file-scope conditional

@@ -101,17 +101,17 @@ extern int edge_calculate_gbox(const POINT3D *A1, const POINT3D *A2, GBOX *gbox)
  * @brief Return in the last argument the spatiotemporal box of a temporal geo
  * instant
  * @param[in] inst Temporal instant
- * @param[out] box Spatiotemporal box
+ * @param[out] bbox Spatiotemporal box
  */
 void
-tgeoinst_set_stbox(const TInstant *inst, STBox *box)
+tgeoinst_set_stbox(const TInstant *inst, STBox *bbox)
 {
   assert(tgeo_type_all(inst->temptype));
   const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
-  geo_set_stbox(gs, box);
+  geo_set_stbox(gs, bbox);
   span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-    true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &box->period);
-  MEOS_FLAGS_SET_T(box->flags, true);
+    true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &bbox->period);
+  MEOS_FLAGS_SET_T(bbox->flags, true);
   return;
 }
 
@@ -172,15 +172,15 @@ tspatialinst_set_stbox(const TInstant *inst, STBox *box)
  * @brief Return in the last argument the spatiotemporal box of a temporal
  * spatial sequence
  * @param[in] seq Temporal sequence
- * @param[out] box Spatiotemporal box
+ * @param[out] bbox Spatiotemporal box
  * @note The function copes with both temporal points and temporal network
  * points
  */
 void
-tspatialseq_set_stbox(const TSequence *seq, STBox *box)
+tspatialseq_set_stbox(const TSequence *seq, STBox *bbox)
 {
-  assert(seq); assert(box); assert(tspatial_type(seq->temptype));
-  memcpy(box, TSEQUENCE_BBOX_PTR(seq), sizeof(STBox));
+  assert(seq); assert(bbox); assert(tspatial_type(seq->temptype));
+  memcpy(bbox, TSEQUENCE_BBOX_PTR(seq), sizeof(STBox));
   return;
 }
 
@@ -189,15 +189,15 @@ tspatialseq_set_stbox(const TSequence *seq, STBox *box)
  * @brief Return in the last argument the spatiotemporal box of a temporal
  * spatial sequence set
  * @param[in] ss Temporal sequence set
- * @param[out] box Spatiotemporal box
+ * @param[out] bbox Spatiotemporal box
  * @note The function copes with both temporal points and temporal network
  * points
  */
 void
-tspatialseqset_set_stbox(const TSequenceSet *ss, STBox *box)
+tspatialseqset_set_stbox(const TSequenceSet *ss, STBox *bbox)
 {
-  assert(ss); assert(box); assert(tspatial_type(ss->temptype));
-  memcpy(box, TSEQUENCESET_BBOX_PTR(ss), sizeof(STBox));
+  assert(ss); assert(bbox); assert(tspatial_type(ss->temptype));
+  memcpy(bbox, TSEQUENCESET_BBOX_PTR(ss), sizeof(STBox));
   return;
 }
 
@@ -2090,14 +2090,14 @@ boxop_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2,
  * @ingroup meos_geo_bbox_topo
  * @brief Return true if a spatiotemporal box and the spatiotemporal box of a
  * spatiotemporal value are adjacent
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Adjacent_stbox_tspatial()
  */
 bool
-adjacent_stbox_tspatial(const STBox *box, const Temporal *temp)
+adjacent_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &adjacent_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &adjacent_stbox_stbox, INVERT);
 }
 
 /**
@@ -2105,13 +2105,13 @@ adjacent_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if the spatiotemporal box of a spatiotemporal value and
  * a spatiotemporal box are adjacent
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Adjacent_tspatial_stbox()
  */
 bool
-adjacent_tspatial_stbox(const Temporal *temp, const STBox *box)
+adjacent_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &adjacent_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &adjacent_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -2131,14 +2131,14 @@ adjacent_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_geo_bbox_topo
  * @brief Return true if a spatiotemporal box and the spatiotemporal box of a
  * spatiotemporal value are equal in the common dimensions
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Same_stbox_tspatial()
  */
 bool
-same_stbox_tspatial(const STBox *box, const Temporal *temp)
+same_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &same_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &same_stbox_stbox, INVERT);
 }
 
 /**
@@ -2146,13 +2146,13 @@ same_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if the spatiotemporal box of a spatiotemporal value and
  * a spatiotemporal box are equal in the common dimensions
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Same_tspatial_stbox()
  */
 bool
-same_tspatial_stbox(const Temporal *temp, const STBox *box)
+same_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &same_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &same_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -2172,14 +2172,14 @@ same_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_geo_bbox_topo
  * @brief Return true if a spatiotemporal box is contained in the
  * spatiotemporal box of a spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Contained_stbox_tspatial()
  */
 bool
-contained_stbox_tspatial(const STBox *box, const Temporal *temp)
+contained_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &contained_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &contained_stbox_stbox, INVERT);
 }
 
 /**
@@ -2187,13 +2187,13 @@ contained_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if the spatiotemporal box of a spatiotemporal value is
  * contained in the spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Contained_tspatial_stbox()
  */
 bool
-contained_tspatial_stbox(const Temporal *temp, const STBox *box)
+contained_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &contained_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &contained_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -2213,14 +2213,14 @@ contained_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_geo_bbox_topo
  * @brief Return true if a spatiotemporal box contains the one of a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Contains_stbox_tspatial()
  */
 bool
-contains_stbox_tspatial(const STBox *box, const Temporal *temp)
+contains_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &contains_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &contains_stbox_stbox, INVERT);
 }
 
 /**
@@ -2228,13 +2228,13 @@ contains_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if the spatiotemporal box of a spatiotemporal value
  * contains a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Contains_tspatial_stbox()
  */
 bool
-contains_tspatial_stbox(const Temporal *temp, const STBox *box)
+contains_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &contains_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &contains_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -2254,14 +2254,14 @@ contains_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_geo_bbox_topo
  * @brief Return true if a spatiotemporal box and the spatiotemporal box of a
  * spatiotemporal value overlap
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overlaps_stbox_tspatial()
  */
 bool
-overlaps_stbox_tspatial(const STBox *box, const Temporal *temp)
+overlaps_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overlaps_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overlaps_stbox_stbox, INVERT);
 }
 
 /**
@@ -2269,13 +2269,13 @@ overlaps_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if the spatiotemporal box of a spatiotemporal value and
  * a spatiotemporal box overlap
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overlaps_tspatial_stbox()
  */
 bool
-overlaps_tspatial_stbox(const Temporal *temp, const STBox *box)
+overlaps_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overlaps_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overlaps_stbox_stbox, INVERT_NO);
 }
 
 /**

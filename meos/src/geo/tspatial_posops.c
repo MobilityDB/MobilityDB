@@ -55,221 +55,221 @@
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is to the left of a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Left_stbox_tspatial()
  */
 bool
-left_stbox_tspatial(const STBox *box, const Temporal *temp)
+left_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &left_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &left_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend to the right of a
  * spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overleft_stbox_tspatial()
  */
 bool
-overleft_stbox_tspatial(const STBox *box, const Temporal *temp)
+overleft_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overleft_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overleft_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is to the right of a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Right_stbox_tspatial()
  */
 bool
-right_stbox_tspatial(const STBox *box, const Temporal *temp)
+right_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &right_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &right_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend to the left of a
  * spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overright_stbox_tspatial()
  */
 bool
-overright_stbox_tspatial(const STBox *box, const Temporal *temp)
+overright_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overright_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overright_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is below a spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Below_stbox_tspatial()
  */
 bool
-below_stbox_tspatial(const STBox *box, const Temporal *temp)
+below_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &below_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &below_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend above a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overbelow_stbox_tspatial()
  */
 bool
-overbelow_stbox_tspatial(const STBox *box, const Temporal *temp)
+overbelow_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overbelow_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overbelow_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is above a spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Above_stbox_tspatial()
  */
 bool
-above_stbox_tspatial(const STBox *box, const Temporal *temp)
+above_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &above_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &above_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend below a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overabove_stbox_tspatial()
  */
 bool
-overabove_stbox_tspatial(const STBox *box, const Temporal *temp)
+overabove_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overabove_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overabove_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is in front of a spatiotemporal
  * value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Front_stbox_tspatial()
  */
 bool
-front_stbox_tspatial(const STBox *box, const Temporal *temp)
+front_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &front_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &front_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend to the back of a
  * spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overfront_stbox_tspatial()
  */
 bool
-overfront_stbox_tspatial(const STBox *box, const Temporal *temp)
+overfront_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overfront_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overfront_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is at the back of a temporal
  * point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Back_stbox_tspatial()
  */
 bool
-back_stbox_tspatial(const STBox *box, const Temporal *temp)
+back_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &back_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &back_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box does not extend to the front of a
  * spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overback_stbox_tspatial()
  */
 bool
-overback_stbox_tspatial(const STBox *box, const Temporal *temp)
+overback_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overback_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overback_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is before a spatiotemporal
  * value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Before_stbox_tspatial()
  */
 bool
-before_stbox_tspatial(const STBox *box, const Temporal *temp)
+before_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &before_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &before_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is not after a spatiotemporal
  * value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overbefore_stbox_tspatial()
  */
 bool
-overbefore_stbox_tspatial(const STBox *box, const Temporal *temp)
+overbefore_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overbefore_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overbefore_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is after a spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #After_stbox_tspatial()
  */
 bool
-after_stbox_tspatial(const STBox *box, const Temporal *temp)
+after_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &after_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &after_stbox_stbox, INVERT);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal box is not before a spatiotemporal
  * value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Overafter_stbox_tspatial()
  */
 bool
-overafter_stbox_tspatial(const STBox *box, const Temporal *temp)
+overafter_stbox_tspatial(const STBox *bbox, const Temporal *temp)
 {
-  return boxop_tspatial_stbox(temp, box, &overafter_stbox_stbox, INVERT);
+  return boxop_tspatial_stbox(temp, bbox, &overafter_stbox_stbox, INVERT);
 }
 
 /*****************************************************************************/
@@ -280,13 +280,13 @@ overafter_stbox_tspatial(const STBox *box, const Temporal *temp)
  * @brief Return true if a spatiotemporal value is to the left of a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Left_tspatial_stbox()
  */
 bool
-left_tspatial_stbox(const Temporal *temp, const STBox *box)
+left_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &left_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &left_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -294,13 +294,13 @@ left_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend to the right
  * of a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overleft_tspatial_stbox()
  */
 bool
-overleft_tspatial_stbox(const Temporal *temp, const STBox *box)
+overleft_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overleft_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overleft_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -308,13 +308,13 @@ overleft_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is to the right of a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Right_tspatial_stbox()
  */
 bool
-right_tspatial_stbox(const Temporal *temp, const STBox *box)
+right_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &right_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &right_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -322,26 +322,26 @@ right_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend to the left
  * of a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overright_tspatial_stbox()
  */
 bool
-overright_tspatial_stbox(const Temporal *temp, const STBox *box)
+overright_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overright_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overright_stbox_stbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal value is below a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Below_tspatial_stbox()
  */
 bool
-below_tspatial_stbox(const Temporal *temp, const STBox *box)
+below_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &below_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &below_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -349,26 +349,26 @@ below_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend above a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overbelow_tspatial_stbox()
  */
 bool
-overbelow_tspatial_stbox(const Temporal *temp, const STBox *box)
+overbelow_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overbelow_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overbelow_stbox_stbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal value is above a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Above_tspatial_stbox()
  */
 bool
-above_tspatial_stbox(const Temporal *temp, const STBox *box)
+above_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &above_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &above_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -376,13 +376,13 @@ above_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend below a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overabove_tspatial_stbox()
  */
 bool
-overabove_tspatial_stbox(const Temporal *temp, const STBox *box)
+overabove_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overabove_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overabove_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -390,13 +390,13 @@ overabove_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is in front of a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Front_tspatial_stbox()
  */
 bool
-front_tspatial_stbox(const Temporal *temp, const STBox *box)
+front_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &front_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &front_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -404,13 +404,13 @@ front_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend to the back
  * of a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overfront_tspatial_stbox()
  */
 bool
-overfront_tspatial_stbox(const Temporal *temp, const STBox *box)
+overfront_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overfront_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overfront_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -418,13 +418,13 @@ overfront_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is at the back of a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Back_tspatial_stbox()
  */
 bool
-back_tspatial_stbox(const Temporal *temp, const STBox *box)
+back_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &back_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &back_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -432,13 +432,13 @@ back_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value does not extend to the front
  * of a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overback_tspatial_stbox()
  */
 bool
-overback_tspatial_stbox(const Temporal *temp, const STBox *box)
+overback_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overback_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overback_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -446,13 +446,13 @@ overback_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is before a spatiotemporal
  * box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Before_tspatial_stbox()
  */
 bool
-before_tspatial_stbox(const Temporal *temp, const STBox *box)
+before_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &before_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &before_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -460,26 +460,26 @@ before_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is not after a spatiotemporal
  * box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overbefore_tspatial_stbox()
  */
 bool
-overbefore_tspatial_stbox(const Temporal *temp, const STBox *box)
+overbefore_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overbefore_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overbefore_stbox_stbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_geo_bbox_pos
  * @brief Return true if a spatiotemporal value is after a spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #After_tspatial_stbox()
  */
 bool
-after_tspatial_stbox(const Temporal *temp, const STBox *box)
+after_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &after_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &after_stbox_stbox, INVERT_NO);
 }
 
 /**
@@ -487,13 +487,13 @@ after_tspatial_stbox(const Temporal *temp, const STBox *box)
  * @brief Return true if a spatiotemporal value is not before a
  * spatiotemporal box
  * @param[in] temp Spatiotemporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Overafter_tspatial_stbox()
  */
 bool
-overafter_tspatial_stbox(const Temporal *temp, const STBox *box)
+overafter_tspatial_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return boxop_tspatial_stbox(temp, box, &overafter_stbox_stbox, INVERT_NO);
+  return boxop_tspatial_stbox(temp, bbox, &overafter_stbox_stbox, INVERT_NO);
 }
 
 /*****************************************************************************/

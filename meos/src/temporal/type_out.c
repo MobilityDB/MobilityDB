@@ -3861,17 +3861,17 @@ spanset_as_hexwkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
 /**
  * @ingroup meos_box_inout
  * @brief Return the Well-Known Binary (WKB) representation of a temporal box
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tbox_send(), #Tbox_as_wkb()
  */
 uint8_t *
-tbox_as_wkb(const TBox *box, uint8_t variant, size_t *size_out)
+tbox_as_wkb(const TBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return datum_as_wkb(PointerGetDatum(box), T_TBOX, variant,
+  VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return datum_as_wkb(PointerGetDatum(bbox), T_TBOX, variant,
     size_out);
 }
 
@@ -3879,17 +3879,17 @@ tbox_as_wkb(const TBox *box, uint8_t variant, size_t *size_out)
  * @ingroup meos_box_inout
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a temporal box
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tbox_as_hexwkb()
  */
 char *
-tbox_as_hexwkb(const TBox *box, uint8_t variant, size_t *size_out)
+tbox_as_hexwkb(const TBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return (char *) datum_as_wkb(PointerGetDatum(box), T_TBOX,
+  VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return (char *) datum_as_wkb(PointerGetDatum(bbox), T_TBOX,
     variant | (uint8_t) WKB_HEX, size_out);
 }
 

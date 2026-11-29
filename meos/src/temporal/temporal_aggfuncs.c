@@ -404,9 +404,9 @@ temporal_skiplist_merge(void **spliced, int spliced_count, void **values,
  */
 void
 temporal_skiplist_splice(SkipList *list, void **values, int count,
-  datum_func2 func, bool crossings)
+  datum_func2 aggfunc, bool crossings)
 {
-  return skiplist_splice(list, NULL, values, count, func, crossings,
+  return skiplist_splice(list, NULL, values, count, aggfunc, crossings,
     SKIPLIST_TEMPORAL);
 }
 
@@ -2352,7 +2352,7 @@ tnumber_extent_transfn(TBox *state, const Temporal *temp)
  * @ingroup meos_temporal_agg
  * @brief Transition function for temporal extent aggregate of temporal boxes
  * @param[in,out] state Current aggregate state @nullable
- * @param[in] box Temporal box to aggregate @nullable
+ * @param[in] bbox Temporal box to aggregate @nullable
  * @note The function is also the combine function of the extent aggregates
  * of temporal boxes and temporal numbers, the box to aggregate being the
  * state of another partial aggregation
@@ -2360,25 +2360,25 @@ tnumber_extent_transfn(TBox *state, const Temporal *temp)
  * @csqlaggfn #extentTransition()
  */
 TBox *
-tbox_extent_transfn(TBox *state, const TBox *box)
+tbox_extent_transfn(TBox *state, const TBox *bbox)
 {
   /* Can't do anything with null inputs */
-  if (! state && ! box)
+  if (! state && ! bbox)
     return NULL;
   /* Null state and non-null box, return a copy of the box */
   if (! state)
-    return tbox_copy(box);
+    return tbox_copy(bbox);
   /* Non-null state and null box, return the state */
-  if (! box)
+  if (! bbox)
     return state;
 
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tbox_tbox(state, box) ||
-      ! ensure_same_dimensionality_tbox(state, box))
+  if (! ensure_valid_tbox_tbox(state, bbox) ||
+      ! ensure_same_dimensionality_tbox(state, bbox))
     return NULL;
 
   /* Both state and box are not null */
-  tbox_expand(box, state);
+  tbox_expand(bbox, state);
   return state;
 }
 
