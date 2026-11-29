@@ -3847,10 +3847,10 @@
 						<para><link linkend="tpcbox_hasX"><varname>hasX</varname>, <varname>hasZ</varname>, <varname>hasT</varname></link>: Devuelve si un tpcbox tiene establecidas las dimensiones X/Y, Z o T</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tpcbox_xmin"><varname>xmin</varname>, <varname>xmax</varname>, <varname>ymin</varname>, <varname>ymax</varname>, <varname>zmin</varname>, <varname>zmax</varname></link>: Devuelve un límite de coordenada, NULL si la dimensión correspondiente está ausente</para>
+						<para><link linkend="tpcbox_xmin"><varname>xMin</varname>, <varname>xMax</varname>, <varname>yMin</varname>, <varname>yMax</varname>, <varname>zMin</varname>, <varname>zMax</varname></link>: Devuelve un límite de coordenada, NULL si la dimensión correspondiente está ausente</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tpcbox_tmin"><varname>tmin</varname>, <varname>tmax</varname></link>: Devuelve un límite temporal, NULL si la caja no tiene dimensión T</para>
+						<para><link linkend="tpcbox_tmin"><varname>tMin</varname>, <varname>tMax</varname></link>: Devuelve un límite temporal, NULL si la caja no tiene dimensión T</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="tpcbox_pcid"><varname>pcid</varname>, <varname>SRID</varname></link>: Devuelve el identificador de esquema y el SRID que declara dicho esquema</para>
