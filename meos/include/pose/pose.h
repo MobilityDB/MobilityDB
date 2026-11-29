@@ -100,6 +100,24 @@ extern bool pose_collinear(const Pose *pose1, const Pose *pose2,
   const Pose *pose3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
   double ratio);
+/**
+ * @brief The ratio at which a 2D pose lies along one coordinate of a 2D pose
+ * segment, `(v + kn T - v0) / (v1 + kd T - v0)` with `T = 2 M_PI`, each term
+ * a sum of doubles held exactly (#pose2dsegm_ratio)
+ */
+typedef struct
+{
+  double v0;      /**< The coordinate at the start */
+  double v1;      /**< The coordinate at the end */
+  double v;       /**< The coordinate of the pose located */
+  int kd;         /**< Whole turns added to the end: the angle's shortest turn */
+  int kn;         /**< Whole turns added to the pose: the angle read unwrapped */
+} PoseRatio;
+
+extern int pose_ratio_cmp(const PoseRatio *a, const PoseRatio *b);
+extern bool pose2dsegm_ratio(const Pose *start, const Pose *end,
+  const Pose *value, PoseRatio *ratio);
+extern long double pose_ratio_value(const PoseRatio *r);
 extern long double posesegm_locate(const Pose *start, const Pose *end,
   const Pose *value);
 

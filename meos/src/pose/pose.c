@@ -53,6 +53,7 @@
 #include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
+#include "geo/geo_dyadic.h"
 #include "geo/meos_transform.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial.h"
@@ -423,6 +424,163 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
   return result;
 }
 
+/* The numerator `v + kn T - v0` and the denominator `v1 + kd T - v0` of a
+ * #PoseRatio, `T = 2 M_PI`, exactly */
+static void
+pose_ratio_wide(DyadicWideArena *ar, const PoseRatio *r, const DyadicWide **num,
+  const DyadicWide **den)
+{
+  const double turn = 2.0 * M_PI;
+  const DyadicWide *n = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, r->v), r->v0, -1);
+  const DyadicWide *d = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, r->v1), r->v0, -1);
+  if (r->kn)
+    n = dyadic_wide_add_double(ar, n, turn, r->kn);
+  if (r->kd)
+    d = dyadic_wide_add_double(ar, d, turn, r->kd);
+  *num = n;
+  *den = d;
+  return;
+}
+
+/* The ratio of a #PoseRatio as a #WideFrac, its denominator not zero and
+ * made positive */
+static WideFrac
+pose_ratio_frac(DyadicWideArena *ar, const PoseRatio *r)
+{
+  const DyadicWide *n, *d;
+  pose_ratio_wide(ar, r, &n, &d);
+  WideFrac f = {n, d};
+  if (d->sign < 0)
+  {
+    f.p = dyadic_wide_signed(ar, n, -1);
+    f.q = dyadic_wide_signed(ar, d, -1);
+  }
+  return f;
+}
+
+/**
+ * @brief Return -1, 0 or 1 as the ratio of a #PoseRatio is below, equal to or
+ * above that of another, exactly (#wide_frac_cmp), their denominators not
+ * zero
+ */
+int
+pose_ratio_cmp(const PoseRatio *a, const PoseRatio *b)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  WideFrac fa = pose_ratio_frac(ar, a), fb = pose_ratio_frac(ar, b);
+  int s = wide_frac_cmp(ar, &fa, &fb);
+  dyadic_wide_arena_free(ar);
+  return s;
+}
+
+/* Whether the ratio of a #PoseRatio lies strictly inside (0, 1), exactly
+ * (#wide_frac_cmp), its denominator not zero */
+static bool
+pose_ratio_inside(const PoseRatio *r)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  WideFrac f = pose_ratio_frac(ar, r);
+  const DyadicWide *one = dyadic_wide_of_double(ar, 1.0);
+  WideFrac zero = {dyadic_wide_of_double(ar, 0.0), one}, unit = {one, one};
+  bool in = wide_frac_cmp(ar, &f, &zero) > 0 &&
+    wide_frac_cmp(ar, &f, &unit) < 0;
+  dyadic_wide_arena_free(ar);
+  return in;
+}
+
+/**
+ * @brief Return true where a 2D pose lies strictly inside a 2D pose segment,
+ * decided exactly, setting in @p ratio the ratio it lies at
+ * @details The segment moves the position along the line through its two
+ * ends and the angle along the shortest turn, the whole turn `T = 2 M_PI` as
+ * #posesegm_interpolate turns it: with `D = a1 - a0` exactly, the step is `D`
+ * where `0 < D <= M_PI` or `-M_PI < D < 0`, `D - T` where `D > M_PI` and
+ * `D + T` where `D <= -M_PI`. The position is located as a point is
+ * (#pointsegm_meet_coord), strictly inside the segment, and the angle of the
+ * pose, read as it is or a whole turn more or less (#PoseRatio), lies at the
+ * ratio of the position, compared exactly (#pose_ratio_cmp), or strictly
+ * inside (0, 1) where the position stands still. Every term is a sum of
+ * doubles, held exactly, so no rounded difference or constant decides it,
+ * and a pose that rounding puts off the segment is not on it, as a point is
+ * not
+ * @param[in] start,end The 2D poses of the segment
+ * @param[in] value The 2D pose to locate
+ * @param[out] ratio The ratio of a coordinate that moves
+ */
+bool
+pose2dsegm_ratio(const Pose *start, const Pose *end, const Pose *value,
+  PoseRatio *ratio)
+{
+  /* The whole turns of the angle's step, read on D - M_PI and D + M_PI */
+  int kd = 0;
+  bool turns = start->data[2] != end->data[2];
+  if (turns)
+  {
+    DyadicWideArena arena, *ar = &arena;
+    dyadic_wide_arena_init(ar);
+    const DyadicWide *d = dyadic_wide_add_double(ar,
+      dyadic_wide_of_double(ar, end->data[2]), start->data[2], -1);
+    int above = dyadic_wide_add_double(ar, d, M_PI, -1)->sign;
+    int below = dyadic_wide_add_double(ar, d, M_PI, 1)->sign;
+    if (above > 0)
+      kd = -1;
+    else if (below <= 0)
+      kd = 1;
+    dyadic_wide_arena_free(ar);
+  }
+  /* The position is located as a point is, exactly (#pointsegm_meet_coord):
+   * a locate is a meeting with the segment standing still at the value */
+  const double *p0 = start->data, *p1 = end->data, *p = value->data;
+  PoseRatio pos = {0.0, 0.0, 0.0, 0, 0};
+  bool moves = p0[0] != p1[0] || p0[1] != p1[1];
+  if (moves)
+  {
+    int k = pointsegm_meet_coord(p0, p1, p, p, 2);
+    if (k < 0)
+      return false;
+    pos.v0 = p0[k];
+    pos.v1 = p1[k];
+    pos.v = p[k];
+  }
+  else if (p[0] != p0[0] || p[1] != p0[1])
+    return false;
+  /* The angle, read as it is or a whole turn off, lies at the ratio of the
+   * position, or strictly inside (0, 1) where the position stands still */
+  if (! turns)
+  {
+    if (p[2] != p0[2] || ! moves)
+      return false;
+    *ratio = pos;
+    return true;
+  }
+  PoseRatio ang = {p0[2], p1[2], p[2], kd, 0};
+  const int kns[3] = {0, 1, -1};
+  for (int k = 0; k < 3; k++)
+  {
+    ang.kn = kns[k];
+    if (moves ? pose_ratio_cmp(&pos, &ang) == 0 : pose_ratio_inside(&ang))
+    {
+      *ratio = ang;
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The ratio a #PoseRatio states, as a long double */
+long double
+pose_ratio_value(const PoseRatio *r)
+{
+  const long double turn = 2.0L * (long double) M_PI;
+  long double num = (long double) r->v - (long double) r->v0 + r->kn * turn;
+  long double den = (long double) r->v1 - (long double) r->v0 + r->kd * turn;
+  return num / den;
+}
+
 /**
  * @brief Return the location of a pose in a pose segment
  * @details The location is a float in (0,1) if the segment intersects the
@@ -441,6 +599,13 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
   if (! ensure_valid_pose_pose(start, end) ||
       ! ensure_valid_pose_pose(start, value))
     return -1.0;
+  /* A 2D pose is located exactly (#pose2dsegm_ratio) */
+  if (! MEOS_FLAGS_GET_Z(start->flags))
+  {
+    PoseRatio r;
+    return pose2dsegm_ratio(start, end, value, &r) ? pose_ratio_value(&r) :
+      -1.0;
+  }
 
   GSERIALIZED *gs1 = pose_to_point(start);
   GSERIALIZED *gs2 = pose_to_point(end);
@@ -471,7 +636,9 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
    * themselves. They are this function's own serializations, so they are
    * released here rather than at each of the returns that follow */
   pfree(gs1); pfree(gs2); pfree(gs);
-  if (MEOS_FLAGS_GET_Z(start->flags))
+  /* A 3D pose: invert the SLERP of #posesegm_interpolate, its parameter
+   * transcendental, the ratios of the position and of the rotation compared
+   * within MEOS_EPSILON */
   {
     /* Invert the SLERP applied in posesegm_interpolate. For
      * q(t) = SLERP(q1, q2, t) with theta_0 = acos(dot(q1, q2)),
@@ -508,27 +675,6 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
     result2 = (long double) (acos(dot1v) / theta_0);
     if (result2 < 0.0 || result2 > 1.0)
       return -1.0;
-  }
-  else
-  {
-    double rotation1 = pose_yaw(start);
-    double rotation2 = pose_yaw(end);
-    double rotation = pose_yaw(value);
-    if (rotation1 != rotation2)
-    {
-      result2 = floatsegm_locate(rotation1, rotation2, rotation);
-      if (result2 < 0.0)
-        return -1.0;
-    }
-    else
-    {
-      /* Constant rotation segment: only valid if the value has the same
-       * rotation; returns result1, which is -1.0 if gs1 == gs2 == gs, or
-       * in [0,1] if gs1 != gs2 */
-      if (rotation1 != rotation)
-        return -1.0;
-      return result1;
-    }
   }
   if (result1 >= 0.0 && result2 >= 0.0)
     return (fabsl(result1 - result2) <= MEOS_EPSILON) ? result1 : -1.0;
