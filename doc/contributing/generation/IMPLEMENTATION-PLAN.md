@@ -249,7 +249,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | SF2 | The 3 aggregates whose state has no serialize function | open |
 | SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | open |
 | FL1 | The benchmark module of MobilityFlink calls the generated `flink-sql` surface: the 1943 lines of hand UDFs and types and the 1387 duplicated lines leave | open |
-| KA1 | MobilityKafka's second, hand-written `MeosOpsRuntime` leaves for the generated one; `GENERATION.md` names the hand classes there are | open |
+| KA1 | MobilityKafka's second, hand-written `MeosOpsRuntime` leaves for the generated one; `GENERATION.md` names the hand classes there are | MERGED as MobilityKafka #45 (`6cfd5f466`, `GENERATION.md` names the hand classes) and #46 (`362a1c754`: the wirings operators and the demo topology read `MEOS_AVAILABLE` from the generated `org.mobilitydb.meos.MeosOpsRuntime`, the hand-written class of that name removed) |
 
 ## Part IV — Python: PyMEOS-CFFI, PyMEOS, MobilityAPI-Python
 
