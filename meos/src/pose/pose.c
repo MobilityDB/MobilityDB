@@ -618,9 +618,13 @@ pose_ratio_value(const PoseRatio *r)
 long double
 posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
 {
-  if (! ensure_valid_pose_pose(start, end) ||
-      ! ensure_valid_pose_pose(start, value))
-    return -1.0;
+  /* The public entries state the SRID and the dimension of the value as the
+   * sequence states those of the start and the end (#ensure_valid_tpose_pose,
+   * #temporal_restrict_value) */
+  assert(pose_srid(start) == pose_srid(end));
+  assert(pose_srid(start) == pose_srid(value));
+  assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(end->flags));
+  assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(value->flags));
   /* A 2D pose is located exactly (#pose2dsegm_ratio) */
   if (! MEOS_FLAGS_GET_Z(start->flags))
   {

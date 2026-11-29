@@ -426,10 +426,9 @@ tcomp_tpose_pose(const Temporal *temp, const Pose *pose,
   Datum (*func)(Datum, Datum, MeosType))
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPOSE(temp, NULL); VALIDATE_NOT_NULL(pose, NULL);
-  assert(func);
-  if (! ensure_same_srid(tspatial_srid(temp), pose_srid(pose)))
+  if (! ensure_valid_tpose_pose(temp, pose))
     return NULL;
+  assert(func);
   return tcomp_temporal_base(temp, PointerGetDatum(pose), func);
 }
 
