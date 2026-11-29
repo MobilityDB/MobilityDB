@@ -597,7 +597,7 @@ reachabilitystate_seed(ReachabilityState *state)
  * @brief Release a reachability state and every report it holds
  * @details A stream releases the state of a walk with this function after
  * #reachabilitystate_close, having read its counts
- * @param[in] state State @nullable
+ * @param[in] state State @nullable @freed
  */
 void
 reachabilitystate_free(ReachabilityState *state)

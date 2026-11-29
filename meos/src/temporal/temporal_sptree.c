@@ -2147,7 +2147,7 @@ sptree_height(const SPTree *sptree)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Free an in-memory space-partitioning index
- * @param[in] sptree The SPTree to free
+ * @param[in] sptree The SPTree to free @freed
  */
 void
 sptree_free(SPTree *sptree)
@@ -2451,7 +2451,7 @@ sptree_nn_cursor_next(SPNNCursor *cursor, int64 *id_out, double *dist_out)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Close a nearest-neighbour cursor and free its resources
- * @param[in] cursor The cursor to close; @p NULL is ignored @nullable
+ * @param[in] cursor The cursor to close; @p NULL is ignored @nullable @freed
  */
 void
 sptree_nn_cursor_close(SPNNCursor *cursor)

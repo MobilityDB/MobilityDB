@@ -30,7 +30,7 @@ The specification is **descriptive of the MEOS C API**, not prescriptive of new 
 | `cType` | A C type spelling exactly as it appears in the header (e.g. `TInstant **`). |
 | `canonical` | A normalised form of a `cType`, used by binding-generators that prefer a uniform type vocabulary (e.g. `[TInstant *]` for an array of pointers). For v0.1, `canonical` may equal `cType` — the field is reserved for future normalisation rules. |
 | `Doxygen block` | A C comment of the form `/** … */` immediately preceding a declaration; the source-of-truth for annotations (§5). |
-| GIR-style annotation | A parenthesised tag inside a Doxygen block, e.g. `(transfer full)`, `(nullable)`, `(array length=count)`. Vocabulary borrowed verbatim from [GObject Introspection](https://gi.readthedocs.io/en/latest/annotations/giannotations.html). |
+| Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter it qualifies (`@nullable`, `@freed`). |
 
 JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-api.json` files are strict JSON).
 
@@ -68,7 +68,8 @@ A function entry describes one public function. Required fields are marked `★`
 | `file` ★ | string | yes | Header file in which the declaration appears, relative to the MEOS include root (`meos.h`, `meos_internal.h`, `meos_catalog.h`, …). |
 | `returnType` ★ | object | yes | `{ "c": "<cType>", "canonical": "<canonical>" }`. |
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
-| `ownership` | string | optional | `"caller"`, `"callee"`, or `"none"`. From the `(transfer …)` annotation on the return type. See §5. |
+| `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one, which is never released. Read from the C return type (§5). |
+| `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). Absent, the result is released by `free`. |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
 | `doc` | string | optional | The free-form description from the Doxygen block, with annotation tags stripped. |
 
@@ -81,6 +82,7 @@ Each parameter entry has the shape:
 | `canonical` ★ | string | yes | Canonical form (may equal `cType`). |
 | `direction` | string | optional | `"in"` (default), `"out"`, or `"inout"`. From `(out)` / `(inout)` annotations. |
 | `nullable` | boolean | optional | `true` if `NULL` is an accepted input. |
+| `ownership` | string | optional | Of a pointer argument the call takes over or modifies: `"freed"` (`@freed`: the call frees it), `"replaced"` (`@param[in,out]` and a result of the same type, which replaces it) or `"mutated"` (`@param[in,out]` otherwise: the caller keeps it). Absent, the caller keeps the argument unchanged (§5). |
 | `array` | object | optional | Present if the parameter is an array. `{ "lengthFrom": "<param-name>" }` (length carried in another parameter) or `{ "zeroTerminated": true }`. From `(array length=…)` / `(array zero-terminated=1)`. |
 | `closure` | object | optional | Present if the parameter is a callback. `{ "userData": "<param-name>", "destroy": "<param-name>" }`. From `(scope …)` / `(closure …)` / `(destroy …)`. |
 | `doc` | string | optional | Per-parameter description. |
@@ -113,23 +115,25 @@ Annotations on functions, parameters, and return types live **in the C header as
 
 ```c
 /**
- * tpointseq_make: (transfer full) (nullable)
- * @instants: (array length=count): array of instants — caller retains ownership
- * @count: number of instants; must be ≥ 1
- *
- * Creates a temporal point sequence from an array of instants.
+ * @ingroup meos_setspan_agg
+ * @brief Final function for span and span set union aggregate
+ * @param[in] state Current aggregate state @nullable @freed
+ * @csqlfn #Span_union_finalfn()
  */
-TSequence *tpointseq_make(TInstant **instants, int count);
+SpanSet *
+spanset_union_finalfn(SpanSet *state)
 ```
 
-The annotation vocabulary follows [GObject Introspection's annotations](https://gi.readthedocs.io/en/latest/annotations/giannotations.html) verbatim. Adopting the GIR vocabulary lets us inherit ~15 years of corner-case work — closures, destroy-notifiers, out-parameter sizing, zero-terminated arrays — instead of rediscovering them.
+A tag marks the exception and its absence states the default, so a function carries a tag only where
+it departs from what its C declaration already states.
 
-The annotation tags MEOS-API consumes in v0.1:
+The Doxygen tags MEOS-API consumes in v0.1:
 
-| GIR annotation | Maps to JSON field | Notes |
+| Doxygen tag | States | Notes |
 |---|---|---|
-| `(transfer full\|none\|container)` | `ownership` | `full` → `"caller"`, `none` → `"callee"`, `container` → currently mapped as `"caller"` with a future-extension note. |
-| `(nullable)` | `nullable: true` | Applied to either the return type or to a parameter. |
+| `@freed` at the end of a `@param` entry | the call frees that argument | A public `void` function whose only pointer argument is `@freed` releases values of that type (`rtree_free`, `geomval_arr_free`); after a call freeing an argument, the caller holds that value no more. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function frees carries `@freed` or is `[in,out]`, and a `@freed` argument is freed. A pointer result without `const` is a new value the caller owns, and a `const` one is not; neither carries a tag. |
+| `@nullable` at the end of a `@param` entry | the argument accepts `NULL` | `tools/scripts/check_nullable_params.py` holds the tag to the code: an argument without it is validated not `NULL`. |
+| `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free (`temporal_append_tinstant` with `expand`). |
 | `(array length=name)` | `array.lengthFrom: name` | Length comes from another parameter of the same function. |
 | `(array zero-terminated=1)` | `array.zeroTerminated: true` | NULL-terminated array. |
 | `(out)`, `(inout)` | `direction` | Defaults to `"in"` if absent. |

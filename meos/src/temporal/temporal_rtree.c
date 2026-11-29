@@ -2568,7 +2568,7 @@ rtree_nn_cursor_next(RTreeNNCursor *cursor, int64 *id_out, double *dist_out)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Close a nearest-neighbour cursor and free its resources
- * @param[in] cursor The cursor to close; @p NULL is ignored @nullable
+ * @param[in] cursor The cursor to close; @p NULL is ignored @nullable @freed
  */
 void
 rtree_nn_cursor_close(RTreeNNCursor *cursor)
@@ -2704,7 +2704,7 @@ rtree_height(const RTree *rtree)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Frees an RTree
- * @param[in] rtree The RTree to free
+ * @param[in] rtree The RTree to free @freed
  */
 void
 rtree_free(RTree *rtree)

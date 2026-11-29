@@ -171,6 +171,14 @@ jobs:
       - name: Check that every pointer argument states whether it accepts NULL
         run: python3 tools/scripts/check_nullable_params.py
 
+  freed_params_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that every argument a public MEOS function frees says so
+        run: python3 tools/scripts/check_freed_params.py
+
   strict_nullable_check:
     runs-on: ubuntu-latest
     steps:
