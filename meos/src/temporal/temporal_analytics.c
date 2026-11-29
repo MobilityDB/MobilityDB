@@ -67,6 +67,9 @@
   #include <meos_pose.h>
   #include "pose/pose.h"
 #endif
+#if POINTCLOUD
+  #include <meos_pointcloud.h>
+#endif
 #if RGEO
   #include <meos_rgeo.h>
   #include "rgeo/trgeo.h"
@@ -2785,6 +2788,10 @@ temporal_simplify_projection(const Temporal *temp)
         return NULL;
       return tpose_to_tpoint(temp);
 #endif /* POSE */
+#if POINTCLOUD
+    case T_TPCPOINT:
+      return tpcpoint_to_tgeompoint(temp);
+#endif /* POINTCLOUD */
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown temporal type for simplification: %s",
@@ -2891,7 +2898,8 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -2996,7 +3004,8 @@ temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -3348,7 +3357,8 @@ temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -3510,7 +3520,8 @@ temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
