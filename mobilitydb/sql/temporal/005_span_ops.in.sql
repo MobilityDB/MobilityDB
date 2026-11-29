@@ -1517,18 +1517,15 @@ CREATE FUNCTION spanMinus(intspan, intspan)
 
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = integer, RIGHTARG = intspan,
-  COMMUTATOR = -
+  LEFTARG = integer, RIGHTARG = intspan
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = intspan, RIGHTARG = integer,
-  COMMUTATOR = -
+  LEFTARG = intspan, RIGHTARG = integer
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = intspan, RIGHTARG = intspan,
-  COMMUTATOR = -
+  LEFTARG = intspan, RIGHTARG = intspan
 );
 
 CREATE FUNCTION spanMinus(bigint, bigintspan)
@@ -1547,18 +1544,15 @@ CREATE FUNCTION spanMinus(bigintspan, bigintspan)
 
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = bigint, RIGHTARG = bigintspan,
-  COMMUTATOR = -
+  LEFTARG = bigint, RIGHTARG = bigintspan
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = bigintspan, RIGHTARG = bigint,
-  COMMUTATOR = -
+  LEFTARG = bigintspan, RIGHTARG = bigint
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = bigintspan, RIGHTARG = bigintspan,
-  COMMUTATOR = -
+  LEFTARG = bigintspan, RIGHTARG = bigintspan
 );
 
 CREATE FUNCTION spanMinus(float, floatspan)
@@ -1576,18 +1570,15 @@ CREATE FUNCTION spanMinus(floatspan, floatspan)
 
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = float, RIGHTARG = floatspan,
-  COMMUTATOR = -
+  LEFTARG = float, RIGHTARG = floatspan
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = floatspan, RIGHTARG = float,
-  COMMUTATOR = -
+  LEFTARG = floatspan, RIGHTARG = float
 );
 CREATE OPERATOR - (
   PROCEDURE = spanMinus,
-  LEFTARG = floatspan, RIGHTARG = floatspan,
-  COMMUTATOR = -
+  LEFTARG = floatspan, RIGHTARG = floatspan
 );
 
 CREATE FUNCTION spanMinus(date, datespan)
