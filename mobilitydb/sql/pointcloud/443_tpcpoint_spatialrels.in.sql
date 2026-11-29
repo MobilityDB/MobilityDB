@@ -33,10 +33,10 @@
 /**
  * @file
  * @brief Ever/always spatial relationships for temporal pgpointcloud points
- * @details Each function converts its point cloud operand to the temporal
- * geometry point its positions resolve to, through the standard
- * tpcpoint::tgeompoint cast, and delegates to the temporal geometry point
- * ever/always spatial relationship.
+ * @details Each function but eIntersects(tpcpoint, geometry) converts its point
+ * cloud operand to the temporal geometry point its positions resolve to,
+ * through the standard tpcpoint::tgeompoint cast, and delegates to the temporal
+ * geometry point ever/always spatial relationship.
  */
 
 /*****************************************************************************
@@ -113,8 +113,8 @@ CREATE FUNCTION aIntersects(geometry, tpcpoint)
 
 CREATE FUNCTION eIntersects(tpcpoint, geometry)
   RETURNS boolean
-  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
-  AS $$ SELECT @extschema@.eIntersects($1::@extschema@.tgeompoint, $2) $$;
+  AS 'MODULE_PATHNAME', 'Eintersects_tpcpoint_geo'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION aIntersects(tpcpoint, geometry)
   RETURNS boolean
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE

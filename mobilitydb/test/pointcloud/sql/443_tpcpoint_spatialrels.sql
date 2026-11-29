@@ -108,3 +108,28 @@ SELECT eContains(:square, :p1);
 SELECT eTouches(:p1, :square);
 
 -------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- eIntersects and nearestApproachDistance with a geometry answer as the
+-- temporal geometry point the value casts to, over every subtype
+-------------------------------------------------------------------------------
+
+\set ss 'tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])])'
+
+SELECT eIntersects(:ss, geometry 'SRID=0;POINT(10 10)');
+SELECT eIntersects(:ss, geometry 'SRID=0;POINT(5 5)');
+SELECT eIntersects(:seq, geometry 'SRID=0;POINT(10 10)') =
+  eIntersects((:seq)::tgeompoint, geometry 'SRID=0;POINT(10 10)');
+SELECT eIntersects(:ss, geometry 'SRID=0;POINT(5 5)') =
+  eIntersects((:ss)::tgeompoint, geometry 'SRID=0;POINT(5 5)');
+
+SELECT round(nearestApproachDistance(:p1, geometry 'SRID=0;POINT(3 4)')::numeric, 6);
+SELECT round(nearestApproachDistance(geometry 'SRID=0;POINT(3 4)', :p1)::numeric, 6);
+SELECT round(nearestApproachDistance(:seq, geometry 'SRID=0;POINT(9 9)')::numeric, 6);
+SELECT round(nearestApproachDistance(:ss, geometry 'SRID=0;POINT(9 9)')::numeric, 6);
+SELECT round((:p1 |=| geometry 'SRID=0;POINT(3 4)')::numeric, 6);
+SELECT nearestApproachDistance(:seq, geometry 'SRID=0;POINT(9 9)') =
+  nearestApproachDistance((:seq)::tgeompoint, geometry 'SRID=0;POINT(9 9)');
+SELECT nearestApproachDistance(:ss, geometry 'SRID=0;LINESTRING(0 5,5 5)') =
+  nearestApproachDistance((:ss)::tgeompoint, geometry 'SRID=0;LINESTRING(0 5,5 5)');
+SELECT nearestApproachDistance(:seq, geometry 'SRID=0;POINT EMPTY') IS NULL;

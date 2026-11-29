@@ -373,15 +373,19 @@ subtypes:
     # way a mixed SRID does; a schema without one answers every direction.
     convert: "@N@::@extschema@.tgeompoint"
     point_target: true
+    # `eIntersects(tpcpoint, geometry)` is emitted as a C wrapper over
+    # `Eintersects_tpcpoint_geo`, whose MEOS kernel answers over every instant
+    # as the temporal geometry point does, so the bindings reach it.
+    native_ever_intersects: true
     positions:
       compops: 33
       spatialrels: 43
     details:
       spatialrels: |-
-        Each function converts its point cloud operand to the temporal
-        geometry point its positions resolve to, through the standard
-        tpcpoint::tgeompoint cast, and delegates to the temporal geometry
-        point ever/always spatial relationship.
+        Each function but eIntersects(tpcpoint, geometry) converts its point
+        cloud operand to the temporal geometry point its positions resolve
+        to, through the standard tpcpoint::tgeompoint cast, and delegates to
+        the temporal geometry point ever/always spatial relationship.
     files: [compops, spatialrels]
 
   - temp:  tpcpatch
