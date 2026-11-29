@@ -35,53 +35,55 @@ transformation_families:
   - ops:
     - inst
   - fns:
-    - sig: tboolSeq(tbool, text DEFAULT NULL)
+    - sig: tboolSeq(tbool)
       ret: tbool
       sym: Temporal_as_tsequence
-      strict: false
-      pre: '-- The functions are not strict
-
-        '
-    - sig: tintSeq(tint, text DEFAULT NULL)
+    - sig: tboolSeq(tbool, text)
+      ret: tbool
+      sym: Temporal_as_tsequence
+    - sig: tintSeq(tint)
       ret: tint
       sym: Temporal_as_tsequence
-      strict: false
-    - sig: tbigintSeq(tbigint, text DEFAULT NULL)
+    - sig: tintSeq(tint, text)
+      ret: tint
+      sym: Temporal_as_tsequence
+    - sig: tbigintSeq(tbigint)
       ret: tbigint
       sym: Temporal_as_tsequence
-      strict: false
-    - sig: tfloatSeq(tfloat, text DEFAULT NULL)
+    - sig: tbigintSeq(tbigint, text)
+      ret: tbigint
+      sym: Temporal_as_tsequence
+    - sig: tfloatSeq(tfloat)
       ret: tfloat
       sym: Temporal_as_tsequence
-      strict: false
-    - sig: ttextSeq(ttext, text DEFAULT NULL)
+    - sig: tfloatSeq(tfloat, text)
+      ret: tfloat
+      sym: Temporal_as_tsequence
+    - sig: ttextSeq(ttext)
       ret: ttext
       sym: Temporal_as_tsequence
-      strict: false
+    - sig: ttextSeq(ttext, text)
+      ret: ttext
+      sym: Temporal_as_tsequence
   - fns:
     - sig: tboolSeqSet(tbool)
       ret: tbool
       sym: Temporal_as_tsequenceset
-      strict: false
-      pre: '-- The functions are not strict
-
-        '
     - sig: tintSeqSet(tint)
       ret: tint
       sym: Temporal_as_tsequenceset
-      strict: false
     - sig: tbigintSeqSet(tbigint)
       ret: tbigint
       sym: Temporal_as_tsequenceset
-      strict: false
-    - sig: tfloatSeqSet(tfloat, text DEFAULT NULL)
+    - sig: tfloatSeqSet(tfloat)
       ret: tfloat
       sym: Temporal_as_tsequenceset
-      strict: false
+    - sig: tfloatSeqSet(tfloat, text)
+      ret: tfloat
+      sym: Temporal_as_tsequenceset
     - sig: ttextSeqSet(ttext)
       ret: ttext
       sym: Temporal_as_tsequenceset
-      strict: false
   - ops:
     - setInterp
   - lit: /******************************************************************************/

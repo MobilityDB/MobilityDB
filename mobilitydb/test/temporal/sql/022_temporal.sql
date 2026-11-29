@@ -129,6 +129,17 @@ SELECT tfloat 'Interp=Linear;{[1@2001-01-01 08:00:00,2@2001-01-01 08:05:00,3@200
 
 SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 1@2001-01-02]', 'step');
 
+-- A subtype cast keeps the interpolation of the value with one argument and
+-- takes the one stated with two; the casts are strict, so a NULL interpolation
+-- answers NULL
+SELECT interp(tfloatSeq(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01'));
+SELECT interp(tfloatSeqSet(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01', 'step'));
+SELECT tintSeq(tint '1@2001-01-01', NULL) IS NULL;
+SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 2@2001-01-02]', NULL) IS NULL;
+SELECT tgeompointSeq(tgeompoint 'Point(1 1)@2001-01-01', NULL) IS NULL;
+
 SELECT ttext '  { [ AAA@2001-01-01 08:00:00 , BBB@2001-01-01 08:05:00 , CCC@2001-01-01 08:06:00 ],
  [ AAA@2001-01-01 09:00:00 , BBB@2001-01-01 09:05:00 , CCC@2001-01-01 09:06:00 ] } ';
 SELECT ttext '{[AAA@2001-01-01 08:00:00,BBB@2001-01-01 08:05:00,CCC@2001-01-01 08:06:00],

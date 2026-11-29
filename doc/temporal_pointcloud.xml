@@ -1082,7 +1082,8 @@ SELECT getDim(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::time
 					<para>Transform a tpcpoint to another subtype</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpcpointInst(tpcpoint) → tpcpoint
-tpcpointSeq(tpcpoint,interp text='step') → tpcpoint
+tpcpointSeq(tpcpoint) → tpcpoint
+tpcpointSeq(tpcpoint,interp text) → tpcpoint
 tpcpointSeqSet(tpcpoint) → tpcpoint
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2088,7 +2089,8 @@ SELECT t,
 					<para>Transform a tpcpatch to another subtype</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpcpatchInst(tpcpatch) → tpcpatch
-tpcpatchSeq(tpcpatch,interp text='step') → tpcpatch
+tpcpatchSeq(tpcpatch) → tpcpatch
+tpcpatchSeq(tpcpatch,interp text) → tpcpatch
 tpcpatchSeqSet(tpcpatch) → tpcpatch
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
