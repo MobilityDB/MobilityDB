@@ -1662,6 +1662,26 @@ ever_eq_h3indexset_th3index(const Set *cells, const Temporal *th3idx)
 
 /**
  * @ingroup meos_h3_comp
+ * @brief Return true if a temporal H3 cell is always equal to a cell of an H3
+ * cell set
+ * @details Returns 1 if every value of @p th3idx is a cell of
+ * @p cells, 0 if one is not, and -1 on error: the walk stops at the first
+ * instant the set does not contain (#tcellindex_always_in_set)
+ * @param[in] cells The candidate H3 cell set (T_H3INDEX).
+ * @param[in] th3idx The th3index temporal value.
+ * @csqlfn #Always_eq_h3indexset_th3index()
+ * @errval -1
+ */
+int
+always_eq_h3indexset_th3index(const Set *cells, const Temporal *th3idx)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_H3INDEXSET(cells, -1); VALIDATE_TH3INDEX(th3idx, -1);
+  return tcellindex_always_in_set(th3idx, cells) ? 1 : 0;
+}
+
+/**
+ * @ingroup meos_h3_comp
  * @brief Return true if a temporal H3 cell is ever equal to a cell of an H3
  * cell set
  * @details Returns 1 if any cell of @p cells appears among the values of
@@ -1680,6 +1700,26 @@ ever_eq_th3index_h3indexset(const Temporal *th3idx, const Set *cells)
   /* Ensure the validity of the arguments */
   VALIDATE_TH3INDEX(th3idx, -1); VALIDATE_H3INDEXSET(cells, -1);
   return tcellindex_ever_in_set(th3idx, cells) ? 1 : 0;
+}
+
+/**
+ * @ingroup meos_h3_comp
+ * @brief Return true if a temporal H3 cell is always equal to a cell of an H3
+ * cell set
+ * @details Returns 1 if every value of @p th3idx is a cell of
+ * @p cells, 0 if one is not, and -1 on error: the walk stops at the first
+ * instant the set does not contain (#tcellindex_always_in_set)
+ * @param[in] th3idx The th3index temporal value.
+ * @param[in] cells The candidate H3 cell set (T_H3INDEX).
+ * @csqlfn #Always_eq_th3index_h3indexset()
+ * @errval -1
+ */
+int
+always_eq_th3index_h3indexset(const Temporal *th3idx, const Set *cells)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TH3INDEX(th3idx, -1); VALIDATE_H3INDEXSET(cells, -1);
+  return tcellindex_always_in_set(th3idx, cells) ? 1 : 0;
 }
 
 /*****************************************************************************/
