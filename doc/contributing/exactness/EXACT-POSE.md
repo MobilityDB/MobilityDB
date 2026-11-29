@@ -141,7 +141,7 @@ position, each a sign of a determinant of doubles; on the SLERP side the quatern
 of the two and on the short arc between them, by the same signs, and the ratio of its angle,
 `angle(q1, q) / angle(q1, q2)`, compared with that of the position by exact enclosures of the two
 angles (the angle searches of EA8). Where the enclosures cannot separate the two, the locate
-states the question undecided rather than answering it from a numerical estimate. The exact locate is #3991 (open, branch `fix/pose3d-locate-exact`):
+states the question undecided rather than answering it from a numerical estimate. The exact locate is MobilityDB #3991, merged as `531b91d2e0`:
 every question is decided, the spherical parameter of a moving position in the field of the
 rotation, `Q(sqrt(d^2 - 1))`, a ratio of a denominator above `2 (k - 1)` for `d = m / 2^k` being
 none by Kronecker's theorem. It reads only the shared layer, which it extends once for every
