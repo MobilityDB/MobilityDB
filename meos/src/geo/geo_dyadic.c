@@ -3395,22 +3395,15 @@ int
 vector_triple_sign(const double *a0, const double *a1, const double *b0,
   const double *b1, const double *c0, const double *c1)
 {
-  /* In doubles first, as #triple_product_sign filters a determinant of exact
-   * coordinates by Shewchuk's bound: of differences each rounded once, it
-   * lies within 2^-48 of its permanent, the sum of the magnitudes of its six
-   * products, where none of them leaves the normal doubles, inside 2^-900
-   * and 2^900 */
+  /* In doubles first, of differences each rounded once
+   * (#triple_product_filter) */
   {
-    double u0 = a1[0] - a0[0], u1 = a1[1] - a0[1], u2 = a1[2] - a0[2];
-    double v0 = b1[0] - b0[0], v1 = b1[1] - b0[1], v2 = b1[2] - b0[2];
-    double w0 = c1[0] - c0[0], w1 = c1[1] - c0[1], w2 = c1[2] - c0[2];
-    double det = u0 * (v1 * w2 - v2 * w1) + u1 * (v2 * w0 - v0 * w2) +
-      u2 * (v0 * w1 - v1 * w0);
-    double perm = fabs(u0) * (fabs(v1 * w2) + fabs(v2 * w1)) +
-      fabs(u1) * (fabs(v2 * w0) + fabs(v0 * w2)) +
-      fabs(u2) * (fabs(v0 * w1) + fabs(v1 * w0));
-    if (perm >= 0x1p-900 && perm <= 0x1p900 && fabs(det) > 0x1p-48 * perm)
-      return (det > 0.0) ? 1 : -1;
+    const double u[3] = { a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2] };
+    const double v[3] = { b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2] };
+    const double w[3] = { c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2] };
+    int sign = triple_product_filter(u, v, w, 0.0);
+    if (sign)
+      return sign;
   }
   DDBound u[3], v[3], w[3], x[3];
   ddb_diff3(a1, a0, u);
@@ -3525,20 +3518,14 @@ vector_triple_sign(const double *a0, const double *a1, const double *b0,
 /* The cross product of two vectors in doubles, each the difference of two
  * points rounded once, and the sum of the magnitudes of the two products of
  * each component, within 2^-50 of which the component lies where that sum lies
- * inside 2^-900 and 2^900 (#vector_cross_signs) */
+ * inside 2^-900 and 2^900 (#vector_cross_signs, #dbl_cross3_of) */
 static inline void
 dbl_cross3(const double *a0, const double *a1, const double *b0,
   const double *b1, double *x, double *mx)
 {
-  double u0 = a1[0] - a0[0], u1 = a1[1] - a0[1], u2 = a1[2] - a0[2];
-  double v0 = b1[0] - b0[0], v1 = b1[1] - b0[1], v2 = b1[2] - b0[2];
-  x[0] = u1 * v2 - u2 * v1;
-  x[1] = u2 * v0 - u0 * v2;
-  x[2] = u0 * v1 - u1 * v0;
-  mx[0] = fabs(u1 * v2) + fabs(u2 * v1);
-  mx[1] = fabs(u2 * v0) + fabs(u0 * v2);
-  mx[2] = fabs(u0 * v1) + fabs(u1 * v0);
-  return;
+  const double u[3] = { a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2] };
+  const double v[3] = { b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2] };
+  dbl_cross3_of(u, v, x, mx);
 }
 
 /**

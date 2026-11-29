@@ -1225,6 +1225,74 @@ atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2, DDBound x2, DDBound p,
   return sign == 0 ? 2 : sign;
 }
 
+/* A sign decided at the precision of @p K bits on @p L 32-bit limbs, 2 where
+ * that precision does not decide it */
+typedef int (*WideSignAt)(DyadicWideArena *ar, int L, int K,
+  const void *arg);
+
+/**
+ * @brief Return the first sign @p at decides at a precision raised from
+ * #ANGLE_FIRST_BITS by the factor @p step while it is at most @p kmax, the
+ * values of each precision released before the next, 2 where none decides it
+ * @details The values @p ar holds on entry are kept, so a caller reads them
+ * at every precision
+ */
+static int
+wide_sign_raised(DyadicWideArena *ar, WideSignAt at, const void *arg,
+  int kmax, int step)
+{
+  int result = 2;
+  for (int K = ANGLE_FIRST_BITS; K <= kmax && result == 2; K *= step)
+  {
+    DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+    result = at(ar, (2 * K + 192) / 32, K, arg);
+    dyadic_wide_arena_release(ar, mark);
+  }
+  return result;
+}
+
+/* The values #atan2_ratio_cmp compares at each precision */
+typedef struct
+{
+  const DyadicWide *s1, *c1, *s2, *c2, *p, *q;
+} Atan2RatioArgs;
+
+/* The comparison of #atan2_ratio_cmp at the scale 2^-K */
+static int
+atan2_ratio_cmp_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  (void) ar;
+  const Atan2RatioArgs *x = arg;
+  int result = 2;
+  size_t sz = L * sizeof(uint32_t);
+  uint32_t *tl = palloc(sz), *th = palloc(sz), *pl = palloc(sz),
+    *ph = palloc(sz), *ql = palloc0(sz), *qh = palloc0(sz),
+    *nl = palloc0(sz), *nh = palloc0(sz), *lhs = palloc(sz),
+    *rhs = palloc(sz);
+  fix_atan2_enclose(x->s1, x->c1, tl, th, L, K);
+  fix_atan2_enclose(x->s2, x->c2, pl, ph, L, K);
+  if (fix_of_wide(x->q, K, false, ql, L) != 2 &&
+      fix_of_wide(x->q, K, true, qh, L) != 2 &&
+      fix_of_wide(x->p, K, false, nl, L) != 2 &&
+      fix_of_wide(x->p, K, true, nh, L) != 2)
+  {
+    fix_mul(pl, ql, lhs, L, K, false);
+    fix_mul(th, nh, rhs, L, K, true);
+    if (fix_cmp(lhs, rhs, L) > 0)
+      result = 1;
+    else
+    {
+      fix_mul(ph, qh, lhs, L, K, true);
+      fix_mul(tl, nl, rhs, L, K, false);
+      if (fix_cmp(lhs, rhs, L) < 0)
+        result = -1;
+    }
+  }
+  pfree(tl); pfree(th); pfree(pl); pfree(ph); pfree(ql); pfree(qh);
+  pfree(nl); pfree(nh); pfree(lhs); pfree(rhs);
+  return result;
+}
+
 /**
  * @brief Return the sign of atan2(sqrt(s2), c2) / atan2(sqrt(s1), c1) - r,
  * -1, 0 never, or 1, and 2 where enclosures up to @p kmax bits cannot
@@ -1266,39 +1334,9 @@ atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   int e;
   dyadic_wide_frexp(r->q, &e);
   const DyadicWide *f = dyadic_wide_of_double(ar, ldexp(1.0, -e));
-  const DyadicWide *p = dyadic_wide_mul(ar, r->p, f),
-    *q = dyadic_wide_mul(ar, r->q, f);
-  int result = 2;
-  for (int K = ANGLE_FIRST_BITS; K <= kmax && result == 2; K *= 2)
-  {
-    int L = (2 * K + 192) / 32;
-    size_t sz = L * sizeof(uint32_t);
-    uint32_t *tl = palloc(sz), *th = palloc(sz), *pl = palloc(sz),
-      *ph = palloc(sz), *ql = palloc0(sz), *qh = palloc0(sz),
-      *nl = palloc0(sz), *nh = palloc0(sz), *lhs = palloc(sz),
-      *rhs = palloc(sz);
-    fix_atan2_enclose(s1, c1, tl, th, L, K);
-    fix_atan2_enclose(s2, c2, pl, ph, L, K);
-    if (fix_of_wide(q, K, false, ql, L) != 2 &&
-        fix_of_wide(q, K, true, qh, L) != 2 &&
-        fix_of_wide(p, K, false, nl, L) != 2 &&
-        fix_of_wide(p, K, true, nh, L) != 2)
-    {
-      fix_mul(pl, ql, lhs, L, K, false);
-      fix_mul(th, nh, rhs, L, K, true);
-      if (fix_cmp(lhs, rhs, L) > 0)
-        result = 1;
-      else
-      {
-        fix_mul(ph, qh, lhs, L, K, true);
-        fix_mul(tl, nl, rhs, L, K, false);
-        if (fix_cmp(lhs, rhs, L) < 0)
-          result = -1;
-      }
-    }
-    pfree(tl); pfree(th); pfree(pl); pfree(ph); pfree(ql); pfree(qh);
-    pfree(nl); pfree(nh); pfree(lhs); pfree(rhs);
-  }
+  Atan2RatioArgs x = { s1, c1, s2, c2, dyadic_wide_mul(ar, r->p, f),
+    dyadic_wide_mul(ar, r->q, f) };
+  int result = wide_sign_raised(ar, atan2_ratio_cmp_at, &x, kmax, 2);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -1478,6 +1516,46 @@ wide_interval_mul(DyadicWideArena *ar, WideInterval a, WideInterval b)
   if (a.lo == b.lo && a.hi == b.hi && wide_sign(r.lo) < 0)
     r.lo = dyadic_wide_of_int64(ar, 0);
   return r;
+}
+
+/* The cross product a.x b.y - a.y b.x of two vectors of intervals */
+static WideInterval
+wide_interval_cross(DyadicWideArena *ar, WideInterval ax, WideInterval ay,
+  WideInterval bx, WideInterval by)
+{
+  return wide_interval_sub(ar, wide_interval_mul(ar, ax, by),
+    wide_interval_mul(ar, ay, bx));
+}
+
+/* The cross product of two vectors of three intervals */
+static void
+wide_interval_cross3(DyadicWideArena *ar, const WideInterval *u,
+  const WideInterval *v, WideInterval *r)
+{
+  r[0] = wide_interval_cross(ar, u[1], u[2], v[1], v[2]);
+  r[1] = wide_interval_cross(ar, u[2], u[0], v[2], v[0]);
+  r[2] = wide_interval_cross(ar, u[0], u[1], v[0], v[1]);
+}
+
+/* The dot product of two vectors of three intervals */
+static WideInterval
+wide_interval_dot3(DyadicWideArena *ar, const WideInterval *u,
+  const WideInterval *v)
+{
+  return wide_interval_add(ar, wide_interval_add(ar,
+    wide_interval_mul(ar, u[0], v[0]), wide_interval_mul(ar, u[1], v[1])),
+    wide_interval_mul(ar, u[2], v[2]));
+}
+
+/* The sign of an interval, 2 where it holds 0 */
+static int
+wide_interval_sign(WideInterval a)
+{
+  if (wide_sign(a.lo) > 0)
+    return 1;
+  if (wide_sign(a.hi) < 0)
+    return -1;
+  return 2;
 }
 
 /**
@@ -1752,7 +1830,7 @@ wide_interval_geogsegm(DyadicWideArena *ar, const POINT2D *p0,
 {
   WideInterval A[3], B[3], X[3];
   wide_interval_unit(ar, p0, L, K, A);
-  if (p0->x == p1->x && p0->y == p1->y)
+  if (lonlat_same_position(p0, p1, false))
   {
     for (int i = 0; i < 3; i++)
       N[i] = A[i];
@@ -1760,18 +1838,9 @@ wide_interval_geogsegm(DyadicWideArena *ar, const POINT2D *p0,
     return true;
   }
   wide_interval_unit(ar, p1, L, K, B);
-  X[0] = wide_interval_sub(ar, wide_interval_mul(ar, A[1], B[2]),
-    wide_interval_mul(ar, A[2], B[1]));
-  X[1] = wide_interval_sub(ar, wide_interval_mul(ar, A[2], B[0]),
-    wide_interval_mul(ar, A[0], B[2]));
-  X[2] = wide_interval_sub(ar, wide_interval_mul(ar, A[0], B[1]),
-    wide_interval_mul(ar, A[1], B[0]));
-  WideInterval x2 = wide_interval_add(ar, wide_interval_add(ar,
-    wide_interval_mul(ar, X[0], X[0]), wide_interval_mul(ar, X[1], X[1])),
-    wide_interval_mul(ar, X[2], X[2]));
-  WideInterval dot = wide_interval_add(ar, wide_interval_add(ar,
-    wide_interval_mul(ar, A[0], B[0]), wide_interval_mul(ar, A[1], B[1])),
-    wide_interval_mul(ar, A[2], B[2]));
+  wide_interval_cross3(ar, A, B, X);
+  WideInterval x2 = wide_interval_dot3(ar, X, X);
+  WideInterval dot = wide_interval_dot3(ar, A, B);
   WideInterval om, th, ph, sth, sph;
   if (! wide_interval_sqrt(ar, x2, L, K, s) ||
       ! wide_interval_atan2(ar, *s, dot, L, K, &om))
@@ -1819,6 +1888,50 @@ wide_interval_half_angle(DyadicWideArena *ar, double dist, double radius,
   return r;
 }
 
+/* The segments, the distance and the time #geog_motion_dwithin_at_wide
+ * reads at each precision */
+typedef struct
+{
+  const POINT2D *ends[2][2];
+  double dist, radius;
+  int64 D, n;
+} GeogDwithinArgs;
+
+/* The comparison of #geog_motion_dwithin_at_wide at the scale 2^-K: 1 or 0,
+ * 2 where it is undecided */
+static int
+geog_motion_dwithin_at(DyadicWideArena *ar, int L, int K,
+  const void *arg)
+{
+  const GeogDwithinArgs *x = arg;
+  WideInterval N[2][3], s[2], sx;
+  bool ok = true;
+  for (int k = 0; k < 2 && ok; k++)
+    ok = wide_interval_geogsegm(ar, x->ends[k][0], x->ends[k][1],
+      (uint64) x->n, (uint64) x->D, L, K, N[k], &s[k]);
+  if (ok)
+    ok = wide_interval_sincos(ar, wide_interval_half_angle(ar, x->dist,
+      x->radius, L, K), L, K, &sx, NULL);
+  if (! ok)
+    return 2;
+  /* 4 sin^2(d / 2R) s1^2 s2^2 - |s2 N1 - s1 N2|^2 */
+  WideInterval lim = wide_interval_mul(ar, sx, wide_interval_mul(ar,
+    s[0], s[1]));
+  WideInterval rhs = wide_interval_mul(ar, lim, lim);
+  rhs = wide_interval_add(ar, rhs, rhs);
+  rhs = wide_interval_add(ar, rhs, rhs);
+  WideInterval v[3];
+  for (int i = 0; i < 3; i++)
+    v[i] = wide_interval_sub(ar, wide_interval_mul(ar, s[1], N[0][i]),
+      wide_interval_mul(ar, s[0], N[1][i]));
+  WideInterval h = wide_interval_sub(ar, rhs, wide_interval_dot3(ar, v, v));
+  if (wide_sign(h.lo) >= 0)
+    return 1;
+  if (wide_sign(h.hi) < 0)
+    return 0;
+  return 2;
+}
+
 /**
  * @brief Return 1 or 0 where two geography point segments are within a
  * distance on the sphere at the microsecond @p n of a segment of @p D
@@ -1844,48 +1957,264 @@ geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   int64 n)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
-  const POINT2D *ends[2][2] = { { a0, a1 }, { b0, b1 } };
+  GeogDwithinArgs x = { { { a0, a1 }, { b0, b1 } }, dist, radius, D, n };
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  int result = 2;
-  for (int K = ANGLE_FIRST_BITS; K <= ANGLE_LAST_BITS && result == 2; K *= 2)
-  {
-    DyadicWideMark mark = dyadic_wide_arena_mark(ar);
-    int L = (2 * K + 192) / 32;
-    WideInterval N[2][3], s[2], sx;
-    bool ok = true;
-    for (int k = 0; k < 2 && ok; k++)
-      ok = wide_interval_geogsegm(ar, ends[k][0], ends[k][1], (uint64) n,
-        (uint64) D, L, K, N[k], &s[k]);
-    if (ok)
-      ok = wide_interval_sincos(ar, wide_interval_half_angle(ar, dist,
-        radius, L, K), L, K, &sx, NULL);
-    if (ok)
-    {
-      /* 4 sin^2(d / 2R) s1^2 s2^2 - |s2 N1 - s1 N2|^2 */
-      WideInterval lim = wide_interval_mul(ar, sx, wide_interval_mul(ar,
-        s[0], s[1]));
-      WideInterval rhs = wide_interval_mul(ar, lim, lim);
-      rhs = wide_interval_add(ar, rhs, rhs);
-      rhs = wide_interval_add(ar, rhs, rhs);
-      WideInterval sq = wide_interval_point(dyadic_wide_of_int64(ar, 0));
-      for (int i = 0; i < 3; i++)
-      {
-        WideInterval v = wide_interval_sub(ar,
-          wide_interval_mul(ar, s[1], N[0][i]),
-          wide_interval_mul(ar, s[0], N[1][i]));
-        sq = wide_interval_add(ar, sq, wide_interval_mul(ar, v, v));
-      }
-      WideInterval h = wide_interval_sub(ar, rhs, sq);
-      if (wide_sign(h.lo) >= 0)
-        result = 1;
-      else if (wide_sign(h.hi) < 0)
-        result = 0;
-    }
-    dyadic_wide_arena_release(ar, mark);
-  }
+  int result = wide_sign_raised(ar, geog_motion_dwithin_at, &x,
+    ANGLE_LAST_BITS, 2);
   dyadic_wide_arena_free(ar);
   return result;
+}
+
+/*****************************************************************************
+ * The side of a great circle, on the degrees
+ *
+ * The side of the great circle from A to B on which a position P lies is the
+ * sign of det[A, B, P], A, B and P the true unit vectors of their degrees.
+ * It is read first on their bounded unit vectors (#lonlat_vector_bounded),
+ * accepted where it clears the bound by which their error and the evaluation
+ * in doubles move it; then on intervals of exact values
+ * at a precision raised until the interval lies clear of 0, as
+ * #geog_motion_dwithin_at_wide raises it. A determinant that is 0 is never
+ * clear of 0: it is recognized exactly by the reduction of a sum of roots of
+ * unity (#geodetic_triple_is_zero), a position in degrees being a rational
+ * multiple of pi.
+ *****************************************************************************/
+
+/* Sign of det[A, B, C] of three bounded unit vectors (#lonlat_vector_bounded),
+ * each coordinate within its bound e of the exact one, where the evaluation
+ * in doubles decides it (#triple_product_filter), else 2: each vector lies
+ * within sqrt(3) e of its own, moving the determinant by at most
+ * sqrt(3) (ea + eb + ec) (1 + sqrt(3) e)^2 < 2 (ea + eb + ec) */
+static int
+geodetic_side_filter(const double *a, const double *b, const double *c)
+{
+  int result = triple_product_filter(a, b, c,
+    2.0 * (a[3] + b[3] + c[3]) * (1.0 + 0x1p-40));
+  return result ? result : 2;
+}
+
+/**
+ * @brief Return the sign of det[A, B, C] of the unit vectors of three
+ * positions in degrees, or of C . B - (A . B)(A . C) where @p form, enclosed
+ * at the scale 2^-K on @p L limbs in the arena @p ar, 2 where the enclosure
+ * holds 0
+ */
+static int
+geodetic_sign_at(DyadicWideArena *ar, const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, bool form, int L, int K)
+{
+  WideInterval A[3], B[3], C[3], X[3];
+  wide_interval_unit(ar, a, L, K, A);
+  wide_interval_unit(ar, b, L, K, B);
+  wide_interval_unit(ar, c, L, K, C);
+  WideInterval v;
+  if (form)
+    v = wide_interval_sub(ar, wide_interval_dot3(ar, C, B),
+      wide_interval_mul(ar, wide_interval_dot3(ar, A, B),
+        wide_interval_dot3(ar, A, C)));
+  else
+  {
+    wide_interval_cross3(ar, B, C, X);
+    v = wide_interval_dot3(ar, A, X);
+  }
+  return wide_interval_sign(v);
+}
+
+static bool geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c);
+
+/* The positions and the question #geodetic_sign_raised reads */
+typedef struct
+{
+  const POINT2D *a, *b, *c;
+  bool form, zero;
+} GeodeticSignArgs;
+
+/* The sign of #geodetic_sign_raised at the scale 2^-K */
+static int
+geodetic_sign_at_k(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const GeodeticSignArgs *x = arg;
+  int result = geodetic_sign_at(ar, x->a, x->b, x->c, x->form, L, K);
+  if (result == 2 && x->zero && K == ANGLE_FIRST_BITS &&
+      geodetic_triple_is_zero(x->a, x->b, x->c))
+    result = 0;
+  return result;
+}
+
+/**
+ * @brief Return the sign #geodetic_sign_at encloses, at a precision raised
+ * until it lies clear of 0 (#wide_sign_raised); where @p zero, a determinant
+ * whose first enclosure holds 0 is tested for being 0
+ * (#geodetic_triple_is_zero)
+ * @return -1, 0 or 1, and 2 where the precision does not decide it
+ */
+static int
+geodetic_sign_raised(const POINT2D *a, const POINT2D *b, const POINT2D *c,
+  bool form, bool zero)
+{
+  GeodeticSignArgs x = { a, b, c, form, zero };
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  int result = wide_sign_raised(ar, geodetic_sign_at_k, &x, ANGLE_LAST_BITS,
+    2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/* The order of the roots of unity a class of #geodetic_triple_is_zero reads,
+ * the turn of 12 degrees, and the coefficients of the cyclotomic polynomial
+ * Phi_30 = x^8 + x^7 - x^5 - x^4 - x^3 + x + 1, the lowest first */
+#define ZERO_ORDER 30
+static const int PHI30[9] = { 1, 1, 0, -1, -1, -1, 0, 1, 1 };
+
+/* A class of the terms of the sum: the degrees of its first term modulo 12,
+ * an integer @p m and a fraction @p frac, and the coefficient of each power of
+ * the turn of 12 degrees */
+typedef struct
+{
+  int m;
+  DyadicWide *frac;
+  int64 coef[ZERO_ORDER];
+} ZeroClass;
+
+/**
+ * @brief Return true where det[A, B, C] of the unit vectors of three
+ * positions in degrees is exactly 0
+ * @details A coordinate of a unit vector is a product of cosines and sines of
+ * degrees, cos t = (e^{it} + e^{-it}) / 2 and sin t = cos(t - 90), so the
+ * determinant is 1/64 of a sum of 192 terms c e^{i alpha}, c an integer and
+ * alpha a sum of the degrees, each taken once, less or plus, and of quarter
+ * turns. Every alpha is a rational number of degrees, so every e^{i alpha} is
+ * a root of unity. By the theorem of H. B. Mann on linear relations between
+ * roots of unity, the ratio of two roots of a minimal vanishing sum with
+ * rational coefficients has an order that is a product of distinct primes;
+ * the order of e^{i (alpha - beta)} has no prime factor but 2, 3 and 5, a
+ * number of degrees having for denominator a power of 2, so it divides 30
+ * and alpha - beta is a multiple of 12 degrees. A vanishing sum being a sum
+ * of minimal ones, the sum vanishes exactly where the terms of each class of
+ * their degrees modulo 12 sum to 0, that is where the polynomial of the class
+ * in the turn of 12 degrees is a multiple of Phi_30, the minimal polynomial
+ * of that turn
+ */
+static bool
+geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c)
+{
+  /* The monomials of each coordinate, (lat, lon, quarter turns), and the
+   * integer coefficient of each, 1/4 being the unit */
+  static const int MONO[3][4][3] = {
+    { { 1, 1, 0 }, { -1, -1, 0 }, { 1, -1, 0 }, { -1, 1, 0 } },
+    { { 1, 1, -1 }, { 1, -1, 1 }, { -1, 1, -1 }, { -1, -1, 1 } },
+    { { 1, 0, -1 }, { -1, 0, 1 }, { 0, 0, 0 }, { 0, 0, 0 } } };
+  static const int NMONO[3] = { 4, 4, 2 }, CMONO[3] = { 1, 1, 2 };
+  static const int PERM[6][3] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 },
+    { 0, 2, 1 }, { 2, 1, 0 }, { 1, 0, 2 } };
+  static const int SPERM[6] = { 1, 1, 1, -1, -1, -1 };
+
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* The degrees modulo 360, exactly (fmod is exact) */
+  const POINT2D *pts[3] = { a, b, c };
+  DyadicWide *deg[3][2];
+  for (int i = 0; i < 3; i++)
+  {
+    deg[i][0] = dyadic_wide_of_double(ar, fmod(pts[i]->y, 360.0));
+    deg[i][1] = dyadic_wide_of_double(ar, fmod(pts[i]->x, 360.0));
+  }
+  ZeroClass *cls = palloc(192 * sizeof(ZeroClass));
+  int ncls = 0;
+  for (int s = 0; s < 6; s++)
+  {
+    const int *p = PERM[s];
+    for (int i = 0; i < NMONO[p[0]]; i++)
+      for (int j = 0; j < NMONO[p[1]]; j++)
+        for (int k = 0; k < NMONO[p[2]]; k++)
+        {
+          const int *mono[3] = { MONO[p[0]][i], MONO[p[1]][j],
+            MONO[p[2]][k] };
+          int coef = SPERM[s] * CMONO[p[0]] * CMONO[p[1]] * CMONO[p[2]];
+          /* alpha, raised by 3600 degrees to be positive: each of the six
+           * degrees is below 360 in magnitude and the quarter turns below 3 */
+          int quarters = mono[0][2] + mono[1][2] + mono[2][2];
+          const DyadicWide *alpha = dyadic_wide_of_int64(ar,
+            3600 + 90 * quarters);
+          for (int q = 0; q < 3; q++)
+            for (int t = 0; t < 2; t++)
+              if (mono[q][t])
+                alpha = dyadic_wide_add_signed(ar, alpha, 1, deg[q][t],
+                  mono[q][t]);
+          uint64 whole;
+          dyadic_wide_to_fixed(alpha, 0, false, &whole, 1);
+          int64 whole_deg = whole;
+          DyadicWide *frac = dyadic_wide_sub(ar, alpha,
+            dyadic_wide_of_int64(ar, whole_deg));
+          int m = whole_deg % 12;
+          int J = (whole_deg / 12) % ZERO_ORDER;
+          int n = 0;
+          while (n < ncls && (cls[n].m != m ||
+              dyadic_wide_cmp(cls[n].frac, frac) != 0))
+            n++;
+          if (n == ncls)
+          {
+            cls[n].m = m;
+            cls[n].frac = frac;
+            memset(cls[n].coef, 0, sizeof(cls[n].coef));
+            ncls++;
+          }
+          cls[n].coef[J] += coef;
+        }
+  }
+  bool zero = true;
+  for (int n = 0; n < ncls && zero; n++)
+  {
+    /* The remainder of the polynomial of the class modulo Phi_30; each step
+     * at most doubles the greatest coefficient, below 2^9 at the start */
+    int64 *r = cls[n].coef;
+    for (int d = ZERO_ORDER - 1; d >= 8; d--)
+    {
+      int64 lead = r[d];
+      if (! lead)
+        continue;
+      for (int k = 0; k <= 8; k++)
+        r[d - 8 + k] -= lead * PHI30[k];
+    }
+    for (int d = 0; d < 8 && zero; d++)
+      zero = (r[d] == 0);
+  }
+  pfree(cls);
+  dyadic_wide_arena_free(ar);
+  return zero;
+}
+
+/**
+ * @brief Return the sign of det[A, B, C] of the unit vectors of three
+ * positions in degrees, exactly: -1, 0 or 1, and 2 where the precision does
+ * not decide a determinant that is not 0
+ * @param[in] a,b,c Positions, longitude and latitude in degrees
+ * @param[in] va,vb,vc Their bounded unit vectors (#lonlat_vector_bounded),
+ * four doubles each
+ */
+int
+geodetic_side(const POINT2D *a, const POINT2D *b, const POINT2D *c,
+  const double *va, const double *vb, const double *vc)
+{
+  int result = geodetic_side_filter(va, vb, vc);
+  return (result != 2) ? result : geodetic_sign_raised(a, b, c, false, true);
+}
+
+/**
+ * @brief Return the sign of C . B - (A . B)(A . C) of the unit vectors of
+ * three positions in degrees, 2 where the precision does not decide it
+ * @details For a position C on the great circle of the edge from A to B,
+ * C . B - (A . B)(A . C) = (A x C) . (A x B) is positive where C lies on the
+ * side of A that B lies on, and 0 only where C is A or its antipode
+ * @pre C is neither A nor its antipode
+ */
+int
+geodetic_order_sign(const POINT2D *a, const POINT2D *b, const POINT2D *c)
+{
+  return geodetic_sign_raised(a, b, c, true, false);
 }
 
 /*****************************************************************************
@@ -2083,15 +2412,6 @@ wide_interval_absmax(DyadicWideArena *ar, WideInterval a)
   DyadicWide *lo = (wide_sign(a.lo) < 0) ? dyadic_wide_neg(ar, a.lo) : a.lo;
   DyadicWide *hi = (wide_sign(a.hi) < 0) ? dyadic_wide_neg(ar, a.hi) : a.hi;
   return (dyadic_wide_cmp(lo, hi) > 0) ? lo : hi;
-}
-
-/* The cross product a.x b.y - a.y b.x of two vectors of intervals */
-static WideInterval
-wide_interval_cross(DyadicWideArena *ar, WideInterval ax, WideInterval ay,
-  WideInterval bx, WideInterval by)
-{
-  return wide_interval_sub(ar, wide_interval_mul(ar, ax, by),
-    wide_interval_mul(ar, ay, bx));
 }
 
 /**
@@ -2295,6 +2615,65 @@ rigid_cell_mid(double a, double b)
   return mid;
 }
 
+/* The bodies and the period #rigid_convex_apart reads at each precision */
+typedef struct
+{
+  const double *xy[2];
+  int n[2];
+  const double *pose0[2], *pose1[2];
+  int outer[2];
+  double t0, t1;
+  double *meet;      /**< The time the bodies meet at, where they do */
+} RigidApartArgs;
+
+/* The answer of #rigid_convex_apart at the scale 2^-K, 2 where the cells of
+ * its budget do not decide it */
+static int
+rigid_convex_apart_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const RigidApartArgs *x = arg;
+  RigidMotion m[2];
+  for (int k = 0; k < 2; k++)
+    rigid_motion_set(ar, x->pose0[k], x->pose1[k], L, K, &m[k]);
+  /* The cells on a stack, the earliest on top */
+  int size = 64, count = 1, cells = 0;
+  double *stack = palloc(sizeof(double) * 2 * size);
+  stack[0] = x->t0;
+  stack[1] = x->t1;
+  int result = 1;
+  while (count > 0 && result == 1)
+  {
+    count--;
+    double a = stack[2 * count], b = stack[2 * count + 1];
+    double mid = rigid_cell_mid(a, b);
+    DyadicWideMark cmark = dyadic_wide_arena_mark(ar);
+    int r = rigid_cell(ar, x->xy, x->n, m, x->outer, a, mid, b, L, K);
+    dyadic_wide_arena_release(ar, cmark);
+    if (r == 1)
+      continue;
+    if (r == 0)
+    {
+      *x->meet = mid;
+      result = 0;
+      break;
+    }
+    if (++cells > RIGID_CELL_BUDGET || mid <= a || mid >= b)
+    {
+      result = 2;
+      break;
+    }
+    if (count + 2 > size)
+    {
+      size *= 2;
+      stack = repalloc(stack, sizeof(double) * 2 * size);
+    }
+    stack[2 * count] = mid; stack[2 * count + 1] = b; count++;
+    stack[2 * count] = a; stack[2 * count + 1] = mid; count++;
+  }
+  pfree(stack);
+  return result;
+}
+
 /**
  * @brief Return 1 where two convex bodies in rigid motion are apart at every
  * time of [@p t0, @p t1], 0 where they meet at a time of it, 2 where the
@@ -2337,53 +2716,14 @@ rigid_convex_apart(const double *axy, int na, const double *apose0,
   for (int k = 0; k < 2; k++)
     outer[k] = (n[k] == 2) ? -1 :
       ((n[k] >= 3) ? - rigid_orientation(ar, xy[k], n[k]) : 0);
-  int result = 2;
-  for (int K = ANGLE_FIRST_BITS; K <= 4 * ANGLE_FIRST_BITS && result == 2;
-      K *= 4)
-  {
-    int L = (2 * K + 192) / 32;
-    DyadicWideMark mark = dyadic_wide_arena_mark(ar);
-    RigidMotion m[2];
-    for (int k = 0; k < 2; k++)
-      rigid_motion_set(ar, pose0[k], pose1[k], L, K, &m[k]);
-    /* The cells on a stack, the earliest on top */
-    int size = 64, count = 1, cells = 0;
-    double *stack = palloc(sizeof(double) * 2 * size);
-    stack[0] = t0;
-    stack[1] = t1;
-    result = 1;
-    while (count > 0 && result == 1)
-    {
-      count--;
-      double a = stack[2 * count], b = stack[2 * count + 1];
-      double mid = rigid_cell_mid(a, b);
-      DyadicWideMark cmark = dyadic_wide_arena_mark(ar);
-      int r = rigid_cell(ar, xy, n, m, outer, a, mid, b, L, K);
-      dyadic_wide_arena_release(ar, cmark);
-      if (r == 1)
-        continue;
-      if (r == 0)
-      {
-        *tmeet = mid;
-        result = 0;
-        break;
-      }
-      if (++cells > RIGID_CELL_BUDGET || mid <= a || mid >= b)
-      {
-        result = 2;
-        break;
-      }
-      if (count + 2 > size)
-      {
-        size *= 2;
-        stack = repalloc(stack, sizeof(double) * 2 * size);
-      }
-      stack[2 * count] = mid; stack[2 * count + 1] = b; count++;
-      stack[2 * count] = a; stack[2 * count + 1] = mid; count++;
-    }
-    pfree(stack);
-    dyadic_wide_arena_release(ar, mark);
-  }
+  double meet = t0;
+  RigidApartArgs x = { { xy[0], xy[1] }, { n[0], n[1] },
+    { pose0[0], pose0[1] }, { pose1[0], pose1[1] }, { outer[0], outer[1] },
+    t0, t1, &meet };
+  int result = wide_sign_raised(ar, rigid_convex_apart_at, &x,
+    4 * ANGLE_FIRST_BITS, 4);
+  if (result == 0)
+    *tmeet = meet;
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -2933,9 +3273,10 @@ gnomonic_angle_enclose(GnomonicExact *ge, bool lat, int L, int K,
     }
     if (ok)
     {
-      if (wide_sign(y.lo) > 0)
+      int sy = wide_interval_sign(y);
+      if (sy == 1)
         sign = 1;
-      else if (wide_sign(y.hi) < 0)
+      else if (sy == -1)
       {
         sign = -1;
         y = wide_interval_neg(ar, y);

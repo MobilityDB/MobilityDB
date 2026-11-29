@@ -9020,16 +9020,14 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
    * component is the difference of two products of differences each rounded
    * once, within four units of rounding of the sum of the magnitudes of the
    * products, read within 2^-50 of it where they lie inside 2^-900 and 2^900 */
-  double v0 = b1[0] - b0[0], v1 = b1[1] - b0[1], v2 = b1[2] - b0[2];
-  double w0 = c1[0] - c0[0], w1 = c1[1] - c0[1], w2 = c1[2] - c0[2];
-  const double xs[3] = {v1 * w2 - v2 * w1, v2 * w0 - v0 * w2, v0 * w1 - v1 * w0};
-  const double ms[3] = {fabs(v1 * w2) + fabs(v2 * w1), fabs(v2 * w0) + fabs(v0 * w2),
-    fabs(v0 * w1) + fabs(v1 * w0)};
+  const double vs[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
+  const double ws[3] = {c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]};
+  double xs[3], ms[3];
+  dbl_cross3_of(vs, ws, xs, ms);
   /* A component the bound does not tell is an exact zero where its two
    * differences and its two products are exact, the products not below the
    * least magnitude #two_product splits exactly, and the products are equal,
    * as a face whose plane holds an axis has */
-  const double vs[3] = {v0, v1, v2}, ws[3] = {w0, w1, w2};
   int exact = -1;     /* Read at the first component the bound leaves open */
   static const int ia[3][2] = {{1, 2}, {2, 0}, {0, 1}};
   bool told = true;
