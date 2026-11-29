@@ -97,6 +97,14 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - **C4 on arcs**, as the owner ordered on 2026-11-28 ("Start with C4 on arcs ...
   motion_edges_dwithin_periods (geo_funcs.c) returns -1 on an arc edge"); its state is #3287's:
   branch `fix/within-periods-arc-edges` rewrites `88bb092e9d` there, the refusal of an arc.
+- **TM2, a within period holds the whole microseconds at which it holds**, as the owner ruled on
+  2026-11-28 (the region rule) and asked the forms to read one search ("factorize solution from
+  siblings, never invent"); its state is #3287's:
+  branch `fix/within-periods-region-rule` rewrites `687f768c8d` there, the walk on the sphere's own
+  side of the shared search and the bodies of `grid_sign_first` / `grid_sign_last`, which become
+  one `grid_sign_within` on that search;
+  branch `fix/within-periods-region-rule` rewrites `37da7c00d9` there, two dates of the input and
+  output test each moved to the first microsecond within.
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
