@@ -23,7 +23,7 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 merge(tcell) → tcell
 appendInstant(tcell[,interp text[,maxt interval]]) → tcell
 appendSequence(tcell) → tcell
-</pre><p>DuckDB, Apache Spark y Apache Flink las llaman <code class="varname">mergeAgg</code>, <code class="varname">appendInstantAgg</code> y <code class="varname">appendSequenceAgg</code> (<a class="xref" href="ch18s10.html#portable_sql_porting_names" title="Los nombres que poseen los motores">“Los nombres que poseen los motores”</a>).</p><pre class="programlisting">
+</pre><p>DuckDB, Apache Spark y Apache Flink las llaman <code class="varname">mergeAgg</code>, <code class="varname">appendInstantAgg</code> y <code class="varname">appendSequenceAgg</code> (<a class="xref" href="ch18s12.html#portable_sql_porting_names" title="Los nombres que poseen los motores">“Los nombres que poseen los motores”</a>).</p><pre class="programlisting">
 SELECT merge(temp) FROM (VALUES (th3index '831c02fffffffff@2001-01-01')) AS t(temp);
 -- {831c02fffffffff@2001-01-01}
 SELECT merge(temp) FROM (VALUES (tquadbin '48a6227affffffff@2001-01-01')) AS t(temp);
