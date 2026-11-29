@@ -20,11 +20,14 @@ SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"48a6227affffffff"}
 SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
-</pre></li><li class="listitem"><a name="tcell_ever_eq_set"></a><a class="indexterm" name="id14905"></a><p>Devolver si una trayectoria de celdas temporales toma alguna vez una de las celdas de un conjunto de celdas</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tcell_ever_always_set"></a><a class="indexterm" name="id14905"></a><a class="indexterm" name="id14908"></a><p>Devolver si una trayectoria de celdas temporales toma alguna vez (siempre) una de las celdas de un conjunto de celdas</p><pre class="programlisting">
 h3indexset ?= th3index → boolean
 quadbinset ?= tquadbin → boolean
 s2cellset ?= ts2cell → boolean
-</pre><p>Combinado con el constructor del conjunto de celdas responde si un viaje pasa alguna vez por una región sin materializar la geometría de la trayectoria, un prefiltro conservador para el <code class="varname">eIntersects</code> exacto. Descansa sobre un núcleo que comparten todas las cuadrículas.</p><pre class="programlisting">
+h3indexset %= th3index → boolean
+quadbinset %= tquadbin → boolean
+s2cellset %= ts2cell → boolean
+</pre><p>Combinada con el constructor del conjunto de celdas, la forma alguna vez responde si un viaje pasa alguna vez por una región sin materializar la geometría de la trayectoria, un prefiltro conservador para el <code class="varname">eIntersects</code> exacto, y la forma siempre si permanece en la región. Ambas descansan sobre un núcleo que comparten todas las cuadrículas.</p><pre class="programlisting">
 SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
   th3index '871fa4418ffffff@2001-01-01';
 -- t
@@ -34,4 +37,10 @@ SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10) ?=
 SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
   ts2cell '47c3c3@2001-01-01';
 -- t
+SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+  th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
+-- t
+SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+  th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
+-- f
 </pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Restricciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Inspección</td></tr></table></div></body></html>
