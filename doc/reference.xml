@@ -3856,10 +3856,10 @@
 						<para><link linkend="tpcbox_hasX"><varname>hasX</varname>, <varname>hasZ</varname>, <varname>hasT</varname></link>: Return whether a tpcbox has the X/Y, Z, or T dimensions set</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tpcbox_xmin"><varname>xmin</varname>, <varname>xmax</varname>, <varname>ymin</varname>, <varname>ymax</varname>, <varname>zmin</varname>, <varname>zmax</varname></link>: Return a coordinate bound, NULL if the corresponding dimension is absent</para>
+						<para><link linkend="tpcbox_xmin"><varname>xMin</varname>, <varname>xMax</varname>, <varname>yMin</varname>, <varname>yMax</varname>, <varname>zMin</varname>, <varname>zMax</varname></link>: Return a coordinate bound, NULL if the corresponding dimension is absent</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="tpcbox_tmin"><varname>tmin</varname>, <varname>tmax</varname></link>: Return a temporal bound, NULL if the box has no T dimension</para>
+						<para><link linkend="tpcbox_tmin"><varname>tMin</varname>, <varname>tMax</varname></link>: Return a temporal bound, NULL if the box has no T dimension</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="tpcbox_pcid"><varname>pcid</varname>, <varname>SRID</varname></link>: Return the schema id and the SRID its schema states</para>

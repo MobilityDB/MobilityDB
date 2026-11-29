@@ -572,38 +572,38 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 				</listitem>
 
 				<listitem xml:id="tpcbox_xmin">
-					<indexterm significance="normal"><primary><varname>xmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>xmax</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>ymin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>ymax</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>zmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>zmax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>xMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>xMax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>yMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>yMax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>zMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>zMax</varname></primary></indexterm>
 					<para>Return a coordinate bound, NULL if the corresponding dimension is absent</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-xmin(tpcbox) → float
-xmax(tpcbox) → float
-ymin(tpcbox) → float
-ymax(tpcbox) → float
-zmin(tpcbox) → float
-zmax(tpcbox) → float
+xMin(tpcbox) → float
+xMax(tpcbox) → float
+yMin(tpcbox) → float
+yMax(tpcbox) → float
+zMin(tpcbox) → float
+zMax(tpcbox) → float
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
-  SELECT xmin(b), xmax(b) FROM b;
+  SELECT xMin(b), xMax(b) FROM b;
 -- 0 | 10
 </programlisting>
 				</listitem>
 
 				<listitem xml:id="tpcbox_tmin">
-					<indexterm significance="normal"><primary><varname>tmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>tmax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tMax</varname></primary></indexterm>
 					<para>Return a temporal bound, NULL if the box has no T dimension</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tmin(tpcbox) → timestamptz
-tmax(tpcbox) → timestamptz
+tMin(tpcbox) → timestamptz
+tMax(tpcbox) → timestamptz
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT tmin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
+SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 -- 2024-01-01
 </programlisting>
 				</listitem>
