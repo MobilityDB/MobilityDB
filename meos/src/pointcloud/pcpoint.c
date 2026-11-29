@@ -63,11 +63,14 @@
 #include <meos_internal.h>
 #include <meos_pointcloud.h>
 #include "temporal/temporal.h"
+#include "temporal/tsequence.h"     /* float_collinear, floatsegm_interpolate,
+                                       tnumbersegm_crossing */
 #include "temporal/type_inout.h"
 #include "pointcloud/meos_schema_hook.h"
 #include "pointcloud/pgsql_compat.h"
 #include "pointcloud/tpcbox.h"
 #include "geo/geo_funcs.h"          /* ensure_srid_known */
+#include "geo/tgeo_spatialfuncs.h"  /* pointsegm_meet_coord */
 #include "geo/meos_transform.h"     /* lwproj_lookup */
 #include "geo/tspatial.h"           /* point4d_transf_pj */
 
@@ -1257,4 +1260,117 @@ pcpoint_transform(const Pcpoint *pt, uint32_t pcid)
   if (! pc_transform_lookup(pcpoint_get_pcid(pt), pcid, &to, &pj))
     return NULL;
   return pcpoint_transf_pj(pt, pcid, to, pj);
+}
+
+/*****************************************************************************
+ * Linear interpolation
+ *
+ * A pcpoint is a point whose coordinates are the dimensions of its schema, so
+ * a temporal pcpoint with linear interpolation moves every dimension linearly
+ * between two instants, as a temporal geometry point moves each coordinate.
+ * The dimensions are read through the schema of the pcid when a value is
+ * evaluated, never when it is parsed
+ *****************************************************************************/
+
+/**
+ * @brief Return true if three pcpoints of one pcid are collinear in time,
+ * every dimension of their schema being collinear (#float_collinear)
+ * @param[in] pt1,pt2,pt3 Points
+ * @param[in] t1,t2,t3 Timestamps of the points, in increasing order
+ */
+bool
+pcpoint_collinear(const Pcpoint *pt1, const Pcpoint *pt2, const Pcpoint *pt3,
+  TimestampTz t1, TimestampTz t2, TimestampTz t3)
+{
+  assert(pt1); assert(pt2); assert(pt3);
+  if (pt1->pcid != pt2->pcid || pt1->pcid != pt3->pcid)
+    return false;
+  int n1, n2, n3;
+  double *v1 = pcpoint_dims(pt1, &n1);
+  double *v2 = v1 ? pcpoint_dims(pt2, &n2) : NULL;
+  double *v3 = v2 ? pcpoint_dims(pt3, &n3) : NULL;
+  bool result = (v3 != NULL);
+  for (int i = 0; result && i < n1; i++)
+    result = float_collinear(v1[i], v2[i], v3[i], t1, t2, t3);
+  if (v1) pfree(v1);
+  if (v2) pfree(v2);
+  if (v3) pfree(v3);
+  return result;
+}
+
+/**
+ * @brief Return a pcpoint interpolated from a pcpoint segment with respect to
+ * a fraction of its total length
+ * @details Every dimension of the schema moves linearly from its value at the
+ * start to its value at the end, and the result is stored in the schema of
+ * the segment, so each dimension keeps the precision its scale states
+ * @param[in] start,end Points defining the segment, of one pcid
+ * @param[in] ratio Float between 0 and 1 representing the fraction of the
+ * total length of the segment where the interpolated point is located
+ * @errval NULL
+ */
+Pcpoint *
+pcpointsegm_interpolate(const Pcpoint *start, const Pcpoint *end,
+  long double ratio)
+{
+  assert(start); assert(end); assert(ratio >= 0.0 && ratio <= 1.0);
+  assert(start->pcid == end->pcid);
+  int n1, n2;
+  double *v1 = pcpoint_dims(start, &n1);
+  if (! v1)
+    return NULL;
+  double *v2 = pcpoint_dims(end, &n2);
+  if (! v2)
+  {
+    pfree(v1);
+    return NULL;
+  }
+  assert(n1 == n2);
+  for (int i = 0; i < n1; i++)
+    v1[i] = floatsegm_interpolate(v1[i], v2[i], ratio);
+  Pcpoint *result = pcpoint_make(start->pcid, v1, n1);
+  pfree(v1); pfree(v2);
+  return result;
+}
+
+/**
+ * @brief Return true if two temporal pcpoint segments meet strictly inside
+ * their period, dated in the output argument by the microsecond nearest to the
+ * meeting
+ * @details The point cloud twin of #tgeompointsegm_crossing over every
+ * dimension of the schema: the meeting is decided exactly on the doubles of
+ * the dimensions of the ends (#pointsegm_meet_coord), and a dimension of the
+ * difference of the two points that changes sign dates it
+ * (#tnumbersegm_crossing). Points of two pcids never meet
+ * @param[in] start1,end1 Values defining the first segment
+ * @param[in] start2,end2 Values defining the second segment
+ * @param[in] lower,upper Timestamps defining the segments
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre The segments are synchronized
+ */
+bool
+tpcpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  assert(lower < upper); assert(t);
+  const Pcpoint *pts[4] = { DatumGetPcpointP(start1), DatumGetPcpointP(end1),
+    DatumGetPcpointP(start2), DatumGetPcpointP(end2) };
+  for (int i = 1; i < 4; i++)
+    if (pts[i]->pcid != pts[0]->pcid)
+      return false;
+  double *v[4] = { NULL, NULL, NULL, NULL };
+  int n = 0;
+  bool decoded = true;
+  for (int i = 0; decoded && i < 4; i++)
+  {
+    v[i] = pcpoint_dims(pts[i], &n);
+    decoded = (v[i] != NULL);
+  }
+  int k = decoded ? pointsegm_meet_coord(v[0], v[1], v[2], v[3], n) : -1;
+  bool result = (k >= 0) && tnumbersegm_crossing(v[0][k], v[1][k], v[2][k],
+    v[3][k], lower, upper, t);
+  for (int i = 0; i < 4; i++)
+    if (v[i])
+      pfree(v[i]);
+  return result;
 }

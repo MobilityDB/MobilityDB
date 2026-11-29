@@ -122,6 +122,15 @@ extern bool pc_transform_lookup(uint32_t pcid_from, uint32_t pcid_to,
 extern Pcpoint *pcpoint_transf_pj(const Pcpoint *pt, uint32_t pcid_to,
   const PCSCHEMA *to, const LWPROJ *pj);
 
+/* Linear interpolation */
+
+extern bool pcpoint_collinear(const Pcpoint *pt1, const Pcpoint *pt2,
+  const Pcpoint *pt3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
+extern Pcpoint *pcpointsegm_interpolate(const Pcpoint *start,
+  const Pcpoint *end, long double ratio);
+extern bool tpcpointsegm_crossing(Datum start1, Datum end1, Datum start2,
+  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
+
 /*****************************************************************************/
 
 #endif /* __PCPOINT_H__ */

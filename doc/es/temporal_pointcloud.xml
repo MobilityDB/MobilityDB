@@ -796,7 +796,7 @@ SELECT tpcboxX(0, 0, 2, 2) &lt; tpcboxX(5, 5, 7, 7);
 	<sect1 xml:id="tpcpoint">
 		<title>Puntos de nube de puntos temporales</title>
 
-		<para>Un <varname>tpcpoint</varname> es el levantamiento de <varname>pcpoint</varname> a través de la maquinaria temporal de MobilityDB. Admite los mismos tres subtipos que los demás tipos temporales, instante, secuencia (con interpolación discreta o de pasos) y conjunto de secuencias. Todos los instantes de un único valor <varname>tpcpoint</varname> deben compartir el mismo <varname>pcid</varname>; el constructor impone esta restricción.</para>
+		<para>Un <varname>tpcpoint</varname> es el levantamiento de <varname>pcpoint</varname> a través de la maquinaria temporal de MobilityDB. Admite los mismos tres subtipos que los demás tipos temporales, instante, secuencia (con interpolación discreta, de pasos o lineal, lineal salvo que indique otra, como un punto geométrico temporal) y conjunto de secuencias. Todos los instantes de un único valor <varname>tpcpoint</varname> deben compartir el mismo <varname>pcid</varname>; el constructor impone esta restricción.</para>
 
 		<para>La caja delimitadora de un <varname>tpcpoint</varname> es un <varname>tpcbox</varname>, calculada en el momento de la construcción a partir de las dimensiones X/Y/Z de los valores <varname>pcpoint</varname> subyacentes junto con las marcas temporales de los instantes.</para>
 
@@ -927,10 +927,10 @@ SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), tstzspan '[2001-01-01, 2001-01-02]')
 					<indexterm significance="normal"><primary><varname>tpcpointSeq</varname></primary></indexterm>
 					<para>Constructor para puntos de nube de puntos temporales de subtipo secuencia</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tpcpointSeq(tpcpointInst[],interp text='step',leftInc boolean=true,
+tpcpointSeq(tpcpointInst[],interp text='linear',leftInc boolean=true,
   rightInc boolean=true) → tpcpointSeq
 </programlisting>
-					<para>La interpolación es <varname>'discrete'</varname> o <varname>'step'</varname>; las dimensiones que lleva un <varname>pcpoint</varname> no interpolan linealmente, por lo que <varname>'linear'</varname> genera <varname>The temporal type cannot have linear interpolation</varname>.</para>
+					<para>La interpolación es <varname>'discrete'</varname>, <varname>'step'</varname> o <varname>'linear'</varname>. Con interpolación lineal, cada dimensión del esquema se desplaza linealmente entre dos instantes, un atributo como lo hace una coordenada, y el valor en un instante se almacena con la precisión que indica la interpretación de cada dimensión.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1.0, 2.0, 3.0), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4.0, 5.0, 6.0), '2024-01-02'::timestamptz)], 'step');
@@ -1103,10 +1103,10 @@ SELECT numInstants(tpcpointSeq(tpcpointSeq(ARRAY[
 setInterp(tpcpoint,interp text) → tpcpoint
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
--- A tpcpoint carries step interpolation.
+-- A tpcpoint sequence is linear unless it states another interpolation.
 SELECT interp(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]));
--- Step
+-- Linear
 SELECT interp(setInterp(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)], 'discrete'), 'step'));
@@ -1812,7 +1812,7 @@ minTimeDeltaSimplify(tpcpoint,mint interval) → tpcpoint
 maxDistSimplify(tpcpoint,maxdist float,syncdist boolean=true) → tpcpoint
 douglasPeuckerSimplify(tpcpoint,maxdist float,syncdist boolean=true) → tpcpoint
 </programlisting>
-					<para>La simplificación se aplica únicamente a secuencias temporales o conjuntos de secuencias con interpolación lineal, y un tpcpoint tiene interpolación escalonada o discreta, por lo que cada función devuelve una copia del valor dado.</para>
+					<para>La simplificación se aplica a secuencias temporales o conjuntos de secuencias con interpolación lineal. Un tpcpoint lineal se simplifica a través de su posición, como lo hace su punto geométrico temporal, y conserva cada dimensión de los instantes que conserva; un tpcpoint con interpolación escalonada o discreta se devuelve como una copia.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT minDistSimplify(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),

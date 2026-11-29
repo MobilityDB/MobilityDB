@@ -73,6 +73,10 @@
   #include "npoint/tnpoint.h"
   #include "npoint/tnpoint_spatialfuncs.h"
 #endif
+#if POINTCLOUD
+  #include <meos_pointcloud.h>
+  #include "pointcloud/pcpoint.h"
+#endif
 #if POSE
   #include <meos_pose.h>
   #include "pose/pose.h"
@@ -201,6 +205,11 @@ datum_collinear(Datum value1, Datum value2, Datum value3, MeosType basetype,
     case T_NPOINT:
       return npoint_collinear(DatumGetNpointP(value1), DatumGetNpointP(value2),
         DatumGetNpointP(value3), t1, t2, t3);
+#endif
+#if POINTCLOUD
+    case T_PCPOINT:
+      return pcpoint_collinear(DatumGetPcpointP(value1),
+        DatumGetPcpointP(value2), DatumGetPcpointP(value3), t1, t2, t3);
 #endif
 #if POSE
     case T_POSE:
@@ -682,6 +691,11 @@ datumsegm_interpolate(Datum start, Datum end, MeosType temptype,
     case T_TNPOINT:
       return PointerGetDatum(npointsegm_interpolate(DatumGetNpointP(start),
         DatumGetNpointP(end), ratio));
+#endif
+#if POINTCLOUD
+    case T_TPCPOINT:
+      return PointerGetDatum(pcpointsegm_interpolate(DatumGetPcpointP(start),
+        DatumGetPcpointP(end), ratio));
 #endif
 #if POSE
     case T_TPOSECHAIN:
@@ -3550,6 +3564,17 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
     return 1;
   }
 #endif /* NPOINT */
+#if POINTCLOUD
+  /* A point cloud point meets the value where the segment standing still at
+   * it meets the segment, every dimension of the schema at once */
+  if (temptype == T_TPCPOINT)
+  {
+    if (! tpcpointsegm_crossing(start, end, value, value, lower, upper, t1))
+      return 0;
+    *t2 = *t1;
+    return 1;
+  }
+#endif /* POINTCLOUD */
 
   double fraction = datumsegm_locate(start, end, value, basetype);
   if (fraction < 0.0)
@@ -3671,6 +3696,18 @@ tsegment_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
     case T_TNPOINT:
       result = tnpointsegm_intersection(start1, end1, start2, end2, lower,
         upper, t1, t2);
+      break;
+#endif
+#if POINTCLOUD
+    /* The points meet where every dimension of their schema meets, decided
+     * exactly and dated by the microsecond nearest to it
+     * (#tpcpointsegm_crossing) */
+    case T_TPCPOINT:
+      if (tpcpointsegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if POSE

@@ -549,8 +549,8 @@ extern Temporal *tpcpatch_to_tgeography(const Temporal *temp);
 
 extern TInstant *tpcpointinst_make(const Pcpoint *pt, TimestampTz t);
 extern TSequence *tpcpointseq_from_base_tstzset(const Pcpoint *pt, const Set *s);
-extern TSequence *tpcpointseq_from_base_tstzspan(const Pcpoint *pt, const Span *sp);
-extern TSequenceSet *tpcpointseqset_from_base_tstzspanset(const Pcpoint *pt, const SpanSet *ss);
+extern TSequence *tpcpointseq_from_base_tstzspan(const Pcpoint *pt, const Span *sp, interpType interp);
+extern TSequenceSet *tpcpointseqset_from_base_tstzspanset(const Pcpoint *pt, const SpanSet *ss, interpType interp);
 extern Temporal *tpcpoint_from_base_temp(const Pcpoint *pt, const Temporal *temp);
 extern Pcpoint *tpcpoint_start_value(const Temporal *temp);
 extern Pcpoint *tpcpoint_end_value(const Temporal *temp);

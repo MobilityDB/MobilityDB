@@ -381,7 +381,6 @@ transformation_families:
   end: "\n * Restrictions\n"
   temps:
   - tpcpoint
-  seqset_notext: true
   blocks:
   - lit: "/******************************************************************************\n * Transformation functions\n ******************************************************************************/"
   - ops:

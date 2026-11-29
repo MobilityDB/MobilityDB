@@ -580,7 +580,8 @@ geogpointsegm_closest(Datum start, Datum end, Datum point)
  * changing sign crosses zero at it
  * @param[in] start1,end1 Coordinates of the ends of the first segment
  * @param[in] start2,end2 Coordinates of the ends of the second segment
- * @param[in] n Number of coordinates, 2 or 3
+ * @param[in] n Number of coordinates, those of a geometry point or the
+ * dimensions of a point cloud point
  */
 int
 pointsegm_meet_coord(const double *start1, const double *end1,

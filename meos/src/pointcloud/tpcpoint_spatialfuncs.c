@@ -118,12 +118,10 @@ tpcpointseq_to_tgeompointseq(const TSequence *seq, PCSCHEMA *schema)
     }
     insts[n++] = out;
   }
-  /* Step-interpolated in; linear is semantically meaningful for the
-   * projected XY path (the sensor physically moved), so we promote. */
-  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  if (interp == STEP) interp = LINEAR;
+  /* The position moves as the point cloud point does, so the sequence keeps
+   * its interpolation */
   return tsequence_make_free(insts, n, seq->period.lower_inc,
-    seq->period.upper_inc, interp, NORMALIZE);
+    seq->period.upper_inc, MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
 }
 
 /**

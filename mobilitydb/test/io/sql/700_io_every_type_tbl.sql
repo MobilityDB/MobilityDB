@@ -4736,7 +4736,7 @@ INSERT INTO pointcloud_formats (pcid, srid, schema)
 SELECT 4, 4326, schema FROM pointcloud_formats WHERE pcid = 1;
 WITH t AS (SELECT tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(4, 1.0, 1.0, 1.0), '2024-01-01'::timestamptz),
-  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)]) AS temp)
+  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)], 'step') AS temp)
 SELECT tpcpointFromBinary(asBinary(temp)) = temp AS wkb_roundtrips,
   tpcpointFromEWKB(asEWKB(temp)) = temp AS ewkb_roundtrips,
   tpcpointFromHexEWKB(asHexEWKB(temp)) = temp AS hexewkb_roundtrips,
@@ -4797,6 +4797,15 @@ SELECT tpcpointFromBinary(asBinary(tpcpoint(pcpoint(1, 1.0, 2.0, 3.0),
 SELECT tpcpoint '0163000000000000000000F03F00000000000000400000000000000840@2024-01-01';
 SELECT asEWKT((:inst1)::tgeompoint, 6);
 SELECT asEWKT((:inst1)::tgeogpoint, 6);
+SELECT asText(tEqual(tpcpointSeq(ARRAY[:inst1, :inst3]), getValue(:inst2)));
+SELECT asText(valueAtTimestamp((tpcpointSeq(ARRAY[:inst1, :inst3]))::tgeompoint,
+  '2024-01-02'));
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES (93, 0, 'none');
+INSERT INTO pointcloud_dimensions (pcid, dim_no, dim_name, interpretation) VALUES
+  (93, 1, 'X', 'double'), (93, 2, 'Y', 'double'), (93, 3, 'Z', 'double'),
+  (93, 4, 'Intensity', 'double'), (93, 5, 'Classification', 'uint8_t');
+DELETE FROM pointcloud_dimensions WHERE pcid = 93;
+DELETE FROM pointcloud_schemas WHERE pcid = 93;
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/420_tpcpoint_tbl.sql
 -------------------------------------------------------------------------------
@@ -4814,15 +4823,15 @@ SELECT COUNT(*) FROM tbl_tpcpoint
 \set patch 'PC_Patch(ARRAY[PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]), PC_MakePoint(1, ARRAY[2.0, 2.0, 2.0]::float[])])'
 \set q1 'tpcpatch(:patch, ''2024-01-01''::timestamptz)'
 SELECT asMFJSON(:p1);
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]));
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'));
 SELECT asMFJSON(:p1, 1);
 SELECT asMFJSON(:p1)::jsonb ->> 'type' = 'MovingPCPoint';
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'type' = 'MovingPCPoint';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'type' = 'MovingPCPoint';
 SELECT (asMFJSON(:p1)::jsonb -> 'coordinates' -> 0) = '[1, 2, 3]'::jsonb;
 SELECT jsonb_array_length(asMFJSON(:p1)::jsonb -> 'coordinates') = 1;
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates') = 2;
-SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates') = 2;
+SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb
   -> 'coordinates' -> 1) = '[4, 5, 6]'::jsonb;
 SELECT (asMFJSON(:p1, options := 1)::jsonb ->> 'pcid')::int = 1;
 SELECT asMFJSON(:p1, options := 1)::jsonb ? 'bbox';
@@ -4833,22 +4842,25 @@ SELECT asMFJSON(:p1, options := 1)::jsonb ? 'period';
 SELECT asMFJSON(:p1, options := 1)::jsonb -> 'period' ? 'begin';
 SELECT asMFJSON(:p1, options := 1)::jsonb -> 'period' ? 'end';
 SELECT asMFJSON(:p1)::jsonb ->> 'interpolation' = 'None';
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Step';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'interpolation' = 'Step';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Linear';
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'datetimes') =
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'datetimes') =
   jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates');
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates');
 SELECT asMFJSON(:q1);
 SELECT asMFJSON(:q1, 1);
 SELECT asMFJSON(:p1)::jsonb -> 'values' -> 0 = '{"pcid": 1, "pt": [1, 2, 3]}'::jsonb;
 SELECT tpcpointFromMFJSON(asMFJSON(:p1)) = :p1;
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))) =
   tpcpointSeq(ARRAY[:p1, :p2]);
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeqSet(ARRAY[
-  tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]))) =
-  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]);
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]), 1, 0, 0)) =
-  tpcpointSeq(ARRAY[:p1, :p2]);
+  tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]))) =
+  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'), 1, 0, 0)) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
 INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES (92, 4326, 'none');
 INSERT INTO pointcloud_dimensions
     (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset) VALUES
@@ -4857,8 +4869,8 @@ INSERT INTO pointcloud_dimensions
 \set s1 'tpcpoint(pcpoint(92, ARRAY[1000.25, -499.99, 0.1, 17]::float[]), ''2024-01-01''::timestamptz)'
 \set s2 'tpcpoint(pcpoint(92, ARRAY[1003.5, -497.25, 123456.78901234568, 65535]::float[]), ''2024-01-02''::timestamptz)'
 SELECT asMFJSON(:s1)::jsonb -> 'values';
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2]))) =
-  tpcpointSeq(ARRAY[:s1, :s2]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2], 'step'))) =
+  tpcpointSeq(ARRAY[:s1, :s2], 'step');
 SELECT getDim(getValue(tpcpointFromMFJSON(asMFJSON(:s2))), 'Z') =
     123456.78901234568::float,
   getDim(getValue(tpcpointFromMFJSON(asMFJSON(:s2))), 'Intensity');
@@ -5069,8 +5081,8 @@ SELECT tpcpatchFromMFJSON('{"type":"MovingPCPatch","values":[{"pcid":1,'
 \set pB 'pcpoint(1, 2.0, 2.0, 2.0)'
 \set iA 'tpcpoint(:pA, ''2001-01-01''::timestamptz)'
 \set iB 'tpcpoint(:pB, ''2001-01-02''::timestamptz)'
-\set seqAB 'tpcpointSeq(ARRAY[:iA, :iB])'
-\set seqAA 'tpcpointSeq(ARRAY[:iA, tpcpoint(:pA, ''2001-01-02''::timestamptz)])'
+\set seqAB 'tpcpointSeq(ARRAY[:iA, :iB], ''step'')'
+\set seqAA 'tpcpointSeq(ARRAY[:iA, tpcpoint(:pA, ''2001-01-02''::timestamptz)], ''step'')'
 SELECT asText((:pA) #= (:iA));
 SELECT asText((:iA) #= (:pA));
 SELECT asText((:seqAB) #= (:pA));

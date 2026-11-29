@@ -290,8 +290,8 @@ constructor_families:
   reference: true
   begin: "\n * Constructors\n"
   end: "\n * Accessors"
-  interp: step
-  span_interp: false
+  interp: linear
+  span_interp: true
   pairs:
   - base: pcpoint
     temp: tpcpoint
