@@ -271,11 +271,6 @@ datumsegm_locate(Datum value1, Datum value2, Datum value, MeosType basetype)
     case T_FLOAT8:
       return floatsegm_locate(DatumGetFloat8(value1), DatumGetFloat8(value2),
         DatumGetFloat8(value));
-#if NPOINT
-    case T_NPOINT:
-      return npointsegm_locate(DatumGetNpointP(value1),
-        DatumGetNpointP(value2), DatumGetNpointP(value));
-#endif
 #if POSE
     case T_POSE:
       return posesegm_locate(DatumGetPoseP(value1), DatumGetPoseP(value2),
@@ -3539,6 +3534,22 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
     return 1;
   }
 #endif /* CBUFFER */
+#if NPOINT
+  /* A network point moves its position linearly along the route of its
+   * segment, so it meets a value of that route where its position crosses
+   * the value's, as a float does */
+  if (temptype == T_TNPOINT)
+  {
+    const Npoint *np1 = DatumGetNpointP(start);
+    const Npoint *np2 = DatumGetNpointP(end);
+    const Npoint *np = DatumGetNpointP(value);
+    if (np->rid != np1->rid || ! tfloatsegm_crossing(np1->pos, np2->pos,
+        np->pos, lower, upper, t1))
+      return 0;
+    *t2 = *t1;
+    return 1;
+  }
+#endif /* NPOINT */
 
   double fraction = datumsegm_locate(start, end, value, basetype);
   if (fraction < 0.0)
