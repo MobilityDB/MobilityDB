@@ -2374,13 +2374,16 @@ tpoint_geog_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   assert(temp); assert(gs); assert(MEOS_FLAGS_GET_GEODETIC(temp->flags));
 
   /* A region on the sphere is bounded by great-circle edges, which only a
-   * polygonal geography states */
+   * polygonal geography states; a point lies on any other geography only
+   * where it travels along it */
   uint32_t gstype = gserialized_get_type(gs);
   if (gstype != POLYGONTYPE && gstype != MULTIPOLYGONTYPE)
   {
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
       "Restriction of a temporal geodetic point to a geography of type %s is "
-      "not implemented", geo_typename((int) gstype));
+      "not provided: the point lies on it only where it travels along it, a "
+      "meeting of a moving position that MEOS decides only where its inputs "
+      "prove it", geo_typename((int) gstype));
     return NULL;
   }
 
@@ -2759,8 +2762,9 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
      * by great-circle edges of its own, and the region two such bodies share
      * is no path that a parameter dates */
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Restriction of a %s to a geography is not implemented",
-      meostype_name(temp->temptype));
+      "Restriction of a %s to a geography is not provided: the region it "
+      "shares with the geography is bounded where great-circle arcs meet, "
+      "which MEOS does not decide", meostype_name(temp->temptype));
     return NULL;
   }
 

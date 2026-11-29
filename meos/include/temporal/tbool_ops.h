@@ -43,6 +43,8 @@
 
 /*****************************************************************************/
 
+extern Temporal *tbool_value_on_tstzspanset(const Temporal *temp,
+  const SpanSet *ss, bool value);
 extern Datum datum_and(Datum l, Datum r);
 extern Datum datum_or(Datum l, Datum r);
 
