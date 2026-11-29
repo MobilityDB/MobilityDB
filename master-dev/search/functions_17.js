@@ -47,7 +47,7 @@ var searchData=
   ['wide_5fdiff3_44',['wide_diff3',['../geo__dyadic_8c_abf7f4bf18d3715adf9a1b931da55368a.html#abf7f4bf18d3715adf9a1b931da55368a',1,'geo_dyadic.c']]],
   ['wide_5fdiv128_45',['wide_div128',['../geo__dyadic_8c_aa92a2649abc362981e464ef383d49407.html#aa92a2649abc362981e464ef383d49407',1,'geo_dyadic.c']]],
   ['wide_5fdot3_46',['wide_dot3',['../geo__dyadic_8h_a9c01354ce975c932431aa9ef6431c8ac.html#a9c01354ce975c932431aa9ef6431c8ac',1,'wide_dot3(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v):&#160;geo_dyadic.c'],['../geo__dyadic_8c_a9c01354ce975c932431aa9ef6431c8ac.html#a9c01354ce975c932431aa9ef6431c8ac',1,'wide_dot3(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v):&#160;geo_dyadic.c']]],
-  ['wide_5ffrac_5fcmp_47',['wide_frac_cmp',['../meos_2src_2geo_2geo__funcs_8c_a24cf0324adf7ac9f0aea2b87c17b9f56.html#a24cf0324adf7ac9f0aea2b87c17b9f56',1,'geo_funcs.c']]],
+  ['wide_5ffrac_5fcmp_47',['wide_frac_cmp',['../geo__dyadic_8h_a24cf0324adf7ac9f0aea2b87c17b9f56.html#a24cf0324adf7ac9f0aea2b87c17b9f56',1,'geo_dyadic.h']]],
   ['wide_5ffrac_5ffloor_48',['wide_frac_floor',['../meos_2src_2geo_2geo__funcs_8c_ac12de7254e003c3b7e6c5bc9af77cb14.html#ac12de7254e003c3b7e6c5bc9af77cb14',1,'geo_funcs.c']]],
   ['wide_5ffrac_5fgrid_49',['wide_frac_grid',['../meos_2src_2geo_2geo__funcs_8c_a28dc6733e42ce108c8f5cb4511e30b00.html#a28dc6733e42ce108c8f5cb4511e30b00',1,'geo_funcs.c']]],
   ['wide_5ffrac_5fgrid_5fsign_50',['wide_frac_grid_sign',['../meos_2src_2geo_2geo__funcs_8c_afc5d855c43d45d3f4270245acae42e5b.html#afc5d855c43d45d3f4270245acae42e5b',1,'geo_funcs.c']]],

@@ -110,7 +110,7 @@ Variables</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >Whether a 2D pose turns between two instants is decided exactly. </p>
-<p >A segment of 2D poses whose two angles differ turns, however small the difference: the pose interpolated on it carries an angle between the two, and the location of that pose on the segment, which compares the angles exactly, finds it at the ratio it was interpolated at. A segment whose two angles are equal does not turn. </p>
+<p >A segment of 2D poses whose two angles differ turns, however small the difference: the pose interpolated on it carries an angle between the two, and the location of that pose on the segment, which compares the angles exactly, finds it at the ratio it was interpolated at where its angle is that ratio exactly, and on no segment where rounding moves it. A segment whose two angles are equal does not turn. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

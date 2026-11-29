@@ -25,5 +25,6 @@ var searchData=
   ['polysignarg_22',['PolySignArg',['../structPolySignArg.html',1,'']]],
   ['polyterm_23',['PolyTerm',['../structPolyTerm.html',1,'']]],
   ['pose_24',['Pose',['../structPose.html',1,'']]],
-  ['posechain_25',['PoseChain',['../structPoseChain.html',1,'']]]
+  ['posechain_25',['PoseChain',['../structPoseChain.html',1,'']]],
+  ['poseratio_26',['PoseRatio',['../structPoseRatio.html',1,'']]]
 ];
