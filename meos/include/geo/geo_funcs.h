@@ -2244,5 +2244,13 @@ extern int gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn,
   void *arg, size_t *size);
 
 /*****************************************************************************/
+/* The side of a great circle and the order on it, on the degrees */
+extern void lonlat_vector_bounded(double lon, double lat, double *v);
+extern int geodetic_side(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, const double *va, const double *vb, const double *vc);
+extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c);
+extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
+  bool antipode);
 
 #endif /* __GEO_FUNCS_H__ */

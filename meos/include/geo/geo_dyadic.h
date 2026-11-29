@@ -1071,6 +1071,45 @@ ddb_sign(DDBound a)
   return (a.hi > 0.0) ? 1 : -1;
 }
 
+/**
+ * @brief Set the cross product of two vectors in doubles and the sum of the
+ * magnitudes of the two products of each component, which bounds the error
+ * of the component a filter reads
+ */
+static inline void
+dbl_cross3_of(const double *u, const double *v, double *x, double *mx)
+{
+  x[0] = u[1] * v[2] - u[2] * v[1];
+  x[1] = u[2] * v[0] - u[0] * v[2];
+  x[2] = u[0] * v[1] - u[1] * v[0];
+  mx[0] = fabs(u[1] * v[2]) + fabs(u[2] * v[1]);
+  mx[1] = fabs(u[2] * v[0]) + fabs(u[0] * v[2]);
+  mx[2] = fabs(u[0] * v[1]) + fabs(u[1] * v[0]);
+}
+
+/**
+ * @brief Return the sign of det[u, v, w] of three vectors in doubles where its
+ * evaluation in doubles decides it, 0 where it does not
+ * @details Shewchuk's bound: of coordinates each rounded once at most, the
+ * determinant in doubles lies within 2^-48 of its permanent, the sum of the
+ * magnitudes of its six products, where none of them leaves the normal
+ * doubles, inside 2^-900 and 2^900; @p extra is added to that bound for
+ * coordinates known only within an error of their own
+ */
+static inline int
+triple_product_filter(const double *u, const double *v, const double *w,
+  double extra)
+{
+  double x[3], mx[3];
+  dbl_cross3_of(v, w, x, mx);
+  double det = u[0] * x[0] + u[1] * x[1] + u[2] * x[2];
+  double perm = fabs(u[0]) * mx[0] + fabs(u[1]) * mx[1] + fabs(u[2]) * mx[2];
+  if (perm >= 0x1p-900 && perm <= 0x1p900 &&
+      fabs(det) > 0x1p-48 * perm + extra)
+    return (det > 0.0) ? 1 : -1;
+  return 0;
+}
+
 extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
 

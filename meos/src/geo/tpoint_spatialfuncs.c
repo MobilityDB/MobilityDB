@@ -806,6 +806,31 @@ double_sum_zero(const double *x, int n)
 }
 
 /**
+ * @brief Return true where two positions in degrees are one position on the
+ * sphere, or antipodal where @p antipode
+ * @details Their latitudes are equal (opposite), and either they are a pole
+ * or their longitudes differ by a multiple of 360 degrees (an odd multiple
+ * of 180), decided on the remainders modulo 360, which fmod gives exactly,
+ * whose difference lies within (-720, 720) (#double_sum_zero)
+ */
+bool
+lonlat_same_position(const POINT2D *a, const POINT2D *b, bool antipode)
+{
+  if (a->y != (antipode ? - b->y : b->y))
+    return false;
+  if (fabs(a->y) == 90.0)
+    return true;
+  double ra = fmod(a->x, 360.0), rb = fmod(b->x, 360.0);
+  for (int k = antipode ? -540 : -360; k <= 540; k += 360)
+  {
+    const double d[3] = { ra, - rb, (double) - k };
+    if (double_sum_zero(d, 3))
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return true if the second of two geography point segments is the
  * mirror of the first across the plane of a meridian and the first crosses
  * that plane strictly inside the period
@@ -877,9 +902,9 @@ geogpointsegm_middle(const POINT4D *a, const POINT4D *b, double *twice)
     (ad == 180.0 && (d > 0.0 ? dlo > 0.0 : dlo < 0.0));
   if (b->y == - a->y)
   {
-    /* Ends half a turn of longitude apart and of opposite latitudes are
-     * antipodal */
-    if (half)
+    /* Antipodal ends state no great circle */
+    const POINT2D pa = { a->x, a->y }, pb = { b->x, b->y };
+    if (lonlat_same_position(&pa, &pb, true))
       return 0;
     twice[0] = a->x;
     twice[1] = b->x;
@@ -893,15 +918,13 @@ geogpointsegm_middle(const POINT4D *a, const POINT4D *b, double *twice)
 
 /**
  * @brief Return true if two geography points are the same point of the sphere
- * @details A latitude strictly between -90 and 90 is assumed, so that two
- * longitudes name the same meridian where they are equal or are 180 and -180
+ * (#lonlat_same_position), with the same Z coordinate where @p hasz
  */
 static bool
 geogpoint_same(const POINT4D *a, const POINT4D *b, bool hasz)
 {
-  return a->y == b->y &&
-    (a->x == b->x || (fabs(a->x) == 180.0 && a->x == - b->x)) &&
-    (! hasz || a->z == b->z);
+  const POINT2D pa = { a->x, a->y }, pb = { b->x, b->y };
+  return lonlat_same_position(&pa, &pb, false) && (! hasz || a->z == b->z);
 }
 
 /**
@@ -1148,6 +1171,44 @@ bd_sincos_rad(BoundedDouble a, BoundedDouble *s, BoundedDouble *c)
 }
 
 /**
+ * @brief Set the bounded unit vector of a longitude in degrees and of the
+ * sine and the cosine of a latitude: cos(lat) cos(lon), cos(lat) sin(lon)
+ * and sin(lat)
+ */
+static void
+bd_unit_vector(BoundedDouble sla, BoundedDouble cla, double lon,
+  BoundedDouble *v)
+{
+  BoundedDouble slo, clo;
+  bd_sincos_deg(lon, 0.0, 0.0, &slo, &clo);
+  v[0] = bd_mul(cla, clo);
+  v[1] = bd_mul(cla, slo);
+  v[2] = sla;
+}
+
+/**
+ * @brief Set the unit vector of a longitude and a latitude in degrees,
+ * cos(lat) cos(lon), cos(lat) sin(lon) and sin(lat), and in @p v[3] a bound
+ * on the distance of each coordinate to the exact one
+ * @details The bounded trigonometry of #bd_sincos_deg, the longitude taken
+ * modulo 360 first, which fmod does exactly; the cheap position a filter of
+ * an exact sign reads, where the geodetic position (#lonlat_vector_nearest)
+ * rounds each coordinate correctly at a far greater cost
+ * @param[in] lon,lat Longitude and latitude, in degrees
+ * @param[out] v The three coordinates and their bound
+ */
+void
+lonlat_vector_bounded(double lon, double lat, double *v)
+{
+  BoundedDouble sla, cla, u[3];
+  bd_sincos_deg(lat, 0.0, 0.0, &sla, &cla);
+  bd_unit_vector(sla, cla, fmod(lon, 360.0), u);
+  for (int i = 0; i < 3; i++)
+    v[i] = u[i].v;
+  v[3] = fmax(fmax(u[0].e, u[1].e), u[2].e);
+}
+
+/**
  * @brief The sines and the cosines of a geography point segment, the angle
  * om between its ends and the haversine of that angle, each with its bound
  * @details Read by #geogpointsegm_mirror_date and #geog_dwithin_grid_set
@@ -1236,24 +1297,20 @@ geog_dwithin_grid_circle(GeogDWithinGrid *g, int k, const POINT2D *p0,
 {
   GeogArcBounds arc;
   bd_geogsegm_arc(p0->x, p0->y, p1->x, p1->y, &arc);
-  BoundedDouble slo0, clo0, slo1, clo1;
-  bd_sincos_deg(p0->x, 0.0, 0.0, &slo0, &clo0);
-  bd_sincos_deg(p1->x, 0.0, 0.0, &slo1, &clo1);
-  BoundedDouble *A = g->A[k], *C = g->C[k];
-  A[0] = bd_mul(arc.ca, clo0);
-  A[1] = bd_mul(arc.ca, slo0);
-  A[2] = arc.sa;
-  BoundedDouble B[3] = { bd_mul(arc.cb, clo1), bd_mul(arc.cb, slo1), arc.sb };
+  BoundedDouble *A = g->A[k], *C = g->C[k], B[3];
+  bd_unit_vector(arc.sa, arc.ca, p0->x, A);
+  bd_unit_vector(arc.sb, arc.cb, p1->x, B);
   /* The ends are one position, at the same degrees or at a pole */
-  if (arc.hav.v == 0.0 && arc.hav.e == 0.0)
+  if (lonlat_same_position(p0, p1, false))
   {
+    const BoundedDouble zero = { 0.0, 0.0 };
     g->rest[k] = true;
-    g->om[k] = arc.hav;
+    g->om[k] = zero;
     for (int i = 0; i < 3; i++)
-      C[i] = arc.hav;
+      C[i] = zero;
     return true;
   }
-  if (arc.comp.v == 0.0 && arc.comp.e == 0.0)
+  if (lonlat_same_position(p0, p1, true))
     return false;
   g->rest[k] = false;
   g->om[k] = arc.om;
