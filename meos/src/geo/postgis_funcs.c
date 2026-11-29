@@ -9869,6 +9869,25 @@ geog_cover_spans(GeogPolyCover *pc)
 }
 
 /**
+ * @brief Read the first @p n vertices of a line of a geography and their
+ * bounded unit vectors (#lonlat_vector_bounded), and return false where two
+ * consecutive vertices are antipodal (#geog_ptarray_no_antipodal_edge)
+ * @errval false
+ */
+static bool
+geog_vertices_read(const POINTARRAY *pa, int n, POINT2D *pts, double *vec)
+{
+  if (! geog_ptarray_no_antipodal_edge(pa))
+    return false;
+  for (int i = 0; i < n; i++)
+  {
+    getPoint2d_p(pa, (uint32_t) i, &pts[i]);
+    lonlat_vector_bounded(pts[i].x, pts[i].y, &vec[4 * i]);
+  }
+  return true;
+}
+
+/**
  * @brief Return a polygon read for the positions it is asked to cover, of
  * the geodetic box @p box, @p grown by #GEOG_COVER_BOX_MARGIN
  * (#geog_cover_box)
@@ -9903,7 +9922,8 @@ geog_poly_cover_make_box(const LWPOLY *poly, const GBOX *box,
   {
     const POINTARRAY *pa = poly->rings[r];
     pc->start[pc->nrings++] = k;
-    /* A ring of fewer than four points is not closed and bounds nothing */
+    /* A ring of fewer than four points is not closed and bounds nothing; the
+     * closing vertex of a ring repeats its first */
     if (pa->npoints < 4)
       continue;
     if (! geog_ptarray_no_antipodal_edge(pa))
@@ -10263,6 +10283,159 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
   relate_ctx_return_geom(ent);
   if (made)
     lwgeom_free(made);
+  return result;
+}
+
+/**
+ * @brief Set in @p covered which of the positions a line or a point of a
+ * geography holds, on one of its edges or at one of its vertices, its
+ * vertices read once for every position (#geog_vertices_read)
+ * @errval false
+ */
+static bool
+geog_ptarray_holds(const POINTARRAY *pa, const POINT2D *pts,
+  const double *vec, int n, bool *covered)
+{
+  int nv = (int) pa->npoints;
+  if (nv == 0)
+    return true;
+  POINT2D *v = palloc(sizeof(POINT2D) * nv);
+  double *vv = palloc(sizeof(double) * 4 * nv);
+  bool ok = geog_vertices_read(pa, nv, v, vv);
+  for (int i = 0; i < n && ok; i++)
+  {
+    if (covered[i])
+      continue;
+    if (nv == 1)
+      covered[i] = lonlat_same_position(&v[0], &pts[i], false);
+    for (int k = 0; k + 1 < nv && ok && ! covered[i]; k++)
+    {
+      int side, on = geog_edge_holds(&v[k], &v[k + 1], &vv[4 * k],
+        &vv[4 * (k + 1)], &pts[i], &vec[4 * i], &side);
+      if (on == 2)
+      {
+        meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+          "Whether a geography line holds a position is undecided");
+        ok = false;
+      }
+      covered[i] = (on == 1);
+    }
+  }
+  pfree(v); pfree(vv);
+  return ok;
+}
+
+/**
+ * @brief Set in @p covered which of the positions a geography covers, exactly
+ * on their degrees
+ * @details A point covers its own position, a line the positions on its
+ * edges, a polygon those on its boundary and inside it (#geog_poly_cover_make,
+ * read once for every position), and a collection those its members cover
+ * @errval false
+ */
+static bool
+geog_lwgeom_covers_points(const LWGEOM *geom, const POINT2D *pts,
+  const double *vec, int n, bool *covered)
+{
+  switch (geom->type)
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    {
+      const POINTARRAY *pa = (geom->type == POINTTYPE) ?
+        ((const LWPOINT *) geom)->point : ((const LWLINE *) geom)->points;
+      return geog_ptarray_holds(pa, pts, vec, n, covered);
+    }
+    case POLYGONTYPE:
+    {
+      if (lwgeom_is_empty(geom))
+        return true;
+      GeogPolyCover *pc = geog_poly_cover_make((const LWPOLY *) geom);
+      if (! pc)
+        return false;
+      bool ok = true;
+      for (int i = 0; i < n && ok; i++)
+      {
+        if (covered[i])
+          continue;
+        int on = geog_poly_cover_lonlat(pc, pts[i].x, pts[i].y);
+        ok = (on != INT_MAX);
+        covered[i] = (on == 1);
+      }
+      geog_poly_cover_free(pc);
+      return ok;
+    }
+    default:
+    {
+      /* A geography is a point, a line, a polygon or a collection of them */
+      assert(lwgeom_is_collection(geom));
+      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
+      for (uint32_t k = 0; k < coll->ngeoms; k++)
+        if (! geog_lwgeom_covers_points(coll->geoms[k], pts, vec, n, covered))
+          return false;
+      return true;
+    }
+  }
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geography covers the second one
+ * @details The geography covers every position of a point or a multipoint
+ * that lies on one of its points, on one of the edges of its lines, the
+ * shorter great-circle arcs between their vertices, or on the boundary of
+ * one of its polygons or inside it, decided exactly on the degrees, as the
+ * geodetic specification states it (meos-geodetic-ops.md). A polygon covers
+ * the whole of its boundary, the boundaries of its holes included. Whether a
+ * geography covers a line or a polygon needs the meeting of two great-circle
+ * arcs decided exactly, which MEOS does not compute, so it is refused
+ * @param[in] gs1,gs2 Geographies
+ * @errval false
+ * @note PostGIS function: @p ST_Covers(geography, geography)
+ * @csqlfn #Geog_covers()
+ */
+bool
+geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_geodetic_geo(gs1) ||
+      ! ensure_has_not_Z_geo(gs1) || ! ensure_has_not_Z_geo(gs2))
+    return false;
+  uint32_t type = gserialized_get_type(gs2);
+  if (type != POINTTYPE && type != MULTIPOINTTYPE)
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Whether a geography covers a geography of type %s is not provided: "
+      "it needs the meeting of two great-circle arcs decided exactly",
+      geo_typename((int) type));
+    return false;
+  }
+  /* An empty geography covers nothing, and nothing is covered by none */
+  if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
+    return false;
+  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWPOINTITERATOR *it = lwpointiterator_create(geom2);
+  int n = (int) lwgeom_count_vertices(geom2);
+  POINT2D *pts = palloc(sizeof(POINT2D) * n);
+  double *vec = palloc(sizeof(double) * 4 * n);
+  bool *covered = palloc0(sizeof(bool) * n);
+  POINT4D p4;
+  int k = 0;
+  while (k < n && lwpointiterator_next(it, &p4))
+  {
+    pts[k].x = p4.x;
+    pts[k].y = p4.y;
+    lonlat_vector_bounded(p4.x, p4.y, &vec[4 * k]);
+    k++;
+  }
+  lwpointiterator_destroy(it);
+  bool ok = geog_lwgeom_covers_points(geom1, pts, vec, k, covered);
+  bool result = ok;
+  for (int i = 0; i < k && result; i++)
+    result = covered[i];
+  pfree(pts); pfree(vec); pfree(covered);
+  lwgeom_free(geom1); lwgeom_free(geom2);
   return result;
 }
 

@@ -3853,7 +3853,7 @@ SELECT asText(atGeometry(tgeompoint '{Point(1 1)@2001-01-01, Point(4 4)@2001-01-
 
 /* Errors */
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4326;Linestring(0 0,2 2)'));
-ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not implemented
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4269;Polygon((0 0,0 2,2 2,2 0,0 0))'));
 ERROR:  Operation on mixed SRID
 SELECT asText(atGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
