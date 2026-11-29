@@ -105,6 +105,11 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   one `grid_sign_within` on that search;
   branch `fix/within-periods-region-rule` rewrites `37da7c00d9` there, two dates of the input and
   output test each moved to the first microsecond within.
+- **A temporal network point takes every position inside a segment**, item 4 of #3287 continued
+  for the network point ("continue with npoint while waiting"); its state is #3287's:
+  branch `fix/npoint-locate-exact` rewrites `842c640e83` there, the comment of
+  `tnpointseq_tgeompointseq_cont` in `meos/src/npoint/tnpoint.c`, which names the removed
+  `npointsegm_locate` and states how the function dates each vertex (`tfloatsegm_crossing`).
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
