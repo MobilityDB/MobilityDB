@@ -81,6 +81,11 @@
 /* Function not exported in liblwgeom.h */
 extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
 
+/* Functions of lwgeodetic.h, declared here as tgeo_boxops.c declares its own:
+ * that header redefines FP_TOLERANCE from 1e-12 to 5e-14, which would change
+ * every comparison of this file that reads it */
+extern int lwpoly_pt_outside(const LWPOLY *poly, POINT2D *pt_outside);
+
 /*****************************************************************************
  * Output functions for GBOX and BOX3D
  * Original MEOS functions
@@ -9097,6 +9102,308 @@ geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_geodetic_geo(gs1))
     return false;
   return ! geog_dwithin(gs1, gs2, 0.0, use_spheroid);
+}
+
+/*****************************************************************************
+ * The cover of a position by a geography polygon, exact on the degrees
+ *
+ * A polygon covers a position on one of its edges, the shorter great-circle
+ * arc between two vertices, and a position inside it: one that the arc to a
+ * position outside the polygon crosses an odd number of edges for, the
+ * crossing of two arcs decided by the four signs S2 reads, every sign exact
+ * on the degrees (#geodetic_side). The position outside is that of PostGIS
+ * (#lwpoly_pt_outside), which states which side of its rings is the polygon:
+ * outside its geodetic box, or, for a polygon whose box holds the sphere, to
+ * the right of its first edge, its outer ring read counterclockwise; where it
+ * meets an edge or a vertex the arc would cross, a position next to it is
+ * taken.
+ *****************************************************************************/
+
+/* The margin by which the geodetic box of a polygon is grown, far above the
+ * rounding of the box and of a geodetic position */
+#define GEOG_COVER_BOX_MARGIN 0x1p-30
+/* The number of positions outside a polygon the crossing parity tries */
+#define GEOG_COVER_TRIES 16
+
+/** @brief A geography polygon read once for the positions it is asked to
+ * cover */
+struct GeogPolyCover
+{
+  int nrings;
+  int *start;        /**< First vertex of each ring, then the vertex count */
+  POINT2D *pts;      /**< Vertices, the closing one of each ring omitted */
+  double *vec;       /**< Their bounded unit vectors, four doubles each */
+  GBOX box;          /**< Geodetic box, grown by #GEOG_COVER_BOX_MARGIN */
+  POINT2D out;       /**< Position outside the polygon */
+  double vout[4];    /**< Its bounded unit vector */
+  bool out_in_box;   /**< The position outside lies in the box */
+};
+
+/* The vertex after the vertex @p i of the ring @p r of a polygon */
+static inline int
+geog_cover_next(const GeogPolyCover *pc, int r, int i)
+{
+  return (i + 1 < pc->start[r + 1]) ? i + 1 : pc->start[r];
+}
+
+/* True where a geodetic box holds a bounded unit vector */
+static bool
+geog_cover_box_holds(const GBOX *box, const double *v)
+{
+  POINT3D q = { v[0], v[1], v[2] };
+  return gbox_contains_point3d(box, &q);
+}
+
+/**
+ * @brief Set the geodetic box of a polygon, the one it carries or else the
+ * one computed from it, grown by #GEOG_COVER_BOX_MARGIN in @p grown
+ */
+static void
+geog_cover_box(const LWPOLY *poly, GBOX *box, GBOX *grown)
+{
+  box->flags = 0;
+  if (poly->bbox)
+    *box = *poly->bbox;
+  else
+    lwgeom_calculate_gbox_geodetic((const LWGEOM *) poly, box);
+  *grown = *box;
+  gbox_expand_xyzm(grown, GEOG_COVER_BOX_MARGIN, GEOG_COVER_BOX_MARGIN,
+    GEOG_COVER_BOX_MARGIN, 0.0);
+}
+
+/**
+ * @brief Return a polygon read for the positions it is asked to cover, of
+ * the geodetic box @p box, @p grown by #GEOG_COVER_BOX_MARGIN
+ * (#geog_cover_box)
+ * @errval NULL
+ */
+static GeogPolyCover *
+geog_poly_cover_make_box(const LWPOLY *poly, const GBOX *box,
+  const GBOX *grown)
+{
+  GeogPolyCover *pc = palloc0(sizeof(GeogPolyCover));
+  int n = 0;
+  for (uint32_t r = 0; r < poly->nrings; r++)
+    n += poly->rings[r]->npoints;
+  pc->start = palloc((poly->nrings + 1) * sizeof(int));
+  pc->pts = palloc(Max(n, 1) * sizeof(POINT2D));
+  pc->vec = palloc(4 * Max(n, 1) * sizeof(double));
+  int k = 0;
+  for (uint32_t r = 0; r < poly->nrings; r++)
+  {
+    const POINTARRAY *pa = poly->rings[r];
+    pc->start[pc->nrings++] = k;
+    /* A ring of fewer than four points is not closed and bounds nothing */
+    if (pa->npoints < 4)
+      continue;
+    for (uint32_t i = 0; i + 1 < pa->npoints; i++)
+    {
+      getPoint2d_p(pa, i, &pc->pts[k]);
+      lonlat_vector_bounded(pc->pts[k].x, pc->pts[k].y, &pc->vec[4 * k]);
+      k++;
+    }
+  }
+  pc->start[pc->nrings] = k;
+  for (int r = 0; r < pc->nrings; r++)
+    for (int i = pc->start[r]; i < pc->start[r + 1]; i++)
+      if (lonlat_same_position(&pc->pts[i],
+          &pc->pts[geog_cover_next(pc, r, i)], true))
+      {
+        geog_poly_cover_free(pc);
+        meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+          "An edge between two antipodal positions has no one great circle");
+        return NULL;
+      }
+  /* The position outside is read from the box computed once, which a shallow
+   * copy of the polygon carries */
+  pc->box = *grown;
+  LWPOLY boxed = *poly;
+  boxed.bbox = (GBOX *) box;
+  lwpoly_pt_outside(&boxed, &pc->out);
+  lonlat_vector_bounded(pc->out.x, pc->out.y, pc->vout);
+  pc->out_in_box = geog_cover_box_holds(&pc->box, pc->vout);
+  return pc;
+}
+
+/**
+ * @brief Return a polygon read for the positions it is asked to cover
+ * @details Its geodetic box is computed once (#geog_cover_box); an edge
+ * between two antipodal positions has no one great circle, so a polygon
+ * with one is refused
+ * @param[in] poly Geography polygon, not empty
+ * @errval NULL
+ */
+GeogPolyCover *
+geog_poly_cover_make(const LWPOLY *poly)
+{
+  GBOX box, grown;
+  geog_cover_box(poly, &box, &grown);
+  return geog_poly_cover_make_box(poly, &box, &grown);
+}
+
+/**
+ * @brief Free a polygon read for the positions it covers
+ */
+void
+geog_poly_cover_free(GeogPolyCover *pc)
+{
+  if (! pc)
+    return;
+  pfree(pc->start); pfree(pc->pts); pfree(pc->vec);
+  pfree(pc);
+}
+
+static int geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
+  const double *vp);
+
+/* Set a position and its bounded unit vector (#lonlat_vector_bounded), and
+ * return true where the grown geodetic box of a polygon holds it, which no
+ * position outside it is covered by */
+static bool
+geog_cover_position(const GBOX *grown, double lon, double lat, POINT2D *p,
+  double *vp)
+{
+  p->x = lon;
+  p->y = lat;
+  lonlat_vector_bounded(lon, lat, vp);
+  return geog_cover_box_holds(grown, vp);
+}
+
+/**
+ * @brief Return 1 where a polygon covers a position and 0 where it does not
+ * @details An exact sign undecided at the greatest precision is an error
+ * @param[in] pc Polygon read by #geog_poly_cover_make
+ * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
+ */
+int
+geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon, double lat)
+{
+  POINT2D p;
+  double vp[4];
+  return geog_cover_position(&pc->box, lon, lat, &p, vp) ?
+    geog_poly_cover_at(pc, &p, vp) : 0;
+}
+
+/**
+ * @brief Return 1 where a polygon covers a position inside its box and 0
+ * where it does not (#geog_poly_cover_lonlat)
+ * @param[in] pc Polygon read by #geog_poly_cover_make
+ * @param[in] pt Position, in degrees
+ * @param[in] vp Its bounded unit vector (#lonlat_vector_bounded)
+ * @errval INT_MAX
+ */
+static int
+geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
+  const double *vp)
+{
+  POINT2D p = *pt;
+  int n = pc->start[pc->nrings];
+  int *side = palloc(Max(n, 1) * sizeof(int));
+  int result = -2;
+  /* On an edge or at a vertex */
+  for (int r = 0; r < pc->nrings && result == -2; r++)
+    for (int i = pc->start[r]; i < pc->start[r + 1] && result == -2; i++)
+    {
+      int j = geog_cover_next(pc, r, i);
+      const POINT2D *a = &pc->pts[i], *b = &pc->pts[j];
+      side[i] = 0;
+      if (lonlat_same_position(a, &p, false) ||
+          lonlat_same_position(b, &p, false))
+        result = 1;
+      else if (! lonlat_same_position(a, b, false))
+      {
+        side[i] = geodetic_side(a, b, &p, &pc->vec[4 * i], &pc->vec[4 * j],
+          vp);
+        if (side[i] == 2)
+          result = -1;
+        else if (side[i] == 0 && ! lonlat_same_position(a, &p, true) &&
+          ! lonlat_same_position(b, &p, true))
+        {
+          /* On the great circle of the edge: on the edge where it lies on
+           * the side of each end that the other end lies on */
+          int o1 = geodetic_order_sign(a, b, &p),
+            o2 = geodetic_order_sign(b, a, &p);
+          if (o1 == 2 || o2 == 2)
+            result = -1;
+          else if (o1 > 0 && o2 > 0)
+            result = 1;
+        }
+      }
+    }
+  /* Inside: the parity of the edges the arc to a position outside crosses */
+  for (int t = 0; t < GEOG_COVER_TRIES && result == -2; t++)
+  {
+    POINT2D o = pc->out;
+    o.x += t * 0x1p-20;
+    o.y += (o.y > 0.0 ? -t : t) * 0x1p-21;
+    double vo[4];
+    if (t == 0)
+      memcpy(vo, pc->vout, sizeof(vo));
+    else
+      lonlat_vector_bounded(o.x, o.y, vo);
+    if ((! pc->out_in_box && geog_cover_box_holds(&pc->box, vo)) ||
+        lonlat_same_position(&o, &p, true))
+      continue;
+    int count = 0;
+    bool degenerate = false;
+    for (int r = 0; r < pc->nrings && ! degenerate && result == -2; r++)
+      for (int i = pc->start[r]; i < pc->start[r + 1] && ! degenerate &&
+          result == -2; i++)
+      {
+        int j = geog_cover_next(pc, r, i);
+        const POINT2D *a = &pc->pts[i], *b = &pc->pts[j];
+        const double *va = &pc->vec[4 * i], *vb = &pc->vec[4 * j];
+        if (lonlat_same_position(a, b, false))
+          continue;
+        int s1 = geodetic_side(&p, a, &o, vp, va, vo),
+          s2 = geodetic_side(&o, b, &p, vo, vb, vp),
+          s3 = geodetic_side(a, &o, b, va, vo, vb);
+        if (s1 == 2 || s2 == 2 || s3 == 2)
+          result = -1;
+        else if (s1 == 0 || s2 == 0 || s3 == 0)
+          degenerate = true;
+        else if (side[i] != 0 && s1 == s2 && s2 == s3 && s3 == side[i])
+          count++;
+      }
+    if (result == -2 && ! degenerate)
+      result = count % 2;
+  }
+  pfree(side);
+  if (result < 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The cover of a position by a geography polygon is undecided");
+    return INT_MAX;
+  }
+  return result;
+}
+
+/**
+ * @brief Return true where a geography polygon covers a position, exactly on
+ * its degrees
+ * @param[in] poly Geography polygon
+ * @param[in] lon,lat Position, in degrees
+ */
+bool
+geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
+{
+  if (! poly || lwgeom_is_empty((const LWGEOM *) poly))
+    return false;
+  /* A position outside the box of the polygon is not covered, which is
+   * answered before the vertices are read */
+  GBOX box, grown;
+  geog_cover_box(poly, &box, &grown);
+  POINT2D p;
+  double vp[4];
+  if (! geog_cover_position(&grown, lon, lat, &p, vp))
+    return false;
+  GeogPolyCover *pc = geog_poly_cover_make_box(poly, &box, &grown);
+  if (! pc)
+    return false;
+  int result = geog_poly_cover_at(pc, &p, vp);
+  geog_poly_cover_free(pc);
+  return result == 1;
 }
 
 /**
