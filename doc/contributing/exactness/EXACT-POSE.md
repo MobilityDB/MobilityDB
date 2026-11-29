@@ -143,6 +143,17 @@ of the two and on the short arc between them, by the same signs, and the ratio o
 angles (the angle searches of EA8). Where the enclosures cannot separate the two, the locate
 states the question undecided rather than answering it from a numerical estimate.
 
+### P7. A geodetic pose moves linearly in degrees
+
+`posesegm_interpolate` moves the position of a pose linearly in its coordinates whatever its
+geodetic flag, while a `tgeogpoint` moves along the great circle of its ends at a constant
+angular speed (`interpolate_point4d_spheroid`), as the geodetic boxes and operations read it, so a
+geodetic `tpose` and the `tgeogpoint` that `tpose_to_tpoint` makes of it take two paths between
+the same instants. The position of a geodetic pose moves along the great circle, as a geography
+point does (the owner, 2026-11-29: "go as you recommend"); the locate then reads that path, the
+exact geography point meeting of GO14 ([Geodetic operations](GEODETIC-OPERATIONS.md)) its
+position, as the planar locate reads `pointsegm_meet_coord`.
+
 ## 4. Order
 
 1. **P1** with the consolidation's removal of the tolerances that stand beside an exact sign: the
@@ -166,3 +177,5 @@ states the question undecided rather than answering it from a numerical estimate
    witness first: poses on the NLERP and the SLERP sides of segments whose quaternions are exact on
    the doubles, each followed by the same pose one ulp off, judged on CGAL's exact kernel for the
    algebraic tests and on certified enclosures for the angles.
+6. **P7** with GO14 of [Geodetic operations](GEODETIC-OPERATIONS.md), whose exact meeting of two
+   geography points its locate reads.
