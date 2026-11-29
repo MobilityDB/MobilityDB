@@ -51,8 +51,28 @@ SELECT aCovers(geometry 'Polygon((-9 -9,-9 9,9 9,9 -9,-9 -9))', tgeompoint '[Poi
 
 SELECT eCovers(geometry 'Point empty', tgeompoint 'Point(1 1)@2001-01-01');
 
+-- A geography covers a temporal geography point exactly on the degrees, its
+-- edges the great-circle arcs between its vertices: the top edge of the
+-- square rises to about 10.0374230459107 at longitude 5, so a position one
+-- ulp under it is covered and one ulp above it is not, and the boundary of a
+-- hole is covered
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.03742304591071)@2001-01-01');
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.037423045910714)@2001-01-01');
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint 'Point(4 5)@2001-01-01');
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint 'Point(5 5)@2001-01-01');
+-- The point crosses the square between two instants and neither of them is
+-- inside it
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02]');
+SELECT eCovers(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+
 /* Errors */
 SELECT eCovers(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
+-- A geography that is not polygonal covers a moving point only where the
+-- point travels along it, which no exact kernel decides
+SELECT eCovers(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
 
 -------------------------------------------------------------------------------
 -- eDisjoint

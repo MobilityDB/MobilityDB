@@ -78,6 +78,63 @@ ERROR:  The tgeompoint cannot have Z dimension
 SELECT tContains(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 ERROR:  The geometry cannot have Z dimension
 -------------------------------------------------------------------------------
+-- tCovers
+-------------------------------------------------------------------------------
+-- A geography covers a temporal geography point exactly on the degrees, its
+-- edges the great-circle arcs between its vertices: true where the point lies
+-- in the square or on its boundary, and false elsewhere
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.03742304591071)@2001-01-01');
+            tcovers             
+--------------------------------
+ t@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.037423045910714)@2001-01-01');
+            tcovers             
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '{Point(4 5)@2001-01-01, Point(5 5)@2001-01-02, Point(8 8)@2001-01-03}');
+                                             tcovers                                              
+--------------------------------------------------------------------------------------------------
+ {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
+                                                                      tcovers                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 08:00:00.562767 2001 PST], (f@Mon Jan 01 08:00:00.562767 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+                                                                                          tcovers                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:01.278403 2001 PST, t@Mon Jan 01 17:59:58.721596 2001 PST], (f@Mon Jan 01 17:59:58.721596 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
+                                                               tcovers                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [f@Wed Jan 03 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
+                              tcovers                               
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+            tcovers             
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+/* Errors */
+SELECT tCovers(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
+-------------------------------------------------------------------------------
 -- tDisjoint
 -------------------------------------------------------------------------------
 -- Test for NULL inputs since the function is not STRICT
