@@ -85,21 +85,21 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
   SELECT hasX(b), hasZ(b) FROM b;
 -- t | f
 </pre></li><li class="listitem"><a name="tpcbox_xmin"></a><a class="indexterm" name="id17692"></a><a class="indexterm" name="id17695"></a><a class="indexterm" name="id17698"></a><a class="indexterm" name="id17701"></a><a class="indexterm" name="id17704"></a><a class="indexterm" name="id17707"></a><p>Return a coordinate bound, NULL if the corresponding dimension is absent</p><pre class="programlisting">
-xmin(tpcbox) → float
-xmax(tpcbox) → float
-ymin(tpcbox) → float
-ymax(tpcbox) → float
-zmin(tpcbox) → float
-zmax(tpcbox) → float
+xMin(tpcbox) → float
+xMax(tpcbox) → float
+yMin(tpcbox) → float
+yMax(tpcbox) → float
+zMin(tpcbox) → float
+zMax(tpcbox) → float
 </pre><pre class="programlisting">
 WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
-  SELECT xmin(b), xmax(b) FROM b;
+  SELECT xMin(b), xMax(b) FROM b;
 -- 0 | 10
 </pre></li><li class="listitem"><a name="tpcbox_tmin"></a><a class="indexterm" name="id17714"></a><a class="indexterm" name="id17717"></a><p>Return a temporal bound, NULL if the box has no T dimension</p><pre class="programlisting">
-tmin(tpcbox) → timestamptz
-tmax(tpcbox) → timestamptz
+tMin(tpcbox) → timestamptz
+tMax(tpcbox) → timestamptz
 </pre><pre class="programlisting">
-SELECT tmin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
+SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 -- 2024-01-01
 </pre></li><li class="listitem"><a name="tpcbox_pcid"></a><a class="indexterm" name="id17724"></a><a class="indexterm" name="id17727"></a><p>Return the schema id and the SRID its schema states</p><pre class="programlisting">
 pcid(tpcbox) → integer
