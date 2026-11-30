@@ -37,7 +37,7 @@ parameter the function writes through while its doxygen says `[in]`
 therefore reaches every generated binding as an argument the caller
 must supply and can never read.
 
-`geo_as_ewkb(gs, endian, size_t *size)` is the shape and the cost. It
+`geo_as_ewkb(gs, variant, size_t *size)` is the shape and the cost. It
 writes `*size = data_size` and answers a `uint8_t *` buffer of exactly
 that many bytes, so the size is the ONLY way to know how much of the
 answer is data. Its doxygen said `@param[in] size`, and its own

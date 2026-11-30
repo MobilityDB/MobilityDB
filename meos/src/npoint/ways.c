@@ -391,7 +391,7 @@ geompoint_route_npoint(const GSERIALIZED *gs, double tolerance,
    * coordinates, made in the context of the caller before SPI_connect(),
    * whose context SPI_finish() deletes. */
   size_t size;
-  uint8_t *wkb = geo_as_ewkb(gs, "NDR", &size);
+  uint8_t *wkb = geo_as_ewkb(gs, WKB_NDR, &size);
   bytea *point = bstring2bytea(wkb, size);
   pfree(wkb);
   SPI_connect();
