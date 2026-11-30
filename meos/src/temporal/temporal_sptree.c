@@ -2329,7 +2329,8 @@ spnn_heap_pop(SPNNCursor *cursor)
  *
  * As for #sptree_search, the query box is validated here, at the entry point,
  * so that every distance the traversal computes can assume it.
- * @param[in] sptree The SPTree to query
+ * @param[in] sptree The SPTree to query, which the cursor reads until it is
+ * closed @borrowed
  * @param[in] query The query bounding box of type @p sptree->bboxtype, of the
  * SRID of every box of the index carrying a spatial axis
  * @return A cursor to be freed with #sptree_nn_cursor_close
