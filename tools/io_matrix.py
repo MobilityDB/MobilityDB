@@ -448,8 +448,12 @@ DEFINITION_RE = re.compile(
   r'|["\']' + NAME + r'["\']')
 # A class declaration, beside #DEFINITION_RE, in the languages whose object
 # layer declares classes: `class <Name>` (Java, C#, C++, TypeScript,
-# JavaScript, Python).
-CLASS_RE = re.compile(r'\bclass\s+' + NAME)
+# JavaScript, Python), followed by what opens a declaration (a body, a base,
+# type parameters, `extends`, `implements`, `final`, the end of the line), so
+# that prose naming a class (`refusing a value of another class than TInt`)
+# declares none.
+CLASS_RE = re.compile(r'\bclass\s+' + NAME +
+  r'(?=\s*(?:[{:(<;]|extends\b|implements\b|final\b|$))', re.MULTILINE)
 
 
 def normal(name):
