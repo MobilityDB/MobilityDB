@@ -48,8 +48,17 @@ It is read from three sources, without a database:
     (`set_*`, `span_*`, `spanset_*`, `temporal_*`, one writer per template);
   - optionally the MEOS-API catalog (`--catalog meos-idl.json`): the class of
     `typeEncodings` whose text readers name the type, or whose own reader is
-    `<type>_in`, and its encodings.  Without a catalog the column reads
-    `(no catalog)` and `--check` leaves it out of the comparison.
+    `<type>_in` or `<type>_from_<encoding>`, and its encodings.  Without a
+    catalog the column reads `(no catalog)` and `--check` leaves it out of
+    the comparison.
+
+A type whose text is its hex WKB, as `raquet`, whose `raquet_in` and
+`raquet_out` read and write hex WKB, has no `<type>FromText` or `asText`:
+they would be second names of `<type>FromHexWKB` and `asHexWKB`.  The
+catalog states it, encoding the type's class without text and reading it
+through its hex WKB decoder, and the `FromText / asText` cell then reads
+`n/a (its text is its hex WKB)` where the SQL declares both hex WKB
+functions.  Without a catalog that cell is read from the SQL alone.
 
 A type is temporal when its `CREATE TYPE` names a `typmod_in`, and the
 family of a set, span or span set follows from its name.  A type carries an
@@ -131,6 +140,7 @@ NO = '**no**'
 NO_CATALOG = '(no catalog)'
 NA_NO_SRID = 'n/a (no SRID)'
 NA_BOX = 'n/a (text and WKB carry the SRID)'
+NA_HEX_TEXT = 'n/a (its text is its hex WKB)'
 NA_GRID = ('n/a (the grid fixes the SRID; its set and temporal types read it '
   'from their box)')
 
@@ -214,23 +224,33 @@ def read_public_functions(root):
 
 
 def read_catalog(path):
-  """Return {type: 'Class, enc1,enc2'} from the catalog's `typeEncodings`.
+  """Return ({type: 'Class, enc1,enc2'}, {type whose text is its hex WKB})
+  from the catalog's `typeEncodings`.
 
   A class several types share lists each one among its text readers; a class
-  of one type names it through its own reader `<type>_in`.
+  of one type names it through its own reader, `<type>_in` or
+  `<type>_from_<encoding>`.  A class encoded without text whose reader is its
+  hex WKB decoder has its hex WKB for its text.
   """
   with open(path, encoding='utf-8') as handle:
     encodings = json.load(handle).get('typeEncodings', {})
-  result = {}
+  result, hex_text = {}, set()
   for cls, entry in encodings.items():
-    label = '%s, %s' % (cls, ','.join(sorted(entry.get('encodings', []))))
+    formats = entry.get('encodings', [])
+    label = '%s, %s' % (cls, ','.join(sorted(formats)))
     for readers in entry.get('readers', {}).values():
       for sqltype in readers:
         result.setdefault(sqltype, label)
     reader = entry.get('in') or ''
-    if reader.endswith('_in'):
-      result.setdefault(reader[:-len('_in')], label)
-  return result
+    for suffix in ['_in'] + ['_from_' + fmt for fmt in formats]:
+      if reader.endswith(suffix):
+        sqltype = reader[:-len(suffix)]
+        result.setdefault(sqltype, label)
+        if 'text' not in formats and \
+            reader == entry.get('decoders', {}).get('hexwkb'):
+          hex_text.add(sqltype)
+        break
+  return result, hex_text
 
 
 def family(name, temporal):
@@ -292,9 +312,14 @@ class TypeSurface:
     return present, absent
 
 
-def row(name, temporal, functions, public, catalog, all_types):
+def row(name, temporal, functions, public, catalog, hex_text, all_types):
   """Return the cells of the row of one type."""
   surface = TypeSurface(name, functions)
+  # The text cell reads n/a as the `E` forms cell below reads #NA_BOX.
+  text = surface.pair('Text')
+  if name in hex_text and surface.reader('HexWKB') and \
+      surface.writer('HexWKB'):
+    text = NA_HEX_TEXT
   has_srid = ('srid', name) in functions
   e_present, e_absent = surface.e_forms()
   setname = name + 'set'
@@ -327,7 +352,7 @@ def row(name, temporal, functions, public, catalog, all_types):
     '%s / %s' % (code(text_in), code(text_out)),
     '%s / %s' % (code(wkb_in), code(wkb_out)),
     NO_CATALOG if catalog is None else catalog.get(name, 'none, none'),
-    surface.pair('Text'),
+    text,
     surface.pair('Binary'),
     surface.pair('HexWKB'),
     eforms,
@@ -339,14 +364,15 @@ def build(root, catalog_path):
   """Return (rows, catalog read) of the table, one row per type, sorted."""
   types, functions = read_sql(root)
   public = read_public_functions(root)
-  catalog = None
+  catalog, hex_text = None, set()
   if catalog_path:
     if os.path.isfile(catalog_path):
-      catalog = read_catalog(catalog_path)
+      catalog, hex_text = read_catalog(catalog_path)
     else:
       print('io_matrix: no catalog at %s; the catalog column is not read' %
         catalog_path, file=sys.stderr)
-  rows = [row(name, types[name], functions, public, catalog, types)
+  rows = [row(name, types[name], functions, public, catalog, hex_text,
+    types)
     for name in sorted(types)]
   return rows, catalog is not None
 
