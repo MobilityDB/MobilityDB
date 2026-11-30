@@ -89,7 +89,7 @@ main(void)
   {
     GSERIALIZED *route = geom_in(routes[i], -1);
     assert(route != NULL);
-    char *hex = geo_as_hexewkb(route, "NDR", &size_out);
+    char *hex = geo_as_hexewkb(route, WKB_NDR, &size_out);
     fprintf(file, "%d,%s\n", i, hex);
     free(hex); free(route);
   }

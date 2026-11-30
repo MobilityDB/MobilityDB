@@ -913,8 +913,8 @@ int main(void)
     GSERIALIZED *want = geompoint_make2d(0, clip_meet[i][0], clip_meet[i][1]);
     assert(meet != NULL);
     assert(want != NULL);
-    char *meet_hex = geo_as_hexewkb(meet, "NDR", &size_out);
-    char *want_hex = geo_as_hexewkb(want, "NDR", &size_out);
+    char *meet_hex = geo_as_hexewkb(meet, WKB_NDR, &size_out);
+    char *want_hex = geo_as_hexewkb(want, WKB_NDR, &size_out);
     printf("geom_intersection2d(two lines %s): %s\n",
       i ? "sharing an end" : "crossing at an angle near 1e-8",
       strcmp(meet_hex, want_hex) == 0 ? "the point they determine" : meet_hex);
@@ -957,8 +957,8 @@ int main(void)
         882.1446861201454);
     assert(meet != NULL);
     assert(want != NULL);
-    char *meet_hex = geo_as_hexewkb(meet, "NDR", &size_out);
-    char *want_hex = geo_as_hexewkb(want, "NDR", &size_out);
+    char *meet_hex = geo_as_hexewkb(meet, WKB_NDR, &size_out);
+    char *want_hex = geo_as_hexewkb(want, WKB_NDR, &size_out);
     printf("geom_intersection2d(two lines carrying Z %s): %s\n",
       i ? "on planes a few doubles apart" : "on one steep plane",
       strcmp(meet_hex, want_hex) == 0 ? "the point they determine" : meet_hex);
