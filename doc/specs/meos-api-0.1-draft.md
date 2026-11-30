@@ -128,6 +128,33 @@ spanset_union_finalfn(SpanSet *state)
 A tag marks the exception and its absence states the default, so a function carries a tag only where
 it departs from what its C declaration already states.
 
+### Why MEOS states who owns a value
+
+A binding (PyMEOS, JMEOS, MEOS.NET, MEOS.js, GoMEOS, meos-rs) wraps each MEOS value in an object of
+its language, and that language's garbage collector releases the value once no object uses it. The
+binding can do this safely only if it knows, for every pointer crossing the API, who owns it and how
+long it must live. The C declaration alone does not say it all, so MEOS states the rest with a few
+tags, MEOS-API turns them into catalog fields (§4), and every binding reads those fields instead of
+guessing from function names:
+
+| Situation | Example | What the binding does | Stated by |
+|---|---|---|---|
+| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with `free` or the function named by `release` | a pointer result without `const` (no tag) |
+| MEOS keeps the result itself | `meos_proj_get_context` | never releases it | `const`, or `@borrowed` on the `@return` entry |
+| The call frees an argument | `spanset_union_finalfn` frees its state | stops owning the argument after the call | `@freed` on the `@param` entry |
+| The result replaces an argument | `temporal_append_tinstant` | moves ownership from the argument to the result | `@param[in,out]` with a result of the same type |
+| The result keeps reading an argument | the cursor `rtree_nn_cursor_open` answers reads its tree | keeps the argument alive as long as the result | `@borrowed` on the `@param` entry |
+
+The last row shows why a stated fact matters. The cursor does not copy the tree; it reads it at
+every call to `rtree_nn_cursor_next`. A program that opens a cursor and then stops using the tree
+would otherwise let its garbage collector free the tree while the cursor still walks it, and the
+next call reads freed memory. A binding guessing the dependency from a name (a releaser ending in
+`_close`) breaks as soon as MEOS changes; the tag states it once, and every binding follows. The
+word is the same on both sides because the meaning is: `@borrowed` is a value held without being
+owned, the result borrowed by the caller from MEOS, or the argument borrowed by the result from the
+caller. `tools/scripts/check_freed_params.py` holds `@freed` and `@borrowed` to the code, so a tag
+cannot drift from what the function does.
+
 The Doxygen tags MEOS-API consumes in v0.1:
 
 | Doxygen tag | States | Notes |
