@@ -85,6 +85,7 @@ extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
  * that header redefines FP_TOLERANCE from 1e-12 to 5e-14, which would change
  * every comparison of this file that reads it */
 extern int lwpoly_pt_outside(const LWPOLY *poly, POINT2D *pt_outside);
+extern double longitude_degrees_normalize(double lon);
 
 /*****************************************************************************
  * Output functions for GBOX and BOX3D
@@ -9132,12 +9133,143 @@ struct GeogPolyCover
   int nrings;
   int *start;        /**< First vertex of each ring, then the vertex count */
   POINT2D *pts;      /**< Vertices, the closing one of each ring omitted */
-  double *vec;       /**< Their bounded unit vectors, four doubles each */
+  double *vec;       /**< Their bounded unit vectors, four doubles each,
+                          each read when a position first needs it */
+  double *lz;        /**< The sines of their latitudes and their bounds, two
+                          doubles each, read likewise */
+  unsigned char *known;  /**< Which of the two each vertex holds: 1 for its
+                          vector, 2 for its latitude (#GeogReading) */
   GBOX box;          /**< Geodetic box, grown by #GEOG_COVER_BOX_MARGIN */
   POINT2D out;       /**< Position outside the polygon */
   double vout[4];    /**< Its bounded unit vector */
   bool out_in_box;   /**< The position outside lies in the box */
+  int pole;          /**< The pole the meridian of a position reaches outside
+                          the polygon (#geog_cover_pole), 0 for none */
+  double *ec;        /**< Middle longitude of each edge, from the vertex of
+                          its index to the next (#geog_cover_spans) */
+  double *ew;        /**< Its half width, widened by a margin */
+  double slo, shi;   /**< Least and greatest longitudes the spans reach */
+  bool sok;          /**< Every span is finite and within [-180, 180] */
 };
+
+/**
+ * @brief Return 1 where a position lies on the edge from A to B, the shorter
+ * great-circle arc between them, ends included, 0 where it does not, and 2
+ * where an exact sign is undecided at the greatest precision
+ * @details A position on the great circle of the edge lies on it where it
+ * lies on the side of each end that the other end lies on
+ * (#geodetic_order_sign)
+ * @param[in] a,b Ends of the edge
+ * @param[in] va,vb Their bounded unit vectors (#lonlat_vector_bounded)
+ * @param[in] p Position
+ * @param[in] vp Its bounded unit vector
+ * @param[out] side The side of the great circle of the edge on which the
+ * position lies (#geodetic_side), 0 where it lies on it, at an end, or on an
+ * edge of one position
+ */
+static int
+geog_edge_holds(const POINT2D *a, const POINT2D *b, const double *va,
+  const double *vb, const POINT2D *p, const double *vp, int *side)
+{
+  *side = 0;
+  if (lonlat_same_position(a, p, false) || lonlat_same_position(b, p, false))
+    return 1;
+  if (lonlat_same_position(a, b, false))
+    return 0;
+  *side = geodetic_side(a, b, p, va, vb, vp);
+  if (*side == 2)
+    return 2;
+  if (*side != 0 || lonlat_same_position(a, p, true) ||
+      lonlat_same_position(b, p, true))
+    return 0;
+  int o1 = geodetic_order_sign(a, b, p), o2 = geodetic_order_sign(b, a, p);
+  if (o1 == 2 || o2 == 2)
+    return 2;
+  return (o1 > 0 && o2 > 0) ? 1 : 0;
+}
+
+/**
+ * @brief Return false where two consecutive vertices of a point array are
+ * antipodal: such an edge has no one great circle
+ * @errval false
+ */
+static bool
+geog_ptarray_no_antipodal_edge(const POINTARRAY *pa)
+{
+  if (pa->npoints < 2)
+    return true;
+  /* The vertices are read in place, each a POINT2D at the head of its point
+   * (#geog_ring_meridian) */
+  const char *base = (const char *) getPoint2d_cp(pa, 0);
+  size_t stride = ptarray_point_size(pa);
+  for (uint32_t i = 0; i + 1 < pa->npoints; i++)
+  {
+    const POINT2D *a = (const POINT2D *) (base + i * stride),
+      *b = (const POINT2D *) (base + (i + 1) * stride);
+    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
+    if (a->y == - b->y && lonlat_same_position(a, b, true))
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "An edge between two antipodal positions has no one great circle");
+      return false;
+    }
+  }
+  return true;
+}
+
+/* The slots of one reading of a vertex or a position: its bounded unit
+ * vector (#lonlat_vector_bounded), the sine of its latitude with its bound
+ * (#lat_sin_bounded), and which of the two it holds, 1 for the vector and 2
+ * for the sine, each read when first asked for */
+typedef struct
+{
+  double *vec;
+  double *lat;
+  unsigned char *known;
+} GeogReading;
+
+/* The bounded unit vector of a reading, read when first asked for */
+static const double *
+geog_reading_vec(GeogReading r, const POINT2D *pt)
+{
+  if (! (*r.known & 1))
+  {
+    lonlat_vector_bounded(pt->x, pt->y, r.vec);
+    *r.known |= 1;
+  }
+  return r.vec;
+}
+
+/* The sine of the latitude of a reading with its bound, read when first
+ * asked for */
+static const double *
+geog_reading_lat(GeogReading r, const POINT2D *pt)
+{
+  if (! (*r.known & 2))
+  {
+    lat_sin_bounded(pt->y, r.lat);
+    *r.known |= 2;
+  }
+  return r.lat;
+}
+
+/* The reading of the vertex @p i of the readings a cover keeps for a ring,
+ * @p st being the reading of its first vertex */
+static inline GeogReading
+geog_store_reading(const GeogReading *st, int i)
+{
+  GeogReading r = { &st->vec[4 * i], &st->lat[2 * i], &st->known[i] };
+  return r;
+}
+
+/* The readings a cover keeps for its vertices, the reading of its first
+ * vertex, which #geog_store_reading offsets to any other */
+static inline GeogReading
+geog_cover_readings(const GeogPolyCover *pc)
+{
+  GeogReading all = { pc->vec, pc->lz, pc->known };
+  return all;
+}
 
 /* The vertex after the vertex @p i of the ring @p r of a polygon */
 static inline int
@@ -9154,6 +9286,15 @@ geog_cover_box_holds(const GBOX *box, const double *v)
   return gbox_contains_point3d(box, &q);
 }
 
+/* Set in @p grown a geodetic box grown by #GEOG_COVER_BOX_MARGIN */
+static void
+geog_cover_grow(const GBOX *box, GBOX *grown)
+{
+  *grown = *box;
+  gbox_expand_xyzm(grown, GEOG_COVER_BOX_MARGIN, GEOG_COVER_BOX_MARGIN,
+    GEOG_COVER_BOX_MARGIN, 0.0);
+}
+
 /**
  * @brief Set the geodetic box of a polygon, the one it carries or else the
  * one computed from it, grown by #GEOG_COVER_BOX_MARGIN in @p grown
@@ -9166,9 +9307,482 @@ geog_cover_box(const LWPOLY *poly, GBOX *box, GBOX *grown)
     *box = *poly->bbox;
   else
     lwgeom_calculate_gbox_geodetic((const LWGEOM *) poly, box);
-  *grown = *box;
-  gbox_expand_xyzm(grown, GEOG_COVER_BOX_MARGIN, GEOG_COVER_BOX_MARGIN,
-    GEOG_COVER_BOX_MARGIN, 0.0);
+  geog_cover_grow(box, grown);
+}
+
+/**
+ * @brief Set the position outside a polygon (#lwpoly_pt_outside), read from
+ * its geodetic box @p box computed once, which a shallow copy of the polygon
+ * carries, and its bounded unit vector, and return true where the box
+ * @p grown by #GEOG_COVER_BOX_MARGIN holds it
+ */
+static bool
+geog_cover_outside(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
+  POINT2D *out, double *vout)
+{
+  LWPOLY boxed = *poly;
+  boxed.bbox = (GBOX *) box;
+  lwpoly_pt_outside(&boxed, out);
+  lonlat_vector_bounded(out->x, out->y, vout);
+  return geog_cover_box_holds(grown, vout);
+}
+
+/**
+ * @brief Return the pole that the arc from a position along its meridian
+ * reaches outside the geodetic box of a polygon, 1 for the north pole and -1
+ * for the south one, and 0 where neither lies outside it or where the sphere
+ * outside it is not one piece
+ * @details The sphere outside a box is the union of the caps beyond its six
+ * faces, {x > xmax}, {x < xmin} and so on, each one piece, two of them on
+ * different axes, beyond the bounds s and t taken from 0 and up, meeting where
+ * s^2 + t^2 < 1, read with a margin far above the rounding of the doubles.
+ * Where every cap meets the others, the sphere outside the box is one piece,
+ * which no edge of the polygon crosses, so that a pole outside the box lies
+ * on the side of the rings of the position outside the polygon
+ * (#lwpoly_pt_outside) wherever that position lies outside the box. The box
+ * is grown by half of #GEOG_COVER_BOX_MARGIN, which leaves outside it any
+ * position whose bounded unit vector lies outside the box grown by the whole
+ * margin
+ * @param[in] box Geodetic box of the polygon, not grown
+ */
+static int
+geog_cover_pole(const GBOX *box)
+{
+  /* The box grown by half the margin, each bound moved outward as
+   * #gbox_expand_xyzm moves it. The cap k holds the positions whose
+   * coordinate k / 2, times the sign of the face, exceeds t[k]; it is empty
+   * where t[k] >= 1 */
+  const double d = GEOG_COVER_BOX_MARGIN / 2;
+  const double t[6] = { box->xmax + d, - (box->xmin - d), box->ymax + d,
+    - (box->ymin - d), box->zmax + d, - (box->zmin - d) };
+  double s2[6];
+  unsigned live = 0, adj[6] = { 0 };
+  for (int k = 0; k < 6; k++)
+  {
+    s2[k] = (t[k] > 0.0) ? t[k] * t[k] : 0.0;
+    if (t[k] < 1.0)
+      live |= 1u << k;
+  }
+  for (int k = 0; k < 6; k++)
+    for (int l = (k | 1) + 1; l < 6; l++)
+      if ((live >> k) & (live >> l) & 1u && s2[k] + s2[l] < 1.0 - 0x1p-20)
+      {
+        adj[k] |= 1u << l;
+        adj[l] |= 1u << k;
+      }
+  if (! live)
+    return 0;
+  /* The caps reached from the first one, which must be all of them */
+  unsigned seen = live & (~live + 1u), grow = seen;
+  while (grow)
+  {
+    unsigned next = 0;
+    for (int k = 0; k < 6; k++)
+      if ((grow >> k) & 1u)
+        next |= adj[k];
+    grow = next & ~seen;
+    seen |= grow;
+  }
+  if (seen != live)
+    return 0;
+  /* The north pole (0, 0, 1) lies beyond a face of x or y whose bound is
+   * below 0, or beyond the top face below 1, the south one likewise */
+  if (t[0] < 0.0 || t[1] < 0.0 || t[2] < 0.0 || t[3] < 0.0)
+    return 1;
+  if (t[4] < 1.0)
+    return 1;
+  return (t[5] < 1.0) ? -1 : 0;
+}
+
+/* The sign of a - b - c, exactly (#sum_sign_exact) */
+static inline int
+lon_diff_cmp(double a, double b, double c)
+{
+  const double t[3] = { a, - b, - c };
+  return sum_sign_exact(t, 3);
+}
+
+/**
+ * @brief Return the side of the meridian of a position on which a longitude
+ * lies: 1 east, the longitude lying within (0, 180) degrees east of that of
+ * the position, 0 on it, and -1 west, within [-180, 0), and set in @p shift
+ * the multiple of 360 that brings the difference of the two into [-180, 180)
+ * @param[in] lon,plon Longitudes, within [-180, 180]
+ * @param[out] shift Multiple of 360 degrees
+ */
+static int
+lon_meridian_side(double lon, double plon, double *shift)
+{
+  /* The rounded difference, within 2^-44 of the exact one, decides where it
+   * lies farther than 2^-30 from 0 and from 180 degrees either way, and
+   * #lon_diff_cmp decides the others exactly */
+  double d = lon - plon, m = 0x1p-30;
+  if (fabs(d) > m && fabs(d) < 180.0 - m)
+  {
+    *shift = 0.0;
+    return (d > 0.0) ? 1 : -1;
+  }
+  if (lon_diff_cmp(lon, plon, 180.0) >= 0)
+  {
+    *shift = -360.0;
+    return (lon_diff_cmp(lon, plon, 360.0) == 0) ? 0 : -1;
+  }
+  if (lon_diff_cmp(lon, plon, -180.0) < 0)
+  {
+    *shift = 360.0;
+    return (lon_diff_cmp(lon, plon, -360.0) == 0) ? 0 : 1;
+  }
+  *shift = 0.0;
+  return lon_diff_cmp(lon, plon, 0.0);
+}
+
+/* A vertex of a ring read by #geog_ring_meridian: its position, the side of
+ * the meridian of the position covered on which it lies and the multiple of
+ * 360 degrees of #lon_meridian_side, and its bounded unit vector once read */
+typedef struct
+{
+  const POINT2D *pt;
+  int side;
+  double shift;
+  const GeogReading *st;  /**< Readings of the ring, NULL for none
+                              (#geog_store_reading) */
+  int at;                     /**< Index of the vertex in the store */
+  double own[4];    /**< Its vector, read where no store holds it */
+  double z[2];      /**< The sine of its latitude, likewise (#GeogReading) */
+  unsigned char has;  /**< Which of the two it holds, as a store does */
+} GeogMeridianVertex;
+
+/* The reading of a vertex: that of its store, else its own slots */
+static inline GeogReading
+geog_meridian_reading(GeogMeridianVertex *v)
+{
+  if (v->st)
+    return geog_store_reading(v->st, v->at);
+  GeogReading r = { v->own, v->z, &v->has };
+  return r;
+}
+
+/* A position a cover is asked about: its degrees, the sine of its latitude
+ * and its bound (#lat_sin_bounded), and its bounded unit vector, read only
+ * where an exact side reads it (#GeogReading) */
+typedef struct
+{
+  POINT2D p;
+  double z[2];
+  double v[4];
+  unsigned char has;
+} GeogPosition;
+
+/* Set a position from its degrees, with the sine of its latitude */
+static void
+geog_position_init(GeogPosition *q, double lon, double lat)
+{
+  q->p.x = lon;
+  q->p.y = lat;
+  lat_sin_bounded(lat, q->z);
+  /* The sine is read: only the vector is left to read (#GeogReading) */
+  q->has = 2;
+}
+
+/* The bounded unit vector of a position (#geog_reading_vec) */
+static inline const double *
+geog_position_vec(GeogPosition *q)
+{
+  GeogReading r = { q->v, q->z, &q->has };
+  return geog_reading_vec(r, &q->p);
+}
+
+/* True where a position has a meridian the arc to a pole reads: it lies at
+ * no pole, and its longitude lies within [-180, 180], as #lon_meridian_side
+ * requires */
+static inline bool
+geog_meridian_position(const POINT2D *p)
+{
+  return fabs(p->y) < 90.0 && fabs(p->x) <= 180.0;
+}
+
+/* Set a vertex of a ring read by #geog_ring_meridian, false where it lies
+ * at a pole or its longitude lies outside [-180, 180] */
+static bool
+geog_meridian_vertex(const POINT2D *pt, const GeogReading *st, int at,
+  double plon, GeogMeridianVertex *v)
+{
+  if (! geog_meridian_position(pt))
+    return false;
+  v->pt = pt;
+  v->side = lon_meridian_side(pt->x, plon, &v->shift);
+  v->st = st;
+  v->at = at;
+  v->has = 0;
+  return true;
+}
+
+/**
+ * @brief Return -1 where a position lies south of the point at which an edge
+ * meets its meridian, 1 where it lies north of it, and 0 where neither is
+ * decided without the unit vectors of the ends of the edge
+ * @details A point X of the edge from A to B of angle t is
+ * X = a A + b B for a, b >= 0, a + b = cos((1 - 2s) t / 2) / cos(t / 2) for
+ * some s in [0, 1], between 1 and 1 / cos(t / 2), so that its z, the sine of
+ * its latitude, lies between those of A and B, each taken times 1 or
+ * 1 / cos(t / 2), the farther from 0: where both ends lie north of the
+ * equator X lies north of the lower one, decided on the degrees, and south
+ * of the higher one where both lie south. The angle t is at most the length
+ * of the path along the parallel of the end farther from the equator and
+ * then along a meridian, the difference of the longitudes taken the shorter
+ * way (#lon_meridian_side) times the cosine of that latitude, at most 1,
+ * and the difference of the latitudes, and
+ * cos(t / 2) >= 1 - t^2 / 8, each bound enlarged by a margin far above the
+ * rounding of the doubles
+ * @param[in,out] a,b Ends of the edge, one on each side of the meridian of
+ * the position or one on it
+ * @param[in] q Position, whose sine of its latitude this reads
+ */
+static int
+geog_meridian_far(GeogMeridianVertex *a, GeogMeridianVertex *b,
+  const GeogPosition *q)
+{
+  const POINT2D *p = &q->p;
+  double lo = fmin(a->pt->y, b->pt->y), hi = fmax(a->pt->y, b->pt->y);
+  if (lo >= 0.0 && p->y < lo)
+    return -1;
+  if (hi <= 0.0 && p->y > hi)
+    return 1;
+  /* The path along a parallel is no longer than the difference of the
+   * longitudes, a cosine being at most 1 */
+  double t = ((hi - lo) + fabs((a->pt->x + a->shift) - (b->pt->x + b->shift))) *
+    (M_PI / 180.0) * (1.0 + 0x1p-40) + 0x1p-40;
+  if (t >= 2.0)
+    return 0;
+  double k = (1.0 + 0x1p-40) / (1.0 - t * t / 8.0);
+  const double *za = geog_reading_lat(geog_meridian_reading(a), a->pt),
+    *zb = geog_reading_lat(geog_meridian_reading(b), b->pt);
+  double zlo = fmin(za[0] - za[1], zb[0] - zb[1]),
+    zhi = fmax(za[0] + za[1], zb[0] + zb[1]);
+  zlo = (zlo >= 0.0) ? zlo : zlo * k;
+  zhi = (zhi >= 0.0) ? zhi * k : zhi;
+  if (q->z[0] + q->z[1] + 0x1p-45 < zlo)
+    return -1;
+  if (q->z[0] - q->z[1] - 0x1p-45 > zhi)
+    return 1;
+  return 0;
+}
+
+/**
+ * @brief Read an edge against the arc from a position along its meridian to
+ * a pole outside the polygon, adding 1 to @p count where it crosses it, and
+ * return 1 where the position lies on it, 0 where it does not, 2 where an
+ * exact sign is undecided at the greatest precision, and -1 where the
+ * meridian does not decide: an edge over a pole (#geog_ring_meridian)
+ * @param[in,out] va,vb Ends of the edge (#geog_meridian_vertex)
+ * @param[in,out] q Position (#geog_position_init)
+ * @param[in] pole 1 for the north pole, -1 for the south one
+ * @param[in,out] count Number of edges crossed
+ */
+static int
+geog_edge_meridian(GeogMeridianVertex *va, GeogMeridianVertex *vb,
+  GeogPosition *q, int pole, int *count)
+{
+  const POINT2D *p = &q->p;
+  bool touch = (va->side == 0 || vb->side == 0),
+    straddle = ((va->side >= 0) != (vb->side >= 0));
+  if (straddle)
+  {
+    /* The east end E, the west one W: the edge spans the meridian of the
+     * position where E - W, each taken from it, is below 180 degrees, and
+     * the opposite meridian where it is above */
+    const GeogMeridianVertex *e = (va->side >= 0) ? va : vb,
+      *w = (va->side >= 0) ? vb : va;
+    /* The rounded difference, within 2^-43 of the exact one, decides where
+     * it lies farther than 2^-30 from 180 degrees, and #lon_diff_cmp decides
+     * the others exactly */
+    double c = 180.0 - (e->shift - w->shift), d = (e->pt->x - w->pt->x) - c;
+    int span = (fabs(d) > 0x1p-30) ? ((d > 0.0) ? 1 : -1) :
+      lon_diff_cmp(e->pt->x, w->pt->x, c);
+    if (span == 0)
+      return -1;
+    straddle = (span < 0);
+  }
+  if (! touch && ! straddle)
+    return 0;
+  /* An edge every point of which lies north of the position, or south of
+   * it, neither holds it nor needs the unit vectors of its ends
+   * (#geog_meridian_far) */
+  int beyond = geog_meridian_far(va, vb, q);
+  if (beyond)
+  {
+    if (straddle && ((pole > 0) ? (beyond < 0) : (beyond > 0)))
+      (*count)++;
+    return 0;
+  }
+  /* Two ends of one position lie on one side of the meridian, so that such
+   * an edge, its one position read by #geog_edge_holds, never straddles */
+  const double *a = geog_reading_vec(geog_meridian_reading(va), va->pt),
+    *b = geog_reading_vec(geog_meridian_reading(vb), vb->pt),
+    *vp = geog_position_vec(q);
+  int side;
+  if (touch)
+  {
+    int on = geog_edge_holds(va->pt, vb->pt, a, b, p, vp, &side);
+    if (on != 0)
+      return on;
+  }
+  else
+  {
+    side = geodetic_side(va->pt, vb->pt, p, a, b, vp);
+    if (side == 2 || side == 0)
+      return (side == 2) ? 2 : 1;
+  }
+  if (straddle)
+  {
+    /* det[W, E, P], the edge read from its west end */
+    int s = (va->side >= 0) ? - side : side;
+    if (s == 0)
+      return -1;
+    if ((pole > 0) ? (s < 0) : (s > 0))
+      (*count)++;
+  }
+  return 0;
+}
+
+/**
+ * @brief Read the edges of a ring against the arc from a position along its
+ * meridian to a pole outside the polygon (#geog_cover_pole), adding to
+ * @p count the edges it crosses, and return 1 where the position lies on an
+ * edge, 0 where it does not, 2 where an exact sign is undecided at the
+ * greatest precision, and -1 where the meridian does not decide: a vertex
+ * at a pole or of a longitude outside [-180, 180], or an edge over a pole
+ * @details An edge, shorter than a half circle, spans the longitudes from
+ * one end to the other the shorter way, less than 180 degrees, so that only
+ * an edge with an end on the meridian of the position, or with an end on
+ * each side of it the shorter way, may hold the position or cross the arc;
+ * these sides are decided exactly on the degrees (#lon_meridian_side), and
+ * only those edges read their bounded unit vectors. A vertex on the meridian
+ * is read as east of it, so that the arc through a vertex is crossed once
+ * where the ring crosses the meridian there, as the crossing parity of a
+ * plane reads a ray through a vertex. An edge from a vertex W west of the
+ * meridian to a vertex E east of it holds the north pole to its left, and
+ * the arc to the north pole crosses it where the position lies to its right,
+ * det[W, E, P] < 0, the arc to the south pole where it lies to its left; a
+ * position on its great circle lies on the edge, where the circle meets the
+ * meridian of the position
+ * @param[in] base,stride First vertex of the ring and the bytes between two
+ * @param[in] nv Number of vertices
+ * @param[in] wrap True where the edge from the last vertex to the first is
+ * one of the ring, false where the last vertex repeats the first
+ * @param[in] st Readings of the vertices a cover keeps (#geog_store_reading),
+ * or NULL where each is read when an edge needs it and kept for this call
+ * @param[in] ec,ew The spans of the edges a cover keeps (#geog_cover_spans),
+ * whose edges away from the longitude of the position are not read, or NULL
+ * where every edge is read
+ * @param[in] nowrap True where every span lies within [-180, 180] and the
+ * longitude of the position strictly inside it, so that the position lies in
+ * a span only between its two ends, with no turn about 180 degrees
+ * @param[in,out] q Position (#geog_position_init)
+ * @param[in] pole 1 for the north pole, -1 for the south one
+ * @param[in,out] count Number of edges crossed
+ * @pre No edge of the ring joins two antipodal positions
+ */
+static int
+geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
+  const GeogReading *st, const double *ec, const double *ew, bool nowrap,
+  GeogPosition *q, int pole, int *count)
+{
+  const POINT2D *p = &q->p;
+  int nedges = wrap ? nv : nv - 1;
+  GeogMeridianVertex va, vb;
+  bool hasva = false;
+  for (int i = 0; i < nedges; i++)
+  {
+    int j = (i + 1 == nv) ? 0 : i + 1;
+    /* An edge whose longitudes stay away from that of the position
+     * (#geog_cover_spans) */
+    if (ec && fabs(nowrap ? p->x - ec[i] :
+        longitude_degrees_normalize(p->x - ec[i])) > ew[i])
+    {
+      hasva = false;
+      continue;
+    }
+    if ((! hasva && ! geog_meridian_vertex((const POINT2D *) (base +
+          i * stride), st, i, p->x, &va)) ||
+        ! geog_meridian_vertex((const POINT2D *) (base + j * stride), st, j,
+          p->x, &vb))
+      return -1;
+    /* An edge with both ends strictly on one side of the meridian neither
+     * holds the position nor crosses its meridian */
+    if (va.side == 0 || vb.side == 0 || (va.side > 0) != (vb.side > 0))
+    {
+      int on = geog_edge_meridian(&va, &vb, q, pole, count);
+      if (on != 0)
+        return on;
+    }
+    va = vb;
+    hasva = true;
+  }
+  return 0;
+}
+
+static int geog_cover_result(int result);
+
+/* The answer of the arc to the pole: 1 on an edge, the parity of the edges
+ * it crosses otherwise, and an error where an exact sign is undecided
+ * (#geog_cover_result) */
+static inline int
+geog_meridian_answer(int on, int count)
+{
+  return geog_cover_result(on == 0 ? count % 2 : (on == 1 ? 1 : -1));
+}
+
+/**
+ * @brief Set the middle longitude of each edge of a cover and half its width,
+ * the longitudes of its ends taken the shorter way, widened by a margin far
+ * above the rounding of the degrees
+ * @details An edge with an end on the meridian of a position, or one end on
+ * each side of it the shorter way, which alone may hold the position or cross
+ * its meridian (#geog_ring_meridian), spans the longitude of the position, so
+ * that the position lies within the half width of its middle, the
+ * difference of the two taken into [-180, 180]: an edge farther than that is
+ * read by no position. An edge with an end at a pole or of a longitude
+ * outside [-180, 180], or of a width within the margin of 180 degrees, whose
+ * shorter way is not decided in doubles, is read by every position
+ */
+static void
+geog_cover_spans(GeogPolyCover *pc)
+{
+  for (int r = 0; r < pc->nrings; r++)
+    for (int i = pc->start[r]; i < pc->start[r + 1]; i++)
+    {
+      const POINT2D *a = &pc->pts[i], *b = &pc->pts[geog_cover_next(pc, r, i)];
+      pc->ec[i] = 0.0;
+      pc->ew[i] = INFINITY;
+      if (! geog_meridian_position(a) || ! geog_meridian_position(b))
+        continue;
+      /* A longitude within [-180, 180] is its own normal form
+       * (#longitude_degrees_normalize) */
+      double dl = b->x - a->x, c;
+      if (fabs(dl) > 180.0)
+        dl = longitude_degrees_normalize(dl);
+      if (fabs(dl) > 180.0 - 0x1p-30)
+        continue;
+      c = a->x + dl / 2.0;
+      pc->ec[i] = (fabs(c) > 180.0) ? longitude_degrees_normalize(c) : c;
+      pc->ew[i] = fabs(dl) / 2.0 + 0x1p-30;
+    }
+  /* The longitudes the spans reach, where each is finite and within
+   * [-180, 180], so that a position of a longitude strictly inside that
+   * range lies in a span only between its two ends, with no turn about 180
+   * degrees */
+  int n = pc->start[pc->nrings];
+  pc->slo = INFINITY;
+  pc->shi = -INFINITY;
+  pc->sok = n > 0;
+  for (int i = 0; i < n && pc->sok; i++)
+  {
+    pc->slo = fmin(pc->slo, pc->ec[i] - pc->ew[i]);
+    pc->shi = fmax(pc->shi, pc->ec[i] + pc->ew[i]);
+    pc->sok = ! isinf(pc->ew[i]);
+  }
+  pc->sok = pc->sok && pc->slo >= -180.0 && pc->shi <= 180.0;
 }
 
 /**
@@ -9181,13 +9795,26 @@ static GeogPolyCover *
 geog_poly_cover_make_box(const LWPOLY *poly, const GBOX *box,
   const GBOX *grown)
 {
-  GeogPolyCover *pc = palloc0(sizeof(GeogPolyCover));
   int n = 0;
   for (uint32_t r = 0; r < poly->nrings; r++)
     n += poly->rings[r]->npoints;
-  pc->start = palloc((poly->nrings + 1) * sizeof(int));
-  pc->pts = palloc(Max(n, 1) * sizeof(POINT2D));
-  pc->vec = palloc(4 * Max(n, 1) * sizeof(double));
+  /* One block holds the cover and its arrays, the doubles first, then the
+   * vertices, the starts of the rings and the flags, each aligned for what
+   * follows it */
+  size_t m = (size_t) Max(n, 1);
+  GeogPolyCover *pc = palloc(sizeof(GeogPolyCover) +
+    8 * m * sizeof(double) + m * sizeof(POINT2D) +
+    (poly->nrings + 1) * sizeof(int) + m);
+  memset(pc, 0, sizeof(GeogPolyCover));
+  double *d = (double *) (pc + 1);
+  pc->vec = d;
+  pc->lz = d + 4 * m;
+  pc->ec = d + 6 * m;
+  pc->ew = d + 7 * m;
+  pc->pts = (POINT2D *) (d + 8 * m);
+  pc->start = (int *) (pc->pts + m);
+  pc->known = (unsigned char *) (pc->start + poly->nrings + 1);
+  memset(pc->known, 0, m);
   int k = 0;
   for (uint32_t r = 0; r < poly->nrings; r++)
   {
@@ -9196,32 +9823,28 @@ geog_poly_cover_make_box(const LWPOLY *poly, const GBOX *box,
     /* A ring of fewer than four points is not closed and bounds nothing */
     if (pa->npoints < 4)
       continue;
-    for (uint32_t i = 0; i + 1 < pa->npoints; i++)
+    if (! geog_ptarray_no_antipodal_edge(pa))
     {
-      getPoint2d_p(pa, i, &pc->pts[k]);
-      lonlat_vector_bounded(pc->pts[k].x, pc->pts[k].y, &pc->vec[4 * k]);
-      k++;
+      geog_poly_cover_free(pc);
+      return NULL;
     }
+    /* The vertices of a ring with neither Z nor M lie as POINT2D */
+    if (ptarray_point_size(pa) == sizeof(POINT2D))
+    {
+      memcpy(&pc->pts[k], getPoint2d_cp(pa, 0),
+        (pa->npoints - 1) * sizeof(POINT2D));
+      k += (int) pa->npoints - 1;
+    }
+    else
+      for (uint32_t i = 0; i + 1 < pa->npoints; i++)
+        getPoint2d_p(pa, i, &pc->pts[k++]);
   }
   pc->start[pc->nrings] = k;
-  for (int r = 0; r < pc->nrings; r++)
-    for (int i = pc->start[r]; i < pc->start[r + 1]; i++)
-      if (lonlat_same_position(&pc->pts[i],
-          &pc->pts[geog_cover_next(pc, r, i)], true))
-      {
-        geog_poly_cover_free(pc);
-        meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-          "An edge between two antipodal positions has no one great circle");
-        return NULL;
-      }
-  /* The position outside is read from the box computed once, which a shallow
-   * copy of the polygon carries */
   pc->box = *grown;
-  LWPOLY boxed = *poly;
-  boxed.bbox = (GBOX *) box;
-  lwpoly_pt_outside(&boxed, &pc->out);
-  lonlat_vector_bounded(pc->out.x, pc->out.y, pc->vout);
-  pc->out_in_box = geog_cover_box_holds(&pc->box, pc->vout);
+  pc->out_in_box = geog_cover_outside(poly, box, grown, &pc->out, pc->vout);
+  pc->pole = pc->out_in_box ? 0 : geog_cover_pole(box);
+  if (pc->pole)
+    geog_cover_spans(pc);
   return pc;
 }
 
@@ -9247,26 +9870,50 @@ geog_poly_cover_make(const LWPOLY *poly)
 void
 geog_poly_cover_free(GeogPolyCover *pc)
 {
-  if (! pc)
-    return;
-  pfree(pc->start); pfree(pc->pts); pfree(pc->vec);
-  pfree(pc);
+  /* The arrays lie in the block of the cover (#geog_poly_cover_make_box) */
+  if (pc)
+    pfree(pc);
 }
 
-static int geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
-  const double *vp);
+static int geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q);
 
-/* Set a position and its bounded unit vector (#lonlat_vector_bounded), and
- * return true where the grown geodetic box of a polygon holds it, which no
- * position outside it is covered by */
-static bool
-geog_cover_position(const GBOX *grown, double lon, double lat, POINT2D *p,
-  double *vp)
+/* Return a cover, 1 or 0, and an error where it is undecided (negative): the
+ * answer of each path of #geog_poly_cover_at
+ * @errval INT_MAX
+ */
+static int
+geog_cover_result(int result)
 {
-  p->x = lon;
-  p->y = lat;
-  lonlat_vector_bounded(lon, lat, vp);
-  return geog_cover_box_holds(grown, vp);
+  if (result < 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The cover of a position by a geography polygon is undecided");
+    return INT_MAX;
+  }
+  return result;
+}
+
+/* Return true where the sine of the latitude of a position lies within the
+ * z of the grown geodetic box of a polygon: it is the third coordinate of
+ * the vector of the position (#lat_sin_bounded), the same double, so a
+ * position outside that range lies outside the box before its longitude is
+ * read */
+static inline bool
+geog_cover_box_holds_z(const GBOX *grown, const GeogPosition *q)
+{
+  return q->z[0] >= grown->zmin && q->z[0] <= grown->zmax;
+}
+
+/* Set a position (#geog_position_init) and return true where the grown
+ * geodetic box of a polygon holds it, which no position outside it is
+ * covered by */
+static bool
+geog_cover_position(const GBOX *grown, double lon, double lat,
+  GeogPosition *q)
+{
+  geog_position_init(q, lon, lat);
+  return geog_cover_box_holds_z(grown, q) &&
+    geog_cover_box_holds(grown, geog_position_vec(q));
 }
 
 /**
@@ -9279,26 +9926,50 @@ geog_cover_position(const GBOX *grown, double lon, double lat, POINT2D *p,
 int
 geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon, double lat)
 {
-  POINT2D p;
-  double vp[4];
-  return geog_cover_position(&pc->box, lon, lat, &p, vp) ?
-    geog_poly_cover_at(pc, &p, vp) : 0;
+  GeogPosition q;
+  return geog_cover_position(&pc->box, lon, lat, &q) ?
+    geog_poly_cover_at(pc, &q) : 0;
 }
 
 /**
  * @brief Return 1 where a polygon covers a position inside its box and 0
  * where it does not (#geog_poly_cover_lonlat)
  * @param[in] pc Polygon read by #geog_poly_cover_make
- * @param[in] pt Position, in degrees
- * @param[in] vp Its bounded unit vector (#lonlat_vector_bounded)
+ * @param[in,out] q Position (#geog_position_init)
  * @errval INT_MAX
  */
 static int
-geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
-  const double *vp)
+geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
 {
-  POINT2D p = *pt;
+  POINT2D p = q->p;
   int n = pc->start[pc->nrings];
+  /* Along the meridian of the position to a pole outside the polygon, which
+   * reads only the edges whose longitudes come near that of the position
+   * (#geog_cover_spans). A position of a longitude outside the spans of
+   * every edge has no edge about its meridian, so that the arc to the pole
+   * crosses none and it lies on no edge: it is not covered */
+  if (pc->pole && pc->sok && fabs(p.x) < 180.0 && geog_meridian_position(&p)
+      && (p.x < pc->slo || p.x > pc->shi))
+    return 0;
+  if (pc->pole && geog_meridian_position(&p))
+  {
+    int count = 0, on = 0;
+    GeogReading all = geog_cover_readings(pc);
+    for (int r = 0; r < pc->nrings && on == 0; r++)
+    {
+      int k = pc->start[r];
+      GeogReading st = geog_store_reading(&all, k);
+      on = geog_ring_meridian((const char *) &pc->pts[k], sizeof(POINT2D),
+        pc->start[r + 1] - k, true, &st, &pc->ec[k], &pc->ew[k],
+        pc->sok && fabs(p.x) < 180.0, q, pc->pole, &count);
+    }
+    if (on != -1)
+      return geog_meridian_answer(on, count);
+  }
+  GeogReading all = geog_cover_readings(pc);
+  for (int i = 0; i < n; i++)
+    (void) geog_reading_vec(geog_store_reading(&all, i), &pc->pts[i]);
+  const double *vp = geog_position_vec(q);
   int *side = palloc(Max(n, 1) * sizeof(int));
   int result = -2;
   /* On an edge or at a vertex */
@@ -9306,30 +9977,13 @@ geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
     for (int i = pc->start[r]; i < pc->start[r + 1] && result == -2; i++)
     {
       int j = geog_cover_next(pc, r, i);
-      const POINT2D *a = &pc->pts[i], *b = &pc->pts[j];
-      side[i] = 0;
-      if (lonlat_same_position(a, &p, false) ||
-          lonlat_same_position(b, &p, false))
+      int on = geog_edge_holds(&pc->pts[i], &pc->pts[j],
+        geog_store_reading(&all, i).vec, geog_store_reading(&all, j).vec, &p,
+        vp, &side[i]);
+      if (on == 1)
         result = 1;
-      else if (! lonlat_same_position(a, b, false))
-      {
-        side[i] = geodetic_side(a, b, &p, &pc->vec[4 * i], &pc->vec[4 * j],
-          vp);
-        if (side[i] == 2)
-          result = -1;
-        else if (side[i] == 0 && ! lonlat_same_position(a, &p, true) &&
-          ! lonlat_same_position(b, &p, true))
-        {
-          /* On the great circle of the edge: on the edge where it lies on
-           * the side of each end that the other end lies on */
-          int o1 = geodetic_order_sign(a, b, &p),
-            o2 = geodetic_order_sign(b, a, &p);
-          if (o1 == 2 || o2 == 2)
-            result = -1;
-          else if (o1 > 0 && o2 > 0)
-            result = 1;
-        }
-      }
+      else if (on == 2)
+        result = -1;
     }
   /* Inside: the parity of the edges the arc to a position outside crosses */
   for (int t = 0; t < GEOG_COVER_TRIES && result == -2; t++)
@@ -9353,7 +10007,8 @@ geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
       {
         int j = geog_cover_next(pc, r, i);
         const POINT2D *a = &pc->pts[i], *b = &pc->pts[j];
-        const double *va = &pc->vec[4 * i], *vb = &pc->vec[4 * j];
+        const double *va = geog_store_reading(&all, i).vec,
+          *vb = geog_store_reading(&all, j).vec;
         if (lonlat_same_position(a, b, false))
           continue;
         int s1 = geodetic_side(&p, a, &o, vp, va, vo),
@@ -9370,12 +10025,54 @@ geog_poly_cover_at(const GeogPolyCover *pc, const POINT2D *pt,
       result = count % 2;
   }
   pfree(side);
-  if (result < 0)
+  return geog_cover_result(result);
+}
+
+/**
+ * @brief Return 1 where a geography polygon covers a position inside its
+ * grown box, read once for it, 0 where it does not
+ * @param[in] poly Geography polygon
+ * @param[in] box,grown Its geodetic box and that box grown
+ * (#geog_cover_box)
+ * @param[in,out] q Position (#geog_position_init)
+ * @errval INT_MAX
+ */
+static int
+geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
+  GeogPosition *q)
+{
+  const POINT2D *p = &q->p;
+  /* Along the meridian of the position to a pole outside the polygon, which
+   * reads the vertices of the edges about that meridian alone */
+  int pole = geog_cover_pole(box);
+  if (pole && geog_meridian_position(p))
   {
-    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
-      "The cover of a position by a geography polygon is undecided");
-    return INT_MAX;
+    POINT2D out;
+    double vout[4];
+    for (uint32_t r = 0; r < poly->nrings; r++)
+      if (poly->rings[r]->npoints >= 4 &&
+          ! geog_ptarray_no_antipodal_edge(poly->rings[r]))
+        return INT_MAX;
+    if (! geog_cover_outside(poly, box, grown, &out, vout))
+    {
+      int count = 0, on = 0;
+      for (uint32_t r = 0; r < poly->nrings && on == 0; r++)
+      {
+        const POINTARRAY *pa = poly->rings[r];
+        if (pa->npoints >= 4)
+          on = geog_ring_meridian((const char *) getPoint2d_cp(pa, 0),
+            (size_t) ptarray_point_size(pa), (int) pa->npoints, false, NULL,
+            NULL, NULL, false, q, pole, &count);
+      }
+      if (on != -1)
+        return geog_meridian_answer(on, count);
+    }
   }
+  GeogPolyCover *pc = geog_poly_cover_make_box(poly, box, grown);
+  if (! pc)
+    return INT_MAX;
+  int result = geog_poly_cover_at(pc, q);
+  geog_poly_cover_free(pc);
   return result;
 }
 
@@ -9394,16 +10091,92 @@ geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
    * answered before the vertices are read */
   GBOX box, grown;
   geog_cover_box(poly, &box, &grown);
-  POINT2D p;
-  double vp[4];
-  if (! geog_cover_position(&grown, lon, lat, &p, vp))
+  GeogPosition q;
+  if (! geog_cover_position(&grown, lon, lat, &q))
     return false;
-  GeogPolyCover *pc = geog_poly_cover_make_box(poly, &box, &grown);
-  if (! pc)
-    return false;
-  int result = geog_poly_cover_at(pc, &p, vp);
-  geog_poly_cover_free(pc);
-  return result == 1;
+  return geog_poly_covers_at(poly, &box, &grown, &q) == 1;
+}
+
+/* The release of a cover an entry of the relate cache keeps */
+static void
+geog_poly_cover_release(void *pc)
+{
+  geog_poly_cover_free((GeogPolyCover *) pc);
+}
+
+/**
+ * @brief Return 1 where a serialized geography polygon covers a position,
+ * exactly on its degrees, and 0 where it does not
+ * @details A position whose latitude lies outside the box the value carries
+ * is answered before the value is read, and a kept cover answers a position
+ * of a longitude outside the spans of its edges before it reads any. The value is read as a distance reads it
+ * (#relate_ctx_borrow_geom): a value asked about again is read once, and the
+ * polygon read for the positions it covers (#geog_poly_cover_make) is kept
+ * beside that reading (#relate_ctx_keep_cover), in the context that keeps
+ * it, as the relate engine keeps the edges of a geometry, so that each
+ * position after the first reads only the vertices of the edges about its
+ * meridian, their readings kept in turn. A value asked about once is covered
+ * by the reading of this call (#geog_poly_covers_lonlat)
+ * @param[in] gs Serialized geography polygon, not empty
+ * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
+ */
+int
+geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
+{
+  GBOX box, grown;
+  if (gserialized_get_gbox_p(gs, &box) != LW_SUCCESS)
+    return 0;
+  box.flags = 0;
+  geog_cover_grow(&box, &grown);
+  GeogPosition q;
+  geog_position_init(&q, lon, lat);
+  if (! geog_cover_box_holds_z(&grown, &q))
+    return 0;
+  /* A cover kept for the value answers with no more of the box, reading the
+   * vector of the position only where an exact side needs it */
+  void *held = relate_ctx_borrow_held(gs);
+  const GeogPolyCover *kept = held ? relate_ctx_cover(held) : NULL;
+  if (kept)
+  {
+    int answer = geog_poly_cover_at(kept, &q);
+    relate_ctx_return_geom(held);
+    return answer;
+  }
+  if (held)
+    relate_ctx_return_geom(held);
+  /* Any other value is read only for a position its whole box holds */
+  if (! geog_cover_box_holds(&grown, geog_position_vec(&q)))
+    return 0;
+  void *ent;
+  LWGEOM *made;
+  const LWGEOM *geom = relate_ctx_borrow_geom(gs, &ent, &made);
+  int result = INT_MAX;
+  if (geom && geom->type == POLYGONTYPE)
+  {
+    const LWPOLY *poly = (const LWPOLY *) geom;
+    GeogPolyCover *pc = ent ? relate_ctx_cover(ent) : NULL;
+    if (ent && ! pc)
+    {
+#if ! MEOS
+      MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
+#endif
+      pc = geog_poly_cover_make_box(poly, &box, &grown);
+#if ! MEOS
+      MemoryContextSwitchTo(oldctx);
+#endif
+      if (pc)
+        relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
+    }
+    if (pc)
+      result = geog_poly_cover_at(pc, &q);
+    else if (! ent)
+      result = geog_poly_covers_at(poly, &box, &grown, &q);
+  }
+  relate_ctx_return_geom(ent);
+  if (made)
+    lwgeom_free(made);
+  return result;
 }
 
 /**

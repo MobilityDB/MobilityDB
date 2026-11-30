@@ -28744,6 +28744,10 @@ typedef struct
                           differs from it apart without comparing either */
   uint64_t hits;     /**< Questions answered from this entry */
   int busy;          /**< Calls reading these edges right now */
+  void *cover;       /**< The geography polygon the geometry is read as for
+                          the positions it covers, kept as the edges are
+                          (#relate_ctx_keep_cover) */
+  void (*cover_free)(void *);  /**< Its release */
 } RelateCtxCacheEntry;
 
 /* Entries the cache holds. The working set of a walk is the DISTINCT
@@ -28937,11 +28941,15 @@ relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
 {
   if (e->ctx)
     relate_ctx_free(e->ctx);
+  if (e->cover)
+    e->cover_free(e->cover);
   if (e->geom)
     lwgeom_free(e->geom);
   if (e->key)
     pfree(e->key);
   e->ctx = NULL;
+  e->cover = NULL;
+  e->cover_free = NULL;
   e->geom = NULL;
   e->key = NULL;
   e->hits = 0;
@@ -29100,6 +29108,20 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   return relate_ctx_make(geom);
 }
 
+/* The entry holding a value with its geometry read, counted as answering
+ * one more question and read by one more call, NULL where none holds it
+ * (#relate_ctx_held) */
+static RelateCtxCacheEntry *
+relate_ctx_take(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
+{
+  RelateCtxCacheEntry *held = relate_ctx_held(cache, gs, sig);
+  if (! held || ! held->geom)
+    return NULL;
+  held->hits++;
+  held->busy++;
+  return held;
+}
+
 /**
  * @brief Borrow the GEOMETRY a serialized value reads as, without reading its
  * edges
@@ -29127,11 +29149,9 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
 
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   uint64_t sig = relate_ctx_signature(gs);
-  RelateCtxCacheEntry *held = relate_ctx_held(cache, gs, sig);
-  if (held && held->geom)
+  RelateCtxCacheEntry *held = relate_ctx_take(cache, gs, sig);
+  if (held)
   {
-    held->hits++;
-    held->busy++;
     *entry = held;
     return held->geom;
   }
@@ -29201,6 +29221,55 @@ relate_ctx_return_geom(void *entry)
 {
   if (entry)
     ((RelateCtxCacheEntry *) entry)->busy--;
+  return;
+}
+
+/**
+ * @brief Return the entry holding a serialized geometry where the cache holds
+ * it, as #relate_ctx_borrow_geom finds it, and NULL where it does not,
+ * reading nothing and recording no question in that case, so that a caller
+ * may answer from what an entry keeps before it decides to read the value
+ * @details An entry answered is given back by #relate_ctx_return_geom
+ * @param[in] gs Serialized geometry
+ */
+void *
+relate_ctx_borrow_held(const GSERIALIZED *gs)
+{
+  return relate_ctx_take(MEOS_RELATE_CTX_CACHE, gs,
+    relate_ctx_signature(gs));
+}
+
+/**
+ * @brief Return the geography polygon an entry keeps for the positions it
+ * covers, NULL where it keeps none
+ * @details The cover is a reading of the geometry alone, as its edges are, so
+ * the entry #relate_ctx_borrow_geom answers keeps it for the calls that
+ * follow (#relate_ctx_keep_cover)
+ * @param[in] entry Entry #relate_ctx_borrow_geom answered
+ */
+void *
+relate_ctx_cover(const void *entry)
+{
+  return ((const RelateCtxCacheEntry *) entry)->cover;
+}
+
+/**
+ * @brief Keep in an entry the geography polygon its geometry is read as for
+ * the positions it covers, released with the entry by @p cover_free
+ * @details The caller reads it under the context that keeps it, as
+ * #relate_ctx_borrow builds the edges
+ * @param[in] entry Entry #relate_ctx_borrow_geom answered
+ * @param[in] cover Cover, which the entry owns from now on
+ * @param[in] cover_free Its release
+ */
+void
+relate_ctx_keep_cover(void *entry, void *cover, void (*cover_free)(void *))
+{
+  RelateCtxCacheEntry *e = (RelateCtxCacheEntry *) entry;
+  if (e->cover && e->cover != cover)
+    e->cover_free(e->cover);
+  e->cover = cover;
+  e->cover_free = cover_free;
   return;
 }
 
@@ -32194,7 +32263,7 @@ sum_filter(const double *t, int k, double *sum, double *err)
  * @details The sum in doubles decides where it exceeds the bound on its
  * rounding (#sum_filter), and otherwise the sum is read on #DyadicWide
  */
-static int
+int
 sum_sign_exact(const double *t, int k)
 {
   double sum, err;
