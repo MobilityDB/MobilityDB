@@ -9707,25 +9707,20 @@ geom_from_hexewkb(const char *hexwkb)
  * @ingroup meos_geo_base_inout
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a geometry/geography
- * @details The representation states no SRID, as #geo_as_hexewkb states it,
- * and the byte order is read as #geo_as_hexewkb reads it
+ * @details It writes the variant it is given, as #temporal_as_hexwkb does
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Geo_as_hexwkb()
  */
 char *
-geo_as_hexwkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
+geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_hexwkb_buffer(geom, variant);
   lwgeom_free(geom);
@@ -9736,25 +9731,21 @@ geo_as_hexwkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
  * @ingroup meos_geo_base_inout
  * @brief Return the ASCII hex-encoded Extended Well-Known Binary (HexEWKB)
  * representation of a geometry/geography
+ * @details It is the HexWKB representation carrying the SRID, whatever the
+ * variant states, as #tspatial_as_hexewkb writes it
  * @param[in] gs Geometry/geography
- * @param[in] endian Endian encoding: an empty string (machine endianness),
- * `"ndr"` (little-endian) or `"xdr"` (big-endian), as #wkb_variant_from_endian
- * reads it @nullable
+ * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note PostGIS function: @p AsHEXEWKB(gs, string)
  * @csqlfn #Geo_as_hexewkb()
  */
 char *
-geo_as_hexewkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
+geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
   /* Create WKB hex string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_hexwkb_buffer(geom, variant | WKB_EXTENDED);
@@ -9802,25 +9793,21 @@ geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
  * @ingroup meos_geo_base_inout
  * @brief Return the Extended Well-Known Binary (EWKB) representation of a
  * geometry/geography
- * @details The byte order is read as #geo_as_hexewkb reads it: `NDR` or `XDR`
- * in any case, and the order of the machine for `NULL` or an empty string
+ * @details It is the WKB representation carrying the SRID, whatever the
+ * variant states, as #tspatial_as_ewkb writes it
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size Size of result
  * @errval NULL
  * @note PostGIS function: @p WKBFromLWGEOM(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_ewkb()
  */
 uint8_t *
-geo_as_ewkb(const GSERIALIZED *gs, const char *endian, size_t *size)
+geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
@@ -9838,24 +9825,19 @@ geo_as_ewkb(const GSERIALIZED *gs, const char *endian, size_t *size)
  * @ingroup meos_geo_base_inout
  * @brief Return the Well-Known Binary (WKB) representation of a
  * geometry/geography
- * @details The representation states no SRID, as #geo_as_ewkb states it, and
- * the byte order is read as #geo_as_ewkb reads it
+ * @details It writes the variant it is given, as #temporal_as_wkb does
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size Size of result
  * @errval NULL
  * @csqlfn #Geo_as_wkb()
  */
 uint8_t *
-geo_as_wkb(const GSERIALIZED *gs, const char *endian, size_t *size)
+geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);

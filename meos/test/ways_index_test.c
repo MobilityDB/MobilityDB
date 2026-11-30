@@ -137,7 +137,7 @@ write_route(FILE *file, int gid, int length, int srid)
   snprintf(wkt, sizeof(wkt), "SRID=%d;LINESTRING(0 0,%d 0)", srid, length);
   GSERIALIZED *gs = geom_in(wkt, -1);
   size_t size_out;
-  char *hex = geo_as_hexewkb(gs, "NDR", &size_out);
+  char *hex = geo_as_hexewkb(gs, WKB_NDR, &size_out);
   fprintf(file, "%d,%s\n", gid, hex);
   free(hex);
   free(gs);

@@ -1651,7 +1651,7 @@ ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
   {
     if (instants[i]->subtype != TINSTANT)
     {
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "Input values must be temporal instants");
       return false;
     }

@@ -173,7 +173,7 @@ main(void)
   CHECK(geo_as_text(gs, 6, &size));
   CHECK(geo_as_ewkt(gs, 6, &size));
   CHECK(geo_as_geojson(gs, 0, 6, NULL, &size));
-  CHECK(geo_as_hexewkb(gs, "NDR", &size));
+  CHECK(geo_as_hexewkb(gs, WKB_NDR, &size));
   CHECK(geom_relate(gs, gs2, &size));
 
   /* Spatial temporal values and sets, with and without their SRID */

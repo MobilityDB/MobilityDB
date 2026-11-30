@@ -102,9 +102,9 @@ int main()
       polygon_wkt, polygon_geojson);
 
   /* Convert geometries to HexEWKB */
-  char *point_hexwkb = geo_as_hexewkb(point, "XDR", &size_out);
-  char *linestring_hexwkb = geo_as_hexewkb(linestring, "XDR", &size_out);
-  char *polygon_hexwkb = geo_as_hexewkb(polygon, "XDR", &size_out);
+  char *point_hexwkb = geo_as_hexewkb(point, WKB_XDR, &size_out);
+  char *linestring_hexwkb = geo_as_hexewkb(linestring, WKB_XDR, &size_out);
+  char *polygon_hexwkb = geo_as_hexewkb(polygon, WKB_XDR, &size_out);
 
   /* Revert generated GeoJSON strings into geometries */
   GSERIALIZED *point3 = geom_from_hexewkb(point_hexwkb);

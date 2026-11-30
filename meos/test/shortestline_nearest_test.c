@@ -91,7 +91,7 @@ shortest_line(double x, double y, double r, const char *wkt, double v[4])
     shortestline_tcbuffer_geo(temp, gs);
   assert(sl != NULL);
   size_t size = 0;
-  uint8_t *wkb = geo_as_ewkb(sl, "NDR", &size);
+  uint8_t *wkb = geo_as_ewkb(sl, WKB_NDR, &size);
   /* Byte order, type, an SRID when the type flags one, the point count */
   uint32_t type;
   memcpy(&type, wkb + 1, 4);

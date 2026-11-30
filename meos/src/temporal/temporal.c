@@ -174,7 +174,7 @@ ensure_continuous_interp(const Temporal *temp)
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype != TINSTANT && ! MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
     return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Input must be a temporal continuous sequence (set)");
   return false;
 }
@@ -297,7 +297,7 @@ ensure_temporal_isof_subtype(const Temporal *temp, tempSubtype subtype)
 {
   if (temp->subtype == subtype)
     return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The temporal value must be of subtype %s", tempsubtype_name(subtype));
   return false;
 }
@@ -2082,7 +2082,7 @@ temporal_tsequence(const Temporal *temp, interpType interp)
   /* The first character should be transformed to lowercase */
   char *str = pstrdup(interptype_name(interp));
   str[0] = tolower(str[0]);
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Cannot transform input value to a temporal sequence with %s interpolation",
     str);
   pfree(str);
@@ -3409,7 +3409,7 @@ temporal_segments(const Temporal *temp, int *count)
   VALIDATE_NOT_NULL(temp, NULL);
   if (temp->subtype == TINSTANT)
   {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The temporal value must be of subtype sequence (set)");
     return NULL;
   }
