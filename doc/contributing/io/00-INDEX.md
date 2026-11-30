@@ -163,5 +163,7 @@ default string, its expected output harvested from PostgreSQL, never written by 
 For every type and every format it supports, in PostgreSQL and through each binding,
 `<type>From<Format>(as<Format>(v))` returns `v` over the regression fixtures of the type, and
 `<type>FromText(asText(v))` equals the value the typed literal reads. The table of [the assessment](ASSESSMENT.md), rebuilt
-by `io_matrix.py`, then reads yes in every cell, or n/a where the type has no SRID or is not
-temporal.
+by `io_matrix.py`, then reads yes in every cell, or n/a where the type has no SRID, is not
+temporal, or has its hex WKB for its text (`raquet`, rule 1 of the SQL functions; DECIDED BY THE
+OWNER 2026-11-30, "A as you recommend": no `raquetFromText` or `asText(raquet)`, second names of
+`raquetFromHexWKB` and `asHexWKB`).

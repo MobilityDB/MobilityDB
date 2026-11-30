@@ -51,69 +51,72 @@ one parse; `settypeFromText`, the span, span set and box constructors over their
 
 "MEOS" names the public function a binding calls, the type's own or its family's; "catalog" is the
 class of `typeEncodings` and the encodings it lists; the five pairs are the SQL functions master
-declares.
+declares. Rebuilt by `tools/io_matrix.py` at MobilityDB `bd56e8ddd0` and MEOS-API `c779379e59`,
+with the tool of MobilityDB #4003 (`73dfb77417`), which reads the text of `raquet` as its hex WKB: no
+cell reads **no**. The gaps below are those the plan opened on; each closed in its row of the
+implementation plan.
 
 | Type | MEOS text in / out | MEOS WKB in / out | catalog class, encodings | FromText / asText | FromBinary / asBinary | FromHexWKB / asHexWKB | E forms | FromMFJSON / asMFJSON |
 |---|---|---|---|---|---|---|---|---|
-| `bigintset` | `bigintset_in` / `bigintset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `bigintspan` | `bigintspan_in` / `bigintspan_out` | `span_from_wkb` / `span_as_wkb` | Span, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `bigintspanset` | `bigintspanset_in` / `bigintspanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `cbuffer` | `cbuffer_in` / `cbuffer_out` | `cbuffer_from_wkb` / `cbuffer_as_wkb` | Cbuffer, text,wkb | yes / yes | yes / yes | **no** / yes | all four | n/a |
-| `cbufferset` | `cbufferset_in` / `cbufferset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `dateset` | `dateset_in` / `dateset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `datespan` | `datespan_in` / `datespan_out` | `span_from_wkb` / `span_as_wkb` | Span, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `datespanset` | `datespanset_in` / `datespanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `floatset` | `floatset_in` / `floatset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `floatspan` | `floatspan_in` / `floatspan_out` | `span_from_wkb` / `span_as_wkb` | Span, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `floatspanset` | `floatspanset_in` / `floatspanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `geogset` | `geogset_in` / `spatialset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `geomset` | `geomset_in` / `spatialset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `h3indexset` | `h3indexset_in` / `h3indexset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `intset` | `intset_in` / `intset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `intspan` | `intspan_in` / `intspan_out` | `span_from_wkb` / `span_as_wkb` | Span, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `intspanset` | `intspanset_in` / `intspanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `jsonbset` | `jsonbset_in` / `jsonbset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `npoint` | `npoint_in` / `npoint_out` | `npoint_from_wkb` / `npoint_as_wkb` | Npoint, text,wkb | yes / yes | yes / yes | **no** / yes | all four | n/a |
-| `npointset` | `npointset_in` / `npointset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `nsegment` | `nsegment_in` / `nsegment_out` | **no** / **no** | Nsegment, text | **no** / **no** | **no** / **no** | **no** / **no** | all four **missing** | n/a |
-| `pcpatchset` | `pcpatchset_in` / `pcpatchset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `pcpointset` | `pcpointset_in` / `pcpointset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `pose` | `pose_in` / `pose_out` | `pose_from_wkb` / `pose_as_wkb` | Pose, text,wkb | yes / yes | yes / yes | **no** / yes | all four | n/a |
-| `posechain` | `posechain_in` / `posechain_out` | `posechain_from_wkb` / `posechain_as_wkb` | PoseChain, text,wkb | yes / yes | yes / yes | **no** / yes | all four | n/a |
-| `posechainset` | `posechainset_in` / `posechainset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `poseset` | `poseset_in` / `poseset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `quadbin` | `quadbin_in` / **no** | **no** / **no** | none, none | **no** / **no** | **no** / **no** | **no** / **no** | n/a (the grid fixes the SRID; its set and temporal types read it from their box) | n/a |
-| `quadbinset` | `quadbinset_in` / `quadbinset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `raquet` | `raquet_in` / `raquet_out` | `raquet_from_wkb` / `raquet_as_wkb` | Raquet, text,wkb | **no** / **no** | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `s2cell` | `s2cell_in` / `s2cell_out` | **no** / **no** | none, none | **no** / **no** | **no** / **no** | **no** / **no** | n/a (the grid fixes the SRID; its set and temporal types read it from their box) | n/a |
-| `s2cellset` | `s2cellset_in` / `s2cellset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
-| `stbox` | `stbox_in` / `stbox_out` | `stbox_from_wkb` / `stbox_as_wkb` | STBox, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (text and WKB carry the SRID) | n/a |
-| `tbigint` | `tbigint_in` / `tbigint_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
-| `tbool` | `tbool_in` / `tbool_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
-| `tbox` | `tbox_in` / `tbox_out` | `tbox_from_wkb` / `tbox_as_wkb` | TBox, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `tcbuffer` | `tcbuffer_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `textset` | `textset_in` / `textset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `tfloat` | `tfloat_in` / `tfloat_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
-| `tgeogpoint` | `tgeogpoint_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `tgeography` | `tgeography_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `tgeometry` | `tgeometry_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `tgeompoint` | `tgeompoint_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `th3index` | `th3index_in` / `th3index_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
-| `tint` | `tint_in` / `tint_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
-| `tjsonb` | `tjsonb_in` / `tjsonb_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
-| `tnpoint` | `tnpoint_in` / `tnpoint_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
-| `tpcbox` | `tpcbox_in` / `tpcbox_out` | **no** / **no** | TPCBox, text | **no** / **no** | **no** / **no** | **no** / **no** | n/a (text and WKB carry the SRID) | n/a |
-| `tpcpatch` | `tpcpatch_in` / `tpcpatch_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | **no** / yes |
-| `tpcpoint` | `tpcpoint_in` / `tpcpoint_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | **no** / yes |
-| `tpose` | `tpose_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `tposechain` | `tposechain_in` / `tspatial_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `tquadbin` | `tquadbin_in` / `tquadbin_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
-| `trgeometry` | `trgeometry_in` / `trgeometry_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | **no** / yes | all four | yes / yes |
-| `ts2cell` | `ts2cell_in` / `ts2cell_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
-| `tstzset` | `tstzset_in` / `tstzset_out` | `set_from_wkb` / `set_as_wkb` | Set, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `tstzspan` | `tstzspan_in` / `tstzspan_out` | `span_from_wkb` / `span_as_wkb` | Span, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `tstzspanset` | `tstzspanset_in` / `tstzspanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
-| `ttext` | `ttext_in` / `ttext_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, mfjson,text,wkb | **no** / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `bigintset` | `bigintset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `bigintspan` | `bigintspan_in` / `span_out` | `span_from_wkb` / `span_as_wkb` | Span, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `bigintspanset` | `bigintspanset_in` / `spanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `cbuffer` | `cbuffer_in` / `cbuffer_out` | `cbuffer_from_wkb` / `cbuffer_as_wkb` | Cbuffer, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `cbufferset` | `cbufferset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `dateset` | `dateset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `datespan` | `datespan_in` / `span_out` | `span_from_wkb` / `span_as_wkb` | Span, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `datespanset` | `datespanset_in` / `spanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `floatset` | `floatset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `floatspan` | `floatspan_in` / `span_out` | `span_from_wkb` / `span_as_wkb` | Span, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `floatspanset` | `floatspanset_in` / `spanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `geogset` | `geogset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `geomset` | `geomset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `h3indexset` | `h3indexset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `intset` | `intset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `intspan` | `intspan_in` / `span_out` | `span_from_wkb` / `span_as_wkb` | Span, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `intspanset` | `intspanset_in` / `spanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `jsonbset` | `jsonbset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `npoint` | `npoint_in` / `npoint_out` | `npoint_from_wkb` / `npoint_as_wkb` | Npoint, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `npointset` | `npointset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `nsegment` | `nsegment_in` / `nsegment_out` | `nsegment_from_wkb` / `nsegment_as_wkb` | Nsegment, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `pcpatchset` | `pcpatchset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `pcpointset` | `pcpointset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `pose` | `pose_in` / `pose_out` | `pose_from_wkb` / `pose_as_wkb` | Pose, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `posechain` | `posechain_in` / `posechain_out` | `posechain_from_wkb` / `posechain_as_wkb` | PoseChain, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `posechainset` | `posechainset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `poseset` | `poseset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `quadbin` | `quadbin_in` / `quadbin_out` | `quadbin_from_wkb` / `quadbin_as_wkb` | Quadbin, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (the grid fixes the SRID; its set and temporal types read it from their box) | n/a |
+| `quadbinset` | `quadbinset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `raquet` | `raquet_in` / `raquet_out` | `raquet_from_wkb` / `raquet_as_wkb` | Raquet, hexwkb,wkb | n/a (its text is its hex WKB) | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `s2cell` | `s2cell_in` / `s2cell_out` | `s2cell_from_wkb` / `s2cell_as_wkb` | S2CellId, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (the grid fixes the SRID; its set and temporal types read it from their box) | n/a |
+| `s2cellset` | `s2cellset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | all four | n/a |
+| `stbox` | `stbox_in` / `stbox_out` | `stbox_from_wkb` / `stbox_as_wkb` | STBox, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (text and WKB carry the SRID) | n/a |
+| `tbigint` | `tbigint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `tbool` | `tbool_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `tbox` | `tbox_in` / `tbox_out` | `tbox_from_wkb` / `tbox_as_wkb` | TBox, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `tcbuffer` | `tcbuffer_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `textset` | `textset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `tfloat` | `tfloat_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `tgeogpoint` | `tgeogpoint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tgeography` | `tgeography_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tgeometry` | `tgeometry_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tgeompoint` | `tgeompoint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `th3index` | `th3index_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tint` | `tint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `tjsonb` | `tjsonb_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
+| `tnpoint` | `tnpoint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tpcbox` | `tpcbox_in` / `tpcbox_out` | `tpcbox_from_wkb` / `tpcbox_as_wkb` | TPCBox, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (text and WKB carry the SRID) | n/a |
+| `tpcpatch` | `tpcpatch_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tpcpoint` | `tpcpoint_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tpose` | `tpose_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tposechain` | `tposechain_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tquadbin` | `tquadbin_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `trgeometry` | `trgeometry_in` / `trgeometry_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `ts2cell` | `ts2cell_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | all four | yes / yes |
+| `tstzset` | `tstzset_in` / `set_out` | `set_from_wkb` / `set_as_wkb` | Set, ewkb,ewkt,hexewkb,hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `tstzspan` | `tstzspan_in` / `span_out` | `span_from_wkb` / `span_as_wkb` | Span, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `tstzspanset` | `tstzspanset_in` / `spanset_out` | `spanset_from_wkb` / `spanset_as_wkb` | SpanSet, hexwkb,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | n/a |
+| `ttext` | `ttext_in` / `temporal_out` | `temporal_from_wkb` / `temporal_as_wkb` | Temporal, ewkb,ewkt,hexewkb,hexwkb,mfjson,text,wkb | yes / yes | yes / yes | yes / yes | n/a (no SRID) | yes / yes |
 
 ## The gaps
 
@@ -226,10 +229,8 @@ A binding reaches a format through the names of chapter 18 of the manual
 for a type carrying an SRID, and `<type>FromMFJSON` and `asMFJSON`. Each cell reads whether the
 binding's object layer defines the writer, then how many types it defines the reader for, out of
 the types whose reader MobilityDB's SQL declares; the next column lists the type support functions
-it defines under their C name, which the portable names replace, and the last one the readers and
-writers it names by their role (`in`, `out`, `hexIn`, `hexOut`, `recv`, `send`) rather than by the
-format they serve. Rebuilt by `tools/io_matrix.py`
-(MobilityDB #3516, #3559) at MobilityDB `0bc5f54084` and MEOS-API `cf4d124e6f`, over each repository's default branch at the
+it defines under their C name, which the portable names replace. Rebuilt by `tools/io_matrix.py`
+(MobilityDB #3516, #3559, #4004) at MobilityDB `fa74e12d74` and MEOS-API `206056479e`, over each repository's default branch at the
 commit the table names, with the object-layer roots:
 
 ```
@@ -258,19 +259,15 @@ names its binary reader `fromWKB`, so its binary readers under the portable name
 and defines no `as<Format>` name of its own. PyMEOS-CFFI is the FFI layer PyMEOS calls, so its
 names are MEOS's C names by design.
 
-| Binding | commit | Text | EWKT | Binary | EWKB | HexWKB | HexEWKB | MFJSON | C-named type support functions | Role-named readers and writers |
-|---|---|---|---|---|---|---|---|---|---|---|
-| JMEOS | `a6dead1345` | yes / 37 of 58 | yes / 29 of 32 | **no** / 0 of 59 | yes / 30 of 32 | yes / 59 of 59 | yes / 30 of 32 | yes / 20 of 20 | none | none |
-| MobilitySpark SQL | `6d8858f5e0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| MobilityFlink SQL | `924f4dc3a2` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| MobilityFlink facades | `924f4dc3a2` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| MobilityKafka facades | `9b08ffb8fa` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| GoMEOS | `cbde8e3107` | yes / 58 of 58 | yes / 32 of 32 | **no** / 0 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| MEOS.NET | `205c6ea071` | yes / 58 of 58 | yes / 32 of 32 | **no** / 0 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| meos-rs | `2b49f27223` | **no** / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | yes / 12 of 59 | **no** / 0 of 32 | yes / 4 of 20 | none | none |
-| MEOS.js | `ad64d5b107` | yes / 58 of 58 | yes / 32 of 32 | yes / 6 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| MobilityDuck | `585046987b` | yes / 56 of 58 | yes / 30 of 32 | yes / 56 of 59 | yes / 31 of 32 | yes / 58 of 59 | yes / 31 of 32 | yes / 20 of 20 | none | none |
-| MobilityNebula | `5c0974e0a0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none | none |
-| PyMEOS | `246b002178` | yes / 54 of 58 | yes / 7 of 32 | **no** / 0 of 59 | yes / 8 of 32 | yes / 54 of 59 | yes / 8 of 32 | yes / 20 of 20 | none | none |
-| PyMEOS-CFFI | `dc6fb285d4` | **no** / 1 of 58 | **no** / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | **no** / 11 of 59 | **no** / 0 of 32 | **no** / 20 of 20 | 71: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbuffer_out`, `cbufferset_in`, ... | none |
-| MobilityAPI | `9a243b08dd` | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) | (no generated surface under the roots) |
+| Binding | commit | Text | EWKT | Binary | EWKB | HexWKB | HexEWKB | MFJSON | C-named type support functions |
+|---|---|---|---|---|---|---|---|---|---|
+| JMEOS | `ec4b910b27` | yes / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | yes / 1 of 32 | yes / 50 of 59 | yes / 1 of 32 | yes / 6 of 20 | none |
+| GoMEOS | `e11391eebe` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MEOS.NET | `f9b9042ff0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| meos-rs | `2e3c04b57c` | **no** / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | yes / 12 of 59 | **no** / 0 of 32 | yes / 4 of 20 | none |
+| MEOS.js | `c0bb4cfb91` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MobilityDuck | `d7f03e090f` | yes / 58 of 58 | yes / 30 of 32 | yes / 56 of 59 | yes / 31 of 32 | yes / 58 of 59 | yes / 31 of 32 | yes / 20 of 20 | none |
+| MobilityNebula | `505fd0dbcb` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | 62: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbufferset_in`, `dateset_in`, ... |
+| PyMEOS | `cece99600f` | yes / 56 of 58 | yes / 10 of 32 | **no** / 0 of 59 | yes / 11 of 32 | yes / 57 of 59 | yes / 11 of 32 | yes / 20 of 20 | none |
+| PyMEOS-CFFI | `d5ad8064de` | **no** / 1 of 58 | **no** / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | **no** / 11 of 59 | **no** / 0 of 32 | **no** / 20 of 20 | 71: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbuffer_out`, `cbufferset_in`, ... |
+| MobilityAPI | `1164b7873f` | **no** / 0 of 58 | **no** / 0 of 32 | yes / 0 of 59 | **no** / 0 of 32 | yes / 1 of 59 | **no** / 0 of 32 | yes / 20 of 20 | none |
