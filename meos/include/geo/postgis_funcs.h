@@ -75,6 +75,8 @@ extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
   double lat);
 extern bool geog_poly_covers_lonlat(const LWPOLY *poly, double lon,
   double lat);
+extern int geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
 
 /* Functions adapted from gserialized_typmod.c */
 
