@@ -30,7 +30,7 @@
 
 A call that frees one of its pointer arguments states it in the argument's own @param
 entry: the @freed tag, `@param[in] rtree The RTree to free @freed`, or the direction
-`@param[in,out]`, under which the result supersedes the argument it frees. The binding
+`@param[in,out]`, under which the result replaces the argument it frees. The binding
 releasing a MEOS value reads the tag from the catalog, so a function freeing an argument
 without saying so lets a binding free the same value twice, and a tag on an argument the
 function keeps lets it leak. So:
@@ -38,7 +38,9 @@ function keeps lets it leak. So:
 - an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter tagged
   @freed of another function) carries @freed or is documented @param[in,out];
 - an argument tagged @freed is freed by the body, directly or through such a hand-over;
-- a tagged argument is a pointer.
+- a tagged argument is a pointer;
+- an argument the body returns (`return state;`) is documented @param[in,out], since the
+  result is then the argument, which a binding must not release beside it.
 """
 
 from __future__ import annotations
@@ -115,6 +117,14 @@ def freed(d: dict, freeing: dict[str, list[bool]]) -> set[str]:
     return out
 
 
+def returned(d: dict) -> set[str]:
+    """The non-const pointer arguments the body returns: the result is then the argument,
+    which the caller must not release beside it."""
+    return {name for ctype, name in d["params"]
+            if "*" in ctype and "const" not in ctype and
+            re.search(r"\breturn\s+\(?\s*" + re.escape(name) + r"\s*\)?\s*;", d["body"])}
+
+
 def collect(root: Path) -> list[str]:
     """Every finding under meos/src and pgtypes, where the public MEOS functions are
     defined, as #collect of check_nullable_params.py reads them."""
@@ -142,6 +152,9 @@ def collect(root: Path) -> list[str]:
         for n in sorted(t - f):
             findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @freed and "
                             f"does not free it")
+        for n in sorted(returned(d) - inout):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() returns {n}, whose @param "
+                            f"entry is not [in,out]")
         for n in sorted(t):
             if "*" not in ptypes.get(n, "*"):
                 findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @freed, "
