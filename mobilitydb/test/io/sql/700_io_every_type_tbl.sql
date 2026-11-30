@@ -7863,6 +7863,11 @@ RESET min_parallel_table_scan_size;
 RESET max_parallel_workers_per_gather;
 RESET ALL;
 -------------------------------------------------------------------------------
+-- Extracted from rgeo/sql/168_trgeo_distance.sql
+-------------------------------------------------------------------------------
+
+SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', tgeompoint '[Point(5 0 7)@2001-01-01, Point(5 0 7)@2001-01-02]'));
+-------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/169_trgeo_distance_trgeo.sql
 -------------------------------------------------------------------------------
 

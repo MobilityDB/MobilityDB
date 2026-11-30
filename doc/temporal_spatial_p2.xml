@@ -227,7 +227,7 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 				<para>An operation with no definition in 3D, such as <varname>contains</varname>, <varname>covers</varname>, or <varname>touches</varname>, raises an error on any operand with Z.</para>
 			</listitem>
 			<listitem>
-				<para>A type with two dimensions, such as a temporal circular buffer or a temporal rigid geometry, reads the X and Y of a 3D operand of its distances. Its other relationships raise an error on an operand with Z.</para>
+				<para>A type with two dimensions, such as a temporal circular buffer or a temporal rigid geometry, reads the X and Y of a 3D operand of its distances, but two temporal rigid geometries of different dimensions raise an error, since the shadow in the plane of a body turning in three dimensions is not a rigid body. Its other relationships raise an error on an operand with Z.</para>
 			</listitem>
 			<listitem>
 				<para>A geography is measured on the surface of the earth: its Z is not read, whether or not the other operand has one.</para>
