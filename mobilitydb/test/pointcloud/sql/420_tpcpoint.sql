@@ -81,7 +81,7 @@ SELECT tempBasetype(:inst1);
 SELECT getValue(:inst1);
 SELECT getTimestamp(:inst1);
 SELECT numInstants(:inst1);
-SELECT numInstants(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT numInstants(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
 SELECT numInstants(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'discrete'));
 
 -------------------------------------------------------------------------------
@@ -94,10 +94,10 @@ SELECT startValue(getZ(:inst1));
 
 -- A named dimension, in any case, projects a sequence as its getter does, and
 -- a name the schema does not state is an error, as PC_Get raises it
-SELECT getDim(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 'z') =
-  getZ(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])),
-  getDim(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 'X') =
-  getX(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT getDim(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 'z') =
+  getZ(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')),
+  getDim(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 'X') =
+  getX(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
 /* Errors */
 SELECT getDim(:inst1, 'Intensity');
 SELECT getDim(PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]), 'Intensity');
@@ -106,39 +106,39 @@ SELECT getDim(PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]), 'Intensity');
 -- Time accessors on a sequence
 -------------------------------------------------------------------------------
 
-SELECT startTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT endTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT pcid(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT lowerInc(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT upperInc(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT timestamps(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT numSequences(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT startSequence(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT endSequence(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT sequenceN(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 1);
-SELECT sequences(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT segments(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT startTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT endTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT pcid(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT lowerInc(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT upperInc(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT timestamps(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT numSequences(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT startSequence(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT endSequence(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT sequenceN(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 1);
+SELECT sequences(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT segments(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
 
 -------------------------------------------------------------------------------
 -- Cast to tgeompoint preserves XYZ + timestamps
 -------------------------------------------------------------------------------
 
 SELECT numInstants((:inst1)::tgeompoint);
-SELECT numInstants((tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]))::tgeompoint);
+SELECT numInstants((tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'))::tgeompoint);
 
 -------------------------------------------------------------------------------
 -- Cast to tstzspan matches timeSpan
 -------------------------------------------------------------------------------
 
-SELECT (tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]))::tstzspan =
-  timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT (tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'))::tstzspan =
+  timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
 
 -------------------------------------------------------------------------------
 -- Cast to tpcbox: the bounding box of the value
 -------------------------------------------------------------------------------
 
 SELECT (:inst1)::tpcbox;
-SELECT tpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])) =
+SELECT tpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')) =
   extent(x) FROM unnest(ARRAY[:inst1, :inst2, :inst3]) x;
 
 -------------------------------------------------------------------------------
@@ -157,13 +157,13 @@ SELECT (:inst1) < (:inst2);
 SELECT tpcpointInst(:inst1) IS NOT NULL;
 SELECT tpcpointSeq(:inst1) IS NOT NULL;
 SELECT tpcpointSeqSet(:inst1) IS NOT NULL;
-SELECT setInterp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 'step') IS NOT NULL;
+SELECT setInterp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 'step') IS NOT NULL;
 SELECT shiftTime(:inst1, interval '1 day') IS NOT NULL;
-SELECT scaleTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '2 days')
+SELECT scaleTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '2 days')
   IS NOT NULL;
-SELECT shiftScaleTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT shiftScaleTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   interval '1 day', interval '2 days') IS NOT NULL;
-SELECT tsample(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 day')
+SELECT tsample(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '1 day')
   IS NOT NULL;
 
 -------------------------------------------------------------------------------
@@ -172,19 +172,19 @@ SELECT tsample(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 day')
 
 -- Value restrictions: present value → at non-null / minus non-null;
 -- value set → at / minus non-null; absent value → at NULL.
-SELECT atValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT atValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[])) IS NOT NULL;
-SELECT minusValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT minusValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[])) IS NOT NULL;
-SELECT atValues(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT atValues(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   set(ARRAY[PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]),
     PC_MakePoint(1, ARRAY[2.0, 2.0, 2.0]::float[])])) IS NOT NULL;
-SELECT minusValues(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT minusValues(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   set(ARRAY[PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[])])) IS NOT NULL;
-SELECT atValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT atValue(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   PC_MakePoint(1, ARRAY[9.0, 9.0, 9.0]::float[])) IS NULL;
 
-SELECT atTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT atTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tstzspan '[2024-01-02, 2024-01-03]') IS NOT NULL;
 SELECT atTpcbox(:inst2, tpcboxZT(0, 0, 0, 10, 10, 10,
   tstzspan '[2024-01-01, 2024-01-31]', 1)) IS NOT NULL;
@@ -204,23 +204,23 @@ SELECT :inst1 && tpcbox
 -- Boxes without every dimension: a spatial-only box restricts spatially, a
 -- temporal-only box temporally. Minus of a box covering the whole value is
 -- empty.
-SELECT numInstants(atTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT numInstants(atTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tpcboxZ(0, 0, 0, 2, 2, 2, 1)));
-SELECT minusTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT minusTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tpcboxZ(0, 0, 0, 10, 10, 10, 1)) IS NULL;
-SELECT numInstants(atTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT numInstants(atTpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1)));
 
 -- Restriction to the instants before / after a timestamp. The strict flag
 -- is true by default and excludes the instant at the timestamp itself, which
 -- on a sequence shows up as the inclusivity of the resulting time span.
-SELECT timeSpan(beforeTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT timeSpan(beforeTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   timestamptz '2024-01-02'));
-SELECT timeSpan(beforeTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT timeSpan(beforeTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   timestamptz '2024-01-02', false));
-SELECT timeSpan(afterTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT timeSpan(afterTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   timestamptz '2024-01-02'));
-SELECT timeSpan(afterTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT timeSpan(afterTimestamp(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   timestamptz '2024-01-02', false));
 -- An instant is dropped by the strict form at its own timestamp and kept by
 -- the non-strict one.
@@ -235,34 +235,34 @@ SELECT numInstants(afterTimestamp(:inst2, timestamptz '2024-01-02', false));
 -- common timestamp; append adds an instant/sequence after the end.
 -------------------------------------------------------------------------------
 
-SELECT insert(tpcpointSeq(ARRAY[:inst1, :inst2]),
-  tpcpointSeq(ARRAY[:inst2, :inst3])) IS NOT NULL;
-SELECT insert(tpcpointSeq(ARRAY[:inst1, :inst2]),
-  tpcpointSeq(ARRAY[:inst2, :inst3]), false) IS NOT NULL;
-SELECT update(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
-  tpcpointSeq(ARRAY[:inst2])) IS NOT NULL;
-SELECT update(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
-  tpcpointSeq(ARRAY[:inst2, :inst3])) IS NOT NULL;
+SELECT insert(tpcpointSeq(ARRAY[:inst1, :inst2], 'step'),
+  tpcpointSeq(ARRAY[:inst2, :inst3], 'step')) IS NOT NULL;
+SELECT insert(tpcpointSeq(ARRAY[:inst1, :inst2], 'step'),
+  tpcpointSeq(ARRAY[:inst2, :inst3], 'step'), false) IS NOT NULL;
+SELECT update(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
+  tpcpointSeq(ARRAY[:inst2], 'step')) IS NOT NULL;
+SELECT update(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
+  tpcpointSeq(ARRAY[:inst2, :inst3], 'step')) IS NOT NULL;
 
-SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   timestamptz '2024-01-02') IS NOT NULL;
-SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tstzset '{2024-01-02}') IS NOT NULL;
-SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tstzspan '[2024-01-02, 2024-01-02]') IS NOT NULL;
-SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT deleteTime(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   tstzspanset '{[2024-01-02, 2024-01-02]}') IS NOT NULL;
 
-SELECT appendInstant(tpcpointSeq(ARRAY[:inst1, :inst2]), :inst3) IS NOT NULL;
-SELECT appendSequence(tpcpointSeq(ARRAY[:inst1]),
-  tpcpointSeq(ARRAY[:inst2, :inst3])) IS NOT NULL;
+SELECT appendInstant(tpcpointSeq(ARRAY[:inst1, :inst2], 'step'), :inst3) IS NOT NULL;
+SELECT appendSequence(tpcpointSeq(ARRAY[:inst1], 'step'),
+  tpcpointSeq(ARRAY[:inst2, :inst3], 'step')) IS NOT NULL;
 
-SELECT merge(tpcpointSeq(ARRAY[:inst1, :inst2]), tpcpointSeq(ARRAY[:inst2, :inst3])) =
-  tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]);
+SELECT merge(tpcpointSeq(ARRAY[:inst1, :inst2], 'step'), tpcpointSeq(ARRAY[:inst2, :inst3], 'step')) =
+  tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step');
 SELECT merge(:inst1, NULL::tpcpoint) = :inst1;
 SELECT numInstants(merge(ARRAY[:inst1, :inst3])), interp(merge(ARRAY[:inst1, :inst3]));
-SELECT merge(ARRAY[tpcpointSeq(ARRAY[:inst1, :inst2]), tpcpointSeq(ARRAY[:inst2, :inst3])]) =
-  tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]);
+SELECT merge(ARRAY[tpcpointSeq(ARRAY[:inst1, :inst2], 'step'), tpcpointSeq(ARRAY[:inst2, :inst3], 'step')]) =
+  tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step');
 /* Errors */
 SELECT merge(:inst2, tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 3.0]::float[]), '2024-01-02'::timestamptz));
 
@@ -275,10 +275,10 @@ SELECT merge(:inst2, tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 3.0]::float[]), '2
 -------------------------------------------------------------------------------
 
 SELECT SRID(:inst1);
-SELECT SRID(tpcpointSeq(ARRAY[:inst1, :inst2]));
-SELECT SRID(tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:inst1, :inst2])]));
+SELECT SRID(tpcpointSeq(ARRAY[:inst1, :inst2], 'step'));
+SELECT SRID(tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:inst1, :inst2], 'step')]));
 SELECT SRID(:inst1) = (SELECT srid FROM pointcloud_formats WHERE pcid = 1);
-SELECT SRID(tpcpointSeq(ARRAY[:inst1, :inst2])) = SRID(:inst1);
+SELECT SRID(tpcpointSeq(ARRAY[:inst1, :inst2], 'step')) = SRID(:inst1);
 
 -- The schema of pcid 1 declares SRID 0, so every equality above holds with
 -- both sides zero and none of them can see an SRID that fails to arrive. A
@@ -290,7 +290,7 @@ SELECT SRID(pcpoint(4, 1.0, 1.0, 1.0));
 SELECT SRID(tpcpoint(pcpoint(4, 1.0, 1.0, 1.0), '2024-01-01'::timestamptz));
 SELECT SRID(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(4, 1.0, 1.0, 1.0), '2024-01-01'::timestamptz),
-  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)]));
+  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)], 'step'));
 SELECT SRID(pcpoint(4, 1.0, 1.0, 1.0)) =
   (SELECT srid FROM pointcloud_formats WHERE pcid = 4);
 -- a patch reads the SRID of its schema exactly as a point does
@@ -307,7 +307,7 @@ SELECT set(ARRAY[pcpoint(1, 1.0, 1.0, 1.0), pcpoint(4, 2.0, 2.0, 2.0)]);
 -- round-trip as well.
 WITH t AS (SELECT tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(4, 1.0, 1.0, 1.0), '2024-01-01'::timestamptz),
-  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)]) AS temp)
+  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)], 'step') AS temp)
 SELECT tpcpointFromBinary(asBinary(temp)) = temp AS wkb_roundtrips,
   tpcpointFromEWKB(asEWKB(temp)) = temp AS ewkb_roundtrips,
   tpcpointFromHexEWKB(asHexEWKB(temp)) = temp AS hexewkb_roundtrips,
@@ -344,14 +344,14 @@ DELETE FROM pointcloud_formats WHERE pcid = 4;
 -- spans, so the row count is the number of DISTINCT values.
 -------------------------------------------------------------------------------
 
-SELECT count(*) FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT count(*) FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst1rep]));
+SELECT count(*) FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT count(*) FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst1rep], 'step'));
 SELECT numSpans((u).time) FROM
-  unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst1rep])) u
+  unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst1rep], 'step')) u
   WHERE (u).value::text = (pcpoint(1, 1.0, 1.0, 1.0))::text;
 -- Every span set is contained in the time span of the temporal value.
-SELECT bool_and((u).time <@ timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])))
-  FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])) u;
+SELECT bool_and((u).time <@ timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')))
+  FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')) u;
 
 -------------------------------------------------------------------------------
 -- Multidimensional tiling
@@ -359,35 +359,35 @@ SELECT bool_and((u).time <@ timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]))
 -------------------------------------------------------------------------------
 
 SELECT count(*) FROM
-  timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 day');
+  timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '1 day');
 SELECT count(*) FROM
-  timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 week');
+  timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '1 week');
 -- The bins start at the origin, so shifting it shifts the fragments.
-SELECT count(*) FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]),
+SELECT count(*) FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'),
   interval '2 days', timestamptz '2024-01-01');
 -- Each fragment starts at or after the bin it is labelled with, and stays
 -- inside the time span of the value it was cut from.
 SELECT bool_and(time <= startTimestamp(temp))
-  FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 day');
+  FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '1 day');
 SELECT bool_and(timeSpan(temp) <@
-    timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])))
-  FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), interval '1 day');
+    timeSpan(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')))
+  FROM timeSplit(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), interval '1 day');
 
-SELECT spans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
-SELECT splitNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT splitEachNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeEachNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeQuerySpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), tstzspan '[2001-01-01, 2001-01-01 06:00]');
-SELECT mergeQuerySpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), tstzspan '[2001-01-01, 2001-01-08]');
+SELECT spans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+SELECT splitNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT splitEachNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeEachNSpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeQuerySpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), tstzspan '[2001-01-01, 2001-01-01 06:00]');
+SELECT mergeQuerySpans(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), tstzspan '[2001-01-01, 2001-01-08]');
 
-SELECT tpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT tpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
 SELECT tpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'discrete'));
-SELECT splitNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT splitEachNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeEachNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), 2);
-SELECT mergeQueryTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]), tpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3])));
+SELECT splitNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT splitEachNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeEachNTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), 2);
+SELECT mergeQueryTpcboxes(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'), tpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step')));
 -- Every box lies within the box of its value, also when the bounds of the
 -- value exclude its first instant.
 SELECT bool_and(b <@ tpcbox(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step', false, true)))
@@ -484,3 +484,61 @@ SELECT tpcpoint '0163000000000000000000F03F00000000000000400000000000000840@2024
 
 SELECT asEWKT((:inst1)::tgeompoint, 6);
 SELECT asEWKT((:inst1)::tgeogpoint, 6);
+
+-------------------------------------------------------------------------------
+-- Linear interpolation
+-- A sequence is linear unless it states otherwise, as a temporal geometry
+-- point is, and every dimension of the schema moves linearly between two
+-- instants: halfway, each takes the mean of its two ends
+-------------------------------------------------------------------------------
+
+SELECT interp(tpcpointSeq(ARRAY[:inst1, :inst3]));
+SELECT interp(tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]),
+  tstzspan '[2024-01-01, 2024-01-03]'));
+SELECT interp(tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 1.0]::float[]),
+  tstzspan '[2024-01-01, 2024-01-03]', 'step'));
+SELECT valueAtTimestamp(tpcpointSeq(ARRAY[:inst1, :inst3]), '2024-01-02') =
+  getValue(:inst2);
+SELECT valueAtTimestamp(tpcpointSeq(ARRAY[:inst1, :inst3], 'step'),
+  '2024-01-02') = getValue(:inst1);
+-- The middle of three collinear instants is the value the linear motion
+-- takes there, so the sequence keeps its two ends
+SELECT numInstants(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3]));
+SELECT numInstants(tpcpointSeq(ARRAY[:inst1, :inst2, :inst3], 'step'));
+-- The point meets a value where every dimension meets it
+SELECT startTimestamp(atValue(tpcpointSeq(ARRAY[:inst1, :inst3]),
+  getValue(:inst2))),
+  numInstants(atValue(tpcpointSeq(ARRAY[:inst1, :inst3]), getValue(:inst2)));
+SELECT asText(tEqual(tpcpointSeq(ARRAY[:inst1, :inst3]), getValue(:inst2)));
+-- Its position moves as its temporal geometry point does
+SELECT interp((tpcpointSeq(ARRAY[:inst1, :inst3]))::tgeompoint);
+SELECT asText(valueAtTimestamp((tpcpointSeq(ARRAY[:inst1, :inst3]))::tgeompoint,
+  '2024-01-02'));
+-- A step sequence becomes linear, and a linear sequence with two values is
+-- not a step one
+SELECT interp(setInterp(tpcpointSeq(ARRAY[:inst1, :inst3], 'step'), 'linear'));
+SELECT setInterp(tpcpointSeq(ARRAY[:inst1, :inst3]), 'step');
+-- A linear value takes infinitely many values, so it has none to unnest
+SELECT count(*) FROM unnest(tpcpointSeq(ARRAY[:inst1, :inst3]));
+
+-- Every dimension of a schema moves, an attribute as a coordinate does, each
+-- stored at the precision its interpretation states
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES (93, 0, 'none');
+INSERT INTO pointcloud_dimensions (pcid, dim_no, dim_name, interpretation) VALUES
+  (93, 1, 'X', 'double'), (93, 2, 'Y', 'double'), (93, 3, 'Z', 'double'),
+  (93, 4, 'Intensity', 'double'), (93, 5, 'Classification', 'uint8_t');
+WITH s(v) AS (SELECT tpcpointSeq(ARRAY[
+  tpcpoint(pcpoint(93, ARRAY[0, 0, 0, 10, 2]::float[]), timestamptz '2024-01-01'),
+  tpcpoint(pcpoint(93, ARRAY[4, 8, 2, 30, 6]::float[]), timestamptz '2024-01-03')]))
+SELECT getX(p), getY(p), getZ(p), getDim(p, 'Intensity'),
+  getDim(p, 'Classification')
+FROM (SELECT valueAtTimestamp(v, '2024-01-02') AS p FROM s) t;
+-- Two ends whose difference no double holds still meet halfway
+WITH s(v) AS (SELECT tpcpointSeq(ARRAY[
+  tpcpoint(pcpoint(93, ARRAY[-1e308, 0, 0, 0, 0]::float[]), timestamptz '2024-01-01'),
+  tpcpoint(pcpoint(93, ARRAY[1e308, 0, 0, 0, 0]::float[]), timestamptz '2024-01-03')]))
+SELECT getX(valueAtTimestamp(v, '2024-01-02')) FROM s;
+DELETE FROM pointcloud_dimensions WHERE pcid = 93;
+DELETE FROM pointcloud_schemas WHERE pcid = 93;
+
+-------------------------------------------------------------------------------

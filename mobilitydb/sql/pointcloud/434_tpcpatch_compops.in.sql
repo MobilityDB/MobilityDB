@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(pcpatch, tpcpatch)
 CREATE OPERATOR ?= (
   LEFTARG = pcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(pcpatch, tpcpatch)
 CREATE OPERATOR %= (
   LEFTARG = pcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(pcpatch, tpcpatch)
 CREATE OPERATOR ?<> (
   LEFTARG = pcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(pcpatch, tpcpatch)
 CREATE OPERATOR %<> (
   LEFTARG = pcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(tpcpatch, pcpatch)
 CREATE OPERATOR ?= (
   LEFTARG = tpcpatch, RIGHTARG = pcpatch,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(tpcpatch, pcpatch)
 CREATE OPERATOR %= (
   LEFTARG = tpcpatch, RIGHTARG = pcpatch,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(tpcpatch, pcpatch)
 CREATE OPERATOR ?<> (
   LEFTARG = tpcpatch, RIGHTARG = pcpatch,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(tpcpatch, pcpatch)
 CREATE OPERATOR %<> (
   LEFTARG = tpcpatch, RIGHTARG = pcpatch,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(tpcpatch, tpcpatch)
 CREATE OPERATOR ?= (
   LEFTARG = tpcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(tpcpatch, tpcpatch)
 CREATE OPERATOR %= (
   LEFTARG = tpcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(tpcpatch, tpcpatch)
 CREATE OPERATOR ?<> (
   LEFTARG = tpcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(tpcpatch, tpcpatch)
 CREATE OPERATOR %<> (
   LEFTARG = tpcpatch, RIGHTARG = tpcpatch,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );

@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(geometry, trgeometry)
 CREATE OPERATOR ?= (
   LEFTARG = geometry, RIGHTARG = trgeometry,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(geometry, trgeometry)
 CREATE OPERATOR %= (
   LEFTARG = geometry, RIGHTARG = trgeometry,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(geometry, trgeometry)
 CREATE OPERATOR ?<> (
   LEFTARG = geometry, RIGHTARG = trgeometry,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(geometry, trgeometry)
 CREATE OPERATOR %<> (
   LEFTARG = geometry, RIGHTARG = trgeometry,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(trgeometry, geometry)
 CREATE OPERATOR ?= (
   LEFTARG = trgeometry, RIGHTARG = geometry,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(trgeometry, geometry)
 CREATE OPERATOR %= (
   LEFTARG = trgeometry, RIGHTARG = geometry,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(trgeometry, geometry)
 CREATE OPERATOR ?<> (
   LEFTARG = trgeometry, RIGHTARG = geometry,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(trgeometry, geometry)
 CREATE OPERATOR %<> (
   LEFTARG = trgeometry, RIGHTARG = geometry,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(trgeometry, trgeometry)
 CREATE OPERATOR ?= (
   LEFTARG = trgeometry, RIGHTARG = trgeometry,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(trgeometry, trgeometry)
 CREATE OPERATOR %= (
   LEFTARG = trgeometry, RIGHTARG = trgeometry,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(trgeometry, trgeometry)
 CREATE OPERATOR ?<> (
   LEFTARG = trgeometry, RIGHTARG = trgeometry,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(trgeometry, trgeometry)
 CREATE OPERATOR %<> (
   LEFTARG = trgeometry, RIGHTARG = trgeometry,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );

@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(cbuffer, tcbuffer)
 CREATE OPERATOR ?= (
   LEFTARG = cbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(cbuffer, tcbuffer)
 CREATE OPERATOR %= (
   LEFTARG = cbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(cbuffer, tcbuffer)
 CREATE OPERATOR ?<> (
   LEFTARG = cbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(cbuffer, tcbuffer)
 CREATE OPERATOR %<> (
   LEFTARG = cbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(tcbuffer, cbuffer)
 CREATE OPERATOR ?= (
   LEFTARG = tcbuffer, RIGHTARG = cbuffer,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(tcbuffer, cbuffer)
 CREATE OPERATOR %= (
   LEFTARG = tcbuffer, RIGHTARG = cbuffer,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(tcbuffer, cbuffer)
 CREATE OPERATOR ?<> (
   LEFTARG = tcbuffer, RIGHTARG = cbuffer,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(tcbuffer, cbuffer)
 CREATE OPERATOR %<> (
   LEFTARG = tcbuffer, RIGHTARG = cbuffer,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(tcbuffer, tcbuffer)
 CREATE OPERATOR ?= (
   LEFTARG = tcbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(tcbuffer, tcbuffer)
 CREATE OPERATOR %= (
   LEFTARG = tcbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(tcbuffer, tcbuffer)
 CREATE OPERATOR ?<> (
   LEFTARG = tcbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(tcbuffer, tcbuffer)
 CREATE OPERATOR %<> (
   LEFTARG = tcbuffer, RIGHTARG = tcbuffer,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );

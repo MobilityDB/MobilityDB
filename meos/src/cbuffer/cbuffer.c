@@ -1312,14 +1312,14 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
  * @errval -1.0
  */
 double
-distance_cbuffer_stbox(const Cbuffer *cb, const STBox *box)
+distance_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_cbuffer_stbox(cb, box))
+  if (! ensure_valid_cbuffer_stbox(cb, bbox))
     return -1.0;
 
   GSERIALIZED *geo1 = cbuffer_to_geom(cb);
-  GSERIALIZED *geo2 = stbox_geo(box);
+  GSERIALIZED *geo2 = stbox_geo(bbox);
   double result = geom_distance2d(geo1, geo2);
   pfree(geo1); pfree(geo2); 
   return result;

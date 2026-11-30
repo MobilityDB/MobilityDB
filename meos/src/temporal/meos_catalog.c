@@ -1359,7 +1359,7 @@ temptype_supports_linear(MeosType type)
   bool result = (type == T_TDOUBLE2 || type == T_TDOUBLE3 || type == T_TDOUBLE4 ||
     type == T_TFLOAT || type == T_TGEOMPOINT || type == T_TGEOGPOINT ||
     type == T_TNPOINT || type == T_TPOSE || type == T_TPOSECHAIN ||
-    type == T_TCBUFFER ||
+    type == T_TCBUFFER || type == T_TPCPOINT ||
     type == T_TRGEOMETRY);
   return result;
 }

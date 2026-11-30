@@ -310,11 +310,11 @@ extern GSERIALIZED *tnpoint_twcentroid(const Temporal *temp);
 extern Temporal *tnpoint_at_geom(const Temporal *temp, const GSERIALIZED *gs);
 extern Temporal *tnpoint_at_npoint(const Temporal *temp, const Npoint *np);
 extern Temporal *tnpoint_at_npointset(const Temporal *temp, const Set *s);
-extern Temporal *tnpoint_at_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tnpoint_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 extern Temporal *tnpoint_minus_geom(const Temporal *temp, const GSERIALIZED *gs);
 extern Temporal *tnpoint_minus_npoint(const Temporal *temp, const Npoint *np);
 extern Temporal *tnpoint_minus_npointset(const Temporal *temp, const Set *s);
-extern Temporal *tnpoint_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tnpoint_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 
 /*****************************************************************************
  * Distance functions
@@ -325,7 +325,7 @@ extern Temporal *tdistance_tnpoint_geo(const Temporal *temp, const GSERIALIZED *
 extern Temporal *tdistance_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
 extern double nad_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern double nad_tnpoint_npoint(const Temporal *temp, const Npoint *np);
-extern double nad_tnpoint_stbox(const Temporal *temp, const STBox *box);
+extern double nad_tnpoint_stbox(const Temporal *temp, const STBox *bbox);
 extern double nad_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
 extern TInstant *nai_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern TInstant *nai_tnpoint_npoint(const Temporal *temp, const Npoint *np);
@@ -352,8 +352,8 @@ extern int always_eq_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp
 extern int always_ne_npoint_tnpoint(const Npoint *np, const Temporal *temp);
 extern int always_ne_tnpoint_npoint(const Temporal *temp, const Npoint *np);
 extern int always_ne_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
-extern int always_overlaps_stbox_tnpoint(const STBox *box, const Temporal *temp);
-extern int always_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *box);
+extern int always_overlaps_stbox_tnpoint(const STBox *bbox, const Temporal *temp);
+extern int always_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *bbox);
 extern int always_overlaps_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
 extern int ever_eq_npoint_tnpoint(const Npoint *np, const Temporal *temp);
 extern int ever_eq_tnpoint_npoint(const Temporal *temp, const Npoint *np);
@@ -361,8 +361,8 @@ extern int ever_eq_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2)
 extern int ever_ne_npoint_tnpoint(const Npoint *np, const Temporal *temp);
 extern int ever_ne_tnpoint_npoint(const Temporal *temp, const Npoint *np);
 extern int ever_ne_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
-extern int ever_overlaps_stbox_tnpoint(const STBox *box, const Temporal *temp);
-extern int ever_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *box);
+extern int ever_overlaps_stbox_tnpoint(const STBox *bbox, const Temporal *temp);
+extern int ever_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *bbox);
 extern int ever_overlaps_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2);
 
 /* Temporal comparisons */

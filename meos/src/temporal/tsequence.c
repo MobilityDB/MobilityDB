@@ -73,6 +73,10 @@
   #include "npoint/tnpoint.h"
   #include "npoint/tnpoint_spatialfuncs.h"
 #endif
+#if POINTCLOUD
+  #include <meos_pointcloud.h>
+  #include "pointcloud/pcpoint.h"
+#endif
 #if POSE
   #include <meos_pose.h>
   #include "pose/pose.h"
@@ -202,6 +206,11 @@ datum_collinear(Datum value1, Datum value2, Datum value3, MeosType basetype,
       return npoint_collinear(DatumGetNpointP(value1), DatumGetNpointP(value2),
         DatumGetNpointP(value3), t1, t2, t3);
 #endif
+#if POINTCLOUD
+    case T_PCPOINT:
+      return pcpoint_collinear(DatumGetPcpointP(value1),
+        DatumGetPcpointP(value2), DatumGetPcpointP(value3), t1, t2, t3);
+#endif
 #if POSE
     case T_POSE:
       return pose_collinear(DatumGetPoseP(value1), DatumGetPoseP(value2),
@@ -271,11 +280,6 @@ datumsegm_locate(Datum value1, Datum value2, Datum value, MeosType basetype)
     case T_FLOAT8:
       return floatsegm_locate(DatumGetFloat8(value1), DatumGetFloat8(value2),
         DatumGetFloat8(value));
-#if NPOINT
-    case T_NPOINT:
-      return npointsegm_locate(DatumGetNpointP(value1),
-        DatumGetNpointP(value2), DatumGetNpointP(value));
-#endif
 #if POSE
     case T_POSE:
       return posesegm_locate(DatumGetPoseP(value1), DatumGetPoseP(value2),
@@ -687,6 +691,11 @@ datumsegm_interpolate(Datum start, Datum end, MeosType temptype,
     case T_TNPOINT:
       return PointerGetDatum(npointsegm_interpolate(DatumGetNpointP(start),
         DatumGetNpointP(end), ratio));
+#endif
+#if POINTCLOUD
+    case T_TPCPOINT:
+      return PointerGetDatum(pcpointsegm_interpolate(DatumGetPcpointP(start),
+        DatumGetPcpointP(end), ratio));
 #endif
 #if POSE
     case T_TPOSECHAIN:
@@ -2222,21 +2231,21 @@ tsequence_restart(TSequence *seq, int count)
  * @ingroup meos_internal_temporal_transf
  * @brief Return a subsequence of a temporal sequence specified by two instants
  * @param[in] seq Temporal sequence
- * @param[in] from,to Indexes of the first and the last instant kept
+ * @param[in] origin,to Indexes of the first and the last instant kept
  * @param[in] lower_inc,upper_inc True when the bounds are inclusive
  */
 TSequence *
-tsequence_subseq(const TSequence *seq, int from, int to, bool lower_inc,
+tsequence_subseq(const TSequence *seq, int origin, int to, bool lower_inc,
   bool upper_inc)
 {
   assert(seq);
-  assert (from <= to && from >= 0 && to >= 0 && from < seq->count &&
+  assert (origin <= to && origin >= 0 && to >= 0 && origin < seq->count &&
     to < seq->count);
   /* General case */
-  int count = to - from + 1;
+  int count = to - origin + 1;
   TInstant **instants = palloc(sizeof(TInstant *) * count);
   for (int i = 0; i < count; i++)
-    instants[i] = (TInstant *) TSEQUENCE_INST_N(seq, i + from);
+    instants[i] = (TInstant *) TSEQUENCE_INST_N(seq, i + origin);
   TSequence *result = tsequence_make(instants, count, lower_inc, upper_inc,
     MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE_NO);
   pfree(instants);
@@ -3539,6 +3548,33 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
     return 1;
   }
 #endif /* CBUFFER */
+#if NPOINT
+  /* A network point moves its position linearly along the route of its
+   * segment, so it meets a value of that route where its position crosses
+   * the value's, as a float does */
+  if (temptype == T_TNPOINT)
+  {
+    const Npoint *np1 = DatumGetNpointP(start);
+    const Npoint *np2 = DatumGetNpointP(end);
+    const Npoint *np = DatumGetNpointP(value);
+    if (np->rid != np1->rid || ! tfloatsegm_crossing(np1->pos, np2->pos,
+        np->pos, lower, upper, t1))
+      return 0;
+    *t2 = *t1;
+    return 1;
+  }
+#endif /* NPOINT */
+#if POINTCLOUD
+  /* A point cloud point meets the value where the segment standing still at
+   * it meets the segment, every dimension of the schema at once */
+  if (temptype == T_TPCPOINT)
+  {
+    if (! tpcpointsegm_crossing(start, end, value, value, lower, upper, t1))
+      return 0;
+    *t2 = *t1;
+    return 1;
+  }
+#endif /* POINTCLOUD */
 
   double fraction = datumsegm_locate(start, end, value, basetype);
   if (fraction < 0.0)
@@ -3660,6 +3696,18 @@ tsegment_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
     case T_TNPOINT:
       result = tnpointsegm_intersection(start1, end1, start2, end2, lower,
         upper, t1, t2);
+      break;
+#endif
+#if POINTCLOUD
+    /* The points meet where every dimension of their schema meets, decided
+     * exactly and dated by the microsecond nearest to it
+     * (#tpcpointsegm_crossing) */
+    case T_TPCPOINT:
+      if (tpcpointsegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if POSE

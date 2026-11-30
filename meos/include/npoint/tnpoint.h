@@ -95,8 +95,6 @@ extern bool npoint_collinear(const Npoint *np1, const Npoint *np2,
 
 extern Npoint *npointsegm_interpolate(const Npoint *start, const Npoint *end,
   long double ratio);
-extern long double npointsegm_locate(const Npoint *start, const Npoint *end,
-  const Npoint *value);
 
 /* General functions */
 

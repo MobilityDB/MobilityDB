@@ -384,10 +384,12 @@ extern bool dggs_cell_meets_box(const DggsGeodeticOps *ops, uint64 cell,
  *
  * The walk reads the values of the temporal value and the set alone, so one
  * statement of it answers for every grid; each family's `ever_eq` entry point
- * validates its own two types and calls it.
+ * validates its own two types and calls it, and each `always_eq` one its
+ * always twin.
  *****************************************************************************/
 
 extern bool tcellindex_ever_in_set(const Temporal *temp, const Set *cells);
+extern bool tcellindex_always_in_set(const Temporal *temp, const Set *cells);
 
 /*****************************************************************************
  * Compaction of a set of cells of a quadtree grid — shared by every DGGS whose

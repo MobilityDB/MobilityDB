@@ -795,9 +795,9 @@ span_families:
     - {stmt: "\nCREATE FUNCTION spanMinus({v}, {sp})\n  RETURNS {ss}\n  AS 'MODULE_PATHNAME', 'Minus_value_span'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;"}
     - {sig: "spanMinus({sp}, {v})", ret: "{ss}", sym: Minus_span_value}
     - {sig: "spanMinus({sp}, {sp})", ret: "{ss}", sym: Minus_span_span}
-    - {stmt: "\nCREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
+    - {stmt: "\nCREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp}\n);"}
     sep: "\n"
     order: [int]
   - lit: "\n"
@@ -806,9 +806,9 @@ span_families:
     - {sig: "spanMinus({sp}, {v})", ret: "{ss}", sym: Minus_span_value}
     - {sig: "spanMinus({sp}, {sp})", ret: "{ss}", sym: Minus_span_span}
     - {stmt: "\n"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp}\n);"}
     sep: "\n"
     order: [bigint]
   - lit: "\n"
@@ -816,9 +816,9 @@ span_families:
     - {sig: "spanMinus({v}, {sp})", ret: "{ss}", sym: Minus_value_span}
     - {sig: "spanMinus({sp}, {v})", ret: "{ss}", sym: Minus_span_value}
     - {sig: "spanMinus({sp}, {sp})", ret: "{ss}", sym: Minus_span_span}
-    - {stmt: "\nCREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v},\n  COMMUTATOR = -\n);"}
-    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp},\n  COMMUTATOR = -\n);"}
+    - {stmt: "\nCREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {v}, RIGHTARG = {sp}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {v}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {sp}\n);"}
     sep: "\n"
     order: [float]
   - lit: "\n"

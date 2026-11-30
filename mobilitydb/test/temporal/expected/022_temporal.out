@@ -486,6 +486,51 @@ SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 1@2001-01-02]', 'step');
  Interp=Step;{[1@Mon Jan 01 00:00:00 2001 PST, 1@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
+-- A subtype cast keeps the interpolation of the value with one argument and
+-- takes the one stated with two; the casts are strict, so a NULL interpolation
+-- answers NULL
+SELECT interp(tfloatSeq(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+ interp 
+--------
+ Step
+(1 row)
+
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01'));
+ interp 
+--------
+ Linear
+(1 row)
+
+SELECT interp(tfloatSeqSet(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+ interp 
+--------
+ Step
+(1 row)
+
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01', 'step'));
+ interp 
+--------
+ Step
+(1 row)
+
+SELECT tintSeq(tint '1@2001-01-01', NULL) IS NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 2@2001-01-02]', NULL) IS NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tgeompointSeq(tgeompoint 'Point(1 1)@2001-01-01', NULL) IS NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
 SELECT ttext '  { [ AAA@2001-01-01 08:00:00 , BBB@2001-01-01 08:05:00 , CCC@2001-01-01 08:06:00 ],
  [ AAA@2001-01-01 09:00:00 , BBB@2001-01-01 09:05:00 , CCC@2001-01-01 09:06:00 ] } ';
                                                                                                             ttext                                                                                                             

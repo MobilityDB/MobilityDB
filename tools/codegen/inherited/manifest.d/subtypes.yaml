@@ -36,6 +36,9 @@ subtypes:
     # in manifest.d/tempspatialrel_families.yaml.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     details:
       spatialrels: &cell_spatialrels |-
@@ -69,6 +72,9 @@ subtypes:
     # in manifest.d/tempspatialrel_families.yaml.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     # An H3 cell is bounded by great-circle arcs, so its exact reading is the
     # temporal geography of its boundary: the relationships take a geography
@@ -120,6 +126,9 @@ subtypes:
     # distance function.
     # Its set of base values is indexed beside it, by the box the set stores.
     setindex: true
+    # Ever and always equal to a cell of a set of its cells, the sound
+    # prefilter of the exact eIntersects when the set is a geometry's cover
+    eqset: true
     files: [compops, posops, topops, spatialrels, gist, spgist]
     geodetic_target: true
     index_support: true
@@ -373,15 +382,19 @@ subtypes:
     # way a mixed SRID does; a schema without one answers every direction.
     convert: "@N@::@extschema@.tgeompoint"
     point_target: true
+    # `eIntersects(tpcpoint, geometry)` is emitted as a C wrapper over
+    # `Eintersects_tpcpoint_geo`, whose MEOS kernel answers over every instant
+    # as the temporal geometry point does, so the bindings reach it.
+    native_ever_intersects: true
     positions:
       compops: 33
       spatialrels: 43
     details:
       spatialrels: |-
-        Each function converts its point cloud operand to the temporal
-        geometry point its positions resolve to, through the standard
-        tpcpoint::tgeompoint cast, and delegates to the temporal geometry
-        point ever/always spatial relationship.
+        Each function but eIntersects(tpcpoint, geometry) converts its point
+        cloud operand to the temporal geometry point its positions resolve
+        to, through the standard tpcpoint::tgeompoint cast, and delegates to
+        the temporal geometry point ever/always spatial relationship.
     files: [compops, spatialrels]
 
   - temp:  tpcpatch

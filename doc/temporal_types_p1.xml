@@ -1213,8 +1213,11 @@ SELECT segments(tfloat '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 ttypeInst(ttype) → ttypeInst
 ttypeSeq(ttype) → ttypeSeq
+ttypeSeq(ttype,interp text) → ttypeSeq
 ttypeSeqSet(ttype) → ttypeSeqSet
+ttypeSeqSet(ttype,interp text) → ttypeSeqSet
 </programlisting>
+				<para>Without an interpolation the value keeps its own, an instant taking the default interpolation of its type; with one, the value takes the interpolation given.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tboolInst(tbool '{[true@2001-01-01]}');
 -- t@2001-01-01

@@ -588,7 +588,7 @@ keyval_skiplist_merge(SkipList *list, void **keys1, void **values1,
  * @param[in] keys Array of keys
  * @param[in] values Array of values
  * @param[in] count Number of elements in the array
- * @param[in] func Function used when aggregating temporal values @nullable
+ * @param[in] aggfunc Function used when aggregating temporal values @nullable
  * for the merge aggregate function
  * @param[in] crossings True if turning points are added in the segments when
  * aggregating temporal value
@@ -597,9 +597,9 @@ keyval_skiplist_merge(SkipList *list, void **keys1, void **values1,
 void
 skiplist_splice(SkipList *list, void **keys, void **values, int count,
 #if MEOS
-  datum_func2 func, bool crossings, SkipListType sktype)
+  datum_func2 aggfunc, bool crossings, SkipListType sktype)
 #else
-  datum_func2 func, bool crossings, SkipListType sktype UNUSED)
+  datum_func2 aggfunc, bool crossings, SkipListType sktype UNUSED)
 #endif /* ! MEOS */
 {
   /* Number of elements that will be merged with the new values */
@@ -674,12 +674,12 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
 #if MEOS
       void **newvalues = (sktype == SKIPLIST_TEMPORAL) ?
         temporal_skiplist_merge(spliced_vals, spliced_count, values, count,
-          func, crossings, &newcount, &tofree, &nfree) :
+          aggfunc, crossings, &newcount, &tofree, &nfree) :
         keyval_skiplist_merge(list, spliced_keys, spliced_vals, spliced_count,
           keys, values, count, &newcount, &newkeys, &tofree, &nfree);
 #else
       void **newvalues = temporal_skiplist_merge(spliced_vals, spliced_count,
-        values, count, func, crossings, &newcount, &tofree, &nfree);
+        values, count, aggfunc, crossings, &newcount, &tofree, &nfree);
 #endif /* MEOS */
       keys = newkeys;
       values = newvalues;

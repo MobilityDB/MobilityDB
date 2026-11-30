@@ -41,6 +41,8 @@
  * schema-aware dimension projections.
  */
 
+/* C */
+#include <float.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <fmgr.h>
@@ -60,6 +62,7 @@
 #include "temporal/tsequenceset.h"
 #include "pointcloud/pcpoint.h"
 #include "pointcloud/tpcbox.h"     /* PG_GETARG_TPCBOX_P */
+#include "pg_geo/postgis.h"       /* PG_GETARG_GSERIALIZED_P */
 
 /*****************************************************************************
  * Per-type pcid accessor
@@ -269,3 +272,74 @@ Tpointcloud_transform(PG_FUNCTION_ARGS)
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
+
+/*****************************************************************************
+ * Spatial relationship and nearest-approach distance with a geometry
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Eintersects_tpcpoint_geo(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Eintersects_tpcpoint_geo);
+/**
+ * @ingroup mobilitydb_pointcloud_temp
+ * @brief Return true if a temporal point cloud point ever intersects a
+ * geometry, as Eintersects_tpcpatch_geo answers it for a temporal patch
+ * @sqlfn eIntersects()
+ */
+Datum
+Eintersects_tpcpoint_geo(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
+  bool result = eintersects_tpcpoint_geo(temp, gs);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(gs, 1);
+  PG_RETURN_BOOL(result);
+}
+
+PGDLLEXPORT Datum NAD_tpcpoint_geo(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(NAD_tpcpoint_geo);
+/**
+ * @ingroup mobilitydb_pointcloud_temp
+ * @brief Return the nearest-approach distance between a temporal point cloud
+ * point and a geometry, as NAD_tgeo_geo answers it, NULL for an empty
+ * geometry
+ * @sqlfn nearestApproachDistance()
+ * @sqlop @p |=|
+ */
+Datum
+NAD_tpcpoint_geo(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
+  double result = nad_tpcpoint_geo(temp, gs);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(gs, 1);
+  if (result == DBL_MAX)
+    PG_RETURN_NULL();
+  PG_RETURN_FLOAT8(result);
+}
+
+PGDLLEXPORT Datum NAD_geo_tpcpoint(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(NAD_geo_tpcpoint);
+/**
+ * @ingroup mobilitydb_pointcloud_temp
+ * @brief Return the nearest-approach distance between a geometry and a
+ * temporal point cloud point, as NAD_geo_tgeo answers it, NULL for an empty
+ * geometry
+ * @sqlfn nearestApproachDistance()
+ * @sqlop @p |=|
+ */
+Datum
+NAD_geo_tpcpoint(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(1);
+  double result = nad_tpcpoint_geo(temp, gs);
+  PG_FREE_IF_COPY(gs, 0);
+  PG_FREE_IF_COPY(temp, 1);
+  if (result == DBL_MAX)
+    PG_RETURN_NULL();
+  PG_RETURN_FLOAT8(result);
+}
+
+/*****************************************************************************/

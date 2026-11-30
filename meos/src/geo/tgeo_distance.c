@@ -4168,7 +4168,7 @@ nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
  * @ingroup meos_geo_dist
  * @brief Return the nearest approach distance between a spatiotemporal box
  * and a geometry/geography
- * @param[in] box Spatiotemporal box/geography
+ * @param[in] bbox Spatiotemporal box/geography
  * @param[in] gs Geometry
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere, read for geodetic boxes only, as #stbox_area reads it
@@ -4177,34 +4177,34 @@ nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
  * @errval -1.0
  */
 double
-nad_stbox_geo(const STBox *box, const GSERIALIZED *gs, bool spheroid)
+nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
-  if (! ensure_valid_stbox_geo(box, gs))
+  VALIDATE_NOT_NULL(bbox, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
+  if (! ensure_valid_stbox_geo(bbox, gs))
     return -1.0;
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
     return DBL_MAX;
   /* Operands of different dimensions read the dimensions both have */
-  if (MEOS_FLAGS_GET_Z(box->flags) != (bool) FLAGS_GET_Z(gs->gflags))
+  if (MEOS_FLAGS_GET_Z(bbox->flags) != (bool) FLAGS_GET_Z(gs->gflags))
   {
     if (FLAGS_GET_Z(gs->gflags))
     {
       GSERIALIZED *flat = geo_force2d_intl(gs);
-      double result = nad_stbox_geo(box, flat, spheroid);
+      double result = nad_stbox_geo(bbox, flat, spheroid);
       pfree(flat);
       return result;
     }
-    STBox flat = *box;
+    STBox flat = *bbox;
     MEOS_FLAGS_SET_Z(flat.flags, false);
     return nad_stbox_geo(&flat, gs, spheroid);
   }
 
-  Datum geo = PointerGetDatum(stbox_geo(box));
+  Datum geo = PointerGetDatum(stbox_geo(bbox));
   double result = DatumGetFloat8(datum_geo_distance(geo, PointerGetDatum(gs),
-    box->flags, spheroid));
+    bbox->flags, spheroid));
   pfree(DatumGetPointer(geo));
   return result;
 }
@@ -4278,7 +4278,7 @@ nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid)
  * @brief Return the nearest approach distance between a temporal geo
  * and a spatiotemporal box
  * @param[in] temp Temporal geo
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere, read for geographies only, as #nad_tgeo_geo reads it
  * @note A nearest approach is measured over the time the operands share, so
@@ -4289,36 +4289,36 @@ nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid)
  * @csqlfn #NAD_tgeo_stbox() #NAD_stbox_tgeo()
  */
 double
-nad_tgeo_stbox(const Temporal *temp, const STBox *box, bool spheroid)
+nad_tgeo_stbox(const Temporal *temp, const STBox *bbox, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TGEO(temp, -1.0);  VALIDATE_NOT_NULL(box, -1.0);
-  if (! ensure_valid_tgeo_stbox(temp, box))
+  VALIDATE_TGEO(temp, -1.0);  VALIDATE_NOT_NULL(bbox, -1.0);
+  if (! ensure_valid_tgeo_stbox(temp, bbox))
     return -1.0;
 
   /* Operands of different dimensions read the dimensions both have */
-  if (MEOS_FLAGS_GET_Z(temp->flags) != MEOS_FLAGS_GET_Z(box->flags))
+  if (MEOS_FLAGS_GET_Z(temp->flags) != MEOS_FLAGS_GET_Z(bbox->flags))
   {
     if (MEOS_FLAGS_GET_Z(temp->flags))
     {
       Temporal *flat = tgeo_force2d_intl(temp);
-      double result = nad_tgeo_stbox(flat, box, spheroid);
+      double result = nad_tgeo_stbox(flat, bbox, spheroid);
       pfree(flat);
       return result;
     }
-    STBox flat = *box;
+    STBox flat = *bbox;
     MEOS_FLAGS_SET_Z(flat.flags, false);
     return nad_tgeo_stbox(temp, &flat, spheroid);
   }
 
   /* Project the temporal geo to the timespan of the box */
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   Span p, inter;
   Temporal *temp1 = (Temporal *) temp;
   if (hast)
   {
     temporal_set_tstzspan(temp, &p);
-    if (! inter_span_span(&p, &box->period, &inter))
+    if (! inter_span_span(&p, &bbox->period, &inter))
       return DBL_MAX;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value of the temporal geo lies inside the
@@ -4328,12 +4328,12 @@ nad_tgeo_stbox(const Temporal *temp, const STBox *box, bool spheroid)
   }
 
   /* Convert the stbox to a geometry */
-  Datum geo = PointerGetDatum(stbox_geo(box));
+  Datum geo = PointerGetDatum(stbox_geo(bbox));
   /* Compute the result */
   Datum traj = tpoint_type(temp1->temptype) ?
     PointerGetDatum(tpoint_trajectory(temp1, UNARY_UNION_NO)) :
     PointerGetDatum(tgeo_traversed_area(temp1, UNARY_UNION_NO));
-  double result = DatumGetFloat8(datum_geo_distance(traj, geo, box->flags,
+  double result = DatumGetFloat8(datum_geo_distance(traj, geo, bbox->flags,
     spheroid));
 
   pfree(DatumGetPointer(traj));
@@ -5402,8 +5402,7 @@ tspatialarr_pairs(const Temporal **arr1, int count1, const Temporal **arr2,
  * @param[in] count1,count2 Array lengths (must be > 0)
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only, as in #stbox_area
- * @return Minimum spatial distance; DBL_MAX on validation failure or on
- *   any empty input array.
+ * @return Minimum spatial distance, DBL_MAX for an empty array
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #Mindistance_tgeoarr_tgeoarr()
  * @errval -1.0

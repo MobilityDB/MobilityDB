@@ -76,7 +76,8 @@ bool
 ensure_valid_tpose_pose(const Temporal *temp, const Pose *pose)
 {
   VALIDATE_TPOSE(temp, false); VALIDATE_NOT_NULL(pose, false);
-  if (! ensure_same_srid(tspatial_srid(temp), pose_srid(pose)))
+  if (! ensure_same_srid(tspatial_srid(temp), pose_srid(pose)) ||
+      ! ensure_same_spatial_dimensionality(temp->flags, pose->flags))
     return false;
   return true;
 }

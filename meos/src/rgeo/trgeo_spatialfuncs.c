@@ -538,25 +538,6 @@ trgeometry_walk_reads(const GSERIALIZED *ref, const LWGEOM *target)
 }
 
 /**
- * @brief Return true if a segment between two poses with Z translates
- * @details A pose with Z holds its orientation in a quaternion, the data after
- * its position, and the segment translates where the two quaternions are
- * equal or opposite
- */
-static bool
-pose3d_segment_translates(const Pose *pose1, const Pose *pose2)
-{
-  const double *q1 = &pose1->data[3], *q2 = &pose2->data[3];
-  bool same = true, opposite = true;
-  for (int k = 0; k < 4; k++)
-  {
-    same &= q1[k] == q2[k];
-    opposite &= q1[k] == -q2[k];
-  }
-  return same || opposite;
-}
-
-/**
  * @brief Return true if every segment of a temporal rigid geometry with Z in
  * linear interpolation translates, see #pose3d_segment_translates()
  */
@@ -1012,14 +993,14 @@ trgeometry_restrict_stbox(const Temporal *temp, const STBox *box, bool border_in
  * @ingroup meos_rgeo_restrict
  * @brief Return a temporal rigid geometry restricted to a spatiotemporal box
  * @param[in] temp Temporal rigid geometry
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Trgeometry_at_stbox()
  */
 Temporal *
-trgeometry_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+trgeometry_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return trgeometry_restrict_stbox(temp, box, border_inc, REST_AT);
+  return trgeometry_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -1027,14 +1008,14 @@ trgeometry_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * @brief Return a temporal rigid geometry restricted to the complement of a
  * spatiotemporal box
  * @param[in] temp Temporal rigid geometry
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Trgeometry_minus_stbox()
  */
 Temporal *
-trgeometry_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+trgeometry_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return trgeometry_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return trgeometry_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /**
@@ -1341,10 +1322,10 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
      * orientation in the quaternion after them, which turns the body by twice
      * the angle between the two quaternions, the shortest way round */
     turn = ! pose3d_segment_translates(pose_a, pose_b);
-    double dot = 0.0;
-    for (int k = 3; k < 7; k++)
-      dot += pose_a->data[k] * pose_b->data[k];
-    dtheta = turn ? 2.0 * acos(fmin(fabs(dot), 1.0)) : 0.0;
+    double sign;
+    double dot = pose3d_quaternion_dot(pose_a->data + 3, pose_b->data + 3,
+      &sign);
+    dtheta = turn ? 2.0 * acos(fmin(dot, 1.0)) : 0.0;
     double dx = pose_b->data[0] - pose_a->data[0];
     double dy = pose_b->data[1] - pose_a->data[1];
     double dz = pose_b->data[2] - pose_a->data[2];

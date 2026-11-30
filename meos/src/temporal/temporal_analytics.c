@@ -67,6 +67,9 @@
   #include <meos_pose.h>
   #include "pose/pose.h"
 #endif
+#if POINTCLOUD
+  #include <meos_pointcloud.h>
+#endif
 #if RGEO
   #include <meos_rgeo.h>
   #include "rgeo/trgeo.h"
@@ -499,7 +502,7 @@ reach_distance(const ReachabilityState *state, const TInstant *inst1,
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown type for the reachability filter: %s",
         meostype_name(state->temptype));
-      return DBL_MAX;
+      return -1.0;
   }
 }
 
@@ -597,7 +600,7 @@ reachabilitystate_seed(ReachabilityState *state)
  * @brief Release a reachability state and every report it holds
  * @details A stream releases the state of a walk with this function after
  * #reachabilitystate_close, having read its counts
- * @param[in] state State @nullable
+ * @param[in] state State @nullable @freed
  */
 void
 reachabilitystate_free(ReachabilityState *state)
@@ -2156,7 +2159,7 @@ tinstant_distance(const TInstant *inst1, const TInstant *inst2,
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "Unknown distance function for type: %s", 
       meostype_name(inst1->temptype));
-    return DBL_MAX;
+    return -1.0;
   }
 }
 
@@ -2785,6 +2788,10 @@ temporal_simplify_projection(const Temporal *temp)
         return NULL;
       return tpose_to_tpoint(temp);
 #endif /* POSE */
+#if POINTCLOUD
+    case T_TPCPOINT:
+      return tpcpoint_to_tgeompoint(temp);
+#endif /* POINTCLOUD */
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown temporal type for simplification: %s",
@@ -2891,7 +2898,8 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -2996,7 +3004,8 @@ temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -3348,7 +3357,8 @@ temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);
@@ -3510,7 +3520,8 @@ temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer or a pose simplifies through its point projection */
+  /* A circular buffer, a pose or a point cloud point simplifies through its
+   * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
   {
     Temporal *point = temporal_simplify_projection(temp);

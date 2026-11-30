@@ -2312,21 +2312,21 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
  * reference origin to that origin, so that every instant keeps its distance
  * from the origin.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origin Origin of the occurrence
  * @errval NULL
  * @note Built as #temporal_shift_time, with an interval of microseconds
  * @csqlfn #Temporal_occurrence()
  */
 Temporal *
-temporal_occurrence(const Temporal *temp, TimestampTz ref, TimestampTz origin)
+temporal_occurrence(const Temporal *temp, TimestampTz reference, TimestampTz origin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
-  if (! ensure_finite_timestamptz(ref) || ! ensure_finite_timestamptz(origin))
+  if (! ensure_finite_timestamptz(reference) || ! ensure_finite_timestamptz(origin))
     return NULL;
   Interval shift = {0};
-  if (pg_sub_s64_overflow(origin, ref, &shift.time))
+  if (pg_sub_s64_overflow(origin, reference, &shift.time))
   {
     meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
       "timestamp out of range");
@@ -2378,7 +2378,7 @@ tstz_minus_saturate(TimestampTz t, int64 d)
  * included when the two bounds it is computed from are. Two binary searches
  * in the origins find them.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origins Origins, a timestamptz set
  * @param[in] s Period, a timestamptz span
  * @return The origins, or @p NULL when no occurrence meets the period
@@ -2386,21 +2386,21 @@ tstz_minus_saturate(TimestampTz t, int64 d)
  * @csqlfn #Temporal_occurrence_origins()
  */
 Set *
-temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
+temporal_occurrence_origins(const Temporal *temp, TimestampTz reference,
   const Set *origins, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_TSTZSET(origins, NULL);
   VALIDATE_TSTZSPAN(s, NULL);
-  if (! ensure_finite_timestamptz(ref))
+  if (! ensure_finite_timestamptz(reference))
     return NULL;
 
   Span p;
   temporal_set_tstzspan(temp, &p);
   /* Offsets of the start and the end of the template from its origin */
   int64 umin, umax;
-  if (pg_sub_s64_overflow(DatumGetTimestampTz(p.lower), ref, &umin) ||
-      pg_sub_s64_overflow(DatumGetTimestampTz(p.upper), ref, &umax))
+  if (pg_sub_s64_overflow(DatumGetTimestampTz(p.lower), reference, &umin) ||
+      pg_sub_s64_overflow(DatumGetTimestampTz(p.upper), reference, &umax))
   {
     meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
       "timestamp out of range");
@@ -2430,7 +2430,7 @@ temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
  * #temporal_occurrence_origins finds, each built by #temporal_occurrence, in
  * the order of the origins; no other occurrence is built.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origins Origins, a timestamptz set
  * @param[in] s Period, a timestamptz span
  * @param[out] occ_origins Array of the origins of the occurrences
@@ -2442,7 +2442,7 @@ temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
  * @csqlfn #Temporal_occurrences()
  */
 Temporal **
-temporal_occurrences(const Temporal *temp, TimestampTz ref,
+temporal_occurrences(const Temporal *temp, TimestampTz reference,
   const Set *origins, const Span *s, TimestampTz **occ_origins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2450,7 +2450,7 @@ temporal_occurrences(const Temporal *temp, TimestampTz ref,
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(occ_origins, NULL);
-  Set *found = temporal_occurrence_origins(temp, ref, origins, s);
+  Set *found = temporal_occurrence_origins(temp, reference, origins, s);
   if (! found)
     return NULL;
   Temporal **result = palloc(sizeof(Temporal *) * found->count);
@@ -2458,7 +2458,7 @@ temporal_occurrences(const Temporal *temp, TimestampTz ref,
   for (int i = 0; i < found->count; i++)
   {
     orig[i] = DatumGetTimestampTz(SET_VAL_N(found, i));
-    result[i] = temporal_occurrence(temp, ref, orig[i]);
+    result[i] = temporal_occurrence(temp, reference, orig[i]);
   }
   *count = found->count;
   *occ_origins = orig;
@@ -2727,25 +2727,25 @@ temporal_interp(const Temporal *temp)
  * @ingroup meos_internal_temporal_accessor
  * @brief Return in the last argument the bounding box of a temporal value
  * @param[in] temp Temporal value
- * @param[out] box Boundind box
+ * @param[out] bbox Boundind box
  * @note For temporal instants the bounding box must be computed. For the
  * other subtypes, a copy of the precomputed bounding box is made.
  */
 void
-temporal_set_bbox(const Temporal *temp, void *box)
+temporal_set_bbox(const Temporal *temp, void *bbox)
 {
-  assert(temp); assert(box);
+  assert(temp); assert(bbox);
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
   {
     case TINSTANT:
-      tinstant_set_bbox((TInstant *) temp, box);
+      tinstant_set_bbox((TInstant *) temp, bbox);
       return;
     case TSEQUENCE:
-      tsequence_set_bbox((TSequence *) temp, box);
+      tsequence_set_bbox((TSequence *) temp, bbox);
       return;
     default: /* TSEQUENCESET */
-      tsequenceset_set_bbox((TSequenceSet *) temp, box);
+      tsequenceset_set_bbox((TSequenceSet *) temp, bbox);
       return;
   }
 }
