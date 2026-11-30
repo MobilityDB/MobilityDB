@@ -53,6 +53,8 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   A temporal point cloud point interpolates linearly, as its siblings do, as the owner decided on
   2026-11-29 ("default to linear as its siblings"):
   branch `meos/tpcpoint-linear-interpolation` rewrites `6f1ba1ac9a` there, the step queries of `420_tpcpoint`.
+  An argument a public function returns is documented `@param[in,out]`, so a binding never releases it beside the
+  result: branch `meos/returned-argument-is-inout` rewrites `6e22d6c736` there, the `state` entries of three transition functions.
   MEOS-API reads the tag alone, branch `parser/nullable-reads-the-tag-only`: the ecosystem targets 1.4,
   as the owner decided on 2026-10-27, so no prose note of `stable-1.3` is read.
   A SQL function is STRICT exactly where no argument reaches a `@nullable` MEOS argument, as the
