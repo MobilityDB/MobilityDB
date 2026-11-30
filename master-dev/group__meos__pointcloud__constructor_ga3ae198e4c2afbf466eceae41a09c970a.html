@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tpcpointseq_from_base_tstzspan</title>
+<title>MobilityDB: tpcpointseqset_from_base_tstzspanset</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -87,20 +87,20 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__constructor_gad2c3c2ff9c267d0271cb43226f01b73e.html#gad2c3c2ff9c267d0271cb43226f01b73e">tpcpoint_from_base_temp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__constructor_ga4e1e157ce3dac131a1186b943bb9d557.html#ga4e1e157ce3dac131a1186b943bb9d557">tpcpointinst_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__constructor_ga4e2d9f399e2570b014856ddce7291df2.html#ga4e2d9f399e2570b014856ddce7291df2">tpcpointseq_from_base_tstzset</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__pointcloud__constructor_ga0ffe753c23d481927e07b5ff8532e5ae.html#ga0ffe753c23d481927e07b5ff8532e5ae">tpcpointseq_from_base_tstzspan</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__constructor_ga256d0beacdcdaa5ad7283f4f6b72a6f4.html#ga256d0beacdcdaa5ad7283f4f6b72a6f4">tpcpointseqset_from_base_tstzspanset</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__constructor_ga05c38e0237ba42675075c23ddbb7e87e.html#ga05c38e0237ba42675075c23ddbb7e87e">tpcpointseq_from_base_tstzspan</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__pointcloud__constructor_ga3ae198e4c2afbf466eceae41a09c970a.html#ga3ae198e4c2afbf466eceae41a09c970a">tpcpointseqset_from_base_tstzspanset</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga0ffe753c23d481927e07b5ff8532e5ae" name="ga0ffe753c23d481927e07b5ff8532e5ae"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga0ffe753c23d481927e07b5ff8532e5ae">&#9670;&#160;</a></span>tpcpointseq_from_base_tstzspan()</h2>
+<a id="ga3ae198e4c2afbf466eceae41a09c970a" name="ga3ae198e4c2afbf466eceae41a09c970a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga3ae198e4c2afbf466eceae41a09c970a">&#9670;&#160;</a></span>tpcpointseqset_from_base_tstzspanset()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structTSequence.html">TSequence</a> * tpcpointseq_from_base_tstzspan </td>
+          <td class="memname"><a class="el" href="structTSequenceSet.html">TSequenceSet</a> * tpcpointseqset_from_base_tstzspanset </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structPcpoint.html">Pcpoint</a> *&#160;</td>
           <td class="paramname"><em>pt</em>, </td>
@@ -108,8 +108,14 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structSpan.html">Span</a> *&#160;</td>
-          <td class="paramname"><em>sp</em>&#160;</td>
+          <td class="paramtype">const <a class="el" href="structSpanSet.html">SpanSet</a> *&#160;</td>
+          <td class="paramname"><em>ss</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="meos_8h_ad06cc805fa18b06ac937fd98a9eba0e7.html#ad06cc805fa18b06ac937fd98a9eba0e7">interpType</a>&#160;</td>
+          <td class="paramname"><em>interp</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -119,11 +125,12 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return a temporal pgpointcloud point sequence from a pgpointcloud point value and a timestamptz span. </p>
+<p>Return a temporal pgpointcloud point sequence set from a pgpointcloud point value and a timestamptz span set. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pt</td><td>Value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">sp</td><td><a class="el" href="structSpan.html" title="Structure to represent spans (a.k.a.">Span</a> @csqlfn <a class="el" href="group__mobilitydb__temporal__constructor_ga7586dc042c0acaa119c3a237809c1be4.html#ga7586dc042c0acaa119c3a237809c1be4" title="Return a temporal sequence from a base value and a timestamptz span @sqlfn tint(),...">Tsequence_from_base_tstzspan()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ss</td><td><a class="el" href="structSpan.html" title="Structure to represent spans (a.k.a.">Span</a> set </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">interp</td><td>Interpolation @csqlfn <a class="el" href="group__mobilitydb__temporal__constructor_ga8bcc56aa28f51166e47d70f456d306a4.html#ga8bcc56aa28f51166e47d70f456d306a4" title="Return a temporal sequence set from a base value and a timestamptz set @sqlfn tint(),...">Tsequenceset_from_base_tstzspanset()</a> </td></tr>
   </table>
   </dd>
 </dl>
