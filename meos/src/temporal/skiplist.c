@@ -330,9 +330,9 @@ skiplist_delete(SkipList *list, int cur)
 }
 
 /**
- * @ingroup meos_internal_temporal_agg
+ * @ingroup meos_temporal_agg
  * @brief Delete the skiplist and free its allocated memory
- * @param[in] list Skiplist
+ * @param[in] list Skiplist @nullable @freed
  */
 void
 skiplist_free(SkipList *list)
