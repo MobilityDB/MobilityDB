@@ -205,7 +205,7 @@ tpoint_transform_tcentroid(const Temporal *temp, int *count)
  * @ingroup meos_geo_agg
  * @brief Transition function for temporal centroid aggregation of temporal
  * points
- * @param[in] state Current aggregate value @nullable
+ * @param[in,out] state Current aggregate value @nullable
  * @param[in] temp Temporal point @nullable
  * @csqlfn #Tpoint_tcentroid_transfn()
  * @csqlaggfn #tCentroidTransition()
@@ -277,7 +277,7 @@ tpoint_tcentroid_combinefn(SkipList *state1, SkipList *state2)
  * @ingroup meos_geo_agg
  * @brief Transition function for temporal extent aggregation of spatiotemporal
  * values
- * @param[in] state Current aggregate value @nullable
+ * @param[in,out] state Current aggregate value @nullable
  * @param[in] temp Spatiotemporal value @nullable
  * @csqlfn #Tspatial_extent_transfn()
  * @csqlaggfn #extentTransition()
