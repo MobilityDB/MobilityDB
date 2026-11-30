@@ -1093,6 +1093,52 @@ bd_atan2(BoundedDouble y, BoundedDouble x)
   return r;
 }
 
+/* Relative error of #bd_sincospi on each of its two values, in units u */
+#define BD_SINCOSPI_U 40.0
+
+/**
+ * @brief Set the sine and the cosine of pi x for |x| at most a little above
+ * 1/4, each within #BD_SINCOSPI_U u of itself
+ * @details Their Taylor polynomials in y = x^2, of degrees 15 and 16 in x,
+ * whose coefficients are the doubles nearest to (-1)^k pi^n / n!, evaluated
+ * by Horner's rule with at most two roundings a step, the sine as x P(y).
+ * The terms left out are below 5e-17 times the value. On |x| <= 1/4 the sums
+ * of the magnitudes of the terms are at most sinh(pi / 4) / sin(pi / 4) <
+ * 1.23 and cosh(pi / 4) / cos(pi / 4) < 1.88 times the values, so that the 7
+ * and 8 steps of Horner's rule move them by at most 14 u 1.23 and 16 u 1.88,
+ * the rounding of the coefficients by 1.23 u and 1.88 u, that of y and of
+ * the product x P(y) by 2 u: under 21 u for the sine and 34 u for the
+ * cosine, both within #BD_SINCOSPI_U u. The bound is relative, so that a
+ * small sine keeps its relative accuracy, as the correctly rounded #cr_sinpi
+ * does, at about a quarter of the cost of #cr_sinpi and #cr_cospi. A NULL
+ * output is not evaluated
+ */
+static void
+bd_sincospi(double x, double *s, double *c)
+{
+  static const double S[8] = {
+    0x1.921fb54442d18p+1, -0x1.4abbce625be53p+2, 0x1.466bc6775aae2p+1,
+    -0x1.32d2cce62bd86p-1, 0x1.50783487ee782p-4, -0x1.e3074fde8871fp-8,
+    0x1.e8f434d018d63p-12, -0x1.6fadb9f155744p-16 };
+  static const double C[9] = {
+    0x1p+0, -0x1.3bd3cc9be45dep+2, 0x1.03c1f081b5ac4p+2,
+    -0x1.55d3c7e3cbffap+0, 0x1.e1f506891babbp-3, -0x1.a6d1f2a204a8cp-6,
+    0x1.f9d38a3763cc3p-10, -0x1.b6e24f44b128fp-14, 0x1.20c62c2f2d7f5p-18 };
+  double y = x * x, p = S[7], q = C[8];
+  if (s)
+  {
+    for (int k = 6; k >= 0; k--)
+      p = p * y + S[k];
+    *s = x * p;
+  }
+  if (c)
+  {
+    for (int k = 7; k >= 0; k--)
+      q = q * y + C[k];
+    *c = q;
+  }
+}
+
 /**
  * @brief Set the sine and the cosine of an angle given in degrees, known
  * within an absolute error
@@ -1104,15 +1150,21 @@ bd_atan2(BoundedDouble y, BoundedDouble x)
  * moves by at most pi / 180 times the error of the angle more. A reduced
  * angle near 0 keeps the relative accuracy of a small sine, which an angle
  * near 90 or 180 degrees divided by 180 loses. The bounded twin of the
- * trigonometry #geogsegm_circle reads in doubles from the ends of a segment
+ * trigonometry #geogsegm_circle reads in doubles from the ends of a segment.
+ * Where @p taylor, #bd_sincospi gives them in place of #cr_sinpi and
+ * #cr_cospi, within #BD_SINCOSPI_U u of themselves, for a reader whose
+ * bounds only filter an exact sign, and the cosine only where @p c is not
+ * NULL
  * @param[in] deg,lo Angle in degrees, between -360 and 360, as the sum of
  * a double and a correction much smaller than it
  * @param[in] err Bound on the distance of the sum to the exact angle
- * @param[out] s,c Sine and cosine
+ * @param[in] taylor True for the sine and cosine of #bd_sincospi
+ * @param[out] s,c Sine and cosine, @p c NULL where only the sine is read
+ * and @p taylor
  */
 static void
-bd_sincos_deg(double deg, double lo, double err, BoundedDouble *s,
-  BoundedDouble *c)
+bd_sincos_deg_by(double deg, double lo, double err, bool taylor,
+  BoundedDouble *s, BoundedDouble *c)
 {
   double a = fabs(deg), ssign = (deg < 0.0) ? -1.0 : 1.0, csign = 1.0;
   bool swap = false;
@@ -1141,13 +1193,36 @@ bd_sincos_deg(double deg, double lo, double err, BoundedDouble *s,
   double x = a / 180.0;
   double ex = ((err + BD_U * fabs(a)) / 180.0 + BD_U * fabs(x)) *
     BD_INFLATE;
-  double sv = cr_sinpi(x), cv = cr_cospi(x);
-  double se = (3.15 * ex + BD_U * fabs(sv)) * BD_INFLATE;
-  double ce = (3.15 * ex + BD_U * fabs(cv)) * BD_INFLATE;
+  double sv = 0.0, cv = 0.0, u = BD_U;
+  if (taylor)
+  {
+    /* The sine of the angle is the cosine of the reduced one where swapped */
+    bd_sincospi(x, (c || ! swap) ? &sv : NULL, (c || swap) ? &cv : NULL);
+    u *= BD_SINCOSPI_U;
+  }
+  else
+  {
+    sv = cr_sinpi(x);
+    cv = cr_cospi(x);
+  }
+  double se = (3.15 * ex + u * fabs(sv)) * BD_INFLATE;
+  double ce = (3.15 * ex + u * fabs(cv)) * BD_INFLATE;
   s->v = ssign * (swap ? cv : sv);
   s->e = swap ? ce : se;
-  c->v = csign * (swap ? sv : cv);
-  c->e = swap ? se : ce;
+  if (c)
+  {
+    c->v = csign * (swap ? sv : cv);
+    c->e = swap ? se : ce;
+  }
+}
+
+/* The sine and the cosine of an angle in degrees, correctly rounded before
+ * their bounds (#bd_sincos_deg_by) */
+static void
+bd_sincos_deg(double deg, double lo, double err, BoundedDouble *s,
+  BoundedDouble *c)
+{
+  bd_sincos_deg_by(deg, lo, err, false, s, c);
 }
 
 /**
@@ -1173,14 +1248,15 @@ bd_sincos_rad(BoundedDouble a, BoundedDouble *s, BoundedDouble *c)
 /**
  * @brief Set the bounded unit vector of a longitude in degrees and of the
  * sine and the cosine of a latitude: cos(lat) cos(lon), cos(lat) sin(lon)
- * and sin(lat)
+ * and sin(lat), the sine and the cosine of the longitude those of
+ * #bd_sincos_deg_by
  */
 static void
-bd_unit_vector(BoundedDouble sla, BoundedDouble cla, double lon,
+bd_unit_vector(BoundedDouble sla, BoundedDouble cla, double lon, bool taylor,
   BoundedDouble *v)
 {
   BoundedDouble slo, clo;
-  bd_sincos_deg(lon, 0.0, 0.0, &slo, &clo);
+  bd_sincos_deg_by(lon, 0.0, 0.0, taylor, &slo, &clo);
   v[0] = bd_mul(cla, clo);
   v[1] = bd_mul(cla, slo);
   v[2] = sla;
@@ -1190,9 +1266,10 @@ bd_unit_vector(BoundedDouble sla, BoundedDouble cla, double lon,
  * @brief Set the unit vector of a longitude and a latitude in degrees,
  * cos(lat) cos(lon), cos(lat) sin(lon) and sin(lat), and in @p v[3] a bound
  * on the distance of each coordinate to the exact one
- * @details The bounded trigonometry of #bd_sincos_deg, the longitude taken
- * modulo 360 first, which fmod does exactly; the cheap position a filter of
- * an exact sign reads, where the geodetic position (#lonlat_vector_nearest)
+ * @details The bounded trigonometry of #bd_sincos_deg_by, of the Taylor
+ * sine and cosine (#bd_sincospi), the longitude taken modulo 360 first,
+ * which fmod does exactly; the cheap position a filter of an exact sign
+ * reads, where the geodetic position (#lonlat_vector_nearest)
  * rounds each coordinate correctly at a far greater cost
  * @param[in] lon,lat Longitude and latitude, in degrees
  * @param[out] v The three coordinates and their bound
@@ -1201,8 +1278,8 @@ void
 lonlat_vector_bounded(double lon, double lat, double *v)
 {
   BoundedDouble sla, cla, u[3];
-  bd_sincos_deg(lat, 0.0, 0.0, &sla, &cla);
-  bd_unit_vector(sla, cla, fmod(lon, 360.0), u);
+  bd_sincos_deg_by(lat, 0.0, 0.0, true, &sla, &cla);
+  bd_unit_vector(sla, cla, fmod(lon, 360.0), true, u);
   for (int i = 0; i < 3; i++)
     v[i] = u[i].v;
   v[3] = fmax(fmax(u[0].e, u[1].e), u[2].e);
@@ -1298,8 +1375,8 @@ geog_dwithin_grid_circle(GeogDWithinGrid *g, int k, const POINT2D *p0,
   GeogArcBounds arc;
   bd_geogsegm_arc(p0->x, p0->y, p1->x, p1->y, &arc);
   BoundedDouble *A = g->A[k], *C = g->C[k], B[3];
-  bd_unit_vector(arc.sa, arc.ca, p0->x, A);
-  bd_unit_vector(arc.sb, arc.cb, p1->x, B);
+  bd_unit_vector(arc.sa, arc.ca, p0->x, false, A);
+  bd_unit_vector(arc.sb, arc.cb, p1->x, false, B);
   /* The ends are one position, at the same degrees or at a pole */
   if (lonlat_same_position(p0, p1, false))
   {
