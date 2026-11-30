@@ -243,7 +243,7 @@ io_matrix.py \
   --repo GoMEOS=<GoMEOS>:types --repo MEOS.NET=<MEOS.NET>:MEOS.NET/Types \
   --repo meos-rs=<meos-rs>:src --repo MEOS.js=<MEOS.js>:core/types,core/objects \
   --repo MobilityDuck=<MobilityDuck>:src \
-  --repo MobilityNebula=<MobilityNebula>:nes-plugins/MEOS \
+  --repo MobilityNebula=<MobilityNebula>:nes-plugins/MEOS/Functions/MeosLogicalFunctions.cpp,nes-plugins/MEOS/DataTypes \
   --repo PyMEOS=<PyMEOS>:pymeos --repo PyMEOS-CFFI=<PyMEOS-CFFI>:pymeos_cffi \
   --repo MobilityAPI=<MobilityAPI>:. [--check ASSESSMENT.md]
 ```
@@ -267,7 +267,7 @@ names are MEOS's C names by design.
 | meos-rs | `2e3c04b57c` | **no** / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | yes / 12 of 59 | **no** / 0 of 32 | yes / 4 of 20 | none |
 | MEOS.js | `c0bb4cfb91` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | MobilityDuck | `d7f03e090f` | yes / 58 of 58 | yes / 30 of 32 | yes / 56 of 59 | yes / 31 of 32 | yes / 58 of 59 | yes / 31 of 32 | yes / 20 of 20 | none |
-| MobilityNebula | `505fd0dbcb` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | 62: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbufferset_in`, `dateset_in`, ... |
+| MobilityNebula | `505fd0dbcb` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | PyMEOS | `cece99600f` | yes / 56 of 58 | yes / 10 of 32 | **no** / 0 of 59 | yes / 11 of 32 | yes / 57 of 59 | yes / 11 of 32 | yes / 20 of 20 | none |
 | PyMEOS-CFFI | `d5ad8064de` | **no** / 1 of 58 | **no** / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | **no** / 11 of 59 | **no** / 0 of 32 | **no** / 20 of 20 | 71: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbuffer_out`, `cbufferset_in`, ... |
 | MobilityAPI | `1164b7873f` | **no** / 0 of 58 | **no** / 0 of 32 | yes / 0 of 59 | **no** / 0 of 32 | yes / 1 of 59 | **no** / 0 of 32 | yes / 20 of 20 | none |
