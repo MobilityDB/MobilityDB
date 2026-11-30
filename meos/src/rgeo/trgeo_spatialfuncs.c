@@ -1115,6 +1115,14 @@ trgeometry_body_point_trajectory(const Temporal *temp, const GSERIALIZED *gs)
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
+  /* The point is checked here, so that applying a pose to it at an instant
+   * never refuses it */
+  int32_t srid;
+  if (! ensure_point_type(gs) || ! ensure_not_empty(gs) ||
+      ! ensure_same_dimensionality_tspatial_geo(temp, gs) ||
+      ! ensure_srid_reconcile(gserialized_get_srid(gs), tspatial_srid(temp),
+          &srid))
+    return NULL;
 
   LiftedFunctionInfo lfinfo;
   memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));

@@ -662,9 +662,9 @@ SELECT ST_AsText(applyPose(g, pose 'Pose(Point(10 20), 0)')), ST_AsText(g) FROM 
 -- A pose and its body geometry must agree on dimensionality, and an empty
 -- body geometry names no point to carry
 SELECT applyPose(geometry 'Polygon Empty', pose 'Pose(Point(1 1), 0)');
-ERROR:  applyPose: body geometry must not be empty
+ERROR:  The body geometry must not be empty
 SELECT applyPose(geometry 'Point(1 2)', pose 'Pose(Point(1 1 1), 1, 0, 0, 0)');
-ERROR:  applyPose: pose and body geometry must have the same dimensionality
+ERROR:  The pose and the body geometry must have the same dimensionality
 -- The temporal form answers a tgeompoint, so its body geometry is a point
 SELECT asText(applyPose(geometry 'Polygon((0 0,1 0,1 1,0 0))',
   tpose '[Pose(Point(0 0), 0)@2026-01-01, Pose(Point(10 20), 1)@2026-01-02]'));
