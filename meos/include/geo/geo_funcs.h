@@ -933,6 +933,11 @@ extern void relate_ctx_return(void *ctx, void *entry);
 extern const LWGEOM *relate_ctx_borrow_geom(const GSERIALIZED *gs,
   void **entry, LWGEOM **made);
 extern void relate_ctx_return_geom(void *entry);
+extern int sum_sign_exact(const double *t, int k);
+extern void *relate_ctx_borrow_held(const GSERIALIZED *gs);
+extern void *relate_ctx_cover(const void *entry);
+extern void relate_ctx_keep_cover(void *entry, void *cover,
+  void (*cover_free)(void *));
 extern bool meos_spatialrel_ctx(const void *ctx1, const void *ctx2,
   spatialRel rel, bool *result);
 extern bool meos_relate_pattern_ctx(const void *ctx1, const void *ctx2,
@@ -2246,6 +2251,7 @@ extern int gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn,
 /*****************************************************************************/
 /* The side of a great circle and the order on it, on the degrees */
 extern void lonlat_vector_bounded(double lon, double lat, double *v);
+extern void lat_sin_bounded(double lat, double *z);
 extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,

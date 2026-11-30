@@ -1286,6 +1286,23 @@ lonlat_vector_bounded(double lon, double lat, double *v)
 }
 
 /**
+ * @brief Set the sine of a latitude in degrees and in @p z[1] a bound on its
+ * distance to the exact one: the third coordinate of the bounded unit vector
+ * of a position (#lonlat_vector_bounded), with no trigonometry of its
+ * longitude
+ * @param[in] lat Latitude, in degrees
+ * @param[out] z The sine and its bound
+ */
+void
+lat_sin_bounded(double lat, double *z)
+{
+  BoundedDouble sla;
+  bd_sincos_deg_by(lat, 0.0, 0.0, true, &sla, NULL);
+  z[0] = sla.v;
+  z[1] = sla.e;
+}
+
+/**
  * @brief The sines and the cosines of a geography point segment, the angle
  * om between its ends and the haversine of that angle, each with its bound
  * @details Read by #geogpointsegm_mirror_date and #geog_dwithin_grid_set
