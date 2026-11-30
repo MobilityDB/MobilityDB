@@ -63,6 +63,12 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   owner decided on 2026-10-27: `tools/scripts/check_strict_nullable.py` checks it with a baseline,
   MERGED as MobilityDB #3215 (`db1109b935`), its baseline of 203 findings fixed one topic at a time:
   178 after G86 to G89, with no unchecked read left; G90 and G91 carry the rest.
+- **A refusal of the subtype or the interpolation of a temporal value is an invalid argument value**,
+  row TG42 of the temporal rigid geometry plan (#3441), as the owner decided on 2026-11-30 ("approve
+  rewriting ce031c35b9's line"): the subtype is a property of the value, which its SQL type does not
+  state, so the six refusals SQL reaches carry `MEOS_ERR_INVALID_ARG_VALUE` (22023), the code of their
+  siblings, and not `MEOS_ERR_INVALID_ARG_TYPE`, which maps to no SQLSTATE and raises XX000:
+  branch `fix/trgeometry-append-sequence` rewrites `ce031c35b9` there, the refusal of `temporal_tsequence`, which that task states as "the error the discrete case raises".
 - **One search for every monotone sign of the engine**, step EA12 of the exactness plan (#3287
   `EXACT-ARITHMETIC.md`), as the owner decided on 2026-11-19 ("yes factor", "please factorize as
   much as you can, we cannot continue duplicating code in the geometry engine"): `monotone_search`
