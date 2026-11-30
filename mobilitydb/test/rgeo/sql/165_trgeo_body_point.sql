@@ -65,4 +65,14 @@ SELECT bodyPointTrajectory(
   trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',
   'PointZ(0 0 1)');
 
+-- Body point must not be empty.
+SELECT bodyPointTrajectory(
+  trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',
+  'Point empty');
+
+-- Body point and trgeometry must share their SRID.
+SELECT bodyPointTrajectory(
+  trgeometry 'SRID=3812;Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',
+  'SRID=5676;Point(0 0)');
+
 -------------------------------------------------------------------------------
