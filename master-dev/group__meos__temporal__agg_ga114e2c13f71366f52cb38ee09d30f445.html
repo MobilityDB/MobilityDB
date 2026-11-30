@@ -87,6 +87,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_gaf7d0899ec8738733abb0acc20ba5c10c.html#gaf7d0899ec8738733abb0acc20ba5c10c">reachabilitystate_reports</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga1caa5eb409f9001cdd175ef61b6ff94c.html#ga1caa5eb409f9001cdd175ef61b6ff94c">reachabilitystate_serialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga0005701c7bd94e17ce298ad6cdd4f804.html#ga0005701c7bd94e17ce298ad6cdd4f804">reachabilitystate_unreachable</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_gabd1fd61ab35d4a9898b266c982206d79.html#gabd1fd61ab35d4a9898b266c982206d79">skiplist_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga286fa508a34980c996ee80f612eba472.html#ga286fa508a34980c996ee80f612eba472">taggstate_deserialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_gaaf7334ff5df5e4c64424782f041da3dc.html#gaaf7334ff5df5e4c64424782f041da3dc">taggstate_serialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga2a91ed6b33d9a5b509dd6716bc56bfd1.html#ga2a91ed6b33d9a5b509dd6716bc56bfd1">tbigint_tmax_transfn</a></td></tr>
@@ -160,9 +161,9 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Generic final function for aggregating temporal values. </p>
-<p >The state is freed with <a class="el" href="group__meos__internal__temporal__agg_gabd1fd61ab35d4a9898b266c982206d79.html#gabd1fd61ab35d4a9898b266c982206d79" title="Delete the skiplist and free its allocated memory.">skiplist_free</a>, also when it holds no value, as a step refusing its value leaves it </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The state is freed with <a class="el" href="group__meos__temporal__agg_gabd1fd61ab35d4a9898b266c982206d79.html#gabd1fd61ab35d4a9898b266c982206d79" title="Delete the skiplist and free its allocated memory.">skiplist_free</a>, also when it holds no value, as a step refusing its value leaves it </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">state</td><td>Current aggregate state (accepts <code>NULL</code>) @csqlfn <a class="el" href="group__mobilitydb__temporal__agg_gafa187e36369c657c9982713443f269ff.html#gafa187e36369c657c9982713443f269ff" title="Generic final function for temporal aggregation @sqlfn mergeFinal(), tAndFinal(), tCountFinal(),...">Temporal_tagg_finalfn()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">state</td><td>Current aggregate state (accepts <code>NULL</code>) (freed by the call) @csqlfn <a class="el" href="group__mobilitydb__temporal__agg_gafa187e36369c657c9982713443f269ff.html#gafa187e36369c657c9982713443f269ff" title="Generic final function for temporal aggregation @sqlfn mergeFinal(), tAndFinal(), tCountFinal(),...">Temporal_tagg_finalfn()</a> </td></tr>
   </table>
   </dd>
 </dl>
