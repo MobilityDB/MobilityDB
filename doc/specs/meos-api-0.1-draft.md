@@ -69,7 +69,8 @@ A function entry describes one public function. Required fields are marked `★`
 | `returnType` ★ | object | yes | `{ "c": "<cType>", "canonical": "<canonical>" }`. |
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
 | `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one, which is never released. Read from the C return type (§5). |
-| `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). Absent, the result is released by `free`. |
+| `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). |
+| `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `"free"` when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
 | `doc` | string | optional | The free-form description from the Doxygen block, with annotation tags stripped. |
 
