@@ -285,7 +285,7 @@ ensure_valid_tseqarr(TSequence **sequences, int count)
   {
     if (sequences[i]->subtype != TSEQUENCE)
     {
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "Input values must be temporal sequences");
       return false;
     }
