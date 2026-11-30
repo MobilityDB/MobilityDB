@@ -32,3 +32,6 @@
 add_executable(pose_turn_unit pose_turn_unit.c)
 target_link_libraries(pose_turn_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME pose_turn_unit COMMAND pose_turn_unit)
+add_executable(pose3d_locate_unit pose3d_locate_unit.c)
+target_link_libraries(pose3d_locate_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME pose3d_locate_unit COMMAND pose3d_locate_unit)

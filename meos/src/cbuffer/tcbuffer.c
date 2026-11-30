@@ -337,7 +337,8 @@ tcbuffersegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
   int result = point_motion_dwithin_period_exact(a0, a1, b0, b1, 2,
     sv1->radius, ev1->radius, sv2->radius, ev2->radius, d, upper - lower,
     &n1, &n2);
-  if (result == 0)
+  /* Within at no whole microsecond: no instant dates it */
+  if (result == 0 || n1 > n2)
     return 0;
   tps[0] = lower + n1;
   tps[1] = lower + n2;
@@ -2281,15 +2282,15 @@ tcbuffer_restrict_stbox(const Temporal *temp, const STBox *box,
  * @ingroup meos_cbuffer_restrict
  * @brief Return a temporal circular buffer restricted to a spatiotemporal box
  * @param[in] temp Temporal value
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
  * @csqlfn #Tcbuffer_at_stbox()
  */
 Temporal *
-tcbuffer_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tcbuffer_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tcbuffer_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tcbuffer_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -2297,15 +2298,15 @@ tcbuffer_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * @brief Return a temporal circular buffer restricted to the complement of a
  * geometry
  * @param[in] temp Temporal value
- * @param[in] box Value
+ * @param[in] bbox Value
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
  * @csqlfn #Tcbuffer_minus_stbox()
  */
 Temporal *
-tcbuffer_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tcbuffer_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tcbuffer_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tcbuffer_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

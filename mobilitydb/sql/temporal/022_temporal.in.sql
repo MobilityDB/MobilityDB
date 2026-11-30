@@ -53,6 +53,16 @@ CREATE FUNCTION mobilitydbFullVersion()
   AS 'MODULE_PATHNAME', 'Mobilitydb_full_version'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
 
+CREATE FUNCTION meosVersion()
+  RETURNS text
+  AS 'MODULE_PATHNAME', 'Meos_version'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE FUNCTION meosFullVersion()
+  RETURNS text
+  AS 'MODULE_PATHNAME', 'Meos_full_version'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
 /******************************************************************************
  * Input/Output
  ******************************************************************************/
@@ -1353,49 +1363,71 @@ CREATE FUNCTION ttextInst(ttext)
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
--- The functions are not strict
-CREATE FUNCTION tboolSeq(tbool, text DEFAULT NULL)
+CREATE FUNCTION tboolSeq(tbool)
   RETURNS tbool
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION tintSeq(tint, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboolSeq(tbool, text)
+  RETURNS tbool
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tintSeq(tint)
   RETURNS tint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION tbigintSeq(tbigint, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tintSeq(tint, text)
+  RETURNS tint
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tbigintSeq(tbigint)
   RETURNS tbigint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION tfloatSeq(tfloat, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tbigintSeq(tbigint, text)
+  RETURNS tbigint
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tfloatSeq(tfloat)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION ttextSeq(ttext, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tfloatSeq(tfloat, text)
+  RETURNS tfloat
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION ttextSeq(ttext)
   RETURNS ttext
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION ttextSeq(ttext, text)
+  RETURNS ttext
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
--- The functions are not strict
 CREATE FUNCTION tboolSeqSet(tbool)
   RETURNS tbool
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tintSeqSet(tint)
   RETURNS tint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tbigintSeqSet(tbigint)
   RETURNS tbigint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION tfloatSeqSet(tfloat, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tfloatSeqSet(tfloat)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tfloatSeqSet(tfloat, text)
+  RETURNS tfloat
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION ttextSeqSet(ttext)
   RETURNS ttext
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tbool, text)
   RETURNS tbool

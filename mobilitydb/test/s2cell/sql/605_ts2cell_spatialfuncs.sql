@@ -261,6 +261,27 @@ SELECT s2cellset '{47c3c3, 54b5c9}' ?=
 SELECT s2cellset '{47c3c3}' ?=
   ts2cell '{[47c3c4@2001-01-01], [54b5c9@2001-01-02]}';
 
+
+-- Always equal to a cell of the set: an instant, a discrete sequence, a step
+-- sequence and a sequence set, held whole by the set and leaving it, and the
+-- commuted form
+SELECT s2cellset '{47c3c3, 54b5c9}' %= ts2cell '47c3c3@2001-01-01';
+SELECT s2cellset '{47c3c3, 54b5c9}' %= ts2cell '47c3c4@2001-01-01';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '{47c3c3@2001-01-01, 54b5c9@2001-01-02}';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '{47c3c3@2001-01-01, 47c3c4@2001-01-02}';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '[47c3c4@2001-01-01, 54b5c9@2001-01-02]';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '{[47c3c3@2001-01-01], [54b5c9@2001-01-02]}';
+SELECT s2cellset '{47c3c3, 54b5c9}' %=
+  ts2cell '{[47c3c4@2001-01-01], [54b5c9@2001-01-02]}';
+SELECT ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]' %= s2cellset '{47c3c3, 54b5c9}';
+SELECT ts2cell '[47c3c4@2001-01-01, 54b5c9@2001-01-02]' %= s2cellset '{47c3c3, 54b5c9}';
+
 -------------------------------------------------------------------------------
 
 -- The cover of a trajectory cut at half-open periods merges into the cover of

@@ -140,21 +140,21 @@ gbox_make(bool hasz, bool hasm, bool geodetic, double xmin, double xmax,
 /**
  * @ingroup meos_geo_base_inout
  * @brief Return the string representation of a PostGIS GBOX
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  */
 char *
-gbox_out(const GBOX *box, int maxdd, size_t *size_out)
+gbox_out(const GBOX *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
 
-  return cstring_size(gbox_to_string(box), size_out);
+  return cstring_size(gbox_to_string(bbox), size_out);
 }
 
 /**
@@ -226,7 +226,7 @@ box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
 /**
  * @ingroup meos_geo_base_inout
  * @brief Return the string representation of a PostGIS BOX3D
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
@@ -239,11 +239,11 @@ box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
  * character for character
  */
 char *
-box3d_out(const BOX3D *box, int maxdd, size_t *size_out)
+box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
 
@@ -253,17 +253,17 @@ box3d_out(const BOX3D *box, int maxdd, size_t *size_out)
   char buf[MAX_LEN_BOX3D + 1];
   int len = 6;
   memcpy(buf, "BOX3D(", 6);
-  len += lwprint_double(box->xmin, maxdd, buf + len);
+  len += lwprint_double(bbox->xmin, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->ymin, maxdd, buf + len);
+  len += lwprint_double(bbox->ymin, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->zmin, maxdd, buf + len);
+  len += lwprint_double(bbox->zmin, maxdd, buf + len);
   buf[len++] = ',';
-  len += lwprint_double(box->xmax, maxdd, buf + len);
+  len += lwprint_double(bbox->xmax, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->ymax, maxdd, buf + len);
+  len += lwprint_double(bbox->ymax, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->zmax, maxdd, buf + len);
+  len += lwprint_double(bbox->zmax, maxdd, buf + len);
   buf[len++] = ')';
   buf[len] = '\0';
   return cstring_size(strdup(buf), size_out);
@@ -8633,6 +8633,8 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
   /* Set to sphere if requested */
   if (! use_spheroid)
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   switch (lwgeom_get_type(lwgeom))
   {
@@ -8777,6 +8779,8 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   /* User requests spherical calculation, turn our spheroid into a sphere */
   if (! use_spheroid )
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   /* Calculate the area */
   if ( use_spheroid )
@@ -8840,6 +8844,8 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
   /* User requests spherical calculation, turn our spheroid into a sphere */
   if (! use_spheroid )
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   /* Calculate the length */
   length = lwgeom_length_spheroid(lwgeom, &s);
@@ -8888,6 +8894,8 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
   /* User requests spherical calculation, turn our spheroid into a sphere */
   if (!  use_spheroid )
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   /* Calculate the length */
   double length = lwgeom_length_spheroid(geom, &s);
@@ -9070,6 +9078,8 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
   /* Set to sphere if requested */
   if (! use_spheroid)
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   /* The geodetic distance reads an LWGEOM and never an edge, so it borrows the
    * READING a relationship has already taken of these geometries. The spheroid
@@ -9176,6 +9186,8 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   /* Set to sphere if requested */
   if (!  use_spheroid )
     s.a = s.b = s.radius;
+  if (s.a == s.b)
+    s.f = s.e_sq = 0.0;
 
   LWGEOM *lwgeom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *lwgeom2 = lwgeom_from_gserialized(gs2);
@@ -10445,19 +10457,19 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
  * @ingroup meos_geo_base_spatial
  * @brief Return a subline from a line
  * @param[in] gs Geometry
- * @param[in] from,to Values in [0,1] representing the fractional locations
+ * @param[in] origin,to Values in [0,1] representing the fractional locations
  * where the subline starts and ends
  * @note PostGIS function: @p LWGEOM_line_substring(PG_FUNCTION_ARGS)
  * @csqlfn #Line_substring()
  */
 GSERIALIZED *
-line_substring(const GSERIALIZED *gs, double from, double to)
+line_substring(const GSERIALIZED *gs, double origin, double to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_finite(from) || ! ensure_finite(to))
+  if (! ensure_finite(origin) || ! ensure_finite(to))
     return NULL;
-  if (from < 0 || from > 1)
+  if (origin < 0 || origin > 1)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Second argument is not within [0,1]");
@@ -10469,7 +10481,7 @@ line_substring(const GSERIALIZED *gs, double from, double to)
       "Third argument is not within [0,1]");
     return NULL;
   }
-  if (from > to)
+  if (origin > to)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Second argument must be smaller then the third one");
@@ -10491,7 +10503,7 @@ line_substring(const GSERIALIZED *gs, double from, double to)
     }
 
     POINTARRAY *ipa = iline->points;
-    opa = ptarray_substring(ipa, from, to, 0);
+    opa = ptarray_substring(ipa, origin, to, 0);
     if (opa->npoints == 1) /* Point returned */
       olwgeom = (LWGEOM *)lwpoint_construct(iline->srid, NULL, opa);
     else
@@ -10538,16 +10550,16 @@ line_substring(const GSERIALIZED *gs, double from, double to)
 
       /* This subline doesn't reach the lowest proportion requested
          or is beyond the highest proporton */
-      if ( from > maxprop || to < minprop )
+      if ( origin > maxprop || to < minprop )
         continue;
 
-      if (from <= minprop)
+      if (origin <= minprop)
         subfrom = 0.0;
       if (to >= maxprop)
         subto = 1.0;
 
-      if (from > minprop && from <= maxprop)
-        subfrom = (from - minprop) / (maxprop - minprop);
+      if (origin > minprop && origin <= maxprop)
+        subfrom = (origin - minprop) / (maxprop - minprop);
 
       if (to < maxprop && to >= minprop)
         subto = (to - minprop) / (maxprop - minprop);
@@ -11380,12 +11392,12 @@ static const char * _GEO_TYPENAME[] =
  * @brief Return a string representation of a geometry's type
  */
 const char *
-geo_typename(int type)
+geo_typename(int geotype)
 {
   /* NUMTYPES is defined in liblwgeom.h */
-  if (type < 0 || type >= NUMTYPES)
+  if (geotype < 0 || geotype >= NUMTYPES)
     return "";
-  return _GEO_TYPENAME[type];
+  return _GEO_TYPENAME[geotype];
 }
 
 /**

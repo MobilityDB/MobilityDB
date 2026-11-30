@@ -30,7 +30,9 @@
 /**
  * @file
  * @brief A program that tests how the hash functions of a pose of the MEOS
- * API report a null pose under the noexit error handler
+ * API report a null pose, and the comparisons and the restriction of a
+ * temporal pose report a pose of another dimension, under the noexit error
+ * handler
  * @details A public MEOS function tests its arguments at entry, so a binding
  * calling it with a null pointer receives an error it can raise in its host
  * language rather than a crash.
@@ -38,7 +40,10 @@
  * The program verifies that #pose_hash_extended reports a null pose by
  * returning UINT64_MAX and setting #meos_errno, as #cbuffer_hash_extended
  * does, as #pose_hash reports one by returning UINT32_MAX, and that two equal
- * poses hash to the same value with no error left behind.
+ * poses hash to the same value with no error left behind. It also verifies
+ * that #ever_eq_tpose_pose, #teq_tpose_pose and #tpose_at_pose report a 2D
+ * temporal pose of step interpolation and a 3D pose by setting #meos_errno
+ * to MEOS_ERR_INVALID_ARG_VALUE (#ensure_valid_tpose_pose).
  *
  * The program can be built as follows
  * @code
@@ -86,6 +91,30 @@ int main(void)
   assert(pose_hash(pose1) == pose_hash(pose2)); assert(meos_errno() == 0);
 
   free(pose1); free(pose2);
+
+  /* A 2D temporal pose and a 3D pose are of different dimensions, which the
+   * comparisons report whatever the interpolation, as the restriction does */
+  Temporal *step = tpose_in("Interp=Step;[Pose(Point(0 0),0)@2001-01-01, "
+    "Pose(Point(2 0),0.5)@2001-01-03]");
+  Pose *pose3d = pose_make_3d(1, 0, 0, 1, 0, 0, 0, false, 0);
+  assert(step); assert(pose3d);
+  meos_errno_reset();
+  int ever = ever_eq_tpose_pose(step, pose3d);
+  printf("ever_eq_tpose_pose(2D step, 3D pose): %d, errno %d\n", ever,
+    meos_errno());
+  assert(ever == -1); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_errno_reset();
+  Temporal *teq = teq_tpose_pose(step, pose3d);
+  printf("teq_tpose_pose(2D step, 3D pose): %s, errno %d\n",
+    teq ? "a value" : "NULL", meos_errno());
+  assert(! teq); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_errno_reset();
+  Temporal *at = tpose_at_pose(step, pose3d);
+  printf("tpose_at_pose(2D step, 3D pose): %s, errno %d\n",
+    at ? "a value" : "NULL", meos_errno());
+  assert(! at); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_errno_reset();
+  free(step); free(pose3d);
 
   /* Finalize MEOS */
   meos_finalize();

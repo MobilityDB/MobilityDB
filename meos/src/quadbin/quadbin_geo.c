@@ -522,6 +522,26 @@ ever_eq_quadbinset_tquadbin(const Set *cells, const Temporal *tqb)
 
 /**
  * @ingroup meos_quadbin
+ * @brief Return true if a temporal QUADBIN cell always takes a cell of a QUADBIN
+ * cell set
+ * @details Returns 1 if every value of @p tqb is a cell of
+ * @p cells, 0 if one is not, and -1 on error: the walk stops at the first
+ * instant the set does not contain (#tcellindex_always_in_set)
+ * @param[in] cells Set of QUADBIN cells
+ * @param[in] tqb Temporal QUADBIN cell
+ * @csqlfn #Always_eq_quadbinset_tquadbin()
+ * @errval -1
+ */
+int
+always_eq_quadbinset_tquadbin(const Set *cells, const Temporal *tqb)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_QUADBINSET(cells, -1); VALIDATE_TQUADBIN(tqb, -1);
+  return tcellindex_always_in_set(tqb, cells) ? 1 : 0;
+}
+
+/**
+ * @ingroup meos_quadbin
  * @brief Return true if a temporal QUADBIN cell ever takes a cell of a QUADBIN
  * cell set
  * @details Returns 1 if any cell of @p cells appears among the values of
@@ -539,6 +559,26 @@ ever_eq_tquadbin_quadbinset(const Temporal *tqb, const Set *cells)
   /* Ensure the validity of the arguments */
   VALIDATE_TQUADBIN(tqb, -1); VALIDATE_QUADBINSET(cells, -1);
   return tcellindex_ever_in_set(tqb, cells) ? 1 : 0;
+}
+
+/**
+ * @ingroup meos_quadbin
+ * @brief Return true if a temporal QUADBIN cell always takes a cell of a QUADBIN
+ * cell set
+ * @details Returns 1 if every value of @p tqb is a cell of
+ * @p cells, 0 if one is not, and -1 on error: the walk stops at the first
+ * instant the set does not contain (#tcellindex_always_in_set)
+ * @param[in] tqb Temporal QUADBIN cell
+ * @param[in] cells Set of QUADBIN cells
+ * @csqlfn #Always_eq_tquadbin_quadbinset()
+ * @errval -1
+ */
+int
+always_eq_tquadbin_quadbinset(const Temporal *tqb, const Set *cells)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TQUADBIN(tqb, -1); VALIDATE_QUADBINSET(cells, -1);
+  return tcellindex_always_in_set(tqb, cells) ? 1 : 0;
 }
 
 /*****************************************************************************/

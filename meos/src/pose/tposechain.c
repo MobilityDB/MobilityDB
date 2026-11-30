@@ -848,15 +848,15 @@ tposechain_restrict_stbox(const Temporal *temp, const STBox *box,
  * @brief Return a temporal pose chain restricted to a spatiotemporal box,
  * the times at which one of its joints lies in the box
  * @param[in] temp Temporal pose chain
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @errval NULL
  * @csqlfn #Tposechain_at_stbox()
  */
 Temporal *
-tposechain_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tposechain_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tposechain_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tposechain_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -864,16 +864,16 @@ tposechain_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * @brief Return a temporal pose chain restricted to the complement of a
  * spatiotemporal box, the times at which none of its joints lies in the box
  * @param[in] temp Temporal pose chain
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @errval NULL
  * @csqlfn #Tposechain_minus_stbox()
  */
 Temporal *
-tposechain_minus_stbox(const Temporal *temp, const STBox *box,
+tposechain_minus_stbox(const Temporal *temp, const STBox *bbox,
   bool border_inc)
 {
-  return tposechain_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tposechain_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

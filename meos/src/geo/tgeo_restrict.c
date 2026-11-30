@@ -707,7 +707,7 @@ tgeoinst_restrict_stbox_iter(const TInstant *inst, const STBox *box,
  * @brief Return a temporal geo instant restricted to (the complement of) a
  * spatiotemporal box
  * @param[in] inst temporal geo instant
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
  * @pre The box has only spatial dimension and the arguments have the same SRID.
@@ -716,12 +716,12 @@ tgeoinst_restrict_stbox_iter(const TInstant *inst, const STBox *box,
  * @csqlfn #Tgeo_at_stbox(), #Tgeo_minus_stbox()
  */
 TInstant *
-tgeoinst_restrict_stbox(const TInstant *inst, const STBox *box,
+tgeoinst_restrict_stbox(const TInstant *inst, const STBox *bbox,
   bool border_inc, bool atfunc)
 {
-  assert(inst); assert(box); assert(tgeo_type_all(inst->temptype));
-  assert(! MEOS_FLAGS_GET_T(box->flags));
-  TInstant *res = tgeoinst_restrict_stbox_iter(inst, box, border_inc, atfunc);
+  assert(inst); assert(bbox); assert(tgeo_type_all(inst->temptype));
+  assert(! MEOS_FLAGS_GET_T(bbox->flags));
+  TInstant *res = tgeoinst_restrict_stbox_iter(inst, bbox, border_inc, atfunc);
   if (! res)
     return NULL;
   return tpoint_type(inst->temptype) ? tinstant_copy(res) : res;
@@ -1337,7 +1337,7 @@ tpointseq_linear_restrict_stbox(const TSequence *seq, const STBox *box,
  * @brief Return a temporal geo sequence restricted to (the complement of) a
  * spatiotemporal box
  * @param[in] seq temporal geo sequence
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
  * @pre The box has only spatial dimension and the arguments have the same SRID.
@@ -1346,17 +1346,17 @@ tpointseq_linear_restrict_stbox(const TSequence *seq, const STBox *box,
  * @csqlfn #Tgeo_at_stbox(), #Tgeo_minus_stbox()
  */
 Temporal *
-tgeoseq_restrict_stbox(const TSequence *seq, const STBox *box,
+tgeoseq_restrict_stbox(const TSequence *seq, const STBox *bbox,
   bool border_inc, bool atfunc)
 {
-  assert(seq); assert(box); assert(tgeo_type_all(seq->temptype));
+  assert(seq); assert(bbox); assert(tgeo_type_all(seq->temptype));
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  assert(! MEOS_FLAGS_GET_T(box->flags));
+  assert(! MEOS_FLAGS_GET_T(bbox->flags));
 
   /* Instantaneous sequence */
   if (seq->count == 1)
   {
-    TInstant *res = tgeoinst_restrict_stbox_iter(TSEQUENCE_INST_N(seq, 0), box,
+    TInstant *res = tgeoinst_restrict_stbox_iter(TSEQUENCE_INST_N(seq, 0), bbox,
       border_inc, atfunc);
     if (! res)
       return NULL;
@@ -1374,13 +1374,13 @@ tgeoseq_restrict_stbox(const TSequence *seq, const STBox *box,
 
   /* General case */
   if (interp == DISCRETE)
-    return (Temporal *) tgeoseq_disc_restrict_stbox((TSequence *) seq, box,
+    return (Temporal *) tgeoseq_disc_restrict_stbox((TSequence *) seq, bbox,
       border_inc, atfunc);
   else if (interp == STEP)
-    return (Temporal *) tgeoseq_step_restrict_stbox((TSequence *) seq, box,
+    return (Temporal *) tgeoseq_step_restrict_stbox((TSequence *) seq, bbox,
       border_inc, atfunc);
   else /* interp == LINEAR */
-    return (Temporal *) tpointseq_linear_restrict_stbox((TSequence *) seq, box,
+    return (Temporal *) tpointseq_linear_restrict_stbox((TSequence *) seq, bbox,
       border_inc, atfunc);
 }
 
@@ -1389,7 +1389,7 @@ tgeoseq_restrict_stbox(const TSequence *seq, const STBox *box,
  * @brief Return a temporal geo sequence set restricted to (the complement of)
  * a spatiotemporal box
  * @param[in] ss Temporal geo sequence set
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
  * @pre The box has only spatial dimension and the arguments have the same SRID.
@@ -1398,17 +1398,17 @@ tgeoseq_restrict_stbox(const TSequence *seq, const STBox *box,
  * @csqlfn #Tgeo_at_stbox(), #Tgeo_minus_stbox()
  */
 TSequenceSet *
-tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *box,
+tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *bbox,
   bool border_inc, bool atfunc)
 {
-  assert(ss); assert(box); assert(tgeo_type_all(ss->temptype));
-  assert(! MEOS_FLAGS_GET_T(box->flags));
+  assert(ss); assert(bbox); assert(tgeo_type_all(ss->temptype));
+  assert(! MEOS_FLAGS_GET_T(bbox->flags));
 
   /* Singleton sequence set */
   if (ss->count == 1)
     /* We can safely cast since the composing sequences are continuous */
     return (TSequenceSet *) tgeoseq_restrict_stbox(TSEQUENCESET_SEQ_N(ss, 0), 
-      box, border_inc, atfunc);
+      bbox, border_inc, atfunc);
 
   /* General case */
 
@@ -1421,12 +1421,12 @@ tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *box,
     const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
     STBox box1;
     tspatialseq_set_stbox(seq, &box1);
-    if (atfunc && ! overlaps_stbox_stbox(&box1, box))
+    if (atfunc && ! overlaps_stbox_stbox(&box1, bbox))
       continue;
     else
     {
       /* We can safely cast since the composing sequences are continuous */
-      seqsets[i] = (TSequenceSet *) tgeoseq_restrict_stbox(seq, box,
+      seqsets[i] = (TSequenceSet *) tgeoseq_restrict_stbox(seq, bbox,
         border_inc, atfunc);
       if (seqsets[i])
         totalseqs += seqsets[i]->count;
@@ -1445,7 +1445,7 @@ tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *box,
  * @brief Return a temporal geo restricted to (the complement of) a
  * spatiotemporal box
  * @param[in] temp Temporal geo
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
  * @note A temporal point is restricted in 3D: 2D/3D arguments can be mixed,
@@ -1454,17 +1454,17 @@ tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *box,
  * body having Z dimension is refused
  */
 Temporal *
-tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
+tgeo_restrict_stbox(const Temporal *temp, const STBox *bbox, bool border_inc,
   bool atfunc)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TGEO(temp, NULL); VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_TGEO(temp, NULL); VALIDATE_NOT_NULL(bbox, NULL);
   /* At least one of MEOS_FLAGS_GET_X and MEOS_FLAGS_GET_T is true */
-  bool hasx = MEOS_FLAGS_GET_X(box->flags);
-  bool hast = MEOS_FLAGS_GET_T(box->flags);
+  bool hasx = MEOS_FLAGS_GET_X(bbox->flags);
+  bool hast = MEOS_FLAGS_GET_T(bbox->flags);
   assert(hasx || hast);
-  if (hasx && (! ensure_same_geodetic(temp->flags, box->flags) ||
-      ! ensure_same_srid(tspatial_srid(temp), box->srid) ||
+  if (hasx && (! ensure_same_geodetic(temp->flags, bbox->flags) ||
+      ! ensure_same_srid(tspatial_srid(temp), bbox->srid) ||
       /* Generic 3D geometries cannot be restricted to a spatiotemporal box */
       (tgeo_type(temp->temptype) &&
        ! ensure_has_not_Z(temp->temptype, temp->flags))))
@@ -1472,7 +1472,7 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
 
   /* Short-circuit restriction to only the time dimension */
   if (hast && ! hasx)
-    return temporal_restrict_tstzspan(temp, &box->period, atfunc);
+    return temporal_restrict_tstzspan(temp, &bbox->period, atfunc);
 
   /* For minus with a box having both the X and the T dimensions, the
    * result is the complement of the at restriction: at every instant the
@@ -1480,7 +1480,7 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
    * restrictions partition the time domain */
   if (! atfunc && hast)
   {
-    Temporal *atres = tgeo_restrict_stbox(temp, box, border_inc, REST_AT);
+    Temporal *atres = tgeo_restrict_stbox(temp, bbox, border_inc, REST_AT);
     if (! atres)
       return temporal_copy(temp);
     SpanSet *ss = temporal_time(atres);
@@ -1492,7 +1492,7 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
   /* Bounding box test */
   STBox box1;
   tspatial_set_stbox(temp, &box1);
-  if (! overlaps_stbox_stbox(&box1, box))
+  if (! overlaps_stbox_stbox(&box1, bbox))
     return atfunc ? NULL : temporal_copy(temp);
 
   /* Restrict to the time dimension */
@@ -1500,17 +1500,17 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
   const STBox *box2;
   if (hast)
   {
-    temp1 = temporal_restrict_tstzspan(temp, &box->period, atfunc);
+    temp1 = temporal_restrict_tstzspan(temp, &bbox->period, atfunc);
     if (! temp1)
       return NULL;
-    memcpy(&box1, box, sizeof(STBox));
+    memcpy(&box1, bbox, sizeof(STBox));
     MEOS_FLAGS_SET_T(box1.flags, false);
     box2 = &box1;
   }
   else
   {
     temp1 = (Temporal *) temp;
-    box2 = box;
+    box2 = bbox;
   }
 
   assert(temptype_subtype(temp1->subtype));
@@ -1538,14 +1538,14 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
  * @ingroup meos_geo_restrict
  * @brief Return a temporal geo restricted to a spatiotemporal box
  * @param[in] temp Temporal geo
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tgeo_at_stbox()
  */
 Temporal *
-tgeo_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tgeo_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tgeo_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tgeo_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
@@ -1553,14 +1553,14 @@ tgeo_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
  * @brief Return a temporal geo restricted to the complement of a
  * spatiotemporal box
  * @param[in] temp Temporal geo
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tgeo_minus_stbox()
  */
 Temporal *
-tgeo_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tgeo_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tgeo_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tgeo_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************

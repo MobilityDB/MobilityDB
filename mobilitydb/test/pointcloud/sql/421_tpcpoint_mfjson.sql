@@ -10,7 +10,7 @@
 -------------------------------------------------------------------------------
 
 SELECT asMFJSON(:p1);
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]));
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'));
 SELECT asMFJSON(:p1, 1);
 
 -------------------------------------------------------------------------------
@@ -19,14 +19,14 @@ SELECT asMFJSON(:p1, 1);
 
 -- type tag — MovingPCPoint on every subtype
 SELECT asMFJSON(:p1)::jsonb ->> 'type' = 'MovingPCPoint';
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'type' = 'MovingPCPoint';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'type' = 'MovingPCPoint';
 
 -- coordinates — one [x, y, z] per instant, in input order
 SELECT (asMFJSON(:p1)::jsonb -> 'coordinates' -> 0) = '[1, 2, 3]'::jsonb;
 SELECT jsonb_array_length(asMFJSON(:p1)::jsonb -> 'coordinates') = 1;
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates') = 2;
-SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates') = 2;
+SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb
   -> 'coordinates' -> 1) = '[4, 5, 6]'::jsonb;
 
 -- bbox embedding (options=1) — pcid + bbox + period at the top level
@@ -44,12 +44,13 @@ SELECT asMFJSON(:p1, options := 1)::jsonb -> 'period' ? 'end';
 
 -- datetimes / interpolation
 SELECT asMFJSON(:p1)::jsonb ->> 'interpolation' = 'None';
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Step';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'interpolation' = 'Step';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Linear';
 -- datetimes count matches coordinates count
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'datetimes') =
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'datetimes') =
   jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates');
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates');
 
 -------------------------------------------------------------------------------
 -- tpcpatch MF-JSON: pcid + npoints + bounds in the values array.
@@ -67,14 +68,16 @@ SELECT asMFJSON(:q1, 1);
 SELECT asMFJSON(:p1)::jsonb -> 'values' -> 0 = '{"pcid": 1, "pt": [1, 2, 3]}'::jsonb;
 
 SELECT tpcpointFromMFJSON(asMFJSON(:p1)) = :p1;
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))) =
   tpcpointSeq(ARRAY[:p1, :p2]);
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeqSet(ARRAY[
-  tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]))) =
-  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]);
+  tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]))) =
+  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]);
 -- The bounding box and the precision of the coordinates leave the values whole
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]), 1, 0, 0)) =
-  tpcpointSeq(ARRAY[:p1, :p2]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'), 1, 0, 0)) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
 
 -- Scaled and offset integers, a double of 17 digits and the largest unsigned
 -- 16-bit intensity read back exactly
@@ -86,8 +89,8 @@ INSERT INTO pointcloud_dimensions
 \set s1 'tpcpoint(pcpoint(92, ARRAY[1000.25, -499.99, 0.1, 17]::float[]), ''2024-01-01''::timestamptz)'
 \set s2 'tpcpoint(pcpoint(92, ARRAY[1003.5, -497.25, 123456.78901234568, 65535]::float[]), ''2024-01-02''::timestamptz)'
 SELECT asMFJSON(:s1)::jsonb -> 'values';
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2]))) =
-  tpcpointSeq(ARRAY[:s1, :s2]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2], 'step'))) =
+  tpcpointSeq(ARRAY[:s1, :s2], 'step');
 SELECT getDim(getValue(tpcpointFromMFJSON(asMFJSON(:s2))), 'Z') =
     123456.78901234568::float,
   getDim(getValue(tpcpointFromMFJSON(asMFJSON(:s2))), 'Intensity');

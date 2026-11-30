@@ -45,6 +45,7 @@ CREATE FUNCTION eEqual(jsonb, tjsonb)
 CREATE OPERATOR ?= (
   LEFTARG = jsonb, RIGHTARG = tjsonb,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -57,6 +58,7 @@ CREATE FUNCTION aEqual(jsonb, tjsonb)
 CREATE OPERATOR %= (
   LEFTARG = jsonb, RIGHTARG = tjsonb,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -69,6 +71,7 @@ CREATE FUNCTION eNotEqual(jsonb, tjsonb)
 CREATE OPERATOR ?<> (
   LEFTARG = jsonb, RIGHTARG = tjsonb,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -81,6 +84,7 @@ CREATE FUNCTION aNotEqual(jsonb, tjsonb)
 CREATE OPERATOR %<> (
   LEFTARG = jsonb, RIGHTARG = tjsonb,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -119,6 +123,7 @@ CREATE FUNCTION eEqual(tjsonb, jsonb)
 CREATE OPERATOR ?= (
   LEFTARG = tjsonb, RIGHTARG = jsonb,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -131,6 +136,7 @@ CREATE FUNCTION aEqual(tjsonb, jsonb)
 CREATE OPERATOR %= (
   LEFTARG = tjsonb, RIGHTARG = jsonb,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -143,6 +149,7 @@ CREATE FUNCTION eNotEqual(tjsonb, jsonb)
 CREATE OPERATOR ?<> (
   LEFTARG = tjsonb, RIGHTARG = jsonb,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -155,6 +162,7 @@ CREATE FUNCTION aNotEqual(tjsonb, jsonb)
 CREATE OPERATOR %<> (
   LEFTARG = tjsonb, RIGHTARG = jsonb,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -193,6 +201,7 @@ CREATE FUNCTION eEqual(tjsonb, tjsonb)
 CREATE OPERATOR ?= (
   LEFTARG = tjsonb, RIGHTARG = tjsonb,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -205,6 +214,7 @@ CREATE FUNCTION aEqual(tjsonb, tjsonb)
 CREATE OPERATOR %= (
   LEFTARG = tjsonb, RIGHTARG = tjsonb,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -217,6 +227,7 @@ CREATE FUNCTION eNotEqual(tjsonb, tjsonb)
 CREATE OPERATOR ?<> (
   LEFTARG = tjsonb, RIGHTARG = tjsonb,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -229,6 +240,7 @@ CREATE FUNCTION aNotEqual(tjsonb, tjsonb)
 CREATE OPERATOR %<> (
   LEFTARG = tjsonb, RIGHTARG = tjsonb,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );

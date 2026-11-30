@@ -338,12 +338,12 @@ typedef enum
 extern BOX3D *box3d_make(double xmin, double xmax, double ymin, double ymax,
   double zmin, double zmax, int32_t srid);
 extern BOX3D *box3d_in(const char *str);
-extern char *box3d_out(const BOX3D *box, int maxdd, size_t *size_out);
+extern char *box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out);
 extern GBOX *gbox_make(bool hasz, bool hasm, bool geodetic, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax, double mmin,
   double mmax);
 extern GBOX *gbox_in(const char *str);
-extern char *gbox_out(const GBOX *box, int maxdd, size_t *size_out);
+extern char *gbox_out(const GBOX *bbox, int maxdd, size_t *size_out);
 extern uint8_t *geo_as_ewkb(const GSERIALIZED *gs, const char *endian, size_t *size);
 extern char **geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int precision);
 extern char **geoarr_as_text(const GSERIALIZED **geoarr, int count, int precision);
@@ -388,7 +388,7 @@ extern double geo_area(const GSERIALIZED *gs, bool spheroid);
 extern GSERIALIZED *geo_centroid(const GSERIALIZED *gs, bool spheroid);
 extern double geo_length(const GSERIALIZED *gs, bool spheroid);
 extern double geo_perimeter(const GSERIALIZED *gs, bool spheroid);
-extern const char *geo_typename(int type);
+extern const char *geo_typename(int geotype);
 extern bool geom_azimuth(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double *result);
 extern int line_numpoints(const GSERIALIZED *gs);
 extern GSERIALIZED *line_point_n(const GSERIALIZED *geom, int n);
@@ -429,7 +429,7 @@ extern GSERIALIZED *geo_points(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_array_union(GSERIALIZED **gsarr, int count);
 extern GSERIALIZED *geog_array_union(GSERIALIZED **gsarr, int count);
 extern GSERIALIZED *geom_boundary(const GSERIALIZED *gs);
-extern GSERIALIZED *geom_buffer(const GSERIALIZED *gs, double size, const char *params);
+extern GSERIALIZED *geom_buffer(const GSERIALIZED *gs, double size, const char *options);
 extern GSERIALIZED *geom_convex_hull(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_difference2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_is_simple(const GSERIALIZED *gs);
@@ -444,7 +444,7 @@ extern GSERIALIZED *geom_unary_union(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_union2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat);
 extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double from, double to);
+extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to);
 
 /* Spatial relationship functions */
 
@@ -546,33 +546,33 @@ extern Set *spatialset_transform_pipeline(const Set *s, const char *pipelinestr,
 
 /* Input/output functions */
 
-extern uint8_t *stbox_as_ewkb(const STBox *box, uint8_t variant, size_t *size_out);
-extern char *stbox_as_hexewkb(const STBox *box, uint8_t variant, size_t *size_out);
-extern char *stbox_as_hexwkb(const STBox *box, uint8_t variant, size_t *size_out);
-extern char *stbox_as_text(const STBox *box, int maxdd, size_t *size_out);
-extern uint8_t *stbox_as_wkb(const STBox *box, uint8_t variant, size_t *size_out);
+extern uint8_t *stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out);
+extern char *stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out);
+extern char *stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out);
+extern char *stbox_as_text(const STBox *bbox, int maxdd, size_t *size_out);
+extern uint8_t *stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out);
 extern STBox *stbox_from_hexwkb(const char *hexwkb);
 extern STBox *stbox_from_wkb(const uint8_t *wkb, size_t size);
 extern STBox *stbox_in(const char *str);
-extern char *stbox_out(const STBox *box, int maxdd, size_t *size_out);
+extern char *stbox_out(const STBox *bbox, int maxdd, size_t *size_out);
 
 /* Constructor functions */
 
 extern STBox *geo_timestamptz_to_stbox(const GSERIALIZED *gs, TimestampTz t);
 extern STBox *geo_tstzspan_to_stbox(const GSERIALIZED *gs, const Span *s);
-extern STBox *stbox_copy(const STBox *box);
+extern STBox *stbox_copy(const STBox *bbox);
 extern STBox *stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin, double xmax, double ymin, double ymax, double zmin, double zmax, const Span *s);
 
 /* Conversion functions */
 
 extern STBox *geo_to_stbox(const GSERIALIZED *gs);
 extern STBox *spatialset_to_stbox(const Set *s);
-extern BOX3D *stbox_to_box3d(const STBox *box);
-extern GBOX *stbox_to_gbox(const STBox *box);
-extern GSERIALIZED *stbox_to_geo(const STBox *box);
-extern GSERIALIZED *stbox_to_geom(const STBox *box);
-extern GSERIALIZED *stbox_to_geog(const STBox *box);
-extern Span *stbox_to_tstzspan(const STBox *box);
+extern BOX3D *stbox_to_box3d(const STBox *bbox);
+extern GBOX *stbox_to_gbox(const STBox *bbox);
+extern GSERIALIZED *stbox_to_geo(const STBox *bbox);
+extern GSERIALIZED *stbox_to_geom(const STBox *bbox);
+extern GSERIALIZED *stbox_to_geog(const STBox *bbox);
+extern Span *stbox_to_tstzspan(const STBox *bbox);
 extern STBox *timestamptz_to_stbox(TimestampTz t);
 extern STBox *tstzset_to_stbox(const Set *s);
 extern STBox *tstzspan_to_stbox(const Span *s);
@@ -580,44 +580,44 @@ extern STBox *tstzspanset_to_stbox(const SpanSet *ss);
 
 /* Accessor functions */
 
-extern double stbox_area(const STBox *box, bool spheroid);
-extern uint32 stbox_hash(const STBox *box);
-extern uint64 stbox_hash_extended(const STBox *box, uint64 seed);
-extern bool stbox_hast(const STBox *box);
-extern bool stbox_hasx(const STBox *box);
-extern bool stbox_hasz(const STBox *box);
-extern bool stbox_isgeodetic(const STBox *box);
-extern double stbox_perimeter(const STBox *box, bool spheroid);
-extern bool stbox_tmax(const STBox *box, TimestampTz *result);
-extern bool stbox_tmax_inc(const STBox *box, bool *result);
-extern bool stbox_tmin(const STBox *box, TimestampTz *result);
-extern bool stbox_tmin_inc(const STBox *box, bool *result);
-extern double stbox_volume(const STBox *box);
-extern bool stbox_xmax(const STBox *box, double *result);
-extern bool stbox_xmin(const STBox *box, double *result);
-extern bool stbox_ymax(const STBox *box, double *result);
-extern bool stbox_ymin(const STBox *box, double *result);
-extern bool stbox_zmax(const STBox *box, double *result);
-extern bool stbox_zmin(const STBox *box, double *result);
+extern double stbox_area(const STBox *bbox, bool spheroid);
+extern uint32 stbox_hash(const STBox *bbox);
+extern uint64 stbox_hash_extended(const STBox *bbox, uint64 seed);
+extern bool stbox_hast(const STBox *bbox);
+extern bool stbox_hasx(const STBox *bbox);
+extern bool stbox_hasz(const STBox *bbox);
+extern bool stbox_isgeodetic(const STBox *bbox);
+extern double stbox_perimeter(const STBox *bbox, bool spheroid);
+extern bool stbox_tmax(const STBox *bbox, TimestampTz *result);
+extern bool stbox_tmax_inc(const STBox *bbox, bool *result);
+extern bool stbox_tmin(const STBox *bbox, TimestampTz *result);
+extern bool stbox_tmin_inc(const STBox *bbox, bool *result);
+extern double stbox_volume(const STBox *bbox);
+extern bool stbox_xmax(const STBox *bbox, double *result);
+extern bool stbox_xmin(const STBox *bbox, double *result);
+extern bool stbox_ymax(const STBox *bbox, double *result);
+extern bool stbox_ymin(const STBox *bbox, double *result);
+extern bool stbox_zmax(const STBox *bbox, double *result);
+extern bool stbox_zmin(const STBox *bbox, double *result);
 
 /* Transformation functions */
 
-extern STBox *stbox_expand_space(const STBox *box, double d);
-extern STBox *stbox_expand_time(const STBox *box, const Interval *interv);
-extern STBox *stbox_get_space(const STBox *box);
-extern STBox *stbox_quad_split(const STBox *box, int *count);
-extern STBox *stbox_round(const STBox *box, int maxdd);
-extern STBox *stbox_scale_time(const STBox *box, const Interval *duration);
-extern STBox *stbox_shift_scale_time(const STBox *box, const Interval *shift, const Interval *duration);
-extern STBox *stbox_shift_time(const STBox *box, const Interval *shift);
+extern STBox *stbox_expand_space(const STBox *bbox, double d);
+extern STBox *stbox_expand_time(const STBox *bbox, const Interval *interv);
+extern STBox *stbox_get_space(const STBox *bbox);
+extern STBox *stbox_quad_split(const STBox *bbox, int *count);
+extern STBox *stbox_round(const STBox *bbox, int maxdd);
+extern STBox *stbox_scale_time(const STBox *bbox, const Interval *duration);
+extern STBox *stbox_shift_scale_time(const STBox *bbox, const Interval *shift, const Interval *duration);
+extern STBox *stbox_shift_time(const STBox *bbox, const Interval *shift);
 extern STBox *stboxarr_round(const STBox *boxarr, int count, int maxdd);
 
 /* SRID functions */
 
-extern STBox *stbox_set_srid(const STBox *box, int32_t srid);
-extern int32_t stbox_srid(const STBox *box);
-extern STBox *stbox_transform(const STBox *box, int32_t srid);
-extern STBox *stbox_transform_pipeline(const STBox *box, const char *pipelinestr, int32_t srid, bool is_forward);
+extern STBox *stbox_set_srid(const STBox *bbox, int32_t srid);
+extern int32_t stbox_srid(const STBox *bbox);
+extern STBox *stbox_transform(const STBox *bbox, int32_t srid);
+extern STBox *stbox_transform_pipeline(const STBox *bbox, const char *pipelinestr, int32_t srid, bool is_forward);
 
 /* Topological functions */
 
@@ -660,7 +660,7 @@ extern bool stbox_gt(const STBox *box1, const STBox *box2);
 extern bool stbox_le(const STBox *box1, const STBox *box2);
 extern bool stbox_lt(const STBox *box1, const STBox *box2);
 extern bool stbox_ne(const STBox *box1, const STBox *box2);
-extern uint8_t *stbox_sortkey(const STBox *box, size_t *size);
+extern uint8_t *stbox_sortkey(const STBox *bbox, size_t *size);
 
 /*****************************************************************************
  * Functions for temporal geometries/geographies
@@ -699,8 +699,8 @@ extern TSequenceSet *tpointseqset_from_base_tstzspanset(const GSERIALIZED *gs, c
 
 /* Conversion functions */
 
-extern STBox *box3d_to_stbox(const BOX3D *box);
-extern STBox *gbox_to_stbox(const GBOX *box);
+extern STBox *box3d_to_stbox(const BOX3D *bbox);
+extern STBox *gbox_to_stbox(const GBOX *bbox);
 extern Temporal *geomeas_to_tpoint(const GSERIALIZED *gs);
 extern Temporal *tgeogpoint_to_tgeography(const Temporal *temp);
 extern Temporal *tgeography_to_tgeogpoint(const Temporal *temp);
@@ -773,10 +773,10 @@ extern Temporal *tspatial_transform_pipeline(const Temporal *temp, const char *p
 /* Restriction functions */
 
 extern Temporal *tgeo_at_geom(const Temporal *temp, const GSERIALIZED *gs);
-extern Temporal *tgeo_at_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tgeo_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 extern Temporal *tgeo_at_value(const Temporal *temp, GSERIALIZED *gs);
 extern Temporal *tgeo_minus_geom(const Temporal *temp, const GSERIALIZED *gs);
-extern Temporal *tgeo_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc);
+extern Temporal *tgeo_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc);
 extern Temporal *tgeo_minus_value(const Temporal *temp, GSERIALIZED *gs);
 extern Temporal *tpoint_at_elevation(const Temporal *temp, const Span *s);
 extern Temporal *tpoint_minus_elevation(const Temporal *temp, const Span *s);
@@ -789,8 +789,8 @@ extern int always_eq_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
 extern int always_ne_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp);
 extern int always_ne_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern int always_ne_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
-extern int always_overlaps_stbox_tgeo(const STBox *box, const Temporal *temp);
-extern int always_overlaps_tgeo_stbox(const Temporal *temp, const STBox *box);
+extern int always_overlaps_stbox_tgeo(const STBox *bbox, const Temporal *temp);
+extern int always_overlaps_tgeo_stbox(const Temporal *temp, const STBox *bbox);
 extern int always_overlaps_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
 extern int ever_eq_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp);
 extern int ever_eq_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
@@ -798,8 +798,8 @@ extern int ever_eq_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
 extern int ever_ne_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp);
 extern int ever_ne_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern int ever_ne_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
-extern int ever_overlaps_stbox_tgeo(const STBox *box, const Temporal *temp);
-extern int ever_overlaps_tgeo_stbox(const Temporal *temp, const STBox *box);
+extern int ever_overlaps_stbox_tgeo(const STBox *bbox, const Temporal *temp);
+extern int ever_overlaps_tgeo_stbox(const Temporal *temp, const STBox *bbox);
 extern int ever_overlaps_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2);
 
 /* Temporal comparisons */
@@ -823,71 +823,71 @@ extern STBox *tgeo_split_n_stboxes(const Temporal *temp, int box_count, int *cou
 
 /* Topological functions */
 
-extern bool adjacent_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool adjacent_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool adjacent_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool adjacent_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool adjacent_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool contained_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool contained_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool contained_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool contained_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool contained_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool contains_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool contains_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool contains_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool contains_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool contains_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overlaps_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overlaps_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overlaps_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overlaps_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overlaps_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool same_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool same_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool same_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool same_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool same_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
 
 /* Position functions */
 
-extern bool above_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool above_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool above_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool above_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool above_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool after_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool after_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool after_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool after_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool after_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool back_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool back_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool back_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool back_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool back_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool before_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool before_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool before_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool before_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool before_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool below_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool below_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool below_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool below_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool below_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool front_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool front_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool front_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool front_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool front_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool left_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool left_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool left_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool left_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool left_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overabove_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overabove_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overabove_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overabove_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overabove_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overafter_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overafter_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overafter_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overafter_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overafter_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overback_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overback_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overback_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overback_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overback_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overbefore_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overbefore_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overbefore_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overbefore_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overbefore_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overbelow_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overbelow_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overbelow_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overbelow_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overbelow_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overfront_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overfront_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overfront_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overfront_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overfront_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overleft_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overleft_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overleft_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overleft_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overleft_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool overright_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool overright_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool overright_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool overright_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool overright_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
-extern bool right_stbox_tspatial(const STBox *box, const Temporal *temp);
-extern bool right_tspatial_stbox(const Temporal *temp, const STBox *box);
+extern bool right_stbox_tspatial(const STBox *bbox, const Temporal *temp);
+extern bool right_tspatial_stbox(const Temporal *temp, const STBox *bbox);
 extern bool right_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2);
 
 /* Ever and always spatial relationships */
@@ -979,11 +979,11 @@ extern int *tdisjoint_tgeoarr_tgeoarr(const Temporal **arr1, int count1, const T
 
 extern Temporal *tdistance_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid);
 extern Temporal *tdistance_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid);
-extern double nad_stbox_geo(const STBox *box, const GSERIALIZED *gs, bool spheroid);
+extern double nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid);
 extern double nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid);
 extern double stbox_spatial_distance(const STBox *box1, const STBox *box2);
 extern double nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid);
-extern double nad_tgeo_stbox(const Temporal *temp, const STBox *box, bool spheroid);
+extern double nad_tgeo_stbox(const Temporal *temp, const STBox *bbox, bool spheroid);
 extern double nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid);
 extern TInstant *nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid);
 extern TInstant *nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid);
@@ -996,7 +996,7 @@ extern double mindistance_tgeoarr_tgeoarr(const Temporal **arr1, int count1, con
 extern SkipList *tpoint_tcentroid_combinefn(SkipList *state1, SkipList *state2);
 extern Temporal *tpoint_tcentroid_finalfn(SkipList *state);
 extern SkipList *tpoint_tcentroid_transfn(SkipList *state, const Temporal *temp);
-extern STBox *stbox_extent_transfn(STBox *state, const STBox *box);
+extern STBox *stbox_extent_transfn(STBox *state, const STBox *bbox);
 extern STBox *tspatial_extent_transfn(STBox *state, const Temporal *temp);
 
 /* Tile functions */

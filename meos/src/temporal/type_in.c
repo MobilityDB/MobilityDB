@@ -141,7 +141,7 @@ extern LWGEOM *parse_geojson(json_object *geojson, int *hasz);
 /**
  * @brief Return a base value from its string representation
  * @param[in] str String
- * @param[in] type Base type of the value
+ * @param[in] basetype Base type of the value
  * @param[in] end True when the string must end where the value ends, which
  * the types parsing a value out of a larger string read
  * @param[out] result Value read
@@ -149,13 +149,13 @@ extern LWGEOM *parse_geojson(json_object *geojson, int *hasz);
  */
 bool
 #if CBUFFER || NPOINT || POSE
-basetype_in(const char *str, MeosType type, bool end, Datum *result)
+basetype_in(const char *str, MeosType basetype, bool end, Datum *result)
 #else
-basetype_in(const char *str, MeosType type, bool end UNUSED, Datum *result)
+basetype_in(const char *str, MeosType basetype, bool end UNUSED, Datum *result)
 #endif
 {
-  assert(meos_basetype(type));
-  switch (type)
+  assert(meos_basetype(basetype));
+  switch (basetype)
   {
     case T_TIMESTAMPTZ:
     {
@@ -366,7 +366,7 @@ basetype_in(const char *str, MeosType type, bool end UNUSED, Datum *result)
 #endif
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
-        "Unknown input function for type: %s", meostype_name(type));
+        "Unknown input function for type: %s", meostype_name(basetype));
       return false;
   }
 }

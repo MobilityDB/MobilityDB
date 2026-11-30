@@ -3954,16 +3954,11 @@ def _xform_skeleton(sig: str, ret: str, sym: str, strict: bool, pre: str) -> str
 
 def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
     """The canonical signature for CORE transformation op `op` and temporal type
-    `temp`. `seqset_notext` drops the optional `text DEFAULT NULL` interpolation arg
-    from the SeqSet cast (the step-only json/pointcloud families)."""
+    `temp`. The Seq/SeqSet casts are rendered by #_xform_cast_fns, one signature
+    keeping the interpolation of the value and one stating it."""
     T = temp
     if op == "inst":
         return f"{T}Inst({T})"
-    if op == "seq":
-        return f"{T}Seq({T}, text DEFAULT NULL)"
-    if op == "seqset":
-        arg = T if fam.get("seqset_notext") else f"{T}, text DEFAULT NULL"
-        return f"{T}SeqSet({arg})"
     if op == "setInterp":
         return f"setInterp({T}, text)"
     if op == "shiftTime":
@@ -3990,15 +3985,29 @@ def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
     raise SystemExit(f"unknown transformation op {op!r}")
 
 
+def _xform_cast_fns(op: str, fam: dict, temp: str) -> str:
+    """Render the Seq or SeqSet cast of type `temp`: `<T>Seq(<T>)` keeps the
+    interpolation of the value, an instant taking the default one of its type, and
+    `<T>Seq(<T>, text)` states it, both STRICT, as shiftTime and scaleTime state
+    only the arguments they read. `seqset_notext` keeps the first alone for the
+    SeqSet cast (the families whose sequence sets have no interpolation to state)."""
+    T = temp
+    name = f"{T}Seq" if op == "seq" else f"{T}SeqSet"
+    sym = fam.get("syms", {}).get(op, _XFORM_SYM[op])
+    sigs = [f"{name}({T})"]
+    if op == "seq" or not fam.get("seqset_notext"):
+        sigs.append(f"{name}({T}, text)")
+    return "\n".join(_xform_skeleton(sig, T, sym, True, "") for sig in sigs)
+
+
 def _xform_op_fn(op: str, fam: dict, temp: str) -> str:
-    """Render one CORE transformation function for op `op` and type `temp`. The Seq/
-    SeqSet casts are NON-strict and each carries the `-- The function is not strict`
-    marker as its leading comment; every other op is STRICT."""
-    strict = op not in ("seq", "seqset")
-    pre = "-- The function is not strict\n" if op in ("seq", "seqset") else ""
+    """Render one CORE transformation function for op `op` and type `temp`; every
+    op is STRICT, the Seq/SeqSet casts rendered by #_xform_cast_fns."""
+    if op in ("seq", "seqset"):
+        return _xform_cast_fns(op, fam, temp)
     sym = fam.get("syms", {}).get(op, _XFORM_SYM[op])
     ret = _XFORM_RET.get(op, "{T}").replace("{T}", temp)
-    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, strict, pre)
+    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, True, "")
 
 
 def _xform_ops_block(blk: dict, fam: dict) -> str:
@@ -6317,6 +6326,16 @@ def _compops_op_ea(op: str, l: str, r: str, proc: str, neg: str | None,
                 .replace("{REST}", rest).replace("{JOIN}", join).rstrip("\n"))
 
 
+def _compops_ea_commutator(pred: dict, op: str) -> str:
+    """The commutator of an ever or always operator, as #_compops_op_t's callers give a
+    temporal comparison its own: the operator itself for the overlaps and the (not)
+    equal (`?=`, `%<>`), its converse for an order comparison (`?<` and `?>`, `%<=` and
+    `%>=`)."""
+    if pred.get("box") or pred["key"] in ("eq", "ne"):
+        return op
+    return op.translate(str.maketrans("<>", "><"))
+
+
 def _compops_op_t(op: str, proc: str, l: str, r: str, comm: str) -> str:
     tmpl = read_template("compops_op_temporal.sql.tmpl")
     return (tmpl.replace("{OP}", op).replace("{PROC}", proc).replace("{L}", l)
@@ -6340,6 +6359,14 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
         # answering no overlaps of two of its values
         if direction == "temp_temp":
             applic = [p for p in applic if p.get("overlaps") != "box"]
+    # The equal compares a temporal value with a set of its base values as the
+    # overlaps compares it with its box: the set takes the place of the base type,
+    # in the SQL and in the C symbol alike (Ever_eq_h3indexset_th3index), true
+    # when the value ever (always) takes a value of the set; it states no not
+    # equal, so no NEGATOR, and no index support of its own
+    elif pred["key"] == "eq" and direction != "temp_temp":
+        applic = applic + [{**p, "base": p["set"], "basesym": p["set"], "setform": True}
+                           for p in pairs if p.get("set")]
     if not applic:
         return ""
     out = ""
@@ -6351,15 +6378,20 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
             l, r, lsym, rsym = _compops_lr(direction, p, p.get("basesym", basesym),
                 tempsym if direction == "temp_temp" else p.get("tempsym", tempsym))
             sym = f"{qual}_{pred['key']}_{lsym}_{rsym}"
-            support = p.get("eqsupport") if pred["key"] == "eq" else None
+            support = (p.get("eqsupport") if pred["key"] == "eq" and not p.get("setform")
+                       else None)
             funcs.append(_compops_func(f"{prefix}{pred['cap']}({l}, {r})",
                                         "boolean", sym, support))
-            # The overlaps asks the same of its two arguments in either order,
-            # so each order is the commutator of the other, which lets an index
-            # on the temporal value answer the box written first
+            # Every ever or always comparison has a commutator, the operator
+            # answering it with its arguments swapped: the overlaps and the
+            # (not) equal ask the same of their two arguments in either order,
+            # so each is its own, and an order comparison commutes with its
+            # converse (x ?< t is t ?> x); the commutator lets an index on the
+            # temporal value answer the other operand written first
             ops.append(_compops_op_ea(pred[op_key], l, r, f"{prefix}{pred['cap']}",
-                                       pred[neg_key], p["rest"], p["join"],
-                                       pred[op_key] if pred.get("box") else None))
+                                       None if p.get("setform") else pred[neg_key],
+                                       p["rest"], p["join"],
+                                       _compops_ea_commutator(pred, pred[op_key])))
         out += "\n".join(funcs) + "\n\n" + "\n".join(ops) + "\n\n"
     return out
 
@@ -6429,6 +6461,17 @@ def render_compops_body(spec: dict) -> str:
     return out.rstrip("\n") + "\n" + _COMPOPS_SOLO + "\n"
 
 
+def _base_set(base: str) -> str:
+    """The set type of a base type, as the `setfamilies:` table of
+    manifest.d/setfamilies.yaml pairs them (`h3index` -> `h3indexset`): what the
+    equal of a set form compares with, as #_compops_box gives the box the
+    overlaps compares with."""
+    for row in load_manifest().get("setfamilies", []):
+        if row.get("base") == base:
+            return row["set"]
+    raise SystemExit(f"setfamilies: no set of the base type {base!r}")
+
+
 def _compops_spec_from_subtype(sub: dict) -> dict:
     """The one-pair spec for a `subtypes:` family reaching compops via its generic
     `files:` list. The selectivity pair and the Eq support function follow the
@@ -6447,6 +6490,11 @@ def _compops_spec_from_subtype(sub: dict) -> dict:
     if sub.get("overlaps"):
         pair["box"] = _compops_box(sub["temp"])
         pair["overlaps"] = sub["overlaps"]
+    # The ever and always equal to a value of a set of the base values, stated
+    # by the subtype as `eqset: true`; the set is the base's in the setfamilies
+    # table
+    if sub.get("eqset"):
+        pair["set"] = _base_set(sub["base"])
     return {
         "brief": sub["brief"],
         "basesym": sub.get("basesym", sub["base"]),

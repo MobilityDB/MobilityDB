@@ -746,7 +746,7 @@ arr_same_half(const Arr *a, uint32_t i, uint32_t j)
 
 /* The position of a point lying exactly on a segment, as an interval of its
  * parameter along it */
-static Ival
+Ival
 arr_segment_position(const Edge *s, Ival px, Ival py)
 {
   /* First in doubles with a bound on their error, as #tangent_point_bounds
@@ -951,7 +951,7 @@ arr_cross_ival(double ax, double ay, double bx, double by, double cx,
  * each, t = (C - A) x S / (R x S), every cross product of differences of the
  * four ends held by its value and the bound of #arr_cross_ival, and as the
  * intervals of its coordinates */
-static void
+void
 arr_cross_ivals(const Edge *p, const Edge *q, Ival *tp, Ival *tq, Ival *bx,
   Ival *by)
 {

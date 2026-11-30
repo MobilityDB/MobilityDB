@@ -159,7 +159,7 @@ extern void stbox_set(bool hasx, bool hasz, bool geodetic, int32 srid, double xm
 
 /* Conversion functions for box types */
 
-extern void gbox_set_stbox(const GBOX *box, int32_t srid, STBox *result);
+extern void gbox_set_stbox(const GBOX *bbox, int32_t srid, STBox *result);
 extern bool geo_set_stbox(const GSERIALIZED *gs, STBox *result);
 extern void geoarr_set_stbox(const Datum *values, int count, STBox *result);
 extern bool spatial_set_stbox(Datum d, MeosType basetype, STBox *result);
@@ -168,8 +168,8 @@ extern Datum distance_spatialset_value(const Set *s, Datum value,
   bool spheroid);
 extern Datum distance_spatialset_spatialset(const Set *s1, const Set *s2,
   bool spheroid);
-extern void stbox_set_box3d(const STBox *box, BOX3D *result);
-extern void stbox_set_gbox(const STBox *box, GBOX *result);
+extern void stbox_set_box3d(const STBox *bbox, BOX3D *result);
+extern void stbox_set_gbox(const STBox *bbox, GBOX *result);
 extern void tstzset_set_stbox(const Set *s, STBox *result);
 extern void timestamptz_set_stbox(TimestampTz t, STBox *result);
 extern void tstzspan_set_stbox(const Span *s, STBox *result);
@@ -180,8 +180,8 @@ extern void tstzspanset_set_stbox(const SpanSet *s, STBox *result);
 /* Transformation functions for box types */
 
 extern void stbox_expand(const STBox *box1, STBox *box2);
-extern bool stbox_expand_space_set(const STBox *box, double d, STBox *result);
-extern STBox *stbox_shift_scale_time_intl(const STBox *box, const Interval *shift, const Interval *duration);
+extern bool stbox_expand_space_set(const STBox *bbox, double d, STBox *result);
+extern STBox *stbox_shift_scale_time_intl(const STBox *bbox, const Interval *shift, const Interval *duration);
 
 /*****************************************************************************/
 
@@ -216,11 +216,11 @@ extern bool stbox_overafter(const STBox *box1, const STBox *box2);
 /* Set functions for box types */
 
 extern bool inter_stbox_stbox(const STBox *box1, const STBox *box2, STBox *result);
-extern GSERIALIZED *stbox_geo(const STBox *box);
+extern GSERIALIZED *stbox_geo(const STBox *bbox);
 
 /* Comparison functions for box types */
 
-extern uint8_t *stbox_sortkey_intl(const STBox *box, size_t *size);
+extern uint8_t *stbox_sortkey_intl(const STBox *bbox, size_t *size);
 
 /*****************************************************************************
  * Functions for temporal types
@@ -282,9 +282,9 @@ extern Temporal *tgeo_scale_geo_intl(const Temporal *temp, const GSERIALIZED *sc
 /* Bounding box functions */
 
 extern void tspatial_set_stbox(const Temporal *temp, STBox *result);
-extern void tgeoinst_set_stbox(const TInstant *inst, STBox *box);
-extern void tspatialseq_set_stbox(const TSequence *seq, STBox *box);
-extern void tspatialseqset_set_stbox(const TSequenceSet *ss, STBox *box);
+extern void tgeoinst_set_stbox(const TInstant *inst, STBox *bbox);
+extern void tspatialseq_set_stbox(const TSequence *seq, STBox *bbox);
+extern void tspatialseqset_set_stbox(const TSequenceSet *ss, STBox *bbox);
 
 /*****************************************************************************/
 
@@ -293,13 +293,13 @@ extern void tspatialseqset_set_stbox(const TSequenceSet *ss, STBox *box);
 extern Temporal *tgeo_restrict_elevation(const Temporal *temp, const Span *s, bool atfunc);
 extern Temporal *tgeo_restrict_elevation_intl(const Temporal *temp, const Span *s, bool atfunc);
 extern Temporal *tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfunc);
-extern Temporal *tgeo_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc, bool atfunc);
+extern Temporal *tgeo_restrict_stbox(const Temporal *temp, const STBox *bbox, bool border_inc, bool atfunc);
 extern TInstant *tgeoinst_restrict_geom(const TInstant *inst, const GSERIALIZED *gs, bool atfunc);
-extern TInstant *tgeoinst_restrict_stbox(const TInstant *inst, const STBox *box, bool border_inc, bool atfunc);
+extern TInstant *tgeoinst_restrict_stbox(const TInstant *inst, const STBox *bbox, bool border_inc, bool atfunc);
 extern Temporal *tgeoseq_restrict_geom(const TSequence *seq, const GSERIALIZED *gs, bool atfunc);
-extern Temporal *tgeoseq_restrict_stbox(const TSequence *seq, const STBox *box, bool border_inc, bool atfunc);
+extern Temporal *tgeoseq_restrict_stbox(const TSequence *seq, const STBox *bbox, bool border_inc, bool atfunc);
 extern TSequenceSet *tgeoseqset_restrict_geom(const TSequenceSet *ss, const GSERIALIZED *gs, bool atfunc);
-extern TSequenceSet *tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *box, bool border_inc, bool atfunc);
+extern TSequenceSet *tgeoseqset_restrict_stbox(const TSequenceSet *ss, const STBox *bbox, bool border_inc, bool atfunc);
 
 /* Native temporal-point geometry-clip engine */
 

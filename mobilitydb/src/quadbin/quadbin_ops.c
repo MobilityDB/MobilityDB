@@ -328,6 +328,27 @@ Ever_eq_quadbinset_tquadbin(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(r == 1);
 }
 
+PGDLLEXPORT Datum Always_eq_quadbinset_tquadbin(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_eq_quadbinset_tquadbin);
+/**
+ * @ingroup mobilitydb_quadbin_comp_ever
+ * @brief Return true if every value of a temporal cell is a cell of the set
+ * @sqlfn aEqual()
+ * @sqlop @p %=
+ */
+Datum
+Always_eq_quadbinset_tquadbin(PG_FUNCTION_ARGS)
+{
+  Set *cells = PG_GETARG_SET_P(0);
+  Temporal *tqb = PG_GETARG_TEMPORAL_P(1);
+  int r = always_eq_quadbinset_tquadbin(cells, tqb);
+  PG_FREE_IF_COPY(cells, 0);
+  PG_FREE_IF_COPY(tqb, 1);
+  if (r < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(r == 1);
+}
+
 PGDLLEXPORT Datum Ever_eq_tquadbin_quadbinset(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Ever_eq_tquadbin_quadbinset);
 /**
@@ -343,6 +364,27 @@ Ever_eq_tquadbin_quadbinset(PG_FUNCTION_ARGS)
   Temporal *tqb = PG_GETARG_TEMPORAL_P(0);
   Set *cells = PG_GETARG_SET_P(1);
   int r = ever_eq_tquadbin_quadbinset(tqb, cells);
+  PG_FREE_IF_COPY(tqb, 0);
+  PG_FREE_IF_COPY(cells, 1);
+  if (r < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(r == 1);
+}
+
+PGDLLEXPORT Datum Always_eq_tquadbin_quadbinset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_eq_tquadbin_quadbinset);
+/**
+ * @ingroup mobilitydb_quadbin_comp_ever
+ * @brief Return true if every value of a temporal cell is a cell of the set
+ * @sqlfn aEqual()
+ * @sqlop @p %=
+ */
+Datum
+Always_eq_tquadbin_quadbinset(PG_FUNCTION_ARGS)
+{
+  Temporal *tqb = PG_GETARG_TEMPORAL_P(0);
+  Set *cells = PG_GETARG_SET_P(1);
+  int r = always_eq_tquadbin_quadbinset(tqb, cells);
   PG_FREE_IF_COPY(tqb, 0);
   PG_FREE_IF_COPY(cells, 1);
   if (r < 0)

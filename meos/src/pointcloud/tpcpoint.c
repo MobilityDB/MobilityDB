@@ -188,15 +188,17 @@ tpcpointseq_from_base_tstzset(const Pcpoint *pt, const Set *s)
  * point value and a timestamptz span
  * @param[in] pt Value
  * @param[in] sp Span
+ * @param[in] interp Interpolation
  * @csqlfn #Tsequence_from_base_tstzspan()
  */
 TSequence *
-tpcpointseq_from_base_tstzspan(const Pcpoint *pt, const Span *sp)
+tpcpointseq_from_base_tstzspan(const Pcpoint *pt, const Span *sp,
+  interpType interp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL); VALIDATE_TSTZSPAN(sp, NULL);
   return tsequence_from_base_tstzspan(PointerGetDatum(pt), T_TPCPOINT, sp,
-    STEP);
+    interp);
 }
 
 /**
@@ -205,17 +207,17 @@ tpcpointseq_from_base_tstzspan(const Pcpoint *pt, const Span *sp)
  * point value and a timestamptz span set
  * @param[in] pt Value
  * @param[in] ss Span set
+ * @param[in] interp Interpolation
  * @csqlfn #Tsequenceset_from_base_tstzspanset()
  */
 TSequenceSet *
-tpcpointseqset_from_base_tstzspanset(const Pcpoint *pt, const SpanSet *ss)
+tpcpointseqset_from_base_tstzspanset(const Pcpoint *pt, const SpanSet *ss,
+  interpType interp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL); VALIDATE_TSTZSPANSET(ss, NULL);
-  /* Delegate to the generic tsequenceset constructor, with STEP
-   * interpolation */
-  return tsequenceset_from_base_tstzspanset(PointerGetDatum(pt),T_TPCPOINT, ss,
-    STEP);
+  return tsequenceset_from_base_tstzspanset(PointerGetDatum(pt), T_TPCPOINT,
+    ss, interp);
 }
 
 /**

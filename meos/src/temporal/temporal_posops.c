@@ -374,17 +374,17 @@ overright_tnumber_numspan(const Temporal *temp, const Span *s)
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is to the left of a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Left_tbox_tnumber()
  */
 bool
-left_tbox_tnumber(const TBox *box, const Temporal *temp)
+left_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &left_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &left_tbox_tbox, INVERT);
 }
 
 /**
@@ -392,117 +392,117 @@ left_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if a temporal box does not extend to the right of a
  * temporal number
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Overleft_tbox_tnumber()
  */
 bool
-overleft_tbox_tnumber(const TBox *box, const Temporal *temp)
+overleft_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overleft_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &overleft_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is to the right of a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Right_tbox_tnumber()
  */
 bool
-right_tbox_tnumber(const TBox *box, const Temporal *temp)
+right_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &right_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &right_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box does not extend to the left of a
  * temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Overright_tbox_tnumber()
  */
 bool
-overright_tbox_tnumber(const TBox *box, const Temporal *temp)
+overright_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overright_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &overright_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is before a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Before_tbox_tnumber()
  */
 bool
-before_tbox_tnumber(const TBox *box, const Temporal *temp)
+before_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &before_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &before_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is not after a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Overbefore_tbox_tnumber()
  */
 bool
-overbefore_tbox_tnumber(const TBox *box, const Temporal *temp)
+overbefore_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overbefore_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &overbefore_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is after a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #After_tbox_tnumber()
  */
 bool
-after_tbox_tnumber(const TBox *box, const Temporal *temp)
+after_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &after_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &after_tbox_tbox, INVERT);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal box is not before a temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @param[in] temp Temporal number
  * @csqlfn #Overafter_tbox_tnumber()
  */
 bool
-overafter_tbox_tnumber(const TBox *box, const Temporal *temp)
+overafter_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overafter_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &overafter_tbox_tbox, INVERT);
 }
 
 /*****************************************************************************/
@@ -512,16 +512,16 @@ overafter_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is to the left of a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Left_tnumber_tbox()
  */
 bool
-left_tnumber_tbox(const Temporal *temp, const TBox *box)
+left_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &left_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &left_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -529,32 +529,32 @@ left_tnumber_tbox(const Temporal *temp, const TBox *box)
  * @brief Return true if a temporal number does not extend to the right of a
  * temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Overleft_tnumber_tbox()
  */
 bool
-overleft_tnumber_tbox(const Temporal *temp, const TBox *box)
+overleft_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overleft_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &overleft_tbox_tbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is to the right of a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Right_tnumber_tbox()
  */
 bool
-right_tnumber_tbox(const Temporal *temp, const TBox *box)
+right_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &right_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &right_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -562,84 +562,84 @@ right_tnumber_tbox(const Temporal *temp, const TBox *box)
  * @brief Return true if a temporal number does not extend to the left of a
  * temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Overright_tnumber_tbox()
  */
 bool
-overright_tnumber_tbox(const Temporal *temp, const TBox *box)
+overright_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overright_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &overright_tbox_tbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is before a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Before_tnumber_tbox()
  */
 bool
-before_tnumber_tbox(const Temporal *temp, const TBox *box)
+before_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &before_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &before_tbox_tbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is not after a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Overbefore_tnumber_tbox()
  */
 bool
-overbefore_tnumber_tbox(const Temporal *temp, const TBox *box)
+overbefore_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overbefore_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &overbefore_tbox_tbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is after a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #After_tnumber_tbox()
  */
 bool
-after_tnumber_tbox(const Temporal *temp, const TBox *box)
+after_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
    /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
- return boxop_tnumber_tbox(temp, box, &after_tbox_tbox, INVERT_NO);
+ return boxop_tnumber_tbox(temp, bbox, &after_tbox_tbox, INVERT_NO);
 }
 
 /**
  * @ingroup meos_temporal_bbox_pos
  * @brief Return true if a temporal number is not before a temporal box
  * @param[in] temp Temporal number
- * @param[in] box Temporal box
+ * @param[in] bbox Temporal box
  * @csqlfn #Overafter_tnumber_tbox()
  */
 bool
-overafter_tnumber_tbox(const Temporal *temp, const TBox *box)
+overafter_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(box, false);
-  if (! MEOS_FLAGS_GET_T(box->flags))
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overafter_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &overafter_tbox_tbox, INVERT_NO);
 }
 
 /*****************************************************************************/

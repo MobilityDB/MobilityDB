@@ -2329,17 +2329,64 @@ geogsegmpair_crossings(const GeogSegmPair *sp, double dist, double *cross)
   return ncross;
 }
 
+/* The operands of #geog_spheroid_within_sign */
+typedef struct
+{
+  const GeogSegmPair *sp;   /**< The two segments */
+  double dist;              /**< Distance */
+  double duration;          /**< Duration of the segment in microseconds */
+} GeogSpheroidWithin;
+
+/* The within sign of two geography point segments on the spheroid at a
+ * microsecond, as #grid_sign_within reads it: not positive where
+ * #geogsegmpair_dist states them within the distance */
+static int
+geog_spheroid_within_sign(const void *ctx, int64 n)
+{
+  const GeogSpheroidWithin *sw = (const GeogSpheroidWithin *) ctx;
+  return (geogsegmpair_dist(sw->sp, (double) n / sw->duration) <= sw->dist) ?
+    0 : 1;
+}
+
+/**
+ * @brief Add to a walk the values of the temporal dwithin of one segment of
+ * two geography points from @p prev up to a crossing dated at @p t, the
+ * dated microsecond being one at which the two are within
+ * @details Where the two are within before the crossing, @p t is the last
+ * microsecond within and the value before it holds through it; where they
+ * are not, @p t is the first microsecond within and the value before it
+ * holds up to it, excluded
+ */
+static void
+tdwithin_geogsegm_cross(TDwithinRun *run, bool value, TimestampTz t,
+  TimestampTz *prev, bool *previnc)
+{
+  if (value)
+  {
+    if (t > *prev || (t == *prev && *previnc))
+      tdwithin_run_add(run, BoolGetDatum(true), *prev, t, *previnc, true);
+    *previnc = false;
+  }
+  else
+  {
+    if (t > *prev)
+      tdwithin_run_add(run, BoolGetDatum(false), *prev, t, *previnc, false);
+    *previnc = true;
+  }
+  *prev = t;
+}
+
 /**
  * @brief Add to a walk the result of the temporal dwithin of one segment of
  * two geography points, from the crossings of the distance in the segment
- * @details On the sphere the answer is decided exactly
- * (#geog_motion_dwithin_crossings_exact): the value at every microsecond is
- * the exact one, a crossing is dated by the truncation of its exact instant,
- * as #point_motion_dwithin_period_exact dates a planar one, and the value
- * after it is the one at the next microsecond. On the spheroid each crossing
- * is an instant at which the two points are within the distance, dated by
- * truncation as #tpointsegm_tdwithin_turnpt dates one, and the value between
- * two consecutive instants is the one at their middle
+ * @details A within period holds exactly the whole microseconds at which the
+ * two are within, as #point_motion_dwithin_period_exact states a planar one:
+ * a crossing between two microseconds is dated by the one at which the two
+ * are within (#tdwithin_geogsegm_cross), and a touch between two
+ * microseconds states no instant. On the sphere the value at every
+ * microsecond is decided exactly (#geog_motion_dwithin_crossings_exact); on
+ * the spheroid it is the one #geogsegmpair_dist states at the microsecond,
+ * read about each crossing #geogsegmpair_crossings finds
  * @param[in] inend Whether the two are within the distance at the values of
  * the instants ending the segment, read where @p upper_inc
  */
@@ -2348,10 +2395,12 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   TimestampTz lower, TimestampTz upper, bool lower_inc, bool upper_inc,
   bool inend, TDwithinRun *run)
 {
+  TimestampTz prev = lower;
+  bool previnc = false, value;
   if (sp->sphere)
   {
     int64 dated[GEOG_DWITHIN_MAXCROSS];
-    bool after[GEOG_DWITHIN_MAXCROSS], value;
+    bool after[GEOG_DWITHIN_MAXCROSS];
     int ncross = geog_motion_dwithin_crossings_exact(&sp->s1, &sp->e1,
       &sp->s2, &sp->e2, dist, sp->s.radius, upper - lower, &value, dated,
       after, GEOG_DWITHIN_MAXCROSS);
@@ -2359,47 +2408,57 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
       return false;
     if (lower_inc)
       tdwithin_run_add(run, BoolGetDatum(value), lower, lower, true, true);
-    /* The microseconds up to the date of a crossing take the value before
-     * it, the date included */
-    TimestampTz prev = lower;
     for (int k = 0; k < ncross; k++)
     {
-      TimestampTz t = lower + dated[k];
-      if (t > prev)
-        tdwithin_run_add(run, BoolGetDatum(value), prev, t, false, true);
+      tdwithin_geogsegm_cross(run, value, lower + dated[k], &prev, &previnc);
       value = after[k];
-      prev = t;
     }
-    if (upper > prev)
-      tdwithin_run_add(run, BoolGetDatum(value), prev, upper, false, false);
-    if (upper_inc)
-      tdwithin_run_add(run, BoolGetDatum(inend), upper, upper, true, true);
-    return true;
   }
-  const Datum datum_true = BoolGetDatum(true);
-  double cross[GEOG_DWITHIN_MAXCROSS];
-  int ncross = geogsegmpair_crossings(sp, dist, cross);
-  if (ncross < 0)
-    return false;
-  double duration = (double) (upper - lower);
-  if (lower_inc)
-    tdwithin_run_add(run, BoolGetDatum(geogsegmpair_dist(sp, 0.0) <= dist),
-      lower, lower, true, true);
-  TimestampTz prev = lower;
-  for (int k = 0; k < ncross; k++)
+  else
   {
-    TimestampTz t = lower + (TimestampTz) (duration * cross[k]);
-    if (t <= prev || t >= upper)
-      continue;
-    double fmid = (double) ((prev + (t - prev) / 2) - lower) / duration;
-    tdwithin_run_add(run, BoolGetDatum(geogsegmpair_dist(sp, fmid) <= dist),
-      prev, t, false, false);
-    tdwithin_run_add(run, datum_true, t, t, true, true);
-    prev = t;
+    double cross[GEOG_DWITHIN_MAXCROSS];
+    int ncross = geogsegmpair_crossings(sp, dist, cross);
+    if (ncross < 0)
+      return false;
+    int64 D = upper - lower;
+    double duration = (double) D;
+    value = geogsegmpair_dist(sp, 0.0) <= dist;
+    if (lower_inc)
+      tdwithin_run_add(run, BoolGetDatum(value), lower, lower, true, true);
+    /* The value is read at the ends of the segment and at the microseconds
+     * within two of each crossing the roots place, so that between two
+     * consecutive ones it changes at most once, there dated
+     * (#grid_sign_within) */
+    const GeogSpheroidWithin sw = {sp, dist, duration};
+    int64 at[2 + 5 * GEOG_DWITHIN_MAXCROSS];
+    int nat = 0;
+    at[nat++] = 0;
+    for (int k = 0; k < ncross; k++)
+    {
+      int64 e = (int64) floor(duration * cross[k]);
+      for (int64 n = e - 2; n <= e + 2; n++)
+        if (n > 0 && n < D)
+          at[nat++] = n;
+    }
+    at[nat++] = D;
+    /* Increasing and distinct, as microseconds are sorted
+     * (#tstzarr_sort) */
+    tstzarr_sort(at, nat);
+    int m = tstzarr_remove_duplicates(at, nat);
+    for (int i = 1; i < m; i++)
+    {
+      bool next = geog_spheroid_within_sign(&sw, at[i]) <= 0;
+      if (next == value)
+        continue;
+      int64 n;
+      (void) grid_sign_within(&sw, &geog_spheroid_within_sign, at[i - 1],
+        at[i], (double) (at[i - 1] + at[i]) / 2.0, ! value, &n);
+      tdwithin_geogsegm_cross(run, value, lower + n, &prev, &previnc);
+      value = next;
+    }
   }
-  double fmid = (double) ((prev + (upper - prev) / 2) - lower) / duration;
-  tdwithin_run_add(run, BoolGetDatum(geogsegmpair_dist(sp, fmid) <= dist),
-    prev, upper, false, false);
+  if (upper > prev)
+    tdwithin_run_add(run, BoolGetDatum(value), prev, upper, previnc, false);
   if (upper_inc)
     tdwithin_run_add(run, BoolGetDatum(inend), upper, upper, true, true);
   return true;
@@ -2460,6 +2519,8 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
   spheroid_init_from_srid(tspatial_srid(temp1), &sp.s);
   if (! spheroid)
     sp.s.a = sp.s.b = sp.s.radius;
+  if (sp.s.a == sp.s.b)
+    sp.s.f = sp.s.e_sq = 0.0;
   sp.sphere = (sp.s.a == sp.s.b);
   int nseqs1 = (temp1->subtype == TSEQUENCE) ? 1 :
     ((const TSequenceSet *) temp1)->count;
@@ -3155,6 +3216,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   spheroid_init_from_srid(tspatial_srid(temp), &sg.sph);
   if (! spheroid)
     sg.sph.a = sg.sph.b = sg.sph.radius;
+  if (sg.sph.a == sg.sph.b)
+    sg.sph.f = sg.sph.e_sq = 0.0;
   sg.geom = lwgeom_from_gserialized(gs);
   int npoints = (int) lwgeom_count_vertices(sg.geom);
   sg.vert = palloc(sizeof(POINT3D) * npoints);

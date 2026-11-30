@@ -166,28 +166,28 @@ tpose_restrict_stbox(const Temporal *temp, const STBox *box, bool border_inc,
  * @ingroup meos_pose_restrict
  * @brief Return a temporal pose restricted to a geometry
  * @param[in] temp Temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpose_at_stbox()
  */
 Temporal *
-tpose_at_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tpose_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tpose_restrict_stbox(temp, box, border_inc, REST_AT);
+  return tpose_restrict_stbox(temp, bbox, border_inc, REST_AT);
 }
 
 /**
  * @ingroup meos_pose_restrict
  * @brief Return a temporal point restricted to (the complement of) a geometry
  * @param[in] temp Temporal pose
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains the upper border
  * @csqlfn #Tpose_minus_stbox()
  */
 Temporal *
-tpose_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc)
+tpose_minus_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
 {
-  return tpose_restrict_stbox(temp, box, border_inc, REST_MINUS);
+  return tpose_restrict_stbox(temp, bbox, border_inc, REST_MINUS);
 }
 
 /*****************************************************************************/

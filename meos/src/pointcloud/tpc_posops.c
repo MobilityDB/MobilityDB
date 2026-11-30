@@ -56,14 +56,14 @@
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is to the left of the point cloud
  * box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Left_tpcbox_tpointcloud()
  */
 bool
-left_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+left_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &left_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &left_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -71,13 +71,13 @@ left_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is to
  * the left of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Left_tpointcloud_tpcbox()
  */
 bool
-left_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+left_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &left_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &left_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -102,14 +102,14 @@ left_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend to the right of the
  * point cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overleft_tpcbox_tpointcloud()
  */
 bool
-overleft_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overleft_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overleft_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overleft_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -117,13 +117,13 @@ overleft_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend to the right of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overleft_tpointcloud_tpcbox()
  */
 bool
-overleft_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overleft_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overleft_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overleft_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -148,14 +148,14 @@ overleft_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is to the right of the point cloud
  * box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Right_tpcbox_tpointcloud()
  */
 bool
-right_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+right_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &right_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &right_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -163,13 +163,13 @@ right_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is to
  * the right of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Right_tpointcloud_tpcbox()
  */
 bool
-right_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+right_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &right_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &right_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -194,14 +194,14 @@ right_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend to the left of the
  * point cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overright_tpcbox_tpointcloud()
  */
 bool
-overright_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overright_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overright_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overright_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -209,13 +209,13 @@ overright_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend to the left of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overright_tpointcloud_tpcbox()
  */
 bool
-overright_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overright_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overright_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overright_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -240,14 +240,14 @@ overright_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is below the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Below_tpcbox_tpointcloud()
  */
 bool
-below_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+below_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &below_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &below_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -255,13 +255,13 @@ below_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is below
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Below_tpointcloud_tpcbox()
  */
 bool
-below_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+below_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &below_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &below_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -286,14 +286,14 @@ below_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend above the point
  * cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overbelow_tpcbox_tpointcloud()
  */
 bool
-overbelow_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overbelow_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overbelow_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overbelow_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -301,13 +301,13 @@ overbelow_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend above a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overbelow_tpointcloud_tpcbox()
  */
 bool
-overbelow_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overbelow_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overbelow_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overbelow_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -332,14 +332,14 @@ overbelow_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is above the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Above_tpcbox_tpointcloud()
  */
 bool
-above_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+above_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &above_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &above_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -347,13 +347,13 @@ above_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is above
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Above_tpointcloud_tpcbox()
  */
 bool
-above_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+above_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &above_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &above_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -378,14 +378,14 @@ above_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend below the point
  * cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overabove_tpcbox_tpointcloud()
  */
 bool
-overabove_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overabove_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overabove_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overabove_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -393,13 +393,13 @@ overabove_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend below a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overabove_tpointcloud_tpcbox()
  */
 bool
-overabove_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overabove_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overabove_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overabove_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -424,14 +424,14 @@ overabove_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is in front of the point cloud box
  * of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Front_tpcbox_tpointcloud()
  */
 bool
-front_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+front_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &front_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &front_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -439,13 +439,13 @@ front_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is in
  * front of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Front_tpointcloud_tpcbox()
  */
 bool
-front_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+front_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &front_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &front_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -470,14 +470,14 @@ front_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend to the back of the
  * point cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overfront_tpcbox_tpointcloud()
  */
 bool
-overfront_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overfront_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overfront_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overfront_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -485,13 +485,13 @@ overfront_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend to the back of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overfront_tpointcloud_tpcbox()
  */
 bool
-overfront_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overfront_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overfront_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overfront_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -516,14 +516,14 @@ overfront_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is at the back of the point cloud
  * box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Back_tpcbox_tpointcloud()
  */
 bool
-back_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+back_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &back_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &back_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -531,13 +531,13 @@ back_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is at
  * the back of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Back_tpointcloud_tpcbox()
  */
 bool
-back_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+back_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &back_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &back_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -562,14 +562,14 @@ back_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box does not extend to the front of the
  * point cloud box of a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overback_tpcbox_tpointcloud()
  */
 bool
-overback_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overback_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overback_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overback_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -577,13 +577,13 @@ overback_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud does not
  * extend to the front of a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overback_tpointcloud_tpcbox()
  */
 bool
-overback_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overback_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overback_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overback_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -608,14 +608,14 @@ overback_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is before the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Before_tpcbox_tpointcloud()
  */
 bool
-before_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+before_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &before_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &before_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -623,13 +623,13 @@ before_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is
  * before a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Before_tpointcloud_tpcbox()
  */
 bool
-before_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+before_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &before_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &before_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -654,14 +654,14 @@ before_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is not after the point cloud box of
  * a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overbefore_tpcbox_tpointcloud()
  */
 bool
-overbefore_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overbefore_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overbefore_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overbefore_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -669,13 +669,13 @@ overbefore_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is not
  * after a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overbefore_tpointcloud_tpcbox()
  */
 bool
-overbefore_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overbefore_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overbefore_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overbefore_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -700,14 +700,14 @@ overbefore_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is after the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #After_tpcbox_tpointcloud()
  */
 bool
-after_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+after_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &after_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &after_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -715,13 +715,13 @@ after_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is after
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #After_tpointcloud_tpcbox()
  */
 bool
-after_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+after_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &after_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &after_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -746,14 +746,14 @@ after_tpointcloud_tpointcloud(const Temporal *temp1,
  * @ingroup meos_pointcloud_bbox_pos
  * @brief Return true if a point cloud box is not before the point cloud box of
  * a temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overafter_tpcbox_tpointcloud()
  */
 bool
-overafter_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overafter_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overafter_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overafter_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -761,13 +761,13 @@ overafter_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is not
  * before a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overafter_tpointcloud_tpcbox()
  */
 bool
-overafter_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overafter_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overafter_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overafter_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**

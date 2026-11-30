@@ -49,6 +49,7 @@ CREATE FUNCTION eEqual(pose, tpose)
 CREATE OPERATOR ?= (
   LEFTARG = pose, RIGHTARG = tpose,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -62,6 +63,7 @@ CREATE FUNCTION aEqual(pose, tpose)
 CREATE OPERATOR %= (
   LEFTARG = pose, RIGHTARG = tpose,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -74,6 +76,7 @@ CREATE FUNCTION eNotEqual(pose, tpose)
 CREATE OPERATOR ?<> (
   LEFTARG = pose, RIGHTARG = tpose,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -86,6 +89,7 @@ CREATE FUNCTION aNotEqual(pose, tpose)
 CREATE OPERATOR %<> (
   LEFTARG = pose, RIGHTARG = tpose,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -125,6 +129,7 @@ CREATE FUNCTION eEqual(tpose, pose)
 CREATE OPERATOR ?= (
   LEFTARG = tpose, RIGHTARG = pose,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -138,6 +143,7 @@ CREATE FUNCTION aEqual(tpose, pose)
 CREATE OPERATOR %= (
   LEFTARG = tpose, RIGHTARG = pose,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -150,6 +156,7 @@ CREATE FUNCTION eNotEqual(tpose, pose)
 CREATE OPERATOR ?<> (
   LEFTARG = tpose, RIGHTARG = pose,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -162,6 +169,7 @@ CREATE FUNCTION aNotEqual(tpose, pose)
 CREATE OPERATOR %<> (
   LEFTARG = tpose, RIGHTARG = pose,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -201,6 +209,7 @@ CREATE FUNCTION eEqual(tpose, tpose)
 CREATE OPERATOR ?= (
   LEFTARG = tpose, RIGHTARG = tpose,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -214,6 +223,7 @@ CREATE FUNCTION aEqual(tpose, tpose)
 CREATE OPERATOR %= (
   LEFTARG = tpose, RIGHTARG = tpose,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -226,6 +236,7 @@ CREATE FUNCTION eNotEqual(tpose, tpose)
 CREATE OPERATOR ?<> (
   LEFTARG = tpose, RIGHTARG = tpose,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -238,6 +249,7 @@ CREATE FUNCTION aNotEqual(tpose, tpose)
 CREATE OPERATOR %<> (
   LEFTARG = tpose, RIGHTARG = tpose,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
