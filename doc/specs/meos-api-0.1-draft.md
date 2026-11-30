@@ -30,7 +30,7 @@ The specification is **descriptive of the MEOS C API**, not prescriptive of new 
 | `cType` | A C type spelling exactly as it appears in the header (e.g. `TInstant **`). |
 | `canonical` | A normalised form of a `cType`, used by binding-generators that prefer a uniform type vocabulary (e.g. `[TInstant *]` for an array of pointers). For v0.1, `canonical` may equal `cType` — the field is reserved for future normalisation rules. |
 | `Doxygen block` | A C comment of the form `/** … */` immediately preceding a declaration; the source-of-truth for annotations (§5). |
-| Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter it qualifies (`@nullable`, `@freed`). |
+| Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter or result it qualifies (`@nullable`, `@freed`, `@borrowed`). |
 
 JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-api.json` files are strict JSON).
 
@@ -68,7 +68,7 @@ A function entry describes one public function. Required fields are marked `★`
 | `file` ★ | string | yes | Header file in which the declaration appears, relative to the MEOS include root (`meos.h`, `meos_internal.h`, `meos_catalog.h`, …). |
 | `returnType` ★ | object | yes | `{ "c": "<cType>", "canonical": "<canonical>" }`. |
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
-| `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one, which is never released. Read from the C return type (§5). |
+| `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one or one whose `@return` entry ends with `@borrowed`, which is never released. Read from the C return type and the `@return` entry (§5). |
 | `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). |
 | `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `"free"` when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
@@ -133,6 +133,7 @@ The Doxygen tags MEOS-API consumes in v0.1:
 | Doxygen tag | States | Notes |
 |---|---|---|
 | `@freed` at the end of a `@param` entry | the call frees that argument | A public `void` function whose only pointer argument is `@freed` releases values of that type (`rtree_free`, `geomval_arr_free`); after a call freeing an argument, the caller holds that value no more. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function frees carries `@freed` or is `[in,out]`, and a `@freed` argument is freed. A pointer result without `const` is a new value the caller owns, and a `const` one is not; neither carries a tag. |
+| `@borrowed` at the end of the `@return` entry | MEOS owns the result | A pointer result MEOS keeps and destroys itself, which C cannot state `const` because the library it is handed to takes a mutable pointer: the PROJ context `meos_proj_get_context` answers, which `meos_finalize` destroys. The caller never releases it. |
 | `@nullable` at the end of a `@param` entry | the argument accepts `NULL` | `tools/scripts/check_nullable_params.py` holds the tag to the code: an argument without it is validated not `NULL`. |
 | `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free (`temporal_append_tinstant` with `expand`) or return itself (the transition functions of the aggregates). A function returning an argument documents it so, as `check_freed_params.py` requires. |
 | `(array length=name)` | `array.lengthFrom: name` | Length comes from another parameter of the same function. |

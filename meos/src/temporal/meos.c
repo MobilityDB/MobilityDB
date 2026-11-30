@@ -193,6 +193,7 @@ proj_finalize(void)
 
 /**
  * @brief Return the per-thread PROJ context
+ * @return The PROJ context of the thread, which #meos_finalize destroys @borrowed
  * @note Named with the @p meos_ prefix
  * because PROJ owns the @p proj_ one, where it publishes 26 @p proj_get_* entry points
  */
