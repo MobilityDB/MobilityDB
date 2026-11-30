@@ -2380,13 +2380,13 @@ pose_apply_geo(const Pose *pose, const GSERIALIZED *body)
   if (gserialized_is_empty(body))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "applyPose: body geometry must not be empty");
+      "The body geometry must not be empty");
     return NULL;
   }
   if (MEOS_FLAGS_GET_Z(pose->flags) != (bool) FLAGS_GET_Z(body->gflags))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "applyPose: pose and body geometry must have the same dimensionality");
+      "The pose and the body geometry must have the same dimensionality");
     return NULL;
   }
   /* The pose names the frame the result is expressed in, so the two SRIDs must
