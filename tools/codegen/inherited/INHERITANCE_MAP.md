@@ -18,7 +18,9 @@
 > `manifest.d/accessor_families.yaml`), loaded and merged by `generate.py`'s
 > `load_manifest()`. **Three machine checks** keep this map honest: `--coverage`
 > (every `.in.sql` under `mobilitydb/sql/` is either GOVERNED or listed in
-> `coverage_exceptions.txt`; the exception list is a ratchet that may only shrink).
+> `coverage_exceptions.txt`; the exception list is a ratchet that may only shrink, apart from
+> the deprecated aliases of the 1.3 names, `048_temporal_deprecated`, `079_tgeo_deprecated`
+> and `324_tnpoint_deprecated`, listed apart and removed in MobilityDB 1.5).
 > ⛔ Governed is wider than NAMED: a `*_families` entry names its path in `file:`,
 > while a `subtypes:` entry names none and emit mode DERIVES the path from the
 > entry's bin plus the behaviour's offset. `manifest_files()` therefore runs that
