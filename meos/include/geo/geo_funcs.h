@@ -912,7 +912,6 @@ extern uint64 geo_hash_extended(const GSERIALIZED *gs, uint64 seed);
 extern bool geopoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern uint32 geopoint_hash(const GSERIALIZED *gs);
 extern uint64 geopoint_hash_extended(const GSERIALIZED *gs, uint64 seed);
-extern bool geopoint_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool same_spatial_dimensionality(int16 flags1, int16 flags2);
 extern bool mline_type(const GSERIALIZED *gs);
 extern GSERIALIZED *geopoint_make(double x, double y, double z, bool hasz,
