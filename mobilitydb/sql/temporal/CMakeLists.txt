@@ -58,6 +58,7 @@ SET(LOCAL_FILES
   043_temporal_gist
   044_temporal_spgist
   046_temporal_analytics
+  048_temporal_deprecated
   999_oid_cache
   )
 
