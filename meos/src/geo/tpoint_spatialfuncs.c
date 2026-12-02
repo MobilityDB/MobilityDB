@@ -2106,8 +2106,10 @@ tpointseq_linear_trajectory(const TSequence *seq, bool unary_union)
   {
     GSERIALIZED *gs =
       DatumGetGserializedP(tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
-    /* If linear interpolation, remove two equal consecutive points */
-    if (unary_union || ! geopoint_same(gs, points[npoints - 1]))
+    /* Two consecutive equal points are one vertex of the path. Points are
+     * compared exactly: two positions apart by any distance are two vertices,
+     * so the length of the path is the length the positions traverse */
+    if (unary_union || ! geopoint_eq(gs, points[npoints - 1]))
       points[npoints++] = gs;
   }
   GSERIALIZED *res = geopointarr_make_trajectory(points, npoints, LINEAR);
