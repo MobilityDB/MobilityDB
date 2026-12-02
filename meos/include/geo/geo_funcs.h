@@ -932,6 +932,8 @@ extern void *relate_ctx_borrow(const GSERIALIZED *gs, void **entry,
 extern void relate_ctx_return(void *ctx, void *entry);
 extern const LWGEOM *relate_ctx_borrow_geom(const GSERIALIZED *gs,
   void **entry, LWGEOM **made);
+extern const LWGEOM *relate_ctx_borrow_kept(const GSERIALIZED *gs,
+  void **entry);
 extern void relate_ctx_return_geom(void *entry);
 extern int sum_sign_exact(const double *t, int k);
 extern void *relate_ctx_borrow_held(const GSERIALIZED *gs);

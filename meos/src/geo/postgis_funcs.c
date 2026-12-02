@@ -10211,6 +10211,77 @@ geog_poly_cover_release(void *pc)
   geog_poly_cover_free((GeogPolyCover *) pc);
 }
 
+/** Number of rings of a polygon read in place on the caller's stack */
+#define GEOG_VIEW_RINGS 32
+
+/**
+ * @brief Set in @p poly the serialized geography polygon, its rings read in
+ * place
+ * @details As #geom_distance_gs_arrays reads point arrays: each ring
+ * references the serialized coordinates, read only, so the polygon is read
+ * without allocating, and thus freeing, the rings it holds. The rings are
+ * written in @p stack and their addresses in @p rstack where they fit, and
+ * allocated otherwise, which #geog_gs_poly_view_free releases
+ * @param[in] gs Serialized geography polygon
+ * @param[out] poly Polygon
+ * @param[in] stack,rstack Rings and their addresses on the caller's stack,
+ * #GEOG_VIEW_RINGS of each
+ */
+static void
+geog_gs_poly_view(const GSERIALIZED *gs, LWPOLY *poly, POINTARRAY *stack,
+  POINTARRAY **rstack)
+{
+  /* The flags of the rings: the dimensions of the serialized form, no
+   * bounding box, and read only, since they reference the serialized form */
+  lwflags_t flags = 0;
+  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
+  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
+  FLAGS_SET_READONLY(flags, 1);
+  size_t ptsize = (size_t) FLAGS_NDIMS(flags) * sizeof(double);
+  const uint8_t *p = gs_geometry_ptr(gs);
+  uint32_t num;
+  memcpy(&num, p + 4, 4);
+  POINTARRAY *pas = (num > GEOG_VIEW_RINGS) ?
+    palloc(sizeof(POINTARRAY) * num) : stack;
+  POINTARRAY **rings = (num > GEOG_VIEW_RINGS) ?
+    palloc(sizeof(POINTARRAY *) * num) : rstack;
+  /* The numbers of points of the rings, padded to a multiple of 8 bytes,
+   * precede the coordinates of the rings (#poly_walk_measure) */
+  const uint8_t *counts = p + 8;
+  const uint8_t *pts = counts + 4 * num + ((num % 2) ? 4 : 0);
+  for (uint32_t i = 0; i < num; i++)
+  {
+    uint32_t npoints;
+    memcpy(&npoints, counts + 4 * i, 4);
+    pas[i].flags = flags;
+    pas[i].npoints = pas[i].maxpoints = npoints;
+    pas[i].serialized_pointlist = (uint8_t *) pts;
+    rings[i] = &pas[i];
+    pts += npoints * ptsize;
+  }
+  memset(poly, 0, sizeof(LWPOLY));
+  poly->type = POLYGONTYPE;
+  FLAGS_SET_Z(poly->flags, G2FLAGS_GET_Z(gs->gflags));
+  FLAGS_SET_M(poly->flags, G2FLAGS_GET_M(gs->gflags));
+  FLAGS_SET_GEODETIC(poly->flags, 1);
+  poly->srid = gserialized_get_srid(gs);
+  poly->nrings = poly->maxrings = num;
+  poly->rings = rings;
+}
+
+/**
+ * @brief Release the rings #geog_gs_poly_view allocated
+ */
+static void
+geog_gs_poly_view_free(LWPOLY *poly)
+{
+  if (poly->nrings > GEOG_VIEW_RINGS)
+  {
+    pfree(poly->rings[0]);
+    pfree(poly->rings);
+  }
+}
+
 /**
  * @brief Return 1 where a serialized geography polygon covers a position,
  * exactly on its degrees, and 0 where it does not
@@ -10222,8 +10293,8 @@ geog_poly_cover_release(void *pc)
  * beside that reading (#relate_ctx_keep_cover), in the context that keeps
  * it, as the relate engine keeps the edges of a geometry, so that each
  * position after the first reads only the vertices of the edges about its
- * meridian, their readings kept in turn. A value asked about once is covered
- * by the reading of this call (#geog_poly_covers_lonlat)
+ * meridian, their readings kept in turn. A value asked about once is read in
+ * place, its rings referencing the serialized coordinates (#geog_gs_poly_view)
  * @param[in] gs Serialized geography polygon, not empty
  * @param[in] lon,lat Position, in degrees
  * @errval INT_MAX
@@ -10256,14 +10327,25 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
   if (! geog_cover_box_holds(&grown, geog_position_vec(&q)))
     return 0;
   void *ent;
-  LWGEOM *made;
-  const LWGEOM *geom = relate_ctx_borrow_geom(gs, &ent, &made);
+  const LWGEOM *geom = relate_ctx_borrow_kept(gs, &ent);
+  if (! ent)
+  {
+    /* A value no entry keeps is read in place for this call alone */
+    if (gserialized_get_type(gs) != POLYGONTYPE)
+      return INT_MAX;
+    POINTARRAY stack[GEOG_VIEW_RINGS], *rstack[GEOG_VIEW_RINGS];
+    LWPOLY view;
+    geog_gs_poly_view(gs, &view, stack, rstack);
+    int result = geog_poly_covers_at(&view, &box, &grown, &q);
+    geog_gs_poly_view_free(&view);
+    return result;
+  }
   int result = INT_MAX;
   if (geom && geom->type == POLYGONTYPE)
   {
     const LWPOLY *poly = (const LWPOLY *) geom;
-    GeogPolyCover *pc = ent ? relate_ctx_cover(ent) : NULL;
-    if (ent && ! pc)
+    GeogPolyCover *pc = relate_ctx_cover(ent);
+    if (! pc)
     {
 #if ! MEOS
       MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
@@ -10277,12 +10359,8 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
     }
     if (pc)
       result = geog_poly_cover_at(pc, &q);
-    else if (! ent)
-      result = geog_poly_covers_at(poly, &box, &grown, &q);
   }
   relate_ctx_return_geom(ent);
-  if (made)
-    lwgeom_free(made);
   return result;
 }
 
@@ -10413,6 +10491,13 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geography covers nothing, and nothing is covered by none */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return false;
+  /* A polygon and a point are read in place, as a temporal geography point
+   * reads its polygon (#geog_gs_cover_lonlat) */
+  if (type == POINTTYPE && gserialized_get_type(gs1) == POLYGONTYPE)
+  {
+    const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
+    return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
+  }
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
   LWPOINTITERATOR *it = lwpointiterator_create(geom2);
