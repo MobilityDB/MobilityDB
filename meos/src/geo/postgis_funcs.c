@@ -12452,10 +12452,46 @@ lwgeom_mec(const LWGEOM *geom)
 }
 
 /**
+ * @brief Points collected by a walk of a serialized geometry
+ */
+typedef struct
+{
+  POINT2D *pts;  /**< Points, with room for every point of the geometry */
+  int *count;    /**< Number of points held in @p pts */
+} WalkPoints;
+
+/**
+ * @brief Append the 2D coordinates of the points a walk of a serialized
+ * geometry reads, stopping with #WALK_CURVE at a curve (#GsWalkFn)
+ */
+static int
+walk_points_fn(uint32_t type, const double *coords, uint32_t npoints,
+  uint32_t ndims, void *arg)
+{
+  switch (type)
+  {
+    case CIRCSTRINGTYPE:
+    case COMPOUNDTYPE:
+    case CURVEPOLYTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+      return WALK_CURVE;
+    default:
+    {
+      WalkPoints *wp = arg;
+      const double *c = coords;
+      for (uint32_t i = 0; i < npoints; i++, c += ndims)
+        wp->pts[(*wp->count)++] = (POINT2D) {c[0], c[1]};
+      return WALK_DONE;
+    }
+  }
+}
+
+/**
  * @brief Collect the 2D coordinates of the geometry serialized at a position,
  * without deserializing it
- * @details The coordinates are read in place, as #geo_walk_measure reads
- * them, and appended to the points in their order
+ * @details The coordinates are read in place by #gs_walk_coords and appended
+ * to the points in their order
  * @param[in] p Position of the geometry in the serialized form
  * @param[in] ndims Number of coordinates of a point
  * @param[out] pts Points, with room for every point of the geometry
@@ -12469,68 +12505,9 @@ static WalkStatus
 geo_walk_points(const uint8_t *p, uint32_t ndims, POINT2D *pts, int *count,
   size_t *size)
 {
-  uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
-  switch (type)
-  {
-    case POINTTYPE:
-    case LINETYPE:
-    case TRIANGLETYPE:
-    {
-      /* The serialized form stores the coordinates as doubles aligned on 8
-       * bytes, as the point arrays of PostGIS read them */
-      const void *coords = p + 8;
-      const double *c = coords;
-      for (uint32_t i = 0; i < num; i++, c += ndims)
-        pts[(*count)++] = (POINT2D) {c[0], c[1]};
-      *size = 8 + (size_t) num * ndims * sizeof(double);
-      return WALK_DONE;
-    }
-    case POLYGONTYPE:
-    {
-      const void *coords = gs_poly_coords(p, num);
-      const double *c = coords;
-      for (uint32_t r = 0; r < num; r++)
-      {
-        uint32_t npoints = gs_poly_ring_npoints(p, r);
-        for (uint32_t i = 0; i < npoints; i++, c += ndims)
-          pts[(*count)++] = (POINT2D) {c[0], c[1]};
-      }
-      *size = (size_t) ((const uint8_t *) c - p);
-      return WALK_DONE;
-    }
-    case MULTIPOINTTYPE:
-    case MULTILINETYPE:
-    case MULTIPOLYGONTYPE:
-    case COLLECTIONTYPE:
-    case POLYHEDRALSURFACETYPE:
-    case TINTYPE:
-    {
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        WalkStatus status = geo_walk_points(p + off, ndims, pts, count,
-          &subsize);
-        if (status != WALK_DONE)
-          return status;
-        off += subsize;
-      }
-      *size = off;
-      return WALK_DONE;
-    }
-    case CIRCSTRINGTYPE:
-    case COMPOUNDTYPE:
-    case CURVEPOLYTYPE:
-    case MULTICURVETYPE:
-    case MULTISURFACETYPE:
-      return WALK_CURVE;
-    default:
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-        "Unknown geometry type: %d", type);
-      return WALK_ERROR;
-  }
+  WalkPoints wp = {pts, count};
+  int result = gs_walk_coords(p, ndims, &walk_points_fn, &wp, size);
+  return (result < 0) ? WALK_ERROR : (WalkStatus) result;
 }
 
 /**
