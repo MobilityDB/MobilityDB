@@ -2969,3 +2969,48 @@ RETURN 'THE END';
 END;
 $$ LANGUAGE 'plpgsql';
 -------------------------------------------------------------------------------
+-- The estimates of @> and <@ read the histogram of span lengths: over spans
+-- of an hour to thirty days spread across a year, each estimate is within a
+-- factor of two of the rows the filter keeps. ANALYZE reads every row of the
+-- table, so its statistics do not depend on a sample.
+DROP TABLE IF EXISTS tbl_span_lengths;
+NOTICE:  table "tbl_span_lengths" does not exist, skipping
+CREATE TEMP TABLE tbl_span_lengths AS
+SELECT span(t, t + interval '1 hour' * (1 + (g * 7919) % 720)) AS s
+FROM (SELECT g, timestamptz '2001-01-01' + interval '1 hour' * ((g * 3571) % 8760)
+  AS t FROM generate_series(1, 20000) g) x;
+ANALYZE tbl_span_lengths;
+CREATE FUNCTION pg_temp.span_rows(sql text, estimated bool)
+RETURNS float AS $$
+DECLARE j json; n bigint;
+BEGIN
+  IF estimated THEN
+    EXECUTE 'EXPLAIN (FORMAT JSON) ' || sql INTO j;
+    RETURN (j->0->'Plan'->>'Plan Rows')::float;
+  END IF;
+  EXECUTE 'SELECT count(*) FROM (' || sql || ') z' INTO n;
+  RETURN n;
+END $$ LANGUAGE plpgsql;
+SELECT o.op, w.c,
+  pg_temp.span_rows(q, true) BETWEEN 0.5 * pg_temp.span_rows(q, false)
+    AND 2 * pg_temp.span_rows(q, false) AS within_a_factor_of_two
+FROM (VALUES ('@>'), ('<@')) o(op),
+  (VALUES (tstzspan '[2001-06-01 10:00, 2001-06-01 11:00]'),
+    (tstzspan '[2001-06-01, 2001-06-02]'), (tstzspan '[2001-06-01, 2001-06-08]'),
+    (tstzspan '[2001-06-01, 2001-07-01]'), (tstzspan '[2001-04-01, 2001-07-01]')) w(c),
+  LATERAL (SELECT format('SELECT * FROM tbl_span_lengths WHERE s %s %L::tstzspan',
+    o.op, w.c) AS q) f
+WHERE pg_temp.span_rows(q, false) >= 20
+ORDER BY o.op, w.c;
+ op |                              c                               | within_a_factor_of_two 
+----+--------------------------------------------------------------+------------------------
+ <@ | [Sun Apr 01 00:00:00 2001 PST, Sun Jul 01 00:00:00 2001 PDT] | t
+ <@ | [Fri Jun 01 00:00:00 2001 PDT, Fri Jun 08 00:00:00 2001 PDT] | t
+ <@ | [Fri Jun 01 00:00:00 2001 PDT, Sun Jul 01 00:00:00 2001 PDT] | t
+ @> | [Fri Jun 01 00:00:00 2001 PDT, Sat Jun 02 00:00:00 2001 PDT] | t
+ @> | [Fri Jun 01 00:00:00 2001 PDT, Fri Jun 08 00:00:00 2001 PDT] | t
+ @> | [Fri Jun 01 10:00:00 2001 PDT, Fri Jun 01 11:00:00 2001 PDT] | t
+(6 rows)
+
+DROP TABLE tbl_span_lengths;
+-------------------------------------------------------------------------------

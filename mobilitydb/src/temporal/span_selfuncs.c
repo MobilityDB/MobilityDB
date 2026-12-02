@@ -764,12 +764,14 @@ span_sel_hist(VariableStatData *vardata, const Span *constval, MeosOper oper,
   {
     memset(&lslot, 0, sizeof(lslot));
 
-    // stats_kind = value ?
-      // STATISTIC_KIND_VALUE_LENGTH_HISTOGRAM :
-      // STATISTIC_KIND_TIME_LENGTH_HISTOGRAM;
+    /* The lengths are read as doubles by #span_sel_contains and
+     * #span_sel_contained, so the slot is the histogram of span lengths */
+    int length_kind = value ?
+      STATISTIC_KIND_VALUE_LENGTH_HISTOGRAM :
+      STATISTIC_KIND_TIME_LENGTH_HISTOGRAM;
     if (!(HeapTupleIsValid(vardata->statsTuple) &&
         get_attstatsslot(&lslot, vardata->statsTuple,
-          stats_kind, InvalidOid, ATTSTATSSLOT_VALUES)))
+          length_kind, InvalidOid, ATTSTATSSLOT_VALUES)))
     {
       free_attstatsslot(&hslot);
       return -1.0;
