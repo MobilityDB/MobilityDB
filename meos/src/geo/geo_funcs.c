@@ -29079,29 +29079,19 @@ relate_ctx_take(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 }
 
 /**
- * @brief Borrow the GEOMETRY a serialized value reads as, without reading its
- * edges
- * @details A distance predicate -- dwithin, its 3D form, the geodetic pair --
- * hands an LWGEOM to a liblwgeom routine and never looks at an edge, so the
- * edges an entry may hold are of no use to it while the READING is. The entry
- * keeps the geometry either way, so a caller that wants the geometry alone
- * takes it and leaves the edges unbuilt; a later relationship on the same
- * geometry reads them into the entry it already has.
- * THE CALLER READS IT UNDER THE CONTEXT THAT KEEPS IT, as #relate_ctx_borrow
- * builds the edges: liblwgeom attaches boxes to a geometry it measures and to
- * its parts (`measures.c` #lw_dist2d_recursive, `lwgeodetic.c`
- * #lwcollection_calculate_gbox_geodetic), and a box read into the per-tuple
- * context is freed under the entry that still points at it.
+ * @brief Borrow the GEOMETRY an entry of the cache keeps for a serialized
+ * value, admitting the value where it is asked about again, and NULL where no
+ * entry keeps it
+ * @details The reading of #relate_ctx_borrow_geom without the reading of a
+ * value no entry keeps, for a caller that reads such a value in place
  * @param[in] gs Serialized geometry
  * @param[out] entry Entry holding it, NULL where none does
- * @param[out] made Geometry read for this call, which the caller releases
- * @return The geometry, or NULL where it cannot be read
+ * @return The geometry, or NULL where no entry keeps it or it cannot be read
  */
 const LWGEOM *
-relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
+relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
 {
   *entry = NULL;
-  *made = NULL;
 
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   uint64_t sig = relate_ctx_signature(gs);
@@ -29156,9 +29146,45 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
 #endif
     return e->geom;
   }
+  /* No entry holds this value, which the caller reads for this call alone */
+#if ! MEOS
+  MemoryContextSwitchTo(oldctx);
+#endif
+  return NULL;
+}
+
+/**
+ * @brief Borrow the GEOMETRY a serialized value reads as, without reading its
+ * edges
+ * @details A distance predicate -- dwithin, its 3D form, the geodetic pair --
+ * hands an LWGEOM to a liblwgeom routine and never looks at an edge, so the
+ * edges an entry may hold are of no use to it while the READING is. The entry
+ * keeps the geometry either way, so a caller that wants the geometry alone
+ * takes it and leaves the edges unbuilt; a later relationship on the same
+ * geometry reads them into the entry it already has.
+ * THE CALLER READS IT UNDER THE CONTEXT THAT KEEPS IT, as #relate_ctx_borrow
+ * builds the edges: liblwgeom attaches boxes to a geometry it measures and to
+ * its parts (`measures.c` #lw_dist2d_recursive, `lwgeodetic.c`
+ * #lwcollection_calculate_gbox_geodetic), and a box read into the per-tuple
+ * context is freed under the entry that still points at it.
+ * @param[in] gs Serialized geometry
+ * @param[out] entry Entry holding it, NULL where none does
+ * @param[out] made Geometry read for this call, which the caller releases
+ * @return The geometry, or NULL where it cannot be read
+ */
+const LWGEOM *
+relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
+{
+  *made = NULL;
+  const LWGEOM *kept = relate_ctx_borrow_kept(gs, entry);
+  if (*entry)
+    return kept;
   /* No entry holds this value, so the caller is handed its own reading and
    * releases it. It is read under the context the kept ones are read under,
    * since liblwgeom attaches boxes to what it measures */
+#if ! MEOS
+  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
+#endif
   LWGEOM *geom = lwgeom_from_gserialized(gs);
 #if ! MEOS
   MemoryContextSwitchTo(oldctx);
