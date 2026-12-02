@@ -10456,6 +10456,29 @@ geog_lwgeom_covers_points(const LWGEOM *geom, const POINT2D *pts,
   }
 }
 
+/* What a walk of the members of a multipoint answers: a member the polygon
+ * does not cover, or an empty member */
+#define GEOG_COVER_MEMBER_OUT 1
+#define GEOG_COVER_MEMBER_EMPTY 2
+
+/**
+ * @brief Return #GEOG_COVER_MEMBER_OUT where the serialized geography polygon
+ * the argument names does not cover a member of a multipoint, which stops the
+ * walk, #GEOG_COVER_MEMBER_EMPTY for an empty member, and 0 for a covered one
+ * (#GsWalkFn)
+ */
+static int
+geog_cover_member_fn(uint32_t type, const double *coords, uint32_t npoints,
+  uint32_t ndims UNUSED, void *arg)
+{
+  if (type != POINTTYPE)
+    return 0;
+  if (npoints == 0)
+    return GEOG_COVER_MEMBER_EMPTY;
+  return (geog_gs_cover_lonlat((const GSERIALIZED *) arg, coords[0],
+    coords[1]) == 1) ? 0 : GEOG_COVER_MEMBER_OUT;
+}
+
 /**
  * @ingroup meos_geo_base_rel
  * @brief Return true if the first geography covers the second one
@@ -10492,11 +10515,27 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return false;
   /* A polygon and a point are read in place, as a temporal geography point
-   * reads its polygon (#geog_gs_cover_lonlat) */
-  if (type == POINTTYPE && gserialized_get_type(gs1) == POLYGONTYPE)
+   * reads its polygon (#geog_gs_cover_lonlat), and so are the points of a
+   * multipoint, the polygon read once kept for the positions after the first */
+  if (gserialized_get_type(gs1) == POLYGONTYPE)
   {
-    const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
-    return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
+    if (type == POINTTYPE)
+    {
+      const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
+      return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
+    }
+    /* The members of the multipoint, read in place one after the other until
+     * one is not covered */
+    size_t size;
+    int walk = gs_walk_coords(gs_geometry_ptr(gs2),
+      (uint32_t) G2FLAGS_NDIMS(gs2->gflags), &geog_cover_member_fn,
+      (void *) gs1, &size);
+    if (walk == 0 || walk == GEOG_COVER_MEMBER_OUT)
+      return walk == 0;
+    if (walk < 0)
+      return false;
+    /* A multipoint holding an empty point before any point the polygon does
+     * not cover is read on its deserialized form */
   }
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
