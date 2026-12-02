@@ -269,7 +269,11 @@ Span_union_finalfn(PG_FUNCTION_ARGS)
   if (PG_ARGISNULL(0))
     PG_RETURN_NULL();
   SpanSet *state = (SpanSet *) PG_GETARG_POINTER(0);
-  SpanSet *result = spanset_union_finalfn(state);
+  /* The MEOS final function frees its state, which PostgreSQL may finalize
+   * again: a hashed aggregate rescanned with unchanged parameters keeps its
+   * hash table and calls the final function on the same states, so it is
+   * given a copy, as #spansetstate_serialize does */
+  SpanSet *result = spanset_union_finalfn(spanset_copy(state));
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_SPANSET_P(result);
