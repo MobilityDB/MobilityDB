@@ -175,3 +175,35 @@ SELECT s = s0 FROM tbl_extent_state;
 DROP TABLE tbl_extent_state;
 
 -------------------------------------------------------------------------------
+-- A hashed aggregate on the inner side of a nested loop is rescanned with
+-- unchanged parameters: it keeps its hash table and finalizes the same states
+-- again, so the final function must leave its state intact. The filter on
+-- tbl_rescan_outer is estimated at one row, which puts the aggregate inside
+DROP TABLE IF EXISTS tbl_rescan_inner, tbl_rescan_outer;
+CREATE TEMP TABLE tbl_rescan_inner AS
+SELECT g % 500 AS k, date '2020-01-01' + (g % 3000) AS d
+FROM generate_series(1, 50000) g;
+CREATE TEMP TABLE tbl_rescan_outer AS SELECT g AS k FROM generate_series(1, 100) g;
+ANALYZE tbl_rescan_inner;
+ANALYZE tbl_rescan_outer;
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM tbl_rescan_outer o
+JOIN (SELECT k, setUnion(d) AS ds FROM tbl_rescan_inner GROUP BY k) a ON a.k = o.k
+WHERE o.k + 0 = o.k AND o.k * 1 = o.k;
+SELECT count(*), sum(numValues(a.ds)) FROM tbl_rescan_outer o
+JOIN (SELECT k, setUnion(d) AS ds FROM tbl_rescan_inner GROUP BY k) a ON a.k = o.k
+WHERE o.k + 0 = o.k AND o.k * 1 = o.k;
+SELECT count(*), sum(numValues(a.ts)) FROM tbl_rescan_outer o
+JOIN (SELECT k, setUnion(d::timestamptz) AS ts FROM tbl_rescan_inner GROUP BY k) a
+  ON a.k = o.k
+WHERE o.k + 0 = o.k AND o.k * 1 = o.k;
+SELECT count(*), sum(numSpans(a.ss)) FROM tbl_rescan_outer o
+JOIN (SELECT k, spanUnion(span(d, d + 1)) AS ss FROM tbl_rescan_inner GROUP BY k) a
+  ON a.k = o.k
+WHERE o.k + 0 = o.k AND o.k * 1 = o.k;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+DROP TABLE tbl_rescan_inner, tbl_rescan_outer;
+
+-------------------------------------------------------------------------------
