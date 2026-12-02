@@ -10537,11 +10537,34 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return false;
   /* A polygon and a point are read in place, as a temporal geography point
-   * reads its polygon (#geog_gs_cover_lonlat) */
-  if (type == POINTTYPE && gserialized_get_type(gs1) == POLYGONTYPE)
+   * reads its polygon (#geog_gs_cover_lonlat), and so are the points of a
+   * multipoint, the polygon read once kept for the positions after the first */
+  if (gserialized_get_type(gs1) == POLYGONTYPE)
   {
-    const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
-    return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
+    if (type == POINTTYPE)
+    {
+      const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
+      return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
+    }
+    /* The members of the multipoint, read in place as the distance of two
+     * geometries reads them */
+    POINTARRAY stack[GEOM_DISTANCE_ARRAYS];
+    uint32_t n;
+    POINTARRAY *pas = geom_distance_gs_arrays(gs2, stack, &n);
+    bool empty = false;
+    for (uint32_t i = 0; i < n && ! empty; i++)
+      empty = (pas[i].npoints == 0);
+    /* A multipoint holding an empty point is read on its deserialized form */
+    bool result = ! empty;
+    for (uint32_t i = 0; i < n && result; i++)
+    {
+      const POINT2D *p = getPoint2d_cp(&pas[i], 0);
+      result = (geog_gs_cover_lonlat(gs1, p->x, p->y) == 1);
+    }
+    if (pas != stack)
+      pfree(pas);
+    if (! empty)
+      return result;
   }
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
