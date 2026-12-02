@@ -16811,6 +16811,11 @@ SELECT astext(appendSequence(seq ORDER BY seq)) FROM temp2;
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST], [POINT(3 3)@Wed Jan 03 00:00:00 2001 PST, POINT(4 4)@Thu Jan 04 00:00:00 2001 PST, POINT(5 5)@Fri Jan 05 00:00:00 2001 PST], [POINT(6 6)@Sat Jan 06 00:00:00 2001 PST, POINT(7 7)@Sun Jan 07 00:00:00 2001 PST, POINT(8 8)@Mon Jan 08 00:00:00 2001 PST]}
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/076_tgeo_analytics.sql
 -------------------------------------------------------------------------------
@@ -27184,6 +27189,10 @@ SELECT asHexWKB(raster('\x0505'::bytea, 2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
  t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
 RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/150_trgeo.sql
@@ -32265,6 +32274,11 @@ SELECT numInstants(seqset), tfloatFromBinary(asBinary(seqset)) = seqset FROM agg
            5 | t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------
