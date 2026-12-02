@@ -1981,6 +1981,20 @@ gs_walk_flags(const GSERIALIZED *gs)
   return flags;
 }
 
+/**
+ * @brief Function a walk of a serialized geometry (#gs_walk_coords) calls on
+ * each geometry it reads: its type, and the coordinates and the number of
+ * the points it holds, or NULL and 0 for a collection, whose geometries
+ * follow
+ * @return 0 to go on, or a positive value that stops the walk and that the
+ * walk returns
+ */
+typedef int (*GsWalkFn)(uint32_t type, const double *coords,
+  uint32_t npoints, uint32_t ndims, void *arg);
+
+extern int gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn,
+  void *arg, size_t *size);
+
 /*****************************************************************************/
 
 #endif /* __GEO_FUNCS_H__ */

@@ -20652,28 +20652,107 @@ ensure_not_empty(const GSERIALIZED *gs)
 }
 
 /**
- * @brief Return true if a coordinate of a geometry/geography is not finite,
- * walking its points as #lwgeom_isfinite walks them
+ * @brief Walk a geometry serialized at a position, calling a function on
+ * each geometry it holds, and set the number of bytes it takes
+ * @details Read in place: a point, a line, a circular string and a triangle
+ * hold their points after their type and number of points, a polygon holds
+ * its rings one after the other as #gs_poly_coords places them, and the
+ * geometries of a type #lwtype_is_collection names follow one another. The
+ * function is called on a geometry before the geometries it holds, the
+ * points of a polygon given as one run
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] fn Function called on each geometry (#GsWalkFn)
+ * @param[in] arg Argument of the function
+ * @param[out] size Number of bytes the geometry takes
+ * @return 0 when every call returns 0, the first positive value a call
+ * returns, or -1 with an error for a type word naming no geometry type
+ */
+int
+gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
+  size_t *size)
+{
+  assert(p); assert(fn); assert(size);
+  uint32_t type, num;
+  memcpy(&type, p, 4);
+  memcpy(&num, p + 4, 4);
+  const uint8_t *coords;
+  size_t npoints;
+  switch (type)
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+    case TRIANGLETYPE:
+      coords = p + 8;
+      npoints = num;
+      break;
+    case POLYGONTYPE:
+      coords = gs_poly_coords(p, num);
+      npoints = 0;
+      for (uint32_t r = 0; r < num; r++)
+        npoints += gs_poly_ring_npoints(p, r);
+      break;
+    default:
+    {
+      /* A type word is one byte wide, so a wider one names no type */
+      if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
+      {
+        meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+          "Unknown geometry type: %d", type);
+        return -1;
+      }
+      int result = fn(type, NULL, 0, ndims, arg);
+      if (result != 0)
+        return result;
+      size_t off = 8;
+      for (uint32_t i = 0; i < num; i++)
+      {
+        size_t subsize;
+        result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
+        if (result != 0)
+          return result;
+        off += subsize;
+      }
+      *size = off;
+      return 0;
+    }
+  }
+  /* The serialized form stores the coordinates as doubles aligned on 8
+   * bytes, as the point arrays of PostGIS read them */
+  const void *start = coords;
+  *size = (size_t) (coords - p) + npoints * ndims * sizeof(double);
+  return fn(type, start, (uint32_t) npoints, ndims, arg);
+}
+
+/**
+ * @brief Return 1 if a coordinate of the points a walk of a serialized
+ * geometry reads is not finite, and 0 if none is (#GsWalkFn)
+ */
+static int
+gs_coords_non_finite(uint32_t type UNUSED, const double *coords,
+  /* cppcheck-suppress constParameterCallback */
+  uint32_t npoints, uint32_t ndims, void *arg UNUSED)
+{
+  size_t n = (size_t) npoints * ndims;
+  for (size_t i = 0; i < n; i++)
+    if (! isfinite(coords[i]))
+      return 1;
+  return 0;
+}
+
+/**
+ * @brief Return 1 if a coordinate of a geometry/geography is not finite, 0 if
+ * none is, and -1 with an error for a serialized form naming no geometry type
  * @details Kept out of line: inlined, it makes the caller save the registers
  * it uses on every call, which the test of a point never needs
  */
-static pg_noinline bool
+static pg_noinline int
 geo_walk_has_non_finite(const GSERIALIZED *gs)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool hasz = lwgeom_has_z(geom), hasm = lwgeom_has_m(geom);
-  bool nan = false;
-  LWPOINTITERATOR *it = lwpointiterator_create(geom);
-  while (! nan && lwpointiterator_has_next(it))
-  {
-    POINT4D p;
-    lwpointiterator_next(it, &p);
-    nan = ! isfinite(p.x) || ! isfinite(p.y) || (hasz && ! isfinite(p.z)) ||
-      (hasm && ! isfinite(p.m));
-  }
-  lwpointiterator_destroy(it);
-  lwgeom_free(geom);
-  return nan;
+  size_t size;
+  return gs_walk_coords(gs_geometry_ptr(gs),
+    (uint32_t) G2FLAGS_NDIMS(gs->gflags), &gs_coords_non_finite, NULL, &size);
 }
 
 /**
@@ -20691,7 +20770,7 @@ ensure_finite_geo(const GSERIALIZED *gs)
    * the number of points of a serialized geometry are the two words before
    * the coordinates of its first point, and an empty point has none */
   const uint32_t *words = (const uint32_t *) (GS_POINT_PTR(gs) - 8);
-  bool nonfinite;
+  int nonfinite;
   if (words[0] == POINTTYPE)
   {
     const POINT2D *pt = GSERIALIZED_POINT2D_P(gs);
@@ -20703,8 +20782,10 @@ ensure_finite_geo(const GSERIALIZED *gs)
   }
   else
     nonfinite = geo_walk_has_non_finite(gs);
-  if (! nonfinite)
+  if (nonfinite == 0)
     return true;
+  if (nonfinite < 0)
+    return false;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The coordinates of a geometry must be finite");
   return false;
@@ -31973,7 +32054,7 @@ meos_area(const LWGEOM *geom)
 
 /**
  * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read from its points as #geo_walk_has_non_finite walks them
+ * geometry, read from the points of its deserialized form
  */
 static pg_noinline double
 geo_walk_magnitude(const GSERIALIZED *gs)
