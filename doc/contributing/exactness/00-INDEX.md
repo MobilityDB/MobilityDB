@@ -117,4 +117,11 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   arcs: the 48 closed-form deviations of chords at `2^-24` and `2^-27` are the measure, not the
   buffer), the union a relationship reads for a collection, and the buffers left on the older path.
   Each later step of [Exact buffer](EXACT-BUFFER.md) states its buffers there in its own commit.
+- **Three answers the companion of the book Mobility Data Science reads**: MobilityDB #4017, merged
+  as `ac917d4dfe`, keeps every distinct position of a temporal point in its trajectory, positions
+  within 1e-6 of each other included, so that the geodetic length of a trajectory is the WGS84
+  geodesic length of all its positions; #4018, merged as `5ca4d64957`, keeps the bounds of a step
+  value and a linear value in their lift; #4019, merged as `632e1da118`, decides exactly whether a
+  trip meets a point of a clip, so that `eIntersects` and `atValue` agree on a point one ulp off
+  the trip.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
