@@ -1551,6 +1551,7 @@ extern void skiplist_splice(SkipList *list, void **keys, void **values, int coun
 extern void temporal_skiplist_splice(SkipList *list, void **values, int count, datum_func2 aggfunc, bool crossings);
 extern void **skiplist_values(SkipList *list);
 extern void **skiplist_keys_values(SkipList *list, void **values);
+extern SkipList *skiplist_copy(const SkipList *list);
 
 /*****************************************************************************/
 
