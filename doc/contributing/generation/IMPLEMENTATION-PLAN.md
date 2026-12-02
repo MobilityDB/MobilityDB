@@ -245,6 +245,9 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | JM2 | The 24 exception classes generated from the catalog's `errorCode` enum, the 4 hand catalog structs from its `structs` | open |
 | JM3 | The 21 object-layer deferrals (out parameters, set, span and span-set results, split bins, raster) | open |
 | JM4 | `tools/sql-surface-gaps.txt` holds 47 functions of which 37 are live; `codegen/GENERATION.md`, `README.md` and `functions/functions_list.md` name files and generators that do not exist | open |
+| JM5 | `tools/codegen_jvm.py` writes a trailing codec input the catalog states, such as the `uint8_t` variant of `geo_as_hexewkb`, as a literal of the type of the jar parameter it is passed to: a `byte` or a `short` cast, a `long` suffixed | MERGED as JMEOS #261 (`3ddf5325d3`) |
+| JM6 | The SQL and facade runtimes `codegen_jvm.py` generates release every value they free through `GeneratedFunctions.release`, which takes the value's release out of the cleaner's registry and runs it, so the cleaner finds nothing to release a second time | MERGED as JMEOS #262 (`6cb64c7dc1`) |
+| JM7 | A method of the object model that takes a list keeps the texts it builds, or the objects of the list, alive in a `finally` block until the call returns, so `Raster.asTIFF` with a creation option reads live texts inside `raster_as_tiff` | MERGED as JMEOS #264 (`8fc93144e6`) |
 | SF1 | The 238 to 248 signatures whose SQL arity differs from their C parameters, read one by one against the catalog: a catalog statement or a shape of `codegen_jvm.py` | open |
 | SF2 | The 3 aggregates whose state has no serialize function | open |
 | SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | open |
