@@ -52,6 +52,7 @@
 #include <meos_error.h>
 /* PostGIS */
 #include <liblwgeom.h>
+#include <gserialized2.h>
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
@@ -1891,5 +1892,95 @@ extern int sphere_dir_triple_sign(const SphereDir *a, const SphereDir *b,
 extern int sphere_dir_dot_diff_sign(const SphereDir *a, const SphereDir *b,
   const SphereDir *c, const SphereDir *d);
 extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
+
+/*****************************************************************************
+ * Readers of the serialized form, in place
+ *****************************************************************************/
+
+/**
+ * @brief Return the position of the geometry in its serialized form, after
+ * the extended flags and the bounding box the form carries, as
+ * #gserialized2_get_geometry_p reads it
+ * @details The extended flags state a solid polyhedral surface, so the macro
+ * #GS_POINT_PTR, which reads a point, does not account for them
+ */
+static inline const uint8_t *
+gs_geometry_ptr(const GSERIALIZED *gs)
+{
+  /* The offset is set by the five low flags (Z, M, bounding box, geodetic,
+   * extended), so it is read from a table of their 32 combinations */
+#define GS_GEOM_OFFSET(f) ((G2FLAGS_GET_EXTENDED(f) ? 8 : 0) + \
+  (G2FLAGS_GET_BBOX(f) ? 2 * G2FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
+#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
+  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
+  static const uint8_t offsets[32] = {
+    GS_GEOM_OFFSET4(0), GS_GEOM_OFFSET4(4), GS_GEOM_OFFSET4(8),
+    GS_GEOM_OFFSET4(12), GS_GEOM_OFFSET4(16), GS_GEOM_OFFSET4(20),
+    GS_GEOM_OFFSET4(24), GS_GEOM_OFFSET4(28)
+  };
+#undef GS_GEOM_OFFSET4
+#undef GS_GEOM_OFFSET
+  return (const uint8_t *) gs->data + offsets[gs->gflags & 0x1f];
+}
+
+/**
+ * @brief Return the number of points of a ring of the polygon serialized at a
+ * position
+ * @param[in] p Position of the polygon in the serialized form
+ * @param[in] i Ring
+ */
+static inline uint32_t
+gs_poly_ring_npoints(const uint8_t *p, uint32_t i)
+{
+  uint32_t npoints;
+  memcpy(&npoints, p + 8 + 4 * (size_t) i, 4);
+  return npoints;
+}
+
+/**
+ * @brief Return the coordinates of the first ring of the polygon serialized
+ * at a position, which the numbers of points of its rings precede, padded to
+ * a multiple of 8 bytes, the rings following one another
+ * @param[in] p Position of the polygon in the serialized form
+ * @param[in] num Number of its rings
+ */
+static inline const uint8_t *
+gs_poly_coords(const uint8_t *p, uint32_t num)
+{
+  return p + 8 + 4 * (size_t) num + ((num % 2) ? 4 : 0);
+}
+
+/**
+ * @brief Set a point array referencing serialized coordinates, read only
+ * @param[out] pa Point array
+ * @param[in] pts Coordinates
+ * @param[in] npoints Number of points
+ * @param[in] flags Flags of the point array (#gs_walk_flags)
+ */
+static inline void
+gs_ptarray_view(POINTARRAY *pa, const uint8_t *pts, uint32_t npoints,
+  lwflags_t flags)
+{
+  pa->flags = flags;
+  pa->npoints = pa->maxpoints = npoints;
+  pa->serialized_pointlist = (uint8_t *) pts;
+}
+
+/**
+ * @brief Return the flags of the point arrays of a serialized geometry: its
+ * dimensions, no bounding box, and read only, since they reference the
+ * serialized form
+ */
+static inline lwflags_t
+gs_walk_flags(const GSERIALIZED *gs)
+{
+  lwflags_t flags = 0;
+  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
+  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
+  FLAGS_SET_READONLY(flags, 1);
+  return flags;
+}
+
+/*****************************************************************************/
 
 #endif /* __GEO_FUNCS_H__ */
