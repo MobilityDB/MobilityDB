@@ -44,8 +44,8 @@ PostGIS, whose attribution its files carry and keep wherever the code lives.
 - **One implementation, tested alone.** The estimates are reachable today only through the
   planner of PostgreSQL. Statistics computed by MEOS from values are unit-testable against the
   fraction of values an operator keeps, without a database: an estimate that reads the bounds of
-  spans as their lengths, as the estimates of `@>` and `<@` on spans do on master, fails such a
-  test (task ST1 of the plan).
+  spans as their lengths fails such a test, the defect of the estimates of `@>` and `<@` on spans
+  that task ST1 of the plan fixes.
 - **Every host that can use them.** A host offering a hook for row counts reads them: the
   cardinality callback of a DuckDB table function (`table_function_cardinality_t`), the reported
   statistics of a Spark data source (`SupportsReportStatistics`) or a custom plan node

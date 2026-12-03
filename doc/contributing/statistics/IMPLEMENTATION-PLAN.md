@@ -21,9 +21,9 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 
 ## Part I: the defects and the planner of the occurrences
 
-| Task | Content | Branch |
+| Task | Content | Pull request or branch |
 |---|---|---|
-| ST1 | The estimates of `@>` and `<@` on spans read the histogram of span lengths. `span_sel_hist` selects the histogram of span bounds for both slots, so `span_sel_contains` and `span_sel_contained` read pointers to spans as lengths: over 20,000 spans of an hour to thirty days, `@>` estimates 1 row where the filter keeps 482 to 802. The fix selects the length histogram by its own kind, and a test of `017_span_selfuncs_tbl` checks each estimate against the rows the filter keeps | `fix/span-contains-length-histogram` |
+| ST1 | The estimates of `@>` and `<@` on spans read the histogram of span lengths. `span_sel_hist` selects the histogram of span bounds for both slots, so `span_sel_contains` and `span_sel_contained` read pointers to spans as lengths: over 20,000 spans of an hour to thirty days, `@>` estimates 1 row where the filter keeps 482 to 802. The fix selects the length histogram by its own kind, and a test of `017_span_selfuncs_tbl` checks each estimate against the rows the filter keeps | MobilityDB #4023 (`3455dab384`) |
 | ST2 | The row count of `occurrences`. A MEOS function, `temporal_occurrences_rows`, estimating the origins of a recurring value that meet a period, from the mean number of origins, the mean length of their span and the mean duration of the template; the support function `occurrences_supportfn` answers the planner's `SupportRequestRows` with it, exactly when the arguments are constant | `feat/occurrences-supportfn` |
 
 ## Part II: spans and sets
@@ -55,7 +55,7 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 | ST10 | The MEOS catalog classifies the builders, estimators and bytes, and the generators carry them into every binding |
 | ST11 | MobilityDuck: the cardinality callback of its table function `occurrences` calls the estimate of ST2 |
 | ST12 | MobilitySpark: a data source reporting the row count and statistics of a spatiotemporal column computed by MEOS |
-| ST13 | SQL access (ruling 4): the aggregates, accessors and estimators of each family in MobilityDB, as the bindings have them; the regression test of ST1 reads its estimates through them |
+| ST13 | SQL access (ruling 4): the aggregates, accessors and estimators of each family in MobilityDB, as the bindings have them; the regression test of ST1 reads its estimates through them. The aggregates keep the bare name (`spanStats`, with `spanStatsTransition` and `spanStatsFinal`), since no function holds it; a function of that name makes DuckDB, Spark and Flink take `spanStatsAgg` by `@altsqlfn` on the transition wrapper, as the aggregates `tMin` and `merge` do |
 | ST14 | The documentation: the developer notes of the statistics, and a section of the manual on the estimates the planner reads |
 
 ## Receipts
