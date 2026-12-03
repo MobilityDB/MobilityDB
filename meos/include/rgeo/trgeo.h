@@ -57,10 +57,15 @@ extern bool ensure_valid_trgeometry_trgeometry(const Temporal *temp1,
   const Temporal *temp2);
 extern bool ensure_valid_trgeometry_tpoint(const Temporal *temp1,
   const Temporal *temp2);
-extern GSERIALIZED *trgeometry_geo_common_dims(const Temporal *temp,
-  const GSERIALIZED *gs);
+extern int trgeometry_geo_common_dims(const Temporal *temp,
+  const GSERIALIZED *gs, const Temporal **outt, const GSERIALIZED **outg);
+extern int trgeometry_temporal_common_dims(const Temporal *temp1,
+  const Temporal *temp2, const Temporal **out1, const Temporal **out2);
+extern void trgeometry_operand_free(const void *arg, const void *operand);
 extern const GSERIALIZED *trgeometry_geom_p(const Temporal *temp);
 extern bool trgeometry_ref_is_flat(const GSERIALIZED *gs);
+extern bool trgeometry_shadow_rigid(const Temporal *temp);
+extern Temporal *trgeometry_shadow(const Temporal *temp);
 
 /* Input/output functions */
 
