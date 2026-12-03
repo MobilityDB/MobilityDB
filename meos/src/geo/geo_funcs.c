@@ -20470,34 +20470,38 @@ geo_sortkey_count(uint32_t count, uint8_t *out)
 }
 
 /**
- * @brief Write the key of a point array, or count its bytes when the buffer
- * is NULL
- * @details The key is the number of vertices, then each vertex as its
+ * @brief Write the key of the points serialized at a position, or count its
+ * bytes when the buffer is NULL
+ * @details The key is the number of points, then each point as its
  * coordinates in the order x, y, z, m, each read by #vertex_canon and
  * written as #datum_sortkey_put writes a float
+ * @param[in] pts Position of the coordinates in the serialized form
+ * @param[in] npoints Number of points
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] geodetic True for a geography
+ * @param[out] out Buffer, or NULL, where the points are counted without
+ * reading their coordinates
  */
 static size_t
-geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
+geo_sortkey_points(const uint8_t *pts, uint32_t npoints, int ndims,
+  bool geodetic, uint8_t *out)
 {
-  size_t result = geo_sortkey_count(pa->npoints, out);
-  bool hasz = FLAGS_GET_Z(pa->flags), hasm = FLAGS_GET_M(pa->flags);
-  int n = 2 + (hasz ? 1 : 0) + (hasm ? 1 : 0);
+  size_t result = geo_sortkey_count(npoints, out);
   size_t d = datum_sortkey_size(T_FLOAT8);
-  for (uint32_t i = 0; i < pa->npoints; i++)
+  if (! out)
+    return result + (size_t) npoints * (size_t) ndims * d;
+  /* The serialized form stores the coordinates as doubles aligned on 8 bytes,
+   * in the order x, y, z, m, as the point arrays of PostGIS read them */
+  const void *start = pts;
+  const double *c = start;
+  for (uint32_t i = 0; i < npoints; i++, c += ndims)
   {
-    POINT4D p;
-    getPoint4d_p(pa, i, &p);
-    double coords[4] = {p.x, p.y, 0.0, 0.0};
-    int k = 2;
-    if (hasz)
-      coords[k++] = p.z;
-    if (hasm)
-      coords[k++] = p.m;
-    vertex_canon(coords, n, geodetic);
-    for (int j = 0; j < n; j++)
+    double coords[4];
+    memcpy(coords, c, (size_t) ndims * sizeof(double));
+    vertex_canon(coords, ndims, geodetic);
+    for (int j = 0; j < ndims; j++)
     {
-      if (out)
-        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
+      datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
       result += d;
     }
   }
@@ -20505,61 +20509,129 @@ geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
 }
 
 /**
- * @brief Write the key of a geometry below its SRID and flags, or count its
- * bytes when the buffer is NULL
- * @details The key is the geometry type as a byte, then the counts of its
- * parts, rings or vertices, each before the elements it governs, down to the
- * vertices, which #geo_sortkey_ptarray writes
+ * @brief Raise the error of a geometry whose points, rings or geometries run
+ * past the end of its serialized form and return 0, the number of bytes of
+ * the key of a geometry that cannot be read
  */
 static size_t
-geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
+geo_sortkey_past_end(void)
 {
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "The serialized geometry ends before its points, rings or geometries");
+  return 0;
+}
+
+/**
+ * @brief Write the key of the geometry serialized at a position below its
+ * SRID and flags, or count its bytes when the buffer is NULL
+ * @details The key is the geometry type as a byte, then the counts of its
+ * parts, rings or points, each before the elements it governs, down to the
+ * points, which #geo_sortkey_points writes. The geometry is read in place, as
+ * #geo_walk_points reads it: a point, a line, a circular string and a
+ * triangle hold their points after their type and number of points, a
+ * polygon holds its rings as #gs_poly_coords places them, and every other
+ * type holds its geometries one after the other
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[in] end End of the serialized form
+ * @param[in] coltype Type of the collection holding the geometry, 0 for the
+ * geometry of the value
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] geodetic True for a geography
+ * @param[out] out Buffer, or NULL
+ * @param[out] size Number of bytes the geometry takes in the serialized form
+ * @return Number of bytes of the key, 0 with the error raised for a geometry
+ * whose type word, or that of one of its members, names no type, a member of
+ * a type its collection may not hold, as #lwcollection_from_gserialized
+ * refuses it, or whose points, rings or geometries run past the end of the
+ * serialized form
+ */
+static size_t
+geo_sortkey_geom(const uint8_t *p, const uint8_t *end, uint32_t coltype,
+  int ndims, bool geodetic, uint8_t *out, size_t *size)
+{
+  /* A count is read against the bytes left, so that the key, which takes no
+   * more bytes than what it reads (#geo_sortkey_buf), is read and written
+   * within its value and its buffer */
+  *size = 8;
+  if (p > end || (size_t) (end - p) < 8)
+    return geo_sortkey_past_end();
+  uint32_t type, num;
+  memcpy(&type, p, 4);
+  memcpy(&num, p + 4, 4);
+  if (coltype && type < NUMTYPES &&
+      ! lwcollection_allows_subtype((int) coltype, (int) type))
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      "Invalid subtype (%s) for collection type (%s)",
+      lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
+    return 0;
+  }
   size_t result = 1;
   if (out)
-    out[0] = geom->type;
-  switch (geom->type)
+    out[0] = (uint8_t) type;
+  size_t ptsize = (size_t) ndims * sizeof(double);
+  switch (type)
   {
     case POINTTYPE:
-      return result + geo_sortkey_ptarray(((const LWPOINT *) geom)->point,
-        geodetic, out ? out + result : NULL);
     case LINETYPE:
-      return result + geo_sortkey_ptarray(((const LWLINE *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case CIRCSTRINGTYPE:
-      return result + geo_sortkey_ptarray(((const LWCIRCSTRING *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case TRIANGLETYPE:
-      return result + geo_sortkey_ptarray(((const LWTRIANGLE *) geom)->points,
-        geodetic, out ? out + result : NULL);
+      if ((size_t) (end - p - 8) / ptsize < num)
+        return geo_sortkey_past_end();
+      result += geo_sortkey_points(p + 8, num, ndims, geodetic,
+        out ? out + result : NULL);
+      *size = 8 + num * ptsize;
+      return result;
     case POLYGONTYPE:
     {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_ptarray(poly->rings[i], geodetic,
+      if (((size_t) (end - p) - 8) / 4 < num)
+        return geo_sortkey_past_end();
+      const uint8_t *pts = gs_poly_coords(p, num);
+      if (pts > end)
+        return geo_sortkey_past_end();
+      result += geo_sortkey_count(num, out ? out + result : NULL);
+      for (uint32_t r = 0; r < num; r++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, r);
+        if ((size_t) (end - pts) / ptsize < npoints)
+          return geo_sortkey_past_end();
+        result += geo_sortkey_points(pts, npoints, ndims, geodetic,
           out ? out + result : NULL);
+        pts += npoints * ptsize;
+      }
+      *size = (size_t) (pts - p);
       return result;
     }
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case COLLECTIONTYPE:
+    case COMPOUNDTYPE:
     case CURVEPOLYTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
     {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_lwgeom(poly->rings[i], geodetic,
-          out ? out + result : NULL);
+      result += geo_sortkey_count(num, out ? out + result : NULL);
+      size_t off = 8;
+      for (uint32_t i = 0; i < num; i++)
+      {
+        size_t subsize;
+        size_t key = geo_sortkey_geom(p + off, end, type, ndims, geodetic,
+          out ? out + result : NULL, &subsize);
+        if (! key)
+          return 0;
+        result += key;
+        off += subsize;
+      }
+      *size = off;
       return result;
     }
     default:
-    {
-      /* Every other type is a collection of geometries */
-      assert(lwgeom_is_collection(geom));
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      result += geo_sortkey_count(coll->ngeoms, out ? out + result : NULL);
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        result += geo_sortkey_lwgeom(coll->geoms[i], geodetic,
-          out ? out + result : NULL);
-      return result;
-    }
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown geometry type: %d", type);
+      return 0;
   }
 }
 
@@ -20569,8 +20641,9 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
  * @details The key holds the fields in the order #geo_cmp compares them: the
  * SRID, written as an integer, whether the value has a Z coordinate, an M
  * coordinate and whether it is geodetic, one byte each, then the geometry as
- * #geo_sortkey_lwgeom writes it: its type, the counts of its parts, rings and
- * vertices each before what it governs, and its coordinates as numbers, a
+ * #geo_sortkey_geom writes it, read in place: its type, the counts of its
+ * parts, rings and vertices each before what it governs, and its coordinates
+ * as numbers, a
  * zero of either sign being 0 and a geography read on the sphere
  * (#vertex_canon). Every field ends where its bytes say it does, so two keys
  * compared byte by byte order the values as #geo_cmp does and two values have
@@ -20579,9 +20652,6 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
 static size_t
 geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  if (! geom)
-    return 0;
   size_t i4 = datum_sortkey_size(T_INT4);
   if (out)
   {
@@ -20591,9 +20661,15 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
     out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
   }
   size_t result = i4 + 3;
-  result += geo_sortkey_lwgeom(geom, FLAGS_GET_GEODETIC(gs->gflags),
-    out ? out + result : NULL);
-  lwgeom_free(geom);
+  size_t size;
+  size_t key = geo_sortkey_geom(gs_geometry_ptr(gs),
+    (const uint8_t *) gs + VARSIZE(gs), 0, (int) G2FLAGS_NDIMS(gs->gflags),
+    FLAGS_GET_GEODETIC(gs->gflags), out ? out + result : NULL, &size);
+  /* A geometry that cannot be read raises the error and answers 0, as
+   * #lwgeom_from_gserialized answers NULL for it */
+  if (! key)
+    return 0;
+  result += key;
   return result;
 }
 

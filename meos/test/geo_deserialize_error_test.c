@@ -44,6 +44,13 @@
  * - #geom_convex_hull and #tgeo_minus_geom of a temporal point and the
  *   geometry, which test its emptiness first, raise the error.
  *
+ * The sort key of a geometry reads its counts against the end of its
+ * serialized form, so that a line whose number of points runs past its end
+ * is refused by #geo_cmp, against itself and against a line it differs from
+ * before that end, and by #geo_hash. The sort key also refuses a multipoint
+ * holding a line, as the reader of PostGIS does, and a value too short to
+ * hold its own geometry.
+ *
  * The program can be built as follows
  * @code
  * gcc -Wall -g -I/usr/local/include -o geo_deserialize_error_test geo_deserialize_error_test.c -L/usr/local/lib -lmeos -lm
@@ -172,6 +179,68 @@ main(void)
     assert(key == NULL && meos_errno() != 0);
     free(gs); free(inst);
   }
+
+  /* A line whose number of points runs past the end of its serialized form:
+   * the words of its type, its number of points and the low word of its first
+   * coordinate, 1, are those of LINESTRING(1 1,2 2) */
+  static const uint32_t line[3] = {2, 2, 0};
+  GSERIALIZED *trunc = geom_in("LINESTRING(1 1,2 2)", -1);
+  GSERIALIZED *other = geom_in("LINESTRING(0 0,2 2)", -1);
+  patch((uint8_t *) trunc, (size_t) geo_mem_size(trunc), line, 1, 1000000);
+  meos_errno_reset();
+  int ct = geo_cmp(trunc, trunc);
+  printf("geo_cmp(count past the end, itself): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  meos_errno_reset();
+  ct = geo_cmp(trunc, other);
+  printf("geo_cmp(count past the end, another line): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  meos_errno_reset();
+  uint32_t ht = geo_hash(trunc);
+  printf("geo_hash(count past the end): %s, errno %d\n",
+    ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
+  assert(ht == UINT32_MAX && meos_errno() != 0);
+  free(trunc); free(other);
+
+  /* A multipoint whose member states the type of a line */
+  GSERIALIZED *sub = geom_in("MULTIPOINT(1 1)", -1);
+  patch((uint8_t *) sub, (size_t) geo_mem_size(sub), mpoint, 2, 2);
+  meos_errno_reset();
+  ct = geo_cmp(sub, sub);
+  printf("geo_cmp(multipoint holding a line, itself): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  meos_errno_reset();
+  ht = geo_hash(sub);
+  printf("geo_hash(multipoint holding a line): %s, errno %d\n",
+    ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
+  assert(ht == UINT32_MAX && meos_errno() != 0);
+  free(sub);
+
+  /* POINT(1 1) of 32 bytes stating a bounding box, which places its geometry
+   * 24 bytes in, and 16 bytes: halving the size word halves the size in
+   * either byte order; the flag of the box of the serialized form is 0x04 of
+   * its flags, the eighth byte */
+  GSERIALIZED *shrt = geom_in("POINT(1 1)", -1);
+  assert(geo_mem_size(shrt) == 32);
+  uint32_t word;
+  memcpy(&word, shrt, 4);
+  word /= 2;
+  memcpy(shrt, &word, 4);
+  ((uint8_t *) shrt)[7] |= 0x04;
+  meos_errno_reset();
+  ht = geo_hash(shrt);
+  printf("geo_hash(value shorter than its geometry): %s, errno %d\n",
+    ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
+  assert(ht == UINT32_MAX && meos_errno() != 0);
+  meos_errno_reset();
+  ct = geo_cmp(shrt, shrt);
+  printf("geo_cmp(value shorter than its geometry, itself): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  free(shrt);
 
   /* The functions still answer a geometry whose words name its types, and
    * leave no error behind */
