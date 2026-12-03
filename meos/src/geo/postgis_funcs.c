@@ -9410,35 +9410,61 @@ geog_cover_pole(const GBOX *box)
   const double t[6] = { box->xmax + d, - (box->xmin - d), box->ymax + d,
     - (box->ymin - d), box->zmax + d, - (box->zmin - d) };
   double s2[6];
-  unsigned live = 0, adj[6] = { 0 };
+  unsigned live = 0;
   for (int k = 0; k < 6; k++)
   {
     s2[k] = (t[k] > 0.0) ? t[k] * t[k] : 0.0;
     if (t[k] < 1.0)
       live |= 1u << k;
   }
-  for (int k = 0; k < 6; k++)
-    for (int l = (k | 1) + 1; l < 6; l++)
-      if ((live >> k) & (live >> l) & 1u && s2[k] + s2[l] < 1.0 - 0x1p-20)
-      {
-        adj[k] |= 1u << l;
-        adj[l] |= 1u << k;
-      }
-  if (! live)
-    return 0;
-  /* The caps reached from the first one, which must be all of them */
-  unsigned seen = live & (~live + 1u), grow = seen;
-  while (grow)
+  /* The caps are one piece, with no search, where the six are live and
+   * either the two greatest of the squares of the three axes, each the
+   * greater of its two caps, meet, so that every two caps on different axes
+   * meet, since a rounded sum grows with each of its terms; or each axis has
+   * a cap of square 0, the box on one side of each axis, these three caps
+   * meeting one another and every cap whose square is under the bound
+   * meeting those of the other axes, its sum with 0 being itself */
+  bool meet = false;
+  if (live == 0x3fu)
   {
-    unsigned next = 0;
-    for (int k = 0; k < 6; k++)
-      if ((grow >> k) & 1u)
-        next |= adj[k];
-    grow = next & ~seen;
-    seen |= grow;
+    double m0 = geom_distance_fmax(s2[0], s2[1]),
+      m1 = geom_distance_fmax(s2[2], s2[3]),
+      m2 = geom_distance_fmax(s2[4], s2[5]);
+    double top = (m0 <= m1 && m0 <= m2) ? m1 + m2 :
+      ((m1 <= m2) ? m0 + m2 : m0 + m1);
+    meet = top < 1.0 - 0x1p-20 ||
+      (geom_distance_fmin(s2[0], s2[1]) == 0.0 &&
+       geom_distance_fmin(s2[2], s2[3]) == 0.0 &&
+       geom_distance_fmin(s2[4], s2[5]) == 0.0 &&
+       geom_distance_fmax(m0, geom_distance_fmax(m1, m2)) < 1.0 - 0x1p-20);
   }
-  if (seen != live)
-    return 0;
+  if (! meet)
+  {
+    unsigned adj[6] = { 0 };
+    for (int k = 0; k < 6; k++)
+      for (int l = (k | 1) + 1; l < 6; l++)
+        if ((live >> k) & (live >> l) & 1u &&
+            s2[k] + s2[l] < 1.0 - 0x1p-20)
+        {
+          adj[k] |= 1u << l;
+          adj[l] |= 1u << k;
+        }
+    if (! live)
+      return 0;
+    /* The caps reached from the first one, which must be all of them */
+    unsigned seen = live & (~live + 1u), grow = seen;
+    while (grow)
+    {
+      unsigned next = 0;
+      for (int k = 0; k < 6; k++)
+        if ((grow >> k) & 1u)
+          next |= adj[k];
+      grow = next & ~seen;
+      seen |= grow;
+    }
+    if (seen != live)
+      return 0;
+  }
   /* The north pole (0, 0, 1) lies beyond a face of x or y whose bound is
    * below 0, or beyond the top face below 1, the south one likewise */
   if (t[0] < 0.0 || t[1] < 0.0 || t[2] < 0.0 || t[3] < 0.0)
