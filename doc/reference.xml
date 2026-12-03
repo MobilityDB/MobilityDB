@@ -4330,7 +4330,7 @@
 					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Per-instant pcpatch point count, summed across rows</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>
+					<para><link linkend="tpcpatch_tDensity"><varname>tDensity</varname></link>: Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpoint_mergeAgg"><varname>merge</varname></link>: Combine multiple temporal values into a single one with all input instants merged in temporal order</para>

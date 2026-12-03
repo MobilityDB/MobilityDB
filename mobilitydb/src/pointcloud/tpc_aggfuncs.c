@@ -53,7 +53,7 @@
 #include "temporal/skiplist.h"          /* PG_RETURN_SKIPLIST_P macro */
 #include "pg_temporal/skiplist.h"       /* INPUT_AGG_TRANS_STATE etc. */
 
-/* Internal MEOS combine functions reused by the tNumPoints / tdensity
+/* Internal MEOS combine functions reused by the tNumPoints / tDensity
  * aggregates. */
 extern Datum datum_sum_int32(Datum l, Datum r);
 extern Datum datum_sum_float8(Datum l, Datum r);
@@ -182,7 +182,7 @@ Tpcpatch_tnum_points_transfn(PG_FUNCTION_ARGS)
 }
 
 /*****************************************************************************
- * tdensity — temporal running per-instant density aggregate
+ * tDensity — temporal running per-instant density aggregate
  *
  * Per-instant density is npoints / xy-bbox area. xy-bbox comes from the
  * pcpatch's inline PCBOUNDS (xmin/xmax/ymin/ymax). Composes with sum to
@@ -197,10 +197,10 @@ PGDLLEXPORT Datum Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tpcpatch_tdensity_transfn);
 /**
  * @ingroup mobilitydb_pointcloud_agg
- * @brief Transition function for tdensity(tpcpatch) — temporal running sum of
+ * @brief Transition function for tDensity(tpcpatch) — temporal running sum of
  * per-instant density (npoints / xy-bbox-area)
- * @sqlfn tdensityTransition()
- * @sqlaggfn tdensity()
+ * @sqlfn tDensityTransition()
+ * @sqlaggfn tDensity()
  */
 Datum
 Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS)
