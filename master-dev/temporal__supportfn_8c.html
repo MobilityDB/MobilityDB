@@ -91,16 +91,21 @@ $(function() {
 <code>#include &lt;access/htup_details.h&gt;</code><br />
 <code>#include &lt;catalog/pg_opfamily.h&gt;</code><br />
 <code>#include &lt;catalog/pg_am_d.h&gt;</code><br />
+<code>#include &lt;catalog/pg_statistic.h&gt;</code><br />
 <code>#include &lt;commands/defrem.h&gt;</code><br />
 <code>#include &lt;nodes/supportnodes.h&gt;</code><br />
 <code>#include &lt;nodes/nodeFuncs.h&gt;</code><br />
 <code>#include &lt;nodes/makefuncs.h&gt;</code><br />
 <code>#include &lt;optimizer/optimizer.h&gt;</code><br />
 <code>#include &lt;parser/parse_func.h&gt;</code><br />
+<code>#include &lt;utils/lsyscache.h&gt;</code><br />
+<code>#include &lt;utils/selfuncs.h&gt;</code><br />
 <code>#include &lt;utils/syscache.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
+<code>#include &quot;temporal/span.h&quot;</code><br />
 <code>#include &quot;temporal/temporal_boxops.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="mobilitydb_2pg__include_2pg__temporal_2meos__catalog_8h_source.html">pg_temporal/meos_catalog.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="span__analyze_8h_source.html">pg_temporal/span_analyze.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="temporal__selfuncs_8h_source.html">pg_temporal/temporal_selfuncs.h</a>&quot;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
@@ -187,6 +192,12 @@ Functions</h2></td></tr>
 <tr class="memitem:a8a145a274f1250faec393e62152823ea"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a8a145a274f1250faec393e62152823ea.html#a8a145a274f1250faec393e62152823ea">mest_am_oid</a> (Oid amoid)</td></tr>
 <tr class="memdesc:a8a145a274f1250faec393e62152823ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if an access method is one of the multi-entry access methods of the extension mest.  <a href="temporal__supportfn_8c_a8a145a274f1250faec393e62152823ea.html#a8a145a274f1250faec393e62152823ea">More...</a><br /></td></tr>
 <tr class="separator:a8a145a274f1250faec393e62152823ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a13fb8e4d0ee3a3ae688d65e211a49c9f"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a13fb8e4d0ee3a3ae688d65e211a49c9f.html#a13fb8e4d0ee3a3ae688d65e211a49c9f">occurrences_mean_length</a> (PlannerInfo *<a class="el" href="trgeo__distance_8txt_a9a0fa80bfa49c0fc0c5a754a79d0d5a7.html#a9a0fa80bfa49c0fc0c5a754a79d0d5a7">root</a>, Node *node)</td></tr>
+<tr class="memdesc:a13fb8e4d0ee3a3ae688d65e211a49c9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the mean of the histogram of the lengths of the time spans of an expression, in seconds, or -1 when its statistics hold none.  <a href="temporal__supportfn_8c_a13fb8e4d0ee3a3ae688d65e211a49c9f.html#a13fb8e4d0ee3a3ae688d65e211a49c9f">More...</a><br /></td></tr>
+<tr class="separator:a13fb8e4d0ee3a3ae688d65e211a49c9f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3265b23159e9aab6648561bccbc4675c"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a3265b23159e9aab6648561bccbc4675c.html#a3265b23159e9aab6648561bccbc4675c">occurrences_mean_origins</a> (PlannerInfo *<a class="el" href="trgeo__distance_8txt_a9a0fa80bfa49c0fc0c5a754a79d0d5a7.html#a9a0fa80bfa49c0fc0c5a754a79d0d5a7">root</a>, Node *node)</td></tr>
+<tr class="memdesc:a3265b23159e9aab6648561bccbc4675c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the mean number of origins of the sets of an expression, from the mean width the analysis of its column stores, or -1 when its statistics hold none.  <a href="temporal__supportfn_8c_a3265b23159e9aab6648561bccbc4675c.html#a3265b23159e9aab6648561bccbc4675c">More...</a><br /></td></tr>
+<tr class="separator:a3265b23159e9aab6648561bccbc4675c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3fea779055d0d1c835c18ceff59af1be"><td class="memItemLeft" align="right" valign="top">static Oid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a3fea779055d0d1c835c18ceff59af1be.html#a3fea779055d0d1c835c18ceff59af1be">opFamilyAmOid</a> (Oid opfamilyoid)</td></tr>
 <tr class="memdesc:a3fea779055d0d1c835c18ceff59af1be"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the access method of an operator family.  <a href="temporal__supportfn_8c_a3fea779055d0d1c835c18ceff59af1be.html#a3fea779055d0d1c835c18ceff59af1be">More...</a><br /></td></tr>
 <tr class="separator:a3fea779055d0d1c835c18ceff59af1be"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -198,6 +209,9 @@ Functions</h2></td></tr>
 <tr class="separator:add681c014739dcbc91b8e12376649032"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a547ce337eee9c0aa31571b262fcf6393"><td class="memItemLeft" align="right" valign="top">static int16&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a547ce337eee9c0aa31571b262fcf6393.html#a547ce337eee9c0aa31571b262fcf6393">temporal_get_strategy_by_type</a> (<a class="el" href="meos_2include_2temporal_2meos__catalog_8h_a05df1d1fd2c829ee784b125ed34e8401.html#a05df1d1fd2c829ee784b125ed34e8401">MeosType</a> temptype, uint16_t <a class="el" href="meos_2src_2s2cell_2s2cell_8c_aafd95f8c7a99b9189ede7cdf0871ebe8.html#aafd95f8c7a99b9189ede7cdf0871ebe8">index</a>)</td></tr>
 <tr class="separator:a547ce337eee9c0aa31571b262fcf6393"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4b1f9651676660f45df5a78c56a7312"><td class="memItemLeft" align="right" valign="top">Datum&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_aa4b1f9651676660f45df5a78c56a7312.html#aa4b1f9651676660f45df5a78c56a7312">Temporal_occurrences_supportfn</a> (PG_FUNCTION_ARGS)</td></tr>
+<tr class="memdesc:aa4b1f9651676660f45df5a78c56a7312"><td class="mdescLeft">&#160;</td><td class="mdescRight">Support function of the table function of the occurrences, which gives the planner the number of rows it returns.  <a href="temporal__supportfn_8c_aa4b1f9651676660f45df5a78c56a7312.html#aa4b1f9651676660f45df5a78c56a7312">More...</a><br /></td></tr>
+<tr class="separator:aa4b1f9651676660f45df5a78c56a7312"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a47f99a7cb968ec794ed104c6797bc7fb"><td class="memItemLeft" align="right" valign="top">static Datum&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a47f99a7cb968ec794ed104c6797bc7fb.html#a47f99a7cb968ec794ed104c6797bc7fb">temporal_supportfn</a> (FunctionCallInfo fcinfo, <a class="el" href="meos_2include_2temporal_2temporal_8h_ac8403a67349a4b7270327a29cf9c250b.html#ac8403a67349a4b7270327a29cf9c250b">TemporalFamily</a> tempfamily)</td></tr>
 <tr class="memdesc:a47f99a7cb968ec794ed104c6797bc7fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">For functions that we want enhanced with spatial index lookups, add this support function to the SQL function definition, for example:  <a href="temporal__supportfn_8c_a47f99a7cb968ec794ed104c6797bc7fb.html#a47f99a7cb968ec794ed104c6797bc7fb">More...</a><br /></td></tr>
 <tr class="separator:a47f99a7cb968ec794ed104c6797bc7fb"><td class="memSeparator" colspan="2">&#160;</td></tr>

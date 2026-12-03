@@ -8,5 +8,6 @@ var searchData=
   ['use_5fiso_5fdates_5',['USE_ISO_DATES',['../meos_8c_a449fb9e72222dfbdd3136adc71936907.html#a449fb9e72222dfbdd3136adc71936907',1,'meos.c']]],
   ['use_5fpostgres_5fdates_6',['USE_POSTGRES_DATES',['../meos_8c_a2d4be95c5e727fa4bd6d62bd315f1e69.html#a2d4be95c5e727fa4bd6d62bd315f1e69',1,'meos.c']]],
   ['use_5fsql_5fdates_7',['USE_SQL_DATES',['../meos_8c_a1bfccf7316c11f89b53b6687d1cc676b.html#a1bfccf7316c11f89b53b6687d1cc676b',1,'meos.c']]],
-  ['use_5fxsd_5fdates_8',['USE_XSD_DATES',['../meos_8c_ac2fbfb70952f973a1e3532a2aef54c27.html#ac2fbfb70952f973a1e3532a2aef54c27',1,'meos.c']]]
+  ['use_5fxsd_5fdates_8',['USE_XSD_DATES',['../meos_8c_ac2fbfb70952f973a1e3532a2aef54c27.html#ac2fbfb70952f973a1e3532a2aef54c27',1,'meos.c']]],
+  ['usecs_5fday_9',['USECS_DAY',['../temporal__occurrences__rows__test_8c_adc4ff9a721a53acf2d4473cfd11e3b15.html#adc4ff9a721a53acf2d4473cfd11e3b15',1,'temporal_occurrences_rows_test.c']]]
 ];
