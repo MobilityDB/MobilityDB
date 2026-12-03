@@ -153,6 +153,25 @@ ensure_valid_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   return true;
 }
 
+/**
+ * @brief Ensure that the distance of a temporal rigid geometry can be
+ * computed, that is, that the value has no Z dimension
+ * @details The distance of a body in three dimensions is a case the type does
+ * not yet answer, so it raises the error of a feature not supported, as the
+ * other cases of the type not yet answered do
+ * @param[in] temp Temporal rigid geometry
+ */
+bool
+ensure_trgeometry_has_not_Z(const Temporal *temp)
+{
+  if (! MEOS_FLAGS_GET_Z(temp->flags))
+    return true;
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+    "The distance of a temporal rigid geometry in three dimensions is not "
+    "yet supported");
+  return false;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/

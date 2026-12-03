@@ -2450,7 +2450,7 @@ tdistance_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  if (! ensure_trgeometry_has_not_Z(temp))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
   if (FLAGS_GET_Z(gs->gflags))
@@ -2462,7 +2462,7 @@ tdistance_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_has_not_Z(temp))
     return NULL;
   return dist_normalize(tdistance_trgeometry_geo_intl(temp, gs, -1.0));
 }
@@ -2481,7 +2481,7 @@ tdistance_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  if (! ensure_trgeometry_has_not_Z(temp1))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
   if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
@@ -2493,7 +2493,7 @@ tdistance_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp1) ||
       ! ensure_has_not_Z(temp2->temptype, temp2->flags))
     return NULL;
   return dist_normalize(tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0));
@@ -2510,8 +2510,8 @@ tdistance_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2))
     return NULL;
   return dist_normalize(tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0));
 }
@@ -2549,7 +2549,7 @@ tdwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8) ||
       ! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_has_not_Z(temp))
     return NULL;
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
@@ -2592,8 +2592,8 @@ tdwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
     return NULL;
   if (! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8) ||
       ! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2))
     return NULL;
   Temporal *tdist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, dist);
   if (! tdist)
@@ -2621,7 +2621,7 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  if (! ensure_trgeometry_has_not_Z(temp))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
   if (FLAGS_GET_Z(gs->gflags))
@@ -2633,7 +2633,7 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp) ||
       gserialized_is_empty(gs))
     return NULL;
 
@@ -2668,7 +2668,7 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  if (! ensure_trgeometry_has_not_Z(temp1))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
   if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
@@ -2680,7 +2680,7 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp1) ||
       ! ensure_has_not_Z(temp2->temptype, temp2->flags))
     return NULL;
 
@@ -2712,8 +2712,8 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2))
     return NULL;
 
   TInstant *result = NULL;
@@ -2750,7 +2750,7 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   VALIDATE_TRGEOMETRY(temp, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  if (! ensure_trgeometry_has_not_Z(temp))
     return -1.0;
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
   if (FLAGS_GET_Z(gs->gflags))
@@ -2762,7 +2762,7 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_has_not_Z(temp))
     return -1.0;
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
@@ -2791,7 +2791,7 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_stbox(temp, bbox) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_has_not_Z(temp))
     return -1.0;
 
   /* Project the temporal value to the timespan of the box */
@@ -2854,7 +2854,7 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   VALIDATE_TRGEOMETRY(temp1, -1.0); VALIDATE_NOT_NULL(temp2, -1.0);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  if (! ensure_trgeometry_has_not_Z(temp1))
     return -1.0;
   /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
   if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
@@ -2866,7 +2866,7 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp1) ||
       ! ensure_has_not_Z(temp2->temptype, temp2->flags))
     return -1.0;
 
@@ -2895,8 +2895,8 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2))
     return -1.0;
 
   int last_errno = meos_errno_reset();
@@ -2930,7 +2930,7 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  if (! ensure_trgeometry_has_not_Z(temp))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
   if (FLAGS_GET_Z(gs->gflags))
@@ -2942,7 +2942,7 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp) ||
       gserialized_is_empty(gs))
     return NULL;
 
@@ -2972,7 +2972,7 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
   /* The distance of a temporal rigid geometry in three dimensions is not
    * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  if (! ensure_trgeometry_has_not_Z(temp1))
     return NULL;
   /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
   if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
@@ -2984,7 +2984,7 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp1) ||
       ! ensure_has_not_Z(temp2->temptype, temp2->flags))
     return NULL;
 
@@ -3014,8 +3014,8 @@ shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2))
     return NULL;
 
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);

@@ -698,15 +698,15 @@ SELECT nearestApproachDistance(
 -- the dimensions of the geometry
 -------------------------------------------------------------------------------
 /* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
-ERROR:  The trgeometry cannot have Z dimension
+ERROR:  The distance of a temporal rigid geometry in three dimensions is not yet supported
 /* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1)');
-ERROR:  The trgeometry cannot have Z dimension
+ERROR:  The distance of a temporal rigid geometry in three dimensions is not yet supported
 /* Errors */ SELECT nearestApproachDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
-ERROR:  The trgeometry cannot have Z dimension
+ERROR:  The distance of a temporal rigid geometry in three dimensions is not yet supported
 /* Errors */ SELECT nearestApproachInstant(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
-ERROR:  The trgeometry cannot have Z dimension
+ERROR:  The distance of a temporal rigid geometry in three dimensions is not yet supported
 /* Errors */ SELECT shortestLine(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
-ERROR:  The trgeometry cannot have Z dimension
+ERROR:  The distance of a temporal rigid geometry in three dimensions is not yet supported
 -------------------------------------------------------------------------------
 -- A temporal rigid geometry in two dimensions reads a temporal point with Z
 -- in two dimensions, and two temporal rigid geometries of different

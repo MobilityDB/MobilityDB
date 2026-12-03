@@ -738,7 +738,7 @@ ea_dwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, double di
     return result;
   }
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
   /* The ever semantics stops at the first distance within the bound */
@@ -796,8 +796,8 @@ ea_dwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
   double dist, bool ever)
 {
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags) ||
+      ! ensure_trgeometry_has_not_Z(temp1) ||
+      ! ensure_trgeometry_has_not_Z(temp2) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
   /* The ever semantics stops at the first distance within the bound */
