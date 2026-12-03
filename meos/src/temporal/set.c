@@ -955,6 +955,7 @@ dateset_origins(const Set *s, const text *zone)
  * @note The service dates it answers are those #dateset_origins maps to
  * origins; the day of a date is read with #j2day, as PostgreSQL reads it for
  * `extract(isodow ...)`
+ * @csqlfn #Datespan_weekdays()
  */
 Set *
 datespan_weekdays(const Span *s, int weekdays)

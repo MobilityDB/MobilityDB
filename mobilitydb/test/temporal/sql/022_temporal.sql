@@ -1923,6 +1923,17 @@ SELECT scaleTime(tfloat '1@2001-01-01', '-1 day');
 -- Occurrences
 -------------------------------------------------------------------------------
 
+-- The dates of a date span on given days of the week, Monday to Friday and the
+-- weekend across a year
+SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 31);
+SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
+-- No date falls on the days
+SELECT weekdays(datespan '[2026-07-13, 2026-07-15)', 4) IS NULL;
+-- The service dates of a weekly rule on Sundays with a date added and a date
+-- removed, and their origins, the first on the day of the spring change
+SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
+  dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
+
 -- The origins of the days around the daylight-saving changes of Europe/Zurich
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich');
@@ -2015,6 +2026,7 @@ LATERAL (SELECT format('SELECT o.* FROM tbl_occ_origins t, LATERAL '
 DROP TABLE tbl_occ_origins;
 
 /* Errors */
+SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
 SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
 SELECT occurrence(tint '1@2026-01-14 23:30:00+00', '-infinity', '2026-01-15 23:00:00+00');
 
