@@ -550,35 +550,35 @@ Geo_reverse(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(result);
 }
 
-PGDLLEXPORT Datum Geo_num_geos(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geo_num_geos);
+PGDLLEXPORT Datum Geo_num_geometries(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_num_geometries);
 /**
  * @ingroup mobilitydb_geo_base_accessor
  * @brief Return the number of geometries composing a geometry
  * @sqlfn numGeometries()
  */
 Datum
-Geo_num_geos(PG_FUNCTION_ARGS)
+Geo_num_geometries(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
-  int result = geo_num_geos(gs);
+  int result = geo_num_geometries(gs);
   PG_FREE_IF_COPY(gs, 0);
   PG_RETURN_INT32(result);
 }
 
-PGDLLEXPORT Datum Geo_geo_n(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geo_geo_n);
+PGDLLEXPORT Datum Geo_geometry_n(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_geometry_n);
 /**
  * @ingroup mobilitydb_geo_base_accessor
  * @brief Return the n-th geometry composing a geometry, counting from 1
  * @sqlfn geometryN()
  */
 Datum
-Geo_geo_n(PG_FUNCTION_ARGS)
+Geo_geometry_n(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   int n = PG_GETARG_INT32(1);
-  GSERIALIZED *result = geo_geo_n(gs, n);
+  GSERIALIZED *result = geo_geometry_n(gs, n);
   PG_FREE_IF_COPY(gs, 0);
   if (! result)
     PG_RETURN_NULL();
