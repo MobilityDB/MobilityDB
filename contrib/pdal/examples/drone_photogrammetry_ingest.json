@@ -27,7 +27,7 @@
     "    - pcpatch_icp(s1.cloud, s2.cloud, ...) on per-instant patches",
     "      gives the rigid alignment between two surveys (heritage",
     "      facade settlement, road surface change).",
-    "    - tnpoints(cloud) over a campaign tells you reconstructed",
+    "    - tNumPoints(cloud) over a campaign tells you reconstructed",
     "      density per timestamp, useful for QC.",
     "    - atGeometry(cloud, ST_GeomFromText('POLYGON(...)')) clips a",
     "      survey to a parcel or bridge footprint."

@@ -174,7 +174,7 @@ int main(void)
   Pcpatch *pa = pcpatch_make(pts, 2);
   assert(pa != NULL);
   Pcpatch *pa_merc = pcpatch_transform(pa, 2);
-  assert(pa_merc != NULL && pcpatch_npoints(pa_merc) == 2);
+  assert(pa_merc != NULL && pcpatch_num_points(pa_merc) == 2);
   assert(pcpatch_get_pcid(pa_merc) == 2);
   Pcpoint *pa_first = pcpatch_point_n(pa_merc, 1);
   assert(pa_first != NULL);

@@ -15,7 +15,7 @@ mobilitydb/sql/pointcloud/410_tpcbox.in.sql	tpcboxT(period tstzspan, pcid intege
 mobilitydb/sql/pointcloud/410_tpcbox.in.sql	tpcboxXT(xmin float, ymin float, xmax float, ymax float, period tstzspan, pcid integer)	arg 4 strict tpcbox_make.period
 mobilitydb/sql/pointcloud/410_tpcbox.in.sql	tpcboxZT(xmin float, ymin float, zmin float, xmax float, ymax float, zmax float, period tstzspan, pcid integer)	arg 6 strict tpcbox_make.period
 mobilitydb/sql/pointcloud/441_tpc_aggfuncs.in.sql	tdensityTransition(internal, tpcpatch)	arg 0 untagged temporal_skiplist_splice.list
-mobilitydb/sql/pointcloud/441_tpc_aggfuncs.in.sql	tnpointsTransition(internal, tpcpatch)	arg 0 untagged temporal_skiplist_splice.list
+mobilitydb/sql/pointcloud/441_tpc_aggfuncs.in.sql	tNumPointsTransition(internal, tpcpatch)	arg 0 untagged temporal_skiplist_splice.list
 mobilitydb/sql/pose/102_tpose.in.sql	tposeSeqSetGaps(tpose[], maxt interval, maxdist float, text)	not strict
 mobilitydb/sql/posechain/552_tposechain.in.sql	tposechainSeqSetGaps(tposechain[], maxt interval, maxdist float, text)	not strict
 mobilitydb/sql/quadbin/353_tquadbin.in.sql	tquadbinSeqSetGaps(tquadbin[], maxt interval)	not strict

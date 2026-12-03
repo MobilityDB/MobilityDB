@@ -55,7 +55,7 @@
  * @param[out] count Number of instants
  */
 static inline TInstant **
-tpcpatch_transform_tnpoints(const Temporal *temp, int *count)
+tpcpatch_transform_tnum_points(const Temporal *temp, int *count)
 {
   int n = temporal_num_instants(temp);
   TInstant **result = palloc(sizeof(TInstant *) * n);
@@ -64,7 +64,7 @@ tpcpatch_transform_tnpoints(const Temporal *temp, int *count)
     const TInstant *inst = temporal_inst_n(temp, i + 1);
     const Pcpatch *pa = (const Pcpatch *) DatumGetPointer(
       tinstant_value_p(inst));
-    int32 npts = pcpatch_npoints(pa);
+    int32 npts = pcpatch_num_points(pa);
     result[i] = tinstant_make(Int32GetDatum(npts), T_TINT, inst->t);
   }
   *count = n;
