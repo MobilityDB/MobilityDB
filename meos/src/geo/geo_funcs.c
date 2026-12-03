@@ -20085,6 +20085,33 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
   return result;
 }
 
+/** Number of bytes of a sort key held on the stack */
+#define GEO_SORTKEY_STACK 512
+
+/**
+ * @brief Write the sort key of a geometry or a geography in one pass, in the
+ * stack buffer given when it fits in it and in an allocated one otherwise
+ * @details A key takes no more bytes than the serialized form of its value: a
+ * coordinate takes 8 bytes in both, a geometry 5 bytes for its type and its
+ * count where the serialized form takes 8, and a ring of a polygon 4 bytes for
+ * its count in both, so the key takes at most the bytes of the SRID and flags
+ * and of the serialized geometry
+ * @param[in] gs Geometry or geography
+ * @param[in] stack Buffer of #GEO_SORTKEY_STACK bytes
+ * @param[out] key Key, @p stack or a buffer the caller frees
+ * @return Number of bytes of the key
+ */
+static size_t
+geo_sortkey_buf(const GSERIALIZED *gs, uint8_t *stack, uint8_t **key)
+{
+  size_t bound = datum_sortkey_size(T_INT4) + 3 + VARSIZE(gs) -
+    (size_t) (gs_geometry_ptr(gs) - (const uint8_t *) gs);
+  *key = (bound <= GEO_SORTKEY_STACK) ? stack : palloc(bound);
+  size_t result = geo_sortkey_write(gs, *key);
+  assert(result <= bound);
+  return result;
+}
+
 /**
  * @brief Return the number of bytes of the sort key of a geometry or a
  * geography, which #geo_sortkey_write states
@@ -20154,13 +20181,15 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
-  size_t n1 = geo_sortkey_write(gs1, NULL);
-  size_t n2 = geo_sortkey_write(gs2, NULL);
-  uint8_t *k1 = palloc(n1), *k2 = palloc(n2);
-  geo_sortkey_write(gs1, k1);
-  geo_sortkey_write(gs2, k2);
+  uint8_t stack1[GEO_SORTKEY_STACK], stack2[GEO_SORTKEY_STACK];
+  uint8_t *k1, *k2;
+  size_t n1 = geo_sortkey_buf(gs1, stack1, &k1);
+  size_t n2 = geo_sortkey_buf(gs2, stack2, &k2);
   int c = memcmp(k1, k2, Min(n1, n2));
-  pfree(k1); pfree(k2);
+  if (k1 != stack1)
+    pfree(k1);
+  if (k2 != stack2)
+    pfree(k2);
   if (c)
     return c < 0 ? -1 : 1;
   return (n1 > n2) - (n1 < n2);
@@ -20191,11 +20220,11 @@ geo_hash(const GSERIALIZED *gs)
 {
   if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
-  size_t n = geo_sortkey_write(gs, NULL);
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
   uint32 result = hash_bytes(key, (int) n);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
 }
 
@@ -20213,11 +20242,11 @@ geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 {
   if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
-  size_t n = geo_sortkey_write(gs, NULL);
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
   uint64 result = hash_bytes_extended(key, (int) n, seed);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
 }
 
