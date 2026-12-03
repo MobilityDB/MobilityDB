@@ -268,3 +268,5 @@ native answer runs 0.51 to 0.56 of the instructions of GEOS for the point locati
 distance, 0.97 for the area, 0.80 for the perimeter and 0.33 for the length.
 
 `feat/geodetic-covers-surface` (MobilityDB #4024) rewrites `2334c439ab` (the owner, 2026-12-03: "approve"); its state is #3287's.
+
+`fix/geodetic-covers` (MobilityDB #4012) rewrites `653df62f5b` and `ff2b8ac9c3`, and #4024 is replayed on it (the owner, 2026-12-03: "please fix this in your best possible way"); its state is #3287's.
