@@ -2468,6 +2468,51 @@ temporal_occurrences(const Temporal *temp, TimestampTz reference,
 
 /**
  * @ingroup meos_temporal_transf
+ * @brief Return the estimated number of occurrences of a recurring value that
+ * meet a period, from the means of the statistics of its origins and template
+ * @details An occurrence meets the period exactly when its origin lies in an
+ * interval as long as the period plus the duration of the template, as
+ * #temporal_occurrence_origins finds them. With origins spread evenly over the
+ * time span of their set, the number in that interval is the number of
+ * origins times the share of the span it covers, at most all of them. The
+ * means carry no position, so a period outside the span of the origins is
+ * estimated as one inside it; with constant arguments
+ * #temporal_occurrence_origins gives the exact number.
+ * @param[in] origins Mean number of origins of a set, at least 0
+ * @param[in] origins_length Mean length of the time span of a set of origins,
+ * in seconds; 0 or less when unknown, which estimates every origin
+ * @param[in] duration Mean duration of the template, in seconds; less than 0
+ * when unknown, read as 0
+ * @param[in] s Period, a timestamptz span
+ * @errval DBL_MAX
+ */
+double
+temporal_occurrences_rows(double origins, double origins_length,
+  double duration, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, DBL_MAX);
+  if (! ensure_finite(origins) || ! ensure_finite(origins_length) ||
+      ! ensure_finite(duration))
+    return DBL_MAX;
+  if (origins < 0.0)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The number of origins must not be negative: %g", origins);
+    return DBL_MAX;
+  }
+  if (origins_length <= 0.0)
+    return origins;
+  /* The length of the period in seconds, as the analysis of a column
+   * measures the lengths of the spans it divides by */
+  double period = distance_value_value_double(s->upper, s->lower,
+    T_TIMESTAMPTZ);
+  double share = (period + Max(duration, 0.0)) / origins_length;
+  return origins * Min(share, 1.0);
+}
+
+/**
+ * @ingroup meos_temporal_transf
  * @brief Return a temporal value scaled by an interval
  * @param[in] temp Temporal value
  * @param[in] duration Duration of the result
