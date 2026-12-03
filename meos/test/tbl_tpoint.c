@@ -104,7 +104,7 @@ int main(void)
     TimestampTz start = temporal_start_timestamptz(temp);
 
     /* Uncomment the desired function to compute */
-    // Temporal *rest = temporal_simplify_dp(temp, 5, true);
+    // Temporal *rest = temporal_douglas_peucker_simplify(temp, 5, true);
     Temporal *rest = temporal_tsample(temp, interv, start, LINEAR);
     // Temporal *rest = temporal_tprecision(temp, interv, start);
     if (rest)
