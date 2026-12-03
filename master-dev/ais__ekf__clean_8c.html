@@ -122,7 +122,7 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >Example: read AIS CSV, build TSEQUENCE per MMSI, clean with EKF. </p>
 <p >Input CSV columns, first row is a header: Timestamp,Type of mobile,MMSI,Latitude,Longitude, ... (other columns ignored) Example timestamp format: "01/03/2024 00:00:00" (DD/MM/YYYY HH:MM:SS)</p>
-<p >For each MMSI we aggregate geographic positions (Longitude, Latitude) into a TSEQUENCE of tgeompoint instants and apply an EKF via <a class="el" href="group__meos__temporal__analytics__simplify_ga2a26451a5f62db0b2c22725e77d9e4f6.html#ga2a26451a5f62db0b2c22725e77d9e4f6" title="EKF-based outlier filtering for temporal floats/points @csqlfn Temporal_ext_kalman_filter()">temporal_ext_kalman_filter()</a>.</p>
+<p >For each MMSI we aggregate geographic positions (Longitude, Latitude) into a TSEQUENCE of tgeompoint instants and apply an EKF via <a class="el" href="group__meos__temporal__analytics__simplify_gad44afb74ebd587adad2f2e74008a4e1c.html#gad44afb74ebd587adad2f2e74008a4e1c" title="EKF-based outlier filtering for temporal floats/points @csqlfn Temporal_extended_kalman_filter()">temporal_extended_kalman_filter()</a>.</p>
 <p >Build: gcc -Wall -O2 -I/usr/local/include -o ais_ekf_clean <a class="el" href="ais__ekf__clean_8c.html" title="Example: read AIS CSV, build TSEQUENCE per MMSI, clean with EKF.">meos/examples/ais_ekf_clean.c</a> \ -L/usr/local/lib -lmeos</p>
 <p >Run: ./ais_ekf_clean input.csv [output.csv] [drop|fill] [gate_sigma] [q=...] [r=...] </p>
 </div></div><!-- contents -->
