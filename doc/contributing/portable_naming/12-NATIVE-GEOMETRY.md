@@ -266,3 +266,5 @@ exactly, 280091 point and line or polygon distances and 9695 areas, lengths and 
 the error bound of the PostGIS formula. Against GEOS 3.14.1 called directly, under callgrind, the
 native answer runs 0.51 to 0.56 of the instructions of GEOS for the point location, 0.54 for the
 distance, 0.97 for the area, 0.80 for the perimeter and 0.33 for the length.
+
+`feat/geodetic-covers-surface` (MobilityDB #4024) rewrites `2334c439ab` (the owner, 2026-12-03: "approve"); its state is #3287's.
