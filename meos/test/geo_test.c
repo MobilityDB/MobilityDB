@@ -4490,7 +4490,7 @@ int main(void)
     "SRID=3857;[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02]");
   int spath;
   temporal_frechet_distance(s4326, s4326, true);
-  temporal_dyntimewarp_distance(s4326, s4326, true);
+  temporal_dyn_time_warp_distance(s4326, s4326, true);
   temporal_hausdorff_distance(s4326, s4326, true);
   temporal_average_hausdorff_distance(s4326, s4326, true);
   temporal_lcss_distance(s4326, s4326, 1.0, true);
@@ -4498,7 +4498,7 @@ int main(void)
   temporal_frechet_distance(s4326, s3857, true);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  temporal_dyntimewarp_distance(s4326, s3857, true);
+  temporal_dyn_time_warp_distance(s4326, s3857, true);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
   temporal_hausdorff_distance(s4326, s3857, true);
@@ -4510,10 +4510,10 @@ int main(void)
   temporal_lcss_distance(s4326, s3857, 1.0, true);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  assert(temporal_frechet_path(s4326, s3857, true, &spath) == NULL &&
+  assert(temporal_frechet_distance_path(s4326, s3857, true, &spath) == NULL &&
     meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  assert(temporal_dyntimewarp_path(s4326, s3857, true, &spath) == NULL &&
+  assert(temporal_dyn_time_warp_path(s4326, s3857, true, &spath) == NULL &&
     meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
   printf("a similarity distance over two SRIDs raises an error\n");
@@ -4537,8 +4537,8 @@ int main(void)
   assert(temporal_average_hausdorff_distance(mt3, mt2, true) == 5.0);
   assert(temporal_frechet_distance(mt2, mt3, true) == 5.0);
   assert(temporal_frechet_distance(mt3, mt2, true) == 5.0);
-  assert(temporal_dyntimewarp_distance(mt2, mt3, true) == 10.0);
-  assert(temporal_dyntimewarp_distance(mt3, mt2, true) == 10.0);
+  assert(temporal_dyn_time_warp_distance(mt2, mt3, true) == 10.0);
+  assert(temporal_dyn_time_warp_distance(mt3, mt2, true) == 10.0);
   assert(temporal_lcss_distance(mt2, mt3, 6.0, true) == 2.0);
   assert(temporal_lcss_distance(mt3, mt2, 6.0, true) == 2.0);
   printf("a distance over 2D and 3D operands is the 2D one in either order\n");

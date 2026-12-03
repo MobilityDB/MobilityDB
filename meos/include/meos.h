@@ -636,6 +636,7 @@ extern int32 date_to_unix_days(DateADT d);
 extern Set *dateset_origins(const Set *s, const text *zone);
 extern Set *dateset_to_tstzset(const Set *s);
 extern Span *datespan_to_tstzspan(const Span *s);
+extern Set *datespan_weekdays(const Span *s, int weekdays);
 extern SpanSet *datespanset_to_tstzspanset(const SpanSet *ss);
 extern Set *float_to_set(double d);
 extern Span *float_to_span(double d);
@@ -1610,7 +1611,8 @@ extern TInstant *temporal_min_instant(const Temporal *temp);
 extern int temporal_num_instants(const Temporal *temp);
 extern int temporal_num_sequences(const Temporal *temp);
 extern int temporal_num_timestamps(const Temporal *temp);
-extern TSequenceSet *temporal_segm_duration(const Temporal *temp, const Interval *duration, bool atleast, bool strict);
+extern TSequenceSet *temporal_segment_max_duration(const Temporal *temp, const Interval *duration, bool strict);
+extern TSequenceSet *temporal_segment_min_duration(const Temporal *temp, const Interval *duration, bool strict);
 extern TSequence **temporal_segments(const Temporal *temp, int *count);
 extern TSequence *temporal_sequence_n(const Temporal *temp, int i);
 extern TSequence **temporal_sequences(const Temporal *temp, int *count);
@@ -2227,10 +2229,10 @@ extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
 
 /* Simplification functions for temporal types */
 
-extern Temporal *temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist);
-extern Temporal *temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist);
-extern Temporal *temporal_simplify_min_dist(const Temporal *temp, double dist);
-extern Temporal *temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint);
+extern Temporal *temporal_douglas_peucker_simplify(const Temporal *temp, double dist, bool syncdist);
+extern Temporal *temporal_max_dist_simplify(const Temporal *temp, double dist, bool syncdist);
+extern Temporal *temporal_min_dist_simplify(const Temporal *temp, double dist);
+extern Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint);
 
 /*****************************************************************************/
 
@@ -2243,10 +2245,10 @@ extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration
 
 /* Similarity functions for temporal types */
 
-extern double temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
-extern Match *temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
+extern double temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
+extern Match *temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
 extern double temporal_frechet_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
-extern Match *temporal_frechet_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
+extern Match *temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
 extern double temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
 extern double temporal_average_hausdorff_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
 extern double temporal_lcss_distance(const Temporal *temp1, const Temporal *temp2, double epsilon, bool spheroid);

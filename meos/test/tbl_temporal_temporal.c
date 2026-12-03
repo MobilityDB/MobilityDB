@@ -264,12 +264,15 @@ int main(void)
 
           /******************* Similarity functions *******************/
 
-          // double result = temporal_dyntimewarp_distance(temp1, temp2, true);
+          // double result = temporal_dyn_time_warp_distance(temp1, temp2,
+          //   true);
           // double result = temporal_frechet_distance(temp1, temp2, true);
           // double result = temporal_hausdorff_distance(temp1, temp2, true);
           int count;
-          Match *result = temporal_dyntimewarp_path(temp1, temp2, true, &count);
-          // Match *result = temporal_frechet_path(temp1, temp2, true, &count);
+          Match *result = temporal_dyn_time_warp_path(temp1, temp2, true,
+            &count);
+          // Match *result = temporal_frechet_distance_path(temp1, temp2, true,
+          //   &count);
 
           if (count > 0)
           {
