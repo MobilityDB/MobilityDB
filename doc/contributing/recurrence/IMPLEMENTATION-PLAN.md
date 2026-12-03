@@ -1,12 +1,12 @@
 <!--
-  MobilityDB — Recurring temporal values: implementation plan
+  MobilityDB — Periodic temporal values: implementation plan
   Copyright(c) MobilityDB Contributors
 
   This documentation is licensed under a Creative Commons Attribution-Share
   Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
 -->
 
-# Recurring temporal values: the implementation plan
+# Periodic temporal values: the implementation plan
 
 [Back to the index](00-INDEX.md)
 
@@ -46,7 +46,7 @@ its cause are recorded in the row of the task.
 
 | Task | Change | State |
 |---|---|---|
-| RC0 | The article drafted in full, from the thesis of S. Swirydowicz (its survey of periodicity in databases and of periodic pattern mining, its GTFS setting, its grouping of trips) and the design sketch it led to: model, time-zone semantics, algebra, query processing, cost analysis, implementation in MEOS and MobilityDB, GTFS case study, evaluation design. The article states that it derives from the thesis and reports none of the thesis's intermediate measurements | drafted: *Recurring Spatiotemporal Data as a Table Function: A Template-and-Origins Model for MobilityDB*, 13 pages |
+| RC0 | The article drafted in full, from the thesis of S. Swirydowicz (its survey of periodicity in databases and of periodic pattern mining, its GTFS setting, its grouping of trips) and the design sketch it led to: model, time-zone semantics, algebra, query processing, cost analysis, implementation in MEOS and MobilityDB, GTFS case study, evaluation design. The article states that it derives from the thesis and reports none of the thesis's intermediate measurements | drafted: *Periodic Spatiotemporal Data as a Table Function: A Template-and-Origins Model for MobilityDB*, 13 pages |
 | RC1 | The blueprint: the sections of the article that define the implementation (model, algebra, query processing, implementation), summarized in [the index](00-INDEX.md#the-blueprint); every later task cites the element it builds | drafted |
 | RC2 | The bibliography checked against the publishers' records; the owner's review of the draft | done: 26 of 26 entries confirmed against Crossref and the publishers, 17 with a DOI; Niézette and Stévenne (CIKM 1992, pages 161–168) is in the proceedings the International Society for Mini and Microcomputers publishes (ISBN 1-880843-03-X), not in the Springer volume of selected papers (LNCS 752) |
 
@@ -56,7 +56,7 @@ its cause are recorded in the row of the task.
 |---|---|---|
 | RC3 | `dateset_origins(const Set *dates, const text *zone)`: the origins of a set of service dates, local noon minus 12 hours in the zone, the one function that reads a time zone. Tests on both daylight-saving changes of a year and on a zone without them | done: MobilityDB #3938 (`b992f82ff0`), with RC4 and RC5; `meos/test/dateset_origins_test.c`, 7 cases |
 | RC3a | The seven public functions taking the name of a time zone answer one they do not know by an error: `timestamp_zone`, `timestamptz_make_at_timezone` and `timestamptz_trunc_zone` crashed under an error handler that returns, found by the probe of RC3 | done: MobilityDB #3935, on master as `337de30270` through #3938; `meos/test/time_zone_test.c`, 14 cases |
-| RC3b | `datespan_weekdays(const Span *dates, int weekdays)`: the dates of a date span falling on the given weekdays, as a `dateset`, with bit 0 for Monday to bit 6 for Sunday as ISO 8601 numbers the days. The one calendar rule every schedule format states (GTFS `calendar`, NeTEx `DayType` over an `OperatingPeriod`, HRDF bit fields, the weekly `RRULE` of iCalendar), so that an adapter maps fields and computes no date; exceptions stay the `dateset` union and difference. Tests on a span crossing a year, an empty mask, all seven days, and a span shorter than a week. The names are proposed for the owner's ruling | open |
+| RC3b | `datespan_weekdays(const Span *dates, int weekdays)`: the dates of a date span falling on the given weekdays, as a `dateset`, with bit 0 for Monday to bit 6 for Sunday as ISO 8601 numbers the days. The one calendar rule every schedule format states (GTFS `calendar`, NeTEx `DayType` over an `OperatingPeriod`, HRDF bit fields, the weekly `RRULE` of iCalendar), so that an adapter maps fields and computes no date; exceptions stay the `dateset` union and difference. Tests on a span crossing a year, an empty mask, all seven days, and a span shorter than a week. The names are proposed for the owner's ruling | done: MobilityDB #4032 (`b3d7f70e9b`); `meos/test/datespan_weekdays_test.c`, 139 cases, against the dates PostgreSQL answers on 384 rows |
 | RC4 | `temporal_occurrence(const Temporal *temp, TimestampTz ref, TimestampTz origin)` and `temporal_occurrence_origins(const Temporal *temp, TimestampTz ref, const Set *origins, const Span *window)`: one occurrence, and the origins whose occurrences meet a window by two binary searches, with the inclusivity of the window and of the support carried over. Tests on occurrences that start before the window and end in it | done: MobilityDB #3938 (`ff73bd8a0a`); `meos/test/temporal_occurrence_test.c`, 10 cases and 85488 periods against the definition |
 | RC5 | `temporal_occurrences(const Temporal *temp, TimestampTz ref, const Set *origins, const Span *window, int *count)`: the occurrences at those origins, built in order | done: MobilityDB #3938 (`dbd591309b`); `meos/test/temporal_occurrences_test.c`, 19800 periods |
 
@@ -88,7 +88,7 @@ written by hand in a binding.
 
 | Task | Change | State |
 |---|---|---|
-| RC11 | The evaluation of the article: materialized occurrences, templates with the source calendar resolved at query time, and templates with origins in both indexing forms, on the STIB-MIVB feeds, a large feed with long service periods, and synthetic feeds; the workloads Q1 to Q8; every answer of the recurring form checked against the materialized one | harness built: `recurrence-kit` of `MobilityDB/claude-kits`; on the STIB-MIVB feed every representation answers every query as the materialized one does; R3g groups the trips sharing their stops and relative times under one template (STIB: 3937 trips, 523 templates; Switzerland: 2618815 trips, 191405 templates, 66835201 runs); the pinned Swiss feed is `gtfs_fp2026_20261121.zip`; the run on the benchmark machine waits for that machine to be free |
+| RC11 | The evaluation of the article: materialized occurrences, templates with the source calendar resolved at query time, and templates with origins in both indexing forms, on the STIB-MIVB feeds, a large feed with long service periods, and synthetic feeds; the workloads Q1 to Q8; every answer of the periodic form checked against the materialized one | harness built: `periodicity-kit` of `MobilityDB/claude-kits`; on the STIB-MIVB feed every representation answers every query as the materialized one does; R3g groups the trips sharing their stops and relative times under one template (STIB: 3937 trips, 523 templates; Switzerland: 2618815 trips, 191405 templates, 66835201 runs); the pinned Swiss feed is `gtfs_fp2026_20261121.zip`; the run on the benchmark machine waits for that machine to be free |
 | RC12 | The article completed with the measurements of RC11 against the cost analysis it states | open |
 
 **THE DATA AND THE MACHINE (the owner, 2026-11-26).** The large feed is the Swiss national GTFS
