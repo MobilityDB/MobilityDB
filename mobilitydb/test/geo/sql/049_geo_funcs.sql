@@ -779,6 +779,16 @@ SELECT distance(geometry 'Triangle((0 0,4 0,0 4,0 0))',
   distance(geometry 'PolyhedralSurface(((0 0,4 0,0 4,0 0)))',
     geometry 'Polygon((3 3,5 3,5 5,3 5,3 3))') = sqrt(2);
 
+-- Faces lying in a plane are measured as the double nearest the exact
+-- distance: 1/sqrt(3) to a face, 3 between two parallel faces, and 0 where a
+-- segment crosses a face
+SELECT distance(geometry 'Point(0 0 0)',
+    geometry 'Triangle((1 0 0,0 1 0,0 0 1,1 0 0))') = float8 '0.5773502691896257',
+  distance(geometry 'Polygon((0 0 0,9 0 0,9 9 0,0 9 0,0 0 0))',
+    geometry 'Triangle((-1 -1 3,20 -1 3,-1 20 3,-1 -1 3))') = 3,
+  distance(geometry 'Linestring(1e60 1e60 -1e60,1e60 1e60 4e60)',
+    geometry 'Polygon((0 0 0,0 2e60 0,2e60 2e60 0,2e60 0 0,0 0 0))') = 0;
+
 -- A geometry collection of points, lines and polygons, nested ones included,
 -- is at the distance of the same members written as a multi-geometry, the
 -- double nearest the exact distance
