@@ -4529,8 +4529,8 @@ ttext_value_n(const Temporal *temp, int n, text **result)
  * @param[out] result Resulting sequences
  */
 static int
-tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
-  TSequence **result)
+tsequence_segment_duration_iter(const TSequence *seq, int64 tunits,
+  CompOper oper, TSequence **result)
 {
   assert(seq); assert(seq->count > 1);
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
@@ -4574,7 +4574,7 @@ tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
+tsequence_segment_duration(const TSequence *seq, int64 tunits, CompOper oper)
 {
   assert(seq); assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
   /* Instantaneous sequence */
@@ -4583,7 +4583,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
 
   /* General case */
   TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
-  int nseqs = tsequence_segm_duration_iter(seq, tunits, oper, sequences);
+  int nseqs = tsequence_segment_duration_iter(seq, tunits, oper, sequences);
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
@@ -4595,7 +4595,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
+tsequenceset_segment_duration(const TSequenceSet *ss, int64 tunits,
   CompOper oper)
 {
   assert(ss);
@@ -4607,23 +4607,21 @@ tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
     /* Instantaneous sequences do not have duration */
     if (seq->count == 1)
       continue;
-    nseqs += tsequence_segm_duration_iter(seq, tunits, oper,
+    nseqs += tsequence_segment_duration_iter(seq, tunits, oper,
       &sequences[nseqs]);
   }
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
 /**
- * @ingroup meos_temporal_accessor
  * @brief Return the segments that have at least/at most a given duration
  * @param[in] temp Temporal value
+ * @param[in] duration Duration
  * @param[in] atleast True when the operator is at least, false for at most
  * @param[in] strict True when the duration is strictly smaller or greater
- * @param[in] duration Duration
- * @csqlfn #Temporal_segm_min_duration(), #Temporal_segm_max_duration()
  */
-TSequenceSet *
-temporal_segm_duration(const Temporal *temp, const Interval *duration, 
+static TSequenceSet *
+temporal_segment_duration(const Temporal *temp, const Interval *duration,
   bool atleast, bool strict)
 {
   /* Ensure the validity of the arguments */
@@ -4650,9 +4648,39 @@ temporal_segm_duration(const Temporal *temp, const Interval *duration,
     return NULL;
   }
   else if (temp->subtype == TSEQUENCE)
-    return tsequence_segm_duration((TSequence *) temp, tunits, oper);
+    return tsequence_segment_duration((TSequence *) temp, tunits, oper);
   else /* temp->subtype == TSEQUENCESET */
-    return tsequenceset_segm_duration((TSequenceSet *) temp, tunits, oper);
+    return tsequenceset_segment_duration((TSequenceSet *) temp, tunits, oper);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at least a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly greater
+ * @csqlfn #Temporal_segment_min_duration()
+ */
+TSequenceSet *
+temporal_segment_min_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, true, strict);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at most a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly smaller
+ * @csqlfn #Temporal_segment_max_duration()
+ */
+TSequenceSet *
+temporal_segment_max_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, false, strict);
 }
 
 /*****************************************************************************
