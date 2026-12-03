@@ -3800,13 +3800,13 @@ int main(void)
   /* Similarity functions for temporal types */
   printf("****************************************************************\n");
 
-  /* double temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
-  float8_result = temporal_dyntimewarp_distance(tfloat1, tfloat2, true);
-  printf("temporal_dyntimewarp_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
+  /* double temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
+  float8_result = temporal_dyn_time_warp_distance(tfloat1, tfloat2, true);
+  printf("temporal_dyn_time_warp_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
 
-  /* Match *temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
-  matches = temporal_dyntimewarp_path(tfloat1, tfloat2, true, &count);
-  printf("temporal_dyntimewarp_path(%s, %s): {", tfloat1_out, tfloat2_out);
+  /* Match *temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
+  matches = temporal_dyn_time_warp_path(tfloat1, tfloat2, true, &count);
+  printf("temporal_dyn_time_warp_path(%s, %s): {", tfloat1_out, tfloat2_out);
   for (int i = 0; i < count; i++)
   {
     printf("(%d, %d)", matches[i].i, matches[i].j);
@@ -3821,9 +3821,9 @@ int main(void)
   float8_result = temporal_frechet_distance(tfloat1, tfloat2, true);
   printf("temporal_frechet_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
 
-  /* Match *temporal_frechet_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
-  matches = temporal_frechet_path(tfloat1, tfloat2, true, &count);
-  printf("temporal_frechet_path(%s, %s): {", tfloat1_out, tfloat2_out);
+  /* Match *temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
+  matches = temporal_frechet_distance_path(tfloat1, tfloat2, true, &count);
+  printf("temporal_frechet_distance_path(%s, %s): {", tfloat1_out, tfloat2_out);
   for (int i = 0; i < count; i++)
   {
     printf("(%d, %d)", matches[i].i, matches[i].j);

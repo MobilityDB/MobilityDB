@@ -96,6 +96,7 @@ span_families:
   - lit: "\n"
   - {sig: "{sp}(tstzspan)", ret: "{sp}", sym: Tstzspan_to_datespan, only: [date]}
   - {sig: "tstzspan({sp})", ret: "tstzspan", sym: Datespan_to_tstzspan, only: [date]}
+  - {sig: "weekdays({sp}, integer)", ret: "dateset", sym: Datespan_weekdays, only: [date]}
   - lit: "\n"
   - {stmt: "CREATE CAST ({sp} AS tstzspan) WITH FUNCTION tstzspan({sp});", only: [date]}
   - {stmt: "CREATE CAST (tstzspan AS {sp}) WITH FUNCTION {sp}(tstzspan);", only: [date]}

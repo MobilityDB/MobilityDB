@@ -475,6 +475,26 @@ Datespan_to_tstzspan(PG_FUNCTION_ARGS)
   PG_RETURN_SPAN_P(datespan_to_tstzspan(s));
 }
 
+PGDLLEXPORT Datum Datespan_weekdays(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Datespan_weekdays);
+/**
+ * @ingroup mobilitydb_setspan_conversion
+ * @brief Return the dates of a date span that fall on the given days of the
+ * week, or NULL when none does
+ * @sqlfn weekdays()
+ * @note Built as #Datespan_to_tstzspan
+ */
+Datum
+Datespan_weekdays(PG_FUNCTION_ARGS)
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  int32 weekdays = PG_GETARG_INT32(1);
+  Set *result = datespan_weekdays(s, weekdays);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_SET_P(result);
+}
+
 PGDLLEXPORT Datum Tstzspan_to_datespan(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tstzspan_to_datespan);
 /**

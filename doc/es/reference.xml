@@ -765,7 +765,7 @@
 					<para><link linkend="ttype_shiftTime"><varname>shiftTime</varname>, <varname>scaleTime</varname>, <varname>shiftScaleTime</varname></link>: Desplaza y/o escalear el intervalo de tiempo de un valor temporal a uno o dos intervalos</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="ttype_occurrences"><varname>origins</varname>, <varname>occurrence</varname>, <varname>occurrenceOrigins</varname>, <varname>occurrences</varname></link>: Devuelve las ocurrencias de un valor temporal recurrente &SRF;</para>
+					<para><link linkend="ttype_occurrences"><varname>weekdays</varname>, <varname>origins</varname>, <varname>occurrence</varname>, <varname>occurrenceOrigins</varname>, <varname>occurrences</varname></link>: Devuelve las ocurrencias de un valor temporal periódico &SRF;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="ttype_unnest"><varname>unnest</varname></link>: Transforma un valor temporal no lineal en un conjunto de filas, cada una es una pareja compuesta de un valor de base y un conjunto de períodos durante el cual el valor temporal tiene el valor de base &SRF;</para>
@@ -4321,7 +4321,7 @@
 					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Conteo de puntos de pcpatch por instante, sumado a través de las filas</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>
+					<para><link linkend="tpcpatch_tDensity"><varname>tDensity</varname></link>: Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpoint_mergeAgg"><varname>merge</varname></link>: Combina múltiples valores temporales en uno solo con todos los instantes de entrada fusionados en orden temporal</para>

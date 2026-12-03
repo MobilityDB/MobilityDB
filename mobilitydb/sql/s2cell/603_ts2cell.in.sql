@@ -332,6 +332,7 @@ CREATE FUNCTION occurrences(ts2cell, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence ts2cell)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(ts2cell, duration interval,
   torigin timestamptz DEFAULT '2000-01-03')

@@ -46,34 +46,34 @@ CREATE FUNCTION frechetDistance(tgeogpoint, tgeogpoint,
 
 CREATE FUNCTION frechetDistancePath(tgeompoint, tgeompoint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_frechet_path'
+  AS 'MODULE_PATHNAME', 'Temporal_frechet_distance_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION frechetDistancePath(tgeogpoint, tgeogpoint,
   spheroid boolean DEFAULT true)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_frechet_path'
+  AS 'MODULE_PATHNAME', 'Temporal_frechet_distance_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
 
 CREATE FUNCTION dynTimeWarpDistance(tgeompoint, tgeompoint)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_distance'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpDistance(tgeogpoint, tgeogpoint,
   spheroid boolean DEFAULT true)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_distance'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION dynTimeWarpPath(tgeompoint, tgeompoint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_path'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpPath(tgeogpoint, tgeogpoint,
   spheroid boolean DEFAULT true)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_path'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/

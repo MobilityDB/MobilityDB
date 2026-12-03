@@ -1679,6 +1679,7 @@ extern Temporal **temparr_round(const Temporal **temparr, int count, int maxdd);
 extern Temporal *temporal_occurrence(const Temporal *temp, TimestampTz reference, TimestampTz origin);
 extern Set *temporal_occurrence_origins(const Temporal *temp, TimestampTz reference, const Set *origins, const Span *s);
 extern Temporal **temporal_occurrences(const Temporal *temp, TimestampTz reference, const Set *origins, const Span *s, TimestampTz **occ_origins, int *count);
+extern double temporal_occurrences_rows(double origins, double origins_length, double duration, const Span *s);
 extern Temporal *temporal_round(const Temporal *temp, int maxdd);
 extern Temporal *temporal_scale_time(const Temporal *temp, const Interval *duration);
 extern Temporal *temporal_set_interp(const Temporal *temp, interpType interp);
@@ -2245,10 +2246,10 @@ extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration
 
 /* Similarity functions for temporal types */
 
-extern double temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
-extern Match *temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
+extern double temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
+extern Match *temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
 extern double temporal_frechet_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
-extern Match *temporal_frechet_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
+extern Match *temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count);
 extern double temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
 extern double temporal_average_hausdorff_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid);
 extern double temporal_lcss_distance(const Temporal *temp1, const Temporal *temp2, double epsilon, bool spheroid);

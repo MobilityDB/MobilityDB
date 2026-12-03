@@ -49,15 +49,15 @@ CREATE FUNCTION frechetDistance(tfloat, tfloat)
 
 CREATE FUNCTION dynTimeWarpDistance(tint, tint)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_distance'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpDistance(tbigint, tbigint)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_distance'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpDistance(tfloat, tfloat)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_distance'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION hausdorffDistance(tint, tint)
@@ -108,28 +108,28 @@ CREATE TYPE warp AS (
 
 CREATE FUNCTION frechetDistancePath(tint, tint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_frechet_path'
+  AS 'MODULE_PATHNAME', 'Temporal_frechet_distance_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION frechetDistancePath(tbigint, tbigint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_frechet_path'
+  AS 'MODULE_PATHNAME', 'Temporal_frechet_distance_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION frechetDistancePath(tfloat, tfloat)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_frechet_path'
+  AS 'MODULE_PATHNAME', 'Temporal_frechet_distance_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION dynTimeWarpPath(tint, tint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_path'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpPath(tbigint, tbigint)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_path'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dynTimeWarpPath(tfloat, tfloat)
   RETURNS SETOF warp
-  AS 'MODULE_PATHNAME', 'Temporal_dyntimewarp_path'
+  AS 'MODULE_PATHNAME', 'Temporal_dyn_time_warp_path'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
