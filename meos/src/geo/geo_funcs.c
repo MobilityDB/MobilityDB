@@ -26272,7 +26272,7 @@ ring_orientation_sign(const POINTARRAY *pa)
  * sign #cross_product_sign reads exactly, so the answer holds at every scale;
  * each edge is read by #ring_edge_ray_step with no offset
  */
-static int
+int
 point_in_rings_exact(const POINT2D *pt, POINTARRAY * const *rings,
   uint32_t nrings)
 {

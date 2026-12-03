@@ -4449,6 +4449,21 @@ int main(void)
   assert(strcmp(dline_wkt, "LINESTRING Z (0 0 0,0 1 5)") == 0);
   assert(meos_errno() == 0);
   assert(geom_distance(dz1, d2) == 1.0 && geom_distance(d2, dz1) == 1.0);
+  /* A triangle, a TIN and a polyhedral surface are the polygons their faces
+   * draw: the triangle on the axes is sqrt(2) from the square [3,5]^2, its
+   * corner (3 3) facing the hypotenuse x + y = 4, as the polygon of its ring */
+  GSERIALIZED *dsq = geom_in("Polygon((3 3,5 3,5 5,3 5,3 3))", -1);
+  const char *dfaces[3] = {"Triangle((0 0,4 0,0 4,0 0))",
+    "Tin(((0 0,4 0,0 4,0 0)))", "PolyhedralSurface(((0 0,4 0,0 4,0 0)))"};
+  for (int i = 0; i < 3; i++)
+  {
+    GSERIALIZED *dface = geom_in(dfaces[i], -1);
+    assert(dface && dsq);
+    assert(geom_distance(dface, dsq) == sqrt(2.0));
+    assert(geom_distance(dsq, dface) == sqrt(2.0));
+    free(dface);
+  }
+  free(dsq);
   /* A distance answers DBL_MAX where its operands have no distance, an empty
    * geometry or values sharing no time, with no error, and -1.0 where it
    * raises one, a value no distance has */
