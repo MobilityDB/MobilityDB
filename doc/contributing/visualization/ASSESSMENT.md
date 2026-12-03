@@ -64,7 +64,7 @@ not is a gap of its parity ledger: MobilityNebula has neither `asMVTGeom` nor `s
 | MobilityAPI `tutorial-stream/map` | Browser | The animated stream and fleet maps: Vite, deck.gl 9, MapLibre, MEOS.js computing each position with `valueAtTimestamp`; depends on `meos.js` `^1.0.1` | VS1, a consumer of the release |
 | MobilityFlink-Deck | Browser, the Flink stream | A React 16 front end interpolating positions in JavaScript from its own Flask, MQTT and WebSocket servers | VS1, then archived |
 | MobilityQGIS | Scripting in the Python console of QGIS | The experiments of a ULB MA1 project: six scripts computing positions with MobilityDB-python (an archived driver) over `atPeriod` and `period`, which MobilityDB does not declare | Subsumed by MOVE; archived (V8) |
-| Franchise | A notebook SQL client | A fork of HVF/franchise, three commits on its 2019 stack, whose MobilityDB cell draws a column of type `tgeompointseq`, which MobilityDB does not declare | Subsumed by the notebooks of VS8; archived after them |
+| Franchise | A notebook SQL client | A fork of HVF/franchise, three commits on its 2019 stack, whose MobilityDB cell draws a column of type `tgeompointseq`, which MobilityDB does not declare | Subsumed by the Jupyter notebooks the ecosystem has; archived (VS8) |
 
 ## The ways to animate a trip, measured
 
