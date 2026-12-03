@@ -56,7 +56,7 @@ LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION extendedKalmanFilter(tfloat, gate float, q float, variance float, to_drop boolean DEFAULT TRUE)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_ext_kalman_filter'
+AS 'MODULE_PATHNAME', 'Temporal_extended_kalman_filter'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION reachabilityFilter(tfloat, maxspeed float)

@@ -192,7 +192,7 @@ ekf_tinstant(bool point, double x, double y, double z, bool hasz,
  * @return NULL when a value the filter computes leaves the doubles
  */
 static TSequence *
-tsequence_ext_kalman_filter(const TSequence *seq,
+tsequence_extended_kalman_filter(const TSequence *seq,
   MeosType temptype, double gate, double q, double variance, bool to_drop)
 {
   if (seq->count < 2)
@@ -372,10 +372,11 @@ tsequence_ext_kalman_filter(const TSequence *seq,
 /**
  * @ingroup meos_temporal_analytics_simplify
  * @brief EKF-based outlier filtering for temporal floats/points
- * @csqlfn #Temporal_ext_kalman_filter()
+ * @csqlfn #Temporal_extended_kalman_filter()
  */
 Temporal *
-temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double variance, bool to_drop)
+temporal_extended_kalman_filter(const Temporal *temp, double gate, double q,
+  double variance, bool to_drop)
 {
   /* Validate input */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -395,7 +396,7 @@ temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double v
     case TSEQUENCE:
     {
       const TSequence *seq = (const TSequence *) temp;
-      return (Temporal *) tsequence_ext_kalman_filter(seq, temp->temptype,
+      return (Temporal *) tsequence_extended_kalman_filter(seq, temp->temptype,
         gate, q, variance, to_drop);
     }
     default: /* TSEQUENCESET */
@@ -404,7 +405,7 @@ temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double v
       TSequence **seqs = palloc(sizeof(TSequence *) * ss->count);
       for (int i = 0; i < ss->count; i++) {
         const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-        seqs[i] = tsequence_ext_kalman_filter(seq, temp->temptype,
+        seqs[i] = tsequence_extended_kalman_filter(seq, temp->temptype,
           gate, q, variance, to_drop);
         /* A value the filter computes left the doubles */
         if (! seqs[i])
@@ -459,7 +460,7 @@ struct ReachabilityState
  * @brief Ensure that the reports of a temporal type can be walked: a
  * temporal float, whose distance is the difference of its values, or a
  * temporal point, whose distance is the planar or the geodetic one
- * @details The types are those of #temporal_ext_kalman_filter and the
+ * @details The types are those of #temporal_extended_kalman_filter and the
  * temporal geography point
  */
 static bool
@@ -1084,7 +1085,7 @@ tsequence_reachability_rebuild(const TSequence *seq, TInstant **insts,
  * reach, and the instants before the seed are walked backwards from it. The
  * value is dropped whole when more than half of its instants are unreachable
  * from the instant before. The kept instants keep their sequences and the
- * interpolation of the value, as #temporal_ext_kalman_filter keeps them.
+ * interpolation of the value, as #temporal_extended_kalman_filter keeps them.
  * @param[in] temp Temporal value
  * @param[in] maxspeed Maximum speed, in units of the values per second
  * @return The kept instants, NULL when the value is dropped whole
