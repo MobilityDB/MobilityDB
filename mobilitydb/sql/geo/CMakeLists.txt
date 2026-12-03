@@ -47,6 +47,7 @@ SET(LOCAL_FILES
   074_tpoint_spgist
   076_tpoint_analytics
   078_tpoint_datagen
+  079_tgeo_deprecated
   )
 
 # Files added for temporal geometries

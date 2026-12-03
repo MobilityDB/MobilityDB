@@ -161,7 +161,7 @@ point_at(const GSERIALIZED *gs, double x, double y)
   char buffer[128];
   snprintf(buffer, sizeof(buffer), "POINT(%.17g %.17g)", x, y);
   GSERIALIZED *expected = geom_in(buffer, -1);
-  char *hex1 = geo_as_hexewkb(gs, "XDR", &size_out), *hex2 = geo_as_hexewkb(expected, "XDR", &size_out);
+  char *hex1 = geo_as_hexewkb(gs, WKB_XDR, &size_out), *hex2 = geo_as_hexewkb(expected, WKB_XDR, &size_out);
   bool result = hex1 && hex2 && strcmp(hex1, hex2) == 0;
   free(hex1); free(hex2); free(expected);
   return result;

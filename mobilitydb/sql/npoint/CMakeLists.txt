@@ -44,6 +44,7 @@ SET(LOCAL_FILES
   322_tnpoint_gist
   322_tnpoint_tempspatialrels
   323_tnpoint_spgist
+  324_tnpoint_deprecated
   )
 
 foreach (f ${LOCAL_FILES})

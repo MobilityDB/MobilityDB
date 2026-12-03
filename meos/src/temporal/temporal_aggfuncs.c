@@ -1101,7 +1101,7 @@ skiplist_temporal_values(SkipList *list)
  * @brief Generic final function for aggregating temporal values
  * @details The state is freed with #skiplist_free, also when it holds no
  * value, as a step refusing its value leaves it
- * @param[in] state Current aggregate state @nullable
+ * @param[in] state Current aggregate state @nullable @freed
  * @csqlfn #Temporal_tagg_finalfn()
  */
 Temporal *
@@ -2256,7 +2256,7 @@ tsequence_tavg_finalfn(TSequence **sequences, int count)
 /**
  * @ingroup meos_temporal_agg
  * @brief Final function for temporal average aggregation
- * @param[in] state Current aggregate state @nullable
+ * @param[in] state Current aggregate state @nullable @freed
  * @csqlfn #Tnumber_tavg_finalfn()
  */
 Temporal *

@@ -25,6 +25,15 @@ SELECT tint '[1@2001-01-01, 2@2001-01-02]' / 0;
 SELECT generate_series(1, 2, 0);
 SELECT span(timestamptz '2001-01-02', '2001-01-01');
 
+-- A temporal value of a subtype or an interpolation the function does not
+-- take, which is a property of the value and not of its type
+SELECT appendInstant(tint '1@2001-01-01', tint '[2@2001-01-02, 3@2001-01-03]');
+SELECT numSequences(tint '1@2001-01-01');
+SELECT segments(tint '1@2001-01-01');
+SELECT tintSeq(tint '{[1@2001-01-01], [2@2001-01-02]}');
+SELECT tintSeq(ARRAY[tint '[1@2001-01-01, 2@2001-01-02]']);
+SELECT tintSeqSet(ARRAY[tint '1@2001-01-01']);
+
 -- An input that is not the text of a value of its type
 SELECT int4 'abc';
 SELECT tint 'abc';

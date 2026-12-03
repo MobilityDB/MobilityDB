@@ -144,7 +144,8 @@ Tpoint_tcentroid_finalfn(PG_FUNCTION_ARGS)
   if (! state)
     PG_RETURN_NULL();
 
-  Temporal *result = tpoint_tcentroid_finalfn(state);
+  /* See the note in Temporal_tagg_finalfn on the copy of the state */
+  Temporal *result = tpoint_tcentroid_finalfn(skiplist_copy(state));
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_TEMPORAL_P(result);

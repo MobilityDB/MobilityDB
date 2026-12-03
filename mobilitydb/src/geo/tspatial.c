@@ -262,8 +262,8 @@ PG_FUNCTION_INFO_V1(Geo_as_ewkb);
  * @ingroup mobilitydb_geo_base_inout
  * @brief Return the Extended Well-Known Binary (EWKB) representation of a
  * geometry or a geography
- * @details Written through the public MEOS writer, which reads the byte order
- * from the whole text as #Geo_as_hexewkb reads it
+ * @details Written through the public MEOS writer, with the variant
+ * #get_endian_variant reads from the byte order, as #Datum_as_wkb writes it
  * @sqlfn asEWKB()
  */
 Datum
@@ -271,11 +271,11 @@ Geo_as_ewkb(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   text *endian_text = PG_GETARG_TEXT_P(1);
-  char *endian = text_to_cstring(endian_text);
+  uint8_t variant = get_endian_variant(endian_text);
   size_t wkb_size;
-  uint8_t *wkb = geo_as_ewkb(gs, endian, &wkb_size);
+  uint8_t *wkb = geo_as_ewkb(gs, variant, &wkb_size);
   bytea *result = bstring2bytea(wkb, wkb_size);
-  pfree(endian); pfree(wkb);
+  pfree(wkb);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(endian_text, 1);
   PG_RETURN_BYTEA_P(result);
@@ -287,8 +287,8 @@ PG_FUNCTION_INFO_V1(Geo_as_hexewkb);
  * @ingroup mobilitydb_geo_base_inout
  * @brief Return the ASCII hex-encoded Extended Well-Known Binary (HexEWKB)
  * representation of a geometry or a geography
- * @details Written through the public MEOS writer, which takes the byte order
- * as #Cbuffer_as_hexewkb takes it
+ * @details Written through the public MEOS writer, with the variant
+ * #get_endian_variant reads from the byte order, as #Geo_as_ewkb writes it
  * @note It is the HexWKB representation prefixed with the SRID
  * @sqlfn asHexEWKB()
  */
@@ -298,10 +298,10 @@ Geo_as_hexewkb(PG_FUNCTION_ARGS)
   size_t size_out;
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   text *endian_text = PG_GETARG_TEXT_P(1);
-  char *endian = text_to_cstring(endian_text);
-  char *hexwkb = geo_as_hexewkb(gs, endian, &size_out);
+  uint8_t variant = get_endian_variant(endian_text);
+  char *hexwkb = geo_as_hexewkb(gs, variant, &size_out);
   text *result = cstring_to_text(hexwkb);
-  pfree(endian); pfree(hexwkb);
+  pfree(hexwkb);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(endian_text, 1);
   PG_RETURN_TEXT_P(result);
@@ -323,10 +323,10 @@ Geo_as_hexwkb(PG_FUNCTION_ARGS)
   size_t size_out;
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   text *endian_text = PG_GETARG_TEXT_P(1);
-  char *endian = text_to_cstring(endian_text);
-  char *hexwkb = geo_as_hexwkb(gs, endian, &size_out);
+  uint8_t variant = get_endian_variant(endian_text);
+  char *hexwkb = geo_as_hexwkb(gs, variant, &size_out);
   text *result = cstring_to_text(hexwkb);
-  pfree(endian); pfree(hexwkb);
+  pfree(hexwkb);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(endian_text, 1);
   PG_RETURN_TEXT_P(result);
@@ -347,11 +347,11 @@ Geo_as_wkb(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   text *endian_text = PG_GETARG_TEXT_P(1);
-  char *endian = text_to_cstring(endian_text);
+  uint8_t variant = get_endian_variant(endian_text);
   size_t wkb_size;
-  uint8_t *wkb = geo_as_wkb(gs, endian, &wkb_size);
+  uint8_t *wkb = geo_as_wkb(gs, variant, &wkb_size);
   bytea *result = bstring2bytea(wkb, wkb_size);
-  pfree(endian); pfree(wkb);
+  pfree(wkb);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(endian_text, 1);
   PG_RETURN_BYTEA_P(result);

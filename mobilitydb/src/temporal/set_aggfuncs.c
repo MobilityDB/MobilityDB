@@ -171,7 +171,11 @@ Set_union_finalfn(PG_FUNCTION_ARGS)
   if (PG_ARGISNULL(0))
     PG_RETURN_NULL();
   Set *state = (Set *) PG_GETARG_POINTER(0);
-  Set *result = set_union_finalfn(state);
+  /* The MEOS final function frees its state, which PostgreSQL may finalize
+   * again: a hashed aggregate rescanned with unchanged parameters keeps its
+   * hash table and calls the final function on the same states, so it is
+   * given a copy, as #spansetstate_serialize does */
+  Set *result = set_union_finalfn(set_copy(state));
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_SET_P(result);

@@ -16811,6 +16811,11 @@ SELECT astext(appendSequence(seq ORDER BY seq)) FROM temp2;
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST], [POINT(3 3)@Wed Jan 03 00:00:00 2001 PST, POINT(4 4)@Thu Jan 04 00:00:00 2001 PST, POINT(5 5)@Fri Jan 05 00:00:00 2001 PST], [POINT(6 6)@Sat Jan 06 00:00:00 2001 PST, POINT(7 7)@Sun Jan 07 00:00:00 2001 PST, POINT(8 8)@Mon Jan 08 00:00:00 2001 PST]}
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/076_tgeo_analytics.sql
 -------------------------------------------------------------------------------
@@ -27184,6 +27189,10 @@ SELECT asHexWKB(raster('\x0505'::bytea, 2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
  t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
 RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/150_trgeo.sql
@@ -29855,6 +29864,15 @@ RESET min_parallel_table_scan_size;
 RESET max_parallel_workers_per_gather;
 RESET ALL;
 -------------------------------------------------------------------------------
+-- Extracted from rgeo/sql/168_trgeo_distance.sql
+-------------------------------------------------------------------------------
+SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', tgeompoint '[Point(5 0 7)@2001-01-01, Point(5 0 7)@2001-01-02]'));
+                              astext                              
+------------------------------------------------------------------
+ [4@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+-------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/169_trgeo_distance_trgeo.sql
 -------------------------------------------------------------------------------
 SELECT round((
@@ -32256,6 +32274,11 @@ SELECT numInstants(seqset), tfloatFromBinary(asBinary(seqset)) = seqset FROM agg
            5 | t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------

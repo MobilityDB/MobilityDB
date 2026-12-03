@@ -127,6 +127,14 @@ from the source.
 4. **A reader is a function of the format alone.** `<type>FromHexWKB` takes
    the string and `<type>FromBinary` the bytes, whose length is their own; a
    reader needs no value to be called on.
+5. **Every WKB writer takes the variant, as liblwgeom's writers do.** Each
+   `*_as_wkb`, `*_as_hexwkb`, `*_as_ewkb` and `*_as_hexewkb` takes
+   `uint8_t variant`, the flags of `meos_geo.h` (`WKB_ISO`, `WKB_SFSQL`,
+   `WKB_EXTENDED`, `WKB_NDR`, `WKB_XDR`, `WKB_HEX`) that PostGIS's
+   `lwgeom_to_wkb_buffer` takes; the `E` writers add `WKB_EXTENDED` whatever
+   the variant states. The SQL functions take `endian` (section 3.3) and read
+   its variant with `wkb_variant_from_endian`, as PostGIS's `ST_AsBinary`
+   reads it into `WKB_NDR` or `WKB_XDR`.
 
 ## 5. The bindings
 

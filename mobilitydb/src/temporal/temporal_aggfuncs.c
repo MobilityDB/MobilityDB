@@ -139,7 +139,12 @@ Temporal_tagg_finalfn(PG_FUNCTION_ARGS)
     PG_RETURN_NULL();
 
   MemoryContext ctx = set_aggregation_context(fcinfo);
-  Temporal *result = temporal_tagg_finalfn(state);
+  /* The MEOS final function frees its state, which PostgreSQL may finalize
+   * again: a hashed aggregate rescanned with unchanged parameters keeps its
+   * hash table and calls the final function on the same states, so it is
+   * given a copy, as #spansetstate_serialize gives one to
+   * #spanset_union_finalfn */
+  Temporal *result = temporal_tagg_finalfn(skiplist_copy(state));
   unset_aggregation_context(ctx);
   if (! result)
     PG_RETURN_NULL();
@@ -692,7 +697,8 @@ Tnumber_tavg_finalfn(PG_FUNCTION_ARGS)
   if (! state)
     PG_RETURN_NULL();
 
-  Temporal *result = tnumber_tavg_finalfn(state);
+  /* See the note in Temporal_tagg_finalfn on the copy of the state */
+  Temporal *result = tnumber_tavg_finalfn(skiplist_copy(state));
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_TEMPORAL_P(result);

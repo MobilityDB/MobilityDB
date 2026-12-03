@@ -1547,11 +1547,11 @@ extern SkipList *temporal_skiplist_make(void);
 extern SkipList *skiplist_make(size_t key_size, size_t value_size,
   int (*comp_fn)(void *, void *), void *(*merge_fn)(void *, void *));
 extern int skiplist_search(SkipList *list, void *key, void *value);
-extern void skiplist_free(SkipList *list);
 extern void skiplist_splice(SkipList *list, void **keys, void **values, int count, datum_func2 aggfunc, bool crossings, SkipListType sktype);
 extern void temporal_skiplist_splice(SkipList *list, void **values, int count, datum_func2 aggfunc, bool crossings);
 extern void **skiplist_values(SkipList *list);
 extern void **skiplist_keys_values(SkipList *list, void **values);
+extern SkipList *skiplist_copy(const SkipList *list);
 
 /*****************************************************************************/
 

@@ -826,7 +826,7 @@ SELECT getTime(atStbox( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 
 	<sect1 xml:id="trgeometry_distance">
 		<title>Operaciones de distancia</title>
-		<para>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <xref linkend="tgeo_different_dimensions"/>.</para>
+		<para>Una geometría rígida temporal en dos dimensiones lee en dos dimensiones una geometría o un punto temporal con Z, véase <xref linkend="tgeo_different_dimensions"/>. Dos geometrías rígidas temporales de dimensiones distintas producen un error, ya que la sombra en el plano de un cuerpo que gira en tres dimensiones no es un cuerpo rígido.</para>
 
 		<para>Las funciones de distancia calculan la distancia entre el cuerpo de una geometría rígida temporal y una geometría, un punto temporal o el cuerpo de otra geometría rígida temporal. El cuerpo en un instante es la geometría de referencia desplazada y girada por la pose en ese instante.</para>
 
