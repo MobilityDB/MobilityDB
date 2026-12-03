@@ -326,6 +326,7 @@ CREATE FUNCTION occurrences(tquadbin, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tquadbin)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(tquadbin, duration interval,
   torigin timestamptz DEFAULT '2000-01-03')

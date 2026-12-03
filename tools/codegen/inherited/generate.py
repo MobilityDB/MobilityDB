@@ -3942,13 +3942,25 @@ _XFORM_RET = {
 }
 
 
-def _xform_skeleton(sig: str, ret: str, sym: str, strict: bool, pre: str) -> str:
+# CORE op -> the planner support function of its declaration, as #_XFORM_RET
+# holds the return types other than the temporal type: the table function of the
+# occurrences gives the planner its number of rows.
+_XFORM_SUPPORT = {
+    "occurrences": "temporal_occurrences_supportfn",
+}
+
+
+def _xform_skeleton(sig: str, ret: str, sym: str, strict: bool, pre: str,
+                    support: str = "") -> str:
     """One transformation CREATE FUNCTION from the shared skeleton (no trailing
     newline). `pre` is a leading comment line (the `-- The function is not strict`
-    marker) or ""; `strict` toggles the ` STRICT` keyword."""
+    marker) or ""; `strict` toggles the ` STRICT` keyword; `support` names the
+    planner support function from #_XFORM_SUPPORT, stated on the line after `AS`
+    as the hand files state `SUPPORT temporal_supportfn`, or is ""."""
     tmpl = read_template("transformations.sql.tmpl")
     return (tmpl.replace("{PRE}", pre).replace("{SIG}", sig).replace("{RET}", ret)
                 .replace("{SYM}", sym)
+                .replace("{SUPPORT}", f"\n  SUPPORT {support}" if support else "")
                 .replace("{STRICT}", " STRICT" if strict else "").rstrip("\n"))
 
 
@@ -4007,7 +4019,8 @@ def _xform_op_fn(op: str, fam: dict, temp: str) -> str:
         return _xform_cast_fns(op, fam, temp)
     sym = fam.get("syms", {}).get(op, _XFORM_SYM[op])
     ret = _XFORM_RET.get(op, "{T}").replace("{T}", temp)
-    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, True, "")
+    return _xform_skeleton(_xform_op_sig(op, fam, temp), ret, sym, True, "",
+                           _XFORM_SUPPORT.get(op, ""))
 
 
 def _xform_ops_block(blk: dict, fam: dict) -> str:
