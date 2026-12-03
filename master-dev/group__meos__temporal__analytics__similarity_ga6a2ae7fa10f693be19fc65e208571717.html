@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: temporal_dyntimewarp_path</title>
+<title>MobilityDB: temporal_dyn_time_warp_distance</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -80,24 +80,24 @@ $(function() {
       <div class="navtab">
         <table>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gabdc0736f95ba5ec21794574863cd9455.html#gabdc0736f95ba5ec21794574863cd9455">temporal_average_hausdorff_distance</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga08bcfc1855109c05d6d0b7a2a7ec6a71.html#ga08bcfc1855109c05d6d0b7a2a7ec6a71">temporal_dyntimewarp_distance</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga8e9908307c8e8a45f87b6e9f3604ef80.html#ga8e9908307c8e8a45f87b6e9f3604ef80">temporal_dyntimewarp_path</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga6a2ae7fa10f693be19fc65e208571717.html#ga6a2ae7fa10f693be19fc65e208571717">temporal_dyn_time_warp_distance</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga182cbe1ac1be03fef1796e8adc9d2da1.html#ga182cbe1ac1be03fef1796e8adc9d2da1">temporal_dyn_time_warp_path</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga602772916b78e66c60ac82759f4e461b.html#ga602772916b78e66c60ac82759f4e461b">temporal_frechet_distance</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gaee51268f43ce5e82de4baecd58cddfff.html#gaee51268f43ce5e82de4baecd58cddfff">temporal_frechet_path</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga52da33daba85b6effdcdc17de0a05f04.html#ga52da33daba85b6effdcdc17de0a05f04">temporal_frechet_distance_path</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga58b21fb1a73625e0c3ba6cbbdf0cbbbd.html#ga58b21fb1a73625e0c3ba6cbbdf0cbbbd">temporal_hausdorff_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gabe06a588e8df0877cd9a435d4b89df6e.html#gabe06a588e8df0877cd9a435d4b89df6e">temporal_lcss_distance</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga8e9908307c8e8a45f87b6e9f3604ef80" name="ga8e9908307c8e8a45f87b6e9f3604ef80"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga8e9908307c8e8a45f87b6e9f3604ef80">&#9670;&#160;</a></span>temporal_dyntimewarp_path()</h2>
+<a id="ga6a2ae7fa10f693be19fc65e208571717" name="ga6a2ae7fa10f693be19fc65e208571717"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga6a2ae7fa10f693be19fc65e208571717">&#9670;&#160;</a></span>temporal_dyn_time_warp_distance()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structMatch.html">Match</a> * temporal_dyntimewarp_path </td>
+          <td class="memname">double temporal_dyn_time_warp_distance </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structTemporal.html">Temporal</a> *&#160;</td>
           <td class="paramname"><em>temp1</em>, </td>
@@ -112,13 +112,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>spheroid</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>count</em>&#160;</td>
+          <td class="paramname"><em>spheroid</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -133,10 +127,11 @@ $(function() {
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp1,temp2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> values </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">spheroid</td><td>True when measuring on the spheroid, false on the sphere; read for temporal geographies only, as in <a class="el" href="group__meos__geo__box__accessor_ga67d235472e3afd93d5278370d743040d.html#ga67d235472e3afd93d5278370d743040d" title="Return the area of a spatiotemporal box.">stbox_area</a> </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">count</td><td>Number of elements of the output array @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__similarity_ga719ee758aac699baeb61842996edbf38.html#ga719ee758aac699baeb61842996edbf38" title="Return the Dynamic Time Warp (DTW) path between two temporal values @sqlfn dynTimeWarpPath()">Temporal_dyntimewarp_path()</a> </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>A distance is never negative, so -1.0 states an error @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__similarity_gad2ca5592f442c8f3a30daf05310eb6ea.html#gad2ca5592f442c8f3a30daf05310eb6ea" title="Return the Dynamic Time Warp (DTW) distance between two temporal values @sqlfn dynTimeWarpDistance()">Temporal_dyn_time_warp_distance()</a> </dd></dl>
 
 </div>
 </div>
