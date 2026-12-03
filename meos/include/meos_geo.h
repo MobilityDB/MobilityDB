@@ -398,7 +398,7 @@ extern GSERIALIZED *line_point_n(const GSERIALIZED *geom, int n);
 extern GSERIALIZED *geo_affine(const GSERIALIZED *gs, double a, double b, double c, double d, double e, double f, double g, double h, double i, double xoff, double yoff, double zoff);
 extern GSERIALIZED *geo_reverse(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_rotate(const GSERIALIZED *gs, double angle, double x0, double y0);
-extern GSERIALIZED *geo_rotate_geo(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin);
+extern GSERIALIZED *geo_rotate_origin(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin);
 extern GSERIALIZED *geo_rotate_x(const GSERIALIZED *gs, double angle);
 extern GSERIALIZED *geo_rotate_y(const GSERIALIZED *gs, double angle);
 extern GSERIALIZED *geo_rotate_z(const GSERIALIZED *gs, double angle);
@@ -752,7 +752,7 @@ extern Temporal *tgeo_affine(const Temporal *temp, double a, double b, double c,
 extern Temporal *tgeo_force2d(const Temporal *temp);
 extern Temporal *tgeo_force3d(const Temporal *temp, double zvalue);
 extern Temporal *tgeo_rotate(const Temporal *temp, double angle, double x0, double y0);
-extern Temporal *tgeo_rotate_geo(const Temporal *temp, double angle, const GSERIALIZED *origin);
+extern Temporal *tgeo_rotate_origin(const Temporal *temp, double angle, const GSERIALIZED *origin);
 extern Temporal *tgeo_rotate_x(const Temporal *temp, double angle);
 extern Temporal *tgeo_rotate_y(const Temporal *temp, double angle);
 extern Temporal *tgeo_rotate_z(const Temporal *temp, double angle);
