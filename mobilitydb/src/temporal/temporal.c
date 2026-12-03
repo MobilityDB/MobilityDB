@@ -2572,50 +2572,44 @@ Temporal_after_timestamptz(PG_FUNCTION_ARGS)
  * Segment duration functions
  *****************************************************************************/
 
+PGDLLEXPORT Datum Temporal_segment_min_duration(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_segment_min_duration);
 /**
- * @brief Return the segments that have at least/at most a given duration
- * @csqlfn #Temporal_segm_duration()
- * @sqlfn segmentMinDuration(), segmentMaxDuration()
+ * @ingroup mobilitydb_temporal_math
+ * @brief Return the segments that have at least a given duration
+ * @sqlfn segmentMinDuration()
  */
 Datum
-Temporal_segm_duration(FunctionCallInfo fcinfo, bool atleast)
+Temporal_segment_min_duration(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   bool strict = PG_GETARG_BOOL(2);
-  TSequenceSet *result = temporal_segm_duration(temp, duration, atleast,
-    strict);
+  TSequenceSet *result = temporal_segment_min_duration(temp, duration, strict);
   PG_FREE_IF_COPY(temp, 0);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Temporal_segm_min_duration(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_segm_min_duration);
-/**
- * @ingroup mobilitydb_temporal_math
- * @brief Return the segments that have at least a given duration
- * @csqlfn #Temporal_segm_min_duration()
- * @sqlfn segmentMinDuration()
- */
-Datum
-Temporal_segm_min_duration(PG_FUNCTION_ARGS)
-{
-  return Temporal_segm_duration(fcinfo, true);
-}
-
-PGDLLEXPORT Datum Temporal_segm_max_duration(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_segm_max_duration);
+PGDLLEXPORT Datum Temporal_segment_max_duration(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_segment_max_duration);
 /**
  * @ingroup mobilitydb_temporal_math
  * @brief Return the segments that have at most a given duration
  * @sqlfn segmentMaxDuration()
  */
 Datum
-Temporal_segm_max_duration(PG_FUNCTION_ARGS)
+Temporal_segment_max_duration(PG_FUNCTION_ARGS)
 {
-  return Temporal_segm_duration(fcinfo, false);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Interval *duration = PG_GETARG_INTERVAL_P(1);
+  bool strict = PG_GETARG_BOOL(2);
+  TSequenceSet *result = temporal_segment_max_duration(temp, duration, strict);
+  PG_FREE_IF_COPY(temp, 0);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_TEMPORAL_P(result);
 }
 
 /*****************************************************************************
