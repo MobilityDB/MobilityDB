@@ -229,7 +229,7 @@ A division by zero raises `Division by zero`, with the code
 whose XY bounds have no area, a single point or points on a line, is one:
 
 ```sql
-SELECT tdensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)),
+SELECT tDensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)),
   '2001-01-01'::timestamptz))) t(v);
 -- ERROR:  Division by zero
 ```

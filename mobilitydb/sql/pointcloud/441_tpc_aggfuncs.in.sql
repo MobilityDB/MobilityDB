@@ -139,23 +139,23 @@ CREATE AGGREGATE tNumPoints(tpcpatch) (
   PARALLEL = SAFE
 );
 
--- tdensity(tpcpatch) — running temporal sum of per-instant density
+-- tDensity(tpcpatch) — running temporal sum of per-instant density
 -- (npoints / xy-bbox-area). 1-point or co-linear patches yield
 -- +Infinity for that instant; filter with isfinite() if needed.
-CREATE FUNCTION tdensityTransition(internal, tpcpatch)
+CREATE FUNCTION tDensityTransition(internal, tpcpatch)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Tpcpatch_tdensity_transfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
 
-CREATE FUNCTION tdensityFinal(internal, tpcpatch)
+CREATE FUNCTION tDensityFinal(internal, tpcpatch)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Temporal_tagg_finalfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE AGGREGATE tdensity(tpcpatch) (
-  SFUNC = tdensityTransition,
+CREATE AGGREGATE tDensity(tpcpatch) (
+  SFUNC = tDensityTransition,
   STYPE = internal,
-  COMBINEFUNC = tdensityCombine,
-  FINALFUNC = tdensityFinal,
+  COMBINEFUNC = tDensityCombine,
+  FINALFUNC = tDensityFinal,
   FINALFUNC_EXTRA,
   SERIALFUNC = taggstate_serialize,
   DESERIALFUNC = taggstate_deserialize,
