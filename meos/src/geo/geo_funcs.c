@@ -19934,31 +19934,33 @@ geo_sortkey_count(uint32_t count, uint8_t *out)
 }
 
 /**
- * @brief Write the key of a point array, or count its bytes when the buffer
- * is NULL
- * @details The key is the number of vertices, then each vertex as its
+ * @brief Write the key of the points serialized at a position, or count its
+ * bytes when the buffer is NULL
+ * @details The key is the number of points, then each point as its
  * coordinates in the order x, y, z, m, each read by #vertex_canon and
  * written as #datum_sortkey_put writes a float
+ * @param[in] pts Position of the coordinates in the serialized form
+ * @param[in] npoints Number of points
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] geodetic True for a geography
+ * @param[out] out Buffer, or NULL
  */
 static size_t
-geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
+geo_sortkey_points(const uint8_t *pts, uint32_t npoints, int ndims,
+  bool geodetic, uint8_t *out)
 {
-  size_t result = geo_sortkey_count(pa->npoints, out);
-  bool hasz = FLAGS_GET_Z(pa->flags), hasm = FLAGS_GET_M(pa->flags);
-  int n = 2 + (hasz ? 1 : 0) + (hasm ? 1 : 0);
+  size_t result = geo_sortkey_count(npoints, out);
   size_t d = datum_sortkey_size(T_FLOAT8);
-  for (uint32_t i = 0; i < pa->npoints; i++)
+  /* The serialized form stores the coordinates as doubles aligned on 8 bytes,
+   * in the order x, y, z, m, as the point arrays of PostGIS read them */
+  const void *start = pts;
+  const double *c = start;
+  for (uint32_t i = 0; i < npoints; i++, c += ndims)
   {
-    POINT4D p;
-    getPoint4d_p(pa, i, &p);
-    double coords[4] = {p.x, p.y, 0.0, 0.0};
-    int k = 2;
-    if (hasz)
-      coords[k++] = p.z;
-    if (hasm)
-      coords[k++] = p.m;
-    vertex_canon(coords, n, geodetic);
-    for (int j = 0; j < n; j++)
+    double coords[4];
+    memcpy(coords, c, (size_t) ndims * sizeof(double));
+    vertex_canon(coords, ndims, geodetic);
+    for (int j = 0; j < ndims; j++)
     {
       if (out)
         datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
@@ -19969,61 +19971,84 @@ geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
 }
 
 /**
- * @brief Write the key of a geometry below its SRID and flags, or count its
- * bytes when the buffer is NULL
+ * @brief Write the key of the geometry serialized at a position below its
+ * SRID and flags, or count its bytes when the buffer is NULL
  * @details The key is the geometry type as a byte, then the counts of its
- * parts, rings or vertices, each before the elements it governs, down to the
- * vertices, which #geo_sortkey_ptarray writes
+ * parts, rings or points, each before the elements it governs, down to the
+ * points, which #geo_sortkey_points writes. The geometry is read in place, as
+ * #geo_walk_points reads it: a point, a line, a circular string and a
+ * triangle hold their points after their type and number of points, a
+ * polygon holds its rings as #gs_poly_coords places them, and every other
+ * type holds its geometries one after the other
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] geodetic True for a geography
+ * @param[out] out Buffer, or NULL
+ * @param[out] size Number of bytes the geometry takes in the serialized form
  */
 static size_t
-geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
+geo_sortkey_geom(const uint8_t *p, int ndims, bool geodetic, uint8_t *out,
+  size_t *size)
 {
+  uint32_t type, num;
+  memcpy(&type, p, 4);
+  memcpy(&num, p + 4, 4);
   size_t result = 1;
   if (out)
-    out[0] = geom->type;
-  switch (geom->type)
+    out[0] = (uint8_t) type;
+  size_t ptsize = (size_t) ndims * sizeof(double);
+  switch (type)
   {
     case POINTTYPE:
-      return result + geo_sortkey_ptarray(((const LWPOINT *) geom)->point,
-        geodetic, out ? out + result : NULL);
     case LINETYPE:
-      return result + geo_sortkey_ptarray(((const LWLINE *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case CIRCSTRINGTYPE:
-      return result + geo_sortkey_ptarray(((const LWCIRCSTRING *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case TRIANGLETYPE:
-      return result + geo_sortkey_ptarray(((const LWTRIANGLE *) geom)->points,
-        geodetic, out ? out + result : NULL);
+      result += geo_sortkey_points(p + 8, num, ndims, geodetic,
+        out ? out + result : NULL);
+      *size = 8 + num * ptsize;
+      return result;
     case POLYGONTYPE:
     {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_ptarray(poly->rings[i], geodetic,
+      result += geo_sortkey_count(num, out ? out + result : NULL);
+      const uint8_t *pts = gs_poly_coords(p, num);
+      for (uint32_t r = 0; r < num; r++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, r);
+        result += geo_sortkey_points(pts, npoints, ndims, geodetic,
           out ? out + result : NULL);
+        pts += npoints * ptsize;
+      }
+      *size = (size_t) (pts - p);
       return result;
     }
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case COLLECTIONTYPE:
+    case COMPOUNDTYPE:
     case CURVEPOLYTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
     {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_lwgeom(poly->rings[i], geodetic,
-          out ? out + result : NULL);
+      result += geo_sortkey_count(num, out ? out + result : NULL);
+      size_t off = 8;
+      for (uint32_t i = 0; i < num; i++)
+      {
+        size_t subsize;
+        result += geo_sortkey_geom(p + off, ndims, geodetic,
+          out ? out + result : NULL, &subsize);
+        off += subsize;
+      }
+      *size = off;
       return result;
     }
     default:
-    {
-      /* Every other type is a collection of geometries */
-      assert(lwgeom_is_collection(geom));
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      result += geo_sortkey_count(coll->ngeoms, out ? out + result : NULL);
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        result += geo_sortkey_lwgeom(coll->geoms[i], geodetic,
-          out ? out + result : NULL);
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown geometry type: %d", type);
+      *size = 8;
       return result;
-    }
   }
 }
 
@@ -20033,8 +20058,9 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
  * @details The key holds the fields in the order #geo_cmp compares them: the
  * SRID, written as an integer, whether the value has a Z coordinate, an M
  * coordinate and whether it is geodetic, one byte each, then the geometry as
- * #geo_sortkey_lwgeom writes it: its type, the counts of its parts, rings and
- * vertices each before what it governs, and its coordinates as numbers, a
+ * #geo_sortkey_geom writes it, read in place: its type, the counts of its
+ * parts, rings and vertices each before what it governs, and its coordinates
+ * as numbers, a
  * zero of either sign being 0 and a geography read on the sphere
  * (#vertex_canon). Every field ends where its bytes say it does, so two keys
  * compared byte by byte order the values as #geo_cmp does and two values have
@@ -20052,10 +20078,10 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
     out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
   }
   size_t result = i4 + 3;
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  result += geo_sortkey_lwgeom(geom, FLAGS_GET_GEODETIC(gs->gflags),
-    out ? out + result : NULL);
-  lwgeom_free(geom);
+  size_t size;
+  result += geo_sortkey_geom(gs_geometry_ptr(gs),
+    (int) G2FLAGS_NDIMS(gs->gflags), FLAGS_GET_GEODETIC(gs->gflags),
+    out ? out + result : NULL, &size);
   return result;
 }
 
