@@ -1679,6 +1679,7 @@ extern Temporal **temparr_round(const Temporal **temparr, int count, int maxdd);
 extern Temporal *temporal_occurrence(const Temporal *temp, TimestampTz reference, TimestampTz origin);
 extern Set *temporal_occurrence_origins(const Temporal *temp, TimestampTz reference, const Set *origins, const Span *s);
 extern Temporal **temporal_occurrences(const Temporal *temp, TimestampTz reference, const Set *origins, const Span *s, TimestampTz **occ_origins, int *count);
+extern double temporal_occurrences_rows(double origins, double origins_length, double duration, const Span *s);
 extern Temporal *temporal_round(const Temporal *temp, int maxdd);
 extern Temporal *temporal_scale_time(const Temporal *temp, const Interval *duration);
 extern Temporal *temporal_set_interp(const Temporal *temp, interpType interp);

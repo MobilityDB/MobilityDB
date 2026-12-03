@@ -543,6 +543,7 @@ CREATE FUNCTION occurrences(tpcpoint, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tpcpoint)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tpcpoint, duration interval,

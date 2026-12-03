@@ -272,8 +272,8 @@ int main(void)
   free(cbgeo); free(cb1geo);
   cbgeo = cbufferarr_to_geom(cbarr, 2);
   printf("cbufferarr_to_geom(cbarr, 2): %d geometries, errno %d\n",
-    cbgeo ? geo_num_geos(cbgeo) : -1, meos_errno());
-  assert(cbgeo && geo_num_geos(cbgeo) == 2); assert(meos_errno() == 0);
+    cbgeo ? geo_num_geometries(cbgeo) : -1, meos_errno());
+  assert(cbgeo && geo_num_geometries(cbgeo) == 2); assert(meos_errno() == 0);
   free(cbgeo); free(cb1); free(cb2);
 
   /* Finalize MEOS */
