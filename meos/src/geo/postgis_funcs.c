@@ -9404,6 +9404,25 @@ lon_diff_cmp(double a, double b, double c)
 
 /**
  * @brief Return the side of the meridian of a position on which a longitude
+ * lies where its difference in doubles decides it, 1 east and -1 west, and 0
+ * where it does not
+ * @details The rounded difference of two longitudes within [-180, 180] lies
+ * within 2^-44 of the exact one, so it decides the side where it lies farther
+ * than 2^-30 from 0 and from 180 degrees either way, with no multiple of 360
+ * to bring it into [-180, 180); #lon_meridian_side decides the others exactly
+ * @param[in] lon,plon Longitudes, within [-180, 180]
+ */
+static inline int
+lon_meridian_side_filter(double lon, double plon)
+{
+  double d = lon - plon, m = 0x1p-30;
+  if (fabs(d) > m && fabs(d) < 180.0 - m)
+    return (d > 0.0) ? 1 : -1;
+  return 0;
+}
+
+/**
+ * @brief Return the side of the meridian of a position on which a longitude
  * lies: 1 east, the longitude lying within (0, 180) degrees east of that of
  * the position, 0 on it, and -1 west, within [-180, 0), and set in @p shift
  * the multiple of 360 that brings the difference of the two into [-180, 180)
@@ -9413,14 +9432,14 @@ lon_diff_cmp(double a, double b, double c)
 static int
 lon_meridian_side(double lon, double plon, double *shift)
 {
-  /* The rounded difference, within 2^-44 of the exact one, decides where it
-   * lies farther than 2^-30 from 0 and from 180 degrees either way, and
-   * #lon_diff_cmp decides the others exactly */
-  double d = lon - plon, m = 0x1p-30;
-  if (fabs(d) > m && fabs(d) < 180.0 - m)
+  /* #lon_meridian_side_filter decides in doubles where the difference lies
+   * away from 0 and 180 degrees, and #lon_diff_cmp decides the others
+   * exactly */
+  int side = lon_meridian_side_filter(lon, plon);
+  if (side)
   {
     *shift = 0.0;
-    return (d > 0.0) ? 1 : -1;
+    return side;
   }
   if (lon_diff_cmp(lon, plon, 180.0) >= 0)
   {
@@ -9692,6 +9711,10 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
   int nedges = wrap ? nv : nv - 1;
   GeogMeridianVertex va, vb;
   bool hasva = false;
+  /* The side of the start of the edge where the doubles decide it
+   * (#lon_meridian_side_filter), 0 where they do not, read once a vertex */
+  int fa = 0;
+  bool hasfa = false;
   for (int i = 0; i < nedges; i++)
   {
     int j = (i + 1 == nv) ? 0 : i + 1;
@@ -9700,13 +9723,28 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     if (ec && fabs(nowrap ? p->x - ec[i] :
         longitude_degrees_normalize(p->x - ec[i])) > ew[i])
     {
+      hasva = hasfa = false;
+      continue;
+    }
+    const POINT2D *pa = (const POINT2D *) (base + i * stride);
+    const POINT2D *pb = (const POINT2D *) (base + j * stride);
+    if ((! hasfa && ! geog_meridian_position(pa)) ||
+        ! geog_meridian_position(pb))
+      return -1;
+    if (! hasfa)
+      fa = lon_meridian_side_filter(pa->x, p->x);
+    int fb = lon_meridian_side_filter(pb->x, p->x);
+    hasfa = true;
+    /* An edge whose two ends the doubles place strictly on one side of the
+     * meridian, as #lon_meridian_side places them, reads no more */
+    if (fa != 0 && fa == fb)
+    {
       hasva = false;
       continue;
     }
-    if ((! hasva && ! geog_meridian_vertex((const POINT2D *) (base +
-          i * stride), st, i, p->x, &va)) ||
-        ! geog_meridian_vertex((const POINT2D *) (base + j * stride), st, j,
-          p->x, &vb))
+    fa = fb;
+    if ((! hasva && ! geog_meridian_vertex(pa, st, i, p->x, &va)) ||
+        ! geog_meridian_vertex(pb, st, j, p->x, &vb))
       return -1;
     /* An edge with both ends strictly on one side of the meridian neither
      * holds the position nor crosses its meridian */
