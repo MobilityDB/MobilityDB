@@ -201,7 +201,7 @@ Temporal_similarity(FunctionCallInfo fcinfo, SimFunc simfunc, bool spheroid)
       result = temporal_frechet_distance(temp1, temp2, spheroid);
       break;
     default: /* DYNTIMEWARP */
-      result = temporal_dyntimewarp_distance(temp1, temp2, spheroid);
+      result = temporal_dyn_time_warp_distance(temp1, temp2, spheroid);
   }
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
@@ -226,8 +226,8 @@ Temporal_frechet_distance(PG_FUNCTION_ARGS)
   return Temporal_similarity(fcinfo, FRECHET, spheroid);
 }
 
-PGDLLEXPORT Datum Temporal_dyntimewarp_distance(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_distance);
+PGDLLEXPORT Datum Temporal_dyn_time_warp_distance(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_dyn_time_warp_distance);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Dynamic Time Warp (DTW) distance between two temporal
@@ -235,7 +235,7 @@ PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_distance);
  * @sqlfn dynTimeWarpDistance()
  */
 Datum
-Temporal_dyntimewarp_distance(PG_FUNCTION_ARGS)
+Temporal_dyn_time_warp_distance(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)
@@ -336,8 +336,8 @@ Temporal_similarity_path(FunctionCallInfo fcinfo, SimFunc simfunc,
     /* Compute the path */
     int count;
     Match *path = (simfunc == FRECHET) ?
-      temporal_frechet_path(temp1, temp2, spheroid, &count) :
-      temporal_dyntimewarp_path(temp1, temp2, spheroid, &count);
+      temporal_frechet_distance_path(temp1, temp2, spheroid, &count) :
+      temporal_dyn_time_warp_path(temp1, temp2, spheroid, &count);
     /* Create function state */
     funcctx->user_fctx = similarity_path_state_make(path, count);
     /* Build a tuple description for the function output */
@@ -376,15 +376,15 @@ Temporal_similarity_path(FunctionCallInfo fcinfo, SimFunc simfunc,
   SRF_RETURN_NEXT(funcctx, result);
 }
 
-PGDLLEXPORT Datum Temporal_frechet_path(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_frechet_path);
+PGDLLEXPORT Datum Temporal_frechet_distance_path(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_frechet_distance_path);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Frechet path between two temporal values
  * @sqlfn frechetDistancePath()
  */
 Datum
-Temporal_frechet_path(PG_FUNCTION_ARGS)
+Temporal_frechet_distance_path(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)
@@ -392,15 +392,15 @@ Temporal_frechet_path(PG_FUNCTION_ARGS)
   return Temporal_similarity_path(fcinfo, FRECHET, spheroid);
 }
 
-PGDLLEXPORT Datum Temporal_dyntimewarp_path(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_path);
+PGDLLEXPORT Datum Temporal_dyn_time_warp_path(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_dyn_time_warp_path);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Dynamic Time Warp (DTW) path between two temporal values
  * @sqlfn dynTimeWarpPath()
  */
 Datum
-Temporal_dyntimewarp_path(PG_FUNCTION_ARGS)
+Temporal_dyn_time_warp_path(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)

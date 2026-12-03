@@ -2318,10 +2318,10 @@ temporal_frechet_distance(const Temporal *temp1, const Temporal *temp2,
  * sphere; read for temporal geographies only, as in #stbox_area
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
- * @csqlfn #Temporal_dyntimewarp_distance()
+ * @csqlfn #Temporal_dyn_time_warp_distance()
  */
 double
-temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2,
+temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2,
   bool spheroid)
 {
   /* Ensure the validity of the arguments */
@@ -2576,10 +2576,10 @@ temporal_similarity_path(const Temporal *temp1, const Temporal *temp2,
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
- * @csqlfn #Temporal_frechet_path()
+ * @csqlfn #Temporal_frechet_distance_path()
  */
 Match *
-temporal_frechet_path(const Temporal *temp1, const Temporal *temp2,
+temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2,
   bool spheroid, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2598,10 +2598,10 @@ temporal_frechet_path(const Temporal *temp1, const Temporal *temp2,
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
- * @csqlfn #Temporal_dyntimewarp_path()
+ * @csqlfn #Temporal_dyn_time_warp_path()
  */
 Match *
-temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2,
+temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2,
   bool spheroid, int *count)
 {
   /* The out parameter is defined even when a later check fails */
