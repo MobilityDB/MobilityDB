@@ -542,6 +542,10 @@ CREATE FUNCTION tstzspan(datespan)
   RETURNS tstzspan
   AS 'MODULE_PATHNAME', 'Datespan_to_tstzspan'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION weekdays(datespan, integer)
+  RETURNS dateset
+  AS 'MODULE_PATHNAME', 'Datespan_weekdays'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE CAST (datespan AS tstzspan) WITH FUNCTION tstzspan(datespan);
 CREATE CAST (tstzspan AS datespan) WITH FUNCTION datespan(tstzspan);
