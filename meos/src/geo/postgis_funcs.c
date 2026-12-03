@@ -1736,6 +1736,20 @@ geom_distance_straight_type(uint32_t type)
 }
 
 /**
+ * @brief Return true if a geometry of the type is a triangle, a TIN or a
+ * polyhedral surface, which #geom_distance2d_exact reads as the polygons their
+ * faces draw: a triangle as a polygon of one ring (#geom_distance_arrays), a
+ * TIN and a polyhedral surface as the collections of their faces
+ * (#geom_distance_parts)
+ */
+static bool
+geom_distance_faces_type(uint32_t type)
+{
+  return type == TRIANGLETYPE || type == TINTYPE ||
+    type == POLYHEDRALSURFACETYPE;
+}
+
+/**
  * @brief Return true if a geometry is one of straight edges whose distance
  * #geom_distance2d_exact answers: one of the types
  * #geom_distance_straight_type admits, or a geometry collection whose members,
@@ -1744,6 +1758,8 @@ geom_distance_straight_type(uint32_t type)
 static bool
 geom_distance_straight(const LWGEOM *geom)
 {
+  if (geom_distance_faces_type(geom->type))
+    return true;
   if (geom->type != COLLECTIONTYPE)
     return geom_distance_straight_type(geom->type);
   const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
@@ -1771,6 +1787,12 @@ geom_distance_arrays(const LWGEOM *part, POINTARRAY *const **arrays)
   if (part->type == LINETYPE)
   {
     *arrays = &((const LWLINE *) part)->points;
+    return 1;
+  }
+  /* A triangle is a polygon of a single ring */
+  if (part->type == TRIANGLETYPE)
+  {
+    *arrays = &((const LWTRIANGLE *) part)->points;
     return 1;
   }
   *arrays = ((const LWPOLY *) part)->rings;
@@ -1960,44 +1982,36 @@ geom_distance_boxes_beyond(const double *box1, const double *box2, int ndims,
 }
 
 /**
- * @brief Return true if a point lies inside a ring, by the parity of the
- * crossings of the ray from it towards growing x, the point not on the ring
- * @details The ray crosses an edge whose ends lie on either side of its line
- * where the point lies left of the edge oriented upwards, an exact
- * orientation (#cross_product_sign)
+ * @brief Return true if a point lies inside the region a list of rings bounds,
+ * inside the first, the exterior, and outside the others, the holes, the point
+ * on none of them
+ * @details Each ring is read alone by #point_in_rings_exact, the exterior
+ * first and then the holes, as #disc_walk_geom reads them
  */
 static bool
-geom_distance_ring_contains(const POINTARRAY *ring, const POINT2D *p)
+geom_distance_rings_contain(POINTARRAY *const *rings, uint32_t n,
+  const POINT2D *p)
 {
-  bool in = false;
-  for (uint32_t i = 0; i + 1 < ring->npoints; i++)
-  {
-    const POINT2D *a = getPoint2d_cp(ring, i);
-    const POINT2D *b = getPoint2d_cp(ring, i + 1);
-    if ((a->y > p->y) == (b->y > p->y))
-      continue;
-    int side = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, p->x,
-      p->y);
-    if ((b->y > a->y) ? side > 0 : side < 0)
-      in = ! in;
-  }
-  return in;
+  if (n == 0 || point_in_rings_exact(p, rings, 1) != 1)
+    return false;
+  for (uint32_t i = 1; i < n; i++)
+    if (point_in_rings_exact(p, &rings[i], 1) == 1)
+      return false;
+  return true;
 }
 
 /**
- * @brief Return true if a point lies inside a polygon, inside its exterior and
- * outside its holes, the point on none of its rings
+ * @brief Return true if a point lies inside a polygon or a triangle, inside
+ * its exterior and outside its holes, the point on none of its rings
+ * @details The rings are those #geom_distance_arrays reads, a triangle's being
+ * its one ring (#geom_distance_rings_contain)
  */
 static bool
 geom_distance_poly_contains(const LWGEOM *part, const POINT2D *p)
 {
-  const LWPOLY *poly = (const LWPOLY *) part;
-  if (poly->nrings == 0 || ! geom_distance_ring_contains(poly->rings[0], p))
-    return false;
-  for (uint32_t i = 1; i < poly->nrings; i++)
-    if (geom_distance_ring_contains(poly->rings[i], p))
-      return false;
-  return true;
+  POINTARRAY *const *rings;
+  uint32_t n = geom_distance_arrays(part, &rings);
+  return geom_distance_rings_contain(rings, n, p);
 }
 
 /**
@@ -2090,8 +2104,8 @@ geom_distance_part_inside(const LWGEOM *const *parts1, uint32_t n1,
       const POINT2D *q2 = geom_distance_first_point(p2);
       if (! q1 || ! q2)
         continue;
-      if ((p2->type == POLYGONTYPE && geom_distance_poly_contains(p2, q1)) ||
-          (p1->type == POLYGONTYPE && geom_distance_poly_contains(p1, q2)))
+      if ((lwgeom_has_rings(p2) && geom_distance_poly_contains(p2, q1)) ||
+          (lwgeom_has_rings(p1) && geom_distance_poly_contains(p1, q2)))
         return true;
     }
   return false;
@@ -2767,7 +2781,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
  * passed over, and a NaN makes each comparison false and passes over no
  * segment. Where @p inring is not NULL, the even-odd crossings of the
  * rightward ray from the centre are counted on every segment before it is
- * passed over, as #geom_distance_ring_contains counts them, each end compared
+ * passed over, as #point_in_rings_exact counts them, each end compared
  * with the centre once. The window is read from locals, refreshed only where a
  * segment lowers the least found, and the walk stops where it reaches 0 */
 static pg_attribute_always_inline void
@@ -2895,7 +2909,7 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
  * from the box of the geometry), lies farther than that by 2^-40 of that
  * coordinate. The disc meets a polygon whose interior holds its centre,
  * decided exactly by the even-odd crossings of its rings, counted in the same
- * pass as #geom_distance_ring_contains counts them
+ * pass as #point_in_rings_exact counts them
  * @param[in] c Centre, two coordinates
  * @param[in] r Radius, not negative
  * @param[in] gs Geometry, not empty
@@ -2989,11 +3003,14 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* Two geometries of straight edges: the double nearest their distance, two
    * points from their coordinates without deserializing them. A geometry
    * collection is one where its members are (#geom_distance_straight), and is
-   * measured below otherwise */
+   * measured below otherwise. A triangle, a TIN and a polyhedral surface are
+   * read as the polygons their faces draw (#geom_distance_faces_type) */
   uint32_t stype1 = gserialized_get_type(gs1);
   uint32_t stype2 = gserialized_get_type(gs2);
-  if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE) &&
-      (geom_distance_straight_type(stype2) || stype2 == COLLECTIONTYPE))
+  if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE ||
+       geom_distance_faces_type(stype1)) &&
+      (geom_distance_straight_type(stype2) || stype2 == COLLECTIONTYPE ||
+       geom_distance_faces_type(stype2)))
   {
     double result = 0.0;
     bool straight = true;
