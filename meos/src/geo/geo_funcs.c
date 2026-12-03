@@ -20782,6 +20782,13 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
+  /* Two values stored in the same bytes have the same sort key, which
+   * #geo_sortkey_write writes from those bytes alone; counting it reads the
+   * types and the counts of the value, not its coordinates, so that a value
+   * that cannot be read raises the error here too */
+  size_t size = VARSIZE(gs1);
+  if (size == VARSIZE(gs2) && memcmp(gs1, gs2, size) == 0)
+    return geo_sortkey_write(gs1, NULL) ? 0 : INT_MAX;
   uint8_t stack1[GEO_SORTKEY_STACK], stack2[GEO_SORTKEY_STACK];
   uint8_t *k1, *k2;
   size_t n1 = geo_sortkey_buf(gs1, stack1, &k1);
