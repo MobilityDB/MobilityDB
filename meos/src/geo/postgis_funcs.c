@@ -9762,21 +9762,26 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
     if (antipodal && pa->y == - pb->y && lonlat_same_position(pa, pb, true))
       return -1;
-    if ((! hasfa && ! geog_meridian_position(pa)) ||
-        ! geog_meridian_position(pb))
-      return -1;
-    if (! hasfa)
-      fa = lon_meridian_side_filter(pa->x, p->x);
-    int fb = lon_meridian_side_filter(pb->x, p->x);
-    hasfa = true;
-    /* An edge whose two ends the doubles place strictly on one side of the
-     * meridian, as #lon_meridian_side places them, reads no more */
-    if (fa != 0 && fa == fb)
+    /* Where no spans are kept, an edge whose two ends the doubles place
+     * strictly on one side of the meridian, as #lon_meridian_side places
+     * them, reads no more; the spans a cover keeps leave only edges about
+     * the meridian, which the doubles seldom pass over */
+    if (! ec)
     {
-      hasva = false;
-      continue;
+      if ((! hasfa && ! geog_meridian_position(pa)) ||
+          ! geog_meridian_position(pb))
+        return -1;
+      if (! hasfa)
+        fa = lon_meridian_side_filter(pa->x, p->x);
+      int fb = lon_meridian_side_filter(pb->x, p->x);
+      hasfa = true;
+      if (fa != 0 && fa == fb)
+      {
+        hasva = false;
+        continue;
+      }
+      fa = fb;
     }
-    fa = fb;
     if ((! hasva && ! geog_meridian_vertex(pa, st, i, p->x, &va)) ||
         ! geog_meridian_vertex(pb, st, j, p->x, &vb))
       return -1;
