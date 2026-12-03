@@ -422,17 +422,17 @@ CREATE FUNCTION pcid(tpcpatch)
 
 CREATE FUNCTION startNumPoints(tpcpatch)
   RETURNS integer
-  AS 'MODULE_PATHNAME', 'Tpcpatch_start_npoints'
+  AS 'MODULE_PATHNAME', 'Tpcpatch_start_num_points'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION endNumPoints(tpcpatch)
   RETURNS integer
-  AS 'MODULE_PATHNAME', 'Tpcpatch_end_npoints'
+  AS 'MODULE_PATHNAME', 'Tpcpatch_end_num_points'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION numPoints(tpcpatch)
   RETURNS bigint
-  AS 'MODULE_PATHNAME', 'Tpcpatch_npoints'
+  AS 'MODULE_PATHNAME', 'Tpcpatch_num_points'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- Swath: the region of the plane the patches sweep, the union of the convex

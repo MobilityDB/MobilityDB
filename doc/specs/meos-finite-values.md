@@ -306,7 +306,7 @@ answers of the function where the maximum is one of them:
 |---|---|---|
 | a pointer | `NULL` | `cbufferset_start_value` |
 | `bool` | `false` | `geom_contains` |
-| `int`, `int64`, `uint32`, `uint64` | `INT_MAX`, `INT64_MAX`, `UINT32_MAX`, `UINT64_MAX` | `cbuffer_cmp`, which answers -1, 0 or 1; `tpcpatch_npoints` |
+| `int`, `int64`, `uint32`, `uint64` | `INT_MAX`, `INT64_MAX`, `UINT32_MAX`, `UINT64_MAX` | `cbuffer_cmp`, which answers -1, 0 or 1; `tpcpatch_num_points` |
 | `double` | `DBL_MAX` | `tfloat_start_value` |
 | an `int` answering 1, 0 or -1 for true, false or unknown | `-1` | `spatialrel_geo_geo` |
 | an `int` answering a count | `-1` | `geo_num_points` |

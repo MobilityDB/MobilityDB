@@ -121,7 +121,7 @@ SELECT numInstants(tpcpatch(
 SELECT startNumPoints(tpcpatch(
          PC_Patch(PC_MakePoint(1, ARRAY[10.0, 20.0, 30.0])),
          '2024-02-01'::timestamptz
-       )) AS tpcpatch_npoints_expect_1;
+       )) AS tpcpatch_start_num_points_expect_1;
 
 \echo '=== pgpointcloud smoke: tpcpoint per-dimension projections ==='
 
