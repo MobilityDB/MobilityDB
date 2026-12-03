@@ -21,7 +21,7 @@
 | VS5 | MOVE | MOVE reads its trips through MobilityAPI or from files, decodes and restricts them with PyMEOS, and computes each frame the way VS4 keeps; its NumPy interpolation of M-encoded pieces goes, and with it the materialized views it builds in MobilityDB; PyMEOS installs into the Python of QGIS on Linux, macOS and Windows (the owner, 2026-11-24) | after VS4, V3 |
 | VS6 | MobilityDeck, MEOS.js | The types beyond points: a `tgeometry` and a `trgeometry` drawn as the polygon of each frame, a `th3index` as its hexagon (`H3HexagonLayer`), a `tcbuffer` as its circle, and a `tfloat` or `tint` attribute as a chart whose cursor follows the clock; the value of each frame is `valueAtTimestamp`, the shape of an instant the one its type states | after V6 |
 | VS7 | MobilityDeck | One clock for the past and the stream: a stored trip read through MobilityAPI Part 1 and a live one through Part 4, the slider passing from the one to the other, a live trip showing the watermark of its stream | after V5, V9 |
-| VS8 | MobilityOpenLayers, MobilityLeaflet, MobilityGeoServer, MobilityDeck | The viewer of each environment on the stack, one pull request in each repository: MobilityOpenLayers (OpenLayers 10) and MobilityLeaflet (Leaflet 1.9, its FastAPI server and SQL functions removed) read their trips from a file or a MobilityAPI collection through `meos.js/viewer`, each position `positionAt` on a clock held as a `bigint`; MobilityGeoServer publishes, as plain geometries, what MobilityDB computes; the notebooks of MobilityDeck (`notebook/`) run SQL cells through JupySQL over any engine and draw a temporal column through `meos.js/deckgl`. Franchise is archived after the notebooks, its README pointing to them (the owner, 2026-11-27) | MobilityOpenLayers (branch `feat/openlayers-on-meosjs`) and MobilityLeaflet (branch `feat/leaflet-on-meosjs`) written: each reads the 154 trips from the file and from a collection, 0 failed, on the MEOS.js 2.0.0 candidate; MobilityGeoServer and `notebook/` open |
+| VS8 | MobilityOpenLayers, MobilityLeaflet, MobilityGeoServer, Franchise | The viewer of each environment on the stack, one pull request in each repository: MobilityOpenLayers (OpenLayers 10) and MobilityLeaflet (Leaflet 1.9, its FastAPI server and SQL functions removed) read their trips from a file or a MobilityAPI collection through `meos.js/viewer`, each position `positionAt` on a clock held as a `bigint`; MobilityGeoServer publishes, as plain geometries, what MobilityDB computes; the notebook environment is the Jupyter notebooks the ecosystem has, MobilityDataScienceBookVol2's JupySQL `%%sql` cells over MobilityDB and MobilitySpark, MobilityDataScienceBook's, and the JupyterLite notebook of MEOS.js-examples, so Franchise is archived, its README pointing to them, and MobilityDeck carries no notebooks of its own (the owner, 2026-12-03) | MobilityOpenLayers (branch `feat/openlayers-on-meosjs`) and MobilityLeaflet (branch `feat/leaflet-on-meosjs`) written: each reads the 154 trips from the file and from a collection, 0 failed, on the MEOS.js 2.0.0 candidate; MobilityGeoServer open; Franchise's README pointing to the notebooks: Franchise #1 |
 | VS9 | MobilityDB-workshop | The demo, any viewer over any engine: a participant chooses a viewer (MobilityDeck, MobilityOpenLayers, MobilityLeaflet, the notebooks, MOVE in QGIS) and an engine (MobilityDB, MobilityDuck, MobilitySpark, the stream of MobilityFlink or MobilityKafka) and plays the same trips; the engine is the backend MobilityAPI serves and the viewer reads it through `meos.js/viewer` or PyMEOS, so every pair is a choice of two names among those VS3 checks; one compose file starts MobilityAPI, the engines and the browser viewers, MOVE running in the participant's QGIS (the owner, 2026-11-27) | after VS3, VS8 |
 
 ## The prerequisites, outside the viewers
@@ -41,7 +41,7 @@
 
 ## The order
 
-VS1, VS2 and VS3, the OpenLayers, Leaflet, GeoServer and notebook viewers of VS8, and V3, V4 and V9
+VS1, VS2 and VS3, the OpenLayers, Leaflet and GeoServer viewers of VS8 and Franchise's README, and V3, V4 and V9
 start at once and in parallel. VS4 follows V1 and V2, VS5 VS4 and V3, VS6 V6, VS7 V5 and V9, VS9
 VS3 and VS8. The viewers of VS8 and VS2 publish once MEOS.js 2.0.0 is released (V2).
 
@@ -61,5 +61,5 @@ The risk: MOVE on Windows rests on V3, which the build of PyMEOS-CFFI does not p
   VS5 moves it to MEOS in the client for every engine.
 - **A conformance suite across viewers.** VS3 is that suite: the same query through each engine
   gives the same data of each layer, compared as data, not pixels.
-- **A fork of a third-party notebook application.** The notebook environment is served by Jupyter
-  (VS8), code of the ecosystem's own.
+- **A fork of a third-party notebook application.** The notebook environment is served by the
+  ecosystem's own Jupyter notebooks (VS8).
