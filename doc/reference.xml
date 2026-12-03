@@ -4327,7 +4327,7 @@
 					<para><link linkend="tpcpoint_tCount"><varname>tCount</varname>, <varname>wCount</varname></link>: Temporal count and window count of overlapping rows at each timestamp</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tnpoints"><varname>tnpoints</varname></link>: Per-instant pcpatch point count, summed across rows</para>
+					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Per-instant pcpatch point count, summed across rows</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>

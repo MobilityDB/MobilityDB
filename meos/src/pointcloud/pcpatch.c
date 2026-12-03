@@ -734,10 +734,10 @@ pcpatch_get_pcid(const Pcpatch *pa)
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the number of points stored in a pcpatch
- * @csqlfn #Pcpatch_npoints()
+ * @csqlfn #Pcpatch_num_points()
  */
 uint32_t
-pcpatch_npoints(const Pcpatch *pa)
+pcpatch_num_points(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pa, INT_MAX);

@@ -109,7 +109,7 @@ CREATE FUNCTION pcid(pcpatch)
 
 CREATE FUNCTION numPoints(pcpatch)
   RETURNS integer
-  AS 'MODULE_PATHNAME', 'Pcpatch_npoints'
+  AS 'MODULE_PATHNAME', 'Pcpatch_num_points'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION pointN(pcpatch, integer)
