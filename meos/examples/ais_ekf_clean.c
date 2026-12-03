@@ -36,7 +36,7 @@
  *
  * For each MMSI we aggregate geographic positions (Longitude, Latitude)
  * into a TSEQUENCE of tgeompoint instants
- * and apply an EKF via temporal_ext_kalman_filter().
+ * and apply an EKF via temporal_extended_kalman_filter().
  *
  * Build:
  * gcc -Wall -O2 -I/usr/local/include -o ais_ekf_clean meos/examples/ais_ekf_clean.c \
@@ -352,7 +352,8 @@ int main(int argc, char **argv)
     free(trips[i].inst);
     trips[i].inst = NULL; trips[i].n_inst = trips[i].free_inst = 0;
 
-    Temporal *clean = temporal_ext_kalman_filter((Temporal *) seq, gate, q, r, to_drop);
+    Temporal *clean = temporal_extended_kalman_filter((Temporal *) seq, gate,
+      q, r, to_drop);
 
 
     /* Get EWKT of cleaned trajectory */
