@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: temporal_simplify_min_tdelta</title>
+<title>MobilityDB: temporal_min_dist_simplify</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,24 +79,24 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gac4a92f7a31b45aa117b0288408ea2e06.html#gac4a92f7a31b45aa117b0288408ea2e06">temporal_douglas_peucker_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gad44afb74ebd587adad2f2e74008a4e1c.html#gad44afb74ebd587adad2f2e74008a4e1c">temporal_extended_kalman_filter</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaa0fa9c6ead48c48a8106c28539418830.html#gaa0fa9c6ead48c48a8106c28539418830">temporal_max_dist_simplify</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaa4a6eabd5d9262201268f9a9cf06aaee.html#gaa4a6eabd5d9262201268f9a9cf06aaee">temporal_min_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga09c765b260e83791ca3319aaa135c712.html#ga09c765b260e83791ca3319aaa135c712">temporal_min_time_delta_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga2843559a6643637278161efae49fcf5e.html#ga2843559a6643637278161efae49fcf5e">temporal_reachability_filter</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga9df345886cf3d6a6824c0e829d7cd725.html#ga9df345886cf3d6a6824c0e829d7cd725">temporal_simplify_dp</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga2db347c3c15dbba6b8a7c7d321b3d641.html#ga2db347c3c15dbba6b8a7c7d321b3d641">temporal_simplify_max_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaf07b06fa3c38c82fe6084ab905616c51.html#gaf07b06fa3c38c82fe6084ab905616c51">temporal_simplify_min_dist</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__analytics__simplify_gab2961508b5ef9acb1c10fabad0153274.html#gab2961508b5ef9acb1c10fabad0153274">temporal_simplify_min_tdelta</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="gab2961508b5ef9acb1c10fabad0153274" name="gab2961508b5ef9acb1c10fabad0153274"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gab2961508b5ef9acb1c10fabad0153274">&#9670;&#160;</a></span>temporal_simplify_min_tdelta()</h2>
+<a id="gaa4a6eabd5d9262201268f9a9cf06aaee" name="gaa4a6eabd5d9262201268f9a9cf06aaee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaa4a6eabd5d9262201268f9a9cf06aaee">&#9670;&#160;</a></span>temporal_min_dist_simplify()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structTemporal.html">Temporal</a> * temporal_simplify_min_tdelta </td>
+          <td class="memname"><a class="el" href="structTemporal.html">Temporal</a> * temporal_min_dist_simplify </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structTemporal.html">Temporal</a> *&#160;</td>
           <td class="paramname"><em>temp</em>, </td>
@@ -104,8 +104,8 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structInterval.html">Interval</a> *&#160;</td>
-          <td class="paramname"><em>mint</em>&#160;</td>
+          <td class="paramtype">double&#160;</td>
+          <td class="paramname"><em>dist</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -115,15 +115,15 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return a temporal float/point sequence simplified ensuring that consecutive values are at least a certain time interval apart. </p>
-<p >This function is inspired from the Moving Pandas function MinTimeDeltaGeneralizer <a href="https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py">https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py</a> </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return a temporal float/point sequence simplified ensuring that consecutive values are at least a given distance apart. </p>
+<p >This function is inspired from the Moving Pandas function MinDistanceGeneralizer <a href="https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py">https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py</a> </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">mint</td><td>Minimum time interval </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance in the units of the values for temporal floats or the units of the coordinate system for temporal points. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>The funcion applies only for temporal sequences or sequence sets with linear interpolation. In all other cases, it returns a copy of the temporal value. A temporal circular buffer or pose keeps its instants at the timestamps its simplified point projection keeps. @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__simplify_gaa9872f4838ae09b2c6e933b6dbe83ba8.html#gaa9872f4838ae09b2c6e933b6dbe83ba8" title="Return a temporal sequence (set) float or point simplified ensuring that consecutive values are at le...">Temporal_simplify_min_tdelta()</a> </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The funcion applies only for temporal sequences or sequence sets with linear interpolation. In all other cases, it returns a copy of the temporal value. A temporal circular buffer or pose keeps its instants at the timestamps its simplified point projection keeps. @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__simplify_ga126b608d79712a18f62293fecf3e5df2.html#ga126b608d79712a18f62293fecf3e5df2" title="Return a temporal sequence (set) float or point simplified ensuring that consecutive values are at le...">Temporal_min_dist_simplify()</a> </dd></dl>
 
 </div>
 </div>

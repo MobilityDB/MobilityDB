@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: Temporal_simplify_min_tdelta</title>
+<title>MobilityDB: Temporal_douglas_peucker_simplify</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,24 +79,24 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
+          <tr><td class="navtabHL"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga54824eae23cdacc6f8f296dcc125d92c.html#ga54824eae23cdacc6f8f296dcc125d92c">Temporal_douglas_peucker_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga82c1545be10692a2a3978dd4d128b47f.html#ga82c1545be10692a2a3978dd4d128b47f">Temporal_extended_kalman_filter</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga1904345d0ed40ad7eab81b6131b5599f.html#ga1904345d0ed40ad7eab81b6131b5599f">Temporal_max_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga126b608d79712a18f62293fecf3e5df2.html#ga126b608d79712a18f62293fecf3e5df2">Temporal_min_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga9a5a264825597838c22ac250f354ea56.html#ga9a5a264825597838c22ac250f354ea56">Temporal_min_time_delta_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_gac405605750bba8ca02bb49ce0ac2ee05.html#gac405605750bba8ca02bb49ce0ac2ee05">Temporal_reachability_filter</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga938ec365d00a0e7cfc5d3e053e1f21a1.html#ga938ec365d00a0e7cfc5d3e053e1f21a1">Temporal_simplify_dp</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga03cd78e5f697db697447d555129d69e6.html#ga03cd78e5f697db697447d555129d69e6">Temporal_simplify_max_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_ga46cf84e4e0b799eee1731e2846b30ad7.html#ga46cf84e4e0b799eee1731e2846b30ad7">Temporal_simplify_min_dist</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__mobilitydb__temporal__analytics__simplify_gaa9872f4838ae09b2c6e933b6dbe83ba8.html#gaa9872f4838ae09b2c6e933b6dbe83ba8">Temporal_simplify_min_tdelta</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="gaa9872f4838ae09b2c6e933b6dbe83ba8" name="gaa9872f4838ae09b2c6e933b6dbe83ba8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaa9872f4838ae09b2c6e933b6dbe83ba8">&#9670;&#160;</a></span>Temporal_simplify_min_tdelta()</h2>
+<a id="ga54824eae23cdacc6f8f296dcc125d92c" name="ga54824eae23cdacc6f8f296dcc125d92c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga54824eae23cdacc6f8f296dcc125d92c">&#9670;&#160;</a></span>Temporal_douglas_peucker_simplify()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">Datum Temporal_simplify_min_tdelta </td>
+          <td class="memname">Datum Temporal_douglas_peucker_simplify </td>
           <td>(</td>
           <td class="paramtype">PG_FUNCTION_ARGS&#160;</td>
           <td class="paramname"></td><td>)</td>
@@ -105,7 +105,7 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return a temporal sequence (set) float or point simplified ensuring that consecutive values are at least a given distance apart @sqlfn minTimeDeltaSimplify() </p>
+<p>Return a temporal sequence (set) float or point simplified using a Douglas-Peucker line simplification algorithm @sqlfn douglasPeuckerSimplify() </p>
 
 </div>
 </div>

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tsequence_simplify_dp</title>
+<title>MobilityDB: tsequence_douglas_peucker_simplify</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -116,6 +116,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga0005701c7bd94e17ce298ad6cdd4f804.html#ga0005701c7bd94e17ce298ad6cdd4f804">reachabilitystate_unreachable</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a646b88d135ce9e9676e87d682b78aaea.html#a646b88d135ce9e9676e87d682b78aaea">similarity_flags</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gabdc0736f95ba5ec21794574863cd9455.html#gabdc0736f95ba5ec21794574863cd9455">temporal_average_hausdorff_distance</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gac4a92f7a31b45aa117b0288408ea2e06.html#gac4a92f7a31b45aa117b0288408ea2e06">temporal_douglas_peucker_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga08bcfc1855109c05d6d0b7a2a7ec6a71.html#ga08bcfc1855109c05d6d0b7a2a7ec6a71">temporal_dyntimewarp_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga8e9908307c8e8a45f87b6e9f3604ef80.html#ga8e9908307c8e8a45f87b6e9f3604ef80">temporal_dyntimewarp_path</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gad44afb74ebd587adad2f2e74008a4e1c.html#gad44afb74ebd587adad2f2e74008a4e1c">temporal_extended_kalman_filter</a></td></tr>
@@ -123,15 +124,14 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gaee51268f43ce5e82de4baecd58cddfff.html#gaee51268f43ce5e82de4baecd58cddfff">temporal_frechet_path</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_ga58b21fb1a73625e0c3ba6cbbdf0cbbbd.html#ga58b21fb1a73625e0c3ba6cbbdf0cbbbd">temporal_hausdorff_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__similarity_gabe06a588e8df0877cd9a435d4b89df6e.html#gabe06a588e8df0877cd9a435d4b89df6e">temporal_lcss_distance</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaa0fa9c6ead48c48a8106c28539418830.html#gaa0fa9c6ead48c48a8106c28539418830">temporal_max_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaa4a6eabd5d9262201268f9a9cf06aaee.html#gaa4a6eabd5d9262201268f9a9cf06aaee">temporal_min_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga09c765b260e83791ca3319aaa135c712.html#ga09c765b260e83791ca3319aaa135c712">temporal_min_time_delta_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga2843559a6643637278161efae49fcf5e.html#ga2843559a6643637278161efae49fcf5e">temporal_reachability_filter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_ga8d600ce722100db93fcb9daa073620ad.html#ga8d600ce722100db93fcb9daa073620ad">temporal_reachability_filter_finalfn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__agg_gac8fd986d8eca70206f821c4b286ca617.html#gac8fd986d8eca70206f821c4b286ca617">temporal_reachability_filter_transfn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_adfc0c4db9fb9b5b87fec6e67e37b4dd7.html#adfc0c4db9fb9b5b87fec6e67e37b4dd7">temporal_similarity</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_ae0e4f2230d6924fa9e59d93f2d02f62c.html#ae0e4f2230d6924fa9e59d93f2d02f62c">temporal_similarity_path</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga9df345886cf3d6a6824c0e829d7cd725.html#ga9df345886cf3d6a6824c0e829d7cd725">temporal_simplify_dp</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_ga2db347c3c15dbba6b8a7c7d321b3d641.html#ga2db347c3c15dbba6b8a7c7d321b3d641">temporal_simplify_max_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gaf07b06fa3c38c82fe6084ab905616c51.html#gaf07b06fa3c38c82fe6084ab905616c51">temporal_simplify_min_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__simplify_gab2961508b5ef9acb1c10fabad0153274.html#gab2961508b5ef9acb1c10fabad0153274">temporal_simplify_min_tdelta</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a5f7713a51c214b88f986c5af5699c0bb.html#a5f7713a51c214b88f986c5af5699c0bb">temporal_simplify_projection</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_adf901402bbd0a810eb7bacd0c6d5285a.html#adf901402bbd0a810eb7bacd0c6d5285a">temporal_simplify_restore</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__analytics__reduction_ga86d6ce21cd01e8a94216211efc12392d.html#ga86d6ce21cd01e8a94216211efc12392d">temporal_tprecision</a></td></tr>
@@ -151,21 +151,21 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_ad389050d1937f5b86dd836e999f7ab91.html#ad389050d1937f5b86dd836e999f7ab91">tinstarr_similarity_path</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_ade77024cf3ffb39576d9bab5229efb59.html#ade77024cf3ffb39576d9bab5229efb59">tpointseq_findsplit</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a76a027c1dbc70155dc73298a5e7508a7.html#a76a027c1dbc70155dc73298a5e7508a7">tprecision_value</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a6572174020b2852f25ae4d610e1500a2.html#a6572174020b2852f25ae4d610e1500a2">tsequence_douglas_peucker_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a9af56c376c258f5fe29241d096a7713c.html#a9af56c376c258f5fe29241d096a7713c">tsequence_extended_kalman_filter</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a85a9619c490eadd68d9f605e77b5d07c.html#a85a9619c490eadd68d9f605e77b5d07c">tsequence_max_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a356c87aed38d05c4b20c780bf27a54ae.html#a356c87aed38d05c4b20c780bf27a54ae">tsequence_min_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_ae33806a3bfab3f538b0e895af1fc6673.html#ae33806a3bfab3f538b0e895af1fc6673">tsequence_min_time_delta_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a5bd08f68ba413296aed0a7ebd54d1335.html#a5bd08f68ba413296aed0a7ebd54d1335">tsequence_reachability_rebuild</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_aa458c16bba02ea454e89099ff53fddee.html#aa458c16bba02ea454e89099ff53fddee">tsequence_simplify_dp</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a20e743774542e823984f4f4785d708c4.html#a20e743774542e823984f4f4785d708c4">tsequence_simplify_max_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a5b0c6a36b991d53c07a08f755b0ab43f.html#a5b0c6a36b991d53c07a08f755b0ab43f">tsequence_simplify_min_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a61e74047be71fc2ddffeb33ada0dcc8d.html#a61e74047be71fc2ddffeb33ada0dcc8d">tsequence_simplify_min_tdelta</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_af3653746c416b1d344f6a5e973a440fd.html#af3653746c416b1d344f6a5e973a440fd">tsequence_tprecision</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a4fc2cdb3ebf6ae127033f0700b396fba.html#a4fc2cdb3ebf6ae127033f0700b396fba">tsequence_tsample</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a96a403ad64ae3a9cd9073167bd38e459.html#a96a403ad64ae3a9cd9073167bd38e459">tsequence_tsample_iter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a864b4cf502cd40879420dc9acdca4c98.html#a864b4cf502cd40879420dc9acdca4c98">tsequenceset_cont_tsample</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_acb59f10802955893b1db10ae0b76f564.html#acb59f10802955893b1db10ae0b76f564">tsequenceset_disc_tsample</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a078c6662951fd257ba223ea210d4aa78.html#a078c6662951fd257ba223ea210d4aa78">tsequenceset_simplify_dp</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a99315c5e08acc032571868b5ccf92db0.html#a99315c5e08acc032571868b5ccf92db0">tsequenceset_simplify_max_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_aab67697710dae7071f757632616e6b3b.html#aab67697710dae7071f757632616e6b3b">tsequenceset_simplify_min_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_afce5b3da2b570b89890d3ed688b0f051.html#afce5b3da2b570b89890d3ed688b0f051">tsequenceset_simplify_min_tdelta</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_af9348acd1b45780b53553a3e9558ce69.html#af9348acd1b45780b53553a3e9558ce69">tsequenceset_douglas_peucker_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_afb95a41b4cd8ddb21e5ef27fe7ac21ad.html#afb95a41b4cd8ddb21e5ef27fe7ac21ad">tsequenceset_max_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a82ff65600eb4b56adedf446686da85e3.html#a82ff65600eb4b56adedf446686da85e3">tsequenceset_min_dist_simplify</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_a0df9b1aeadceb5b13c10e10833a68008.html#a0df9b1aeadceb5b13c10e10833a68008">tsequenceset_min_time_delta_simplify</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_ab20c1f3905388e28fc227f15f8b53bdc.html#ab20c1f3905388e28fc227f15f8b53bdc">tsequenceset_tprecision</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2temporal_2temporal__analytics_8c_acfada2eed50cfd116d5d2588ad97a8cc.html#acfada2eed50cfd116d5d2588ad97a8cc">tsequenceset_tsample</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setspan__transf_ga1c13f59fc9a947bb4dde787affcd06f4.html#ga1c13f59fc9a947bb4dde787affcd06f4">tstzset_tprecision</a></td></tr>
@@ -175,8 +175,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aa458c16bba02ea454e89099ff53fddee" name="aa458c16bba02ea454e89099ff53fddee"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa458c16bba02ea454e89099ff53fddee">&#9670;&#160;</a></span>tsequence_simplify_dp()</h2>
+<a id="a6572174020b2852f25ae4d610e1500a2" name="a6572174020b2852f25ae4d610e1500a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6572174020b2852f25ae4d610e1500a2">&#9670;&#160;</a></span>tsequence_douglas_peucker_simplify()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -185,7 +185,7 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static <a class="el" href="structTSequence.html">TSequence</a> * tsequence_simplify_dp </td>
+          <td class="memname">static <a class="el" href="structTSequence.html">TSequence</a> * tsequence_douglas_peucker_simplify </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
           <td class="paramname"><em>seq</em>, </td>
