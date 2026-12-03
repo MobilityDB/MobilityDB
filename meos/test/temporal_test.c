@@ -3756,28 +3756,28 @@ int main(void)
 
   /* Simplification functions for temporal types */
 
-  /* Temporal *temporal_simplify_dp(const Temporal *temp, double dist, bool synchronized); */
-  tfloat_result = temporal_simplify_dp(tfloat1, float8_in1, true);
+  /* Temporal *temporal_douglas_peucker_simplify(const Temporal *temp, double dist, bool synchronized); */
+  tfloat_result = temporal_douglas_peucker_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_dp(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_douglas_peucker_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_max_dist(const Temporal *temp, double dist, bool synchronized); */
-  tfloat_result = temporal_simplify_max_dist(tfloat1, float8_in1, true);
+  /* Temporal *temporal_max_dist_simplify(const Temporal *temp, double dist, bool synchronized); */
+  tfloat_result = temporal_max_dist_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_max_dist(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_max_dist_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_min_dist(const Temporal *temp, double dist); */
-  tfloat_result = temporal_simplify_min_dist(tfloat1, float8_in1);
+  /* Temporal *temporal_min_dist_simplify(const Temporal *temp, double dist); */
+  tfloat_result = temporal_min_dist_simplify(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_min_dist(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_min_dist_simplify(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint); */
-  tfloat_result = temporal_simplify_min_tdelta(tfloat1, interv1);
+  /* Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint); */
+  tfloat_result = temporal_min_time_delta_simplify(tfloat1, interv1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_min_tdelta(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
+  printf("temporal_min_time_delta_simplify(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
   free(tfloat_result); free(char_result);
 
   /*****************************************************************************/

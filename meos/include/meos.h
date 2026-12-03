@@ -2227,10 +2227,10 @@ extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
 
 /* Simplification functions for temporal types */
 
-extern Temporal *temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist);
-extern Temporal *temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist);
-extern Temporal *temporal_simplify_min_dist(const Temporal *temp, double dist);
-extern Temporal *temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint);
+extern Temporal *temporal_douglas_peucker_simplify(const Temporal *temp, double dist, bool syncdist);
+extern Temporal *temporal_max_dist_simplify(const Temporal *temp, double dist, bool syncdist);
+extern Temporal *temporal_min_dist_simplify(const Temporal *temp, double dist);
+extern Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint);
 
 /*****************************************************************************/
 

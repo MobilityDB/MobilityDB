@@ -3273,7 +3273,7 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
   Temporal *tpoint1 = tpoint_remove_repeated_points(tpoint, res, 2);
 
   /* Euclidean (not synchronized) distance, i.e., parameter set to false */
-  Temporal *tpoint2 = temporal_simplify_dp(tpoint1, res, false);
+  Temporal *tpoint2 = temporal_douglas_peucker_simplify(tpoint1, res, false);
   pfree(tpoint1);
 
   /* Transform into tile coordinate space */
