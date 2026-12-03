@@ -16,16 +16,15 @@ regression suites holding estimates state, and a defect found on the way is its 
 before the move, so that a move never changes an answer.
 
 **THE NAMES.** Each MEOS function takes its name as its siblings do: the operand type first, then
-the role (`span_stats_make`, `span_stats_sel`), as `span_union_transfn` and `set_union_finalfn`
-are named. The names below are proposals; the first pull request of each part states them for the
-owner's ruling, and no binding sees a name before that ruling.
+the role, as `span_union_transfn` and `set_extent_transfn` are named. The names, the opaque types,
+the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-rulings).
 
 ## Part I: the defects and the planner of the occurrences
 
 | Task | Content | Branch |
 |---|---|---|
 | ST1 | The estimates of `@>` and `<@` on spans read the histogram of span lengths. `span_sel_hist` selects the histogram of span bounds for both slots, so `span_sel_contains` and `span_sel_contained` read pointers to spans as lengths: over 20,000 spans of an hour to thirty days, `@>` estimates 1 row where the filter keeps 482 to 802. The fix selects the length histogram by its own kind, and a test of `017_span_selfuncs_tbl` checks each estimate against the rows the filter keeps | `fix/span-contains-length-histogram` |
-| ST2 | The row count of `occurrences`. A MEOS function estimating the origins of a recurring value that meet a period, from the mean number of origins, the mean length of their span and the mean duration of the template; the support function `occurrences_supportfn` answers the planner's `SupportRequestRows` with it, exactly when the arguments are constant | `feat/occurrences-supportfn` |
+| ST2 | The row count of `occurrences`. A MEOS function, `temporal_occurrences_rows`, estimating the origins of a recurring value that meet a period, from the mean number of origins, the mean length of their span and the mean duration of the template; the support function `occurrences_supportfn` answers the planner's `SupportRequestRows` with it, exactly when the arguments are constant | `feat/occurrences-supportfn` |
 
 ## Part II: spans and sets
 
@@ -56,7 +55,7 @@ owner's ruling, and no binding sees a name before that ruling.
 | ST10 | The MEOS catalog classifies the builders, estimators and bytes, and the generators carry them into every binding |
 | ST11 | MobilityDuck: the cardinality callback of its table function `occurrences` calls the estimate of ST2 |
 | ST12 | MobilitySpark: a data source reporting the row count and statistics of a spatiotemporal column computed by MEOS |
-| ST13 | SQL access, if the owner rules it: functions returning the statistics of a column for layout and estimation, in MobilityDB and the bindings alike |
+| ST13 | SQL access (ruling 4): the aggregates, accessors and estimators of each family in MobilityDB, as the bindings have them; the regression test of ST1 reads its estimates through them |
 | ST14 | The documentation: the developer notes of the statistics, and a section of the manual on the estimates the planner reads |
 
 ## Receipts
