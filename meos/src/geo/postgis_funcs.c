@@ -5428,10 +5428,10 @@ geo_num_points(const GSERIALIZED *gs)
  * @param[in] gs Geometry/geography
  * @note PostGIS function: @p LWGEOM_numgeometries_collection(PG_FUNCTION_ARGS)
  * @errval -1
- * @csqlfn #Geo_num_geos()
+ * @csqlfn #Geo_num_geometries()
  */
 int
-geo_num_geos(const GSERIALIZED *gs)
+geo_num_geometries(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, -1);
@@ -5457,10 +5457,10 @@ geo_num_geos(const GSERIALIZED *gs)
  * @param[in] gs Geometry/geography
  * @param[in] n Number (1-based)
  * @note PostGIS function: @p LWGEOM_geometryn_collection(PG_FUNCTION_ARGS)
- * @csqlfn #Geo_geo_n()
+ * @csqlfn #Geo_geometry_n()
  */
 GSERIALIZED *
-geo_geo_n(const GSERIALIZED *gs, int n)
+geo_geometry_n(const GSERIALIZED *gs, int n)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -11442,7 +11442,7 @@ line_point_n(const GSERIALIZED *gs, int n)
  * @errval -1
  */
 int
-line_numpoints(const GSERIALIZED *gs)
+line_num_points(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, -1);
