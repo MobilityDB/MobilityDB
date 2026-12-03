@@ -129,11 +129,11 @@ int main(void)
     "Point(-1e300 -1e300)@2001-01-01 00:00:10, Point(1e300 1e300)@2001-01-01 00:00:20]");
   Temporal *kffar = tfloat_in("[1.7e308@2001-01-01 00:00:00, "
     "-1.7e308@2001-01-01 00:00:10, 1.7e308@2001-01-01 00:00:20]");
-  r = temporal_ext_kalman_filter(kfar, 0.5, 1.0, 1.0, false);
+  r = temporal_extended_kalman_filter(kfar, 0.5, 1.0, 1.0, false);
   check("Kalman filter of tgeompoint at +-1.7e308", NUM); free(r);
-  r = temporal_ext_kalman_filter(knear, 0.5, 1.0, 1.0, false);
+  r = temporal_extended_kalman_filter(knear, 0.5, 1.0, 1.0, false);
   check("Kalman filter of tgeompoint at +-1e300", 0); free(r);
-  r = temporal_ext_kalman_filter(kffar, 0.5, 1.0, 1.0, false);
+  r = temporal_extended_kalman_filter(kffar, 0.5, 1.0, 1.0, false);
   check("Kalman filter of tfloat at +-1.7e308", NUM); free(r);
   free(kfar); free(knear); free(kffar);
 
