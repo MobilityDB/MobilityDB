@@ -4321,7 +4321,7 @@
 					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Conteo de puntos de pcpatch por instante, sumado a través de las filas</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>
+					<para><link linkend="tpcpatch_tDensity"><varname>tDensity</varname></link>: Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpoint_mergeAgg"><varname>merge</varname></link>: Combina múltiples valores temporales en uno solo con todos los instantes de entrada fusionados en orden temporal</para>

@@ -534,7 +534,7 @@ tpcpatch_tnum_points_transfn(SkipList *state, const Temporal *temp)
  * @param[in,out] state Current aggregate state @nullable
  * @param[in] temp Temporal pgpointcloud patch @nullable
  * @csqlfn #Tpcpatch_tdensity_transfn()
- * @csqlaggfn #tdensityTransition()
+ * @csqlaggfn #tDensityTransition()
  */
 SkipList *
 tpcpatch_tdensity_transfn(SkipList *state, const Temporal *temp)

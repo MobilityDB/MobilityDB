@@ -128,7 +128,7 @@ CREATE FUNCTION tNumPointsCombine(internal, internal)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Temporal_tcount_combinefn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE FUNCTION tdensityCombine(internal, internal)
+CREATE FUNCTION tDensityCombine(internal, internal)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Temporal_tcount_combinefn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
