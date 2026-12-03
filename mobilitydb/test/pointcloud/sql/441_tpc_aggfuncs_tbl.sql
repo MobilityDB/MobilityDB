@@ -64,8 +64,8 @@ SELECT pcid(merge(temp)) FROM tbl_tpcpoint_inst;
 SELECT pcid(merge(temp)) FROM tbl_tpcpatch_inst;
 
 -------------------------------------------------------------------------------
--- tnpoints / tdensity — per-instant point counts and density.
--- Both walk every instant of every tpcpatch row: tnpoints sums the
+-- tNumPoints / tdensity — per-instant point counts and density.
+-- Both walk every instant of every tpcpatch row: tNumPoints sums the
 -- pcpatch's npoints, tdensity returns npoints / xy-bbox-area. Verify
 -- the result is a non-empty tint / tfloat. A patch whose XY bounds have no
 -- area, one point or points on a line, has no density: the division by
@@ -73,8 +73,8 @@ SELECT pcid(merge(temp)) FROM tbl_tpcpatch_inst;
 -- an area.
 -------------------------------------------------------------------------------
 
-SELECT numInstants(tnpoints(temp)) > 0 FROM tbl_tpcpatch_inst;
-SELECT numInstants(tnpoints(temp))  > 0 FROM tbl_tpcpatch_contseq;
+SELECT numInstants(tNumPoints(temp)) > 0 FROM tbl_tpcpatch_inst;
+SELECT numInstants(tNumPoints(temp))  > 0 FROM tbl_tpcpatch_contseq;
 
 SELECT numInstants(tdensity(temp)) > 0 FROM tbl_tpcpatch_inst
 WHERE (SELECT bool_and(area(getValue(i)::tpcbox::stbox) > 0)

@@ -26,7 +26,7 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-"""Check that every argument a public MEOS function frees says so.
+"""Check that every argument a public MEOS function frees or keeps says so.
 
 A call that frees one of its pointer arguments states it in the argument's own @param
 entry: the @freed tag, `@param[in] rtree The RTree to free @freed`, or the direction
@@ -40,7 +40,10 @@ function keeps lets it leak. So:
 - an argument tagged @freed is freed by the body, directly or through such a hand-over;
 - a tagged argument is a pointer;
 - an argument the body returns (`return state;`) is documented @param[in,out], since the
-  result is then the argument, which a binding must not release beside it.
+  result is then the argument, which a binding must not release beside it;
+- an argument the body stores in a value it makes (`cursor->rtree = rtree;`) ends its
+  @param entry with @borrowed, and an argument tagged @borrowed is so stored: the result
+  reads it until it is released, so a binding holds the argument as long as the result.
 """
 
 from __future__ import annotations
@@ -55,6 +58,7 @@ from check_nullable_params import (FUNC_DEF, PUBLIC_DOC, RET_TYPE, bare, call_ar
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TAG = re.compile(r"(?<![\w@])@freed\b")
+BORROWED = re.compile(r"(?<![\w@])@borrowed\b")
 RELEASE = r"\b(?:pfree|free)\s*\(\s*{0}\s*\)"
 CALL = re.compile(r"\b([a-z_][a-z0-9_]*)\s*\(")
 
@@ -117,6 +121,21 @@ def freed(d: dict, freeing: dict[str, list[bool]]) -> set[str]:
     return out
 
 
+def borrowed(d: dict) -> set[str]:
+    """The arguments of a definition whose @param entry carries @borrowed."""
+    return {n for n, (_, text) in d["entries"].items() if BORROWED.search(text)}
+
+
+def stored(d: dict) -> set[str]:
+    """The pointer arguments the body stores in a value it makes, a member assigned the
+    argument itself (`cursor->rtree = rtree;`): that value reads the argument until it
+    is released."""
+    return {name for ctype, name in d["params"]
+            if "*" in ctype and
+            re.search(r"->\s*\w+\s*=\s*(?:\([^()]*\)\s*)?" + re.escape(name) + r"\s*;",
+                      d["body"])}
+
+
 def returned(d: dict) -> set[str]:
     """The non-const pointer arguments the body returns: the result is then the argument,
     which the caller must not release beside it."""
@@ -155,6 +174,13 @@ def collect(root: Path) -> list[str]:
         for n in sorted(returned(d) - inout):
             findings.append(f"{rel}:{d['line']}: {d['name']}() returns {n}, whose @param "
                             f"entry is not [in,out]")
+        b, s = borrowed(d), stored(d)
+        for n in sorted(s - b):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() stores {n} in a value it "
+                            f"makes, whose @param entry does not end with @borrowed")
+        for n in sorted(b - s):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @borrowed and "
+                            f"does not store it")
         for n in sorted(t):
             if "*" not in ptypes.get(n, "*"):
                 findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @freed, "
@@ -168,13 +194,14 @@ def main() -> int:
     findings = collect(REPO_ROOT)
     if findings:
         print("Every argument a public MEOS function frees ends its @param entry with "
-              "@freed or is [in,out], and every @freed argument is freed:\n")
+              "@freed or is [in,out], every argument it stores ends it with @borrowed, "
+              "and every tagged argument is freed or stored:\n")
         for text in findings:
             print("  " + text)
         print(f"\n{len(findings)} finding(s)")
         return 1
-    print("Every argument a public MEOS function frees states it, and every @freed "
-          "argument is freed")
+    print("Every argument a public MEOS function frees or stores states it, and every "
+          "@freed or @borrowed argument is freed or stored")
     return 0
 
 

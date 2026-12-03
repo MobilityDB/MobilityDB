@@ -3797,6 +3797,11 @@ temp2(seq) AS (
   FROM temp1
   GROUP BY k / 3)
 SELECT astext(appendSequence(seq ORDER BY seq)) FROM temp2;
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/076_tgeo_analytics.sql
 -------------------------------------------------------------------------------
@@ -7270,6 +7275,10 @@ FROM r;
 SELECT asHexWKB(raster('\x0505'::bytea, 2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
   3857, '8BUI', 5)) = asHexWKB(ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0,
   1.0, -1.0, 0.0, 0.0, 3857), '8BUI'::text, 5, 5));
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
 RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/150_trgeo.sql
@@ -8452,6 +8461,11 @@ WITH temp(inst) AS (
 agg(seqset) AS (
   SELECT appendInstant(inst, 'linear', NULL, interval '1 day' ORDER BY inst) FROM temp )
 SELECT numInstants(seqset), tfloatFromBinary(asBinary(seqset)) = seqset FROM agg;
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------

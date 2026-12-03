@@ -308,6 +308,19 @@ SELECT tfloat 'Interp=Step;[2@2001-01-01, 4@2001-01-02, 4@2001-01-03]' * tfloat 
 -- A step value holding over many instants of the linear operand
 SELECT tfloat 'Interp=Step;[2@2001-01-01, 2@2001-01-05]' + tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 2@2001-01-04, 1@2001-01-05]';
 SELECT tfloat 'Interp=Step;{[2@2001-01-01, 4@2001-01-02, 4@2001-01-03], [1@2001-01-04, 1@2001-01-05]}' + tfloat '{[1@2001-01-01, 3@2001-01-03], [0@2001-01-04, 2@2001-01-05]}';
+-- A step value excluding its lower bound over an instant of the linear operand
+-- answers a sequence excluding that bound, and two such values meeting at an
+-- instant answer two sequences meeting there
+SELECT tfloat '[0@2001-01-01, 9@2001-01-09, 10@2001-01-10]' - tfloat 'Interp=Step;(2@2001-01-08, 2@2001-01-10]';
+SELECT tfloat 'Interp=Step;(2@2001-01-08, 2@2001-01-10]' - tfloat '[0@2001-01-01, 9@2001-01-09, 10@2001-01-10]';
+SELECT tfloat '[0@2001-01-01, 9@2001-01-09, 10@2001-01-10]' - tfloat 'Interp=Step;{(1@2001-01-06, 1@2001-01-08], (2@2001-01-08, 2@2001-01-10]}';
+-- A linear value excluding its upper bound answers a sequence up to that bound,
+-- the step value keeping there the value it holds before it
+SELECT tfloat '[1@2001-01-01, 5@2001-01-05)' - tfloat 'Interp=Step;[3@2001-01-01, 3@2001-01-06]';
+SELECT tfloat '[1@2001-01-01, 5@2001-01-05)' - tfloat 'Interp=Step;(3@2001-01-03, 3@2001-01-06]';
+SELECT tfloat '[1@2001-01-01, 5@2001-01-05)' - tfloat 'Interp=Step;[3@2001-01-01, 4@2001-01-03, 4@2001-01-06]';
+SELECT tfloat 'Interp=Step;[3@2001-01-01, 4@2001-01-03, 5@2001-01-05]' - tfloat '[1@2001-01-01, 5@2001-01-05)';
+SELECT tfloat '{[1@2001-01-01, 5@2001-01-05), [6@2001-01-05, 7@2001-01-07]}' - tfloat 'Interp=Step;{(2@2001-01-02, 2@2001-01-03], (3@2001-01-03, 3@2001-01-06]}';
 
 -------------------------------------------------------------------------------
 -- Temporal division

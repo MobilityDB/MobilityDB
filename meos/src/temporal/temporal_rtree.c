@@ -2462,7 +2462,8 @@ nn_heap_pop(RTreeNNCursor *cursor)
  *
  * As for #rtree_search, the query box is validated here, at the entry point,
  * so that every distance the traversal computes can assume it.
- * @param[in] rtree The RTree to query
+ * @param[in] rtree The RTree to query, which the cursor reads until it is
+ * closed @borrowed
  * @param[in] query The query bounding box of type @p rtree->bboxtype and of
  * the SRID the tree holds
  * @return A cursor to be freed with #rtree_nn_cursor_close

@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+   ****************************************************************************
+    MobilityDB Manual
+    Copyright(c) MobilityDB Contributors
+
+    This documentation is licensed under a Creative Commons Attribution-Share
+    Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
+   ****************************************************************************
+-->
+<appendix xml:id="migrating_1.4">
+	<title>Migrating from Version 1.3 to Version 1.4</title>
+	<para>
+		Version 1.4 renames, re-signs, or removes SQL functions and operators of version 1.3. Most changes give MobilityDB one SQL dialect across PostgreSQL, DuckDB, Apache Spark, and Apache Flink, which name every function identically; the others correct a function that answered wrongly or remove one whose question is asked exactly by another function. This appendix lists every name of version 1.3 concerned and what replaces it.
+	</para>
+
+	<sect1 xml:id="migrating_1.4_upgrade">
+		<title>Upgrading a Database</title>
+		<para>
+			There is no update script from version 1.3 to version 1.4: a database moves by a dump of the version 1.3 database restored into a database with version 1.4. A dump writes the views, functions, indexes, and constraints of the user with the functions they call, so that every one of them calling a function that version 1.4 renames would fail to restore.
+		</para>
+		<para>
+			Version 1.4 therefore keeps, as deprecated aliases, the names of version 1.3 for the temporal, spatiotemporal, and network point types listed in <xref linkend="migrating_1.4_deprecated"/> and <xref linkend="migrating_1.4_signatures"/>. Each answers as its replacement, carries a comment naming it, visible for instance with the command <varname>\df+</varname> of <varname>psql</varname>, and is removed in version 1.5. A query or a view calling one of them works in version 1.4 and should be rewritten with its replacement before moving to version 1.5. The following queries list the deprecated functions of a database and the views calling them.
+		</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+-- The deprecated functions and aggregates of the database
+SELECT oid::regprocedure, obj_description(oid, 'pg_proc')
+FROM pg_proc
+WHERE obj_description(oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%'
+ORDER BY 1;
+-- The views that call one of them
+SELECT DISTINCT v.oid::regclass AS view, p.oid::regprocedure AS deprecated
+FROM pg_depend d
+  JOIN pg_rewrite r ON r.oid = d.objid
+  JOIN pg_class v ON v.oid = r.ev_class
+  JOIN pg_proc p ON p.oid = d.refobjid
+WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass AND
+  obj_description(p.oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%';
+</programlisting>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_deprecated">
+		<title>Names Kept as Deprecated Aliases</title>
+		<para>
+			The following functions and aggregates of version 1.3 are renamed in version 1.4. Version 1.4 keeps the name of version 1.3 until version 1.5.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 1 3"?>
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+						<entry>Arguments</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>atValues</varname></entry>
+						<entry><varname>atValue</varname></entry>
+						<entry>tbool, tint, tfloat, ttext, tgeompoint, tgeogpoint, tgeometry, tgeography, tnpoint with a value of their base type</entry>
+					</row>
+					<row>
+						<entry><varname>atValues</varname></entry>
+						<entry><varname>atSpan</varname></entry>
+						<entry>(tint, intspan), (tfloat, floatspan)</entry>
+					</row>
+					<row>
+						<entry><varname>atValues</varname></entry>
+						<entry><varname>atSpanset</varname></entry>
+						<entry>(tint, intspanset), (tfloat, floatspanset)</entry>
+					</row>
+					<row>
+						<entry><varname>minusValues</varname></entry>
+						<entry><varname>minusValue</varname></entry>
+						<entry>as atValue</entry>
+					</row>
+					<row>
+						<entry><varname>minusValues</varname></entry>
+						<entry><varname>minusSpan</varname></entry>
+						<entry>as atSpan</entry>
+					</row>
+					<row>
+						<entry><varname>minusValues</varname></entry>
+						<entry><varname>minusSpanset</varname></entry>
+						<entry>as atSpanset</entry>
+					</row>
+					<row>
+						<entry><varname>spanUnion</varname></entry>
+						<entry><varname>spansetUnion</varname></entry>
+						<entry>intspanset, bigintspanset, floatspanset, datespanset, tstzspanset</entry>
+					</row>
+					<row>
+						<entry><varname>valueSet</varname></entry>
+						<entry><varname>getValues</varname></entry>
+						<entry>tgeompoint, tgeogpoint, tgeometry, tgeography</entry>
+					</row>
+					<row>
+						<entry><varname>transform_gk</varname></entry>
+						<entry><varname>transformGK</varname></entry>
+						<entry>geometry, tgeompoint</entry>
+					</row>
+					<row>
+						<entry><varname>create_trip</varname></entry>
+						<entry><varname>createTrip</varname></entry>
+						<entry>(record[], timestamptz, boolean, text)</entry>
+					</row>
+					<row>
+						<entry><varname>mobilitydb_version</varname></entry>
+						<entry><varname>mobilitydbVersion</varname></entry>
+						<entry>()</entry>
+					</row>
+					<row>
+						<entry><varname>mobilitydb_full_version</varname></entry>
+						<entry><varname>mobilitydbFullVersion</varname></entry>
+						<entry>()</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_signatures">
+		<title>Changed Signatures</title>
+		<para>
+			The following functions lose an argument in version 1.4, whose effect is obtained by composing two functions. Version 1.4 keeps the signature of version 1.3 until version 1.5. A temporal relationship called with a null <varname>atvalue</varname>, which is how a dump of version 1.3 writes every call omitting it, answers the relationship itself.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 2"?>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>tContains(a, b, atvalue)</varname>, <varname>tCovers</varname>, <varname>tDisjoint</varname>, <varname>tIntersects</varname>, <varname>tTouches</varname>, <varname>tDwithin(a, b, d, atvalue)</varname></entry>
+						<entry><varname>atValue(tContains(a, b), atvalue)</varname>, or <varname>whenTrue(tContains(a, b))</varname></entry>
+					</row>
+					<row>
+						<entry><varname>atGeometry(t, g, zspan)</varname></entry>
+						<entry><varname>atElevation(atGeometry(t, g), zspan)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>minusGeometry(t, g, zspan)</varname></entry>
+						<entry><varname>merge(minusGeometry(t, g), minusElevation(atGeometry(t, g), zspan))</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_renamed">
+		<title>Renamed Functions without an Alias</title>
+		<para>
+			Version 1.3 presents the circular buffer and pose types as still in development, and version 1.4 renames the following functions over them without keeping their names of version 1.3.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 1"?>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>cbuffer_contains</varname>, <varname>cbuffer_covers</varname>, <varname>cbuffer_disjoint</varname>, <varname>cbuffer_dwithin</varname>, <varname>cbuffer_intersects</varname>, <varname>cbuffer_touches</varname></entry>
+						<entry><varname>cbufferContains</varname>, <varname>cbufferCovers</varname>, <varname>cbufferDisjoint</varname>, <varname>cbufferDwithin</varname>, <varname>cbufferIntersects</varname>, <varname>cbufferTouches</varname></entry>
+					</row>
+					<row>
+						<entry><varname>atValues(tcbuffer, cbuffer)</varname>, <varname>atValues(tpose, pose)</varname></entry>
+						<entry><varname>atValue(tcbuffer, cbuffer)</varname>, <varname>atValue(tpose, pose)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>minusValues(tcbuffer, cbuffer)</varname>, <varname>minusValues(tpose, pose)</varname></entry>
+						<entry><varname>minusValue(tcbuffer, cbuffer)</varname>, <varname>minusValue(tpose, pose)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>orientation(pose)</varname></entry>
+						<entry><varname>quaternion(pose)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>rotation(pose)</varname>, <varname>rotation(tpose)</varname></entry>
+						<entry><varname>yaw(pose)</varname>, <varname>yaw(tpose)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>nearestApproachInstant(t, box)</varname>, <varname>shortestLine(t, box)</varname></entry>
+						<entry><varname>nearestApproachInstant(t, geometry(box))</varname>, <varname>shortestLine(t, geometry(box))</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_removed">
+		<title>Removed Functions and Operators</title>
+		<para>
+			The following functions and operators of version 1.3 are removed in version 1.4.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 1"?>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Instead</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>geodstboxT(timestamptz)</varname>, <varname>geodstboxT(tstzspan)</varname></entry>
+						<entry><varname>stboxT</varname>: a box without coordinates has no geodetic flag</entry>
+					</row>
+					<row>
+						<entry><varname>same(npoint, npoint)</varname> and the operator <varname>~=</varname> over <varname>cbuffer</varname> and <varname>pose</varname></entry>
+						<entry><varname>=</varname> for equality, or the geometries of the values, compared for instance by <varname>ST_DWithin</varname></entry>
+					</row>
+					<row>
+						<entry><varname>v_clip_poly_point</varname>, <varname>v_clip_poly_poly</varname>, <varname>v_clip_tpoly_point</varname>, <varname>v_clip_tpoly_poly</varname>, <varname>v_clip_tpoly_tpoint</varname>, <varname>v_clip_tpoly_tpoly</varname></entry>
+						<entry>None</entry>
+					</row>
+					<row>
+						<entry><varname>&lt;&lt;</varname>, <varname>&amp;&lt;</varname>, <varname>&gt;&gt;</varname>, <varname>&amp;&gt;</varname> between a number span and a temporal number of another base type</entry>
+						<entry>A cast of the span to the base type of the temporal number; these operators raised an error in version 1.3</entry>
+					</row>
+					<row>
+						<entry><varname>insert(tgeogpoint, tgeompoint, boolean)</varname>, <varname>insert(tgeography, tgeometry, boolean)</varname></entry>
+						<entry><varname>insert(tgeogpoint, tgeogpoint, connect)</varname>, <varname>insert(tgeography, tgeography, connect)</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_box_distance">
+		<title>Nearest Approach Distance to a Box</title>
+		<para>
+			The two functions answer different questions, which is what the change states. A spatiotemporal box carries a period, so <varname>nearestApproachDistance</varname> answers the least distance over the time that its two arguments share, and answers the null value when they share none. The function <varname>distance</varname> measures its two arguments as sets of points and reads no period. The signatures of <varname>distance</varname> whose arguments carry no period keep the name.
+		</para>
+		<para>
+			Version 1.4 gives MobilityDB one SQL dialect across its batch and stream SQL bindings, PostgreSQL, DuckDB, Apache Spark, and Apache Flink, which name every function identically. A function name must therefore be free in each of these engines. The ever, always, and temporal comparison functions are named by a one-letter quantifier, <varname>e</varname>, <varname>a</varname>, or <varname>t</varname>, followed by the comparison spelled out: a shorter name such as <varname>eLt</varname> would coincide with the function <varname>elt</varname> of Apache Spark and Apache Flink. The operators keep their symbols. The following table gives the functions behind each operator in both versions.
+		</para>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_operators">
+		<title>Functions of the Operators</title>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 2 3"?>
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Operators</entry>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>?=</varname>, <varname>%=</varname>, <varname>#=</varname></entry>
+						<entry><varname>ever_eq</varname>, <varname>always_eq</varname>, <varname>temporal_teq</varname>, <varname>tgeo_teq</varname></entry>
+						<entry><varname>eEqual</varname>, <varname>aEqual</varname>, <varname>tEqual</varname></entry>
+					</row>
+					<row>
+						<entry><varname>?&lt;&gt;</varname>, <varname>%&lt;&gt;</varname>, <varname>#&lt;&gt;</varname></entry>
+						<entry><varname>ever_ne</varname>, <varname>always_ne</varname>, <varname>temporal_tne</varname>, <varname>tgeo_tne</varname></entry>
+						<entry><varname>eNotEqual</varname>, <varname>aNotEqual</varname>, <varname>tNotEqual</varname></entry>
+					</row>
+					<row>
+						<entry><varname>?&lt;</varname>, <varname>%&lt;</varname>, <varname>#&lt;</varname></entry>
+						<entry><varname>ever_lt</varname>, <varname>always_lt</varname>, <varname>temporal_tlt</varname></entry>
+						<entry><varname>eLessThan</varname>, <varname>aLessThan</varname>, <varname>tLessThan</varname></entry>
+					</row>
+					<row>
+						<entry><varname>?&lt;=</varname>, <varname>%&lt;=</varname>, <varname>#&lt;=</varname></entry>
+						<entry><varname>ever_le</varname>, <varname>always_le</varname>, <varname>temporal_tle</varname></entry>
+						<entry><varname>eLessEqual</varname>, <varname>aLessEqual</varname>, <varname>tLessEqual</varname></entry>
+					</row>
+					<row>
+						<entry><varname>?&gt;</varname>, <varname>%&gt;</varname>, <varname>#&gt;</varname></entry>
+						<entry><varname>ever_gt</varname>, <varname>always_gt</varname>, <varname>temporal_tgt</varname></entry>
+						<entry><varname>eGreaterThan</varname>, <varname>aGreaterThan</varname>, <varname>tGreaterThan</varname></entry>
+					</row>
+					<row>
+						<entry><varname>?&gt;=</varname>, <varname>%&gt;=</varname>, <varname>#&gt;=</varname></entry>
+						<entry><varname>ever_ge</varname>, <varname>always_ge</varname>, <varname>temporal_tge</varname></entry>
+						<entry><varname>eGreaterEqual</varname>, <varname>aGreaterEqual</varname>, <varname>tGreaterEqual</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+		<para>
+			The position functions, among which <varname>left</varname> and <varname>right</varname> coincide with functions of Apache Spark and Apache Flink, take as a prefix the class whose values or bounding boxes they compare: <varname>set</varname>, <varname>span</varname>, or <varname>spanset</varname> for sets, spans, and span sets, and for a box or a temporal value the type of its bounding box, <varname>tbox</varname>, <varname>stbox</varname>, or <varname>tpcbox</varname>. A temporal Boolean, text, or JSONB value is bounded by its time span and takes <varname>span</varname>. The positions in time and along the three spatial axes take the prefix alike. The following table gives the functions in both versions.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 2"?>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>before</varname></entry>
+						<entry><varname>setBefore</varname>, <varname>spanBefore</varname>, <varname>spansetBefore</varname>, <varname>tboxBefore</varname>, <varname>stboxBefore</varname>, <varname>tpcboxBefore</varname></entry>
+					</row>
+					<row>
+						<entry><varname>after</varname></entry>
+						<entry><varname>setAfter</varname>, <varname>spanAfter</varname>, <varname>spansetAfter</varname>, <varname>tboxAfter</varname>, <varname>stboxAfter</varname>, <varname>tpcboxAfter</varname></entry>
+					</row>
+					<row>
+						<entry><varname>overbefore</varname></entry>
+						<entry><varname>setOverbefore</varname>, <varname>spanOverbefore</varname>, <varname>spansetOverbefore</varname>, <varname>tboxOverbefore</varname>, <varname>stboxOverbefore</varname>, <varname>tpcboxOverbefore</varname></entry>
+					</row>
+					<row>
+						<entry><varname>overafter</varname></entry>
+						<entry><varname>setOverafter</varname>, <varname>spanOverafter</varname>, <varname>spansetOverafter</varname>, <varname>tboxOverafter</varname>, <varname>stboxOverafter</varname>, <varname>tpcboxOverafter</varname></entry>
+					</row>
+					<row>
+						<entry><varname>left</varname></entry>
+						<entry><varname>setLeft</varname>, <varname>spanLeft</varname>, <varname>spansetLeft</varname>, <varname>tboxLeft</varname>, <varname>stboxLeft</varname>, <varname>tpcboxLeft</varname></entry>
+					</row>
+					<row>
+						<entry><varname>right</varname></entry>
+						<entry><varname>setRight</varname>, <varname>spanRight</varname>, <varname>spansetRight</varname>, <varname>tboxRight</varname>, <varname>stboxRight</varname>, <varname>tpcboxRight</varname></entry>
+					</row>
+					<row>
+						<entry><varname>overleft</varname></entry>
+						<entry><varname>setOverleft</varname>, <varname>spanOverleft</varname>, <varname>spansetOverleft</varname>, <varname>tboxOverleft</varname>, <varname>stboxOverleft</varname>, <varname>tpcboxOverleft</varname></entry>
+					</row>
+					<row>
+						<entry><varname>overright</varname></entry>
+						<entry><varname>setOverright</varname>, <varname>spanOverright</varname>, <varname>spansetOverright</varname>, <varname>tboxOverright</varname>, <varname>stboxOverright</varname>, <varname>tpcboxOverright</varname></entry>
+					</row>
+					<row>
+						<entry><varname>below</varname>, <varname>above</varname>, <varname>overbelow</varname>, <varname>overabove</varname></entry>
+						<entry><varname>stboxBelow</varname>, <varname>stboxAbove</varname>, <varname>stboxOverbelow</varname>, <varname>stboxOverabove</varname>, <varname>tpcboxBelow</varname>, <varname>tpcboxAbove</varname>, <varname>tpcboxOverbelow</varname>, <varname>tpcboxOverabove</varname></entry>
+					</row>
+					<row>
+						<entry><varname>front</varname>, <varname>back</varname>, <varname>overfront</varname>, <varname>overback</varname></entry>
+						<entry><varname>stboxFront</varname>, <varname>stboxBack</varname>, <varname>stboxOverfront</varname>, <varname>stboxOverback</varname>, <varname>tpcboxFront</varname>, <varname>tpcboxBack</varname>, <varname>tpcboxOverfront</varname>, <varname>tpcboxOverback</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+		<para>
+			The topological functions, among which <varname>contains</varname> and <varname>overlaps</varname> coincide with a function or a reserved word of Apache Spark and Apache Flink, take as a prefix the class whose values or bounding boxes they compare, as the position functions do. The function <varname>same</varname> of a circular buffer, a network point, a pose, and a pose chain is removed, see <xref linkend="migrating_1.4_removed"/>. The functions comparing the route identifiers of temporal network points are written without an underscore. The following table gives the functions in both versions.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 2"?>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.3</entry>
+						<entry>Version 1.4</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>overlaps</varname></entry>
+						<entry><varname>setOverlaps</varname>, <varname>spanOverlaps</varname>, <varname>spansetOverlaps</varname>, <varname>tboxOverlaps</varname>, <varname>stboxOverlaps</varname>, <varname>tpcboxOverlaps</varname></entry>
+					</row>
+					<row>
+						<entry><varname>contains</varname></entry>
+						<entry><varname>setContains</varname>, <varname>spanContains</varname>, <varname>spansetContains</varname>, <varname>tboxContains</varname>, <varname>stboxContains</varname>, <varname>tpcboxContains</varname></entry>
+					</row>
+					<row>
+						<entry><varname>contained</varname></entry>
+						<entry><varname>setContained</varname>, <varname>spanContained</varname>, <varname>spansetContained</varname>, <varname>tboxContained</varname>, <varname>stboxContained</varname>, <varname>tpcboxContained</varname></entry>
+					</row>
+					<row>
+						<entry><varname>adjacent</varname></entry>
+						<entry><varname>spanAdjacent</varname>, <varname>spansetAdjacent</varname>, <varname>tboxAdjacent</varname>, <varname>stboxAdjacent</varname>, <varname>tpcboxAdjacent</varname></entry>
+					</row>
+					<row>
+						<entry><varname>same</varname></entry>
+						<entry><varname>spanSame</varname>, <varname>tboxSame</varname>, <varname>stboxSame</varname>, <varname>tpcboxSame</varname></entry>
+					</row>
+					<row>
+						<entry><varname>same_rid</varname></entry>
+						<entry><varname>sameRid</varname></entry>
+					</row>
+					<row>
+						<entry><varname>contains_rid</varname></entry>
+						<entry><varname>containsRid</varname></entry>
+					</row>
+					<row>
+						<entry><varname>contained_rid</varname></entry>
+						<entry><varname>containedRid</varname></entry>
+					</row>
+					<row>
+						<entry><varname>overlaps_rid</varname></entry>
+						<entry><varname>overlapsRid</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+	</sect1>
+</appendix>

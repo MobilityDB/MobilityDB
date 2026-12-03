@@ -443,7 +443,7 @@ tpointseq_tcentroid_finalfn(TSequence **sequences, int count, int32_t srid)
 /**
  * @ingroup meos_geo_agg
  * @brief Final function for temporal centroid aggregation of temporal points
- * @param[in] state Current aggregate value @nullable
+ * @param[in] state Current aggregate value @nullable @freed
  * @csqlfn #Tpoint_tcentroid_finalfn()
  */
 Temporal *

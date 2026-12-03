@@ -138,6 +138,22 @@ SELECT eDisjoint(geometry 'Point(1 1)', tgeompoint '[Point(1 1)@2001-01-01, Poin
 SELECT eIntersects(geometry 'Point(2 2)', tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-02]');
 -- Standing still for one segment and moving on the next
 SELECT eIntersects(geometry 'Point(1 1)', tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]');
+-- A point one unit in the last place off an end of a segment, off its line by
+-- 1.4e-10, is never met, as the restriction to it is empty; a point the
+-- segment holds is met where the restriction finds it
+SELECT eIntersects(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT atValue(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT eIntersects(tgeompoint 'SRID=3857;[Point(11766753.255648725 2430299.3141184947)@2020-06-01 17:09:13.432584+00, Point(11766753.807779608 2430297.6148758945)@2020-06-01 17:09:13.554138+00]', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT atValue(tgeompoint 'SRID=3857;[Point(11766753.255648725 2430299.3141184947)@2020-06-01 17:09:13.432584+00, Point(11766753.807779608 2430297.6148758945)@2020-06-01 17:09:13.554138+00]', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT eIntersects(tgeompoint 'SRID=3857;Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT tIntersects(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(1 1)');
+SELECT atValue(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(1 1)');
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(3 3)');
+-- A point a segment holds is met at its position whatever the size of the
+-- segment, one too short or too long for its squared length to be a double
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(1e-170 1e-170)@2001-01-03]', geometry 'Point(5e-171 5e-171)');
+SELECT tIntersects(tgeompoint '[Point(-1e200 0)@2001-01-01, Point(1e200 0)@2001-01-05]', geometry 'Point(-5e199 0)');
 -- Empty
 SELECT eIntersects(geometry 'Point empty', tgeompoint 'Point(1 1)@2001-01-01');
 SELECT eIntersects(geometry 'Point empty', tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}');

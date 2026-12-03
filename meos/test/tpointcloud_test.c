@@ -281,7 +281,7 @@ int main(void)
   const Pcpoint *pts[3] = { p1, p2, p3 };
   Pcpatch *pa = pcpatch_make(pts, 3);
   assert(pa != NULL);
-  assert(pcpatch_npoints(pa) == 3);
+  assert(pcpatch_num_points(pa) == 3);
 
   /* A point and a patch are read in the schema their pcid names, so the
    * coordinates of a point and the SRID of a box are the ones that schema
@@ -428,7 +428,7 @@ int main(void)
   int count;
   Pcpoint **points = pcpatch_points(pa, &count);
   assert(points != NULL);
-  assert(count == (int) pcpatch_npoints(pa));
+  assert(count == (int) pcpatch_num_points(pa));
   for (int i = 0; i < count; i++)
   {
     Pcpoint *nth = pcpatch_point_n(pa, i + 1);
@@ -442,12 +442,12 @@ int main(void)
 
   /* The point count and density aggregates sum the patches instant by
    * instant */
-  SkipList *npstate = tpcpatch_tnpoints_transfn(NULL, tpcpatch);
-  npstate = tpcpatch_tnpoints_transfn(npstate, tpcpatch2);
+  SkipList *npstate = tpcpatch_tnum_points_transfn(NULL, tpcpatch);
+  npstate = tpcpatch_tnum_points_transfn(npstate, tpcpatch2);
   Temporal *np = temporal_tagg_finalfn(npstate);
   assert(np != NULL);
   char *np_out = temporal_out(np, 6, &size_out);
-  printf("tpcpatch_tnpoints_transfn: %s\n", np_out);
+  printf("tpcpatch_tnum_points_transfn: %s\n", np_out);
   SkipList *dstate = tpcpatch_tdensity_transfn(NULL, tpcpatch);
   Temporal *dens = temporal_tagg_finalfn(dstate);
   assert(dens != NULL);
@@ -462,9 +462,9 @@ int main(void)
    * then one of 3 */
   assert(tpcpoint_pcid(tpcpoint) == 1);
   assert(tpcpatch_pcid(tpcpatch) == 1);
-  assert(tpcpatch_start_npoints(tpcpatch) == 2);
-  assert(tpcpatch_end_npoints(tpcpatch) == 2);
-  assert(tpcpatch_npoints(tpcpatch) == 2);
+  assert(tpcpatch_start_num_points(tpcpatch) == 2);
+  assert(tpcpatch_end_num_points(tpcpatch) == 2);
+  assert(tpcpatch_num_points(tpcpatch) == 2);
   assert(meos_errno() == 0);
   pts[0] = p1 = pcpoint_make(2, v1, 3);
   pts[1] = p2 = pcpoint_make(2, v2, 3);
@@ -479,9 +479,9 @@ int main(void)
   TSequence *pseq = tsequence_make(pinsts, 2, true, true, STEP, false);
   assert(pseq != NULL);
   uint32_t seq_pcid = tpcpatch_pcid((Temporal *) pseq);
-  uint32_t seq_start = tpcpatch_start_npoints((Temporal *) pseq);
-  uint32_t seq_end = tpcpatch_end_npoints((Temporal *) pseq);
-  int64 seq_total = tpcpatch_npoints((Temporal *) pseq);
+  uint32_t seq_start = tpcpatch_start_num_points((Temporal *) pseq);
+  uint32_t seq_end = tpcpatch_end_num_points((Temporal *) pseq);
+  int64 seq_total = tpcpatch_num_points((Temporal *) pseq);
   printf("tpcpatch sequence: pcid %u, start %u, end %u, total %ld points\n",
     seq_pcid, seq_start, seq_end, (long) seq_total);
   assert(seq_pcid == 2 && seq_start == 2 && seq_end == 3 && seq_total == 5);
@@ -491,10 +491,10 @@ int main(void)
   assert(tpcpoint_pcid(tpcpatch) == INT_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_start_npoints(tpcpoint) == INT_MAX);
+  assert(tpcpatch_start_num_points(tpcpoint) == INT_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_npoints(tpcpoint) == -1);
+  assert(tpcpatch_num_points(tpcpoint) == -1);
   assert(meos_errno() != 0);
   meos_errno_reset();
 
@@ -504,9 +504,9 @@ int main(void)
   assert(meos_errno() == 0);
   assert(tpcpoint_pcid(tpcpoint) == 1);
   assert(tpcpatch_pcid((Temporal *) pseq) == 2);
-  assert(tpcpatch_start_npoints((Temporal *) pseq) == 2);
-  assert(tpcpatch_end_npoints((Temporal *) pseq) == 3);
-  assert(tpcpatch_npoints((Temporal *) pseq) == 5);
+  assert(tpcpatch_start_num_points((Temporal *) pseq) == 2);
+  assert(tpcpatch_end_num_points((Temporal *) pseq) == 3);
+  assert(tpcpatch_num_points((Temporal *) pseq) == 5);
   printf("errno reading the pcid and point counts with no schema "
     "registered: %d\n", meos_errno());
   assert(meos_errno() == 0);

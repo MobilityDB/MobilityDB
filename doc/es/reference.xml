@@ -4318,7 +4318,7 @@
 					<para><link linkend="tpcpoint_tCount"><varname>tCount</varname>, <varname>wCount</varname></link>: Conteo temporal y conteo por ventana de filas superpuestas en cada marca de tiempo</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tnpoints"><varname>tnpoints</varname></link>: Conteo de puntos de pcpatch por instante, sumado a través de las filas</para>
+					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Conteo de puntos de pcpatch por instante, sumado a través de las filas</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>

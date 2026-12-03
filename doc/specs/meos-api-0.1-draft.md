@@ -30,7 +30,7 @@ The specification is **descriptive of the MEOS C API**, not prescriptive of new 
 | `cType` | A C type spelling exactly as it appears in the header (e.g. `TInstant **`). |
 | `canonical` | A normalised form of a `cType`, used by binding-generators that prefer a uniform type vocabulary (e.g. `[TInstant *]` for an array of pointers). For v0.1, `canonical` may equal `cType` — the field is reserved for future normalisation rules. |
 | `Doxygen block` | A C comment of the form `/** … */` immediately preceding a declaration; the source-of-truth for annotations (§5). |
-| Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter it qualifies (`@nullable`, `@freed`). |
+| Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter or result it qualifies (`@nullable`, `@freed`, `@borrowed`). |
 
 JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-api.json` files are strict JSON).
 
@@ -68,7 +68,7 @@ A function entry describes one public function. Required fields are marked `★`
 | `file` ★ | string | yes | Header file in which the declaration appears, relative to the MEOS include root (`meos.h`, `meos_internal.h`, `meos_catalog.h`, …). |
 | `returnType` ★ | object | yes | `{ "c": "<cType>", "canonical": "<canonical>" }`. |
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
-| `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one, which is never released. Read from the C return type (§5). |
+| `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one or one whose `@return` entry ends with `@borrowed`, which is never released. Read from the C return type and the `@return` entry (§5). |
 | `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). |
 | `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `"free"` when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
@@ -83,7 +83,7 @@ Each parameter entry has the shape:
 | `canonical` ★ | string | yes | Canonical form (may equal `cType`). |
 | `direction` | string | optional | `"in"` (default), `"out"`, or `"inout"`. From `(out)` / `(inout)` annotations. |
 | `nullable` | boolean | optional | `true` if `NULL` is an accepted input. |
-| `ownership` | string | optional | Of a pointer argument the call takes over or modifies: `"freed"` (`@freed`: the call frees it), `"replaced"` (`@param[in,out]` and a result of the same type, which replaces it) or `"mutated"` (`@param[in,out]` otherwise: the caller keeps it). Absent, the caller keeps the argument unchanged (§5). |
+| `ownership` | string | optional | Of a pointer argument the call takes over or modifies: `"freed"` (`@freed`: the call frees it), `"replaced"` (`@param[in,out]` and a result of the same type, which replaces it) or `"mutated"` (`@param[in,out]` otherwise: the caller keeps it), or, of an argument the result reads, `"borrowed"` (`@borrowed`: the caller keeps it and releases it no sooner than the result). Absent, the caller keeps the argument unchanged (§5). |
 | `array` | object | optional | Present if the parameter is an array. `{ "lengthFrom": "<param-name>" }` (length carried in another parameter) or `{ "zeroTerminated": true }`. From `(array length=…)` / `(array zero-terminated=1)`. |
 | `closure` | object | optional | Present if the parameter is a callback. `{ "userData": "<param-name>", "destroy": "<param-name>" }`. From `(scope …)` / `(closure …)` / `(destroy …)`. |
 | `doc` | string | optional | Per-parameter description. |
@@ -128,11 +128,40 @@ spanset_union_finalfn(SpanSet *state)
 A tag marks the exception and its absence states the default, so a function carries a tag only where
 it departs from what its C declaration already states.
 
+### Why MEOS states who owns a value
+
+A binding (PyMEOS, JMEOS, MEOS.NET, MEOS.js, GoMEOS, meos-rs) wraps each MEOS value in an object of
+its language, and that language's garbage collector releases the value once no object uses it. The
+binding can do this safely only if it knows, for every pointer crossing the API, who owns it and how
+long it must live. The C declaration alone does not say it all, so MEOS states the rest with a few
+tags, MEOS-API turns them into catalog fields (§4), and every binding reads those fields instead of
+guessing from function names:
+
+| Situation | Example | What the binding does | Stated by |
+|---|---|---|---|
+| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with `free` or the function named by `release` | a pointer result without `const` (no tag) |
+| MEOS keeps the result itself | `meos_proj_get_context` | never releases it | `const`, or `@borrowed` on the `@return` entry |
+| The call frees an argument | `spanset_union_finalfn` frees its state | stops owning the argument after the call | `@freed` on the `@param` entry |
+| The result replaces an argument | `temporal_append_tinstant` | moves ownership from the argument to the result | `@param[in,out]` with a result of the same type |
+| The result keeps reading an argument | the cursor `rtree_nn_cursor_open` answers reads its tree | keeps the argument alive as long as the result | `@borrowed` on the `@param` entry |
+
+The last row shows why a stated fact matters. The cursor does not copy the tree; it reads it at
+every call to `rtree_nn_cursor_next`. A program that opens a cursor and then stops using the tree
+would otherwise let its garbage collector free the tree while the cursor still walks it, and the
+next call reads freed memory. A binding guessing the dependency from a name (a releaser ending in
+`_close`) breaks as soon as MEOS changes; the tag states it once, and every binding follows. The
+word is the same on both sides because the meaning is: `@borrowed` is a value held without being
+owned, the result borrowed by the caller from MEOS, or the argument borrowed by the result from the
+caller. `tools/scripts/check_freed_params.py` holds `@freed` and `@borrowed` to the code, so a tag
+cannot drift from what the function does.
+
 The Doxygen tags MEOS-API consumes in v0.1:
 
 | Doxygen tag | States | Notes |
 |---|---|---|
 | `@freed` at the end of a `@param` entry | the call frees that argument | A public `void` function whose only pointer argument is `@freed` releases values of that type (`rtree_free`, `geomval_arr_free`); after a call freeing an argument, the caller holds that value no more. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function frees carries `@freed` or is `[in,out]`, and a `@freed` argument is freed. A pointer result without `const` is a new value the caller owns, and a `const` one is not; neither carries a tag. |
+| `@borrowed` at the end of the `@return` entry | MEOS owns the result | A pointer result MEOS keeps and destroys itself, which C cannot state `const` because the library it is handed to takes a mutable pointer: the PROJ context `meos_proj_get_context` answers, which `meos_finalize` destroys. The caller never releases it. |
+| `@borrowed` at the end of a `@param` entry | the result reads that argument | The value the call makes stores the argument itself and reads it until it is released: the cursor `rtree_nn_cursor_open` answers reads its `rtree` until `rtree_nn_cursor_close`. The caller keeps the argument and releases it no sooner than the result. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function stores in a member of a value (`cursor->rtree = rtree;`) carries `@borrowed`, and a `@borrowed` argument is so stored. |
 | `@nullable` at the end of a `@param` entry | the argument accepts `NULL` | `tools/scripts/check_nullable_params.py` holds the tag to the code: an argument without it is validated not `NULL`. |
 | `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free (`temporal_append_tinstant` with `expand`) or return itself (the transition functions of the aggregates). A function returning an argument documents it so, as `check_freed_params.py` requires. |
 | `(array length=name)` | `array.lengthFrom: name` | Length comes from another parameter of the same function. |

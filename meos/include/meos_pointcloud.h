@@ -271,7 +271,7 @@ extern Pcpatch *pcpatch_copy(const Pcpatch *pa);
 /* Accessor */
 
 extern uint32_t pcpatch_get_pcid(const Pcpatch *pa);
-extern uint32_t pcpatch_npoints(const Pcpatch *pa);
+extern uint32_t pcpatch_num_points(const Pcpatch *pa);
 extern Pcpoint *pcpatch_point_n(const Pcpatch *pa, int n);
 extern Pcpoint **pcpatch_points(const Pcpatch *pa, int *count);
 extern uint32 pcpatch_hash(const Pcpatch *pa);
@@ -588,9 +588,9 @@ extern Temporal *tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *bbox,
 extern Temporal *tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern uint32_t tpcpatch_pcid(const Temporal *temp);
-extern uint32_t tpcpatch_start_npoints(const Temporal *temp);
-extern uint32_t tpcpatch_end_npoints(const Temporal *temp);
-extern int64 tpcpatch_npoints(const Temporal *temp);
+extern uint32_t tpcpatch_start_num_points(const Temporal *temp);
+extern uint32_t tpcpatch_end_num_points(const Temporal *temp);
+extern int64 tpcpatch_num_points(const Temporal *temp);
 extern GSERIALIZED *tpcpatch_swath(const Temporal *temp, const Interval *maxt);
 
 /*****************************************************************************
@@ -824,7 +824,7 @@ extern double nad_tpointcloud_tpointcloud(const Temporal *temp1,
 extern TPCBox *tpc_extent_transfn(TPCBox *state, const Temporal *temp);
 extern TPCBox *tpcbox_extent_transfn(TPCBox *state, const TPCBox *bbox);
 extern SkipList *tpcpatch_tdensity_transfn(SkipList *state, const Temporal *temp);
-extern SkipList *tpcpatch_tnpoints_transfn(SkipList *state, const Temporal *temp);
+extern SkipList *tpcpatch_tnum_points_transfn(SkipList *state, const Temporal *temp);
 
 /*****************************************************************************
  * tpcpoint spatial predicates
