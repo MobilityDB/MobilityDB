@@ -214,6 +214,23 @@ faces draw, so their distance is the same double.
 |---|---|---|
 | `TRIANGLE((0 0,4 0,0 4,0 0))`, `POLYGON((3 3,5 3,5 5,3 5,3 3))` | `1.4142135623730951` | the corner `(3 3)` faces the hypotenuse `x + y = 4`, `sqrt(2)` away; a distance that does not read the triangle as a polygon answers `0` |
 
+In three dimensions, so is the distance of a triangle, a TIN, and a polygon or a
+polyhedral surface whose faces each lie exactly in a plane, and of a solid,
+which holds what lies inside it. Two such geometries are nearest at two points
+of their segments, at a vertex of one and its foot inside a face of the other,
+or meet where a segment of one crosses a face of the other, and the answer is
+the least of the doubles nearest these distances.
+
+| Operands | Answer | Why it needs care |
+|---|---|---|
+| `POINT Z(0 0 0)`, `TRIANGLE Z((1 0 0,0 1 0,0 0 1,1 0 0))` | `0.5773502691896257` | the foot lies inside the face, `1/sqrt(3)` away; a distance computed in doubles answers the double below |
+| a square at height 0, a larger triangle parallel to it at height 3 | `3` | the distance is reached at every vertex of the square; a distance computed in doubles answers the double above |
+| `LINESTRING Z(1e60 1e60 -1e60,1e60 1e60 4e60)`, a square of side `2e60` at height 0 | `0` | the segment crosses the square far from its edges, which a distance read from edges and vertices misses, answering `1e60` |
+
+A polygon whose vertices do not lie exactly in one plane and a solid inside a
+collection are measured in doubles, and a geometry carrying an arc raises an
+error.
+
 ### 5.2 Moving values over continuous time
 
 MEOS reads time as continuous. Between two instants a moving point moves along

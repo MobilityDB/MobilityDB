@@ -94,6 +94,8 @@ extern int plane_cross_dot_sign(const double *a, const double *b,
 
 extern int plane_point_offset_sign(const double *a, const double *b,
   const double *c, const double *p, double d);
+extern double plane_point_distance_exact(const double *a,
+  const double *b, const double *c, const double *p);
 
 /* A sum of up to EXACT_SUM_MAXTERMS doubles held exactly as an expansion,
  * with the double nearest to it and a bound on the error of that double */
@@ -865,6 +867,11 @@ ddb_triple3_points(const double *a, const double *b, const double *c,
   const double *d, DDBound *r);
 extern bool
 ddb_nearest_root(DDBound n, DDBound d, double *result);
+extern void plane_point_ddb_values(const double *a, const double *b,
+  const double *c, const double *p, DDBound *en, DDBound *nn);
+extern void plane_point_wide_values(DyadicWideArena *ar, const double *a,
+  const double *b, const double *c, const double *p, DyadicWide **en,
+  DyadicWide **nn);
 extern int
 segment_square_cmp(const ExactSum *sums, const SegmentSquare *s1,
   const SegmentSquare *s2);
