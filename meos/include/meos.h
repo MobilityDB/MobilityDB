@@ -636,6 +636,7 @@ extern int32 date_to_unix_days(DateADT d);
 extern Set *dateset_origins(const Set *s, const text *zone);
 extern Set *dateset_to_tstzset(const Set *s);
 extern Span *datespan_to_tstzspan(const Span *s);
+extern Set *datespan_weekdays(const Span *s, int weekdays);
 extern SpanSet *datespanset_to_tstzspanset(const SpanSet *ss);
 extern Set *float_to_set(double d);
 extern Span *float_to_span(double d);
