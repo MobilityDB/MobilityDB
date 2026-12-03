@@ -38,7 +38,7 @@ that fulfills its objective. Its elements:
 |---|---|
 | Recurring value | `(T, r, S)`: template `T` of any temporal type, reference origin `r`, origins `S` a `tstzset`; occurrence at `s` is `T` shifted by the elapsed duration `s - r` |
 | Service dates | A `dateset` `D` and a time zone `z`; origin of a date `d` is local noon of `d` in `z` minus 12 hours (the GTFS definition), which is correct across daylight-saving changes and for stop times beyond 24:00 |
-| Normalization | Outside MEOS: an adapter resolves a source (GTFS, NeTEx, iCalendar) into `D = (B ∪ A) − X` with the existing `dateset` operators `+`, `-` and the `setUnion` aggregate |
+| Normalization | An adapter maps the fields of a source (GTFS, NeTEx, iCalendar) to MEOS calls: the weekly rule to `datespan_weekdays` (the base dates `B`), and `D = (B ∪ A) − X` with the existing `dateset` operators `+`, `-` and the `setUnion` aggregate. The parsing of each format stays in its adapter; no date is computed outside MEOS |
 | Template-level operations | Shift-invariant operations (trajectory, length, value set, ever and always predicates against a static value) give one answer for all occurrences; shift-equivariant ones (speed, distance to a static geometry, restriction to a geometry) give a new template over the same origins |
 | Shared origins | Two recurring values with the same reference origin, whose occurrences at distinct origins do not overlap, interact through their templates: `g(P1, P2) = (g(T1, T2), r, S1 ∩ S2)` |
 | Candidate selection | The origins whose occurrence meets `[wl, wu]` are exactly `S ∩ [wl - umax, wu - umin]`, with `[umin, umax]` the support of `T` relative to `r`: two binary searches |
