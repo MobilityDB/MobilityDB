@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: geo_rotate_geo</title>
+<title>MobilityDB: geo_rotate_origin</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -82,7 +82,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_ga396b64f605564642d544846bb17d6fb4.html#ga396b64f605564642d544846bb17d6fb4">geo_affine</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_ga299cf84d92b4ed714ddb03c9b98ed9e9.html#ga299cf84d92b4ed714ddb03c9b98ed9e9">geo_reverse</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a.html#ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a">geo_rotate</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__geo__base__transf_ga5127ce53ba21d0f5266a3fb5966e166d.html#ga5127ce53ba21d0f5266a3fb5966e166d">geo_rotate_geo</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__geo__base__transf_ga02d1633897d7670fe8aaf1fc0c260ff4.html#ga02d1633897d7670fe8aaf1fc0c260ff4">geo_rotate_origin</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_gadcfde9fe313c08bc91a737890f7708ef.html#gadcfde9fe313c08bc91a737890f7708ef">geo_rotate_x</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_gaba34d227e4332fc371bcb18761ad8f29.html#gaba34d227e4332fc371bcb18761ad8f29">geo_rotate_y</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_gae53b4d7029df8688b69d14d5b6ae3baa.html#gae53b4d7029df8688b69d14d5b6ae3baa">geo_rotate_z</a></td></tr>
@@ -98,14 +98,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga5127ce53ba21d0f5266a3fb5966e166d" name="ga5127ce53ba21d0f5266a3fb5966e166d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga5127ce53ba21d0f5266a3fb5966e166d">&#9670;&#160;</a></span>geo_rotate_geo()</h2>
+<a id="ga02d1633897d7670fe8aaf1fc0c260ff4" name="ga02d1633897d7670fe8aaf1fc0c260ff4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga02d1633897d7670fe8aaf1fc0c260ff4">&#9670;&#160;</a></span>geo_rotate_origin()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> * geo_rotate_geo </td>
+          <td class="memname"><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> * geo_rotate_origin </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
           <td class="paramname"><em>gs</em>, </td>
@@ -131,11 +131,11 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a geometry rotated counter-clockwise around a point geometry. </p>
-<p >The rotation of <a class="el" href="group__meos__geo__base__transf_ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a.html#ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a" title="Return a geometry rotated counter-clockwise around a point.">geo_rotate</a> about the coordinates of the point, read as <a class="el" href="group__meos__geo__transf_gaf39c33f57eb0b90173cd26a08289aa60.html#gaf39c33f57eb0b90173cd26a08289aa60" title="Return a temporal geo rotated counter-clockwise around a point geometry.">tgeo_rotate_geo</a> reads it: the point is not empty, and it states the SRID of the geometry or none </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The rotation of <a class="el" href="group__meos__geo__base__transf_ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a.html#ga2ac2a5f8b3bf5b957a8ea2fc28d98b9a" title="Return a geometry rotated counter-clockwise around a point.">geo_rotate</a> about the coordinates of the point, read as <a class="el" href="group__meos__geo__transf_ga09c34cee576569cdbb56f5e1de32645b.html#ga09c34cee576569cdbb56f5e1de32645b" title="Return a temporal geo rotated counter-clockwise around a point geometry.">tgeo_rotate_origin</a> reads it: the point is not empty, and it states the SRID of the geometry or none </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">angle</td><td>Rotation angle in radians </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">origin</td><td>Center of the rotation @csqlfn <a class="el" href="group__mobilitydb__geo__base__transf_ga392483f39e28bc636495be00c56768d0.html#ga392483f39e28bc636495be00c56768d0" title="Return a geometry rotated counter-clockwise around a point geometry @sqlfn rotate() @altsqlfn geoRota...">Geo_rotate_geo()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">origin</td><td>Center of the rotation @csqlfn <a class="el" href="group__mobilitydb__geo__base__transf_ga63fc40ccb177dc8e158f7325734349cf.html#ga63fc40ccb177dc8e158f7325734349cf" title="Return a geometry rotated counter-clockwise around a point geometry @sqlfn rotate() @altsqlfn geoRota...">Geo_rotate_origin()</a> </td></tr>
   </table>
   </dd>
 </dl>
