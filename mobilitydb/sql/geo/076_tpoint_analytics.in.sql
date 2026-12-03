@@ -269,30 +269,30 @@ CREATE FUNCTION tprecision(tgeogpoint, duration interval,
 
 CREATE FUNCTION minDistSimplify(tgeompoint, float)
 RETURNS tgeompoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION minDistSimplify(tgeogpoint, float)
 RETURNS tgeogpoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION minTimeDeltaSimplify(tgeompoint, interval)
 RETURNS tgeompoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION minTimeDeltaSimplify(tgeogpoint, interval)
 RETURNS tgeogpoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION maxDistSimplify(tgeompoint, float, boolean DEFAULT TRUE)
 RETURNS tgeompoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_max_dist'
+AS 'MODULE_PATHNAME', 'Temporal_max_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION douglasPeuckerSimplify(tgeompoint, float, boolean DEFAULT TRUE)
 RETURNS tgeompoint
-AS 'MODULE_PATHNAME', 'Temporal_simplify_dp'
+AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION extendedKalmanFilter(tgeompoint, gate float, q float, variance float, to_drop boolean DEFAULT TRUE)

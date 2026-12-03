@@ -40,22 +40,22 @@
 
 CREATE FUNCTION minDistSimplify(tpose, float)
   RETURNS tpose
-  AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+  AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION minTimeDeltaSimplify(tpose, interval)
   RETURNS tpose
-  AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+  AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION maxDistSimplify(tpose, float, boolean DEFAULT TRUE)
   RETURNS tpose
-  AS 'MODULE_PATHNAME', 'Temporal_simplify_max_dist'
+  AS 'MODULE_PATHNAME', 'Temporal_max_dist_simplify'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION douglasPeuckerSimplify(tpose, float, boolean DEFAULT TRUE)
   RETURNS tpose
-  AS 'MODULE_PATHNAME', 'Temporal_simplify_dp'
+  AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/

@@ -2714,7 +2714,7 @@ temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2,
  * @param[in] dist Minimum distance
  */
 TSequence *
-tsequence_simplify_min_dist(const TSequence *seq, double dist)
+tsequence_min_dist_simplify(const TSequence *seq, double dist)
 {
   LiftedFunctionInfo lfinfo;
   memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
@@ -2755,11 +2755,11 @@ tsequence_simplify_min_dist(const TSequence *seq, double dist)
  * @param[in] dist Distance
  */
 TSequenceSet *
-tsequenceset_simplify_min_dist(const TSequenceSet *ss, double dist)
+tsequenceset_min_dist_simplify(const TSequenceSet *ss, double dist)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_min_dist(TSEQUENCESET_SEQ_N(ss, i), dist);
+    sequences[i] = tsequence_min_dist_simplify(TSEQUENCESET_SEQ_N(ss, i), dist);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -2882,10 +2882,10 @@ ensure_tsimplify_type(MeosType type)
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_min_dist()
+ * @csqlfn #Temporal_min_dist_simplify()
  */
 Temporal *
-temporal_simplify_min_dist(const Temporal *temp, double dist)
+temporal_min_dist_simplify(const Temporal *temp, double dist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -2906,14 +2906,14 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_min_dist(point, dist);
+    Temporal *simp = temporal_min_dist_simplify(point, dist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_min_dist((TSequence *) temp, dist);
-  return (Temporal *) tsequenceset_simplify_min_dist((TSequenceSet *) temp,
+    return (Temporal *) tsequence_min_dist_simplify((TSequence *) temp, dist);
+  return (Temporal *) tsequenceset_min_dist_simplify((TSequenceSet *) temp,
     dist);
 }
 
@@ -2930,7 +2930,7 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
  * @param[in] mint Minimum time interval
  */
 TSequence *
-tsequence_simplify_min_tdelta(const TSequence *seq, const Interval *mint)
+tsequence_min_time_delta_simplify(const TSequence *seq, const Interval *mint)
 {
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   /* Add first instant to the output sequence */
@@ -2969,11 +2969,13 @@ tsequence_simplify_min_tdelta(const TSequence *seq, const Interval *mint)
  * @param[in] mint Minimum time interval
  */
 TSequenceSet *
-tsequenceset_simplify_min_tdelta(const TSequenceSet *ss, const Interval *mint)
+tsequenceset_min_time_delta_simplify(const TSequenceSet *ss,
+  const Interval *mint)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_min_tdelta(TSEQUENCESET_SEQ_N(ss, i), mint);
+    sequences[i] = tsequence_min_time_delta_simplify(TSEQUENCESET_SEQ_N(ss, i),
+      mint);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -2990,10 +2992,10 @@ tsequenceset_simplify_min_tdelta(const TSequenceSet *ss, const Interval *mint)
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_min_tdelta()
+ * @csqlfn #Temporal_min_time_delta_simplify()
  */
 Temporal *
-temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
+temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(mint, NULL);
@@ -3012,15 +3014,16 @@ temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_min_tdelta(point, mint);
+    Temporal *simp = temporal_min_time_delta_simplify(point, mint);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_min_tdelta((TSequence *) temp, mint);
-  return (Temporal *) tsequenceset_simplify_min_tdelta((TSequenceSet *) temp,
-    mint);
+    return (Temporal *) tsequence_min_time_delta_simplify((TSequence *) temp,
+      mint);
+  return (Temporal *) tsequenceset_min_time_delta_simplify(
+    (TSequenceSet *) temp, mint);
 }
 
 /***********************************************************************
@@ -3266,7 +3269,7 @@ tpointseq_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 TSequence *
-tsequence_simplify_max_dist(const TSequence *seq, double dist, bool syncdist,
+tsequence_max_dist_simplify(const TSequence *seq, double dist, bool syncdist,
   uint32_t minpts)
 {
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
@@ -3318,12 +3321,12 @@ tsequence_simplify_max_dist(const TSequence *seq, double dist, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 static TSequenceSet *
-tsequenceset_simplify_max_dist(const TSequenceSet *ss, double dist,
+tsequenceset_max_dist_simplify(const TSequenceSet *ss, double dist,
   bool syncdist, uint32_t minpts)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_max_dist(TSEQUENCESET_SEQ_N(ss, i), dist,
+    sequences[i] = tsequence_max_dist_simplify(TSEQUENCESET_SEQ_N(ss, i), dist,
       syncdist, minpts);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
@@ -3341,10 +3344,10 @@ tsequenceset_simplify_max_dist(const TSequenceSet *ss, double dist,
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_max_dist()
+ * @csqlfn #Temporal_max_dist_simplify()
  */
 Temporal *
-temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
+temporal_max_dist_simplify(const Temporal *temp, double dist, bool syncdist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -3365,15 +3368,15 @@ temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_max_dist(point, dist, syncdist);
+    Temporal *simp = temporal_max_dist_simplify(point, dist, syncdist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_max_dist((TSequence *) temp, dist,
+    return (Temporal *) tsequence_max_dist_simplify((TSequence *) temp, dist,
       syncdist, 2);
-  return (Temporal *) tsequenceset_simplify_max_dist((TSequenceSet *) temp,
+  return (Temporal *) tsequenceset_max_dist_simplify((TSequenceSet *) temp,
     dist, syncdist, 2);
 }
 
@@ -3400,8 +3403,8 @@ int_cmp(const void *a, const void *b)
  * Douglas-Peucker line simplification algorithm
  */
 static TSequence *
-tsequence_simplify_dp(const TSequence *seq, double dist, bool syncdist,
-  uint32_t minpts)
+tsequence_douglas_peucker_simplify(const TSequence *seq, double dist,
+  bool syncdist, uint32_t minpts)
 {
   int *stack, *outlist; /* recursion stack */
   int stack_static[DP_STACK_SIZE];
@@ -3481,13 +3484,13 @@ tsequence_simplify_dp(const TSequence *seq, double dist, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 static TSequenceSet *
-tsequenceset_simplify_dp(const TSequenceSet *ss, double dist, bool syncdist,
-  uint32_t minpts)
+tsequenceset_douglas_peucker_simplify(const TSequenceSet *ss, double dist,
+  bool syncdist, uint32_t minpts)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_dp(TSEQUENCESET_SEQ_N(ss, i), dist,
-      syncdist, minpts);
+    sequences[i] = tsequence_douglas_peucker_simplify(TSEQUENCESET_SEQ_N(ss, i),
+      dist, syncdist, minpts);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -3504,10 +3507,11 @@ tsequenceset_simplify_dp(const TSequenceSet *ss, double dist, bool syncdist,
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_dp()
+ * @csqlfn #Temporal_douglas_peucker_simplify()
  */
 Temporal *
-temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
+temporal_douglas_peucker_simplify(const Temporal *temp, double dist,
+  bool syncdist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -3528,16 +3532,16 @@ temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_dp(point, dist, syncdist);
+    Temporal *simp = temporal_douglas_peucker_simplify(point, dist, syncdist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_dp((TSequence *) temp, dist,
-      syncdist, 2);
-  return (Temporal *) tsequenceset_simplify_dp((TSequenceSet *) temp, dist,
-    syncdist, 2);
+    return (Temporal *) tsequence_douglas_peucker_simplify((TSequence *) temp,
+      dist, syncdist, 2);
+  return (Temporal *) tsequenceset_douglas_peucker_simplify(
+    (TSequenceSet *) temp, dist, syncdist, 2);
 }
 
 
