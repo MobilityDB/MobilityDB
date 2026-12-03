@@ -38,7 +38,7 @@ names of the MEOS functions are the portable naming notes of MobilityDB #2861.
 | Gateway | MobilityAPI | The one contract a client reads: OGC API Moving Features, collections (Part 1) and streams (Part 4) |
 | Browser library | MEOS.js: `meos.js/viewer`, `meos.js/deckgl` | Reads the trips of a file or a collection, decodes MEOS values, computes in the browser, builds the deck.gl layers |
 | Desktop library | PyMEOS (`pymeos_cffi`) | Decodes MEOS values and computes in the Python of QGIS and of a notebook |
-| Viewers | MobilityDeck, MOVE, MobilityOpenLayers, MobilityLeaflet, MobilityGeoServer, MEOS.js-examples, the notebooks of MobilityDeck | One viewer for each environment its users work in; the engine they show is a setting of MobilityAPI, not code |
+| Viewers | MobilityDeck, MOVE, MobilityOpenLayers, MobilityLeaflet, MobilityGeoServer, MEOS.js-examples, the Jupyter notebooks of MobilityDataScienceBook and its second volume | One viewer for each environment its users work in; the engine they show is a setting of MobilityAPI, not code |
 
 ## The rules
 
