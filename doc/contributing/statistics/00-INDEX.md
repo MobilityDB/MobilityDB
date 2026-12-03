@@ -80,11 +80,32 @@ spatiotemporal filters.
 | Bindings | generated from the catalog; the wiring of a host hook (DuckDB cardinality, Spark statistics) in the binding |
 | Tests | `meos/test/` for the computation, the regression suites of the extension for the glue |
 
-## The decisions this plan asks for
+## The rulings
 
-1. **Public or internal.** The builders and estimators are public, since bindings call them, and
-   the statistics are opaque to a caller, as `SkipList` is; their structures are internal.
-2. **The names**, which the first pull request of each part proposes and the owner rules.
-3. **The bytes** in which a host without a statistics catalog stores them.
-4. **SQL access.** Whether MobilityDB also offers functions returning the statistics of a column,
-   for the layout and estimation uses above, as the bindings would.
+**THE RULINGS (the owner, 2026-12-02 and 2026-12-03).**
+
+1. **Opaque statistics.** The builders, estimators and accessors are public in `meos.h`; the
+   statistics are opaque types declared there without their fields, as `SkipList` is
+   (`typedef struct SkipList SkipList;` with `taggstate_serialize`, `taggstate_deserialize` and
+   `skiplist_free`). A caller needing the content of a histogram reads it through an accessor.
+2. **The names.** The types `SpanStats`, `TemporalStats` (a time `SpanStats`, and a value
+   `SpanStats` for temporal numbers) and `NDStats` (the multidimensional histogram, named as
+   PostGIS names it). Per family `<family>_stats_make`, `<family>_stats_sel`,
+   `<family>_stats_joinsel`, `<family>_stats_serialize`, `<family>_stats_deserialize`,
+   `<family>_stats_free`, with the families `span`, `temporal`, `tspatial` and `geo`; the accessors
+   `span_stats_bounds`, `span_stats_lengths`, `span_stats_empty_frac`, `temporal_stats_time`,
+   `temporal_stats_value`, `tspatial_stats_histogram`; and `temporal_occurrences_rows` for the row
+   count of `occurrences`. An estimator takes the operator as a `MeosOper`
+   (`span_stats_sel(stats, CONTAINS_OP, s)`), so the enumeration `MeosOper` of
+   `meos/include/temporal/meos_catalog.h` becomes public, and the extension maps an operator to it
+   with `oid_meosoper`.
+3. **The bytes.** A portable, versioned binary form: a magic `MS`, a version byte, a kind byte
+   (span, temporal, spatial) and a byte-order flag as the first byte of WKB carries, then
+   fixed-width fields (`uint32` counts, `float64` fractions and lengths) and the bounds as span
+   WKB. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
+   `<family>_stats_out` is its name when one is.
+4. **SQL access.** MobilityDB offers the statistics computed over any query, as every binding
+   does: an aggregate building them (`spanStats`), the accessors (`spanStatsBounds`) and the
+   estimators (`spanStatsSel`), with their temporal and spatial siblings, under the names of
+   ruling 2 in the dialect of the SQL surface. It does not read `pg_statistic` by table and
+   column, whose slots belong to the version of PostgreSQL and which `pg_stats` already shows.
