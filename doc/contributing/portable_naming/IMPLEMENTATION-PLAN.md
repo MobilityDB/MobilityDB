@@ -137,6 +137,12 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   branch `sql/cell-set-comparisons-generated` rewrites `cdbf4aeaae` there, the loops of
   `tsequence_ever_in_set` and `tcellindex_ever_in_set` in `meos/src/temporal/tcellindex.c`, which
   become `tsequence_ea_in_set` and `tcellindex_ea_in_set` with an ever flag.
+- **A temporal rigid geometry in three dimensions answers its distance in step and discrete
+  interpolation**, TG19 step 2, as the owner ordered on 2026-12-03 ("go ahead with TG19 step 2");
+  its state is #3441's:
+  branch `feat/trgeometry-distance-3d-step` rewrites `256d3ccec1` there, the sentence of the
+  distances in `doc/temporal_rigid_geometries.xml` and its Spanish twin stating the distance in
+  three dimensions not yet supported, which then states it for linear interpolation alone.
 - **The conversion of a temporal network point to a temporal geometry point builds each point in
   the stack**, outside the plan, as the owner decided on 2026-11-07 ("approve the rewrite"):
   branch `perf/tnpoint-to-tgeompoint-points` rewrites `842c640e83` there, the
