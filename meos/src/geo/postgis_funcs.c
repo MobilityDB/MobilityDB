@@ -9779,13 +9779,18 @@ geog_edge_meridian(GeogMeridianVertex *va, GeogMeridianVertex *vb,
  * a span only between its two ends, with no turn about 180 degrees
  * @param[in,out] q Position (#geog_position_init)
  * @param[in] pole 1 for the north pole, -1 for the south one
+ * @param[in] antipodal True where the ring is read for an edge joining two
+ * antipodal positions (#geog_ptarray_no_antipodal_edge), -1 answered at the
+ * first one, with @p ec NULL so that every edge is read up to the one where
+ * the walk stops
  * @param[in,out] count Number of edges crossed
- * @pre No edge of the ring joins two antipodal positions
+ * @pre Where @p antipodal is false, no edge of the ring joins two antipodal
+ * positions
  */
 static int
 geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
   const GeogReading *st, const double *ec, const double *ew, bool nowrap,
-  GeogPosition *q, int pole, int *count)
+  GeogPosition *q, int pole, bool antipodal, int *count)
 {
   const POINT2D *p = &q->p;
   int nedges = wrap ? nv : nv - 1;
@@ -9808,6 +9813,9 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     }
     const POINT2D *pa = (const POINT2D *) (base + i * stride);
     const POINT2D *pb = (const POINT2D *) (base + j * stride);
+    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
+    if (antipodal && pa->y == - pb->y && lonlat_same_position(pa, pb, true))
+      return -1;
     if ((! hasfa && ! geog_meridian_position(pa)) ||
         ! geog_meridian_position(pb))
       return -1;
@@ -10079,7 +10087,7 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
       GeogReading st = geog_store_reading(&all, k);
       on = geog_ring_meridian((const char *) &pc->pts[k], sizeof(POINT2D),
         pc->start[r + 1] - k, true, &st, &pc->ec[k], &pc->ew[k],
-        pc->sok && fabs(p.x) < 180.0, q, pc->pole, &count);
+        pc->sok && fabs(p.x) < 180.0, q, pc->pole, false, &count);
     }
     if (on != -1)
       return geog_meridian_answer(on, count);
@@ -10167,12 +10175,11 @@ geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
   {
     POINT2D out;
     double vout[4];
-    for (uint32_t r = 0; r < poly->nrings; r++)
-      if (poly->rings[r]->npoints >= 4 &&
-          ! geog_ptarray_no_antipodal_edge(poly->rings[r]))
-        return INT_MAX;
     if (! geog_cover_outside(poly, box, grown, &out, vout))
     {
+      /* The walk reads each edge for antipodal ends as it reads it,
+       * answering -1 at one, which the cover below refuses; a walk that
+       * stops at an edge before the last leaves the others to be read */
       int count = 0, on = 0;
       for (uint32_t r = 0; r < poly->nrings && on == 0; r++)
       {
@@ -10180,8 +10187,13 @@ geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
         if (pa->npoints >= 4)
           on = geog_ring_meridian((const char *) getPoint2d_cp(pa, 0),
             (size_t) ptarray_point_size(pa), (int) pa->npoints, false, NULL,
-            NULL, NULL, false, q, pole, &count);
+            NULL, NULL, false, q, pole, true, &count);
       }
+      if (on != 0 && on != -1)
+        for (uint32_t r = 0; r < poly->nrings; r++)
+          if (poly->rings[r]->npoints >= 4 &&
+              ! geog_ptarray_no_antipodal_edge(poly->rings[r]))
+            return INT_MAX;
       if (on != -1)
         return geog_meridian_answer(on, count);
     }
