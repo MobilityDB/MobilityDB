@@ -67,7 +67,7 @@ declares. The functions a `CREATE AGGREGATE` names are not user SQL: they take t
 | aggregate | MobilityDB | Spark and Flink, typed surfaces (J18) | Spark, UDF surface | MobilityDuck |
 |---|---|---|---|---|
 | `tCount`, `tSum`, `tAvg`, `tCentroid`, `tMinAgg`, `tMaxAgg`, `mergeAgg` | yes | yes | yes | yes |
-| `tnpoints`, `tdensity` | yes | yes | yes | no |
+| `tNumPoints`, `tdensity` | yes | yes | yes | no |
 | `tAnd`, `tOr` | yes, as `tAnd`, `tOr` | as `tAndAgg`, `tOrAgg` | as `tAndAgg`, `tOrAgg` | as `tAndAgg`, `tOrAgg` |
 | `setUnion`, `spanUnion` | yes, as `setUnion`, `spanUnion` | as `setUnionAgg`, `spanUnionAgg` | no | as `setUnionAgg`, `spanUnionAgg` |
 | `spansetUnion` | yes, as `spansetUnion` | as `spansetUnionAgg` | no | no |
@@ -94,7 +94,7 @@ declares. The functions a `CREATE AGGREGATE` names are not user SQL: they take t
   surface carries.
 - MobilityDuck: its aggregates are hand-written (`src/temporal/temporal_aggregates.cpp`,
   `src/temporal/span_aggregates.cpp`, `src/temporal/set.cpp`, `src/geo/spatial_aggregates.cpp`),
-  19 of the 25; `tnpoints`, `tdensity`, `spansetUnion`, `rasterUnion`, `sameAlignmentAgg` and
+  19 of the 25; `tNumPoints`, `tdensity`, `spansetUnion`, `rasterUnion`, `sameAlignmentAgg` and
   `summaryStatsAgg` are registered by no file of `src` (`spansetUnion` only as the binary
   function).
 - Roles: every transition is named `<agg>Transition` and tagged (MobilityDB #2528, #3080, #3083);
