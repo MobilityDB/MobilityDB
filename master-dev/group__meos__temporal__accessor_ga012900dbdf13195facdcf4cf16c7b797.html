@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: temporal_segm_duration</title>
+<title>MobilityDB: temporal_segment_max_duration</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -108,7 +108,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_gac6e9becd538b9422eff6bbb5feb59568.html#gac6e9becd538b9422eff6bbb5feb59568">temporal_num_instants</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_ga282054cd7e06f8f75d465a5901341b92.html#ga282054cd7e06f8f75d465a5901341b92">temporal_num_sequences</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_gab9122a91ffd8f41fbf0c8614138ec6a3.html#gab9122a91ffd8f41fbf0c8614138ec6a3">temporal_num_timestamps</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__accessor_ga11c8f74bd39846a90282dbb159bd2346.html#ga11c8f74bd39846a90282dbb159bd2346">temporal_segm_duration</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__accessor_ga012900dbdf13195facdcf4cf16c7b797.html#ga012900dbdf13195facdcf4cf16c7b797">temporal_segment_max_duration</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_gad58ae3e1822d8d4f5cb2d9903b78464d.html#gad58ae3e1822d8d4f5cb2d9903b78464d">temporal_segment_min_duration</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_ga1baf4ef91865433bce6924450b4a524c.html#ga1baf4ef91865433bce6924450b4a524c">temporal_segments</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_ga19303295dd07324ec287a5e8e0750125.html#ga19303295dd07324ec287a5e8e0750125">temporal_sequence_n</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__accessor_ga53f0bbcf5e46157a84c4b0c8eeb09098.html#ga53f0bbcf5e46157a84c4b0c8eeb09098">temporal_sequences</a></td></tr>
@@ -155,14 +156,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga11c8f74bd39846a90282dbb159bd2346" name="ga11c8f74bd39846a90282dbb159bd2346"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga11c8f74bd39846a90282dbb159bd2346">&#9670;&#160;</a></span>temporal_segm_duration()</h2>
+<a id="ga012900dbdf13195facdcf4cf16c7b797" name="ga012900dbdf13195facdcf4cf16c7b797"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga012900dbdf13195facdcf4cf16c7b797">&#9670;&#160;</a></span>temporal_segment_max_duration()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structTSequenceSet.html">TSequenceSet</a> * temporal_segm_duration </td>
+          <td class="memname"><a class="el" href="structTSequenceSet.html">TSequenceSet</a> * temporal_segment_max_duration </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structTemporal.html">Temporal</a> *&#160;</td>
           <td class="paramname"><em>temp</em>, </td>
@@ -172,12 +173,6 @@ $(function() {
           <td></td>
           <td class="paramtype">const <a class="el" href="structInterval.html">Interval</a> *&#160;</td>
           <td class="paramname"><em>duration</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>atleast</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -193,13 +188,12 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the segments that have at least/at most a given duration. </p>
+<p>Return the segments that have at most a given duration. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">atleast</td><td>True when the operator is at least, false for at most </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">strict</td><td>True when the duration is strictly smaller or greater </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">duration</td><td>Duration @csqlfn <a class="el" href="group__mobilitydb__temporal__math_ga91295005ce45a5ac03a98ed5695291c7.html#ga91295005ce45a5ac03a98ed5695291c7" title="Return the segments that have at least a given duration @csqlfn Temporal_segm_min_duration() @sqlfn s...">Temporal_segm_min_duration()</a>, <a class="el" href="group__mobilitydb__temporal__math_ga49941295102ab82f3c62d19e2952e584.html#ga49941295102ab82f3c62d19e2952e584" title="Return the segments that have at most a given duration @sqlfn segmentMaxDuration()">Temporal_segm_max_duration()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">duration</td><td>Duration </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">strict</td><td>True when the duration is strictly smaller @csqlfn <a class="el" href="group__mobilitydb__temporal__math_ga37a264c56f3deb7cc54afc1d651ecc4e.html#ga37a264c56f3deb7cc54afc1d651ecc4e" title="Return the segments that have at most a given duration @sqlfn segmentMaxDuration()">Temporal_segment_max_duration()</a> </td></tr>
   </table>
   </dd>
 </dl>
