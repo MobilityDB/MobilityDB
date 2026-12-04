@@ -274,3 +274,5 @@ distance, 0.97 for the area, 0.80 for the perimeter and 0.33 for the length.
 `perf/incircle-range-once` (MobilityDB #4053) rewrites `e77dca8cb2` and `adbb2ebad1` (the owner, 2026-12-04: "go"); its state is #3287's.
 
 `fix/geodetic-covers` (MobilityDB #4012) rewrites `653df62f5b` and `ff2b8ac9c3`, and #4024 is replayed on it (the owner, 2026-12-03: "please fix this in your best possible way"); its state is #3287's.
+
+`clean/nai-value-at-callers` rewrites `1fa64600db`, `tposechain_inst_at` giving way to `nai_value_of` (the owner, 2026-12-04: "remove redundancies as much as possible"); its state is #3287's.
