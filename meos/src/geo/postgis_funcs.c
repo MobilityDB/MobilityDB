@@ -9135,8 +9135,8 @@ struct GeogPolyCover
   POINT2D *pts;      /**< Vertices, the closing one of each ring omitted */
   double *vec;       /**< Their bounded unit vectors, four doubles each,
                           each read when a position first needs it */
-  double *lz;        /**< The sines of their latitudes and their bounds, two
-                          doubles each, read likewise */
+  double *lz;        /**< The sines and the cosines of their latitudes and
+                          their bounds, four doubles each, read likewise */
   unsigned char *known;  /**< Which of the two each vertex holds: 1 for its
                           vector, 2 for its latitude (#GeogReading) */
   GBOX box;          /**< Geodetic box, grown by #GEOG_COVER_BOX_MARGIN */
@@ -9218,9 +9218,9 @@ geog_ptarray_no_antipodal_edge(const POINTARRAY *pa)
 }
 
 /* The slots of one reading of a vertex or a position: its bounded unit
- * vector (#lonlat_vector_bounded), the sine of its latitude with its bound
- * (#lat_sin_bounded), and which of the two it holds, 1 for the vector and 2
- * for the sine, each read when first asked for */
+ * vector (#lonlat_vector_bounded), the sine and the cosine of its latitude
+ * with their bounds (#lat_sincos_bounded), and which of the two it holds, 1
+ * for the vector and 2 for the latitude, each read when first asked for */
 typedef struct
 {
   double *vec;
@@ -9228,26 +9228,30 @@ typedef struct
   unsigned char *known;
 } GeogReading;
 
-/* The bounded unit vector of a reading, read when first asked for */
+/* The bounded unit vector of a reading, read when first asked for, from the
+ * sine and the cosine of its latitude where those are read */
 static const double *
 geog_reading_vec(GeogReading r, const POINT2D *pt)
 {
   if (! (*r.known & 1))
   {
-    lonlat_vector_bounded(pt->x, pt->y, r.vec);
+    if (*r.known & 2)
+      lonlat_vector_bounded_lat(pt->x, r.lat, r.vec);
+    else
+      lonlat_vector_bounded(pt->x, pt->y, r.vec);
     *r.known |= 1;
   }
   return r.vec;
 }
 
-/* The sine of the latitude of a reading with its bound, read when first
- * asked for */
+/* The sine and the cosine of the latitude of a reading with their bounds,
+ * read when first asked for */
 static const double *
 geog_reading_lat(GeogReading r, const POINT2D *pt)
 {
   if (! (*r.known & 2))
   {
-    lat_sin_bounded(pt->y, r.lat);
+    lat_sincos_bounded(pt->y, r.lat);
     *r.known |= 2;
   }
   return r.lat;
@@ -9258,7 +9262,7 @@ geog_reading_lat(GeogReading r, const POINT2D *pt)
 static inline GeogReading
 geog_store_reading(const GeogReading *st, int i)
 {
-  GeogReading r = { &st->vec[4 * i], &st->lat[2 * i], &st->known[i] };
+  GeogReading r = { &st->vec[4 * i], &st->lat[4 * i], &st->known[i] };
   return r;
 }
 
@@ -9493,7 +9497,8 @@ typedef struct
                               (#geog_store_reading) */
   int at;                     /**< Index of the vertex in the store */
   double own[4];    /**< Its vector, read where no store holds it */
-  double z[2];      /**< The sine of its latitude, likewise (#GeogReading) */
+  double z[4];      /**< The sine and the cosine of its latitude, likewise
+                         (#GeogReading) */
   unsigned char has;  /**< Which of the two it holds, as a store does */
 } GeogMeridianVertex;
 
@@ -9507,24 +9512,25 @@ geog_meridian_reading(GeogMeridianVertex *v)
   return r;
 }
 
-/* A position a cover is asked about: its degrees, the sine of its latitude
- * and its bound (#lat_sin_bounded), and its bounded unit vector, read only
- * where an exact side reads it (#GeogReading) */
+/* A position a cover is asked about: its degrees, the sine and the cosine of
+ * its latitude and their bounds (#lat_sincos_bounded), and its bounded unit
+ * vector, read only where an exact side reads it (#GeogReading) */
 typedef struct
 {
   POINT2D p;
-  double z[2];
+  double z[4];
   double v[4];
   unsigned char has;
 } GeogPosition;
 
-/* Set a position from its degrees, with the sine of its latitude */
+/* Set a position from its degrees, with the sine and the cosine of its
+ * latitude */
 static void
 geog_position_init(GeogPosition *q, double lon, double lat)
 {
   q->p.x = lon;
   q->p.y = lat;
-  lat_sin_bounded(lat, q->z);
+  lat_sincos_bounded(lat, q->z);
   /* The sine is read: only the vector is left to read (#GeogReading) */
   q->has = 2;
 }
@@ -9880,15 +9886,15 @@ geog_poly_cover_make_box(const LWPOLY *poly, const GBOX *box,
    * follows it */
   size_t m = (size_t) Max(n, 1);
   GeogPolyCover *pc = palloc(sizeof(GeogPolyCover) +
-    8 * m * sizeof(double) + m * sizeof(POINT2D) +
+    10 * m * sizeof(double) + m * sizeof(POINT2D) +
     (poly->nrings + 1) * sizeof(int) + m);
   memset(pc, 0, sizeof(GeogPolyCover));
   double *d = (double *) (pc + 1);
   pc->vec = d;
   pc->lz = d + 4 * m;
-  pc->ec = d + 6 * m;
-  pc->ew = d + 7 * m;
-  pc->pts = (POINT2D *) (d + 8 * m);
+  pc->ec = d + 8 * m;
+  pc->ew = d + 9 * m;
+  pc->pts = (POINT2D *) (d + 10 * m);
   pc->start = (int *) (pc->pts + m);
   pc->known = (unsigned char *) (pc->start + poly->nrings + 1);
   memset(pc->known, 0, m);
@@ -9972,7 +9978,7 @@ geog_cover_result(int result)
 
 /* Return true where the sine of the latitude of a position lies within the
  * z of the grown geodetic box of a polygon: it is the third coordinate of
- * the vector of the position (#lat_sin_bounded), the same double, so a
+ * the vector of the position (#lat_sincos_bounded), the same double, so a
  * position outside that range lies outside the box before its longitude is
  * read */
 static inline bool
