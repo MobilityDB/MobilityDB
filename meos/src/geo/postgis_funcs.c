@@ -2815,23 +2815,35 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     *size = 8 + (size_t) num * st * sizeof(double);
     return;
   }
-  if (type == POLYGONTYPE)
+  if (type == POLYGONTYPE || type == TRIANGLETYPE)
   {
-    const void *coords = gs_poly_coords(p, num);
-    const double *pts = coords;
+    const double *pts;
     bool inpoly = false;
-    for (uint32_t k = 0; k < num; k++)
+    if (type == TRIANGLETYPE)
     {
-      uint32_t npoints = gs_poly_ring_npoints(p, k);
-      bool inring = false;
-      if (w->s.t.best > 0.0)
-        disc_walk_points(w, pts, npoints, st, &inring);
-      /* Inside the shell and outside every hole */
-      inpoly = (k == 0) ? inring : (inpoly && ! inring);
-      pts += (size_t) npoints * st;
+      /* A polygon of one ring, its points serialized as those of a line */
+      const void *coords = p + 8;
+      pts = coords;
+      disc_walk_points(w, pts, num, st, &inpoly);
+      pts += (size_t) num * st;
     }
-    /* The disc meets a polygon holding its centre, the segment answering it
-     * being the one found before */
+    else
+    {
+      const void *coords = gs_poly_coords(p, num);
+      pts = coords;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, k);
+        bool inring = false;
+        if (w->s.t.best > 0.0)
+          disc_walk_points(w, pts, npoints, st, &inring);
+        /* Inside the shell and outside every hole */
+        inpoly = (k == 0) ? inring : (inpoly && ! inring);
+        pts += (size_t) npoints * st;
+      }
+    }
+    /* The disc meets a polygon or a triangle holding its centre, the
+     * segment answering it being the one found before */
     if (inpoly)
       dist_cands_settle(&w->s.t, &geom_distance_cands_held, -INFINITY,
         0.0);
@@ -2845,6 +2857,7 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     return;
   }
   /* A multipoint, a multiline or a multipolygon */
+  /* A TIN and a polyhedral surface, the collections of their faces */
   size_t off = 8;
   for (uint32_t i = 0; i < num && w->s.t.best > 0.0; i++)
   {
@@ -2858,9 +2871,11 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
 
 /**
  * @brief Return the double nearest the distance of a geometry of straight
- * edges to the disc of centre @p c and radius @p r, 2D, or -1 for a geometry
- * of another type
- * @details The disc of #geom_distance2d_exact: the distance of the centre to
+ * edges or of faces to the disc of centre @p c and radius @p r, 2D, or -1 for
+ * a geometry of another type
+ * @details A triangle is read as a polygon of one ring, and a TIN and a
+ * polyhedral surface as the collections of their faces. The disc of
+ * #geom_distance2d_exact: the distance of the centre to
  * the geometry less the radius, 0 where the disc meets the geometry. Each
  * segment, a point being a segment of no length, answers the double nearest
  * its distance less the radius (#point_segment_distance_offset_exact), and
@@ -2880,28 +2895,20 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
  * holds its centre,
  * decided exactly by the even-odd crossings of its rings, counted in the same
  * pass as #point_in_rings_exact counts them
- * @param[in] c Centre, two coordinates
- * @param[in] r Radius, not negative
- * @param[in] gs Geometry, not empty
- */
-double
-geom_distance2d_disc(const double *c, double r, const GSERIALIZED *gs)
-{
-  return geom_distance2d_disc_witness(c, r, gs, NULL, NULL);
-}
-
-/**
- * @brief Return the distance of #geom_distance2d_disc, setting the segment
- * that answers it
- * @details The segment is the first whose distance less the radius is the
- * least, its ends in @p seg as `ax, ay, bx, by`, a point being a segment of
- * no length; @p inside is true where the answer is 0 because a polygon holds
- * the centre, the segment then being the one found before
+ *
+ * The segment answering the distance, where @p seg is not NULL, is the first
+ * whose distance less the radius is the least, its ends in @p seg as
+ * `ax, ay, bx, by`, a point being a segment of no length; @p inside is true
+ * where the answer is 0 because a polygon or a triangle holds the centre, the
+ * segment then being the one found before. #geom_distance2d_disc asks for the
+ * distance alone
  * @param[in] c Centre, two coordinates
  * @param[in] r Radius, not negative
  * @param[in] gs Geometry, not empty
  * @param[out] seg Ends of the segment @nullable
  * @param[out] inside Whether a polygon holds the centre @nullable
+ * @return DBL_MAX where the geometry holds no point, an infinity where the
+ * distance exceeds the largest double
  */
 double
 geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
@@ -2909,7 +2916,8 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
 {
   if (inside)
     *inside = false;
-  if (! geom_distance_straight_type(gserialized_get_type(gs)))
+  uint32_t type = gserialized_get_type(gs);
+  if (! geom_distance_straight_type(type) && ! geom_distance_faces_type(type))
     return -1.0;
   DiscWalk w;
   w.c = c;
@@ -2955,7 +2963,11 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
   }
   double best = w.s.t.best;
+  bool read = w.s.count > 0;
   dist_cands_free(&w.s.t);
+  /* A segment read beyond the largest double answers an infinity */
+  if (read && best == INFINITY)
+    return INFINITY;
   return (best == INFINITY) ? DBL_MAX : best;
 }
 
@@ -3004,6 +3016,14 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       result = point_distance_exact(
         (const double *) GSERIALIZED_POINT2D_P(gs1),
         (const double *) GSERIALIZED_POINT2D_P(gs2), 2);
+    /* A point and a triangle, a TIN or a polyhedral surface: the disc of
+     * radius 0 at the point, read in one pass over the faces in place */
+    else if (stype1 == POINTTYPE && geom_distance_faces_type(stype2))
+      result = geom_distance2d_disc(
+        (const double *) GSERIALIZED_POINT2D_P(gs1), 0.0, gs2);
+    else if (stype2 == POINTTYPE && geom_distance_faces_type(stype1))
+      result = geom_distance2d_disc(
+        (const double *) GSERIALIZED_POINT2D_P(gs2), 0.0, gs1);
     /* A triangle, a TIN and a polyhedral surface are read in place, with no
      * geometry deserialized (#geom_distance2d_faces) */
     else if (geom_distance_faces_type(stype1) ||
