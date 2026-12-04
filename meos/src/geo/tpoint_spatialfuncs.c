@@ -1277,29 +1277,52 @@ bd_unit_vector(BoundedDouble sla, BoundedDouble cla, double lon, bool taylor,
 void
 lonlat_vector_bounded(double lon, double lat, double *v)
 {
-  BoundedDouble sla, cla, u[3];
-  bd_sincos_deg_by(lat, 0.0, 0.0, true, &sla, &cla);
-  bd_unit_vector(sla, cla, fmod(lon, 360.0), true, u);
-  for (int i = 0; i < 3; i++)
-    v[i] = u[i].v;
-  v[3] = fmax(fmax(u[0].e, u[1].e), u[2].e);
+  /* The sine and the cosine of the latitude (#lat_sincos_bounded), then the
+   * vector from them (#lonlat_vector_bounded_lat) */
+  double z[4];
+  lat_sincos_bounded(lat, z);
+  lonlat_vector_bounded_lat(lon, z, v);
 }
 
 /**
  * @brief Set the sine of a latitude in degrees and in @p z[1] a bound on its
- * distance to the exact one: the third coordinate of the bounded unit vector
- * of a position (#lonlat_vector_bounded), with no trigonometry of its
- * longitude
+ * distance to the exact one, the third coordinate of the bounded unit vector
+ * of a position (#lonlat_vector_bounded), and in @p z[2] and @p z[3] its
+ * cosine and the bound of that, with no trigonometry of its longitude
+ * @details The sine and the cosine are those #lonlat_vector_bounded reads,
+ * so that #lonlat_vector_bounded_lat builds the same vector from them
  * @param[in] lat Latitude, in degrees
- * @param[out] z The sine and its bound
+ * @param[out] z The sine, its bound, the cosine and its bound
  */
 void
-lat_sin_bounded(double lat, double *z)
+lat_sincos_bounded(double lat, double *z)
 {
-  BoundedDouble sla;
-  bd_sincos_deg_by(lat, 0.0, 0.0, true, &sla, NULL);
+  BoundedDouble sla, cla;
+  bd_sincos_deg_by(lat, 0.0, 0.0, true, &sla, &cla);
   z[0] = sla.v;
   z[1] = sla.e;
+  z[2] = cla.v;
+  z[3] = cla.e;
+}
+
+/**
+ * @brief Set the bounded unit vector of a longitude in degrees and of a
+ * latitude whose sine and cosine #lat_sincos_bounded set, the vector
+ * #lonlat_vector_bounded sets for the two, with no trigonometry of the
+ * latitude
+ * @param[in] lon Longitude, in degrees
+ * @param[in] z The sine and the cosine of the latitude with their bounds
+ * (#lat_sincos_bounded)
+ * @param[out] v The three coordinates and their bound
+ */
+void
+lonlat_vector_bounded_lat(double lon, const double *z, double *v)
+{
+  BoundedDouble sla = { z[0], z[1] }, cla = { z[2], z[3] }, u[3];
+  bd_unit_vector(sla, cla, fmod(lon, 360.0), true, u);
+  for (int i = 0; i < 3; i++)
+    v[i] = u[i].v;
+  v[3] = fmax(fmax(u[0].e, u[1].e), u[2].e);
 }
 
 /**
