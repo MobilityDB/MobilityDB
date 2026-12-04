@@ -269,7 +269,7 @@ distance, 0.97 for the area, 0.80 for the perimeter and 0.33 for the length.
 
 `feat/geodetic-covers-surface` (MobilityDB #4024) rewrites `2334c439ab` (the owner, 2026-12-03: "approve"); its state is #3287's.
 
-`perf/read-in-place-hot-paths` (draft) rewrites `2334c439ab` (the owner, 2026-12-04: "approve") through the commits of #4024 it holds unchanged beneath its own four, which rewrite no line of it. It rewrites `adbb2ebad1` (the owner, 2026-12-04: "share one walker"); its state is #3287's.
+`perf/read-in-place-hot-paths` (MobilityDB #4054, draft until #4024 is on master) rewrites `2334c439ab` (the owner, 2026-12-04: "approve") through the commits of #4024 it holds unchanged beneath its own four, which rewrite no line of it. It rewrites `adbb2ebad1` (the owner, 2026-12-04: "share one walker"); its state is #3287's.
 
 `perf/incircle-range-once` (MobilityDB #4053) rewrites `e77dca8cb2` and `adbb2ebad1` (the owner, 2026-12-04: "go"); its state is #3287's.
 
