@@ -10598,12 +10598,13 @@ typedef struct
 
 /**
  * @brief Points defining a circle: one point, the two ends of a diameter, or
- * three points that turn
+ * three points that turn, with the sign of their turn
  */
 typedef struct
 {
   POINT2D p[3];
   int n;
+  int turn;     /**< Sign of the turn of three points, read by #mec_encloses */
 } MecSupport;
 
 /**
@@ -10614,10 +10615,10 @@ typedef struct
  * that is not positive (Thales), which is the sign of a cross product
  * (#cross_product_sign). It lies inside the circle of three points where
  * #incircle_sign, positive inside for three points turning counterclockwise,
- * read against the turn they make, is not negative. The operands are input
- * points, so the answer is the same at every scale, which the distance to a
- * constructed centre compared with a constructed radius cannot give. Mirrors
- * #arc_circle_side
+ * read against the turn they make, which the support keeps, is not negative.
+ * The operands are input points, so the answer is the same at every scale,
+ * which the distance to a constructed centre compared with a constructed
+ * radius cannot give. Mirrors #arc_circle_side
  */
 static bool
 mec_encloses(POINT2D q, const MecSupport *s)
@@ -10630,10 +10631,9 @@ mec_encloses(POINT2D q, const MecSupport *s)
      * vector (b.y - q.y, q.x - b.x) */
     return cross_product_sign(a->x, a->y, q.x, q.y, q.y, b->x, b->y, q.x) <=
       0;
-  int turn = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, c->x,
-    c->y);
-  return turn * incircle_sign(a->x, a->y, b->x, b->y, c->x, c->y, q.x, q.y)
-    >= 0;
+  assert(s->turn == 1 || s->turn == -1);
+  return s->turn * incircle_sign(a->x, a->y, b->x, b->y, c->x, c->y, q.x,
+    q.y) >= 0;
 }
 
 /**
@@ -10647,8 +10647,9 @@ mec_encloses(POINT2D q, const MecSupport *s)
 static MecSupport
 mec_support3(POINT2D a, POINT2D b, POINT2D c)
 {
-  MecSupport s = {{a, b, c}, 3};
-  if (cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y) != 0)
+  MecSupport s = {{a, b, c}, 3,
+    cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y)};
+  if (s.turn != 0)
     return s;
   s.n = 2;
   if (mec_encloses(c, &s))
@@ -10805,20 +10806,21 @@ mec_nearest(MecExact *e, int which, double cand)
 }
 
 /**
- * @brief Set the exact sums of the circle through three points that turn
+ * @brief Set the exact sums of the circle through the three points of a
+ * support, and the turn they make, which the support keeps
  */
 static void
-mec_exact_set(MecExact *e, const POINT2D *a, const POINT2D *b,
-  const POINT2D *c)
+mec_exact_set(MecExact *e, const MecSupport *s)
 {
+  assert(s->n == 3 && (s->turn == 1 || s->turn == -1));
+  const POINT2D *a = &s->p[0], *b = &s->p[1], *c = &s->p[2];
   const double terms[6][2] = {{b->x, -a->x}, {b->y, -a->y}, {c->x, -a->x},
     {c->y, -a->y}, {b->x, -c->x}, {b->y, -c->y}};
   for (int i = 0; i < 6; i++)
     exact_sum_set(&e->s[i], terms[i], 2);
   e->a[0] = a->x;
   e->a[1] = a->y;
-  e->turn = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, c->x,
-    c->y);
+  e->turn = s->turn;
   return;
 }
 
@@ -10854,7 +10856,7 @@ mec_circle(const MecSupport *s)
     return circ;
   }
   MecExact e;
-  mec_exact_set(&e, &a, &b, &c);
+  mec_exact_set(&e, s);
   /* The candidates, from the rounded formulas */
   double ux = b.x - a.x, uy = b.y - a.y, vx = c.x - a.x, vy = c.y - a.y;
   double wx = b.x - c.x, wy = b.y - c.y;
@@ -10883,17 +10885,17 @@ mec_circle(const MecSupport *s)
 static MecSupport
 mec_welzl_support(const POINT2D *P, int n)
 {
-  MecSupport S = {{P[0]}, 1};
+  MecSupport S = {{P[0]}, 1, 0};
   for (int i = 1; i < n; i++)
   {
     if (! mec_encloses(P[i], &S))
     {
-      S = (MecSupport){{P[i]}, 1};
+      S = (MecSupport){{P[i]}, 1, 0};
       for (int j = 0; j < i; j++)
       {
         if (! mec_encloses(P[j], &S))
         {
-          S = (MecSupport){{P[i], P[j]}, 2};
+          S = (MecSupport){{P[i], P[j]}, 2, 0};
           for (int k = 0; k < j; k++)
           {
             if (! mec_encloses(P[k], &S))
@@ -11058,7 +11060,7 @@ mec_radius_cmp_support(POINT2D *pts, int count, double radius,
     return polynomial_sign_exact(sums, terms, 3);
   }
   MecExact e;
-  mec_exact_set(&e, &S.p[0], &S.p[1], &S.p[2]);
+  mec_exact_set(&e, &S);
   const double m[1] = {radius};
   exact_sum_set(&e.s[6], m, 1);
   return polynomial_sign_exact(e.s, MEC_RADIUS_TERMS, 11);
