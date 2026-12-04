@@ -223,8 +223,8 @@ int main(void)
       curr_inst[min_trip] = -1;
   }
 
-  printf("%d trip records read from file 'berlimod_trips.csv'.", records_in);
-  printf("\n%d observation records written in file 'berlimod_instants.csv'.\n", records_out);
+  printf("%d trip records read from file 'berlinmod_trips.csv'.", records_in);
+  printf("\n%d observation records written in file 'berlinmod_instants.csv'.\n", records_out);
 
   /* Calculate the elapsed time */
   t = clock() - t;
