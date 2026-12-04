@@ -182,14 +182,14 @@ int main(void)
     }
     if (tripIdx < 0)
     {
-      tripIdx = num_trips++;
-      if (tripIdx == MAX_TRIPS)
+      if (num_trips == MAX_TRIPS)
       {
         printf("\nThe maximum number of trips in the input file is bigger than %d\n",
           MAX_TRIPS);
         fclose(file);
         goto cleanup;
       }
+      tripIdx = num_trips++;
     }
 
     if (trips[tripIdx].num_instants == MAX_NUM_INSTS)
