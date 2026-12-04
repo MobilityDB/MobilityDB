@@ -1899,7 +1899,9 @@ extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
 
 /* The side of a great circle and the order on it, on the degrees */
 extern void lonlat_vector_bounded(double lon, double lat, double *v);
-extern void lat_sin_bounded(double lat, double *z);
+extern void lat_sincos_bounded(double lat, double *z);
+extern void lonlat_vector_bounded_lat(double lon, const double *z,
+  double *v);
 extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
