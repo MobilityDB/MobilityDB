@@ -224,7 +224,7 @@ int main(void)
     else
     {
       /* Create the point and transform it */
-      GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
+      GSERIALIZED *gs = geompoint_make2d(4326, rec.Longitude, rec.Latitude);
       GSERIALIZED *transf = geo_transform(gs, 25832);
       const POINT2D *pt = GSERIALIZED_POINT2D_P(transf);
       /* Write the record in the output file */
