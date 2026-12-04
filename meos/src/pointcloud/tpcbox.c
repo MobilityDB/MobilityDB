@@ -52,6 +52,7 @@
 #include <assert.h>
 #include <float.h>
 #include <limits.h>
+#include <math.h>            /* isfinite */
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
@@ -644,6 +645,9 @@ tpcbox_srid_make(bool hasx, bool hasz, bool hast, bool geodetic,
   double ymax, double zmin, double zmax, const Span *period)
 {
   assert(hasx || hast);
+  assert(! hasx || (isfinite(xmin) && isfinite(xmax) && isfinite(ymin) &&
+    isfinite(ymax)));
+  assert(! hasz || (isfinite(zmin) && isfinite(zmax)));
   TPCBox *result = palloc0(sizeof(TPCBox));
   result->srid = srid;
   result->pcid = pcid;
@@ -825,6 +829,8 @@ pcpatch_to_tpcbox(const Pcpatch *pa)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pa, NULL);
   int32_t srid;
+  if (! ensure_finite_pcpatch(pa))
+    return NULL;
   if (! tpcbox_pcid_srid(pa->pcid, &srid))
     return NULL;
   return pcpatch_srid_to_tpcbox(pa, srid);

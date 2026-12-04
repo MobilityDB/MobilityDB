@@ -12,9 +12,10 @@
 
 | | |
 |---|---|
-| Version | v1.3.1 |
+| Version | v1.4.0 |
 | Scope | The numbers, timestamps and dates a MEOS or MobilityDB value holds, the answer to an operation whose result exceeds them, and the class of the error it raises |
 | Reference | `meos/include/temporal/temporal.h` (`ensure_finite`, `ensure_finite_result`, `ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `meos/src/temporal/meos_error.c` (`meos_errcode_sqlstate`) |
+| Reference, point clouds | `meos/src/pointcloud/pcpoint.c` (`ensure_finite_pcpoint`, `meos_pc_point_ensure_finite`), `meos/src/pointcloud/pcpatch.c` (`ensure_finite_pcpatch`) |
 
 ## 1. Scope and intent
 
@@ -51,8 +52,10 @@ An input holding a NaN or an infinity is refused, and no value is built.
 | float sets, float spans and span sets | every value and every bound |
 | `tbox` | the bounds of its value span |
 | `stbox`, `box3d` | every coordinate bound |
+| `tpcbox` | every coordinate bound |
 | temporal floats | every value |
 | geometries and geographies, the points of temporal points and geometries | every coordinate, X, Y, Z and M |
+| point cloud points and patches, the values of their sets and temporal values | every dimension of every point, as stored |
 | circular buffers | the centre and the radius |
 | poses and pose chains | the position and the orientation |
 | network points | the position on the route |
@@ -85,6 +88,7 @@ error value (`NULL` for a pointer). The messages are:
 |---|---|
 | a number | `The value must be finite` |
 | a geometry | `The coordinates of a geometry must be finite` |
+| a point cloud point or patch | `The coordinates of a point cloud value must be finite` |
 | a timestamp | `The timestamp must be finite` |
 | a date | `The date must be finite` |
 
@@ -192,6 +196,20 @@ SELECT area(geometry 'Polygon((-2.4194e-319 -2.4194e-319,
   1.584721628692562e+307 9.264240401570348e+307,
   -2.41944e-319 -2.41964e-319,-2.4194e-319 -2.4194e-319))');
 -- 3.3118017121875465e-17
+```
+
+A coordinate of a point cloud point or patch is the value its dimension
+stores, read with the scale and the offset of the dimension, so a finite
+stored value a scale takes beyond `DBL_MAX` is refused where the value is
+built or read, with the same error: `pcpoint_make`, `pcpatch_make_coords`, the
+readers of `tpcpoint` and `tpcpatch`, and the temporal values, sets, boxes and
+patches made of a point or a patch pgPointCloud reads. Every coordinate of a
+point cloud value, and every bound of its box, is a finite double:
+
+```sql
+-- X and Y are integers at a scale of 1e308
+SELECT pcpoint(96, 1e308, 1.7e308);
+-- ERROR:  value out of range: overflow
 ```
 
 The integers follow the same rule. The sum, the weighted sum and the delta of
@@ -442,3 +460,7 @@ test each of its double arguments. `meos/test/nan_input_test.c` and
 `meos/test/nan_refusal_test.c` exercise each input class of a number, and
 `meos/test/infinite_time_refusal_test.c` each one of a timestamp and a date. Corrections are
 filed as issues of the MobilityDB repository.
+
+The tests of a point cloud point and patch are `ensure_finite_pcpoint` and
+`ensure_finite_pcpatch` (`meos/src/pointcloud/pcpoint.c` and `pcpatch.c`),
+exercised by `399_pointcloud_schemas` and `meos/test/tpointcloud_test.c`.

@@ -38,6 +38,7 @@
 /* C */
 #include <assert.h>
 #include <limits.h>
+#include <math.h>            /* isfinite */
 #include <string.h>
 #include <stddef.h>          /* offsetof */
 /* PostgreSQL */
@@ -127,6 +128,57 @@ pcpatch_meaningful_size(const Pcpatch *pa)
 /*****************************************************************************
  * Validity functions
  *****************************************************************************/
+
+/**
+ * @brief Ensure that every coordinate of every point of a pgpointcloud patch
+ * is finite, as #meos_pc_point_ensure_finite tests the ones of a point
+ * @param[in] pa Patch
+ */
+static bool
+pc_patch_ensure_finite(const PCPATCH *pa)
+{
+  PCPOINTLIST *pl = pc_pointlist_from_patch(pa);
+  if (! pl)
+    return false;
+  bool result = true;
+  for (uint32_t i = 0; result && i < pl->npoints; i++)
+    result = meos_pc_point_ensure_finite(pc_pointlist_get_point(pl, i));
+  pc_pointlist_free(pl);
+  return result;
+}
+
+/**
+ * @brief Ensure that every coordinate of a pcpatch is finite
+ * @details A NaN or an infinite coordinate has no position, so the patch
+ * holding it cannot be bounded, compared exactly or indexed, as
+ * #ensure_finite_geo refuses it in a geometry. The points are read in the
+ * schema of the pcid of the patch; a patch of a pcid no schema states, whose
+ * points cannot be read, has the X and Y extent of its header tested
+ * @param[in] pa Patch
+ */
+bool
+ensure_finite_pcpatch(const Pcpatch *pa)
+{
+  assert(pa);
+  const PCSCHEMA *schema = meos_pc_schema_lookup(pa->pcid);
+  if (! schema)
+  {
+    if (isfinite(pa->bounds[0]) && isfinite(pa->bounds[1]) &&
+        isfinite(pa->bounds[2]) && isfinite(pa->bounds[3]))
+      return true;
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The coordinates of a point cloud value must be finite");
+    return false;
+  }
+  /* Pcpatch is byte-compatible with SERIALIZED_PATCH (see pcpatch.h) */
+  PCPATCH *patch = MEOS_PC_PATCH_DESERIALIZE(
+    (const SERIALIZED_PATCH *) pa, schema);
+  if (! patch)
+    return false;
+  bool result = pc_patch_ensure_finite(patch);
+  pc_patch_free(patch);
+  return result;
+}
 
 /**
  * @brief Return true if two pcpatch values share the same schema (pcid)
@@ -253,6 +305,11 @@ pcpatch_from_wkb_bytes(const uint8_t *wkb, size_t size)
   PCPATCH *pa = pc_patch_from_wkb(schema, (uint8_t *) wkb, size);
   if (! pa)
     return NULL;
+  if (! pc_patch_ensure_finite(pa))
+  {
+    pc_patch_free(pa);
+    return NULL;
+  }
   Pcpatch *result = (Pcpatch *) meos_pc_patch_serialize(pa, NULL);
   pc_patch_free(pa);
   if (! result)
@@ -606,8 +663,12 @@ pcpatch_make_coords(uint32_t pcid, const double *values, int count)
   {
     PCPOINT *pt = pc_point_from_double_array(schema, (double *) values,
       (uint32_t) (i * ndims), (uint32_t) ndims);
-    if (! pt)
+    /* A coordinate is stored with the scale of its dimension, so a finite
+     * one may read back beyond the doubles */
+    if (! pt || ! meos_pc_point_ensure_finite(pt))
     {
+      if (pt)
+        pc_point_free(pt);
       pc_pointlist_free(pl);
       return NULL;
     }
@@ -649,6 +710,9 @@ pcpatch_make(const Pcpoint **points, int count)
     VALIDATE_NOT_NULL(points[i], NULL);
   for (int i = 1; i < count; i++)
     if (! ensure_same_pcid_pcpoint(points[0], points[i]))
+      return NULL;
+  for (int i = 0; i < count; i++)
+    if (! ensure_finite_pcpoint(points[i]))
       return NULL;
   uint32_t pcid = pcpoint_get_pcid(points[0]);
   const PCSCHEMA *schema = meos_pc_schema(pcid);
