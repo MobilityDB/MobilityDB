@@ -258,16 +258,22 @@ CREATE FUNCTION tquadbinInst(tquadbin)
   RETURNS tquadbin
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tquadbinSeq(tquadbin, text DEFAULT NULL)
+CREATE FUNCTION tquadbinSeq(tquadbin)
   RETURNS tquadbin
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tquadbinSeqSet(tquadbin, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tquadbinSeq(tquadbin, text)
+  RETURNS tquadbin
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tquadbinSeqSet(tquadbin)
   RETURNS tquadbin
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tquadbinSeqSet(tquadbin, text)
+  RETURNS tquadbin
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tquadbin, text)
   RETURNS tquadbin
@@ -320,6 +326,7 @@ CREATE FUNCTION occurrences(tquadbin, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tquadbin)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(tquadbin, duration interval,
   torigin timestamptz DEFAULT '2000-01-03')

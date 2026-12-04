@@ -80,30 +80,35 @@ CREATE FUNCTION eEqual(text, ttext)
 CREATE OPERATOR ?= (
   LEFTARG = boolean, RIGHTARG = tbool,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -135,30 +140,35 @@ CREATE FUNCTION aEqual(text, ttext)
 CREATE OPERATOR %= (
   LEFTARG = boolean, RIGHTARG = tbool,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -187,30 +197,35 @@ CREATE FUNCTION eNotEqual(text, ttext)
 CREATE OPERATOR ?<> (
   LEFTARG = boolean, RIGHTARG = tbool,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -239,30 +254,35 @@ CREATE FUNCTION aNotEqual(text, ttext)
 CREATE OPERATOR %<> (
   LEFTARG = boolean, RIGHTARG = tbool,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -287,24 +307,28 @@ CREATE FUNCTION eLessThan(text, ttext)
 CREATE OPERATOR ?< (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -329,24 +353,28 @@ CREATE FUNCTION aLessThan(text, ttext)
 CREATE OPERATOR %< (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -371,24 +399,28 @@ CREATE FUNCTION eLessEqual(text, ttext)
 CREATE OPERATOR ?<= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -413,24 +445,28 @@ CREATE FUNCTION aLessEqual(text, ttext)
 CREATE OPERATOR %<= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -455,24 +491,28 @@ CREATE FUNCTION eGreaterThan(text, ttext)
 CREATE OPERATOR ?> (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -497,24 +537,28 @@ CREATE FUNCTION aGreaterThan(text, ttext)
 CREATE OPERATOR %> (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -539,24 +583,28 @@ CREATE FUNCTION eGreaterEqual(text, ttext)
 CREATE OPERATOR ?>= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -581,24 +629,28 @@ CREATE FUNCTION aGreaterEqual(text, ttext)
 CREATE OPERATOR %>= (
   LEFTARG = integer, RIGHTARG = tint,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = bigint, RIGHTARG = tbigint,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = float, RIGHTARG = tfloat,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = text, RIGHTARG = ttext,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -736,30 +788,35 @@ CREATE FUNCTION eEqual(ttext, text)
 CREATE OPERATOR ?= (
   LEFTARG = tbool, RIGHTARG = boolean,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -791,30 +848,35 @@ CREATE FUNCTION aEqual(ttext, text)
 CREATE OPERATOR %= (
   LEFTARG = tbool, RIGHTARG = boolean,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -843,30 +905,35 @@ CREATE FUNCTION eNotEqual(ttext, text)
 CREATE OPERATOR ?<> (
   LEFTARG = tbool, RIGHTARG = boolean,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -895,30 +962,35 @@ CREATE FUNCTION aNotEqual(ttext, text)
 CREATE OPERATOR %<> (
   LEFTARG = tbool, RIGHTARG = boolean,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -943,24 +1015,28 @@ CREATE FUNCTION eLessThan(ttext, text)
 CREATE OPERATOR ?< (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -985,24 +1061,28 @@ CREATE FUNCTION aLessThan(ttext, text)
 CREATE OPERATOR %< (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1027,24 +1107,28 @@ CREATE FUNCTION eLessEqual(ttext, text)
 CREATE OPERATOR ?<= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1069,24 +1153,28 @@ CREATE FUNCTION aLessEqual(ttext, text)
 CREATE OPERATOR %<= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1111,24 +1199,28 @@ CREATE FUNCTION eGreaterThan(ttext, text)
 CREATE OPERATOR ?> (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1153,24 +1245,28 @@ CREATE FUNCTION aGreaterThan(ttext, text)
 CREATE OPERATOR %> (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1195,24 +1291,28 @@ CREATE FUNCTION eGreaterEqual(ttext, text)
 CREATE OPERATOR ?>= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1237,24 +1337,28 @@ CREATE FUNCTION aGreaterEqual(ttext, text)
 CREATE OPERATOR %>= (
   LEFTARG = tint, RIGHTARG = integer,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = tbigint, RIGHTARG = bigint,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = tfloat, RIGHTARG = float,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = ttext, RIGHTARG = text,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1392,30 +1496,35 @@ CREATE FUNCTION eEqual(ttext, ttext)
 CREATE OPERATOR ?= (
   LEFTARG = tbool, RIGHTARG = tbool,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eEqual,
+  COMMUTATOR = ?=,
   NEGATOR = %<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1447,30 +1556,35 @@ CREATE FUNCTION aEqual(ttext, ttext)
 CREATE OPERATOR %= (
   LEFTARG = tbool, RIGHTARG = tbool,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aEqual,
+  COMMUTATOR = %=,
   NEGATOR = ?<>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1499,30 +1613,35 @@ CREATE FUNCTION eNotEqual(ttext, ttext)
 CREATE OPERATOR ?<> (
   LEFTARG = tbool, RIGHTARG = tbool,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<> (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eNotEqual,
+  COMMUTATOR = ?<>,
   NEGATOR = %=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1551,30 +1670,35 @@ CREATE FUNCTION aNotEqual(ttext, ttext)
 CREATE OPERATOR %<> (
   LEFTARG = tbool, RIGHTARG = tbool,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<> (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aNotEqual,
+  COMMUTATOR = %<>,
   NEGATOR = ?=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1599,24 +1723,28 @@ CREATE FUNCTION eLessThan(ttext, ttext)
 CREATE OPERATOR ?< (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?< (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eLessThan,
+  COMMUTATOR = ?>,
   NEGATOR = %>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1641,24 +1769,28 @@ CREATE FUNCTION aLessThan(ttext, ttext)
 CREATE OPERATOR %< (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %< (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aLessThan,
+  COMMUTATOR = %>,
   NEGATOR = ?>=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1683,24 +1815,28 @@ CREATE FUNCTION eLessEqual(ttext, ttext)
 CREATE OPERATOR ?<= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?<= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eLessEqual,
+  COMMUTATOR = ?>=,
   NEGATOR = %>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1725,24 +1861,28 @@ CREATE FUNCTION aLessEqual(ttext, ttext)
 CREATE OPERATOR %<= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %<= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aLessEqual,
+  COMMUTATOR = %>=,
   NEGATOR = ?>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1767,24 +1907,28 @@ CREATE FUNCTION eGreaterThan(ttext, ttext)
 CREATE OPERATOR ?> (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?> (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eGreaterThan,
+  COMMUTATOR = ?<,
   NEGATOR = %<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1809,24 +1953,28 @@ CREATE FUNCTION aGreaterThan(ttext, ttext)
 CREATE OPERATOR %> (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %> (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aGreaterThan,
+  COMMUTATOR = %<,
   NEGATOR = ?<=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1851,24 +1999,28 @@ CREATE FUNCTION eGreaterEqual(ttext, ttext)
 CREATE OPERATOR ?>= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR ?>= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = eGreaterEqual,
+  COMMUTATOR = ?<=,
   NEGATOR = %<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -1893,24 +2045,28 @@ CREATE FUNCTION aGreaterEqual(ttext, ttext)
 CREATE OPERATOR %>= (
   LEFTARG = tint, RIGHTARG = tint,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = tbigint, RIGHTARG = tbigint,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = tfloat, RIGHTARG = tfloat,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 CREATE OPERATOR %>= (
   LEFTARG = ttext, RIGHTARG = ttext,
   PROCEDURE = aGreaterEqual,
+  COMMUTATOR = %<=,
   NEGATOR = ?<,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );

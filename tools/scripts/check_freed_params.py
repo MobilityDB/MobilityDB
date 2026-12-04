@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+#
+# This MobilityDB code is provided under The PostgreSQL License.
+# Copyright (c) 2016-2026, Université libre de Bruxelles and MobilityDB
+# contributors
+#
+# MobilityDB includes portions of PostGIS version 3 source code released
+# under the GNU General Public License (GPLv2 or later).
+# Copyright (c) 2001-2026, PostGIS contributors
+#
+# Permission to use, copy, modify, and distribute this software and its
+# documentation for any purpose, without fee, and without a written
+# agreement is hereby granted, provided that the above copyright notice and
+# this paragraph and the following two paragraphs appear in all copies.
+#
+# IN NO EVENT SHALL UNIVERSITE LIBRE DE BRUXELLES BE LIABLE TO ANY PARTY FOR
+# DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING
+# LOST PROFITS, ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION,
+# EVEN IF UNIVERSITE LIBRE DE BRUXELLES HAS BEEN ADVISED OF THE POSSIBILITY
+# OF SUCH DAMAGE.
+#
+# UNIVERSITE LIBRE DE BRUXELLES SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+# INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+# AND FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON
+# AN "AS IS" BASIS, AND UNIVERSITE LIBRE DE BRUXELLES HAS NO OBLIGATIONS TO
+# PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+#
+
+"""Check that every argument a public MEOS function frees or keeps says so.
+
+A call that frees one of its pointer arguments states it in the argument's own @param
+entry: the @freed tag, `@param[in] rtree The RTree to free @freed`, or the direction
+`@param[in,out]`, under which the result replaces the argument it frees. The binding
+releasing a MEOS value reads the tag from the catalog, so a function freeing an argument
+without saying so lets a binding free the same value twice, and a tag on an argument the
+function keeps lets it leak. So:
+
+- an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter tagged
+  @freed of another function) carries @freed or is documented @param[in,out];
+- an argument tagged @freed is freed by the body, directly or through such a hand-over;
+- a tagged argument is a pointer;
+- an argument the body returns (`return state;`) is documented @param[in,out], since the
+  result is then the argument, which a binding must not release beside it;
+- an argument the body stores in a value it makes (`cursor->rtree = rtree;`) ends its
+  @param entry with @borrowed, and an argument tagged @borrowed is so stored: the result
+  reads it until it is released, so a binding holds the argument as long as the result.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from check_nullable_params import (FUNC_DEF, PUBLIC_DOC, RET_TYPE, bare, call_args,
+                                   entries_of, params_of)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+TAG = re.compile(r"(?<![\w@])@freed\b")
+BORROWED = re.compile(r"(?<![\w@])@borrowed\b")
+RELEASE = r"\b(?:pfree|free)\s*\(\s*{0}\s*\)"
+CALL = re.compile(r"\b([a-z_][a-z0-9_]*)\s*\(")
+
+
+def definitions(path: Path) -> list[dict]:
+    """The function definitions of one source file, with their Doxygen entries and
+    body, read as #definitions of check_nullable_params.py reads them."""
+    lines = path.read_text(errors="ignore").splitlines()
+    defs = []
+    for i, line in enumerate(lines):
+        m = FUNC_DEF.match(line)
+        if not m or i == 0 or not RET_TYPE.match(lines[i - 1].strip()):
+            continue
+        doc, j = [], i - 2
+        while j >= 0 and not lines[j].lstrip().startswith("/**") and \
+                not lines[j].startswith("}"):
+            doc.append(lines[j])
+            j -= 1
+            if i - j > 60:
+                break
+        doc.reverse()
+        k = i
+        while k < len(lines) and lines[k] != "{" and not lines[k].rstrip().endswith("{"):
+            k += 1
+        body, k = [], k + 1
+        while k < len(lines) and lines[k] != "}":
+            body.append(lines[k])
+            k += 1
+        defs.append({"name": m.group(1), "file": path, "line": i + 1,
+                     "public": bool(PUBLIC_DOC.search("\n".join(doc))),
+                     "params": params_of(lines, i), "entries": entries_of(doc),
+                     "body": "\n".join(body)})
+    return defs
+
+
+def tagged(d: dict) -> set[str]:
+    """The arguments of a definition whose @param entry carries @freed."""
+    return {n for n, (_, text) in d["entries"].items() if TAG.search(text)}
+
+
+def freed(d: dict, freeing: dict[str, list[bool]]) -> set[str]:
+    """The pointer arguments the body frees, directly or by handing them to an
+    argument another function frees (#tagged)."""
+    out = set()
+    for ctype, name in d["params"]:
+        if "*" not in ctype:
+            continue
+        if re.search(RELEASE.format(re.escape(name)), d["body"]):
+            out.add(name)
+            continue
+        for c in CALL.finditer(d["body"]):
+            callee = freeing.get(c.group(1))
+            if not callee:
+                continue
+            args = call_args(d["body"], c.end() - 1)
+            if any(bare(a) == name and k < len(callee) and callee[k]
+                   for k, a in enumerate(args)):
+                out.add(name)
+                break
+    return out
+
+
+def borrowed(d: dict) -> set[str]:
+    """The arguments of a definition whose @param entry carries @borrowed."""
+    return {n for n, (_, text) in d["entries"].items() if BORROWED.search(text)}
+
+
+def stored(d: dict) -> set[str]:
+    """The pointer arguments the body stores in a value it makes, a member assigned the
+    argument itself (`cursor->rtree = rtree;`): that value reads the argument until it
+    is released."""
+    return {name for ctype, name in d["params"]
+            if "*" in ctype and
+            re.search(r"->\s*\w+\s*=\s*(?:\([^()]*\)\s*)?" + re.escape(name) + r"\s*;",
+                      d["body"])}
+
+
+def returned(d: dict) -> set[str]:
+    """The non-const pointer arguments the body returns: the result is then the argument,
+    which the caller must not release beside it."""
+    return {name for ctype, name in d["params"]
+            if "*" in ctype and "const" not in ctype and
+            re.search(r"\breturn\s+\(?\s*" + re.escape(name) + r"\s*\)?\s*;", d["body"])}
+
+
+def collect(root: Path) -> list[str]:
+    """Every finding under meos/src and pgtypes, where the public MEOS functions are
+    defined, as #collect of check_nullable_params.py reads them."""
+    defs = []
+    for path in sorted(list(root.glob("meos/src/**/*.c")) +
+                       list(root.glob("pgtypes/**/*.c"))):
+        defs += definitions(path)
+    # For a hand-over, which positions of each function are freed by tag
+    freeing = {}
+    for d in defs:
+        t = tagged(d)
+        if t:
+            freeing.setdefault(d["name"], [n in t for _, n in d["params"]])
+    findings = []
+    for d in defs:
+        if not d["public"]:
+            continue
+        rel = d["file"].relative_to(root)
+        t, f = tagged(d), freed(d, freeing)
+        inout = {n for n, (dirn, _) in d["entries"].items() if dirn == "in,out"}
+        ptypes = {n: c for c, n in d["params"]}
+        for n in sorted(f - t - inout):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() frees {n}, whose @param "
+                            f"entry neither ends with @freed nor is [in,out]")
+        for n in sorted(t - f):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @freed and "
+                            f"does not free it")
+        for n in sorted(returned(d) - inout):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() returns {n}, whose @param "
+                            f"entry is not [in,out]")
+        b, s = borrowed(d), stored(d)
+        for n in sorted(s - b):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() stores {n} in a value it "
+                            f"makes, whose @param entry does not end with @borrowed")
+        for n in sorted(b - s):
+            findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @borrowed and "
+                            f"does not store it")
+        for n in sorted(t):
+            if "*" not in ptypes.get(n, "*"):
+                findings.append(f"{rel}:{d['line']}: {d['name']}() tags {n} @freed, "
+                                f"which is not a pointer")
+    return findings
+
+
+def main() -> int:
+    """Report every finding; there is no baseline, since the tree carries none."""
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    findings = collect(REPO_ROOT)
+    if findings:
+        print("Every argument a public MEOS function frees ends its @param entry with "
+              "@freed or is [in,out], every argument it stores ends it with @borrowed, "
+              "and every tagged argument is freed or stored:\n")
+        for text in findings:
+            print("  " + text)
+        print(f"\n{len(findings)} finding(s)")
+        return 1
+    print("Every argument a public MEOS function frees or stores states it, and every "
+          "@freed or @borrowed argument is freed or stored")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1224,8 +1224,11 @@ SELECT segments(tfloat '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 ttypeInst(ttype) → ttypeInst
 ttypeSeq(ttype) → ttypeSeq
+ttypeSeq(ttype,interp text) → ttypeSeq
 ttypeSeqSet(ttype) → ttypeSeqSet
+ttypeSeqSet(ttype,interp text) → ttypeSeqSet
 </programlisting>
+				<para>Sin interpolación, el valor conserva la suya y un instante toma la interpolación por defecto de su tipo; con una, el valor toma la interpolación dada.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tboolInst(tbool '{[true@2001-01-01]}');
 -- t@2001-01-01
@@ -1335,21 +1338,25 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 </programlisting>
 			</listitem>
 			<listitem xml:id="ttype_occurrences">
+				<indexterm significance="normal"><primary><varname>weekdays</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>origins</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>occurrence</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>occurrenceOrigins</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>occurrences</varname></primary></indexterm>
-				<para>Devuelve las ocurrencias de un valor temporal recurrente &SRF;</para>
+				<para>Devuelve las ocurrencias de un valor temporal periódico &SRF;</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+weekdays(datespan,integer) → dateset
 origins(dateset,zone text) → tstzset
 occurrence(ttype,ref timestamptz,origin timestamptz) → ttype
 occurrenceOrigins(ttype,ref timestamptz,origins tstzset,period tstzspan) → tstzset
 occurrences(ttype,ref timestamptz,origins tstzset,period tstzspan) →
   {(timestamptz,ttype)}
 </programlisting>
-				<para>Un fenómeno recurrente, como un viaje de un horario que se realiza en muchos días, es un valor temporal que describe una realización a partir de un origen de referencia, su plantilla, junto con el conjunto de orígenes en los que se realiza de nuevo. La función <varname>origins</varname> devuelve los orígenes de un conjunto de días de servicio en una zona horaria: el origen de un día es su mediodía local menos doce horas, como la General Transit Feed Specification mide los horarios de un día de servicio, que es la medianoche local salvo en los días de un cambio de horario de verano. La función <varname>occurrence</varname> devuelve la plantilla desplazada por la duración transcurrida desde el origen de referencia hasta un origen, de modo que cada instante conserva su distancia al origen. La función <varname>occurrenceOrigins</varname> devuelve los orígenes cuya ocurrencia tiene un período que se superpone al período dado, encontrados por búsqueda binaria, o NULL cuando no hay ninguno, y la función de tabla <varname>occurrences</varname> devuelve esas ocurrencias con sus orígenes, sin construir ninguna otra ocurrencia.</para>
+				<para>Un fenómeno periódico, como un viaje de un horario que se realiza en muchos días, es un valor temporal que describe una realización a partir de un origen de referencia, su plantilla, junto con el conjunto de orígenes en los que se realiza de nuevo. La función <varname>weekdays</varname> devuelve las fechas de un intervalo de fechas que caen en los días de la semana dados como una máscara, el bit 0 para el lunes hasta el bit 6 para el domingo como los numera ISO 8601, de modo que 31 es de lunes a viernes y 96 el fin de semana, o NULL cuando ninguna fecha lo hace: es la regla semanal de un horario, a la que las fechas añadidas y suprimidas se aplican como la unión y la diferencia de conjuntos de fechas. La función <varname>origins</varname> devuelve los orígenes de un conjunto de días de servicio en una zona horaria: el origen de un día es su mediodía local menos doce horas, como la General Transit Feed Specification mide los horarios de un día de servicio, que es la medianoche local salvo en los días de un cambio de horario de verano. La función <varname>occurrence</varname> devuelve la plantilla desplazada por la duración transcurrida desde el origen de referencia hasta un origen, de modo que cada instante conserva su distancia al origen. La función <varname>occurrenceOrigins</varname> devuelve los orígenes cuya ocurrencia tiene un período que se superpone al período dado, encontrados por búsqueda binaria, o NULL cuando no hay ninguno, y la función de tabla <varname>occurrences</varname> devuelve esas ocurrencias con sus orígenes, sin construir ninguna otra ocurrencia.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SET timezone TO 'UTC';
+SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
+-- {2026-12-26, 2026-12-27, 2027-01-02, 2027-01-03}
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 -- {"2026-03-27 23:00:00+00", "2026-03-28 22:00:00+00", "2026-03-29 22:00:00+00"}
 SELECT occurrence(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',

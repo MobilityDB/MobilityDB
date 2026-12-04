@@ -312,7 +312,7 @@ tpc_extent_transfn(TPCBox *state, const Temporal *temp)
  * @brief Transition function for temporal extent aggregate of temporal point
  * cloud boxes
  * @param[in,out] state Current aggregate state @nullable
- * @param[in] box Temporal point cloud box to aggregate @nullable
+ * @param[in] bbox Temporal point cloud box to aggregate @nullable
  * @note The function is also the combine function of the extent aggregates
  * of temporal point cloud boxes and temporal point clouds, the box to
  * aggregate being the state of another partial aggregation
@@ -320,25 +320,25 @@ tpc_extent_transfn(TPCBox *state, const Temporal *temp)
  * @csqlaggfn #extentTransition()
  */
 TPCBox *
-tpcbox_extent_transfn(TPCBox *state, const TPCBox *box)
+tpcbox_extent_transfn(TPCBox *state, const TPCBox *bbox)
 {
   /* Can't do anything with null inputs */
-  if (! state && ! box)
+  if (! state && ! bbox)
     return NULL;
   /* Null state and non-null box, return a copy of the box */
   if (! state)
-    return tpcbox_copy(box);
+    return tpcbox_copy(bbox);
   /* Non-null state and null box, return the state */
-  if (! box)
+  if (! bbox)
     return state;
 
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tpcbox_tpcbox(state, box) ||
-      ! ensure_same_dimensionality(state->flags, box->flags))
+  if (! ensure_valid_tpcbox_tpcbox(state, bbox) ||
+      ! ensure_same_dimensionality(state->flags, bbox->flags))
     return NULL;
 
   /* Both state and box are not null */
-  tpcbox_expand(box, state);
+  tpcbox_expand(bbox, state);
   return state;
 }
 
@@ -412,14 +412,14 @@ boxop_tpointcloud_tpointcloud(const Temporal *temp1, const Temporal *temp2,
  * @ingroup meos_pointcloud_bbox_topo
  * @brief Return true if a point cloud box is adjacent to the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Adjacent_tpcbox_tpointcloud()
  */
 bool
-adjacent_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+adjacent_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &adjacent_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &adjacent_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -427,13 +427,13 @@ adjacent_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is adjacent to
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Adjacent_tpointcloud_tpcbox()
  */
 bool
-adjacent_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+adjacent_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &adjacent_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &adjacent_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -453,14 +453,14 @@ adjacent_tpointcloud_tpointcloud(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_pointcloud_bbox_topo
  * @brief Return true if a point cloud box is equal in the common dimensions to the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Same_tpcbox_tpointcloud()
  */
 bool
-same_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+same_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &same_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &same_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -468,13 +468,13 @@ same_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is equal in the common dimensions to
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Same_tpointcloud_tpcbox()
  */
 bool
-same_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+same_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &same_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &same_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -494,14 +494,14 @@ same_tpointcloud_tpointcloud(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_pointcloud_bbox_topo
  * @brief Return true if a point cloud box is contained in the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Contained_tpcbox_tpointcloud()
  */
 bool
-contained_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+contained_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &contained_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &contained_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -509,13 +509,13 @@ contained_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud is contained in
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Contained_tpointcloud_tpcbox()
  */
 bool
-contained_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+contained_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &contained_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &contained_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -535,14 +535,14 @@ contained_tpointcloud_tpointcloud(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_pointcloud_bbox_topo
  * @brief Return true if a point cloud box contains the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Contains_tpcbox_tpointcloud()
  */
 bool
-contains_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+contains_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &contains_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &contains_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -550,13 +550,13 @@ contains_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud contains
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Contains_tpointcloud_tpcbox()
  */
 bool
-contains_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+contains_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &contains_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &contains_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -576,14 +576,14 @@ contains_tpointcloud_tpointcloud(const Temporal *temp1, const Temporal *temp2)
  * @ingroup meos_pointcloud_bbox_topo
  * @brief Return true if a point cloud box overlaps the point cloud box of a
  * temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[in] temp Temporal point cloud
  * @csqlfn #Overlaps_tpcbox_tpointcloud()
  */
 bool
-overlaps_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
+overlaps_tpcbox_tpointcloud(const TPCBox *bbox, const Temporal *temp)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overlaps_tpcbox_tpcbox, INVERT);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overlaps_tpcbox_tpcbox, INVERT);
 }
 
 /**
@@ -591,13 +591,13 @@ overlaps_tpcbox_tpointcloud(const TPCBox *box, const Temporal *temp)
  * @brief Return true if the point cloud box of a temporal point cloud overlaps
  * a point cloud box
  * @param[in] temp Temporal point cloud
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @csqlfn #Overlaps_tpointcloud_tpcbox()
  */
 bool
-overlaps_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+overlaps_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
-  return boxop_tpointcloud_tpcbox(temp, box, &overlaps_tpcbox_tpcbox, INVERT_NO);
+  return boxop_tpointcloud_tpcbox(temp, bbox, &overlaps_tpcbox_tpcbox, INVERT_NO);
 }
 
 /**
@@ -681,7 +681,7 @@ nad_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @brief Return the nearest-approach distance between a temporal pointcloud
  *   value and a TPCBox
  * @param[in] temp Temporal pointcloud value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @note A nearest approach is measured over the time the operands share, so
  * operands whose time frames do not intersect have none and the answer is
  * DBL_MAX
@@ -689,13 +689,13 @@ nad_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @csqlfn #NAD_tpointcloud_tpcbox() #NAD_tpcbox_tpointcloud()
  */
 double
-nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *box)
+nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPOINTCLOUD(temp, -1.0); VALIDATE_TPCBOX(box, -1.0);
+  VALIDATE_TPOINTCLOUD(temp, -1.0); VALIDATE_TPCBOX(bbox, -1.0);
   TPCBox tmp;
   temporal_set_bbox(temp, &tmp);
-  return nad_tpcbox_tpcbox(&tmp, box);
+  return nad_tpcbox_tpcbox(&tmp, bbox);
 }
 
 /**

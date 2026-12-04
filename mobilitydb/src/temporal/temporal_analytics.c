@@ -201,7 +201,7 @@ Temporal_similarity(FunctionCallInfo fcinfo, SimFunc simfunc, bool spheroid)
       result = temporal_frechet_distance(temp1, temp2, spheroid);
       break;
     default: /* DYNTIMEWARP */
-      result = temporal_dyntimewarp_distance(temp1, temp2, spheroid);
+      result = temporal_dyn_time_warp_distance(temp1, temp2, spheroid);
   }
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
@@ -226,8 +226,8 @@ Temporal_frechet_distance(PG_FUNCTION_ARGS)
   return Temporal_similarity(fcinfo, FRECHET, spheroid);
 }
 
-PGDLLEXPORT Datum Temporal_dyntimewarp_distance(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_distance);
+PGDLLEXPORT Datum Temporal_dyn_time_warp_distance(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_dyn_time_warp_distance);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Dynamic Time Warp (DTW) distance between two temporal
@@ -235,7 +235,7 @@ PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_distance);
  * @sqlfn dynTimeWarpDistance()
  */
 Datum
-Temporal_dyntimewarp_distance(PG_FUNCTION_ARGS)
+Temporal_dyn_time_warp_distance(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)
@@ -336,8 +336,8 @@ Temporal_similarity_path(FunctionCallInfo fcinfo, SimFunc simfunc,
     /* Compute the path */
     int count;
     Match *path = (simfunc == FRECHET) ?
-      temporal_frechet_path(temp1, temp2, spheroid, &count) :
-      temporal_dyntimewarp_path(temp1, temp2, spheroid, &count);
+      temporal_frechet_distance_path(temp1, temp2, spheroid, &count) :
+      temporal_dyn_time_warp_path(temp1, temp2, spheroid, &count);
     /* Create function state */
     funcctx->user_fctx = similarity_path_state_make(path, count);
     /* Build a tuple description for the function output */
@@ -376,15 +376,15 @@ Temporal_similarity_path(FunctionCallInfo fcinfo, SimFunc simfunc,
   SRF_RETURN_NEXT(funcctx, result);
 }
 
-PGDLLEXPORT Datum Temporal_frechet_path(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_frechet_path);
+PGDLLEXPORT Datum Temporal_frechet_distance_path(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_frechet_distance_path);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Frechet path between two temporal values
  * @sqlfn frechetDistancePath()
  */
 Datum
-Temporal_frechet_path(PG_FUNCTION_ARGS)
+Temporal_frechet_distance_path(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)
@@ -392,15 +392,15 @@ Temporal_frechet_path(PG_FUNCTION_ARGS)
   return Temporal_similarity_path(fcinfo, FRECHET, spheroid);
 }
 
-PGDLLEXPORT Datum Temporal_dyntimewarp_path(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_dyntimewarp_path);
+PGDLLEXPORT Datum Temporal_dyn_time_warp_path(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_dyn_time_warp_path);
 /**
  * @ingroup mobilitydb_temporal_analytics_similarity
  * @brief Return the Dynamic Time Warp (DTW) path between two temporal values
  * @sqlfn dynTimeWarpPath()
  */
 Datum
-Temporal_dyntimewarp_path(PG_FUNCTION_ARGS)
+Temporal_dyn_time_warp_path(PG_FUNCTION_ARGS)
 {
   bool spheroid = true;
   if (PG_NARGS() > 2)
@@ -410,8 +410,8 @@ Temporal_dyntimewarp_path(PG_FUNCTION_ARGS)
 
 /*****************************************************************************/
 
-PGDLLEXPORT Datum Temporal_simplify_min_dist(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_simplify_min_dist);
+PGDLLEXPORT Datum Temporal_min_dist_simplify(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_min_dist_simplify);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal sequence (set) float or point simplified ensuring
@@ -419,17 +419,17 @@ PG_FUNCTION_INFO_V1(Temporal_simplify_min_dist);
  * @sqlfn minDistSimplify()
  */
 Datum
-Temporal_simplify_min_dist(PG_FUNCTION_ARGS)
+Temporal_min_dist_simplify(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double dist = PG_GETARG_FLOAT8(1);
-  Temporal *result = temporal_simplify_min_dist(temp, dist);
+  Temporal *result = temporal_min_dist_simplify(temp, dist);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Temporal_simplify_min_tdelta(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_simplify_min_tdelta);
+PGDLLEXPORT Datum Temporal_min_time_delta_simplify(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_min_time_delta_simplify);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal sequence (set) float or point simplified ensuring
@@ -437,17 +437,17 @@ PG_FUNCTION_INFO_V1(Temporal_simplify_min_tdelta);
  * @sqlfn minTimeDeltaSimplify()
  */
 Datum
-Temporal_simplify_min_tdelta(PG_FUNCTION_ARGS)
+Temporal_min_time_delta_simplify(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   Interval *mint = PG_GETARG_INTERVAL_P(1);
-  Temporal *result = temporal_simplify_min_tdelta(temp, mint);
+  Temporal *result = temporal_min_time_delta_simplify(temp, mint);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Temporal_simplify_max_dist(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_simplify_max_dist);
+PGDLLEXPORT Datum Temporal_max_dist_simplify(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_max_dist_simplify);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal sequence (set) float or point simplified using a
@@ -455,20 +455,20 @@ PG_FUNCTION_INFO_V1(Temporal_simplify_max_dist);
  * @sqlfn maxDistSimplify()
  */
 Datum
-Temporal_simplify_max_dist(PG_FUNCTION_ARGS)
+Temporal_max_dist_simplify(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double dist = PG_GETARG_FLOAT8(1);
   bool syncdist = true;
   if (PG_NARGS() > 2 && ! PG_ARGISNULL(2))
     syncdist = PG_GETARG_BOOL(2);
-  Temporal *result = temporal_simplify_max_dist(temp, dist, syncdist);
+  Temporal *result = temporal_max_dist_simplify(temp, dist, syncdist);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Temporal_simplify_dp(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_simplify_dp);
+PGDLLEXPORT Datum Temporal_douglas_peucker_simplify(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_douglas_peucker_simplify);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal sequence (set) float or point simplified using a
@@ -476,28 +476,28 @@ PG_FUNCTION_INFO_V1(Temporal_simplify_dp);
  * @sqlfn douglasPeuckerSimplify()
  */
 Datum
-Temporal_simplify_dp(PG_FUNCTION_ARGS)
+Temporal_douglas_peucker_simplify(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double dist = PG_GETARG_FLOAT8(1);
   bool syncdist = true;
   if (PG_NARGS() > 2 && ! PG_ARGISNULL(2))
     syncdist = PG_GETARG_BOOL(2);
-  Temporal *result = temporal_simplify_dp(temp, dist, syncdist);
+  Temporal *result = temporal_douglas_peucker_simplify(temp, dist, syncdist);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
 
 
-PGDLLEXPORT Datum Temporal_ext_kalman_filter(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_ext_kalman_filter);
+PGDLLEXPORT Datum Temporal_extended_kalman_filter(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_extended_kalman_filter);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal sequence (set) filtered using an EKF with gating
  * @sqlfn extendedKalmanFilter()
  */
 Datum
-Temporal_ext_kalman_filter(PG_FUNCTION_ARGS)
+Temporal_extended_kalman_filter(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double gate = PG_GETARG_FLOAT8(1);
@@ -506,7 +506,8 @@ Temporal_ext_kalman_filter(PG_FUNCTION_ARGS)
   bool to_drop = true;
   if (PG_NARGS() > 4 && ! PG_ARGISNULL(4))
     to_drop = PG_GETARG_BOOL(4);
-  Temporal *result = temporal_ext_kalman_filter(temp, gate, q, variance, to_drop);
+  Temporal *result = temporal_extended_kalman_filter(temp, gate, q, variance,
+    to_drop);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
@@ -520,7 +521,7 @@ PG_FUNCTION_INFO_V1(Temporal_reachability_filter);
 /**
  * @ingroup mobilitydb_temporal_analytics_simplify
  * @brief Return a temporal value with the instants a reachability walk keeps
- * @details As #Temporal_ext_kalman_filter, with NULL when the value is
+ * @details As #Temporal_extended_kalman_filter, with NULL when the value is
  * dropped whole
  * @sqlfn reachabilityFilter()
  */

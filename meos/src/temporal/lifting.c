@@ -2792,6 +2792,10 @@ tfunc_tlinearseq_tstepseq_walk(const TSequence *seq1, const TSequence *seq2,
       for (int k = 0; k < ninsts; k++)
         pfree(instants[k]);
       ninsts = 0;
+      /* The next sequence starts at the instant closing this one, which the
+       * step sequence holds with its new value. A sequence left open keeps
+       * the lower bound it started with */
+      lower_inc = true;
     }
     start1 = end1; start2 = end2;
     startvalue1 = endvalue1; startvalue2 = endvalue2;
@@ -2800,7 +2804,6 @@ tfunc_tlinearseq_tstepseq_walk(const TSequence *seq1, const TSequence *seq2,
       DATUM_FREE(startresult, resbasetype);
       startresult = endresult;
     }
-    lower_inc = true;
   }
   /* Add a final sequence if any */
   if (inter->upper_inc)
@@ -2809,6 +2812,10 @@ tfunc_tlinearseq_tstepseq_walk(const TSequence *seq1, const TSequence *seq2,
       startresult = tfunc_base_base(startvalue1, startvalue2, lfinfo);
     instants[ninsts++] = tinstant_make_free(startresult, restype, start1->t);
   }
+  /* A sequence left open ends at the exclusive end of the period, with the
+   * value the step sequence holds before it */
+  else if (! ends && ninsts > 0)
+    instants[ninsts++] = tinstant_make_free(startresult, restype, start1->t);
   else if (! ends)
     DATUM_FREE(startresult, resbasetype);
   if (ninsts > 0)

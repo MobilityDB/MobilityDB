@@ -290,27 +290,27 @@ eaoverlaps_tnpoint_stbox(const Temporal *temp, const STBox *box, bool ever)
  * @brief Return 1 if a temporal network point ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal network point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Ever_overlaps_tnpoint_stbox()
  */
 int
-ever_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *box)
+ever_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tnpoint_stbox(temp, box, EVER);
+  return eaoverlaps_tnpoint_stbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_npoint_comp_ever
  * @brief Return 1 if a temporal network point ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal network point
  * @csqlfn #Ever_overlaps_stbox_tnpoint()
  */
 int
-ever_overlaps_stbox_tnpoint(const STBox *box, const Temporal *temp)
+ever_overlaps_stbox_tnpoint(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tnpoint_stbox(temp, box, EVER);
+  return eaoverlaps_tnpoint_stbox(temp, bbox, EVER);
 }
 
 /**
@@ -318,27 +318,27 @@ ever_overlaps_stbox_tnpoint(const STBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal network point always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal network point
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Always_overlaps_tnpoint_stbox()
  */
 int
-always_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *box)
+always_overlaps_tnpoint_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tnpoint_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tnpoint_stbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_npoint_comp_ever
  * @brief Return 1 if a temporal network point always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal network point
  * @csqlfn #Always_overlaps_stbox_tnpoint()
  */
 int
-always_overlaps_stbox_tnpoint(const STBox *box, const Temporal *temp)
+always_overlaps_stbox_tnpoint(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tnpoint_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tnpoint_stbox(temp, bbox, ALWAYS);
 }
 
 /**

@@ -408,7 +408,7 @@ spanset_union_transfn(SpanSet *state, const SpanSet *ss)
 /**
  * @ingroup meos_setspan_agg
  * @brief Final function for span and span set union aggregate
- * @param[in] state Current aggregate state @nullable
+ * @param[in] state Current aggregate state @nullable @freed
  * @csqlfn #Span_union_finalfn()
  */
 SpanSet *

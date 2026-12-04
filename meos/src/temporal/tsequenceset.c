@@ -235,7 +235,7 @@ datum_distance(Datum value1, Datum value2, MeosType type, int16 flags,
 #endif
   meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
     "Unknown types for distance between values: %s", meostype_name(type));
-  return DBL_MAX;
+  return -1.0;
 }
 
 /*****************************************************************************
@@ -285,7 +285,7 @@ ensure_valid_tseqarr(TSequence **sequences, int count)
   {
     if (sequences[i]->subtype != TSEQUENCE)
     {
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "Input values must be temporal sequences");
       return false;
     }

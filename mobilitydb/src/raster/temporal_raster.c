@@ -3847,7 +3847,15 @@ Raster_same_alignment_finalfn(PG_FUNCTION_ARGS)
   if (PG_ARGISNULL(0))
     PG_RETURN_NULL();
   RasterAlignState *state = (RasterAlignState *) PG_GETARG_POINTER(0);
-  PG_RETURN_BOOL(raster_same_alignment_finalfn(state));
+  /* The MEOS final function frees its state, which PostgreSQL may finalize
+   * again: a hashed aggregate rescanned with unchanged parameters keeps its
+   * hash table and calls the final function on the same states, so it is
+   * given a copy, as #spansetstate_serialize gives one to
+   * #spanset_union_finalfn */
+  RasterAlignState *copy = palloc(sizeof(RasterAlignState));
+  copy->grid = raster_copy(state->grid);
+  copy->aligned = state->aligned;
+  PG_RETURN_BOOL(raster_same_alignment_finalfn(copy));
 }
 
 PGDLLEXPORT Datum Rasteralignstate_serialize(PG_FUNCTION_ARGS);
@@ -4206,6 +4214,10 @@ Raster_summary_stats_finalfn(PG_FUNCTION_ARGS)
   if (PG_ARGISNULL(0))
     PG_RETURN_NULL();
   RasterStatsState *state = (RasterStatsState *) PG_GETARG_POINTER(0);
+  /* See the note in Raster_same_alignment_finalfn on the copy of the state,
+   * whose fields hold no pointer */
+  state = memcpy(palloc(sizeof(RasterStatsState)), state,
+    sizeof(RasterStatsState));
   BandStats *stats = raster_summary_stats_finalfn(state);
   PG_RETURN_DATUM(bandstats_record(fcinfo, stats));
 }

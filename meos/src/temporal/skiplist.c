@@ -330,9 +330,9 @@ skiplist_delete(SkipList *list, int cur)
 }
 
 /**
- * @ingroup meos_internal_temporal_agg
+ * @ingroup meos_temporal_agg
  * @brief Delete the skiplist and free its allocated memory
- * @param[in] list Skiplist
+ * @param[in] list Skiplist @nullable @freed
  */
 void
 skiplist_free(SkipList *list)
@@ -361,6 +361,62 @@ skiplist_free(SkipList *list)
   }
   pfree(list);
   return;
+}
+
+/**
+ * @brief Return a copy of a skiplist, with its own keys, values, freed
+ * indexes and additional data
+ * @details The keys and values are copied as #skiplist_splice stores them:
+ * a temporal value by #temporal_copy when the list holds values of no fixed
+ * size, otherwise the bytes of its fixed size. A final function that frees
+ * the state it is given is called on a copy when the state must survive it.
+ * The copy is made in the current memory context, and a NULL list is copied
+ * as NULL, as #skiplist_free takes a NULL list.
+ * @param[in] list Skiplist @nullable
+ */
+SkipList *
+skiplist_copy(const SkipList *list)
+{
+  if (! list)
+    return NULL;
+  SkipList *result = palloc(sizeof(SkipList));
+  memcpy(result, list, sizeof(SkipList));
+  result->elems = palloc(sizeof(SkipListElem) * list->capacity);
+  memcpy(result->elems, list->elems, sizeof(SkipListElem) * list->capacity);
+  /* Copy the keys and values of the elements of the list, which are those
+   * #skiplist_free frees */
+  int cur = 0;
+  while (cur != -1)
+  {
+    SkipListElem *elem = &result->elems[cur];
+    if (elem->key)
+    {
+      elem->key = palloc(list->key_size);
+      memcpy(elem->key, list->elems[cur].key, list->key_size);
+    }
+    if (elem->value)
+    {
+      if (list->value_size == 0)
+        elem->value = temporal_copy(list->elems[cur].value);
+      else
+      {
+        elem->value = palloc(list->value_size);
+        memcpy(elem->value, list->elems[cur].value, list->value_size);
+      }
+    }
+    cur = elem->next[0];
+  }
+  if (list->freed)
+  {
+    result->freed = palloc(sizeof(int) * list->freecap);
+    memcpy(result->freed, list->freed, sizeof(int) * list->freecount);
+  }
+  if (list->extra)
+  {
+    result->extra = palloc(list->extrasize);
+    memcpy(result->extra, list->extra, list->extrasize);
+  }
+  return result;
 }
 
 /**
@@ -588,7 +644,7 @@ keyval_skiplist_merge(SkipList *list, void **keys1, void **values1,
  * @param[in] keys Array of keys
  * @param[in] values Array of values
  * @param[in] count Number of elements in the array
- * @param[in] func Function used when aggregating temporal values @nullable
+ * @param[in] aggfunc Function used when aggregating temporal values @nullable
  * for the merge aggregate function
  * @param[in] crossings True if turning points are added in the segments when
  * aggregating temporal value
@@ -597,9 +653,9 @@ keyval_skiplist_merge(SkipList *list, void **keys1, void **values1,
 void
 skiplist_splice(SkipList *list, void **keys, void **values, int count,
 #if MEOS
-  datum_func2 func, bool crossings, SkipListType sktype)
+  datum_func2 aggfunc, bool crossings, SkipListType sktype)
 #else
-  datum_func2 func, bool crossings, SkipListType sktype UNUSED)
+  datum_func2 aggfunc, bool crossings, SkipListType sktype UNUSED)
 #endif /* ! MEOS */
 {
   /* Number of elements that will be merged with the new values */
@@ -674,12 +730,12 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
 #if MEOS
       void **newvalues = (sktype == SKIPLIST_TEMPORAL) ?
         temporal_skiplist_merge(spliced_vals, spliced_count, values, count,
-          func, crossings, &newcount, &tofree, &nfree) :
+          aggfunc, crossings, &newcount, &tofree, &nfree) :
         keyval_skiplist_merge(list, spliced_keys, spliced_vals, spliced_count,
           keys, values, count, &newcount, &newkeys, &tofree, &nfree);
 #else
       void **newvalues = temporal_skiplist_merge(spliced_vals, spliced_count,
-        values, count, func, crossings, &newcount, &tofree, &nfree);
+        values, count, aggfunc, crossings, &newcount, &tofree, &nfree);
 #endif /* MEOS */
       keys = newkeys;
       values = newvalues;

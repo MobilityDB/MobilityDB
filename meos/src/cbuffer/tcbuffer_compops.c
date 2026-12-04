@@ -288,27 +288,27 @@ eaoverlaps_tcbuffer_stbox(const Temporal *temp, const STBox *box, bool ever)
  * @brief Return 1 if a temporal circular buffer ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal circular buffer
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Ever_overlaps_tcbuffer_stbox()
  */
 int
-ever_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *box)
+ever_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tcbuffer_stbox(temp, box, EVER);
+  return eaoverlaps_tcbuffer_stbox(temp, bbox, EVER);
 }
 
 /**
  * @ingroup meos_cbuffer_comp_ever
  * @brief Return 1 if a temporal circular buffer ever lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal circular buffer
  * @csqlfn #Ever_overlaps_stbox_tcbuffer()
  */
 int
-ever_overlaps_stbox_tcbuffer(const STBox *box, const Temporal *temp)
+ever_overlaps_stbox_tcbuffer(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tcbuffer_stbox(temp, box, EVER);
+  return eaoverlaps_tcbuffer_stbox(temp, bbox, EVER);
 }
 
 /**
@@ -316,27 +316,27 @@ ever_overlaps_stbox_tcbuffer(const STBox *box, const Temporal *temp)
  * @brief Return 1 if a temporal circular buffer always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
  * @param[in] temp Temporal circular buffer
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #Always_overlaps_tcbuffer_stbox()
  */
 int
-always_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *box)
+always_overlaps_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
 {
-  return eaoverlaps_tcbuffer_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tcbuffer_stbox(temp, bbox, ALWAYS);
 }
 
 /**
  * @ingroup meos_cbuffer_comp_ever
  * @brief Return 1 if a temporal circular buffer always lies in a spatiotemporal
  * box, 0 if not, and -1 on error
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal circular buffer
  * @csqlfn #Always_overlaps_stbox_tcbuffer()
  */
 int
-always_overlaps_stbox_tcbuffer(const STBox *box, const Temporal *temp)
+always_overlaps_stbox_tcbuffer(const STBox *bbox, const Temporal *temp)
 {
-  return eaoverlaps_tcbuffer_stbox(temp, box, ALWAYS);
+  return eaoverlaps_tcbuffer_stbox(temp, bbox, ALWAYS);
 }
 
 /**

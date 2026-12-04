@@ -1610,7 +1610,7 @@ tbox_get_time_tile(TimestampTz t, const Interval *duration,
 /**
  * @ingroup meos_internal_temporal_analytics_tile
  * @brief Generate a multidimensional grid for temporal numbers
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles
  * @param[in] duration Interval defining the size of the tiles on the time
  * dimension @nullable
@@ -1621,15 +1621,15 @@ tbox_get_time_tile(TimestampTz t, const Interval *duration,
  * @param[out] count Number of elements in the output array
  */
 TBox *
-tbox_value_time_tiles(const TBox *box, Datum vsize, const Interval *duration,
+tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration,
   Datum vorigin, TimestampTz torigin, bool border_inc, int *count)
 {
-  assert(box); assert(count);
-  assert(! MEOS_FLAGS_GET_X(box->flags) ||
-    not_negative_datum(vsize, box->span.basetype));
+  assert(bbox); assert(count);
+  assert(! MEOS_FLAGS_GET_X(bbox->flags) ||
+    not_negative_datum(vsize, bbox->span.basetype));
   assert(! duration || positive_duration(duration));
 
-  TboxGridState *state = tbox_tile_state_make(NULL, box, vsize, duration,
+  TboxGridState *state = tbox_tile_state_make(NULL, bbox, vsize, duration,
     vorigin, torigin, border_inc);
   if (! state)
   {
@@ -1679,7 +1679,7 @@ ensure_valid_tbox_tiles(const TBox *box, double vsize,
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the tiles of a temporal integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles, which must be positive
  * @param[in] duration Interval defining the size of the bins, which must be
  * positive
@@ -1691,26 +1691,26 @@ ensure_valid_tbox_tiles(const TBox *box, double vsize,
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
-tintbox_value_time_tiles(const TBox *box, int vsize, const Interval *duration,
+tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration,
   int vorigin, TimestampTz torigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
   if (! ensure_positive_datum(Int32GetDatum(vsize), T_INT4) ||
-      ! ensure_valid_tbox_tiles(box, (double) vsize, duration, T_INTSPAN))
+      ! ensure_valid_tbox_tiles(bbox, (double) vsize, duration, T_INTSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Int32GetDatum(vsize), duration,
+  return tbox_value_time_tiles(bbox, Int32GetDatum(vsize), duration,
     Int32GetDatum(vorigin), torigin, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the tiles of a temporal big integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles, which must be positive
  * @param[in] duration Interval defining the size of the bins, which must be
  * positive
@@ -1722,7 +1722,7 @@ tintbox_value_time_tiles(const TBox *box, int vsize, const Interval *duration,
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
-tbigintbox_value_time_tiles(const TBox *box, int64 vsize,
+tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize,
   const Interval *duration, int64 vorigin, TimestampTz torigin,
   bool border_inc, int *count)
 {
@@ -1730,19 +1730,19 @@ tbigintbox_value_time_tiles(const TBox *box, int64 vsize,
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8) ||
-      ! ensure_valid_tbox_tiles(box, (double) vsize, duration, T_BIGINTSPAN))
+      ! ensure_valid_tbox_tiles(bbox, (double) vsize, duration, T_BIGINTSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Int64GetDatum(vsize), duration,
+  return tbox_value_time_tiles(bbox, Int64GetDatum(vsize), duration,
     Int64GetDatum(vorigin), torigin, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the tiles of a temporal float box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles, which must be positive
  * @param[in] duration Interval defining the size of the bins, which must be
  * positive
@@ -1754,7 +1754,7 @@ tbigintbox_value_time_tiles(const TBox *box, int64 vsize,
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
-tfloatbox_value_time_tiles(const TBox *box, double vsize,
+tfloatbox_value_time_tiles(const TBox *bbox, double vsize,
   const Interval *duration, double vorigin, TimestampTz torigin,
   bool border_inc, int *count)
 {
@@ -1762,21 +1762,21 @@ tfloatbox_value_time_tiles(const TBox *box, double vsize,
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin))
     return NULL;
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
-      ! ensure_valid_tbox_tiles(box, vsize, duration, T_FLOATSPAN))
+      ! ensure_valid_tbox_tiles(bbox, vsize, duration, T_FLOATSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Float8GetDatum(vsize), duration,
+  return tbox_value_time_tiles(bbox, Float8GetDatum(vsize), duration,
     Float8GetDatum(vorigin), torigin, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the value tiles of a temporal integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles
  * @param[in] vorigin Value origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1785,25 +1785,25 @@ tfloatbox_value_time_tiles(const TBox *box, double vsize,
  * @csqlfn #Tbox_value_tiles()
  */
 TBox *
-tintbox_value_tiles(const TBox *box, int vsize, int vorigin, bool border_inc,
+tintbox_value_tiles(const TBox *bbox, int vsize, int vorigin, bool border_inc,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_positive_datum(Int32GetDatum(vsize), T_INT4) ||
-      ! ensure_valid_tbox_tiles(box, (double) vsize, NULL, T_INTSPAN))
+      ! ensure_valid_tbox_tiles(bbox, (double) vsize, NULL, T_INTSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Int32GetDatum(vsize), NULL,
+  return tbox_value_time_tiles(bbox, Int32GetDatum(vsize), NULL,
     Int32GetDatum(vorigin), 0, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the value tiles of a temporal big integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles
  * @param[in] vorigin Value origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1812,25 +1812,25 @@ tintbox_value_tiles(const TBox *box, int vsize, int vorigin, bool border_inc,
  * @csqlfn #Tbox_value_tiles()
  */
 TBox *
-tbigintbox_value_tiles(const TBox *box, int64 vsize, int64 vorigin,
+tbigintbox_value_tiles(const TBox *bbox, int64 vsize, int64 vorigin,
   bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8) ||
-      ! ensure_valid_tbox_tiles(box, (double) vsize, NULL, T_BIGINTSPAN))
+      ! ensure_valid_tbox_tiles(bbox, (double) vsize, NULL, T_BIGINTSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Int64GetDatum(vsize), NULL,
+  return tbox_value_time_tiles(bbox, Int64GetDatum(vsize), NULL,
     Int64GetDatum(vorigin), 0, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the value tiles of a temporal float box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] vsize Value size of the tiles
  * @param[in] vorigin Value origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1839,27 +1839,27 @@ tbigintbox_value_tiles(const TBox *box, int64 vsize, int64 vorigin,
  * @csqlfn #Tbox_value_tiles()
  */
 TBox *
-tfloatbox_value_tiles(const TBox *box, double vsize, double vorigin,
+tfloatbox_value_tiles(const TBox *bbox, double vsize, double vorigin,
   bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin))
     return NULL;
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
-      ! ensure_valid_tbox_tiles(box, vsize, NULL, T_FLOATSPAN))
+      ! ensure_valid_tbox_tiles(bbox, vsize, NULL, T_FLOATSPAN))
     return NULL;
-  return tbox_value_time_tiles(box, Float8GetDatum(vsize), NULL,
+  return tbox_value_time_tiles(bbox, Float8GetDatum(vsize), NULL,
     Float8GetDatum(vorigin), 0, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the time tiles of a temporal box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1868,28 +1868,28 @@ tfloatbox_value_tiles(const TBox *box, double vsize, double vorigin,
  * @csqlfn #Tbox_time_tiles()
  */
 TBox *
-tbox_time_tiles(const TBox *box, const Interval *duration,
+tbox_time_tiles(const TBox *bbox, const Interval *duration,
   TimestampTz torigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_valid_tbox_tiles(box, 0.0, duration, box->span.spantype))
+  if (! ensure_valid_tbox_tiles(bbox, 0.0, duration, bbox->span.spantype))
     return NULL;
   /* The value size of the tiles is zero in the base type of the box */
-  Datum vzero = (box->span.basetype == T_FLOAT8) ? Float8GetDatum(0.0) :
-    (box->span.basetype == T_INT8) ? Int64GetDatum(0) : Int32GetDatum(0);
-  return tbox_value_time_tiles(box, vzero, duration, vzero, torigin,
+  Datum vzero = (bbox->span.basetype == T_FLOAT8) ? Float8GetDatum(0.0) :
+    (bbox->span.basetype == T_INT8) ? Int64GetDatum(0) : Int32GetDatum(0);
+  return tbox_value_time_tiles(bbox, vzero, duration, vzero, torigin,
     border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the time tiles of a temporal integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1897,19 +1897,19 @@ tbox_time_tiles(const TBox *box, const Interval *duration,
  * @param[out] count Number of elements in the output array
  */
 TBox *
-tintbox_time_tiles(const TBox *box, const Interval *duration,
+tintbox_time_tiles(const TBox *bbox, const Interval *duration,
   TimestampTz torigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(box, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the time tiles of a temporal big integer box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1917,19 +1917,19 @@ tintbox_time_tiles(const TBox *box, const Interval *duration,
  * @param[out] count Number of elements in the output array
  */
 TBox *
-tbigintbox_time_tiles(const TBox *box, const Interval *duration,
+tbigintbox_time_tiles(const TBox *bbox, const Interval *duration,
   TimestampTz torigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(box, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
 }
 
 /**
  * @ingroup meos_temporal_analytics_tile
  * @brief Return the time tiles of a temporal float box
- * @param[in] box Input box to split
+ * @param[in] bbox Input box to split
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
@@ -1937,13 +1937,13 @@ tbigintbox_time_tiles(const TBox *box, const Interval *duration,
  * @param[out] count Number of elements in the output array
  */
 TBox *
-tfloatbox_time_tiles(const TBox *box, const Interval *duration,
+tfloatbox_time_tiles(const TBox *bbox, const Interval *duration,
   TimestampTz torigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(box, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
 }
 
 /*****************************************************************************

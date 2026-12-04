@@ -1096,7 +1096,8 @@ SELECT valueAtTimestamp(tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001
 				<para>Transform a temporal JSONB to another subtype</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tjsonbInst(tjsonb) → tjsonbInst
-tjsonbSeq(tjsonb,interp text='step') → tjsonbSeq
+tjsonbSeq(tjsonb) → tjsonbSeq
+tjsonbSeq(tjsonb,interp text) → tjsonbSeq
 tjsonbSeqSet(tjsonb) → tjsonbSeqSet
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">

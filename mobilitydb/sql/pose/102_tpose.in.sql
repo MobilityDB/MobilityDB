@@ -528,16 +528,22 @@ CREATE FUNCTION tposeInst(tpose)
   RETURNS tpose
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tposeSeq(tpose, text DEFAULT NULL)
+CREATE FUNCTION tposeSeq(tpose)
   RETURNS tpose
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tposeSeqSet(tpose, text DEFAULT NULL)
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposeSeq(tpose, text)
+  RETURNS tpose
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposeSeqSet(tpose)
   RETURNS tpose
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tposeSeqSet(tpose, text)
+  RETURNS tpose
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tpose, text)
   RETURNS tpose
@@ -595,6 +601,7 @@ CREATE FUNCTION occurrences(tpose, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tpose)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************

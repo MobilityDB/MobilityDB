@@ -63,11 +63,14 @@
 #include <meos_internal.h>
 #include <meos_pointcloud.h>
 #include "temporal/temporal.h"
+#include "temporal/tsequence.h"     /* float_collinear, floatsegm_interpolate,
+                                       tnumbersegm_crossing */
 #include "temporal/type_inout.h"
 #include "pointcloud/meos_schema_hook.h"
 #include "pointcloud/pgsql_compat.h"
 #include "pointcloud/tpcbox.h"
 #include "geo/geo_funcs.h"          /* ensure_srid_known */
+#include "geo/tgeo_spatialfuncs.h"  /* pointsegm_meet_coord */
 #include "geo/meos_transform.h"     /* lwproj_lookup */
 #include "geo/tspatial.h"           /* point4d_transf_pj */
 
@@ -168,6 +171,41 @@ ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2)
  *****************************************************************************/
 
 /**
+ * @brief Ensure that every dimension of a pgpointcloud point is finite
+ * @details A float or a double dimension may store a NaN or an infinity,
+ * which is refused as an invalid value. A finite stored value is read with
+ * the scale and the offset of its dimension, and one that a scale takes
+ * beyond the doubles is refused as out of range (#ensure_finite_result), so
+ * every coordinate of a point cloud value is a finite double
+ * @param[in] pcpt Point
+ */
+bool
+meos_pc_point_ensure_finite(const PCPOINT *pcpt)
+{
+  assert(pcpt);
+  for (uint32_t i = 0; i < pcpt->schema->ndims; i++)
+  {
+    const PCDIMENSION *dim = pcpt->schema->dims[i];
+    if ((dim->interpretation == PC_FLOAT || dim->interpretation == PC_DOUBLE) &&
+        ! isfinite(pc_double_from_ptr(pcpt->data + dim->byteoffset,
+          dim->interpretation)))
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "The coordinates of a point cloud value must be finite");
+      return false;
+    }
+  }
+  for (uint32_t i = 0; i < pcpt->schema->ndims; i++)
+  {
+    double value;
+    if (pc_point_get_double_by_index(pcpt, i, &value) &&
+        ! ensure_finite_result(value))
+      return false;
+  }
+  return true;
+}
+
+/**
  * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
  * representation, as pgPointCloud's @c pc_point_from_hexwkb reads it
  * @details The header and the size are tested here, since the library
@@ -209,6 +247,11 @@ pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
   PCPOINT *pcpt = pc_point_from_wkb(schema, (uint8_t *) wkb, size);
   if (! pcpt)
     return NULL;
+  if (! meos_pc_point_ensure_finite(pcpt))
+  {
+    pc_point_free(pcpt);
+    return NULL;
+  }
   Pcpoint *result = (Pcpoint *) meos_pc_point_serialize(pcpt);
   pc_point_free(pcpt);
   /* Zero the struct-tail padding, as #pcpoint_make does */
@@ -504,6 +547,13 @@ pcpoint_make(uint32_t pcid, const double *values, int count)
     (uint32_t) count);
   if (! pcpt)
     return NULL;
+  /* A coordinate is stored with the scale of its dimension, so a finite one
+   * may read back beyond the doubles */
+  if (! meos_pc_point_ensure_finite(pcpt))
+  {
+    pc_point_free(pcpt);
+    return NULL;
+  }
   Pcpoint *result = (Pcpoint *) meos_pc_point_serialize(pcpt);
   pc_point_free(pcpt);
   /* The bytes past the meaningful prefix are pgpointcloud's struct-tail
@@ -957,6 +1007,26 @@ pcpoint_dims(const Pcpoint *pt, int *count)
 }
 
 /**
+ * @brief Ensure that every coordinate of a pcpoint is finite
+ * @details A NaN or an infinite coordinate has no position, so the point
+ * holding it cannot be bounded, compared exactly or indexed, as
+ * #ensure_finite_geo refuses it in a geometry. Each coordinate is tested as
+ * stored and as read with its scale (#meos_pc_point_ensure_finite)
+ * @param[in] pt Point
+ */
+bool
+ensure_finite_pcpoint(const Pcpoint *pt)
+{
+  assert(pt);
+  const PCSCHEMA *schema = pcpoint_schema(pt);
+  if (! schema)
+    return false;
+  PCPOINT pcpt;
+  pcpoint_as_pcpt(pt, schema, &pcpt);
+  return meos_pc_point_ensure_finite(&pcpt);
+}
+
+/**
  * @ingroup meos_internal_pointcloud_box_conversion
  * @brief Convert a pcpoint read in a schema to a degenerate single-point
  * TPCBox
@@ -987,60 +1057,60 @@ pcpoint_schema_to_tpcbox(const Pcpoint *pt, PCSCHEMA *schema)
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the X coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks an X dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_x()
  */
 bool
-pcpoint_get_x(const Pcpoint *pt, double *out)
+pcpoint_get_x(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_x(pt, schema, out);
+  return pcpoint_schema_get_x(pt, schema, output);
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the Y coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks a Y dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_y()
  */
 bool
-pcpoint_get_y(const Pcpoint *pt, double *out)
+pcpoint_get_y(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_y(pt, schema, out);
+  return pcpoint_schema_get_y(pt, schema, output);
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the Z coordinate of a pcpoint
  * @param[in] pt Point
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the schema lacks a Z dimension
  *   or the byte read fails
  * @csqlfn #Pcpoint_get_z()
  */
 bool
-pcpoint_get_z(const Pcpoint *pt, double *out)
+pcpoint_get_z(const Pcpoint *pt, double *output)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
-  return pcpoint_schema_get_z(pt, schema, out);
+  return pcpoint_schema_get_z(pt, schema, output);
 }
 
 /**
@@ -1048,18 +1118,18 @@ pcpoint_get_z(const Pcpoint *pt, double *out)
  * @brief Return any named dimension of a pcpoint
  * @param[in] pt Point
  * @param[in] name Dimension name
- * @param[out] out Result
+ * @param[out] output Result
  * @return @p true on success; @p false if the byte read fails
  * @note A name the schema does not state is an error, as pgPointCloud's
  * `PC_Get` raises it
  * @csqlfn #Pcpoint_get_dim()
  */
 bool
-pcpoint_get_dim(const Pcpoint *pt, const char *name, double *out)
+pcpoint_get_dim(const Pcpoint *pt, const char *name, double *output)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, false); VALIDATE_NOT_NULL(name, false);
-  VALIDATE_NOT_NULL(out, false);
+  VALIDATE_NOT_NULL(output, false);
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return false;
@@ -1069,7 +1139,7 @@ pcpoint_get_dim(const Pcpoint *pt, const char *name, double *out)
       "dimension \"%s\" does not exist in schema", name);
     return false;
   }
-  return pcpoint_schema_get_dim(pt, schema, name, out);
+  return pcpoint_schema_get_dim(pt, schema, name, output);
 }
 
 /**
@@ -1087,6 +1157,8 @@ pcpoint_to_tpcbox(const Pcpoint *pt)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL);
+  if (! ensure_finite_pcpoint(pt))
+    return NULL;
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return NULL;
@@ -1257,4 +1329,117 @@ pcpoint_transform(const Pcpoint *pt, uint32_t pcid)
   if (! pc_transform_lookup(pcpoint_get_pcid(pt), pcid, &to, &pj))
     return NULL;
   return pcpoint_transf_pj(pt, pcid, to, pj);
+}
+
+/*****************************************************************************
+ * Linear interpolation
+ *
+ * A pcpoint is a point whose coordinates are the dimensions of its schema, so
+ * a temporal pcpoint with linear interpolation moves every dimension linearly
+ * between two instants, as a temporal geometry point moves each coordinate.
+ * The dimensions are read through the schema of the pcid when a value is
+ * evaluated, never when it is parsed
+ *****************************************************************************/
+
+/**
+ * @brief Return true if three pcpoints of one pcid are collinear in time,
+ * every dimension of their schema being collinear (#float_collinear)
+ * @param[in] pt1,pt2,pt3 Points
+ * @param[in] t1,t2,t3 Timestamps of the points, in increasing order
+ */
+bool
+pcpoint_collinear(const Pcpoint *pt1, const Pcpoint *pt2, const Pcpoint *pt3,
+  TimestampTz t1, TimestampTz t2, TimestampTz t3)
+{
+  assert(pt1); assert(pt2); assert(pt3);
+  if (pt1->pcid != pt2->pcid || pt1->pcid != pt3->pcid)
+    return false;
+  int n1, n2, n3;
+  double *v1 = pcpoint_dims(pt1, &n1);
+  double *v2 = v1 ? pcpoint_dims(pt2, &n2) : NULL;
+  double *v3 = v2 ? pcpoint_dims(pt3, &n3) : NULL;
+  bool result = (v3 != NULL);
+  for (int i = 0; result && i < n1; i++)
+    result = float_collinear(v1[i], v2[i], v3[i], t1, t2, t3);
+  if (v1) pfree(v1);
+  if (v2) pfree(v2);
+  if (v3) pfree(v3);
+  return result;
+}
+
+/**
+ * @brief Return a pcpoint interpolated from a pcpoint segment with respect to
+ * a fraction of its total length
+ * @details Every dimension of the schema moves linearly from its value at the
+ * start to its value at the end, and the result is stored in the schema of
+ * the segment, so each dimension keeps the precision its scale states
+ * @param[in] start,end Points defining the segment, of one pcid
+ * @param[in] ratio Float between 0 and 1 representing the fraction of the
+ * total length of the segment where the interpolated point is located
+ * @errval NULL
+ */
+Pcpoint *
+pcpointsegm_interpolate(const Pcpoint *start, const Pcpoint *end,
+  long double ratio)
+{
+  assert(start); assert(end); assert(ratio >= 0.0 && ratio <= 1.0);
+  assert(start->pcid == end->pcid);
+  int n1, n2;
+  double *v1 = pcpoint_dims(start, &n1);
+  if (! v1)
+    return NULL;
+  double *v2 = pcpoint_dims(end, &n2);
+  if (! v2)
+  {
+    pfree(v1);
+    return NULL;
+  }
+  assert(n1 == n2);
+  for (int i = 0; i < n1; i++)
+    v1[i] = floatsegm_interpolate(v1[i], v2[i], ratio);
+  Pcpoint *result = pcpoint_make(start->pcid, v1, n1);
+  pfree(v1); pfree(v2);
+  return result;
+}
+
+/**
+ * @brief Return true if two temporal pcpoint segments meet strictly inside
+ * their period, dated in the output argument by the microsecond nearest to the
+ * meeting
+ * @details The point cloud twin of #tgeompointsegm_crossing over every
+ * dimension of the schema: the meeting is decided exactly on the doubles of
+ * the dimensions of the ends (#pointsegm_meet_coord), and a dimension of the
+ * difference of the two points that changes sign dates it
+ * (#tnumbersegm_crossing). Points of two pcids never meet
+ * @param[in] start1,end1 Values defining the first segment
+ * @param[in] start2,end2 Values defining the second segment
+ * @param[in] lower,upper Timestamps defining the segments
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre The segments are synchronized
+ */
+bool
+tpcpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  assert(lower < upper); assert(t);
+  const Pcpoint *pts[4] = { DatumGetPcpointP(start1), DatumGetPcpointP(end1),
+    DatumGetPcpointP(start2), DatumGetPcpointP(end2) };
+  for (int i = 1; i < 4; i++)
+    if (pts[i]->pcid != pts[0]->pcid)
+      return false;
+  double *v[4] = { NULL, NULL, NULL, NULL };
+  int n = 0;
+  bool decoded = true;
+  for (int i = 0; decoded && i < 4; i++)
+  {
+    v[i] = pcpoint_dims(pts[i], &n);
+    decoded = (v[i] != NULL);
+  }
+  int k = decoded ? pointsegm_meet_coord(v[0], v[1], v[2], v[3], n) : -1;
+  bool result = (k >= 0) && tnumbersegm_crossing(v[0][k], v[1][k], v[2][k],
+    v[3][k], lower, upper, t);
+  for (int i = 0; i < 4; i++)
+    if (v[i])
+      pfree(v[i]);
+  return result;
 }

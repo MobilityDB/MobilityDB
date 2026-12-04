@@ -1617,18 +1617,15 @@ PG_FUNCTION_INFO_V1(Temporal_as_tsequence);
 /**
  * @ingroup mobilitydb_temporal_transf
  * @brief Return a temporal value transformed to a temporal sequence
- * @note The SQL function is not strict
  * @sqlfn tintSeq(), tfloatSeq(), ...
  */
 Datum
 Temporal_as_tsequence(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequence *result = temporal_as_tsequence(temp, interp);
   PG_FREE_IF_COPY(temp, 0);
@@ -1640,18 +1637,15 @@ PG_FUNCTION_INFO_V1(Temporal_as_tsequenceset);
 /**
  * @ingroup mobilitydb_temporal_transf
  * @brief Return a temporal value transformed to a temporal sequence set
- * @note The SQL function is not strict
  * @sqlfn tintSeqSet(), tfloatSeqSet(), ...
  */
 Datum
 Temporal_as_tsequenceset(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequenceSet *result = temporal_as_tsequenceset(temp, interp);
   PG_FREE_IF_COPY(temp, 0);
@@ -2578,50 +2572,44 @@ Temporal_after_timestamptz(PG_FUNCTION_ARGS)
  * Segment duration functions
  *****************************************************************************/
 
+PGDLLEXPORT Datum Temporal_segment_min_duration(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_segment_min_duration);
 /**
- * @brief Return the segments that have at least/at most a given duration
- * @csqlfn #Temporal_segm_duration()
- * @sqlfn segmentMinDuration(), segmentMaxDuration()
+ * @ingroup mobilitydb_temporal_math
+ * @brief Return the segments that have at least a given duration
+ * @sqlfn segmentMinDuration()
  */
 Datum
-Temporal_segm_duration(FunctionCallInfo fcinfo, bool atleast)
+Temporal_segment_min_duration(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   bool strict = PG_GETARG_BOOL(2);
-  TSequenceSet *result = temporal_segm_duration(temp, duration, atleast,
-    strict);
+  TSequenceSet *result = temporal_segment_min_duration(temp, duration, strict);
   PG_FREE_IF_COPY(temp, 0);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Temporal_segm_min_duration(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_segm_min_duration);
-/**
- * @ingroup mobilitydb_temporal_math
- * @brief Return the segments that have at least a given duration
- * @csqlfn #Temporal_segm_min_duration()
- * @sqlfn segmentMinDuration()
- */
-Datum
-Temporal_segm_min_duration(PG_FUNCTION_ARGS)
-{
-  return Temporal_segm_duration(fcinfo, true);
-}
-
-PGDLLEXPORT Datum Temporal_segm_max_duration(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Temporal_segm_max_duration);
+PGDLLEXPORT Datum Temporal_segment_max_duration(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_segment_max_duration);
 /**
  * @ingroup mobilitydb_temporal_math
  * @brief Return the segments that have at most a given duration
  * @sqlfn segmentMaxDuration()
  */
 Datum
-Temporal_segm_max_duration(PG_FUNCTION_ARGS)
+Temporal_segment_max_duration(PG_FUNCTION_ARGS)
 {
-  return Temporal_segm_duration(fcinfo, false);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Interval *duration = PG_GETARG_INTERVAL_P(1);
+  bool strict = PG_GETARG_BOOL(2);
+  TSequenceSet *result = temporal_segment_max_duration(temp, duration, strict);
+  PG_FREE_IF_COPY(temp, 0);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_TEMPORAL_P(result);
 }
 
 /*****************************************************************************

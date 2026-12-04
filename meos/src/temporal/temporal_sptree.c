@@ -820,38 +820,38 @@ ensure_sptree_op_box(const SPTree *sptree, IndexSearchOp op,
  * grown from an ordered set is deep and prunes little. #sptree_load builds the
  * same index from a whole entry set at once and chooses the depth itself.
  * @param[in] sptree The SPTree previously initialized
- * @param[in] box The bounding box to insert
+ * @param[in] bbox The bounding box to insert
  * @param[in] id The id associated with the box
  */
 bool
-sptree_insert(SPTree *sptree, void *box, int64 id)
+sptree_insert(SPTree *sptree, void *bbox, int64 id)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_not_null((void *) sptree) || ! ensure_not_null((void *) box))
+  if (! ensure_not_null((void *) sptree) || ! ensure_not_null((void *) bbox))
     return false;
 
-  sptree = sptree_part(sptree, box);
+  sptree = sptree_part(sptree, bbox);
   if (! sptree->root)
-    memcpy(&sptree->structure, box, bbox_get_size(sptree->bboxtype));
+    memcpy(&sptree->structure, bbox, bbox_get_size(sptree->bboxtype));
   /* Project the incoming box into the internal box type (TPCBox: STBox) */
   bboxunion proj;
   if (sptree->project)
   {
-    sptree->project(box, &proj);
-    box = &proj;
+    sptree->project(bbox, &proj);
+    bbox = &proj;
   }
   if (sptree->dims < 0)
-    sptree_set_dims(sptree, box);
+    sptree_set_dims(sptree, bbox);
   SPNode **slot = &sptree->root;
   int level = 0;
   while (*slot != NULL)
   {
     SPNode *cur = *slot;
     slot = &spnode_children(sptree, cur)[spnode_child(sptree, cur->centroid,
-      box, level)];
+      bbox, level)];
     level++;
   }
-  *slot = spnode_make(sptree, box, id);
+  *slot = spnode_make(sptree, bbox, id);
   return true;
 }
 
@@ -2147,7 +2147,7 @@ sptree_height(const SPTree *sptree)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Free an in-memory space-partitioning index
- * @param[in] sptree The SPTree to free
+ * @param[in] sptree The SPTree to free @freed
  */
 void
 sptree_free(SPTree *sptree)
@@ -2329,7 +2329,8 @@ spnn_heap_pop(SPNNCursor *cursor)
  *
  * As for #sptree_search, the query box is validated here, at the entry point,
  * so that every distance the traversal computes can assume it.
- * @param[in] sptree The SPTree to query
+ * @param[in] sptree The SPTree to query, which the cursor reads until it is
+ * closed @borrowed
  * @param[in] query The query bounding box of type @p sptree->bboxtype, of the
  * SRID of every box of the index carrying a spatial axis
  * @return A cursor to be freed with #sptree_nn_cursor_close
@@ -2451,7 +2452,7 @@ sptree_nn_cursor_next(SPNNCursor *cursor, int64 *id_out, double *dist_out)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Close a nearest-neighbour cursor and free its resources
- * @param[in] cursor The cursor to close; @p NULL is ignored @nullable
+ * @param[in] cursor The cursor to close; @p NULL is ignored @nullable @freed
  */
 void
 sptree_nn_cursor_close(SPNNCursor *cursor)

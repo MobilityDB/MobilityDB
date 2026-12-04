@@ -35,7 +35,7 @@
  * a typed public function, the one the SQL function getValue names. The
  * program verifies, for every temporal type, that the value of an instant is
  * the value its start value function answers, and that a sequence, a null
- * value and a value of another type are refused with the error codes 11, 10
+ * value and a value of another type are refused with the error codes 12, 10
  * and 11 and the error value of the function. For a temporal pose chain it
  * verifies as well that the start, end and n-th values of a sequence are the
  * chains the sequence holds, that a number past its count answers no value,
@@ -116,7 +116,7 @@ int main(void)
   printf("tbool_value: %s, errno %d\n", b ? "true" : "false", meos_errno());
   assert(b && b == tbool_start_value(inst) && meos_errno() == 0);
   b = tbool_value(seq);
-  REFUSED("tbool_value(sequence)", ! b, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("tbool_value(sequence)", ! b, MEOS_ERR_INVALID_ARG_VALUE);
   b = tbool_value(NULL);
   REFUSED("tbool_value(NULL)", ! b, MEOS_ERR_INVALID_ARG);
   b = tbool_value(other);
@@ -130,7 +130,7 @@ int main(void)
   printf("tint_value: %d, errno %d\n", i, meos_errno());
   assert(i == 5 && i == tint_start_value(inst) && meos_errno() == 0);
   i = tint_value(seq);
-  REFUSED("tint_value(sequence)", i == INT_MAX, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("tint_value(sequence)", i == INT_MAX, MEOS_ERR_INVALID_ARG_VALUE);
   i = tint_value(NULL);
   REFUSED("tint_value(NULL)", i == INT_MAX, MEOS_ERR_INVALID_ARG);
   i = tint_value(other);
@@ -146,7 +146,7 @@ int main(void)
     meos_errno() == 0);
   bi = tbigint_value(seq);
   REFUSED("tbigint_value(sequence)", bi == INT64_MAX,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   bi = tbigint_value(NULL);
   REFUSED("tbigint_value(NULL)", bi == INT64_MAX, MEOS_ERR_INVALID_ARG);
   bi = tbigint_value(other);
@@ -161,7 +161,7 @@ int main(void)
   printf("tfloat_value: %g, errno %d\n", d, meos_errno());
   assert(d == 2.5 && d == tfloat_start_value(inst) && meos_errno() == 0);
   d = tfloat_value(seq);
-  REFUSED("tfloat_value(sequence)", d == DBL_MAX, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("tfloat_value(sequence)", d == DBL_MAX, MEOS_ERR_INVALID_ARG_VALUE);
   d = tfloat_value(NULL);
   REFUSED("tfloat_value(NULL)", d == DBL_MAX, MEOS_ERR_INVALID_ARG);
   d = tfloat_value(otherint);
@@ -180,7 +180,7 @@ int main(void)
     meos_errno() == 0);
   free(txt); free(txt2); free(str); free(str2);
   REFUSED("ttext_value(sequence)", ttext_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("ttext_value(NULL)", ttext_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("ttext_value(tfloat)", ttext_value(other) == NULL,
@@ -198,7 +198,7 @@ int main(void)
     meos_errno() == 0);
   free(gs); free(gs2); free(str);
   REFUSED("tgeo_value(sequence)", tgeo_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tgeo_value(NULL)", tgeo_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tgeo_value(tfloat)", tgeo_value(other) == NULL,
@@ -217,7 +217,7 @@ int main(void)
     meos_errno() == 0);
   free(cb); free(cb2); free(str);
   REFUSED("tcbuffer_value(sequence)", tcbuffer_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tcbuffer_value(NULL)", tcbuffer_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tcbuffer_value(tfloat)", tcbuffer_value(other) == NULL,
@@ -232,7 +232,7 @@ int main(void)
   assert(h3 == 0x880326b885fffff && h3 == th3index_start_value(inst) &&
     meos_errno() == 0);
   REFUSED("th3index_value(sequence)", th3index_value(seq) == 0,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("th3index_value(NULL)", th3index_value(NULL) == 0,
     MEOS_ERR_INVALID_ARG);
   REFUSED("th3index_value(tfloat)", th3index_value(other) == 0,
@@ -250,7 +250,7 @@ int main(void)
     meos_errno() == 0);
   free(jb); free(jb2); free(str);
   REFUSED("tjsonb_value(sequence)", tjsonb_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tjsonb_value(NULL)", tjsonb_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tjsonb_value(tfloat)", tjsonb_value(other) == NULL,
@@ -268,7 +268,7 @@ int main(void)
     npoint_eq(np, np2) && meos_errno() == 0);
   free(np); free(np2); free(str);
   REFUSED("tnpoint_value(sequence)", tnpoint_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tnpoint_value(NULL)", tnpoint_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tnpoint_value(tfloat)", tnpoint_value(other) == NULL,
@@ -288,7 +288,7 @@ int main(void)
     meos_errno() == 0);
   free(pt); free(pt2);
   REFUSED("tpcpoint_value(sequence)", tpcpoint_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpcpoint_value(NULL)", tpcpoint_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpcpoint_value(tfloat)", tpcpoint_value(other) == NULL,
@@ -302,13 +302,13 @@ int main(void)
   assert(inst && seq);
   Pcpatch *pa = tpcpatch_value(inst);
   Pcpatch *pa2 = tpcpatch_start_value(inst);
-  printf("tpcpatch_value: %u points, errno %d\n", pcpatch_npoints(pa),
+  printf("tpcpatch_value: %u points, errno %d\n", pcpatch_num_points(pa),
     meos_errno());
-  assert(pcpatch_npoints(pa) == 2 && pcpatch_eq(pa, pa2) &&
+  assert(pcpatch_num_points(pa) == 2 && pcpatch_eq(pa, pa2) &&
     meos_errno() == 0);
   free(pa); free(pa2);
   REFUSED("tpcpatch_value(sequence)", tpcpatch_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpcpatch_value(NULL)", tpcpatch_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpcpatch_value(tfloat)", tpcpatch_value(other) == NULL,
@@ -326,7 +326,7 @@ int main(void)
   assert(pose_eq(pose, pose2) && meos_errno() == 0);
   free(pose); free(pose2); free(str);
   REFUSED("tpose_value(sequence)", tpose_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpose_value(NULL)", tpose_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpose_value(tfloat)", tpose_value(other) == NULL,
@@ -398,7 +398,7 @@ int main(void)
     ! tposechain_value_at_timestamptz(seq, timestamptz_in("2001-01-01", -1),
       true, NULL), MEOS_ERR_INVALID_ARG);
   REFUSED("tposechain_value(sequence)", tposechain_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tposechain_value(NULL)", tposechain_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tposechain_value(tfloat)", tposechain_value(other) == NULL,
@@ -414,7 +414,7 @@ int main(void)
   assert(qb == 0x480fffffffffffff && qb == tquadbin_start_value(inst) &&
     meos_errno() == 0);
   REFUSED("tquadbin_value(sequence)", tquadbin_value(seq) == 0,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tquadbin_value(NULL)", tquadbin_value(NULL) == 0,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tquadbin_value(tfloat)", tquadbin_value(other) == 0,
@@ -434,7 +434,7 @@ int main(void)
   assert(count == 1 && pose_eq(pose, poses[0]) && meos_errno() == 0);
   free(pose); free(poses[0]); free(poses); free(str);
   REFUSED("trgeometry_value(sequence)", trgeometry_value(seq) == NULL,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("trgeometry_value(NULL)", trgeometry_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("trgeometry_value(tfloat)", trgeometry_value(other) == NULL,
@@ -448,7 +448,7 @@ int main(void)
   printf("ts2cell_value: %lx, errno %d\n", (unsigned long) s2, meos_errno());
   assert(s2 != 0 && s2 == ts2cell_start_value(inst) && meos_errno() == 0);
   REFUSED("ts2cell_value(sequence)", ts2cell_value(seq) == 0,
-    MEOS_ERR_INVALID_ARG_TYPE);
+    MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("ts2cell_value(NULL)", ts2cell_value(NULL) == 0,
     MEOS_ERR_INVALID_ARG);
   REFUSED("ts2cell_value(tfloat)", ts2cell_value(other) == 0,

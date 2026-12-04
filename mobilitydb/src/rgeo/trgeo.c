@@ -609,18 +609,15 @@ PG_FUNCTION_INFO_V1(Trgeometry_as_tsequence);
 /**
  * @ingroup mobilitydb_rgeo_transf
  * @brief Return a temporal rigid geometry transformed into a temporal sequence
- * @note The SQL function is not strict
  * @sqlfn trgeometrySeq()
  */
 Datum
 Trgeometry_as_tsequence(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequence *result = trgeometry_as_tsequence(temp, interp);
   PG_FREE_IF_COPY(temp, 0);
@@ -633,18 +630,15 @@ PG_FUNCTION_INFO_V1(Trgeometry_as_tsequenceset);
  * @ingroup mobilitydb_rgeo_transf
  * @brief Return a temporal rigid geometry transformed into a temporal sequence
  * set
- * @note The SQL function is not strict
  * @sqlfn trgeometrySeqSet()
  */
 Datum
 Trgeometry_as_tsequenceset(PG_FUNCTION_ARGS)
 {
-  if (PG_ARGISNULL(0))
-    PG_RETURN_NULL();
-
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   interpType interp = INTERP_NONE;
-  if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
+  /* The one-argument form keeps the interpolation of the value */
+  if (PG_NARGS() > 1)
     interp = input_interp_string(fcinfo, 1);
   TSequenceSet *result = trgeometry_as_tsequenceset(temp, interp);
   PG_FREE_IF_COPY(temp, 0);

@@ -403,16 +403,18 @@ CREATE FUNCTION tjsonbInst(tjsonb)
   RETURNS tjsonb
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tjsonbSeq(tjsonb, text DEFAULT NULL)
+CREATE FUNCTION tjsonbSeq(tjsonb)
   RETURNS tjsonb
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tjsonbSeq(tjsonb, text)
+  RETURNS tjsonb
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tjsonbSeqSet(tjsonb)
   RETURNS tjsonb
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tjsonb, text)
   RETURNS tjsonb
@@ -449,6 +451,7 @@ CREATE FUNCTION occurrences(tjsonb, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tjsonb)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tjsonb, duration interval,

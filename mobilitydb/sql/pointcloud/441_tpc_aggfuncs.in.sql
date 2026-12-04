@@ -115,47 +115,47 @@ CREATE AGGREGATE tCount(tpcpatch) (
   PARALLEL = SAFE
 );
 
--- tnpoints(tpcpatch) — running temporal sum of per-instant pcpatch
+-- tNumPoints(tpcpatch) — running temporal sum of per-instant pcpatch
 -- npoints. Distinct from tcount(tpcpatch), which counts the number
 -- of patches (always 1 per instant). For drone LiDAR this is "how
 -- many points were in the cloud at time t".
-CREATE FUNCTION tnpointsTransition(internal, tpcpatch)
+CREATE FUNCTION tNumPointsTransition(internal, tpcpatch)
   RETURNS internal
-  AS 'MODULE_PATHNAME', 'Tpcpatch_tnpoints_transfn'
+  AS 'MODULE_PATHNAME', 'Tpcpatch_tnum_points_transfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
 
-CREATE FUNCTION tnpointsFinal(internal, tpcpatch)
+CREATE FUNCTION tNumPointsFinal(internal, tpcpatch)
   RETURNS tint
   AS 'MODULE_PATHNAME', 'Temporal_tagg_finalfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE AGGREGATE tnpoints(tpcpatch) (
-  SFUNC = tnpointsTransition,
+CREATE AGGREGATE tNumPoints(tpcpatch) (
+  SFUNC = tNumPointsTransition,
   STYPE = internal,
-  COMBINEFUNC = tnpointsCombine,
-  FINALFUNC = tnpointsFinal,
+  COMBINEFUNC = tNumPointsCombine,
+  FINALFUNC = tNumPointsFinal,
   FINALFUNC_EXTRA,
   SERIALFUNC = taggstate_serialize,
   DESERIALFUNC = taggstate_deserialize,
   PARALLEL = SAFE
 );
 
--- tdensity(tpcpatch) — running temporal sum of per-instant density
+-- tDensity(tpcpatch) — running temporal sum of per-instant density
 -- (npoints / xy-bbox-area). 1-point or co-linear patches yield
 -- +Infinity for that instant; filter with isfinite() if needed.
-CREATE FUNCTION tdensityTransition(internal, tpcpatch)
+CREATE FUNCTION tDensityTransition(internal, tpcpatch)
   RETURNS internal
   AS 'MODULE_PATHNAME', 'Tpcpatch_tdensity_transfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
 
-CREATE FUNCTION tdensityFinal(internal, tpcpatch)
+CREATE FUNCTION tDensityFinal(internal, tpcpatch)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Temporal_tagg_finalfn'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
-CREATE AGGREGATE tdensity(tpcpatch) (
-  SFUNC = tdensityTransition,
+CREATE AGGREGATE tDensity(tpcpatch) (
+  SFUNC = tDensityTransition,
   STYPE = internal,
-  COMBINEFUNC = tdensityCombine,
-  FINALFUNC = tdensityFinal,
+  COMBINEFUNC = tDensityCombine,
+  FINALFUNC = tDensityFinal,
   FINALFUNC_EXTRA,
   SERIALFUNC = taggstate_serialize,
   DESERIALFUNC = taggstate_deserialize,

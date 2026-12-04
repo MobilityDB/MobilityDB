@@ -1893,32 +1893,32 @@ rtree_part_load(RTree *rtree, const void *boxes, const int64 *ids, int count)
  * is found the id will be returned. The bounding box will be copied into the
  * RTRee.
  * @param[in] rtree The RTree previously initialized
- * @param[in] box The bounding box to be inserted
+ * @param[in] bbox The bounding box to be inserted
  * @param[in] id The id of the box being inserted
  */
 bool
-rtree_insert(RTree *rtree, void *box, int64 id)
+rtree_insert(RTree *rtree, void *bbox, int64 id)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_not_null((void *) rtree) || ! ensure_not_null((void *) box))
+  if (! ensure_not_null((void *) rtree) || ! ensure_not_null((void *) bbox))
     return false;
 
-  rtree = rtree_part(rtree, box);
+  rtree = rtree_part(rtree, bbox);
   while (1)
   {
     if (! rtree->root)
     {
       RTreeNode *new_root = node_make(RTREE_LEAF, rtree->bboxsize);
       if (rtree->dims < 0)
-        rtree_set_axes(rtree, box);
+        rtree_set_axes(rtree, bbox);
       rtree->root = new_root;
-      memcpy(rtree->box, box, rtree->bboxsize);
+      memcpy(rtree->box, bbox, rtree->bboxsize);
     }
     bool split = false;
-    node_insert(rtree, &rtree->box, rtree->root, box, id, &split);
+    node_insert(rtree, &rtree->box, rtree->root, bbox, id, &split);
     if (! split)
     {
-      rtree->bbox_expand(box, &rtree->box);
+      rtree->bbox_expand(bbox, &rtree->box);
       return true;
     }
     RTreeNode *new_root = node_make(RTREE_INNER, rtree->bboxsize);
@@ -2462,7 +2462,8 @@ nn_heap_pop(RTreeNNCursor *cursor)
  *
  * As for #rtree_search, the query box is validated here, at the entry point,
  * so that every distance the traversal computes can assume it.
- * @param[in] rtree The RTree to query
+ * @param[in] rtree The RTree to query, which the cursor reads until it is
+ * closed @borrowed
  * @param[in] query The query bounding box of type @p rtree->bboxtype and of
  * the SRID the tree holds
  * @return A cursor to be freed with #rtree_nn_cursor_close
@@ -2568,7 +2569,7 @@ rtree_nn_cursor_next(RTreeNNCursor *cursor, int64 *id_out, double *dist_out)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Close a nearest-neighbour cursor and free its resources
- * @param[in] cursor The cursor to close; @p NULL is ignored @nullable
+ * @param[in] cursor The cursor to close; @p NULL is ignored @nullable @freed
  */
 void
 rtree_nn_cursor_close(RTreeNNCursor *cursor)
@@ -2704,7 +2705,7 @@ rtree_height(const RTree *rtree)
 /**
  * @ingroup meos_temporal_box_index
  * @brief Frees an RTree
- * @param[in] rtree The RTree to free
+ * @param[in] rtree The RTree to free @freed
  */
 void
 rtree_free(RTree *rtree)

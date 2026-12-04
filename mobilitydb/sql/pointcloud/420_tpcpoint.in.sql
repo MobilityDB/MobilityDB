@@ -234,17 +234,17 @@ CREATE FUNCTION tpcpoint(pcpoint, tstzset)
   AS 'MODULE_PATHNAME', 'Tsequence_from_base_tstzset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION tpcpoint(pcpoint, tstzspan)
+CREATE FUNCTION tpcpoint(pcpoint, tstzspan, text DEFAULT 'linear')
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Tsequence_from_base_tstzspan'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION tpcpoint(pcpoint, tstzspanset)
+CREATE FUNCTION tpcpoint(pcpoint, tstzspanset, text DEFAULT 'linear')
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Tsequenceset_from_base_tstzspanset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION tpcpointSeq(tpcpoint[], text DEFAULT 'step',
+CREATE FUNCTION tpcpointSeq(tpcpoint[], text DEFAULT 'linear',
     lower_inc boolean DEFAULT true, upper_inc boolean DEFAULT true)
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Tsequence_constructor'
@@ -491,16 +491,22 @@ CREATE FUNCTION tpcpointInst(tpcpoint)
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Temporal_as_tinstant'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
--- The function is not strict
-CREATE FUNCTION tpcpointSeq(tpcpoint, text DEFAULT NULL)
+CREATE FUNCTION tpcpointSeq(tpcpoint)
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
--- The function is not strict
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcpointSeq(tpcpoint, text)
+  RETURNS tpcpoint
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequence'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tpcpointSeqSet(tpcpoint)
   RETURNS tpcpoint
   AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
-  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcpointSeqSet(tpcpoint, text)
+  RETURNS tpcpoint
+  AS 'MODULE_PATHNAME', 'Temporal_as_tsequenceset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION setInterp(tpcpoint, text)
   RETURNS tpcpoint
@@ -537,6 +543,7 @@ CREATE FUNCTION occurrences(tpcpoint, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tpcpoint)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tpcpoint, duration interval,

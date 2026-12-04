@@ -54,30 +54,31 @@ int main()
   char *linestring_wkt = "Linestring(1 1,2 2,1 1)";
   char *polygon_wkt = "Polygon((1 1,1 2,2 2,2 1,1 1))";
 
-  /* Read WKT into geometries */
-  GSERIALIZED *point = geom_in(point_wkt, -1);
-  GSERIALIZED *linestring = geom_in(linestring_wkt, -1);
-  GSERIALIZED *polygon = geom_in(polygon_wkt, -1);
+  /* Read WKT into geometries in SRID 4326, the one a GeoJSON geometry is in */
+  GSERIALIZED *point = geo_from_text(point_wkt, 4326);
+  GSERIALIZED *linestring = geo_from_text(linestring_wkt, 4326);
+  GSERIALIZED *polygon = geo_from_text(polygon_wkt, 4326);
 
   /* Convert geometries to WKT */
   char *point_text = geo_as_text(point, 6, &size_out);
   char *linestring_text = geo_as_text(linestring, 6, &size_out);
   char *polygon_text = geo_as_text(polygon, 6, &size_out);
 
-  /* Revert generated WKT strings into geometries */
-  GSERIALIZED *point1 = geom_in(point_text, -1);
-  GSERIALIZED *linestring1 = geom_in(linestring_text, -1);
-  GSERIALIZED *polygon1 = geom_in(polygon_text, -1);
+  /* Revert generated WKT strings into geometries, in the SRID WKT does not
+   * state */
+  GSERIALIZED *point1 = geo_from_text(point_text, 4326);
+  GSERIALIZED *linestring1 = geo_from_text(linestring_text, 4326);
+  GSERIALIZED *polygon1 = geo_from_text(polygon_text, 4326);
 
   /* Ensure that the reverted types are equal to the original ones */
   if (! geo_same(point, point1))
-    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       point_wkt, point_text);
   if (! geo_same(linestring, linestring1))
-    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       linestring_wkt, linestring_text);
   if (! geo_same(polygon, polygon1))
-    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in WKT\n%s\n%s\n",
       polygon_wkt, polygon_text);
 
   /* Convert geometries to GeoJSON */
@@ -92,35 +93,35 @@ int main()
 
   /* Ensure that the reverted types are equal to the original ones */
   if (! geo_same(point, point2))
-    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       point_wkt, point_geojson);
   if (! geo_same(linestring, linestring2))
-    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       linestring_wkt, linestring_geojson);
   if (! geo_same(polygon, polygon2))
-    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s",
+    printf("ERROR: Distinct input and output geometries in GeoJSON\n%s\n%s\n",
       polygon_wkt, polygon_geojson);
 
   /* Convert geometries to HexEWKB */
-  char *point_hexwkb = geo_as_hexewkb(point, "XDR", &size_out);
-  char *linestring_hexwkb = geo_as_hexewkb(linestring, "XDR", &size_out);
-  char *polygon_hexwkb = geo_as_hexewkb(polygon, "XDR", &size_out);
+  char *point_hexwkb = geo_as_hexewkb(point, WKB_XDR, &size_out);
+  char *linestring_hexwkb = geo_as_hexewkb(linestring, WKB_XDR, &size_out);
+  char *polygon_hexwkb = geo_as_hexewkb(polygon, WKB_XDR, &size_out);
 
-  /* Revert generated GeoJSON strings into geometries */
+  /* Revert generated HexEWKB strings into geometries */
   GSERIALIZED *point3 = geom_from_hexewkb(point_hexwkb);
   GSERIALIZED *linestring3 = geom_from_hexewkb(linestring_hexwkb);
   GSERIALIZED *polygon3 = geom_from_hexewkb(polygon_hexwkb);
 
   /* Ensure that the reverted types are equal to the original ones */
   if (! geo_same(point, point3))
-    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s",
-      point_wkt, point_text);
+    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
+      point_wkt, point_hexwkb);
   if (! geo_same(linestring, linestring3))
-    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s",
-      linestring_wkt, linestring_text);
+    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
+      linestring_wkt, linestring_hexwkb);
   if (! geo_same(polygon, polygon3))
-    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s",
-      polygon_wkt, polygon_text);
+    printf("ERROR: Distinct input and output geometries in HexEWKB\n%s\n%s\n",
+      polygon_wkt, polygon_hexwkb);
 
   /* Read WKT into temporal point object */
   printf("\n"

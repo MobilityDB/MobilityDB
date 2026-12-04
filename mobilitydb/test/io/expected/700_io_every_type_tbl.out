@@ -153,6 +153,16 @@ SELECT asEWKT(transformPipeline(cbuffer 'SRID=4326;Cbuffer(Point(4.35 50.85),1)'
  SRID=32631;Cbuffer(POINT(595032.295 5634012.833),1)
 (1 row)
 
+SELECT asEWKT(cbufferset 'SRID=25832;{"Cbuffer(SRID=25832;Point(651337 6058377),10)"}');
+                      asewkt                      
+--------------------------------------------------
+ SRID=25832;{"Cbuffer(POINT(651337 6058377),10)"}
+(1 row)
+
+SELECT asEWKT(cbufferset 'SRID=25832;{"Cbuffer(SRID=3857;Point(651337 6058377),10)"}');
+ERROR:  The SRID of the cbuffer (3857) does not match the SRID of the cbufferset (25832)
+LINE 1: SELECT asEWKT(cbufferset 'SRID=25832;{"Cbuffer(SRID=3857;Poi...
+                                 ^
 SELECT asText(round(cbuffer 'Cbuffer(Point(1.123456789 1.123456789), 0.123456789)', 6));
                    astext                   
 --------------------------------------------
@@ -1134,6 +1144,30 @@ SELECT asText(scaleTime(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer
                                                                                                                                        astext                                                                                                                                       
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {[Cbuffer(POINT(1 1),0.2)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.4)@Mon Jan 01 06:00:00 2001 PST, Cbuffer(POINT(1 1),0.5)@Mon Jan 01 12:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Mon Jan 01 18:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(4 2), 3)@2001-01-03]' #= cbuffer 'Cbuffer(Point(2 1), 2)');
+                                                                astext                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(4 2), 3)@2001-01-03]' #= cbuffer 'Cbuffer(Point(2 1), 2.000000001)');
+                               astext                               
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(atValue(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(4 2), 3)@2001-01-03]', cbuffer 'Cbuffer(Point(2 1), 2)'));
+                         astext                         
+--------------------------------------------------------
+ {[Cbuffer(POINT(2 1),2)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(atValue(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(4 2), 3)@2001-01-03]', cbuffer 'Cbuffer(Point(2 1), 2.000000001)'));
+ astext 
+--------
+ 
 (1 row)
 
 SELECT asText(shiftTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', '1 year'::interval));
@@ -2177,6 +2211,24 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Poi
  [2@Mon Jan 01 00:00:00 2001 PST, 0@Mon Jan 01 19:12:00 2001 PST, 0@Thu Jan 04 04:48:00 2001 PST, 2@Fri Jan 05 00:00:00 2001 PST]
 (1 row)
 
+SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),1)@2001-01-05]', tcbuffer '[Cbuffer(Point(1 0),2)@2001-01-01, Cbuffer(Point(1 0),2)@2001-01-05]'), 6);
+                                              astext                                              
+--------------------------------------------------------------------------------------------------
+ [0@Mon Jan 01 00:00:00 2001 PST, 0@Tue Jan 02 14:24:00 2001 PST, 6@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),2)@2001-01-01, Cbuffer(Point(10 0),2)@2001-01-02]', cbuffer 'Cbuffer(Point(1 0),0)'), 6);
+                                              astext                                              
+--------------------------------------------------------------------------------------------------
+ [0@Mon Jan 01 00:00:00 2001 PST, 0@Mon Jan 01 07:12:00 2001 PST, 7@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),5)@2001-01-05]', tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01, Cbuffer(Point(13 0),0)@2001-01-05]'), 6);
+                                              astext                                              
+--------------------------------------------------------------------------------------------------
+ [2@Mon Jan 01 00:00:00 2001 PST, 0@Wed Jan 03 00:00:00 2001 PST, 0@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),10000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),10000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),10000)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),10000)@2025-01-01 16:35:32+01]'), 3);
                                                                                astext                                                                                
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2189,6 +2241,28 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Poi
  [6.81025@Mon Jan 01 00:00:00 2001 PST, 2.499091@Thu Jan 04 01:08:19.323438 2001 PST, 2.81025@Fri Jan 05 00:00:00 2001 PST]
 (1 row)
 
+-------------------------------------------------------------------------------
+-- Extracted from geo/sql/049_geo_equality.sql
+-------------------------------------------------------------------------------
+SET enable_hashagg = on;
+SET enable_sort = off;
+SET enable_hashagg = off;
+SET enable_sort = on;
+RESET enable_hashagg;
+RESET enable_sort;
+SELECT asText(geomset '{"Polygon((0 0,1 0,1 1,0 0))", "Linestring(9 9,8 8)", "Point(5 5)"}');
+                               astext                                
+---------------------------------------------------------------------
+ {"POINT(5 5)", "LINESTRING(9 9,8 8)", "POLYGON((0 0,1 0,1 1,0 0))"}
+(1 row)
+
+SELECT asText(geomset '{"Linestring(0 0,0 1,0 2)", "Linestring(5 5,6 6)"}');
+                       astext                       
+----------------------------------------------------
+ {"LINESTRING(5 5,6 6)", "LINESTRING(0 0,0 1,0 2)"}
+(1 row)
+
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_funcs.sql
 -------------------------------------------------------------------------------
@@ -4144,6 +4218,12 @@ SELECT asText(merge(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, P
                                                                                                                                                                                           astext                                                                                                                                                                                           
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(1 1)@Thu Jan 04 00:00:00 2001 PST, POINT(1 1)@Fri Jan 05 00:00:00 2001 PST], [POINT(2 2)@Sat Jan 06 00:00:00 2001 PST, POINT(1 1)@Sun Jan 07 00:00:00 2001 PST], [POINT(1 1)@Mon Jan 08 00:00:00 2001 PST, POINT(1 1)@Tue Jan 09 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(merge(tgeometry 'Linestring(0 0,1 0)@2001-01-01', tgeometry 'Linestring(1 0,2 1)@2001-01-01'));
+                        astext                        
+------------------------------------------------------
+ LINESTRING(0 0,1 0,2 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(merge(tgeography 'Point(1.5 1.5)@2001-01-01', tgeography 'Point(1.5 1.5)@2001-01-02'));
@@ -8133,6 +8213,24 @@ SELECT asEWKT(scaleTime(tgeompoint 'Point(1 1)@2001-01-01', '0'));
 ERROR:  The interval must be positive: @ 0
 SELECT asEWKT(scaleTime(tgeompoint 'Point(1 1)@2001-01-01', '-1 day'));
 ERROR:  The interval must be positive: @ 1 day ago
+SELECT asEWKT(occurrence(tgeompoint '[Point(0 0)@2026-01-14 23:30:00+00, Point(2 0)@2026-01-15 00:30:00+00]',
+  '2026-01-14 23:00:00+00', '2026-01-16 23:00:00+00'));
+                                       asewkt                                       
+------------------------------------------------------------------------------------
+ [POINT(0 0)@Fri Jan 16 15:30:00 2026 PST, POINT(2 0)@Fri Jan 16 16:30:00 2026 PST]
+(1 row)
+
+SELECT origin, asEWKT(occurrence) FROM occurrences(
+  tgeompoint '[Point(0 0)@2026-01-14 23:30:00+00, Point(2 0)@2026-01-15 00:30:00+00]',
+  '2026-01-14 23:00:00+00',
+  tstzset '{2026-01-14 23:00:00+00, 2026-01-15 23:00:00+00, 2026-01-16 23:00:00+00}',
+  tstzspan '[2026-01-15 00:00:00+00, 2026-01-16 00:00:00+00]');
+            origin            |                                       asewkt                                       
+------------------------------+------------------------------------------------------------------------------------
+ Wed Jan 14 15:00:00 2026 PST | [POINT(0 0)@Wed Jan 14 15:30:00 2026 PST, POINT(2 0)@Wed Jan 14 16:30:00 2026 PST]
+ Thu Jan 15 15:00:00 2026 PST | [POINT(0 0)@Thu Jan 15 15:30:00 2026 PST, POINT(2 0)@Thu Jan 15 16:30:00 2026 PST]
+(2 rows)
+
 SELECT asText(stops(tgeompoint '(Point(0 0)@2001-01-01, Point(5 0)@2001-01-02,
   Point(8 0)@2001-01-03, Point(900 0)@2001-01-04]', 154.0, '2 days'));
                                                             astext                                                             
@@ -10433,6 +10531,91 @@ SELECT DISTINCT asText(tgeographyFromHexWKB(asHexWKB(temp))) = asText(temp) FROM
  t
 (1 row)
 
+SELECT DISTINCT asText(geometryFromText(asText(g))) = asText(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geographyFromText(asText(g))) = asText(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geometryFromEWKT(asEWKT(g))) = asEWKT(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geographyFromEWKT(asEWKT(g))) = asEWKT(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geometryFromGeoJSON(asGeoJSON(g, 15))) = asText(g) FROM tbl_geometry
+WHERE NOT ST_HasArc(g);
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geographyFromGeoJSON(asGeoJSON(g, 15))) = asText(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geometryFromBinary(asBinary(g))) = asText(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geographyFromBinary(asBinary(g))) = asText(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geometryFromEWKB(asEWKB(g))) = asEWKT(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geographyFromEWKB(asEWKB(g))) = asEWKT(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geometryFromHexEWKB(asHexEWKB(g))) = asEWKT(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geometryFromHexWKB(asHexWKB(g))) = asText(g) FROM tbl_geometry;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asEWKT(geographyFromHexEWKB(asHexEWKB(g))) = asEWKT(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT DISTINCT asText(geographyFromHexWKB(asHexWKB(g))) = asText(g) FROM tbl_geography;
+ ?column? 
+----------
+ t
+(1 row)
+
 SELECT count(*) FROM tbl_ais_tgeometry WHERE asMFJSON(temp)::jsonb IS NULL;
  count 
 -------
@@ -11271,6 +11454,40 @@ SELECT asEWKT(geomsetFromHexEWKB('012B0041E6100000010000000101000020E40E00000000
 ERROR:  The SRID of the WKB (4326) does not match the SRID of the geomset (3812)
 SELECT asEWKT(tgeompointFromHexEWKB('012E0041E61000000101000020E40E0000000000000000F03F000000000000F03F0060885EC91C0000'));
 ERROR:  The SRID of the WKB (4326) does not match the SRID of the tgeompoint (3812)
+SELECT asEWKT(geomset 'SRID=4326;{"SRID=4326;Point(1 1)", "Point(2 2)"}');
+                 asewkt                 
+----------------------------------------
+ SRID=4326;{"POINT(1 1)", "POINT(2 2)"}
+(1 row)
+
+SELECT asEWKT(geomset 'SRID=4326;{"SRID=3857;Point(1 1)", "Point(2 2)"}');
+ERROR:  The SRID of the geometry (3857) does not match the SRID of the geomset (4326)
+LINE 1: SELECT asEWKT(geomset 'SRID=4326;{"SRID=3857;Point(1 1)", "P...
+                              ^
+SELECT asEWKT(geomset 'SRID=4326;{"Point(1 1)", "SRID=3857;Point(2 2)"}');
+ERROR:  The SRID of the geometry (3857) does not match the SRID of the geomset (4326)
+LINE 1: SELECT asEWKT(geomset 'SRID=4326;{"Point(1 1)", "SRID=3857;P...
+                              ^
+SELECT asEWKT(tgeompoint 'SRID=4326;[SRID=3857;Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
+ERROR:  The SRID of the geometry (3857) does not match the SRID of the tgeompoint (4326)
+LINE 1: SELECT asEWKT(tgeompoint 'SRID=4326;[SRID=3857;Point(1 1)@20...
+                                 ^
+SELECT asEWKT(geogset 'SRID=4269;{"Point(1 1)"}');
+          asewkt          
+--------------------------
+ SRID=4269;{"POINT(1 1)"}
+(1 row)
+
+SELECT asEWKT(geogset 'SRID=4269;{"SRID=4269;Point(1 1)"}');
+          asewkt          
+--------------------------
+ SRID=4269;{"POINT(1 1)"}
+(1 row)
+
+SELECT asEWKT(geogset 'SRID=4269;{"SRID=4326;Point(1 1)"}');
+ERROR:  The SRID of the geography (4326) does not match the SRID of the geogset (4269)
+LINE 1: SELECT asEWKT(geogset 'SRID=4269;{"SRID=4326;Point(1 1)"}');
+                              ^
 select asEWKB(tgeompoint 'SRID=5676;Point(1 1)@2001-01-01', 'ABCD');
 ERROR:  Invalid value for endian flag
 SELECT astext('{}'::geometry[]);
@@ -12889,6 +13106,34 @@ SELECT asText(transformPipeline(tgeompoint 'POINT(426857.9877165967 5427937.5233
  POINT(2 49)@Sun Dec 31 15:00:00 2000 PST
 (1 row)
 
+SELECT asEWKT(transformPipeline(geomset 'SRID=4326;{"Point(2 49)"}',
+  text 'urn:ogc:def:coordinateOperation:EPSG::16031'), 3);
+              asewkt               
+-----------------------------------
+ {"POINT(426857.988 5427937.523)"}
+(1 row)
+
+SELECT asEWKT(transformPipeline(tgeompoint 'SRID=4326;Point(2 49)@2001-01-01',
+  text 'urn:ogc:def:coordinateOperation:EPSG::16031'), 3);
+                           asewkt                           
+------------------------------------------------------------
+ POINT(426857.988 5427937.523)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asEWKT(transformPipeline(geomset '{"Point(2 49)"}',
+  text 'urn:ogc:def:coordinateOperation:EPSG::16031', 32631), 3);
+                    asewkt                    
+----------------------------------------------
+ SRID=32631;{"POINT(426857.988 5427937.523)"}
+(1 row)
+
+SELECT asEWKT(transformPipeline(tgeompoint 'Point(2 49)@2001-01-01',
+  text 'urn:ogc:def:coordinateOperation:EPSG::16031', 32631), 3);
+                                asewkt                                 
+-----------------------------------------------------------------------
+ SRID=32631;POINT(426857.988 5427937.523)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 WITH test1(pipeline) AS (
   SELECT text 'urn:ogc:def:coordinateOperation:EPSG::16031' ),
 test2(temp) AS (
@@ -13688,10 +13933,42 @@ SELECT asText(atGeometry(tgeogpoint 'SRID=4326;{Point(1 1)@2001-01-01, Point(5 5
  {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
 (1 row)
 
+SELECT asText(atGeometry(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(1 1 1.25)@2001-01-02, Point(3 0 0)@2001-01-03, Point(1.5 1.5 0)@2001-01-04]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+                                                                                                    astext                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST), [POINT Z (3 0 0)@Wed Jan 03 00:00:00 2001 PST, POINT Z (1.5 1.5 0)@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(minusGeometry(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(1 1 1.25)@2001-01-02, Point(3 0 0)@2001-01-03, Point(1.5 1.5 0)@2001-01-04]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[POINT Z (1 1 1.25)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1 1 1.25)@Wed Jan 03 00:00:00 2001 PST)}
+(1 row)
+
+SELECT asText(atGeometry(tgeompoint '{Point(1 1 1)@2001-01-01, Point(1 1 1.25)@2001-01-02, Point(0 0 3)@2001-01-03}', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+                                            astext                                            
+----------------------------------------------------------------------------------------------
+ {POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (0 0 3)@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT asText(atGeometry(tgeompoint 'Point(1 1 1.25)@2001-01-01', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+ astext 
+--------
+ 
+(1 row)
+
+SELECT asText(atGeometry(tgeompoint '{Point(1 1)@2001-01-01, Point(4 4)@2001-01-02}', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+                  astext                   
+-------------------------------------------
+ {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
+(1 row)
+
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4326;Linestring(0 0,2 2)'));
 ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not implemented
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4269;Polygon((0 0,0 2,2 2,2 0,0 0))'));
 ERROR:  Operation on mixed SRID
+SELECT asText(atGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
+ERROR:  Restriction of a tgeompoint with Z in linear interpolation to a geometry with Z is not implemented
 SELECT asText(atStbox(tgeompoint 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
                  astext                  
 -----------------------------------------
@@ -16534,6 +16811,11 @@ SELECT astext(appendSequence(seq ORDER BY seq)) FROM temp2;
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST], [POINT(3 3)@Wed Jan 03 00:00:00 2001 PST, POINT(4 4)@Thu Jan 04 00:00:00 2001 PST, POINT(5 5)@Fri Jan 05 00:00:00 2001 PST], [POINT(6 6)@Sat Jan 06 00:00:00 2001 PST, POINT(7 7)@Sun Jan 07 00:00:00 2001 PST, POINT(8 8)@Mon Jan 08 00:00:00 2001 PST]}
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/076_tgeo_analytics.sql
 -------------------------------------------------------------------------------
@@ -17861,6 +18143,10 @@ SELECT th3indexFromHexWKB(replace(asHexWKB(th3index '880326b885fffff@2012-01-01 
 ERROR:  The value 42 does not encode a valid H3 cell, directed edge or vertex
 \set VERBOSITY terse
 \set VERBOSITY default
+SELECT th3indexFromMFJSON(regexp_replace(asMFJSON(
+  th3index '880326b885fffff@2012-01-01 08:00:00'), '"name":"EPSG:[0-9]+"',
+  '"name":"EPSG:3857"'));
+ERROR:  The SRID of the MFJSON (3857) does not match the SRID of the th3index (4326)
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from h3/sql/270_th3index_tbl.sql
@@ -19537,6 +19823,17 @@ SELECT tnpointFromMFJSON('{"type":"MovingNetworkPoint","values":[{"route":1,"pos
 ERROR:  Unable to find 'interpolation' in MFJSON string
 SELECT tnpointFromMFJSON('{"type":"MovingNetworkPoint","values":[{"route":1,"position":0.5}],"datetimes":["2001-01-01T00:00:00+01"],"interpolation":"XXX"}');
 ERROR:  Invalid 'interpolation' value in MFJSON string
+SELECT SRID(tnpointFromMFJSON(asMFJSON(tnpoint 'Npoint(1, 0.5)@2001-01-01')))
+  = SRID(tnpoint 'Npoint(1, 0.5)@2001-01-01');
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tnpointFromMFJSON(regexp_replace(asMFJSON(
+  tnpoint 'Npoint(1, 0.5)@2001-01-01'), '"name":"EPSG:[0-9]+"',
+  '"name":"EPSG:3857"'));
+ERROR:  The SRID of the MFJSON (3857) does not match the SRID of the tnpoint (5676)
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/314_tnpoint_aggfuncs_tbl.sql
 -------------------------------------------------------------------------------
@@ -19614,9 +19911,9 @@ SELECT
   asText(tDisjoint(lin1, region)) AS tdj_np_geo,
   asText(tDwithin(lin1, lin2, 1.0)) AS tdw_np_np
 FROM t;
-                             ti_geo_np                              |                             ti_np_geo                              |                             tdj_np_geo                             |                                                                                                             tdw_np_np                                                                                                              
---------------------------------------------------------------------+--------------------------------------------------------------------+--------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 23:34:46.100158 2001 PST], (t@Mon Jan 01 23:34:46.100158 2001 PST, t@Tue Jan 02 00:25:13.899841 2001 PST], (f@Tue Jan 02 00:25:13.899841 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+                             ti_geo_np                              |                             ti_np_geo                              |                             tdj_np_geo                             |                                                                                         tdw_np_np                                                                                         
+--------------------------------------------------------------------+--------------------------------------------------------------------+--------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 23:34:46.100159 2001 PST, t@Tue Jan 02 00:25:13.899841 2001 PST], (f@Tue Jan 02 00:25:13.899841 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 WITH t AS (
@@ -20013,7 +20310,7 @@ INSERT INTO pointcloud_formats (pcid, srid, schema)
 SELECT 4, 4326, schema FROM pointcloud_formats WHERE pcid = 1;
 WITH t AS (SELECT tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(4, 1.0, 1.0, 1.0), '2024-01-01'::timestamptz),
-  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)]) AS temp)
+  tpcpoint(pcpoint(4, 2.0, 2.0, 2.0), '2024-01-02'::timestamptz)], 'step') AS temp)
 SELECT tpcpointFromBinary(asBinary(temp)) = temp AS wkb_roundtrips,
   tpcpointFromEWKB(asEWKB(temp)) = temp AS ewkb_roundtrips,
   tpcpointFromHexEWKB(asHexEWKB(temp)) = temp AS hexewkb_roundtrips,
@@ -20024,9 +20321,9 @@ SELECT tpcpointFromBinary(asBinary(temp)) = temp AS wkb_roundtrips,
   split_part(asEWKT(temp), ';', 1) AS ewkt_srid,
   SRID(temp) AS srid
 FROM t;
- wkb_roundtrips | ewkb_roundtrips | hexewkb_roundtrips | text_roundtrips | ewkt_roundtrips | ewkt_cast_roundtrips | extra_bytes | ewkt_srid | srid 
-----------------+-----------------+--------------------+-----------------+-----------------+----------------------+-------------+-----------+------
- t              | t               | t                  | t               | t               | t                    |           4 | SRID=4326 | 4326
+ wkb_roundtrips | ewkb_roundtrips | hexewkb_roundtrips | text_roundtrips | ewkt_roundtrips | ewkt_cast_roundtrips | extra_bytes |       ewkt_srid       | srid 
+----------------+-----------------+--------------------+-----------------+-----------------+----------------------+-------------+-----------------------+------
+ t              | t               | t                  | t               | t               | t                    |           4 | SRID=4326,Interp=Step | 4326
 (1 row)
 
 SELECT tpcpointFromEWKT('SRID=3857;' ||
@@ -20196,6 +20493,25 @@ SELECT asEWKT((:inst1)::tgeogpoint, 6);
  SRID=4326;POINT Z (1 1 1)@Mon Jan 01 00:00:00 2024 PST
 (1 row)
 
+SELECT asText(tEqual(tpcpointSeq(ARRAY[:inst1, :inst3]), getValue(:inst2)));
+                                                                astext                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2024 PST, t@Tue Jan 02 00:00:00 2024 PST], (f@Tue Jan 02 00:00:00 2024 PST, f@Wed Jan 03 00:00:00 2024 PST]}
+(1 row)
+
+SELECT asText(valueAtTimestamp((tpcpointSeq(ARRAY[:inst1, :inst3]))::tgeompoint,
+  '2024-01-02'));
+     astext      
+-----------------
+ POINT Z (2 2 2)
+(1 row)
+
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES (93, 0, 'none');
+INSERT INTO pointcloud_dimensions (pcid, dim_no, dim_name, interpretation) VALUES
+  (93, 1, 'X', 'double'), (93, 2, 'Y', 'double'), (93, 3, 'Z', 'double'),
+  (93, 4, 'Intensity', 'double'), (93, 5, 'Classification', 'uint8_t');
+DELETE FROM pointcloud_dimensions WHERE pcid = 93;
+DELETE FROM pointcloud_schemas WHERE pcid = 93;
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/420_tpcpoint_tbl.sql
 -------------------------------------------------------------------------------
@@ -20226,7 +20542,7 @@ SELECT asMFJSON(:p1);
  {"type":"MovingPCPoint","coordinates":[[1,2,3]],"values":[{"pcid":1,"pt":[1,2,3]}],"datetimes":["2024-01-01T00:00:00-08:00"],"interpolation":"None"}
 (1 row)
 
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]));
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'));
                                                                                                                       asmfjson                                                                                                                      
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {"type":"MovingPCPoint","coordinates":[[1,2,3],[4,5,6]],"values":[{"pcid":1,"pt":[1,2,3]},{"pcid":1,"pt":[4,5,6]}],"datetimes":["2024-01-01T00:00:00-08:00","2024-01-02T00:00:00-08:00"],"lower_inc":true,"upper_inc":true,"interpolation":"Step"}
@@ -20244,7 +20560,7 @@ SELECT asMFJSON(:p1)::jsonb ->> 'type' = 'MovingPCPoint';
  t
 (1 row)
 
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'type' = 'MovingPCPoint';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'type' = 'MovingPCPoint';
  ?column? 
 ----------
  t
@@ -20263,13 +20579,13 @@ SELECT jsonb_array_length(asMFJSON(:p1)::jsonb -> 'coordinates') = 1;
 (1 row)
 
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates') = 2;
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates') = 2;
  ?column? 
 ----------
  t
 (1 row)
 
-SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb
+SELECT (asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb
   -> 'coordinates' -> 1) = '[4, 5, 6]'::jsonb;
  ?column? 
 ----------
@@ -20325,16 +20641,22 @@ SELECT asMFJSON(:p1)::jsonb ->> 'interpolation' = 'None';
  t
 (1 row)
 
-SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Step';
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb ->> 'interpolation' = 'Step';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb ->> 'interpolation' = 'Linear';
  ?column? 
 ----------
  t
 (1 row)
 
 SELECT jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'datetimes') =
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'datetimes') =
   jsonb_array_length(
-  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))::jsonb -> 'coordinates');
+  asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))::jsonb -> 'coordinates');
  ?column? 
 ----------
  t
@@ -20364,6 +20686,13 @@ SELECT tpcpointFromMFJSON(asMFJSON(:p1)) = :p1;
  t
 (1 row)
 
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'))) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
+ ?column? 
+----------
+ t
+(1 row)
+
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))) =
   tpcpointSeq(ARRAY[:p1, :p2]);
  ?column? 
@@ -20372,15 +20701,15 @@ SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]))) =
 (1 row)
 
 SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeqSet(ARRAY[
-  tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]))) =
-  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1]), tpcpointSeq(ARRAY[:p2])]);
+  tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]))) =
+  tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[:p1], 'step'), tpcpointSeq(ARRAY[:p2], 'step')]);
  ?column? 
 ----------
  t
 (1 row)
 
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2]), 1, 0, 0)) =
-  tpcpointSeq(ARRAY[:p1, :p2]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:p1, :p2], 'step'), 1, 0, 0)) =
+  tpcpointSeq(ARRAY[:p1, :p2], 'step');
  ?column? 
 ----------
  t
@@ -20399,8 +20728,8 @@ SELECT asMFJSON(:s1)::jsonb -> 'values';
  [{"pt": [1000.25, -499.99, 0.1, 17], "pcid": 92}]
 (1 row)
 
-SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2]))) =
-  tpcpointSeq(ARRAY[:s1, :s2]);
+SELECT tpcpointFromMFJSON(asMFJSON(tpcpointSeq(ARRAY[:s1, :s2], 'step'))) =
+  tpcpointSeq(ARRAY[:s1, :s2], 'step');
  ?column? 
 ----------
  t
@@ -20421,6 +20750,21 @@ ERROR:  Unable to find 'values' in MFJSON string
 SELECT tpcpointFromMFJSON('{"type":"MovingPCPoint","values":[{"pcid":1,"pt":[1,2]}],'
   '"datetimes":["2024-01-01T00:00:00+00"],"interpolation":"None"}');
 ERROR:  The number of coordinates must be the number of dimensions of the schema 1: 2 vs 3
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES (105, 4326, 'none');
+INSERT INTO pointcloud_dimensions (pcid, dim_no, dim_name, interpretation) VALUES
+  (105, 1, 'X', 'double'), (105, 2, 'Y', 'double');
+SELECT SRID(tpcpointFromMFJSON(asMFJSON(tpcpoint(pcpoint(105, 4.35, 50.85),
+  timestamptz '2024-01-01'))));
+ srid 
+------
+ 4326
+(1 row)
+
+SELECT tpcpointFromMFJSON(regexp_replace(asMFJSON(tpcpoint(pcpoint(105, 4.35,
+  50.85), timestamptz '2024-01-01')), '"name":"EPSG:[0-9]+"',
+  '"name":"EPSG:3857"'));
+ERROR:  The SRID of the MFJSON (3857) does not match the SRID of the tpcpoint (4326)
+DELETE FROM pointcloud_schemas WHERE pcid = 105;
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/421_tpcpoint_mfjson_tbl.sql
 -------------------------------------------------------------------------------
@@ -20889,8 +21233,8 @@ ERROR:  The number of coordinates must be the number of dimensions of the schema
 \set pB 'pcpoint(1, 2.0, 2.0, 2.0)'
 \set iA 'tpcpoint(:pA, ''2001-01-01''::timestamptz)'
 \set iB 'tpcpoint(:pB, ''2001-01-02''::timestamptz)'
-\set seqAB 'tpcpointSeq(ARRAY[:iA, :iB])'
-\set seqAA 'tpcpointSeq(ARRAY[:iA, tpcpoint(:pA, ''2001-01-02''::timestamptz)])'
+\set seqAB 'tpcpointSeq(ARRAY[:iA, :iB], ''step'')'
+\set seqAA 'tpcpointSeq(ARRAY[:iA, tpcpoint(:pA, ''2001-01-02''::timestamptz)], ''step'')'
 SELECT asText((:pA) #= (:iA));
              astext             
 --------------------------------
@@ -21178,6 +21522,12 @@ SELECT asHexWKB(pose 'SRID=3812;Pose(Point(1 2),1)')
  f
 (1 row)
 
+SELECT asText(pose 'Pose(Point(0 0 0), 0, 0, -0.6, 0.8)');
+               astext               
+------------------------------------
+ Pose(POINT Z (0 0 0),0,0,0.6,-0.8)
+(1 row)
+
 SELECT poseFromBinary(asBinary(p)) = p AS wkb_roundtrip_identity
 FROM (SELECT pose(ST_MakePoint(1, 2, 3), 1 / n, 1 / n, 1 / n, 2 / n) AS p
   FROM (SELECT sqrt(1 + 1 + 1 + 4) AS n) s) t;
@@ -21421,6 +21771,16 @@ SELECT COUNT(*) FROM tbl_poseset2d WHERE posesetFromHexEWKB(asHexEWKB(s)) <> s;
      0
 (1 row)
 
+SELECT asEWKT(poseset 'SRID=3857;{"Pose(SRID=3857;Point(1 1),0.5)"}');
+               asewkt               
+------------------------------------
+ SRID=3857;{"Pose(POINT(1 1),0.5)"}
+(1 row)
+
+SELECT asEWKT(poseset 'SRID=3857;{"Pose(SRID=4326;Point(1 1),0.5)"}');
+ERROR:  The SRID of the pose (4326) does not match the SRID of the poseset (3857)
+LINE 1: SELECT asEWKT(poseset 'SRID=3857;{"Pose(SRID=4326;Point(1 1)...
+                              ^
 SELECT asText(setMinus(pose 'Pose(Point(1 1),0.5)', poseset '{"Pose(Point(2 2),0.5)"}'));
           astext          
 --------------------------
@@ -23668,9 +24028,9 @@ SELECT
   asText(tDwithin(lin1, region, 1.0)) AS tdw_po_geo,
   asText(tDwithin(lin1, lin2, 1.0)) AS tdw_po_po
 FROM t;
-                                                              ti_geo_po                                                               |                                                              ti_po_geo                                                               |                                                              tdj_po_geo                                                              |                                                                     tdw_po_geo                                                                     |                                                                                                             tdw_po_po                                                                                                              
---------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 16:00:00 2001 PST], (t@Mon Jan 01 16:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 03:18:49.350596 2001 PST], (f@Tue Jan 02 03:18:49.350596 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 18:20:35.324701 2001 PST], (t@Mon Jan 01 18:20:35.324701 2001 PST, t@Tue Jan 02 05:39:24.675298 2001 PST], (f@Tue Jan 02 05:39:24.675298 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+                                                              ti_geo_po                                                               |                                                              ti_po_geo                                                               |                                                              tdj_po_geo                                                              |                                                                     tdw_po_geo                                                                     |                                                                                         tdw_po_po                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 16:00:00 2001 PST], (t@Mon Jan 01 16:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]} | {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 03:18:49.350596 2001 PST], (f@Tue Jan 02 03:18:49.350596 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]} | {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 18:20:35.324702 2001 PST, t@Tue Jan 02 05:39:24.675298 2001 PST], (f@Tue Jan 02 05:39:24.675298 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 WITH t AS (
@@ -23689,13 +24049,13 @@ FROM t;
 SELECT asText(tDwithin(tpose '[GeodPose(Point(0 0), 0)@2001-01-01, GeodPose(Point(2 0), 0)@2001-01-03]', geography 'Point(1 0)', 1000));
                                                                                           astext                                                                                           
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 23:47:03.855594 2001 PST, t@Tue Jan 02 00:12:56.144405 2001 PST], (f@Tue Jan 02 00:12:56.144405 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 23:47:03.855595 2001 PST, t@Tue Jan 02 00:12:56.144405 2001 PST], (f@Tue Jan 02 00:12:56.144405 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(tDwithin(geography 'Point(1 0)', tpose '[GeodPose(Point(0 0), 0)@2001-01-01, GeodPose(Point(2 0), 0)@2001-01-03]', 1000));
                                                                                           astext                                                                                           
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 23:47:03.855594 2001 PST, t@Tue Jan 02 00:12:56.144405 2001 PST], (f@Tue Jan 02 00:12:56.144405 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 23:47:03.855595 2001 PST, t@Tue Jan 02 00:12:56.144405 2001 PST], (f@Tue Jan 02 00:12:56.144405 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -25859,6 +26219,108 @@ SELECT rasterTileValue(tgeompoint 'SRID=4326;[Point(-90 45)@2001-01-01,
                | Interp=Step;[20@2001-01-02 00:00:00+00]
 (1 row)
 
+WITH tiles(w, e) AS (
+  SELECT raquet('\x0a0a0a0a'::bytea, 2, 2, quadbinTileToCell(0, 0, 1), 'uint8'),
+    raquet('\x32323232'::bytea, 2, 2, quadbinTileToCell(1, 0, 1), 'uint8')
+), trip(tp) AS (
+  SELECT tgeompoint 'SRID=4326;[Point(-90 45)@2001-01-01, Point(90 45)@2001-01-02]'
+)
+SELECT asText(atRasterValue(tp, w, floatspan '[0, 20]')) AS at_tile,
+  minusRasterValue(tp, w, floatspan '[0, 20]') IS NULL AS minus_tile,
+  eRasterValue(tp, e, floatspan '[40, 60]') AS ever_tile,
+  aRasterValue(tp, w, floatspan '[40, 60]') AS always_tile,
+  asText(atRasterValue(tp, ARRAY[w, e], floatspan '[40, 60]')) AS at_tiles,
+  asText(minusRasterValue(tp, ARRAY[w, e], floatspan '[40, 60]')) AS minus_tiles,
+  eRasterValue(tp, ARRAY[w, e], floatspan '[40, 60]') AS ever_tiles,
+  aRasterValue(tp, ARRAY[w, e], floatspan '[0, 60]') AS always_tiles,
+  aRasterValue(tp, ARRAY[w, e], floatspan '[0, 20]') AS not_always_tiles
+FROM tiles, trip;
+                                   at_tile                                    | minus_tile | ever_tile | always_tile |                                  at_tiles                                   |                                 minus_tiles                                  | ever_tiles | always_tiles | not_always_tiles 
+------------------------------------------------------------------------------+------------+-----------+-------------+-----------------------------------------------------------------------------+------------------------------------------------------------------------------+------------+--------------+------------------
+ {[POINT(-90 45)@2001-01-01 00:00:00+00, POINT(0 45)@2001-01-01 12:00:00+00)} | t          | t         | f           | {[POINT(0 45)@2001-01-01 12:00:00+00, POINT(90 45)@2001-01-02 00:00:00+00]} | {[POINT(-90 45)@2001-01-01 00:00:00+00, POINT(0 45)@2001-01-01 12:00:00+00)} | t          | t            | f
+(1 row)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0,
+    0.0, 0.0, 4326), '8BUI'::text, 0::float8, NULL::float8), 1, 1, 1,
+    ARRAY[[10, 20]]::double precision[][]) AS a,
+  ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0,
+    0.0, 0.0, 4326), '8BUI'::text, 0::float8, NULL::float8), 1, 1, 1,
+    ARRAY[[30, 40]]::double precision[][]) AS b),
+trip(t) AS (
+  SELECT tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]'),
+periods(p) AS (
+  SELECT ARRAY[tstzspan '[2001-01-01, 2001-01-01 06:00)',
+    tstzspan '[2001-01-01 06:00, 2001-01-02]'])
+SELECT asText(rasterValue(t, ARRAY[a, b], p)) AS series,
+  asText(rasterValue(t, ARRAY[b, a], ARRAY[p[2], p[1]])) AS unordered,
+  asText(rasterValue(t, ARRAY[a, b], ARRAY[p[1],
+    tstzspan '[2001-01-01 18:00, 2001-01-02]'])) AS gap,
+  asText(atRasterValue(t, ARRAY[a, b], p, floatspan '[25, 35]')) AS at_series,
+  asText(minusRasterValue(t, ARRAY[a, b], p, floatspan '[25, 35]')) AS minus_series,
+  eRasterValue(t, ARRAY[a, b], p, floatspan '[35, 45]') AS ever_series,
+  aRasterValue(t, ARRAY[a, b], p, floatspan '[0, 45]') AS always_series,
+  aRasterValue(t, ARRAY[a, b], p, floatspan '[0, 35]') AS not_always_series
+FROM rast, trip, periods;
+                                                          series                                                          |                                                        unordered                                                         |                                                             gap                                                              |                                    at_series                                    |                                                                          minus_series                                                                           | ever_series | always_series | not_always_series 
+--------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------------+-------------------
+ Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-01 06:00:00+00, 40@2001-01-01 12:00:00+00, 40@2001-01-02 00:00:00+00] | Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-01 06:00:00+00, 40@2001-01-01 12:00:00+00, 40@2001-01-02 00:00:00+00] | Interp=Step;{[10@2001-01-01 00:00:00+00, 10@2001-01-01 06:00:00+00), [40@2001-01-01 18:00:00+00, 40@2001-01-02 00:00:00+00]} | {[POINT(0.75 0.5)@2001-01-01 06:00:00+00, POINT(1 0.5)@2001-01-01 12:00:00+00)} | {[POINT(0.5 0.5)@2001-01-01 00:00:00+00, POINT(0.75 0.5)@2001-01-01 06:00:00+00), [POINT(1 0.5)@2001-01-01 12:00:00+00, POINT(1.5 0.5)@2001-01-02 00:00:00+00]} | t           | t             | f
+(1 row)
+
+WITH rast AS (
+  SELECT ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 1::float8, NULL::float8) AS r)
+SELECT rasterValue(tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]',
+  ARRAY[r, r], ARRAY[tstzspan '[2001-01-01, 2001-01-01 12:00]',
+  tstzspan '[2001-01-01 06:00, 2001-01-02]']) FROM rast;
+ERROR:  The validity periods of a raster series overlap
+WITH rast AS (
+  SELECT ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 1::float8, NULL::float8) AS r)
+SELECT rasterValue(tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]',
+  ARRAY[r, r], ARRAY[tstzspan '[2001-01-01, 2001-01-02]']) FROM rast;
+ERROR:  A raster series states one validity period per raster: 2 rasters and 1 periods
+WITH rast AS (
+  SELECT ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 7::float8, NULL::float8) AS r7,
+  ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 9::float8, NULL::float8) AS r9)
+SELECT asText(rasterValue(tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]',
+  ARRAY[r7, r7], ARRAY[tstzspan '[2001-01-01, 2001-01-02]',
+  tstzspan '[2001-01-01, 2001-01-02]'])) AS one_value FROM rast;
+                            one_value                             
+------------------------------------------------------------------
+ Interp=Step;[7@2001-01-01 00:00:00+00, 7@2001-01-02 00:00:00+00]
+(1 row)
+
+WITH rast AS (
+  SELECT ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 7::float8, NULL::float8) AS r7,
+  ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
+    4326), '8BUI'::text, 9::float8, NULL::float8) AS r9)
+SELECT rasterValue(tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]',
+  ARRAY[r7, r9], ARRAY[tstzspan '[2001-01-01, 2001-01-02]',
+  tstzspan '[2001-01-01, 2001-01-02]']) FROM rast;
+ERROR:  Two rasters of one place valid over one period of a raster series read different values at one time
+WITH tiles(w10, w30) AS (
+  SELECT raquet('\x0a0a0a0a'::bytea, 2, 2, quadbinTileToCell(0, 0, 1), 'uint8'),
+    raquet('\x1e1e1e1e'::bytea, 2, 2, quadbinTileToCell(0, 0, 1), 'uint8')
+), trip(tp) AS (
+  SELECT tgeompoint 'SRID=4326;[Point(-90 45)@2001-01-01, Point(-10 45)@2001-01-02]'
+), periods(p) AS (
+  SELECT ARRAY[tstzspan '[2001-01-01, 2001-01-01 06:00)',
+    tstzspan '[2001-01-01 06:00, 2001-01-02]'])
+SELECT asText(rasterTileValue(tp, ARRAY[w10, w30], p)) AS tile_series,
+  asText(atRasterValue(tp, ARRAY[w10, w30], p, floatspan '[25, 35]')) AS at_tiles,
+  asText(minusRasterValue(tp, ARRAY[w10, w30], p, floatspan '[25, 35]')) AS minus_tiles,
+  eRasterValue(tp, ARRAY[w10, w30], p, floatspan '[0, 15]') AS ever_tiles,
+  aRasterValue(tp, ARRAY[w10, w30], p, floatspan '[0, 15]') AS always_tiles
+FROM tiles, trip, periods;
+                                          tile_series                                          |                                    at_tiles                                    |                                  minus_tiles                                   | ever_tiles | always_tiles 
+-----------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+--------------------------------------------------------------------------------+------------+--------------
+ Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-01 06:00:00+00, 30@2001-01-02 00:00:00+00] | {[POINT(-70 45)@2001-01-01 06:00:00+00, POINT(-10 45)@2001-01-02 00:00:00+00]} | {[POINT(-90 45)@2001-01-01 00:00:00+00, POINT(-70 45)@2001-01-01 06:00:00+00)} | t          | f
+(1 row)
+
 WITH tiles(quadbin, period, tile) AS (
   SELECT quadbinTileToCell(x, 0, 1), p.period,
     raquet(decode(repeat(lpad(to_hex(p.v + x), 2, '0'), 4), 'hex'), 2, 2,
@@ -25878,6 +26340,34 @@ WHERE period && timeSpan(tp);
                                                         per_period                                                        
 --------------------------------------------------------------------------------------------------------------------------
  Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-01 06:00:00+00, 51@2001-01-01 12:00:00+00, 51@2001-01-02 00:00:00+00]
+(1 row)
+
+WITH tiles(quadbin, period, tile) AS (
+  SELECT quadbinTileToCell(x, 0, 1), p.period,
+    raquet(decode(repeat(lpad(to_hex(p.v + x), 2, '0'), 4), 'hex'), 2, 2,
+      quadbinTileToCell(x, 0, 1), 'uint8')
+  FROM generate_series(0, 1) x,
+    (VALUES (tstzspan '[2001-01-01 00:00:00, 2001-01-01 06:00:00)', 10),
+            (tstzspan '[2001-01-01 06:00:00, 2001-01-01 12:00:00)', 30),
+            (tstzspan '[2001-01-01 12:00:00, 2001-01-02 00:00:00]', 50)) AS p(period, v)
+), trip(tp) AS (
+  SELECT tgeompoint 'SRID=4326;[Point(-90 45)@2001-01-01, Point(90 45)@2001-01-02]'
+), per_period(v) AS (
+  SELECT merge(array_agg(rasterTileValue(atTime(tp, period), tile)
+    ORDER BY period, quadbin) FILTER (WHERE rasterTileValue(atTime(tp, period),
+    tile) IS NOT NULL))
+  FROM trip, tiles
+  WHERE period && timeSpan(tp)
+)
+SELECT asText(rasterTileValue(tp, array_agg(tile ORDER BY quadbin DESC),
+    array_agg(period ORDER BY quadbin DESC))) AS series,
+  rasterTileValue(tp, array_agg(tile), array_agg(period)) = (SELECT v FROM per_period)
+    AS series_is_per_period
+FROM trip, tiles
+GROUP BY tp;
+                                                          series                                                          | series_is_per_period 
+--------------------------------------------------------------------------------------------------------------------------+----------------------
+ Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-01 06:00:00+00, 51@2001-01-01 12:00:00+00, 51@2001-01-02 00:00:00+00] | t
 (1 row)
 
 WITH r AS (
@@ -25923,6 +26413,22 @@ GROUP BY r, t;
                                                         along_row                                                         | as_postgis 
 --------------------------------------------------------------------------------------------------------------------------+------------
  [15.625@2001-01-01 00:00:00+00, 17.5@2001-01-02 00:00:00+00, 37.5@2001-01-10 00:00:00+00, 35.625@2001-01-11 00:00:00+00] | t
+(1 row)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(
+    ST_MakeEmptyRaster(4, 4, 600000, 6400400, 100, -100, 0, 0, 25832),
+    '32BF'::text, 0, -9999), 1, 1, 1,
+    ARRAY[[12,14,16,18], [11,13,15,17], [9,10,12,14], [6,8,9,11]]::float[][])
+    AS r
+)
+SELECT asText(rasterValue(tgeompoint '[SRID=25832;Point(600020 6400150)@2001-01-01 08:00,
+  SRID=25832;Point(600380 6400150)@2001-01-01 08:06]', r, 1, true,
+  'bilinear')) AS along_centres
+FROM rast;
+                                                             along_centres                                                             
+---------------------------------------------------------------------------------------------------------------------------------------
+ [9@2001-01-01 08:00:00+00, 9@2001-01-01 08:00:30+00, 10@2001-01-01 08:02:10+00, 14@2001-01-01 08:05:30+00, 14@2001-01-01 08:06:00+00]
 (1 row)
 
 WITH rast AS (
@@ -26341,6 +26847,160 @@ FROM rast;
  t   | t   | t       | t          | t                 | t                 |              1 |              0 | t
 (1 row)
 
+WITH m(meta, inter, img, cell) AS (SELECT
+  '{"file_format": "raquet", "version": "0.5.0", "tiling": {"scheme": "quadbin", "block_width": 2, "block_height": 2}, "bands": [{"name": "band_1", "type": "uint8", "nodata": 0}]}'::text,
+  '{"file_format": "raquet", "band_layout": "interleaved", "tiling": {"block_width": 2, "block_height": 2}, "bands": [{"name": "r", "type": "uint8", "nodata": null}, {"name": "g", "type": "uint8", "nodata": null}]}'::text,
+  '{"file_format": "raquet", "band_layout": "interleaved", "compression": "jpeg", "tiling": {"block_width": 2, "block_height": 2}, "bands": [{"name": "band_1", "type": "uint8", "nodata": null}]}'::text,
+  quadbinTileToCell(1, 0, 1)::bigint)
+SELECT raquetFromRow(cell, '\x01020304'::bytea, meta) =
+    raquet('\x01020304'::bytea, 2, 2, cell::quadbin, 'uint8', 0) AS raw,
+  raquetFromRow(cell, '\x1f8b08000000000002ff636462660100cdfb3cb604000000'::bytea,
+    replace(meta, '"version"', '"compression": "gzip", "version"')) =
+    raquetFromRow(cell, '\x01020304'::bytea, meta) AS gzip,
+  raquetFromRow(cell, '\x789c6364626601000018000b'::bytea,
+    replace(meta, '"version"', '"compression": "gzip", "version"')) =
+    raquetFromRow(cell, '\x01020304'::bytea, meta) AS zlib,
+  pixels(raquetFromRow(cell, '\x010a0214031e0428'::bytea, inter, 2)) AS second_band,
+  pixels(raquetFromRow(cell, '\xffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffc0000b080002000201011100ffc40014000100000000000000000000000000000005ffc40014100100000000000000000000000000000000ffda0008010100003f000dffd9'::bytea, img)) AS jpeg_band
+FROM m;
+ raw | gzip | zlib | second_band | jpeg_band  
+-----+------+------+-------------+------------
+ t   | t    | t    | \x0a141e28  | \x64646464
+(1 row)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0,
+    0.0, 0.0, 4326), '8BUI'::text, 0::float8, NULL::float8), 1, 1, 1,
+    ARRAY[[10, 20]]::double precision[][]) AS r),
+trip(t) AS (
+  SELECT tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]')
+SELECT asCoverageJSON(rasterValue(t, r), t) FROM rast, trip;
+                                                                                                                                                                                                                                                                                                                                          ascoveragejson                                                                                                                                                                                                                                                                                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"type":"Coverage","domain":{"type":"Domain","domainType":"Trajectory","axes":{"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-01T12:00:00+00:00",1,0.5],["2001-01-02T00:00:00+00:00",1.5,0.5]]}},"referencing":[{"coordinates":["t"],"system":{"type":"TemporalRS","calendar":"Gregorian"}},{"coordinates":["x","y"],"system":{"type":"GeographicCRS","id":"http://www.opengis.net/def/crs/OGC/1.3/CRS84"}}]},"parameters":{"value":{"type":"Parameter","observedProperty":{"label":{"en":"Value"}}}},"ranges":{"value":{"type":"NdArray","dataType":"float","axisNames":["composite"],"shape":[3],"values":[10,20,20]}}}
+(1 row)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(3, 1, 0.0, 1.0, 1.0, -1.0,
+    0.0, 0.0, 4326), '8BUI'::text, 0::float8, 0::float8), 1, 1, 1,
+    ARRAY[[10, 0, 30]]::double precision[][]) AS r),
+trips(name, t) AS (VALUES
+  ('01 closed-open', tgeompoint 'SRID=4326;Interp=Step;[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02)'),
+  ('02 open-closed', tgeompoint 'SRID=4326;Interp=Step;(Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02]'),
+  ('03 open-open', tgeompoint 'SRID=4326;Interp=Step;(Point(0.5 0.5)@2001-01-01, Point(2.5 0.5)@2001-01-02, Point(2.5 0.5)@2001-01-03)'),
+  ('04 two pixels', tgeompoint 'SRID=4326;Interp=Step;[Point(0.5 0.5)@2001-01-01, Point(2.5 0.5)@2001-01-02, Point(2.5 0.5)@2001-01-03]'),
+  ('05 nodata in the middle', tgeompoint 'SRID=4326;Interp=Step;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02, Point(2.5 0.5)@2001-01-03]'),
+  ('06 nodata at the end', tgeompoint 'SRID=4326;Interp=Step;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]'),
+  ('07 nodata at the start', tgeompoint 'SRID=4326;Interp=Step;[Point(1.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02, Point(0.5 0.5)@2001-01-03]'),
+  ('08 outside in the middle', tgeompoint 'SRID=4326;Interp=Step;[Point(0.5 0.5)@2001-01-01, Point(5 0.5)@2001-01-02, Point(0.5 0.5)@2001-01-03]'),
+  ('09 one instant', tgeompoint 'SRID=4326;Interp=Step;[Point(2.5 0.5)@2001-01-01]'),
+  ('10 sequence set', tgeompoint 'SRID=4326;Interp=Step;{[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02], [Point(2.5 0.5)@2001-01-04, Point(2.5 0.5)@2001-01-05)}'),
+  ('11 sequence set, one all nodata', tgeompoint 'SRID=4326;Interp=Step;{[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02], [Point(1.5 0.5)@2001-01-04, Point(1.5 0.5)@2001-01-05]}'),
+  ('12 discrete, unchanged', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02, Point(2.5 0.5)@2001-01-03}'),
+  ('13 linear, unchanged', tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02)'))
+SELECT name, rasterValue(t, r) FROM rast, trips ORDER BY name;
+              name               |                                                         rastervalue                                                          
+---------------------------------+------------------------------------------------------------------------------------------------------------------------------
+ 01 closed-open                  | Interp=Step;[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00)
+ 02 open-closed                  | Interp=Step;(10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00]
+ 03 open-open                    | Interp=Step;(10@2001-01-01 00:00:00+00, 30@2001-01-02 00:00:00+00, 30@2001-01-03 00:00:00+00)
+ 04 two pixels                   | Interp=Step;[10@2001-01-01 00:00:00+00, 30@2001-01-02 00:00:00+00, 30@2001-01-03 00:00:00+00]
+ 05 nodata in the middle         | Interp=Step;{[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00), [30@2001-01-03 00:00:00+00]}
+ 06 nodata at the end            | Interp=Step;[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00)
+ 07 nodata at the start          | Interp=Step;[10@2001-01-02 00:00:00+00, 10@2001-01-03 00:00:00+00]
+ 08 outside in the middle        | Interp=Step;{[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00), [10@2001-01-03 00:00:00+00]}
+ 09 one instant                  | Interp=Step;[30@2001-01-01 00:00:00+00]
+ 10 sequence set                 | Interp=Step;{[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00], [30@2001-01-04 00:00:00+00, 30@2001-01-05 00:00:00+00)}
+ 11 sequence set, one all nodata | Interp=Step;[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00]
+ 12 discrete, unchanged          | {10@2001-01-01 00:00:00+00, 30@2001-01-03 00:00:00+00}
+ 13 linear, unchanged            | Interp=Step;[10@2001-01-01 00:00:00+00, 10@2001-01-02 00:00:00+00)
+(13 rows)
+
+WITH series(v, r) AS (VALUES
+  (tstzspan '[2024-01-01, 2024-02-01)', ST_AddBand(ST_MakeEmptyRaster(2, 2,
+    0, 2, 1, -1, 0, 0, 4326), '8BUI'::text, 1, 0)),
+  (tstzspan '[2024-02-01, 2024-03-01)', ST_AddBand(ST_MakeEmptyRaster(2, 2,
+    0, 2, 1, -1, 0, 0, 4326), '8BUI'::text, 5, 0)))
+SELECT rasterValue(tgeompoint(ST_GeomFromText('POINT(0.5 1)', 4326),
+  tstzspan '[2024-01-15, 2024-02-15]', 'Step'), array_agg(r ORDER BY v),
+  array_agg(v ORDER BY v), 1)
+FROM series;
+                                        rastervalue                                         
+--------------------------------------------------------------------------------------------
+ Interp=Step;[1@2024-01-15 00:00:00+00, 5@2024-02-01 00:00:00+00, 5@2024-02-15 00:00:00+00]
+(1 row)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0,
+    0.0, 0.0, 4326), '8BUI'::text, 0::float8, NULL::float8), 1, 1, 1,
+    ARRAY[[10, 20]]::double precision[][]) AS r),
+trips(name, t) AS (VALUES
+  ('01 instant', tgeompoint 'SRID=4326;Point(1.5 0.5)@2001-01-01'),
+  ('02 instant, first pixel', tgeompoint 'SRID=4326;Point(0.25 0.75)@2001-01-01'),
+  ('03 stationary, discrete', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02, Point(0.5 0.5)@2001-01-03}'),
+  ('04 stationary, two instants far apart', tgeompoint 'SRID=4326;{Point(1.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-12-31}'),
+  ('05 stationary, linear', tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02]'),
+  ('06 stationary, step', tgeompoint 'SRID=4326;Interp=Step;[Point(1.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]'),
+  ('07 stationary, with a gap', tgeompoint 'SRID=4326;{[Point(0.5 0.5)@2001-01-01, Point(0.5 0.5)@2001-01-02], [Point(0.5 0.5)@2001-01-04, Point(0.5 0.5)@2001-01-05]}'),
+  ('08 moving, discrete', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02}'),
+  ('09 moving, linear across the pixels', tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]'),
+  ('10 moving within one pixel', tgeompoint 'SRID=4326;{Point(0.25 0.5)@2001-01-01, Point(0.75 0.5)@2001-01-02}'),
+  ('11 moving, then stopped', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02, Point(1.5 0.5)@2001-01-03}'),
+  ('12 moving, back to the start', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02, Point(0.5 0.5)@2001-01-03}'),
+  ('13 moving, one coordinate apart', tgeompoint 'SRID=4326;{Point(0.5 0.5)@2001-01-01, Point(0.5 0.25)@2001-01-02}'))
+SELECT name, c::json #>> '{domain,domainType}' AS domain,
+  c::json #> '{domain,axes}' AS axes,
+  c::json #> '{ranges,value,axisNames}' AS range_axes,
+  c::json #> '{ranges,value,values}' AS range_values
+FROM (SELECT name, asCoverageJSON(rasterValue(t, r), t) AS c FROM rast, trips) s
+ORDER BY name;
+                 name                  |   domain    |                                                                                            axes                                                                                             |  range_axes   | range_values  
+---------------------------------------+-------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+---------------
+ 01 instant                            | Point       | {"x":{"values":[1.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00"]}}                                                                                                    | ["t"]         | [20]
+ 02 instant, first pixel               | Point       | {"x":{"values":[0.25]},"y":{"values":[0.75]},"t":{"values":["2001-01-01T00:00:00+00:00"]}}                                                                                                  | ["t"]         | [10]
+ 03 stationary, discrete               | PointSeries | {"x":{"values":[0.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00","2001-01-03T00:00:00+00:00"]}}                                            | ["t"]         | [10,10,10]
+ 04 stationary, two instants far apart | PointSeries | {"x":{"values":[1.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00","2001-12-31T00:00:00+00:00"]}}                                                                        | ["t"]         | [20,20]
+ 05 stationary, linear                 | PointSeries | {"x":{"values":[0.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00"]}}                                                                        | ["t"]         | [10,10]
+ 06 stationary, step                   | PointSeries | {"x":{"values":[1.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00"]}}                                                                        | ["t"]         | [20,20]
+ 07 stationary, with a gap             | PointSeries | {"x":{"values":[0.5]},"y":{"values":[0.5]},"t":{"values":["2001-01-01T00:00:00+00:00","2001-01-02T00:00:00+00:00","2001-01-04T00:00:00+00:00","2001-01-05T00:00:00+00:00"]}}                | ["t"]         | [10,10,10,10]
+ 08 moving, discrete                   | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-02T00:00:00+00:00",1.5,0.5]]}}                                       | ["composite"] | [10,20]
+ 09 moving, linear across the pixels   | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-01T12:00:00+00:00",1,0.5],["2001-01-02T00:00:00+00:00",1.5,0.5]]}}   | ["composite"] | [10,20,20]
+ 10 moving within one pixel            | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.25,0.5],["2001-01-02T00:00:00+00:00",0.75,0.5]]}}                                     | ["composite"] | [10,10]
+ 11 moving, then stopped               | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-02T00:00:00+00:00",1.5,0.5],["2001-01-03T00:00:00+00:00",1.5,0.5]]}} | ["composite"] | [10,20,20]
+ 12 moving, back to the start          | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-02T00:00:00+00:00",1.5,0.5],["2001-01-03T00:00:00+00:00",0.5,0.5]]}} | ["composite"] | [10,20,10]
+ 13 moving, one coordinate apart       | Trajectory  | {"composite":{"dataType":"tuple","coordinates":["t","x","y"],"values":[["2001-01-01T00:00:00+00:00",0.5,0.5],["2001-01-02T00:00:00+00:00",0.5,0.25]]}}                                      | ["composite"] | [10,10]
+(13 rows)
+
+WITH rast AS (
+  SELECT ST_SetValues(ST_AddBand(ST_AddBand(ST_AddBand(
+    ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 2.0, -2.0, 0.0, 0.0, 3857),
+    '16BSI'::text, 7::float8, 0::float8),
+    '16BSI'::text, -3::float8, 0::float8),
+    '16BSI'::text, 1::float8, 0::float8), 1, 1, 1,
+    ARRAY[[1, 2, 3], [4, -5, 0]]::double precision[][]) AS r),
+back AS (
+  SELECT r, rasterFromGDALRaster(asTIFF(r)) AS b FROM rast)
+SELECT asTIFF(r) = ST_AsTIFF(r) AS writes_as_postgis,
+  asGDALRaster(r, 'GTiff') = ST_AsGDALRaster(r, 'GTiff') AS gdal_as_postgis,
+  asHexWKB(b) = asHexWKB(ST_FromGDALRaster(ST_AsTIFF(r))) AS reads_as_postgis,
+  dumpValues(b, 1) = dumpValues(r, 1) AND dumpValues(b, 2) = dumpValues(r, 2)
+    AND dumpValues(b, 3) = dumpValues(r, 3) AS values_kept,
+  bandPixelType(b, 1) || ' ' || bandPixelType(b, 2) || ' ' ||
+    bandPixelType(b, 3) AS pixel_types,
+  width(b) = width(r) AND height(b) = height(r) AND
+    upperLeftX(b) = upperLeftX(r) AND upperLeftY(b) = upperLeftY(r) AND
+    scaleX(b) = scaleX(r) AND scaleY(b) = scaleY(r) AS grid_kept,
+  dumpValues(rasterFromGDALRaster(asTIFF(r, ARRAY['COMPRESS=DEFLATE',
+    'TILED=YES'])), 1) = dumpValues(r, 1) AS deflate_kept,
+  SRID(b) AS srid_of_file,
+  SRID(rasterFromGDALRaster(asTIFF(r), 4326)) AS srid_given,
+  SRID(rasterFromGDALRaster(asTIFF(r, NULL, 4326))) AS srid_written
+FROM back;
+ writes_as_postgis | gdal_as_postgis | reads_as_postgis | values_kept |    pixel_types    | grid_kept | deflate_kept | srid_of_file | srid_given | srid_written 
+-------------------+-----------------+------------------+-------------+-------------------+-----------+--------------+--------------+------------+--------------
+ t                 | t               | t                | t           | int16 int16 int16 | t         | t            |         3857 |       4326 |         4326
+(1 row)
+
 WITH tiles(tile) AS (VALUES
   (raquet('\x0103'::bytea, 2, 1, quadbin '4817ffffffffffff', 'UINT8')),
   (raquet('\x0102'::bytea, 2, 1, quadbin '4817ffffffffffff', 'UINT8')),
@@ -26529,6 +27189,10 @@ SELECT asHexWKB(raster('\x0505'::bytea, 2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0,
  t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
 RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/150_trgeo.sql
@@ -28723,6 +29387,12 @@ SELECT DISTINCT setSRID(trgeometryFromBinary(asBinary(temp)), 5676) = temp FROM 
  t
 (1 row)
 
+SELECT DISTINCT ST_SRID(geometry(setSRID(trgeometryFromBinary(asBinary(temp)), 5676))) FROM tbl_trgeometry2d;
+ st_srid 
+---------
+    5676
+(1 row)
+
 SELECT DISTINCT trgeometryFromEWKB(asEWKB(temp)) = temp FROM tbl_trgeometry2d;
  ?column? 
 ----------
@@ -29193,6 +29863,15 @@ RESET parallel_tuple_cost;
 RESET min_parallel_table_scan_size;
 RESET max_parallel_workers_per_gather;
 RESET ALL;
+-------------------------------------------------------------------------------
+-- Extracted from rgeo/sql/168_trgeo_distance.sql
+-------------------------------------------------------------------------------
+SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', tgeompoint '[Point(5 0 7)@2001-01-01, Point(5 0 7)@2001-01-02]'));
+                              astext                              
+------------------------------------------------------------------
+ [4@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/169_trgeo_distance_trgeo.sql
 -------------------------------------------------------------------------------
@@ -31595,6 +32274,11 @@ SELECT numInstants(seqset), tfloatFromBinary(asBinary(seqset)) = seqset FROM agg
            5 | t
 (1 row)
 
+SET enable_hashjoin = off;
+SET enable_mergejoin = off;
+RESET enable_hashjoin;
+RESET enable_mergejoin;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------
@@ -31804,34 +32488,34 @@ WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER B
  77 | t
 (4 rows)
 
--- tbigint, Binary, over tbl_tbigint_big
-WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint_big t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asBinary(v, endian => 'NDR'), tbigintFromBinary(asBinary(v)) = v AS roundtrip FROM r ORDER BY k;
-  k   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        asbinary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | roundtrip 
-------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
-    1 | \x014300014c0000000000000000a0c4b2f3210000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | t
- 2526 | \x0143000607000000030e0000000000000000ff2cd52a2e0000040000000000000000b035ee2a2e000002000000000000000037c9f12a2e0000090000000000000000f6f8112b2e00000d00000000000000003cbc352b2e00000500000000000000004ae33c2b2e00000b0000000000000000edc44e2b2e0000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
- 5051 | \x0143000a0800000003530000000000000000d316b5ef3400004c0000000000000000fd8bcaef3400004900000000000000003528e7ef3400004b0000000000000000bcbbeaef3400004300000000000000006dc403f0340000480000000000000000973919f0340000410000000000000000b38727f03400003b0000000000000000649040f0340000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
- 7576 | \x0143000b0a00000007000000035b0000000000000000c903863d240000530000000000000000e551943d2400005200000000000000007a0c9f3d2400005400000000000000000fc7a93d2400005d0000000000000000b2a8bb3d24000053000000000000000063b1d43d2400005c0000000000000000ea44d83d24000009000000002b0000000000000000f86bdf3d2400002c0000000000000000b79bff3d2400002800000000000000003e2f033e240000200000000000000000c5c2063e2400002500000000000000005a7d113e2400001c0000000000000000fd5e233e240000170000000000000000a040353e2400000f0000000000000000bc8e433e2400000f00000000000000004322473e2400000600000002220000000000000000cab54a3e2400001b0000000000000000f42a603e2400001900000000000000001ea0753e2400001f0000000000000000c181873e240000190000000000000000cfa88e3e240000160000000000000000ddcf953e24000009000000033000000000000000008ed8ae3e2400003500000000000000009cffb53e2400002f00000000000000003fe1c73e240000300000000000000000c674cb3e240000370000000000000000f0e9e03e2400002e00000000000000002886fd3e2400002a0000000000000000e7b51d3f240000220000000000000000f5dc243f2400001f00000000000000008a972f3f2400000a0000000144000000000000000098be363f2400003e000000000000000049c74f3f2400003c0000000000000000facf683f240000460000000000000000abd8813f2400004100000000000000004eba933f240000400000000000000000ffc2ac3f2400003600000000000000008656b03f2400004000000000000000002938c23f240000390000000000000000cc19d43f2400003900000000000000008b49f43f24000009000000033c00000000000000002004ff3f2400003500000000000000003c520d4024000039000000000000000066c72240240000320000000000000000fb812d40240000310000000000000000331e4a40240000330000000000000000d6ff5b4024000036000000000000000079e16d402400003b0000000000000000952f7c40240000380000000000000000a35683402400000500000002010000000000000000b17d8a402400000800000000000000000568b540240000090000000000000000138fbc402400000800000000000000009a22c040240000100000000000000000a849c74024000005000000025f00000000000000004b2bd940240000590000000000000000fc33f2402400005e00000000000000000a5bf94024000059000000000000000018820041240000520000000000000000501e1d4124000006000000010d000000000000000096e140412400001400000000000000008dad7d41240000150000000000000000b72293412400000c0000000000000000c5499a412400000400000000000000005a04a541240000040000000000000000682bac412400000a000000003a00000000000000007652b3412400003900000000000000003582d3412400003a00000000000000007b45f741240000440000000000000000100002422400004300000000000000002c4e1042240000490000000000000000eb7d3042240000520000000000000000f9a437422400005b0000000000000000aaad50422400005100000000000000003141544224000051000000000000000077047842240000 | t
+-- tbigint, Binary, over tbl_tbigint
+WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asBinary(v, endian => 'NDR'), tbigintFromBinary(asBinary(v)) = v AS roundtrip FROM r ORDER BY k;
+ k  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   asbinary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | roundtrip 
+----+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
+  2 | \x01430001280000000000000000fa63f818270000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
+ 27 | \x014300060700000003640000000000000000233b8e942400005a00000000000000003f899c942400005d0000000000000000c61ca0942400005700000000000000005bd7aa94240000550000000000000000f091b5942400005f00000000000000009373c794240000570000000000000000afc1d594240000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | t
+ 52 | \x0143000a0900000002490000000000000000970221712e00004500000000000000002cbd2b712e00004a0000000000000000ddc544712e000051000000000000000072804f712e00004c0000000000000000aa1c6c712e0000500000000000000000d49181712e00005800000000000000005b2585712e00005400000000000000000c2e9e712e00004b000000000000000052f1c1712e0000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | t
+ 77 | \x0143000b090000000500000001120000000000000000093ca70f3100001a0000000000000000258ab50f3100001000000000000000005d26d20f3100000f0000000000000000879be70f3100000f000000000000000046cb07103100000700000002620000000000000000cd5e0b103100005900000000000000007e672410310000620000000000000000c42a4810310000590000000000000000d2514f1031000056000000000000000059e552103100005400000000000000009fa876103100004f0000000000000000346381103100000900000001360000000000000000bbf68410310000350000000000000000e56b9a103100003c0000000000000000884dac103100003300000000000000002b2fbe10310000350000000000000000477dcc10310000370000000000000000dc37d7103100003500000000000000009b67f7103100002c00000000000000003e4909113100002c00000000000000004c7010113100000800000000380000000000000000840c2d1131000042000000000000000092333411310000460000000000000000433c4d11310000490000000000000000516354113100004a00000000000000006db162113100004c0000000000000000a54d7f11310000470000000000000000cfc29411310000470000000000000000b867ca1131000005000000023a0000000000000000f003e7113100004200000000000000001a79fc11310000430000000000000000af330712310000470000000000000000114539123100004100000000000000001f6c40123100000a000000013300000000000000003bba4e123100002e0000000000000000817d72123100002c000000000000000040ad92123100003300000000000000004ed499123100003b0000000000000000d5679d123100003700000000000000008670b61231000041000000000000000045a0d6123100004a0000000000000000e881e81231000046000000000000000012f7fd12310000460000000000000000a7b108133100000700000002540000000000000000b5d80f133100005b0000000000000000c3ff16133100005f0000000000000000df4d25133100005700000000000000009e7d45133100005a0000000000000000d61962133100005600000000000000000eb67e133100005800000000000000005479a21331000007000000014500000000000000008c15bf133100004d00000000000000003d1ed8133100005500000000000000004b45df133100005100000000000000000a75ff1331000055000000000000000026c30d14310000510000000000000000bb7d18143100005100000000000000005e5f2a1431000007000000001a0000000000000000e5f22d143100001d00000000000000000f684314310000140000000000000000a4224e1431000011000000000000000047046014310000160000000000000000552b67143100001b00000000000000007fa07c143100001b0000000000000000a9159214310000 | t
 (4 rows)
 
--- tbigint, HexWKB, over tbl_tbigint_big
-WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint_big t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asHexWKB(v, endian => 'NDR'), tbigintFromHexWKB(asHexWKB(v)) = v AS roundtrip FROM r ORDER BY k;
-  k   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ashexwkb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | roundtrip 
-------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
-    1 | 014300014C0000000000000000A0C4B2F3210000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | t
- 2526 | 0143000607000000030E0000000000000000FF2CD52A2E0000040000000000000000B035EE2A2E000002000000000000000037C9F12A2E0000090000000000000000F6F8112B2E00000D00000000000000003CBC352B2E00000500000000000000004AE33C2B2E00000B0000000000000000EDC44E2B2E0000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
- 5051 | 0143000A0800000003530000000000000000D316B5EF3400004C0000000000000000FD8BCAEF3400004900000000000000003528E7EF3400004B0000000000000000BCBBEAEF3400004300000000000000006DC403F0340000480000000000000000973919F0340000410000000000000000B38727F03400003B0000000000000000649040F0340000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
- 7576 | 0143000B0A00000007000000035B0000000000000000C903863D240000530000000000000000E551943D2400005200000000000000007A0C9F3D2400005400000000000000000FC7A93D2400005D0000000000000000B2A8BB3D24000053000000000000000063B1D43D2400005C0000000000000000EA44D83D24000009000000002B0000000000000000F86BDF3D2400002C0000000000000000B79BFF3D2400002800000000000000003E2F033E240000200000000000000000C5C2063E2400002500000000000000005A7D113E2400001C0000000000000000FD5E233E240000170000000000000000A040353E2400000F0000000000000000BC8E433E2400000F00000000000000004322473E2400000600000002220000000000000000CAB54A3E2400001B0000000000000000F42A603E2400001900000000000000001EA0753E2400001F0000000000000000C181873E240000190000000000000000CFA88E3E240000160000000000000000DDCF953E24000009000000033000000000000000008ED8AE3E2400003500000000000000009CFFB53E2400002F00000000000000003FE1C73E240000300000000000000000C674CB3E240000370000000000000000F0E9E03E2400002E00000000000000002886FD3E2400002A0000000000000000E7B51D3F240000220000000000000000F5DC243F2400001F00000000000000008A972F3F2400000A0000000144000000000000000098BE363F2400003E000000000000000049C74F3F2400003C0000000000000000FACF683F240000460000000000000000ABD8813F2400004100000000000000004EBA933F240000400000000000000000FFC2AC3F2400003600000000000000008656B03F2400004000000000000000002938C23F240000390000000000000000CC19D43F2400003900000000000000008B49F43F24000009000000033C00000000000000002004FF3F2400003500000000000000003C520D4024000039000000000000000066C72240240000320000000000000000FB812D40240000310000000000000000331E4A40240000330000000000000000D6FF5B4024000036000000000000000079E16D402400003B0000000000000000952F7C40240000380000000000000000A35683402400000500000002010000000000000000B17D8A402400000800000000000000000568B540240000090000000000000000138FBC402400000800000000000000009A22C040240000100000000000000000A849C74024000005000000025F00000000000000004B2BD940240000590000000000000000FC33F2402400005E00000000000000000A5BF94024000059000000000000000018820041240000520000000000000000501E1D4124000006000000010D000000000000000096E140412400001400000000000000008DAD7D41240000150000000000000000B72293412400000C0000000000000000C5499A412400000400000000000000005A04A541240000040000000000000000682BAC412400000A000000003A00000000000000007652B3412400003900000000000000003582D3412400003A00000000000000007B45F741240000440000000000000000100002422400004300000000000000002C4E1042240000490000000000000000EB7D3042240000520000000000000000F9A437422400005B0000000000000000AAAD50422400005100000000000000003141544224000051000000000000000077047842240000 | t
+-- tbigint, HexWKB, over tbl_tbigint
+WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asHexWKB(v, endian => 'NDR'), tbigintFromHexWKB(asHexWKB(v)) = v AS roundtrip FROM r ORDER BY k;
+ k  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ashexwkb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | roundtrip 
+----+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
+  2 | 01430001280000000000000000FA63F818270000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | t
+ 27 | 014300060700000003640000000000000000233B8E942400005A00000000000000003F899C942400005D0000000000000000C61CA0942400005700000000000000005BD7AA94240000550000000000000000F091B5942400005F00000000000000009373C794240000570000000000000000AFC1D594240000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | t
+ 52 | 0143000A0900000002490000000000000000970221712E00004500000000000000002CBD2B712E00004A0000000000000000DDC544712E000051000000000000000072804F712E00004C0000000000000000AA1C6C712E0000500000000000000000D49181712E00005800000000000000005B2585712E00005400000000000000000C2E9E712E00004B000000000000000052F1C1712E0000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | t
+ 77 | 0143000B090000000500000001120000000000000000093CA70F3100001A0000000000000000258AB50F3100001000000000000000005D26D20F3100000F0000000000000000879BE70F3100000F000000000000000046CB07103100000700000002620000000000000000CD5E0B103100005900000000000000007E672410310000620000000000000000C42A4810310000590000000000000000D2514F1031000056000000000000000059E552103100005400000000000000009FA876103100004F0000000000000000346381103100000900000001360000000000000000BBF68410310000350000000000000000E56B9A103100003C0000000000000000884DAC103100003300000000000000002B2FBE10310000350000000000000000477DCC10310000370000000000000000DC37D7103100003500000000000000009B67F7103100002C00000000000000003E4909113100002C00000000000000004C7010113100000800000000380000000000000000840C2D1131000042000000000000000092333411310000460000000000000000433C4D11310000490000000000000000516354113100004A00000000000000006DB162113100004C0000000000000000A54D7F11310000470000000000000000CFC29411310000470000000000000000B867CA1131000005000000023A0000000000000000F003E7113100004200000000000000001A79FC11310000430000000000000000AF330712310000470000000000000000114539123100004100000000000000001F6C40123100000A000000013300000000000000003BBA4E123100002E0000000000000000817D72123100002C000000000000000040AD92123100003300000000000000004ED499123100003B0000000000000000D5679D123100003700000000000000008670B61231000041000000000000000045A0D6123100004A0000000000000000E881E81231000046000000000000000012F7FD12310000460000000000000000A7B108133100000700000002540000000000000000B5D80F133100005B0000000000000000C3FF16133100005F0000000000000000DF4D25133100005700000000000000009E7D45133100005A0000000000000000D61962133100005600000000000000000EB67E133100005800000000000000005479A21331000007000000014500000000000000008C15BF133100004D00000000000000003D1ED8133100005500000000000000004B45DF133100005100000000000000000A75FF1331000055000000000000000026C30D14310000510000000000000000BB7D18143100005100000000000000005E5F2A1431000007000000001A0000000000000000E5F22D143100001D00000000000000000F684314310000140000000000000000A4224E1431000011000000000000000047046014310000160000000000000000552B67143100001B00000000000000007FA07C143100001B0000000000000000A9159214310000 | t
 (4 rows)
 
--- tbigint, MFJSON, over tbl_tbigint_big
-WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint_big t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asMFJSON(v), tbigintFromMFJSON(asMFJSON(v)) = v AS roundtrip FROM r ORDER BY k;
-  k   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         asmfjson                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | roundtrip 
-------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
-    1 | {"type":"MovingBigInteger","values":[76],"datetimes":["2001-03-07T17:36:00-08:00"],"interpolation":"None"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | t
- 2526 | {"type":"MovingBigInteger","values":[14,4,2,9,13,5,11],"datetimes":["2001-08-10T05:25:00-07:00","2001-08-10T05:32:00-07:00","2001-08-10T05:33:00-07:00","2001-08-10T05:42:00-07:00","2001-08-10T05:52:00-07:00","2001-08-10T05:54:00-07:00","2001-08-10T05:59:00-07:00"],"lower_inc":true,"upper_inc":true,"interpolation":"Discrete"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | t
- 5051 | {"type":"MovingBigInteger","values":[83,76,73,75,67,72,65,59],"datetimes":["2001-11-04T07:49:00-08:00","2001-11-04T07:55:00-08:00","2001-11-04T08:03:00-08:00","2001-11-04T08:04:00-08:00","2001-11-04T08:11:00-08:00","2001-11-04T08:17:00-08:00","2001-11-04T08:21:00-08:00","2001-11-04T08:28:00-08:00"],"lower_inc":true,"upper_inc":true,"interpolation":"Step"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | t
- 7576 | {"type":"MovingBigInteger","sequences":[{"values":[91,83,82,84,93,83,92],"datetimes":["2001-04-05T21:31:00-07:00","2001-04-05T21:35:00-07:00","2001-04-05T21:38:00-07:00","2001-04-05T21:41:00-07:00","2001-04-05T21:46:00-07:00","2001-04-05T21:53:00-07:00","2001-04-05T21:54:00-07:00"],"lower_inc":true,"upper_inc":true},{"values":[43,44,40,32,37,28,23,15,15],"datetimes":["2001-04-05T21:56:00-07:00","2001-04-05T22:05:00-07:00","2001-04-05T22:06:00-07:00","2001-04-05T22:07:00-07:00","2001-04-05T22:10:00-07:00","2001-04-05T22:15:00-07:00","2001-04-05T22:20:00-07:00","2001-04-05T22:24:00-07:00","2001-04-05T22:25:00-07:00"],"lower_inc":false,"upper_inc":false},{"values":[34,27,25,31,25,22],"datetimes":["2001-04-05T22:26:00-07:00","2001-04-05T22:32:00-07:00","2001-04-05T22:38:00-07:00","2001-04-05T22:43:00-07:00","2001-04-05T22:45:00-07:00","2001-04-05T22:47:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[48,53,47,48,55,46,42,34,31],"datetimes":["2001-04-05T22:54:00-07:00","2001-04-05T22:56:00-07:00","2001-04-05T23:01:00-07:00","2001-04-05T23:02:00-07:00","2001-04-05T23:08:00-07:00","2001-04-05T23:16:00-07:00","2001-04-05T23:25:00-07:00","2001-04-05T23:27:00-07:00","2001-04-05T23:30:00-07:00"],"lower_inc":true,"upper_inc":true},{"values":[68,62,60,70,65,64,54,64,57,57],"datetimes":["2001-04-05T23:32:00-07:00","2001-04-05T23:39:00-07:00","2001-04-05T23:46:00-07:00","2001-04-05T23:53:00-07:00","2001-04-05T23:58:00-07:00","2001-04-06T00:05:00-07:00","2001-04-06T00:06:00-07:00","2001-04-06T00:11:00-07:00","2001-04-06T00:16:00-07:00","2001-04-06T00:25:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[60,53,57,50,49,51,54,59,56],"datetimes":["2001-04-06T00:28:00-07:00","2001-04-06T00:32:00-07:00","2001-04-06T00:38:00-07:00","2001-04-06T00:41:00-07:00","2001-04-06T00:49:00-07:00","2001-04-06T00:54:00-07:00","2001-04-06T00:59:00-07:00","2001-04-06T01:03:00-07:00","2001-04-06T01:05:00-07:00"],"lower_inc":true,"upper_inc":true},{"values":[1,8,9,8,16],"datetimes":["2001-04-06T01:07:00-07:00","2001-04-06T01:19:00-07:00","2001-04-06T01:21:00-07:00","2001-04-06T01:22:00-07:00","2001-04-06T01:24:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[95,89,94,89,82],"datetimes":["2001-04-06T01:29:00-07:00","2001-04-06T01:36:00-07:00","2001-04-06T01:38:00-07:00","2001-04-06T01:40:00-07:00","2001-04-06T01:48:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[13,20,21,12,4,4],"datetimes":["2001-04-06T01:58:00-07:00","2001-04-06T02:15:00-07:00","2001-04-06T02:21:00-07:00","2001-04-06T02:23:00-07:00","2001-04-06T02:26:00-07:00","2001-04-06T02:28:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[58,57,58,68,67,73,82,91,81,81],"datetimes":["2001-04-06T02:30:00-07:00","2001-04-06T02:39:00-07:00","2001-04-06T02:49:00-07:00","2001-04-06T02:52:00-07:00","2001-04-06T02:56:00-07:00","2001-04-06T03:05:00-07:00","2001-04-06T03:07:00-07:00","2001-04-06T03:14:00-07:00","2001-04-06T03:15:00-07:00","2001-04-06T03:25:00-07:00"],"lower_inc":false,"upper_inc":false}],"interpolation":"Step"} | t
+-- tbigint, MFJSON, over tbl_tbigint
+WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER BY k) AS q FROM tbl_tbigint t(k, v) WHERE v IS NOT NULL) s ORDER BY q, k) SELECT k, asMFJSON(v), tbigintFromMFJSON(asMFJSON(v)) = v AS roundtrip FROM r ORDER BY k;
+ k  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    asmfjson                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | roundtrip 
+----+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
+  2 | {"type":"MovingBigInteger","values":[40],"datetimes":["2001-05-12T06:10:00-07:00"],"interpolation":"None"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | t
+ 27 | {"type":"MovingBigInteger","values":[100,90,93,87,85,95,87],"datetimes":["2001-04-10T05:21:00-07:00","2001-04-10T05:25:00-07:00","2001-04-10T05:26:00-07:00","2001-04-10T05:29:00-07:00","2001-04-10T05:32:00-07:00","2001-04-10T05:37:00-07:00","2001-04-10T05:41:00-07:00"],"lower_inc":true,"upper_inc":true,"interpolation":"Discrete"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | t
+ 52 | {"type":"MovingBigInteger","values":[73,69,74,81,76,80,88,84,75],"datetimes":["2001-08-13T17:17:00-07:00","2001-08-13T17:20:00-07:00","2001-08-13T17:27:00-07:00","2001-08-13T17:30:00-07:00","2001-08-13T17:38:00-07:00","2001-08-13T17:44:00-07:00","2001-08-13T17:45:00-07:00","2001-08-13T17:52:00-07:00","2001-08-13T18:02:00-07:00"],"lower_inc":false,"upper_inc":true,"interpolation":"Step"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | t
+ 77 | {"type":"MovingBigInteger","sequences":[{"values":[18,26,16,15,15],"datetimes":["2001-09-16T01:15:00-07:00","2001-09-16T01:19:00-07:00","2001-09-16T01:27:00-07:00","2001-09-16T01:33:00-07:00","2001-09-16T01:42:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[98,89,98,89,86,84,79],"datetimes":["2001-09-16T01:43:00-07:00","2001-09-16T01:50:00-07:00","2001-09-16T02:00:00-07:00","2001-09-16T02:02:00-07:00","2001-09-16T02:03:00-07:00","2001-09-16T02:13:00-07:00","2001-09-16T02:16:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[54,53,60,51,53,55,53,44,44],"datetimes":["2001-09-16T02:17:00-07:00","2001-09-16T02:23:00-07:00","2001-09-16T02:28:00-07:00","2001-09-16T02:33:00-07:00","2001-09-16T02:37:00-07:00","2001-09-16T02:40:00-07:00","2001-09-16T02:49:00-07:00","2001-09-16T02:54:00-07:00","2001-09-16T02:56:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[56,66,70,73,74,76,71,71],"datetimes":["2001-09-16T03:04:00-07:00","2001-09-16T03:06:00-07:00","2001-09-16T03:13:00-07:00","2001-09-16T03:15:00-07:00","2001-09-16T03:19:00-07:00","2001-09-16T03:27:00-07:00","2001-09-16T03:33:00-07:00","2001-09-16T03:48:00-07:00"],"lower_inc":false,"upper_inc":false},{"values":[58,66,67,71,65],"datetimes":["2001-09-16T03:56:00-07:00","2001-09-16T04:02:00-07:00","2001-09-16T04:05:00-07:00","2001-09-16T04:19:00-07:00","2001-09-16T04:21:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[51,46,44,51,59,55,65,74,70,70],"datetimes":["2001-09-16T04:25:00-07:00","2001-09-16T04:35:00-07:00","2001-09-16T04:44:00-07:00","2001-09-16T04:46:00-07:00","2001-09-16T04:47:00-07:00","2001-09-16T04:54:00-07:00","2001-09-16T05:03:00-07:00","2001-09-16T05:08:00-07:00","2001-09-16T05:14:00-07:00","2001-09-16T05:17:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[84,91,95,87,90,86,88],"datetimes":["2001-09-16T05:19:00-07:00","2001-09-16T05:21:00-07:00","2001-09-16T05:25:00-07:00","2001-09-16T05:34:00-07:00","2001-09-16T05:42:00-07:00","2001-09-16T05:50:00-07:00","2001-09-16T06:00:00-07:00"],"lower_inc":false,"upper_inc":true},{"values":[69,77,85,81,85,81,81],"datetimes":["2001-09-16T06:08:00-07:00","2001-09-16T06:15:00-07:00","2001-09-16T06:17:00-07:00","2001-09-16T06:26:00-07:00","2001-09-16T06:30:00-07:00","2001-09-16T06:33:00-07:00","2001-09-16T06:38:00-07:00"],"lower_inc":true,"upper_inc":false},{"values":[26,29,20,17,22,27,27],"datetimes":["2001-09-16T06:39:00-07:00","2001-09-16T06:45:00-07:00","2001-09-16T06:48:00-07:00","2001-09-16T06:53:00-07:00","2001-09-16T06:55:00-07:00","2001-09-16T07:01:00-07:00","2001-09-16T07:07:00-07:00"],"lower_inc":false,"upper_inc":false}],"interpolation":"Step"} | t
 (4 rows)
 
 -- tcbuffer, Text, over tbl_tcbuffer

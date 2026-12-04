@@ -230,18 +230,18 @@ nad_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the nearest approach distance of a temporal pose chain and a
  * spatiotemporal box, as #nad_tpose_stbox answers it for its composed pose
  * @param[in] temp Temporal pose chain
- * @param[in] box Spatiotemporal box
+ * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tposechain_stbox() #NAD_stbox_tposechain()
  * @errval -1.0
  */
 double
-nad_tposechain_stbox(const Temporal *temp, const STBox *box)
+nad_tposechain_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tposechain_stbox(temp, box))
+  if (! ensure_valid_tposechain_stbox(temp, bbox))
     return -1.0;
   Temporal *tpose = tposechain_to_tpose(temp);
-  double result = nad_tpose_stbox(tpose, box);
+  double result = nad_tpose_stbox(tpose, bbox);
   pfree(tpose);
   return result;
 }

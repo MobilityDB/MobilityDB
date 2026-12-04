@@ -3756,28 +3756,28 @@ int main(void)
 
   /* Simplification functions for temporal types */
 
-  /* Temporal *temporal_simplify_dp(const Temporal *temp, double dist, bool synchronized); */
-  tfloat_result = temporal_simplify_dp(tfloat1, float8_in1, true);
+  /* Temporal *temporal_douglas_peucker_simplify(const Temporal *temp, double dist, bool synchronized); */
+  tfloat_result = temporal_douglas_peucker_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_dp(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_douglas_peucker_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_max_dist(const Temporal *temp, double dist, bool synchronized); */
-  tfloat_result = temporal_simplify_max_dist(tfloat1, float8_in1, true);
+  /* Temporal *temporal_max_dist_simplify(const Temporal *temp, double dist, bool synchronized); */
+  tfloat_result = temporal_max_dist_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_max_dist(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_max_dist_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_min_dist(const Temporal *temp, double dist); */
-  tfloat_result = temporal_simplify_min_dist(tfloat1, float8_in1);
+  /* Temporal *temporal_min_dist_simplify(const Temporal *temp, double dist); */
+  tfloat_result = temporal_min_dist_simplify(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_min_dist(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
+  printf("temporal_min_dist_simplify(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint); */
-  tfloat_result = temporal_simplify_min_tdelta(tfloat1, interv1);
+  /* Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint); */
+  tfloat_result = temporal_min_time_delta_simplify(tfloat1, interv1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
-  printf("temporal_simplify_min_tdelta(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
+  printf("temporal_min_time_delta_simplify(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
   free(tfloat_result); free(char_result);
 
   /*****************************************************************************/
@@ -3800,13 +3800,13 @@ int main(void)
   /* Similarity functions for temporal types */
   printf("****************************************************************\n");
 
-  /* double temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
-  float8_result = temporal_dyntimewarp_distance(tfloat1, tfloat2, true);
-  printf("temporal_dyntimewarp_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
+  /* double temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
+  float8_result = temporal_dyn_time_warp_distance(tfloat1, tfloat2, true);
+  printf("temporal_dyn_time_warp_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
 
-  /* Match *temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
-  matches = temporal_dyntimewarp_path(tfloat1, tfloat2, true, &count);
-  printf("temporal_dyntimewarp_path(%s, %s): {", tfloat1_out, tfloat2_out);
+  /* Match *temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
+  matches = temporal_dyn_time_warp_path(tfloat1, tfloat2, true, &count);
+  printf("temporal_dyn_time_warp_path(%s, %s): {", tfloat1_out, tfloat2_out);
   for (int i = 0; i < count; i++)
   {
     printf("(%d, %d)", matches[i].i, matches[i].j);
@@ -3821,9 +3821,9 @@ int main(void)
   float8_result = temporal_frechet_distance(tfloat1, tfloat2, true);
   printf("temporal_frechet_distance(%s, %s): %lf\n", tfloat1_out, tfloat2_out, float8_result);
 
-  /* Match *temporal_frechet_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
-  matches = temporal_frechet_path(tfloat1, tfloat2, true, &count);
-  printf("temporal_frechet_path(%s, %s): {", tfloat1_out, tfloat2_out);
+  /* Match *temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2, bool spheroid, int *count); */
+  matches = temporal_frechet_distance_path(tfloat1, tfloat2, true, &count);
+  printf("temporal_frechet_distance_path(%s, %s): {", tfloat1_out, tfloat2_out);
   for (int i = 0; i < count; i++)
   {
     printf("(%d, %d)", matches[i].i, matches[i].j);

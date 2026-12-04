@@ -52,6 +52,7 @@
 #include <assert.h>
 #include <float.h>
 #include <limits.h>
+#include <math.h>            /* isfinite */
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
@@ -391,35 +392,35 @@ static char *tpcbox_wkt_out(const TPCBox *box, bool extended, int maxdd,
  * @csqlfn #Tpcbox_out(), #Tpcbox_as_ewkt()
  */
 char *
-tpcbox_out(const TPCBox *box, int maxdd, size_t *size_out)
+tpcbox_out(const TPCBox *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
-  return tpcbox_wkt_out(box, true, maxdd, size_out);
+  return tpcbox_wkt_out(bbox, true, maxdd, size_out);
 }
 
 /**
  * @ingroup meos_pointcloud_box_inout
  * @brief Return the Well-Known Text (WKT) representation of a TPCBox, its text
  * without its SRID, as #stbox_as_text writes a spatiotemporal box
- * @param[in] box TPCBox
+ * @param[in] bbox TPCBox
  * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @csqlfn #Tpcbox_as_text()
  */
 char *
-tpcbox_as_text(const TPCBox *box, int maxdd, size_t *size_out)
+tpcbox_as_text(const TPCBox *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
-  return tpcbox_wkt_out(box, false, maxdd, size_out);
+  return tpcbox_wkt_out(bbox, false, maxdd, size_out);
 }
 
 /**
@@ -551,17 +552,17 @@ tpcbox_from_hexwkb(const char *hexwkb)
  * @brief Return the Well-Known Binary (WKB) representation of a TPCBox
  * @details The WKB of the STBox a TPCBox begins with, followed by the pcid;
  * mirrors #npoint_as_wkb
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_send(), #Tpcbox_as_wkb()
  */
 uint8_t *
-tpcbox_as_wkb(const TPCBox *box, uint8_t variant, size_t *size_out)
+tpcbox_as_wkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return datum_as_wkb(PointerGetDatum(box), T_TPCBOX, variant, size_out);
+  VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return datum_as_wkb(PointerGetDatum(bbox), T_TPCBOX, variant, size_out);
 }
 
 /**
@@ -569,17 +570,17 @@ tpcbox_as_wkb(const TPCBox *box, uint8_t variant, size_t *size_out)
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a TPCBox
  * @details Mirrors #npoint_as_hexwkb
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_as_hexwkb()
  */
 char *
-tpcbox_as_hexwkb(const TPCBox *box, uint8_t variant, size_t *size_out)
+tpcbox_as_hexwkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return (char *) datum_as_wkb(PointerGetDatum(box), T_TPCBOX,
+  VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return (char *) datum_as_wkb(PointerGetDatum(bbox), T_TPCBOX,
     variant | (uint8_t) WKB_HEX, size_out);
 }
 
@@ -588,17 +589,17 @@ tpcbox_as_hexwkb(const TPCBox *box, uint8_t variant, size_t *size_out)
  * @brief Return the Extended Well-Known Binary (EWKB) representation of a point cloud box
  * @details It is the WKB representation carrying the SRID, whatever the
  * variant states
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_as_ewkb()
  */
 uint8_t *
-tpcbox_as_ewkb(const TPCBox *box, uint8_t variant, size_t *size_out)
+tpcbox_as_ewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return datum_as_wkb(PointerGetDatum(box), T_TPCBOX,
+  VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return datum_as_wkb(PointerGetDatum(bbox), T_TPCBOX,
     variant | (uint8_t) WKB_EXTENDED, size_out);
 }
 
@@ -607,17 +608,17 @@ tpcbox_as_ewkb(const TPCBox *box, uint8_t variant, size_t *size_out)
  * @brief Return the ASCII hex-encoded Extended Well-Known Binary (HexEWKB) representation of a point cloud box
  * @details It is the HexWKB representation carrying the SRID, whatever the
  * variant states
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] variant Output variant
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_as_hexewkb()
  */
 char *
-tpcbox_as_hexewkb(const TPCBox *box, uint8_t variant, size_t *size_out)
+tpcbox_as_hexewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL); VALIDATE_NOT_NULL(size_out, NULL);
-  return (char *) datum_as_wkb(PointerGetDatum(box), T_TPCBOX,
+  VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
+  return (char *) datum_as_wkb(PointerGetDatum(bbox), T_TPCBOX,
     variant | (uint8_t) (WKB_EXTENDED | WKB_HEX), size_out);
 }
 
@@ -644,6 +645,9 @@ tpcbox_srid_make(bool hasx, bool hasz, bool hast, bool geodetic,
   double ymax, double zmin, double zmax, const Span *period)
 {
   assert(hasx || hast);
+  assert(! hasx || (isfinite(xmin) && isfinite(xmax) && isfinite(ymin) &&
+    isfinite(ymax)));
+  assert(! hasz || (isfinite(zmin) && isfinite(zmax)));
   TPCBox *result = palloc0(sizeof(TPCBox));
   result->srid = srid;
   result->pcid = pcid;
@@ -712,12 +716,12 @@ tpcbox_make(bool hasx, bool hasz, bool geodetic, uint32_t pcid, double xmin,
  * @brief Return a palloc'd copy of a TPCBox
  */
 TPCBox *
-tpcbox_copy(const TPCBox *box)
+tpcbox_copy(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   TPCBox *result = palloc(sizeof(TPCBox));
-  memcpy(result, box, sizeof(TPCBox));
+  memcpy(result, bbox, sizeof(TPCBox));
   return result;
 }
 
@@ -825,6 +829,8 @@ pcpatch_to_tpcbox(const Pcpatch *pa)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pa, NULL);
   int32_t srid;
+  if (! ensure_finite_pcpatch(pa))
+    return NULL;
   if (! tpcbox_pcid_srid(pa->pcid, &srid))
     return NULL;
   return pcpatch_srid_to_tpcbox(pa, srid);
@@ -861,11 +867,11 @@ tpointcloud_to_tpcbox(const Temporal *temp)
  * @csqlfn #Tpcbox_hasx()
  */
 bool
-tpcbox_hasx(const TPCBox *box)
+tpcbox_hasx(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false);
-  return stbox_hasx((const STBox *) box);
+  VALIDATE_TPCBOX(bbox, false);
+  return stbox_hasx((const STBox *) bbox);
 }
 
 /**
@@ -874,11 +880,11 @@ tpcbox_hasx(const TPCBox *box)
  * @csqlfn #Tpcbox_hasz()
  */
 bool
-tpcbox_hasz(const TPCBox *box)
+tpcbox_hasz(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false);
-  return stbox_hasz((const STBox *) box);
+  VALIDATE_TPCBOX(bbox, false);
+  return stbox_hasz((const STBox *) bbox);
 }
 
 /**
@@ -887,11 +893,11 @@ tpcbox_hasz(const TPCBox *box)
  * @csqlfn #Tpcbox_hast()
  */
 bool
-tpcbox_hast(const TPCBox *box)
+tpcbox_hast(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false);
-  return stbox_hast((const STBox *) box);
+  VALIDATE_TPCBOX(bbox, false);
+  return stbox_hast((const STBox *) bbox);
 }
 
 /**
@@ -899,173 +905,173 @@ tpcbox_hast(const TPCBox *box)
  * @brief Return @p true if a TPCBox is in a geographic SRID
  */
 bool
-tpcbox_geodetic(const TPCBox *box)
+tpcbox_geodetic(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false);
-  return stbox_isgeodetic((const STBox *) box);
+  VALIDATE_TPCBOX(bbox, false);
+  return stbox_isgeodetic((const STBox *) bbox);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the minimum X value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no X dimension
  * @csqlfn #Tpcbox_xmin()
  */
 bool
-tpcbox_xmin(const TPCBox *box, double *result)
+tpcbox_xmin(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_xmin((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_xmin((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the maximum X value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no X dimension
  * @csqlfn #Tpcbox_xmax()
  */
 bool
-tpcbox_xmax(const TPCBox *box, double *result)
+tpcbox_xmax(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_xmax((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_xmax((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the minimum Y value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no XY dimensions
  * @csqlfn #Tpcbox_ymin()
  */
 bool
-tpcbox_ymin(const TPCBox *box, double *result)
+tpcbox_ymin(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_ymin((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_ymin((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the maximum Y value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no XY dimensions
  * @csqlfn #Tpcbox_ymax()
  */
 bool
-tpcbox_ymax(const TPCBox *box, double *result)
+tpcbox_ymax(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_ymax((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_ymax((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the minimum Z value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no Z dimension
  * @csqlfn #Tpcbox_zmin()
  */
 bool
-tpcbox_zmin(const TPCBox *box, double *result)
+tpcbox_zmin(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_zmin((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_zmin((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the maximum Z value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no Z dimension
  * @csqlfn #Tpcbox_zmax()
  */
 bool
-tpcbox_zmax(const TPCBox *box, double *result)
+tpcbox_zmax(const TPCBox *bbox, double *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_zmax((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_zmax((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the minimum T value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no T dimension
  * @csqlfn #Tpcbox_tmin()
  */
 bool
-tpcbox_tmin(const TPCBox *box, TimestampTz *result)
+tpcbox_tmin(const TPCBox *bbox, TimestampTz *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_tmin((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_tmin((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument whether the minimum T value of a TPCBox
  * is inclusive
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no T dimension
  * @csqlfn #Tpcbox_tmin_inc()
  */
 bool
-tpcbox_tmin_inc(const TPCBox *box, bool *result)
+tpcbox_tmin_inc(const TPCBox *bbox, bool *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_tmin_inc((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_tmin_inc((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument the maximum T value of a TPCBox
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no T dimension
  * @csqlfn #Tpcbox_tmax()
  */
 bool
-tpcbox_tmax(const TPCBox *box, TimestampTz *result)
+tpcbox_tmax(const TPCBox *bbox, TimestampTz *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_tmax((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_tmax((const STBox *) bbox, result);
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return in the last argument whether the maximum T value of a TPCBox
  * is inclusive
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[out] result Result
  * @return @p true on success, @p false if the box has no T dimension
  * @csqlfn #Tpcbox_tmax_inc()
  */
 bool
-tpcbox_tmax_inc(const TPCBox *box, bool *result)
+tpcbox_tmax_inc(const TPCBox *bbox, bool *result)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, false); VALIDATE_NOT_NULL(result, false);
-  return stbox_tmax_inc((const STBox *) box, result);
+  VALIDATE_TPCBOX(bbox, false); VALIDATE_NOT_NULL(result, false);
+  return stbox_tmax_inc((const STBox *) bbox, result);
 }
 
 /**
@@ -1074,11 +1080,11 @@ tpcbox_tmax_inc(const TPCBox *box, bool *result)
  * @csqlfn #Tpcbox_srid()
  */
 int32_t
-tpcbox_srid(const TPCBox *box)
+tpcbox_srid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, 0);
-  return box->srid;
+  VALIDATE_TPCBOX(bbox, 0);
+  return bbox->srid;
 }
 
 /**
@@ -1087,11 +1093,11 @@ tpcbox_srid(const TPCBox *box)
  * @csqlfn #Tpcbox_pcid()
  */
 uint32_t
-tpcbox_pcid(const TPCBox *box)
+tpcbox_pcid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, 0);
-  return box->pcid;
+  VALIDATE_TPCBOX(bbox, 0);
+  return bbox->pcid;
 }
 
 /**
@@ -1103,20 +1109,20 @@ tpcbox_pcid(const TPCBox *box)
  * @csqlfn #Tpcbox_to_stbox()
  */
 STBox *
-tpcbox_to_stbox(const TPCBox *box)
+tpcbox_to_stbox(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   STBox *result = palloc(sizeof(STBox));
-  result->period = box->period;
-  result->xmin = box->xmin;
-  result->ymin = box->ymin;
-  result->zmin = box->zmin;
-  result->xmax = box->xmax;
-  result->ymax = box->ymax;
-  result->zmax = box->zmax;
-  result->srid = box->srid;
-  result->flags = box->flags;
+  result->period = bbox->period;
+  result->xmin = bbox->xmin;
+  result->ymin = bbox->ymin;
+  result->zmin = bbox->zmin;
+  result->xmax = bbox->xmax;
+  result->ymax = bbox->ymax;
+  result->zmax = bbox->zmax;
+  result->srid = bbox->srid;
+  result->flags = bbox->flags;
   return result;
 }
 
@@ -1155,30 +1161,30 @@ tpcbox_expand(const TPCBox *box1, TPCBox *box2)
  * @ingroup meos_pointcloud_box_transf
  * @brief Return a tpcbox with coordinate bounds rounded to a given number of
  * decimal digits
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] maxdd Maximum number of decimal digits (must be >= 0)
  * @return Newly-palloc'd TPCBox, or @p NULL on invalid argument.
  * @csqlfn #Tpcbox_round()
  */
 TPCBox *
-tpcbox_round(const TPCBox *box, int maxdd)
+tpcbox_round(const TPCBox *bbox, int maxdd)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
 
-  TPCBox *result = tpcbox_copy(box);
-  if (MEOS_FLAGS_GET_X(box->flags))
+  TPCBox *result = tpcbox_copy(bbox);
+  if (MEOS_FLAGS_GET_X(bbox->flags))
   {
-    result->xmin = float8_round(box->xmin, maxdd);
-    result->xmax = float8_round(box->xmax, maxdd);
-    result->ymin = float8_round(box->ymin, maxdd);
-    result->ymax = float8_round(box->ymax, maxdd);
-    if (MEOS_FLAGS_GET_Z(box->flags))
+    result->xmin = float8_round(bbox->xmin, maxdd);
+    result->xmax = float8_round(bbox->xmax, maxdd);
+    result->ymin = float8_round(bbox->ymin, maxdd);
+    result->ymax = float8_round(bbox->ymax, maxdd);
+    if (MEOS_FLAGS_GET_Z(bbox->flags))
     {
-      result->zmin = float8_round(box->zmin, maxdd);
-      result->zmax = float8_round(box->zmax, maxdd);
+      result->zmin = float8_round(bbox->zmin, maxdd);
+      result->zmax = float8_round(bbox->zmax, maxdd);
     }
   }
   return result;
@@ -1191,23 +1197,23 @@ tpcbox_round(const TPCBox *box, int maxdd)
  * @details The spatial extent of the box is transformed as #stbox_transform
  * transforms a spatiotemporal box, and the box takes the target pcid; a box
  * with no spatial extent takes the pcid and the SRID of the target schema
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] pcid Target pcid
  * @csqlfn #Tpcbox_transform()
  */
 TPCBox *
-tpcbox_transform(const TPCBox *box, uint32_t pcid)
+tpcbox_transform(const TPCBox *bbox, uint32_t pcid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(box, NULL);
+  VALIDATE_TPCBOX(bbox, NULL);
   const PCSCHEMA *to;
   LWPROJ *pj;
-  if (! pc_transform_lookup(box->pcid, pcid, &to, &pj))
+  if (! pc_transform_lookup(bbox->pcid, pcid, &to, &pj))
     return NULL;
-  TPCBox *result = tpcbox_copy(box);
-  if (pj && MEOS_FLAGS_GET_X(box->flags))
+  TPCBox *result = tpcbox_copy(bbox);
+  if (pj && MEOS_FLAGS_GET_X(bbox->flags))
   {
-    STBox *extent = stbox_transform((const STBox *) box, (int32_t) to->srid);
+    STBox *extent = stbox_transform((const STBox *) bbox, (int32_t) to->srid);
     if (! extent)
     {
       pfree(result);
@@ -1651,16 +1657,16 @@ tpcbox_sortkey_intl(const TPCBox *box, size_t *size)
  * @brief Return the sort key of a point cloud box
  * @details The key is the bytes whose unsigned byte order is the order of
  * #tpcbox_cmp and whose byte equality is #tpcbox_eq
- * @param[in] box Point cloud box
+ * @param[in] bbox Point cloud box
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
 uint8_t *
-tpcbox_sortkey(const TPCBox *box, size_t *size)
+tpcbox_sortkey(const TPCBox *bbox, size_t *size)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(box, NULL); VALIDATE_NOT_NULL(size, NULL);
-  return tpcbox_sortkey_intl(box, size);
+  VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size, NULL);
+  return tpcbox_sortkey_intl(bbox, size);
 }
 
 /*****************************************************************************

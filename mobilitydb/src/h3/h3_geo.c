@@ -162,6 +162,27 @@ Ever_eq_h3indexset_th3index(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(r == 1);
 }
 
+PGDLLEXPORT Datum Always_eq_h3indexset_th3index(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_eq_h3indexset_th3index);
+/**
+ * @ingroup mobilitydb_h3_comp_ever
+ * @brief Return true if every value of a temporal cell is a cell of the set
+ * @sqlfn aEqual()
+ * @sqlop @p %=
+ */
+Datum
+Always_eq_h3indexset_th3index(PG_FUNCTION_ARGS)
+{
+  Set *cells = PG_GETARG_SET_P(0);
+  Temporal *th3idx = PG_GETARG_TEMPORAL_P(1);
+  int r = always_eq_h3indexset_th3index(cells, th3idx);
+  PG_FREE_IF_COPY(cells, 0);
+  PG_FREE_IF_COPY(th3idx, 1);
+  if (r < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(r == 1);
+}
+
 PGDLLEXPORT Datum Ever_eq_th3index_h3indexset(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Ever_eq_th3index_h3indexset);
 /**
@@ -180,6 +201,27 @@ Ever_eq_th3index_h3indexset(PG_FUNCTION_ARGS)
   Temporal *th3idx = PG_GETARG_TEMPORAL_P(0);
   Set *cells = PG_GETARG_SET_P(1);
   int r = ever_eq_th3index_h3indexset(th3idx, cells);
+  PG_FREE_IF_COPY(th3idx, 0);
+  PG_FREE_IF_COPY(cells, 1);
+  if (r < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(r == 1);
+}
+
+PGDLLEXPORT Datum Always_eq_th3index_h3indexset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_eq_th3index_h3indexset);
+/**
+ * @ingroup mobilitydb_h3_comp_ever
+ * @brief Return true if every value of a temporal cell is a cell of the set
+ * @sqlfn aEqual()
+ * @sqlop @p %=
+ */
+Datum
+Always_eq_th3index_h3indexset(PG_FUNCTION_ARGS)
+{
+  Temporal *th3idx = PG_GETARG_TEMPORAL_P(0);
+  Set *cells = PG_GETARG_SET_P(1);
+  int r = always_eq_th3index_h3indexset(th3idx, cells);
   PG_FREE_IF_COPY(th3idx, 0);
   PG_FREE_IF_COPY(cells, 1);
   if (r < 0)

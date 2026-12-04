@@ -47,8 +47,8 @@ aggregate_families:
   - lit: "\n"
   - fns:
     - {sig: "tCountCombine(internal, internal)", ret: "internal", sym: "Temporal_tcount_combinefn", strict: false}
-    - {sig: "tnpointsCombine(internal, internal)", ret: "internal", sym: "Temporal_tcount_combinefn", strict: false}
-    - {sig: "tdensityCombine(internal, internal)", ret: "internal", sym: "Temporal_tcount_combinefn", strict: false}
+    - {sig: "tNumPointsCombine(internal, internal)", ret: "internal", sym: "Temporal_tcount_combinefn", strict: false}
+    - {sig: "tDensityCombine(internal, internal)", ret: "internal", sym: "Temporal_tcount_combinefn", strict: false}
   - lit: "\n"
   - fns:
     - {sig: "tCountFinal(internal, timestamptz)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
@@ -946,18 +946,18 @@ aggregate_families:
   - lit: "CREATE AGGREGATE tCount(tpcpatch) (\n  SFUNC = tCountTransition,\n  STYPE = internal,\n  COMBINEFUNC = tCountCombine,\n  FINALFUNC = tCountFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
-    - {sig: "tnpointsTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tnpoints_transfn", strict: false, pre: "-- tnpoints(tpcpatch) — running temporal sum of per-instant pcpatch\n-- npoints. Distinct from tcount(tpcpatch), which counts the number\n-- of patches (always 1 per instant). For drone LiDAR this is \"how\n-- many points were in the cloud at time t\".\n"}
+    - {sig: "tNumPointsTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tnum_points_transfn", strict: false, pre: "-- tNumPoints(tpcpatch) — running temporal sum of per-instant pcpatch\n-- npoints. Distinct from tcount(tpcpatch), which counts the number\n-- of patches (always 1 per instant). For drone LiDAR this is \"how\n-- many points were in the cloud at time t\".\n"}
   - lit: "\n"
   - fns:
-    - {sig: "tnpointsFinal(internal, tpcpatch)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tnpoints(tpcpatch) (\n  SFUNC = tnpointsTransition,\n  STYPE = internal,\n  COMBINEFUNC = tnpointsCombine,\n  FINALFUNC = tnpointsFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+    - {sig: "tNumPointsFinal(internal, tpcpatch)", ret: "tint", sym: "Temporal_tagg_finalfn", strict: false}
+  - lit: "CREATE AGGREGATE tNumPoints(tpcpatch) (\n  SFUNC = tNumPointsTransition,\n  STYPE = internal,\n  COMBINEFUNC = tNumPointsCombine,\n  FINALFUNC = tNumPointsFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
-    - {sig: "tdensityTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tdensity_transfn", strict: false, pre: "-- tdensity(tpcpatch) — running temporal sum of per-instant density\n-- (npoints / xy-bbox-area). 1-point or co-linear patches yield\n-- +Infinity for that instant; filter with isfinite() if needed.\n"}
+    - {sig: "tDensityTransition(internal, tpcpatch)", ret: "internal", sym: "Tpcpatch_tdensity_transfn", strict: false, pre: "-- tDensity(tpcpatch) — running temporal sum of per-instant density\n-- (npoints / xy-bbox-area). 1-point or co-linear patches yield\n-- +Infinity for that instant; filter with isfinite() if needed.\n"}
   - lit: "\n"
   - fns:
-    - {sig: "tdensityFinal(internal, tpcpatch)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
-  - lit: "CREATE AGGREGATE tdensity(tpcpatch) (\n  SFUNC = tdensityTransition,\n  STYPE = internal,\n  COMBINEFUNC = tdensityCombine,\n  FINALFUNC = tdensityFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
+    - {sig: "tDensityFinal(internal, tpcpatch)", ret: "tfloat", sym: "Temporal_tagg_finalfn", strict: false}
+  - lit: "CREATE AGGREGATE tDensity(tpcpatch) (\n  SFUNC = tDensityTransition,\n  STYPE = internal,\n  COMBINEFUNC = tDensityCombine,\n  FINALFUNC = tDensityFinal,\n  FINALFUNC_EXTRA,\n  SERIALFUNC = taggstate_serialize,\n  DESERIALFUNC = taggstate_deserialize,\n  PARALLEL = SAFE\n);"
   - lit: "\n\n"
   - fns:
     - {sig: "wCountTransition(internal, tpcpoint, interval)", ret: "internal", sym: "Temporal_wcount_transfn", strict: false}

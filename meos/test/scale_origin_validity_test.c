@@ -40,7 +40,7 @@
  * The program verifies that #tgeo_scale_geo, #tgeo_scale_geo_origin,
  * #geo_scale_geo and #geo_scale_geo_origin report a null factor point or
  * origin by returning NULL and setting #meos_errno to 10, and an empty point
- * and an origin of another SRID by setting it to 12, as #tgeo_rotate_geo
+ * and an origin of another SRID by setting it to 12, as #tgeo_rotate_origin
  * reports its center. It also verifies that each answers the scaled value
  * with no error left behind, a two-dimensional factor point answering as
  * #tgeo_scale with a factor 1 along z.

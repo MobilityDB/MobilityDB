@@ -464,10 +464,15 @@ point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
 /**
  * @brief Compute the intersection intervals of a trajectory segment with an
  * array of point edges
- * @details A segment that does not move carries no direction to solve the
- * parameter along, and meets a point edge exactly where it stands, for the
- * whole of its extent. The caller passes the per-thread array #intervals in
- * @p ivs, read once for all its segments
+ * @details A point edge and the ends of the segment are input vertices, so
+ * whether the segment holds the point is decided exactly on their doubles
+ * (#point_on_segment_exact), as #linesegm_intersect_at decides the meeting of
+ * the segment and a linear edge. A segment that does not move holds the point
+ * for the whole of its extent where it stands exactly at it. A moving segment
+ * holds it at the position #linesegm_param_wide reads, exactly 0 or 1 where
+ * the point is one of its ends, at any magnitude of the coordinates. The
+ * caller passes the per-thread array #intervals in @p ivs, read once for all
+ * its segments
  */
 static void
 intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
@@ -475,64 +480,46 @@ intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
 {
   assert(a); assert(b); assert(edges); assert(nedges >= 0);
 
-  /* Segment vector */
-  double dx = b->x - a->x;
-  double dy = b->y - a->y;
-
-  /* Improve performance by removing the division inside the loop */
-  bool use_x = fabs(dx) >= fabs(dy);
-  double inv = use_x ?
-    ((fabs(dx) > MEOS_GEOM_TOLERANCE) ? 1.0 / dx : 0.0) :
-    ((fabs(dy) > MEOS_GEOM_TOLERANCE) ? 1.0 / dy : 0.0);
-
-  /* The segment stands still */
-  if (inv == 0.0)
-  {
-    for (int i = 0; i < nedges; i++)
-    {
-      const Edge *e = edges[i];
-      if (e->etype != EDGE_POINT)
-        continue;
-      if (fabs(a->x - e->x1) < MEOS_GEOM_TOLERANCE &&
-          fabs(a->y - e->y1) < MEOS_GEOM_TOLERANCE)
-      {
-        Span in;
-        span_set(Float8GetDatum(0.0), Float8GetDatum(1.0), true, true,
-          T_FLOAT8, T_FLOATSPAN, &in);
-        meos_array_add_intl(ivs, &in);
-      }
-    }
-    return;
-  }
+  const double ax = a->x, ay = a->y;
+  const double bx = b->x, by = b->y;
+  bool still = (ax == bx && ay == by);
+  const double ac[2] = {ax, ay}, bc[2] = {bx, by};
 
   /* Iterate through the points */
   for (int i = 0; i < nedges; i++)
   {
-    const Edge *e = edges[i]; 
+    const Edge *e = edges[i];
     /* Iterate only for the points */
     if (e->etype != EDGE_POINT)
       continue;
     /* A point edge holds its point at both ends, as #extract_point builds it */
     assert(e->x1 == e->x2 && e->y1 == e->y2);
+    const double px = e->x1, py = e->y1;
 
-    /* Solve parameter t */
-    double t = use_x ? (e->x1 - a->x) * inv : (e->y1 - a->y) * inv;
-    /* Check bounds */
-    if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-      continue;
-
-    /* Reconstruct point and add interval */
-    double x = a->x + t * dx;
-    double y = a->y + t * dy;
-    if (fabs(x - e->x1) < MEOS_GEOM_TOLERANCE && fabs(y - e->y1) < MEOS_GEOM_TOLERANCE)
+    Span in;
+    /* The segment stands still */
+    if (still)
     {
-      Span in;
-      span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
-        T_FLOAT8, T_FLOATSPAN, &in);
-      meos_array_add_intl(ivs, &in);
-      /* The segment meets the point of the clip, which is its own vertex */
-      clip_meet_add(t, e->x1, e->y1);
+      if (px == ax && py == ay)
+      {
+        span_set(Float8GetDatum(0.0), Float8GetDatum(1.0), true, true,
+          T_FLOAT8, T_FLOATSPAN, &in);
+        meos_array_add_intl(ivs, &in);
+      }
+      continue;
     }
+
+    if (! point_on_segment_exact(px, py, ax, ay, bx, by))
+      continue;
+    /* The position of a point the segment holds, exactly 0 or 1 at its ends,
+     * at any magnitude of the coordinates */
+    const double pc[2] = {px, py};
+    double t = linesegm_param_wide(ac, bc, pc);
+    span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
+      T_FLOAT8, T_FLOATSPAN, &in);
+    meos_array_add_intl(ivs, &in);
+    /* The segment meets the point of the clip, which is its own vertex */
+    clip_meet_add(t, px, py);
   }
   return;
 }
@@ -903,7 +890,8 @@ point_inter_points_lines(const POINT2D *a, Edge **edges, int nedges)
     const Edge *e = edges[i];
     if (e->etype == EDGE_POINT)
     {
-      if (fabs(e->x1 - ax) < MEOS_GEOM_TOLERANCE && fabs(e->y1 - ay) < MEOS_GEOM_TOLERANCE)
+      /* A point meets a point edge only where the two are one point */
+      if (e->x1 == ax && e->y1 == ay)
         return true;
     }
     else if (e->etype == EDGE_LINESEG)

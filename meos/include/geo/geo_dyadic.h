@@ -570,6 +570,28 @@ dyadic_wide_arena_grow(DyadicWideArena *ar, size_t words);
 extern int
 dyadic_wide_product_cmp(DyadicWideArena *ar, const DyadicWide *a,
   const DyadicWide *b, const DyadicWide *c, const DyadicWide *d);
+
+/** @brief A rational number `p / q`, `q > 0`, its two terms exact */
+typedef struct
+{
+  const DyadicWide *p, *q;
+} WideFrac;
+
+/* -1, 0 or 1 where a < b, a = b or a > b */
+static inline int
+wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
+{
+  return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
+}
+extern bool
+wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
+  long double approx, int64 qmax, int64 *p, int64 *q);
+extern double dyadic_wide_approx_bound(const DyadicWide *a, double *err);
+extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
+  const uint64 *mag, int nlimbs, int exp);
+extern bool ddb_of_wide(const DyadicWide *a, DDBound *r);
+extern bool ddb_set_int64(int64 x, DDBound *r);
+
 extern double
 dyadic_wide_frexp(const DyadicWide *a, int *exp);
 extern double
@@ -921,6 +943,9 @@ ddb_sign(DDBound a)
     return 0;
   return (a.hi > 0.0) ? 1 : -1;
 }
+
+extern bool ddb_sqrt(DDBound a, DDBound *r);
+extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
 
 /**
  * @brief Return the sign of a polynomial in exact sums where its filters
@@ -1497,6 +1522,15 @@ static inline DyadicX
 dx_val(DyadicCtx *ctx, double v)
 {
   return dx_diff(ctx, v, 0.0);
+}
+
+/* An exact value already held, as a value of a wide #DyadicCtx */
+static inline DyadicX
+dx_of_wide(const DyadicWide *w)
+{
+  DyadicX r = {0};
+  r.w = (DyadicWide *) w;
+  return r;
 }
 
 /* Whether the expansions of a tower have left their exact range, so that

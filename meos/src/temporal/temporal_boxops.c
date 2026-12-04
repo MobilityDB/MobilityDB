@@ -466,18 +466,18 @@ index_pair_is_valid(MeosType bboxtype, const void *box, const void *query,
  * the structures of the boxes alone, see #bbox_same_structure
  * @param[in] bboxtype Type of the bounding boxes
  * @param[in] op Search operation, one #ensure_index_op accepts
- * @param[in] box Stored bounding box
+ * @param[in] bbox Stored bounding box
  * @param[in] query Query bounding box
  */
 bool
-index_op_is_valid(MeosType bboxtype, IndexSearchOp op, const void *box,
+index_op_is_valid(MeosType bboxtype, IndexSearchOp op, const void *bbox,
   const void *query)
 {
-  assert(box); assert(query); assert(index_op_pred(bboxtype, op));
+  assert(bbox); assert(query); assert(index_op_pred(bboxtype, op));
   if (span_type(bboxtype))
-    return span_type_is_same((const Span *) box, (const Span *) query);
+    return span_type_is_same((const Span *) bbox, (const Span *) query);
   int16 f1, f2;
-  bool pair = index_pair_is_valid(bboxtype, box, query, &f1, &f2);
+  bool pair = index_pair_is_valid(bboxtype, bbox, query, &f1, &f2);
   switch (op)
   {
     case INDEX_OVERLAPS:
@@ -514,16 +514,16 @@ index_op_is_valid(MeosType bboxtype, IndexSearchOp op, const void *box,
  * scan of the boxes raises
  * @param[in] bboxtype Type of the bounding boxes
  * @param[in] op Search operation, one #ensure_index_op accepts
- * @param[in] box Stored bounding box
+ * @param[in] bbox Stored bounding box
  * @param[in] query Query bounding box
  */
 bool
-index_op_apply(MeosType bboxtype, IndexSearchOp op, const void *box,
+index_op_apply(MeosType bboxtype, IndexSearchOp op, const void *bbox,
   const void *query)
 {
   index_pred_fn pred = index_op_pred(bboxtype, op);
   assert(pred);
-  return pred(box, query);
+  return pred(bbox, query);
 }
 
 /**
@@ -537,20 +537,20 @@ index_op_apply(MeosType bboxtype, IndexSearchOp op, const void *box,
  * projected query. A span has a single axis, which the query keeps
  * @param[in] bboxtype Type of the bounding boxes
  * @param[in] query Query bounding box
- * @param[in] box Bounding box of the structure of the tree
+ * @param[in] bbox Bounding box of the structure of the tree
  * @param[out] result Projected query, of the size of the box type
  */
 void
-index_query_project(MeosType bboxtype, const void *query, const void *box,
+index_query_project(MeosType bboxtype, const void *query, const void *bbox,
   void *result)
 {
-  assert(query); assert(box); assert(result);
+  assert(query); assert(bbox); assert(result);
   memcpy(result, query, bbox_get_size(bboxtype));
   if (span_type(bboxtype))
     return;
   if (bboxtype == T_TBOX)
   {
-    int16 flags = ((const TBox *) box)->flags;
+    int16 flags = ((const TBox *) bbox)->flags;
     TBox *res = (TBox *) result;
     if (! MEOS_FLAGS_GET_X(flags))
       MEOS_FLAGS_SET_X(res->flags, false);
@@ -559,7 +559,7 @@ index_query_project(MeosType bboxtype, const void *query, const void *box,
     return;
   }
   /* A point cloud box begins with a whole spatiotemporal box */
-  int16 flags = ((const STBox *) box)->flags;
+  int16 flags = ((const STBox *) bbox)->flags;
   STBox *res = (STBox *) result;
   if (! MEOS_FLAGS_GET_X(flags))
     MEOS_FLAGS_SET_X(res->flags, false);
@@ -583,17 +583,17 @@ index_query_project(MeosType bboxtype, const void *query, const void *box,
  * both have (#stbox_nad). It depends on the structures of the boxes alone, see
  * #bbox_same_structure
  * @param[in] bboxtype Type of the bounding boxes
- * @param[in] box Stored bounding box
+ * @param[in] bbox Stored bounding box
  * @param[in] query Query bounding box
  */
 bool
-index_distance_is_valid(MeosType bboxtype, const void *box, const void *query)
+index_distance_is_valid(MeosType bboxtype, const void *bbox, const void *query)
 {
-  assert(box); assert(query);
+  assert(bbox); assert(query);
   if (span_type(bboxtype))
-    return span_type_is_same((const Span *) box, (const Span *) query);
+    return span_type_is_same((const Span *) bbox, (const Span *) query);
   int16 f1, f2;
-  bool pair = index_pair_is_valid(bboxtype, box, query, &f1, &f2);
+  bool pair = index_pair_is_valid(bboxtype, bbox, query, &f1, &f2);
   return pair && MEOS_FLAGS_GET_X(f1) && MEOS_FLAGS_GET_X(f2);
 }
 
@@ -607,33 +607,34 @@ index_distance_is_valid(MeosType bboxtype, const void *box, const void *query)
  * #nad_stbox_stbox for spatiotemporal boxes and of #nad_tpcbox_tpcbox for
  * point cloud boxes
  * @param[in] bboxtype Type of the bounding boxes
- * @param[in] box Stored bounding box
+ * @param[in] bbox Stored bounding box
  * @param[in] query Query bounding box
- * @errval DBL_MAX
+ * @errval -1.0
+ * @note A distance is never negative, so -1.0 states an error
  */
 double
-index_distance_apply(MeosType bboxtype, const void *box, const void *query)
+index_distance_apply(MeosType bboxtype, const void *bbox, const void *query)
 {
-  assert(box); assert(query);
+  assert(bbox); assert(query);
   if (span_type(bboxtype))
   {
-    if (! ensure_same_span_type((const Span *) box, (const Span *) query))
-      return DBL_MAX;
-    return distance_span_span_double((const Span *) box, (const Span *) query);
+    if (! ensure_same_span_type((const Span *) bbox, (const Span *) query))
+      return -1.0;
+    return distance_span_span_double((const Span *) bbox, (const Span *) query);
   }
   if (bboxtype == T_TBOX)
   {
-    const TBox *b = (const TBox *) box, *q = (const TBox *) query;
+    const TBox *b = (const TBox *) bbox, *q = (const TBox *) query;
     if (! ensure_valid_tbox_tbox(b, q) || ! ensure_has_X(T_TBOX, b->flags) ||
         ! ensure_has_X(T_TBOX, q->flags))
-      return DBL_MAX;
+      return -1.0;
     return distance_double(nad_tbox_tbox_intl(b, q), b->span.basetype);
   }
 #if POINTCLOUD
   if (bboxtype == T_TPCBOX)
-    return nad_tpcbox_tpcbox((const TPCBox *) box, (const TPCBox *) query);
+    return nad_tpcbox_tpcbox((const TPCBox *) bbox, (const TPCBox *) query);
 #endif /* POINTCLOUD */
-  return nad_stbox_stbox((const STBox *) box, (const STBox *) query, true);
+  return nad_stbox_stbox((const STBox *) bbox, (const STBox *) query, true);
 }
 
 /**
@@ -837,18 +838,18 @@ temporal_bbox_size(MeosType temptype)
  * @brief Return in the last argument the temporal box of a temporal number
  * instant
  * @param[in] inst Temporal value
- * @param[out] box Result
+ * @param[out] bbox Result
  */
 void
-tnumberinst_set_tbox(const TInstant *inst, TBox *box)
+tnumberinst_set_tbox(const TInstant *inst, TBox *bbox)
 {
-  assert(inst); assert(temporal_type(inst->temptype)); assert(box);
+  assert(inst); assert(temporal_type(inst->temptype)); assert(bbox);
   assert(tnumber_type(inst->temptype));
   MeosType basetype = temptype_basetype(inst->temptype);
   MeosType spantype = basetype_spantype(basetype);
   Datum value = tinstant_value_p(inst);
   Datum time = TimestampTzGetDatum(inst->t);
-  TBox *tbox = (TBox *) box;
+  TBox *tbox = (TBox *) bbox;
   memset(tbox, 0, sizeof(TBox));
   span_set(value, value, true, true, basetype, spantype, &tbox->span);
   span_set(time, time, true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &tbox->period);
@@ -861,27 +862,27 @@ tnumberinst_set_tbox(const TInstant *inst, TBox *box)
  * @ingroup meos_internal_temporal_bbox
  * @brief Return in the last argument the bounding box of a temporal instant
  * @param[in] inst Temporal value
- * @param[out] box Result
+ * @param[out] bbox Result
  */
 void
-tinstant_set_bbox(const TInstant *inst, void *box)
+tinstant_set_bbox(const TInstant *inst, void *bbox)
 {
-  assert(inst); assert(box);
+  assert(inst); assert(bbox);
   MeosType bboxtype = type_bboxtype(inst->temptype);
   /* The box a temporal type carries is the one its catalog row
    * prescribes, so the dispatch below reads that and not the class */
   assert(bboxtype != T_UNKNOWN);
   if (bboxtype == T_TSTZSPAN)
     span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-      true, true, T_TIMESTAMPTZ, T_TSTZSPAN, (Span *) box);
+      true, true, T_TIMESTAMPTZ, T_TSTZSPAN, (Span *) bbox);
   else if (bboxtype == T_TBOX)
-    tnumberinst_set_tbox(inst, (TBox *) box);
+    tnumberinst_set_tbox(inst, (TBox *) bbox);
 #if POINTCLOUD
   else if (bboxtype == T_TPCBOX)
-    tpointcloudinst_set_tpcbox(inst, (TPCBox *) box);
+    tpointcloudinst_set_tpcbox(inst, (TPCBox *) bbox);
 #endif
   else if (bboxtype == T_STBOX)
-    tspatialinst_set_stbox(inst, (STBox *) box);
+    tspatialinst_set_stbox(inst, (STBox *) bbox);
   else
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
@@ -896,13 +897,13 @@ tinstant_set_bbox(const TInstant *inst, void *box)
  * @brief Return int the last argument the temporal box of a temporal number
  * sequence
  * @param[in] seq Temporal sequence
- * @param[out] box Temporal box
+ * @param[out] bbox Temporal box
  */
 void
-tnumberseq_set_tbox(const TSequence *seq, TBox *box)
+tnumberseq_set_tbox(const TSequence *seq, TBox *bbox)
 {
-  assert(seq); assert(box); assert(tnumber_type(seq->temptype));
-  memcpy(box, TSEQUENCE_BBOX_PTR(seq), sizeof(TBox));
+  assert(seq); assert(bbox); assert(tnumber_type(seq->temptype));
+  memcpy(bbox, TSEQUENCE_BBOX_PTR(seq), sizeof(TBox));
   return;
 }
 
@@ -910,14 +911,14 @@ tnumberseq_set_tbox(const TSequence *seq, TBox *box)
  * @ingroup meos_internal_temporal_bbox
  * @brief Return in the last argument the bounding box of a temporal sequence
  * @param[in] seq Temporal sequence
- * @param[out] box Bounding box
+ * @param[out] bbox Bounding box
  */
 void
-tsequence_set_bbox(const TSequence *seq, void *box)
+tsequence_set_bbox(const TSequence *seq, void *bbox)
 {
-  assert(seq); assert(box);
-  memset(box, 0, seq->bboxsize);
-  memcpy(box, TSEQUENCE_BBOX_PTR(seq), seq->bboxsize);
+  assert(seq); assert(bbox);
+  memset(bbox, 0, seq->bboxsize);
+  memcpy(bbox, TSEQUENCE_BBOX_PTR(seq), seq->bboxsize);
   return;
 }
 
@@ -926,13 +927,13 @@ tsequence_set_bbox(const TSequence *seq, void *box)
  * @brief Return in the last argument the temporal box of a temporal number
  * sequence
  * @param[in] ss Temporal sequence set
- * @param[out] box Temporal box
+ * @param[out] bbox Temporal box
  */
 void
-tnumberseqset_set_tbox(const TSequenceSet *ss, TBox *box)
+tnumberseqset_set_tbox(const TSequenceSet *ss, TBox *bbox)
 {
-  assert(ss); assert(box); assert(tnumber_type(ss->temptype));
-  memcpy(box, TSEQUENCESET_BBOX_PTR(ss), sizeof(TBox));
+  assert(ss); assert(bbox); assert(tnumber_type(ss->temptype));
+  memcpy(bbox, TSEQUENCESET_BBOX_PTR(ss), sizeof(TBox));
   return;
 }
 
@@ -941,14 +942,14 @@ tnumberseqset_set_tbox(const TSequenceSet *ss, TBox *box)
  * @brief Return in the last argument the bounding box of a temporal sequence
  * set
  * @param[in] ss Temporal sequence set
- * @param[out] box Bounding box
+ * @param[out] bbox Bounding box
  */
 void
-tsequenceset_set_bbox(const TSequenceSet *ss, void *box)
+tsequenceset_set_bbox(const TSequenceSet *ss, void *bbox)
 {
-  assert(ss); assert(box);
-  memset(box, 0, ss->bboxsize);
-  memcpy(box, TSEQUENCESET_BBOX_PTR(ss), ss->bboxsize);
+  assert(ss); assert(bbox);
+  memset(bbox, 0, ss->bboxsize);
+  memcpy(bbox, TSEQUENCESET_BBOX_PTR(ss), ss->bboxsize);
   return;
 }
 
@@ -956,23 +957,23 @@ tsequenceset_set_bbox(const TSequenceSet *ss, void *box)
  * @ingroup meos_internal_temporal_bbox
  * @brief Return in the last argument the temporal box of a temporal number
  * @param[in] temp Temporal number
- * @param[out] box Temporal box
+ * @param[out] bbox Temporal box
  */
 void
-tnumber_set_tbox(const Temporal *temp, TBox *box)
+tnumber_set_tbox(const Temporal *temp, TBox *bbox)
 {
-  assert(temp); assert(box); assert(tnumber_type(temp->temptype));
+  assert(temp); assert(bbox); assert(tnumber_type(temp->temptype));
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
   {
     case TINSTANT:
-      tnumberinst_set_tbox((TInstant *) temp, box);
+      tnumberinst_set_tbox((TInstant *) temp, bbox);
       break;
     case TSEQUENCE:
-      tnumberseq_set_tbox((TSequence *) temp, box);
+      tnumberseq_set_tbox((TSequence *) temp, bbox);
       break;
     default: /* TSEQUENCESET */
-      tnumberseqset_set_tbox((TSequenceSet *) temp, box);
+      tnumberseqset_set_tbox((TSequenceSet *) temp, bbox);
   }
   return;
 }
@@ -3354,17 +3355,17 @@ contains_tnumber_numspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_bbox_topo
  * @brief Return true if a temporal box contains the bounding box of a
  * temporal number
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] temp Temporal value
  * @csqlfn #Contains_tbox_tnumber()
  */
 bool
-contains_tbox_tnumber(const TBox *box, const Temporal *temp)
+contains_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &contains_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &contains_tbox_tbox, INVERT);
 }
 
 /**
@@ -3372,16 +3373,16 @@ contains_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if the bounding box of a temporal number contains a
  * temporal box
  * @param[in] temp Temporal value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @csqlfn #Contains_tnumber_tbox()
  */
 bool
-contains_tnumber_tbox(const Temporal *temp, const TBox *box)
+contains_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &contains_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &contains_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -3440,17 +3441,17 @@ contained_tnumber_numspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_bbox_topo
  * @brief Return true if a temporal box is contained in the bounding box of a
  * temporal number
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] temp Temporal value
  * @csqlfn #Contained_tbox_tnumber()
  */
 bool
-contained_tbox_tnumber(const TBox *box, const Temporal *temp)
+contained_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &contained_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &contained_tbox_tbox, INVERT);
 }
 
 /**
@@ -3458,16 +3459,16 @@ contained_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if the bounding box of a temporal number is contained in
  * a temporal box
  * @param[in] temp Temporal value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @csqlfn #Contained_tnumber_tbox()
  */
 bool
-contained_tnumber_tbox(const Temporal *temp, const TBox *box)
+contained_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &contained_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &contained_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -3526,17 +3527,17 @@ overlaps_tnumber_numspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_bbox_topo
  * @brief Return true if a temporal box and the bounding box of a temporal
  * number overlap
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] temp Temporal value
  * @csqlfn #Overlaps_tbox_tnumber()
  */
 bool
-overlaps_tbox_tnumber(const TBox *box, const Temporal *temp)
+overlaps_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overlaps_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &overlaps_tbox_tbox, INVERT);
 }
 
 /**
@@ -3544,16 +3545,16 @@ overlaps_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if the bounding box of a temporal number and a temporal
  * box overlap
  * @param[in] temp Temporal value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @csqlfn #Overlaps_tnumber_tbox()
  */
 bool
-overlaps_tnumber_tbox(const Temporal *temp, const TBox *box)
+overlaps_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &overlaps_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &overlaps_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -3611,17 +3612,17 @@ same_tnumber_numspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_bbox_topo
  * @brief Return true if a temporal box and the bounding box of a temporal
  * number are equal in the common dimensions
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] temp Temporal value
  * @csqlfn #Same_tbox_tnumber()
  */
 bool
-same_tbox_tnumber(const TBox *box, const Temporal *temp)
+same_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &same_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &same_tbox_tbox, INVERT);
 }
 
 /**
@@ -3629,16 +3630,16 @@ same_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if the bounding box of a temporal number and a temporal
  * box are equal in the common dimensions
  * @param[in] temp Temporal value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @csqlfn #Same_tnumber_tbox()
  */
 bool
-same_tnumber_tbox(const Temporal *temp, const TBox *box)
+same_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &same_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &same_tbox_tbox, INVERT_NO);
 }
 
 /**
@@ -3696,17 +3697,17 @@ adjacent_tnumber_numspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_bbox_topo
  * @brief Return true if a temporal box and the bounding box of a temporal
  * number are adjacent
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @param[in] temp Temporal value
  * @csqlfn #Adjacent_tbox_tnumber()
  */
 bool
-adjacent_tbox_tnumber(const TBox *box, const Temporal *temp)
+adjacent_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &adjacent_tbox_tbox, INVERT);
+  return boxop_tnumber_tbox(temp, bbox, &adjacent_tbox_tbox, INVERT);
 }
 
 /**
@@ -3714,16 +3715,16 @@ adjacent_tbox_tnumber(const TBox *box, const Temporal *temp)
  * @brief Return true if the bounding box of a temporal number and a temporal
  * box are adjacent
  * @param[in] temp Temporal value
- * @param[in] box Bounding box
+ * @param[in] bbox Bounding box
  * @csqlfn #Adjacent_tnumber_tbox()
  */
 bool
-adjacent_tnumber_tbox(const Temporal *temp, const TBox *box)
+adjacent_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tnumber_tbox(temp, box))
+  if (! ensure_valid_tnumber_tbox(temp, bbox))
     return false;
-  return boxop_tnumber_tbox(temp, box, &adjacent_tbox_tbox, INVERT_NO);
+  return boxop_tnumber_tbox(temp, bbox, &adjacent_tbox_tbox, INVERT_NO);
 }
 
 /**

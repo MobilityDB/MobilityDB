@@ -1910,7 +1910,7 @@ tgeo_scale_geo(const Temporal *temp, const GSERIALIZED *scale)
  * @brief Return a temporal geo scaled by the factors a point states, about a
  * point geometry
  * @details The scaling of #tgeo_scale_geo about the coordinates of the
- * origin, read as #tgeo_rotate_geo reads its center: the point is not empty,
+ * origin, read as #tgeo_rotate_origin reads its center: the point is not empty,
  * and it states the SRID of the value or none
  * @param[in] temp Temporal geo
  * @param[in] scale Point geometry stating the scale factors
@@ -2058,10 +2058,10 @@ tgeo_rotate(const Temporal *temp, double angle, double x0, double y0)
  * @param[in] temp Temporal geo
  * @param[in] angle Rotation angle in radians
  * @param[in] origin Center of the rotation
- * @csqlfn #Tgeo_rotate_geo()
+ * @csqlfn #Tgeo_rotate_origin()
  */
 Temporal *
-tgeo_rotate_geo(const Temporal *temp, double angle, const GSERIALIZED *origin)
+tgeo_rotate_origin(const Temporal *temp, double angle, const GSERIALIZED *origin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TGEO(temp, NULL); VALIDATE_NOT_NULL(origin, NULL);
@@ -2250,15 +2250,15 @@ geo_rotate(const GSERIALIZED *gs, double angle, double x0, double y0)
  * @ingroup meos_geo_base_transf
  * @brief Return a geometry rotated counter-clockwise around a point geometry
  * @details The rotation of #geo_rotate about the coordinates of the point,
- * read as #tgeo_rotate_geo reads it: the point is not empty, and it states
+ * read as #tgeo_rotate_origin reads it: the point is not empty, and it states
  * the SRID of the geometry or none
  * @param[in] gs Geometry
  * @param[in] angle Rotation angle in radians
  * @param[in] origin Center of the rotation
- * @csqlfn #Geo_rotate_geo()
+ * @csqlfn #Geo_rotate_origin()
  */
 GSERIALIZED *
-geo_rotate_geo(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin)
+geo_rotate_origin(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL); VALIDATE_NOT_NULL(origin, NULL);
@@ -2386,7 +2386,7 @@ geo_scale_geo(const GSERIALIZED *gs, const GSERIALIZED *scale)
  * @brief Return a geometry scaled by the factors a point states, about a
  * point geometry
  * @details The scaling of #geo_scale_geo about the coordinates of the origin,
- * read as #geo_rotate_geo reads its center: the point is not empty, and it
+ * read as #geo_rotate_origin reads its center: the point is not empty, and it
  * states the SRID of the geometry or none
  * @param[in] gs Geometry
  * @param[in] scale Point geometry stating the scale factors

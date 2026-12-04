@@ -363,20 +363,20 @@ Pcpatch_pcid(PG_FUNCTION_ARGS)
   PG_RETURN_INT32((int32) pcid);
 }
 
-PGDLLEXPORT Datum Pcpatch_npoints(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Pcpatch_npoints);
+PGDLLEXPORT Datum Pcpatch_num_points(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Pcpatch_num_points);
 /**
  * @ingroup mobilitydb_pointcloud_base_accessor
  * @brief Return the number of points of a pcpatch
  * @details The accessor the pointcloud extension calls `PC_NumPoints`, the
- * value of each instant of #Tpcpatch_npoints
+ * value of each instant of #Tpcpatch_num_points
  * @sqlfn numPoints()
  */
 Datum
-Pcpatch_npoints(PG_FUNCTION_ARGS)
+Pcpatch_num_points(PG_FUNCTION_ARGS)
 {
   Pcpatch *pa = PG_GETARG_PCPATCH_P(0);
-  uint32_t result = pcpatch_npoints(pa);
+  uint32_t result = pcpatch_num_points(pa);
   PG_FREE_IF_COPY(pa, 0);
   PG_RETURN_UINT32(result);
 }
@@ -388,7 +388,7 @@ PG_FUNCTION_INFO_V1(Pcpatch_point_n);
  * @brief Return the n-th point of a pcpatch, counting from the end when n is
  * negative, NULL when n addresses no point
  * @details The accessor the pointcloud extension calls `PC_PointN`, beside
- * #Pcpatch_npoints
+ * #Pcpatch_num_points
  * @sqlfn pointN()
  */
 Datum

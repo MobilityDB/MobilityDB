@@ -153,7 +153,7 @@ int main(void)
   printf("tinstant_timestamptz([1@2001-01-01, 2@2001-01-03]): errno %d\n",
     meos_errno());
   assert(ts == INT64_MAX);
-  assert(meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
+  assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
   Temporal *inst = tint_in("1@2001-01-02");
   assert(inst);

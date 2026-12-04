@@ -9,9 +9,9 @@
    ****************************************************************************
 -->
 <chapter xml:id="portable_sql">
-	<title>Escritura de consultas portables</title>
+	<title>Consultas portables y funciones de cada motor</title>
 
-	<para>MobilityDB se usa desde varios motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark y Apache Flink mediante MobilityFlink. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, reserva <literal>#</literal> para las referencias posicionales a columnas, por lo que no acepta ningún operador que lo contenga.</para>
+	<para>MobilityDB se usa desde cinco motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark, Apache Flink mediante MobilityFlink y NebulaStream mediante MobilityNebula. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, reserva <literal>#</literal> para las referencias posicionales a columnas, por lo que no acepta ningún operador que lo contenga.</para>
 
 	<para>Por esta razón todo operador es también una función, que ejecuta el mismo código y devuelve exactamente el mismo resultado, y una consulta escrita solo con funciones se ejecuta sin cambios en todos los motores. La superposición de cajas delimitadoras <literal>t1.trip &amp;&amp; t2.trip</literal>, por ejemplo, se escribe <literal>stboxOverlaps(t1.trip, t2.trip)</literal>, y la prueba de posición temporal <literal>p1.period &lt;&lt;# p2.period</literal> se escribe <literal>spanBefore(p1.period, p2.period)</literal>. Las secciones siguientes dan la función de cada operador, agrupadas como las agrupan los capítulos de cada tipo.</para>
 
@@ -19,7 +19,7 @@
 
 	<para>Algunas operaciones no tienen operador y se escriben de la misma manera en todas partes: las relaciones espaciales (<varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eTouches</varname>, <varname>eDwithin</varname>, …), las restricciones (<varname>atTime</varname>, <varname>atGeometry</varname>, <varname>atValue</varname>, …) y la comparación de orden <varname>cmp(a, b)</varname>, que devuelve <literal>-1</literal>, <literal>0</literal> o <literal>1</literal>.</para>
 
-	<para>Spark y Flink piden algunos cambios más además de las funciones, que describe <xref linkend="portable_sql_porting"/>.</para>
+	<para>El capítulo tiene tres partes. Las secciones hasta <xref linkend="portable_sql_host_rasters"/> dan lo que todos los motores responden por igual: la función de cada operador, las versiones y los rásteres. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden además de las funciones. Las últimas secciones dan las funciones propias de cada motor, una sección por motor, que comienza con la versión del motor.</para>
 
 	<sect1 xml:id="portable_sql_set_operations">
 		<title>Operaciones de conjuntos</title>
@@ -443,8 +443,8 @@
 						<row><entry>Booleano</entry><entry>tAndTransition</entry><entry>tAndCombine</entry><entry>tAndFinal</entry></row>
 						<row><entry></entry><entry>tOrTransition</entry><entry>tOrCombine</entry><entry>tOrFinal</entry></row>
 						<row><entry>Centroide</entry><entry>tCentroidTransition</entry><entry>tCentroidCombine</entry><entry>tCentroidFinal</entry></row>
-						<row><entry>Nube de puntos</entry><entry>tnpointsTransition</entry><entry>tnpointsCombine</entry><entry>tnpointsFinal</entry></row>
-						<row><entry></entry><entry>tdensityTransition</entry><entry>tdensityCombine</entry><entry>tdensityFinal</entry></row>
+						<row><entry>Nube de puntos</entry><entry>tNumPointsTransition</entry><entry>tNumPointsCombine</entry><entry>tNumPointsFinal</entry></row>
+						<row><entry></entry><entry>tDensityTransition</entry><entry>tDensityCombine</entry><entry>tDensityFinal</entry></row>
 						<row><entry>Caja delimitadora</entry><entry>extentTransition</entry><entry>extentCombine</entry><entry>—</entry></row>
 						<row><entry>Unión</entry><entry>setUnionTransition</entry><entry>setUnionCombine</entry><entry>setUnionFinal</entry></row>
 						<row><entry></entry><entry>spanUnionTransition</entry><entry>spanUnionCombine</entry><entry>spanUnionFinal</entry></row>
@@ -459,6 +459,75 @@
 			</tgroup>
 		</informaltable>
 	</sect1>
+
+	<sect1 xml:id="portable_sql_versions">
+		<title>Versiones</title>
+
+		<para>Todo motor responde la versión de la biblioteca MEOS que enlaza bajo el nombre que MEOS le da: <link linkend="meos_version"><varname>meosVersion</varname></link> responde la versión de MEOS, y <link linkend="meos_full_version"><varname>meosFullVersion</varname></link> esa versión seguida de las versiones de las bibliotecas que MEOS enlaza. Una consulta que pregunta qué MEOS la responde se ejecuta así sin cambios en todos los motores.</para>
+
+		<para>Cada motor responde también su propia versión bajo su propio nombre, nunca bajo el nombre de otro motor: <varname>mobilitydbVersion</varname> en MobilityDB, <varname>mobilityduckVersion</varname> en MobilityDuck, <varname>mobilitysparkVersion</varname> en MobilitySpark, <varname>mobilityflinkVersion</varname> en MobilityFlink y <varname>mobilitynebulaVersion</varname> en MobilityNebula. Junto a cada una, la versión completa, como <varname>mobilityduckFullVersion</varname>, responde la versión del motor seguida de la de <varname>meosFullVersion</varname>. Una consulta que nombra la versión de un motor se ejecuta por lo tanto solo en ese motor; la sección de cada motor más abajo da su par.</para>
+
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT meosVersion();
+-- MEOS 1.4.0
+</programlisting>
+
+	</sect1>
+
+	<sect1 xml:id="portable_sql_host_rasters">
+		<title>Los rásteres de los motores</title>
+
+		<para>Un <varname>raster</varname> de MobilityDB es el mismo tipo, con las mismas funciones, en todos los motores (<xref linkend="tcell_raster_specific"/>). Dos motores tienen además un ráster propio: DuckDB mediante su extensión de rásteres, y Apache Spark mediante Apache Sedona; Apache Flink no tiene ninguno. Cada anfitrión nombra todo lo que añade con un prefijo, <varname>RT_</varname> en DuckDB y <varname>RS_</varname> en Sedona, y MobilityDB no nombra nada con ninguno de los dos, de modo que el nombre de una función indica sobre qué ráster trabaja: <varname>RT_Read</varname> y <varname>RS_FromGeoTiff</varname> son del anfitrión, <varname>summaryStats</varname> y <varname>rasterValue</varname> de MobilityDB. Una consulta calcula con el ráster de MobilityDB y convierte un valor en la frontera solo donde necesita al anfitrión: para leer un archivo ráster con el lector del anfitrión, o para pasar un ráster a una de las funciones del anfitrión. La conversión conserva cada valor de píxel y la georreferenciación, de modo que un ráster convertido al ráster del anfitrión y de vuelta es el ráster que era.</para>
+
+		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="4*"/>
+				<thead>
+					<row>
+						<entry>Lo que hace la consulta</entry>
+						<entry>DuckDB con su extensión de rásteres</entry>
+						<entry>Spark con Apache Sedona</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row><entry>Disponer del ráster del anfitrión</entry><entry>LOAD raster</entry><entry>SedonaContext.create(spark), junto al registro de MobilitySpark</entry></row>
+					<row><entry>Leer un archivo ráster</entry><entry>RT_Read(file), y luego raster(databand_1, tile_x, tile_y, metadata) para cada tesela</entry><entry>RS_FromGeoTiff(content), y luego la conversión de <xref linkend="portable_sql_host_rasters_sedona"/></entry></row>
+					<row><entry>Pasar un ráster a las funciones del anfitrión</entry><entry>CAST(rast AS RT_DATACUBE) para sus píxeles, rasterMetadata(rast) para su georreferenciación</entry><entry>RS_AddBandFromArray sobre RS_MakeEmptyRaster, a partir de sus accesores</entry></row>
+					<row><entry>Pasar las estadísticas de una banda al anfitrión</entry><entry>CAST(stats AS RT_STATS), y de vuelta CAST(stats AS summarystats)</entry><entry>ninguna</entry></row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+		<para>Los dos anfitriones admiten tipos de píxel distintos. Cada tipo de píxel de MobilityDB se convierte en el tipo de cada anfitrión de su fila, y un ráster de un tipo para el que un anfitrión no tiene ninguno no tiene ráster en ese anfitrión.</para>
+
+		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+			<?dblatex table-width="autowidth.column: 1 2 3"?>
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Tipo de píxel del ráster</entry>
+						<entry>Datacube de DuckDB</entry>
+						<entry>Tipo de píxel de Sedona</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row><entry>1BB, 2BUI, 4BUI</entry><entry>UINT8</entry><entry>ninguno</entry></row>
+					<row><entry>8BUI</entry><entry>UINT8</entry><entry>B</entry></row>
+					<row><entry>8BSI</entry><entry>INT8</entry><entry>ninguno</entry></row>
+					<row><entry>16BUI</entry><entry>UINT16</entry><entry>US</entry></row>
+					<row><entry>16BSI</entry><entry>INT16</entry><entry>S</entry></row>
+					<row><entry>32BUI</entry><entry>UINT32</entry><entry>ninguno</entry></row>
+					<row><entry>32BSI</entry><entry>INT32</entry><entry>I</entry></row>
+					<row><entry>32BF</entry><entry>FLOAT</entry><entry>F</entry></row>
+					<row><entry>64BF</entry><entry>DOUBLE</entry><entry>D</entry></row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+	</sect1>
+
 	<sect1 xml:id="portable_sql_porting">
 		<title>Ejecución de una consulta en Apache Spark y Apache Flink</title>
 
@@ -602,57 +671,24 @@ WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'))
 
 	</sect1>
 
-	<sect1 xml:id="portable_sql_host_rasters">
-		<title>Los rásteres de los motores</title>
+	<sect1 xml:id="portable_sql_engine_mobilitydb">
+		<title>MobilityDB</title>
 
-		<para>Un <varname>raster</varname> de MobilityDB es el mismo tipo, con las mismas funciones, en todos los motores (<xref linkend="tcell_raster_specific"/>). Dos motores tienen además un ráster propio: DuckDB mediante su extensión de rásteres, y Apache Spark mediante Apache Sedona; Apache Flink no tiene ninguno. Cada anfitrión nombra todo lo que añade con un prefijo, <varname>RT_</varname> en DuckDB y <varname>RS_</varname> en Sedona, y MobilityDB no nombra nada con ninguno de los dos, de modo que el nombre de una función indica sobre qué ráster trabaja: <varname>RT_Read</varname> y <varname>RS_FromGeoTiff</varname> son del anfitrión, <varname>summaryStats</varname> y <varname>rasterValue</varname> de MobilityDB. Una consulta calcula con el ráster de MobilityDB y convierte un valor en la frontera solo donde necesita al anfitrión: para leer un archivo ráster con el lector del anfitrión, o para pasar un ráster a una de las funciones del anfitrión. La conversión conserva cada valor de píxel y la georreferenciación, de modo que un ráster convertido al ráster del anfitrión y de vuelta es el ráster que era.</para>
+		<para>MobilityDB se carga en una base de datos PostgreSQL mediante <literal>CREATE EXTENSION MobilityDB CASCADE</literal>, que carga también PostGIS. Su versión es <link linkend="mobilitydb_version"><varname>mobilitydbVersion</varname></link> y su versión completa <link linkend="mobilitydb_full_version"><varname>mobilitydbFullVersion</varname></link>. Los demás capítulos de este manual son sus funciones.</para>
 
-		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="4*"/>
-				<colspec colnum="3" colname="col3" colwidth="4*"/>
-				<thead>
-					<row>
-						<entry>Lo que hace la consulta</entry>
-						<entry>DuckDB con su extensión de rásteres</entry>
-						<entry>Spark con Apache Sedona</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Disponer del ráster del anfitrión</entry><entry>LOAD raster</entry><entry>SedonaContext.create(spark), junto al registro de MobilitySpark</entry></row>
-					<row><entry>Leer un archivo ráster</entry><entry>RT_Read(file), y luego raster(databand_1, tile_x, tile_y, metadata) para cada tesela</entry><entry>RS_FromGeoTiff(content), y luego la conversión de <xref linkend="portable_sql_host_rasters_sedona"/></entry></row>
-					<row><entry>Pasar un ráster a las funciones del anfitrión</entry><entry>CAST(rast AS RT_DATACUBE) para sus píxeles, rasterMetadata(rast) para su georreferenciación</entry><entry>RS_AddBandFromArray sobre RS_MakeEmptyRaster, a partir de sus accesores</entry></row>
-					<row><entry>Pasar las estadísticas de una banda al anfitrión</entry><entry>CAST(stats AS RT_STATS), y de vuelta CAST(stats AS summarystats)</entry><entry>ninguna</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT mobilitydbVersion();
+-- MobilityDB 1.4.0
+</programlisting>
 
-		<para>Los dos anfitriones admiten tipos de píxel distintos. Cada tipo de píxel de MobilityDB se convierte en el tipo de cada anfitrión de su fila, y un ráster de un tipo para el que un anfitrión no tiene ninguno no tiene ráster en ese anfitrión.</para>
+	</sect1>
 
-		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-			<?dblatex table-width="autowidth.column: 1 2 3"?>
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<thead>
-					<row>
-						<entry>Tipo de píxel del ráster</entry>
-						<entry>Datacube de DuckDB</entry>
-						<entry>Tipo de píxel de Sedona</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>1BB, 2BUI, 4BUI</entry><entry>UINT8</entry><entry>ninguno</entry></row>
-					<row><entry>8BUI</entry><entry>UINT8</entry><entry>B</entry></row>
-					<row><entry>8BSI</entry><entry>INT8</entry><entry>ninguno</entry></row>
-					<row><entry>16BUI</entry><entry>UINT16</entry><entry>US</entry></row>
-					<row><entry>16BSI</entry><entry>INT16</entry><entry>S</entry></row>
-					<row><entry>32BUI</entry><entry>UINT32</entry><entry>ninguno</entry></row>
-					<row><entry>32BSI</entry><entry>INT32</entry><entry>I</entry></row>
-					<row><entry>32BF</entry><entry>FLOAT</entry><entry>F</entry></row>
-					<row><entry>64BF</entry><entry>DOUBLE</entry><entry>D</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+	<sect1 xml:id="portable_sql_engine_mobilityduck">
+		<title>MobilityDuck</title>
+
+		<para>MobilityDuck es una extensión de DuckDB, cargada mediante <literal>LOAD mobilityduck</literal> en un DuckDB de la versión para la que está construida. Su versión es <varname>mobilityduckVersion()</varname> y su versión completa <varname>mobilityduckFullVersion()</varname>. Tiene además tres funciones propias.</para>
+
+		<para><varname>temporalFooter(map)</varname> toma un mapa del nombre de cada columna temporal al nombre de su tipo de MobilityDB y responde el JSON que el pie de un archivo Parquet contiene según la especificación TemporalParquet 2.0.0, de modo que un archivo que DuckDB escribe nombra el tipo de cada una de sus columnas temporales. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registra el esquema que un pcid nombra, su SRID, su compresión y la lista de sus dimensiones, de modo que un valor de nube de puntos de ese pcid responde sobre sus coordenadas; responde <literal>true</literal> una vez registrado, y registrar un pcid de nuevo reemplaza el esquema que nombraba. <varname>mobilityduckOpenSSLVersion(text)</varname> responde el texto que recibe dentro de una frase que nombra la versión de OpenSSL que MobilityDuck enlaza.</para>
 
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
 			<title>DuckDB y su extensión de rásteres</title>
@@ -710,6 +746,13 @@ FROM elevation;
 </programlisting>
 		</sect2>
 
+	</sect1>
+
+	<sect1 xml:id="portable_sql_engine_mobilityspark">
+		<title>MobilitySpark</title>
+
+		<para>MobilitySpark registra sus funciones en toda sesión de Spark cuya configuración nombra <literal>org.mobilitydb.spark.catalyst.MobilitySparkExtensions</literal> en <literal>spark.sql.extensions</literal>. Su versión es <varname>mobilitysparkVersion()</varname> y su versión completa <varname>mobilitysparkFullVersion()</varname>. Una sesión de Spark puede contener también los rásteres de Apache Sedona junto a los de MobilityDB.</para>
+
 		<sect2 xml:id="portable_sql_host_rasters_sedona">
 			<title>Spark y Apache Sedona</title>
 
@@ -731,5 +774,25 @@ SELECT RS_AddBandFromArray(
 FROM t;
 </programlisting>
 		</sect2>
+
 	</sect1>
+
+	<sect1 xml:id="portable_sql_engine_mobilityflink">
+		<title>MobilityFlink</title>
+
+		<para>MobilityFlink es un módulo de Flink, cargado en una sesión SQL, el SQL Client, el SQL Gateway o un entorno de tablas mediante <literal>LOAD MODULE mobilitydb</literal>. Flink resuelve una función de un módulo después de sus funciones temporales y antes de las funciones de su catálogo, módulo por módulo en el orden de <literal>USE MODULES</literal>; un nombre que el módulo central de Flink también tiene, como <varname>lower</varname> o <varname>round</varname>, responde así con la función propia de Flink mientras el módulo central va primero, el orden que deja <literal>LOAD MODULE</literal>, y por eso <xref linkend="portable_sql_porting_names"/> da a ese nombre un prefijo. Su versión es <varname>mobilityflinkVersion()</varname> y su versión completa <varname>mobilityflinkFullVersion()</varname>. Flink no tiene ráster propio.</para>
+
+	</sect1>
+
+	<sect1 xml:id="portable_sql_engine_mobilitynebula">
+		<title>MobilityNebula</title>
+
+		<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
+
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT id, mobilitynebulaVersion() AS own, meosVersion() AS meos FROM records INTO versions;
+</programlisting>
+
+	</sect1>
+
 </chapter>

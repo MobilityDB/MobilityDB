@@ -571,38 +571,38 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 				</listitem>
 
 				<listitem xml:id="tpcbox_xmin">
-					<indexterm significance="normal"><primary><varname>xmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>xmax</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>ymin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>ymax</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>zmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>zmax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>xMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>xMax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>yMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>yMax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>zMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>zMax</varname></primary></indexterm>
 					<para>Devuelve un límite de coordenada, NULL si la dimensión correspondiente está ausente</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-xmin(tpcbox) → float
-xmax(tpcbox) → float
-ymin(tpcbox) → float
-ymax(tpcbox) → float
-zmin(tpcbox) → float
-zmax(tpcbox) → float
+xMin(tpcbox) → float
+xMax(tpcbox) → float
+yMin(tpcbox) → float
+yMax(tpcbox) → float
+zMin(tpcbox) → float
+zMax(tpcbox) → float
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
-  SELECT xmin(b), xmax(b) FROM b;
+  SELECT xMin(b), xMax(b) FROM b;
 -- 0 | 10
 </programlisting>
 				</listitem>
 
 				<listitem xml:id="tpcbox_tmin">
-					<indexterm significance="normal"><primary><varname>tmin</varname></primary></indexterm>
-					<indexterm significance="normal"><primary><varname>tmax</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tMin</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tMax</varname></primary></indexterm>
 					<para>Devuelve un límite temporal, NULL si la caja no tiene dimensión T</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tmin(tpcbox) → timestamptz
-tmax(tpcbox) → timestamptz
+tMin(tpcbox) → timestamptz
+tMax(tpcbox) → timestamptz
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT tmin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
+SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 -- 2024-01-01
 </programlisting>
 				</listitem>
@@ -796,7 +796,7 @@ SELECT tpcboxX(0, 0, 2, 2) &lt; tpcboxX(5, 5, 7, 7);
 	<sect1 xml:id="tpcpoint">
 		<title>Puntos de nube de puntos temporales</title>
 
-		<para>Un <varname>tpcpoint</varname> es el levantamiento de <varname>pcpoint</varname> a través de la maquinaria temporal de MobilityDB. Admite los mismos tres subtipos que los demás tipos temporales, instante, secuencia (con interpolación discreta o de pasos) y conjunto de secuencias. Todos los instantes de un único valor <varname>tpcpoint</varname> deben compartir el mismo <varname>pcid</varname>; el constructor impone esta restricción.</para>
+		<para>Un <varname>tpcpoint</varname> es el levantamiento de <varname>pcpoint</varname> a través de la maquinaria temporal de MobilityDB. Admite los mismos tres subtipos que los demás tipos temporales, instante, secuencia (con interpolación discreta, de pasos o lineal, lineal salvo que indique otra, como un punto geométrico temporal) y conjunto de secuencias. Todos los instantes de un único valor <varname>tpcpoint</varname> deben compartir el mismo <varname>pcid</varname>; el constructor impone esta restricción.</para>
 
 		<para>La caja delimitadora de un <varname>tpcpoint</varname> es un <varname>tpcbox</varname>, calculada en el momento de la construcción a partir de las dimensiones X/Y/Z de los valores <varname>pcpoint</varname> subyacentes junto con las marcas temporales de los instantes.</para>
 
@@ -927,10 +927,10 @@ SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), tstzspan '[2001-01-01, 2001-01-02]')
 					<indexterm significance="normal"><primary><varname>tpcpointSeq</varname></primary></indexterm>
 					<para>Constructor para puntos de nube de puntos temporales de subtipo secuencia</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tpcpointSeq(tpcpointInst[],interp text='step',leftInc boolean=true,
+tpcpointSeq(tpcpointInst[],interp text='linear',leftInc boolean=true,
   rightInc boolean=true) → tpcpointSeq
 </programlisting>
-					<para>La interpolación es <varname>'discrete'</varname> o <varname>'step'</varname>; las dimensiones que lleva un <varname>pcpoint</varname> no interpolan linealmente, por lo que <varname>'linear'</varname> genera <varname>The temporal type cannot have linear interpolation</varname>.</para>
+					<para>La interpolación es <varname>'discrete'</varname>, <varname>'step'</varname> o <varname>'linear'</varname>. Con interpolación lineal, cada dimensión del esquema se desplaza linealmente entre dos instantes, un atributo como lo hace una coordenada, y el valor en un instante se almacena con la precisión que indica la interpretación de cada dimensión.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1.0, 2.0, 3.0), '2024-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4.0, 5.0, 6.0), '2024-01-02'::timestamptz)], 'step');
@@ -1082,7 +1082,8 @@ SELECT getDim(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::time
 					<para>Transforma un tpcpoint en otro subtipo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpcpointInst(tpcpoint) → tpcpoint
-tpcpointSeq(tpcpoint,interp text='step') → tpcpoint
+tpcpointSeq(tpcpoint) → tpcpoint
+tpcpointSeq(tpcpoint,interp text) → tpcpoint
 tpcpointSeqSet(tpcpoint) → tpcpoint
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1102,10 +1103,10 @@ SELECT numInstants(tpcpointSeq(tpcpointSeq(ARRAY[
 setInterp(tpcpoint,interp text) → tpcpoint
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
--- A tpcpoint carries step interpolation.
+-- A tpcpoint sequence is linear unless it states another interpolation.
 SELECT interp(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)]));
--- Step
+-- Linear
 SELECT interp(setInterp(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz)], 'discrete'), 'step'));
@@ -1811,7 +1812,7 @@ minTimeDeltaSimplify(tpcpoint,mint interval) → tpcpoint
 maxDistSimplify(tpcpoint,maxdist float,syncdist boolean=true) → tpcpoint
 douglasPeuckerSimplify(tpcpoint,maxdist float,syncdist boolean=true) → tpcpoint
 </programlisting>
-					<para>La simplificación se aplica únicamente a secuencias temporales o conjuntos de secuencias con interpolación lineal, y un tpcpoint tiene interpolación escalonada o discreta, por lo que cada función devuelve una copia del valor dado.</para>
+					<para>La simplificación se aplica a secuencias temporales o conjuntos de secuencias con interpolación lineal. Un tpcpoint lineal se simplifica a través de su posición, como lo hace su punto geométrico temporal, y conserva cada dimensión de los instantes que conserva; un tpcpoint con interpolación escalonada o discreta se devuelve como una copia.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT minDistSimplify(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz), tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),
@@ -2088,7 +2089,8 @@ SELECT t,
 					<para>Transforma un tpcpatch en otro subtipo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpcpatchInst(tpcpatch) → tpcpatch
-tpcpatchSeq(tpcpatch,interp text='step') → tpcpatch
+tpcpatchSeq(tpcpatch) → tpcpatch
+tpcpatchSeq(tpcpatch,interp text) → tpcpatch
 tpcpatchSeqSet(tpcpatch) → tpcpatch
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2784,15 +2786,15 @@ SELECT wCount(v, interval '1 day') FROM (VALUES
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tpcpatch_tnpoints">
-				<indexterm significance="normal"><primary><varname>tnpoints</varname></primary></indexterm>
+			<listitem xml:id="tpcpatch_tNumPoints">
+				<indexterm significance="normal"><primary><varname>tNumPoints</varname></primary></indexterm>
 				<para>Conteo de puntos de pcpatch por instante, sumado a través de las filas</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tnpoints(tpcpatch) → tint
+tNumPoints(tpcpatch) → tint
 </programlisting>
-				<para>Distinto de <varname>tCount(tpcpatch)</varname>, que cuenta el número de parches (siempre 1 por instante). <varname>tnpoints</varname> se lee como «cuántos puntos había en la nube en el tiempo t», la primitiva natural para el control de calidad de la ingesta y los paneles de densidad a lo largo del tiempo.</para>
+				<para>Distinto de <varname>tCount(tpcpatch)</varname>, que cuenta el número de parches (siempre 1 por instante). <varname>tNumPoints</varname> se lee como «cuántos puntos había en la nube en el tiempo t», la primitiva natural para el control de calidad de la ingesta y los paneles de densidad a lo largo del tiempo.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT tnpoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
+SELECT tNumPoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
   pcpoint(1, 2, 2, 2)), '2001-01-01'::timestamptz)),
   (tpcpatch(pcpatch(pcpoint(1, 3, 3, 3),
   pcpoint(1, 4, 4, 4)), '2001-01-02'::timestamptz))) t(v);
@@ -2800,16 +2802,16 @@ SELECT tnpoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tpcpatch_tdensity">
-				<indexterm significance="normal"><primary><varname>tdensity</varname></primary></indexterm>
+			<listitem xml:id="tpcpatch_tDensity">
+				<indexterm significance="normal"><primary><varname>tDensity</varname></primary></indexterm>
 				<para>Densidad de puntos por instante (<varname>numPoints / área-bbox-xy</varname>) sumada a través de las filas</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tdensity(tpcpatch) → tfloat
+tDensity(tpcpatch) → tfloat
 </programlisting>
 				<para>Cada pcpatch lleva el <varname>PCBOUNDS</varname> en línea (xmin / xmax / ymin / ymax) por lo que el término de área de la caja delimitadora se lee directamente, sin recálculo. Un parche cuyos límites XY no tienen área, un solo punto o puntos sobre una línea, no tiene densidad: la división por cero genera un error. Una consulta sobre parches que pueden no tener área lee aquellos cuya caja tiene un área, <varname>area(stbox(tpcbox(patch))) &gt; 0</varname>.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- Each patch holds 2 points over a 1x1 xy-bbox.
-SELECT tdensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
+SELECT tDensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
   pcpoint(1, 2, 2, 2)), '2001-01-01'::timestamptz)),
   (tpcpatch(pcpatch(pcpoint(1, 3, 3, 3),
   pcpoint(1, 4, 4, 4)), '2001-01-02'::timestamptz))) t(v);

@@ -119,9 +119,9 @@ int main(void)
   Temporal *tpcpatch2 = temporal_in(tpcpatch_out, T_TPCPATCH);
   assert(tpcpatch2 != NULL && temporal_eq(tpcpatch, tpcpatch2));
 
-  /* The position of a temporal point cloud point instant is compared with a
-   * geometry, and a value of another temporal type, or a temporal point
-   * cloud point that is not an instant, is refused with an error */
+  /* The position of a temporal point cloud point is compared with a geometry
+   * over every instant, as its temporal geometry point answers it, and a
+   * value of another temporal type is refused with an error */
   GSERIALIZED *line = geom_in("Linestring(0 0, 3 3)", -1);
   Temporal *tgp = tgeompoint_in("[Point(1 1)@2001-01-01, "
     "Point(2 2)@2001-01-02]");
@@ -132,8 +132,18 @@ int main(void)
   bool inter = eintersects_tpcpoint_geo(tpcpoint, line);
   printf("nad_tpcpoint_geo: %g, eintersects_tpcpoint_geo: %d\n", nad, inter);
   assert(nad != DBL_MAX && meos_errno() == 0);
-  const Temporal *refused[3] = { tgp, tpcpatch, pcseq };
-  for (int i = 0; i < 3; i++)
+  Temporal *pcseq_tgp = tpcpoint_to_tgeompoint(pcseq);
+  assert(pcseq_tgp != NULL);
+  double seqnad = nad_tpcpoint_geo(pcseq, line);
+  bool seqinter = eintersects_tpcpoint_geo(pcseq, line);
+  printf("sequence: nad_tpcpoint_geo %g, eintersects_tpcpoint_geo %d\n",
+    seqnad, seqinter);
+  assert(meos_errno() == 0);
+  assert(seqnad == nad_tgeo_geo(pcseq_tgp, line, false));
+  assert(seqinter == (eintersects_tgeo_geo(pcseq_tgp, line) == 1));
+  free(pcseq_tgp);
+  const Temporal *refused[2] = { tgp, tpcpatch };
+  for (int i = 0; i < 2; i++)
   {
     assert(nad_tpcpoint_geo(refused[i], line) == -1.0);
     assert(meos_errno() != 0);
@@ -271,7 +281,7 @@ int main(void)
   const Pcpoint *pts[3] = { p1, p2, p3 };
   Pcpatch *pa = pcpatch_make(pts, 3);
   assert(pa != NULL);
-  assert(pcpatch_npoints(pa) == 3);
+  assert(pcpatch_num_points(pa) == 3);
 
   /* A point and a patch are read in the schema their pcid names, so the
    * coordinates of a point and the SRID of a box are the ones that schema
@@ -310,8 +320,8 @@ int main(void)
 
   /* A coordinate is the stored value of its dimension scaled by the schema,
    * so a finite value a schema scales beyond the doubles reads back as no
-   * number: the projection refuses it as a result out of range, and refuses
-   * the whole sequence holding it rather than answering the other instants */
+   * number: the point holding it is refused as a value out of range, and a
+   * point within the doubles projects onto its coordinates */
   PCDimensionSpec wide[2] = {
     { "X", NULL, 1, "int32_t", 1e308, 0, true },
     { "Y", NULL, 2, "int32_t", 1e308, 0, true }
@@ -319,28 +329,18 @@ int main(void)
   assert(meos_pc_schema_register_dims(3, 4326, "none", wide, 2));
   double vin[2] = {1e308, 1e308}, vout[2] = {1e308, 1.7e308};
   Pcpoint *pin = pcpoint_make(3, vin, 2);
+  assert(pin != NULL && meos_errno() == 0);
   Pcpoint *pout = pcpoint_make(3, vout, 2);
-  assert(pin != NULL && pout != NULL && meos_errno() == 0);
-  TInstant *wide_insts[2] = {
-    tpcpointinst_make(pin, timestamptz_in("2024-01-01", -1)),
-    tpcpointinst_make(pout, timestamptz_in("2024-01-02", -1)) };
-  assert(wide_insts[0] != NULL && wide_insts[1] != NULL);
-  Temporal *wide_in = tpcpoint_to_tgeompoint((Temporal *) wide_insts[0]);
+  printf("errno making a point of a coordinate scaled beyond the doubles: "
+    "%d\n", meos_errno());
+  assert(pout == NULL && meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
+  meos_errno_reset();
+  TInstant *wide_inst = tpcpointinst_make(pin,
+    timestamptz_in("2024-01-01", -1));
+  assert(wide_inst != NULL);
+  Temporal *wide_in = tpcpoint_to_tgeompoint((Temporal *) wide_inst);
   assert(wide_in != NULL && meos_errno() == 0);
-  Temporal *wide_out = tpcpoint_to_tgeompoint((Temporal *) wide_insts[1]);
-  printf("errno projecting a coordinate scaled beyond the doubles: %d\n",
-    meos_errno());
-  assert(wide_out == NULL && meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
-  meos_errno_reset();
-  TSequence *wide_seq = tsequence_make(wide_insts, 2, true, true, STEP,
-    false);
-  assert(wide_seq != NULL);
-  Temporal *wide_seq_out = tpcpoint_to_tgeompoint((Temporal *) wide_seq);
-  printf("errno projecting a sequence holding it: %d\n", meos_errno());
-  assert(wide_seq_out == NULL && meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
-  meos_errno_reset();
-  free(wide_in); free(wide_seq);
-  free(wide_insts[0]); free(wide_insts[1]); free(pin); free(pout);
+  free(wide_in); free(wide_inst); free(pin);
 
   /* The nearest approach distance of two boxes of a schema is the one of
    * their spatial extents over the time they share, two boxes sharing no time
@@ -418,7 +418,7 @@ int main(void)
   int count;
   Pcpoint **points = pcpatch_points(pa, &count);
   assert(points != NULL);
-  assert(count == (int) pcpatch_npoints(pa));
+  assert(count == (int) pcpatch_num_points(pa));
   for (int i = 0; i < count; i++)
   {
     Pcpoint *nth = pcpatch_point_n(pa, i + 1);
@@ -432,12 +432,12 @@ int main(void)
 
   /* The point count and density aggregates sum the patches instant by
    * instant */
-  SkipList *npstate = tpcpatch_tnpoints_transfn(NULL, tpcpatch);
-  npstate = tpcpatch_tnpoints_transfn(npstate, tpcpatch2);
+  SkipList *npstate = tpcpatch_tnum_points_transfn(NULL, tpcpatch);
+  npstate = tpcpatch_tnum_points_transfn(npstate, tpcpatch2);
   Temporal *np = temporal_tagg_finalfn(npstate);
   assert(np != NULL);
   char *np_out = temporal_out(np, 6, &size_out);
-  printf("tpcpatch_tnpoints_transfn: %s\n", np_out);
+  printf("tpcpatch_tnum_points_transfn: %s\n", np_out);
   SkipList *dstate = tpcpatch_tdensity_transfn(NULL, tpcpatch);
   Temporal *dens = temporal_tagg_finalfn(dstate);
   assert(dens != NULL);
@@ -452,9 +452,9 @@ int main(void)
    * then one of 3 */
   assert(tpcpoint_pcid(tpcpoint) == 1);
   assert(tpcpatch_pcid(tpcpatch) == 1);
-  assert(tpcpatch_start_npoints(tpcpatch) == 2);
-  assert(tpcpatch_end_npoints(tpcpatch) == 2);
-  assert(tpcpatch_npoints(tpcpatch) == 2);
+  assert(tpcpatch_start_num_points(tpcpatch) == 2);
+  assert(tpcpatch_end_num_points(tpcpatch) == 2);
+  assert(tpcpatch_num_points(tpcpatch) == 2);
   assert(meos_errno() == 0);
   pts[0] = p1 = pcpoint_make(2, v1, 3);
   pts[1] = p2 = pcpoint_make(2, v2, 3);
@@ -469,9 +469,9 @@ int main(void)
   TSequence *pseq = tsequence_make(pinsts, 2, true, true, STEP, false);
   assert(pseq != NULL);
   uint32_t seq_pcid = tpcpatch_pcid((Temporal *) pseq);
-  uint32_t seq_start = tpcpatch_start_npoints((Temporal *) pseq);
-  uint32_t seq_end = tpcpatch_end_npoints((Temporal *) pseq);
-  int64 seq_total = tpcpatch_npoints((Temporal *) pseq);
+  uint32_t seq_start = tpcpatch_start_num_points((Temporal *) pseq);
+  uint32_t seq_end = tpcpatch_end_num_points((Temporal *) pseq);
+  int64 seq_total = tpcpatch_num_points((Temporal *) pseq);
   printf("tpcpatch sequence: pcid %u, start %u, end %u, total %ld points\n",
     seq_pcid, seq_start, seq_end, (long) seq_total);
   assert(seq_pcid == 2 && seq_start == 2 && seq_end == 3 && seq_total == 5);
@@ -481,10 +481,10 @@ int main(void)
   assert(tpcpoint_pcid(tpcpatch) == INT_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_start_npoints(tpcpoint) == INT_MAX);
+  assert(tpcpatch_start_num_points(tpcpoint) == INT_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_npoints(tpcpoint) == -1);
+  assert(tpcpatch_num_points(tpcpoint) == -1);
   assert(meos_errno() != 0);
   meos_errno_reset();
 
@@ -494,9 +494,9 @@ int main(void)
   assert(meos_errno() == 0);
   assert(tpcpoint_pcid(tpcpoint) == 1);
   assert(tpcpatch_pcid((Temporal *) pseq) == 2);
-  assert(tpcpatch_start_npoints((Temporal *) pseq) == 2);
-  assert(tpcpatch_end_npoints((Temporal *) pseq) == 3);
-  assert(tpcpatch_npoints((Temporal *) pseq) == 5);
+  assert(tpcpatch_start_num_points((Temporal *) pseq) == 2);
+  assert(tpcpatch_end_num_points((Temporal *) pseq) == 3);
+  assert(tpcpatch_num_points((Temporal *) pseq) == 5);
   printf("errno reading the pcid and point counts with no schema "
     "registered: %d\n", meos_errno());
   assert(meos_errno() == 0);

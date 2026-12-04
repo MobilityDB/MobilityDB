@@ -78,21 +78,21 @@ static const char * MEOS_NULLHANDLETYPE_NAMES[] =
  * @ingroup meos_json_json
  * @brief Return the name of the handling of a SQL NULL: `invalid_value`,
  * `raise_exception`, `use_json_null`, `delete_key` or `return_null`
- * @param[in] type Handling of a SQL NULL
+ * @param[in] handletype Handling of a SQL NULL
  * @note This is the counterpart of #nullhandletype_from_string()
  * @errval NULL
  */
 const char *
-nullhandletype_name(nullHandleType type)
+nullhandletype_name(nullHandleType handletype)
 {
   const int n = (int) (sizeof(MEOS_NULLHANDLETYPE_NAMES) / sizeof(char *));
-  if ((int) type < 0 || (int) type >= n)
+  if ((int) handletype < 0 || (int) handletype >= n)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Unknown null handling type: %d", (int) type);
+      "Unknown null handling type: %d", (int) handletype);
     return NULL;
   }
-  return MEOS_NULLHANDLETYPE_NAMES[type];
+  return MEOS_NULLHANDLETYPE_NAMES[handletype];
 }
 
 /**

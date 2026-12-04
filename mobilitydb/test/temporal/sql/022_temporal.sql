@@ -129,6 +129,17 @@ SELECT tfloat 'Interp=Linear;{[1@2001-01-01 08:00:00,2@2001-01-01 08:05:00,3@200
 
 SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 1@2001-01-02]', 'step');
 
+-- A subtype cast keeps the interpolation of the value with one argument and
+-- takes the one stated with two; the casts are strict, so a NULL interpolation
+-- answers NULL
+SELECT interp(tfloatSeq(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01'));
+SELECT interp(tfloatSeqSet(tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02]'));
+SELECT interp(tfloatSeq(tfloat '1@2001-01-01', 'step'));
+SELECT tintSeq(tint '1@2001-01-01', NULL) IS NULL;
+SELECT tfloatSeqSet(tfloat '[1@2001-01-01, 2@2001-01-02]', NULL) IS NULL;
+SELECT tgeompointSeq(tgeompoint 'Point(1 1)@2001-01-01', NULL) IS NULL;
+
 SELECT ttext '  { [ AAA@2001-01-01 08:00:00 , BBB@2001-01-01 08:05:00 , CCC@2001-01-01 08:06:00 ],
  [ AAA@2001-01-01 09:00:00 , BBB@2001-01-01 09:05:00 , CCC@2001-01-01 09:06:00 ] } ';
 SELECT ttext '{[AAA@2001-01-01 08:00:00,BBB@2001-01-01 08:05:00,CCC@2001-01-01 08:06:00],
@@ -1912,6 +1923,17 @@ SELECT scaleTime(tfloat '1@2001-01-01', '-1 day');
 -- Occurrences
 -------------------------------------------------------------------------------
 
+-- The dates of a date span on given days of the week, Monday to Friday and the
+-- weekend across a year
+SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 31);
+SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
+-- No date falls on the days
+SELECT weekdays(datespan '[2026-07-13, 2026-07-15)', 4) IS NULL;
+-- The service dates of a weekly rule on Sundays with a date added and a date
+-- removed, and their origins, the first on the day of the spring change
+SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
+  dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
+
 -- The origins of the days around the daylight-saving changes of Europe/Zurich
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich');
@@ -1951,7 +1973,60 @@ SELECT COUNT(*) FROM occurrences(
   '2026-01-14 23:00:00+00', tstzset '{2026-01-14 23:00:00+00}',
   tstzspan '[2025-01-01 00:00:00+00, 2025-01-02 00:00:00+00]');
 
+-- The number of rows the planner estimates for occurrences and the number of
+-- rows it returns
+CREATE FUNCTION pg_temp.occ_rows(sql text, estimated bool)
+RETURNS float AS $$
+DECLARE j json; n bigint;
+BEGIN
+  IF estimated THEN
+    EXECUTE 'EXPLAIN (FORMAT JSON) ' || sql INTO j;
+    RETURN (j->0->'Plan'->>'Plan Rows')::float;
+  END IF;
+  EXECUTE 'SELECT count(*) FROM (' || sql || ') z' INTO n;
+  RETURN n;
+END $$ LANGUAGE plpgsql;
+
+-- With constant arguments the estimate is the number of occurrences, at least
+-- one row as the planner counts them
+SELECT p, pg_temp.occ_rows(q, true) = greatest(1, pg_temp.occ_rows(q, false))
+  AS exact
+FROM (VALUES ('[2026-01-15 00:00:00+00, 2026-01-16 00:00:00+00]'),
+  ('[2026-01-14 00:00:00+00, 2026-01-18 00:00:00+00]'),
+  ('[2025-01-01 00:00:00+00, 2025-01-02 00:00:00+00]')) v(p),
+LATERAL (SELECT format('SELECT * FROM occurrences('
+  'tint ''[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]'', '
+  '''2026-01-14 23:00:00+00'', tstzset ''{2026-01-14 23:00:00+00, '
+  '2026-01-15 23:00:00+00, 2026-01-16 23:00:00+00}'', tstzspan %L)', p) q) s;
+-- A reference origin that is not finite is refused when the function runs, so
+-- a branch that never runs it plans and answers
+SELECT CASE WHEN false THEN (SELECT COUNT(*) FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]', '-infinity',
+  tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]')) ELSE 0 END;
+
+-- With the origins read from a column, the estimate follows the statistics of
+-- the column: 200 templates of an hour, each with the origins of 30 to 365
+-- consecutive days
+CREATE TEMP TABLE tbl_occ_origins AS
+SELECT k, tfloat '[1@2026-01-01 08:00:00+00, 2@2026-01-01 09:00:00+00]' AS temp,
+  timestamptz '2026-01-01 00:00:00+00' AS ref,
+  (SELECT set(array_agg(t ORDER BY t)) FROM generate_series(
+    timestamptz '2026-01-01 00:00:00+00' + (k % 7) * interval '24 hours',
+    timestamptz '2026-01-01 00:00:00+00' + (k % 7 + 29 + (k * 37) % 336) *
+      interval '24 hours', interval '24 hours') t) AS origins
+FROM generate_series(1, 200) k;
+ANALYZE tbl_occ_origins;
+SELECT p, pg_temp.occ_rows(q, true) BETWEEN 0.5 * pg_temp.occ_rows(q, false)
+    AND 2 * pg_temp.occ_rows(q, false) AS within_a_factor_of_two
+FROM (VALUES ('[2026-01-10 00:00:00+00, 2026-01-17 00:00:00+00]'),
+  ('[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]')) v(p),
+LATERAL (SELECT format('SELECT o.* FROM tbl_occ_origins t, LATERAL '
+  'occurrences(t.temp, t.ref, t.origins, tstzspan %L) o', p) q) s;
+DROP TABLE tbl_occ_origins;
+
 /* Errors */
+SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
 SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
 SELECT occurrence(tint '1@2026-01-14 23:30:00+00', '-infinity', '2026-01-15 23:00:00+00');
 

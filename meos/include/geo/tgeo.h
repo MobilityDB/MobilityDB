@@ -52,7 +52,7 @@ extern void mobilitydb_init(void);
 /* Conversion functions */
 
 extern STBox *geo_stbox(const GSERIALIZED *gs);
-extern GSERIALIZED *stbox_geo(const STBox *box);
+extern GSERIALIZED *stbox_geo(const STBox *bbox);
 
 /* Temporal comparisons */
 

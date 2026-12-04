@@ -140,21 +140,21 @@ gbox_make(bool hasz, bool hasm, bool geodetic, double xmin, double xmax,
 /**
  * @ingroup meos_geo_base_inout
  * @brief Return the string representation of a PostGIS GBOX
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  */
 char *
-gbox_out(const GBOX *box, int maxdd, size_t *size_out)
+gbox_out(const GBOX *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
 
-  return cstring_size(gbox_to_string(box), size_out);
+  return cstring_size(gbox_to_string(bbox), size_out);
 }
 
 /**
@@ -226,7 +226,7 @@ box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
 /**
  * @ingroup meos_geo_base_inout
  * @brief Return the string representation of a PostGIS BOX3D
- * @param[in] box Box
+ * @param[in] bbox Box
  * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
@@ -239,11 +239,11 @@ box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
  * character for character
  */
 char *
-box3d_out(const BOX3D *box, int maxdd, size_t *size_out)
+box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
-  VALIDATE_NOT_NULL(box, NULL);
+  VALIDATE_NOT_NULL(bbox, NULL);
   if (! ensure_not_negative(maxdd))
     return NULL;
 
@@ -253,17 +253,17 @@ box3d_out(const BOX3D *box, int maxdd, size_t *size_out)
   char buf[MAX_LEN_BOX3D + 1];
   int len = 6;
   memcpy(buf, "BOX3D(", 6);
-  len += lwprint_double(box->xmin, maxdd, buf + len);
+  len += lwprint_double(bbox->xmin, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->ymin, maxdd, buf + len);
+  len += lwprint_double(bbox->ymin, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->zmin, maxdd, buf + len);
+  len += lwprint_double(bbox->zmin, maxdd, buf + len);
   buf[len++] = ',';
-  len += lwprint_double(box->xmax, maxdd, buf + len);
+  len += lwprint_double(bbox->xmax, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->ymax, maxdd, buf + len);
+  len += lwprint_double(bbox->ymax, maxdd, buf + len);
   buf[len++] = ' ';
-  len += lwprint_double(box->zmax, maxdd, buf + len);
+  len += lwprint_double(bbox->zmax, maxdd, buf + len);
   buf[len++] = ')';
   buf[len] = '\0';
   return cstring_size(strdup(buf), size_out);
@@ -5428,10 +5428,10 @@ geo_num_points(const GSERIALIZED *gs)
  * @param[in] gs Geometry/geography
  * @note PostGIS function: @p LWGEOM_numgeometries_collection(PG_FUNCTION_ARGS)
  * @errval -1
- * @csqlfn #Geo_num_geos()
+ * @csqlfn #Geo_num_geometries()
  */
 int
-geo_num_geos(const GSERIALIZED *gs)
+geo_num_geometries(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, -1);
@@ -5457,10 +5457,10 @@ geo_num_geos(const GSERIALIZED *gs)
  * @param[in] gs Geometry/geography
  * @param[in] n Number (1-based)
  * @note PostGIS function: @p LWGEOM_geometryn_collection(PG_FUNCTION_ARGS)
- * @csqlfn #Geo_geo_n()
+ * @csqlfn #Geo_geometry_n()
  */
 GSERIALIZED *
-geo_geo_n(const GSERIALIZED *gs, int n)
+geo_geometry_n(const GSERIALIZED *gs, int n)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -9707,25 +9707,20 @@ geom_from_hexewkb(const char *hexwkb)
  * @ingroup meos_geo_base_inout
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a geometry/geography
- * @details The representation states no SRID, as #geo_as_hexewkb states it,
- * and the byte order is read as #geo_as_hexewkb reads it
+ * @details It writes the variant it is given, as #temporal_as_hexwkb does
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Geo_as_hexwkb()
  */
 char *
-geo_as_hexwkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
+geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_hexwkb_buffer(geom, variant);
   lwgeom_free(geom);
@@ -9736,25 +9731,21 @@ geo_as_hexwkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
  * @ingroup meos_geo_base_inout
  * @brief Return the ASCII hex-encoded Extended Well-Known Binary (HexEWKB)
  * representation of a geometry/geography
+ * @details It is the HexWKB representation carrying the SRID, whatever the
+ * variant states, as #tspatial_as_hexewkb writes it
  * @param[in] gs Geometry/geography
- * @param[in] endian Endian encoding: an empty string (machine endianness),
- * `"ndr"` (little-endian) or `"xdr"` (big-endian), as #wkb_variant_from_endian
- * reads it @nullable
+ * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note PostGIS function: @p AsHEXEWKB(gs, string)
  * @csqlfn #Geo_as_hexewkb()
  */
 char *
-geo_as_hexewkb(const GSERIALIZED *gs, const char *endian, size_t *size_out)
+geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
   /* Create WKB hex string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_hexwkb_buffer(geom, variant | WKB_EXTENDED);
@@ -9802,25 +9793,21 @@ geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
  * @ingroup meos_geo_base_inout
  * @brief Return the Extended Well-Known Binary (EWKB) representation of a
  * geometry/geography
- * @details The byte order is read as #geo_as_hexewkb reads it: `NDR` or `XDR`
- * in any case, and the order of the machine for `NULL` or an empty string
+ * @details It is the WKB representation carrying the SRID, whatever the
+ * variant states, as #tspatial_as_ewkb writes it
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size Size of result
  * @errval NULL
  * @note PostGIS function: @p WKBFromLWGEOM(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_ewkb()
  */
 uint8_t *
-geo_as_ewkb(const GSERIALIZED *gs, const char *endian, size_t *size)
+geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
@@ -9838,24 +9825,19 @@ geo_as_ewkb(const GSERIALIZED *gs, const char *endian, size_t *size)
  * @ingroup meos_geo_base_inout
  * @brief Return the Well-Known Binary (WKB) representation of a
  * geometry/geography
- * @details The representation states no SRID, as #geo_as_ewkb states it, and
- * the byte order is read as #geo_as_ewkb reads it
+ * @details It writes the variant it is given, as #temporal_as_wkb does
  * @param[in] gs Geometry/geography
- * @param[in] endian Byte order @nullable
+ * @param[in] variant Output variant
  * @param[out] size Size of result
  * @errval NULL
  * @csqlfn #Geo_as_wkb()
  */
 uint8_t *
-geo_as_wkb(const GSERIALIZED *gs, const char *endian, size_t *size)
+geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
   VALIDATE_NOT_NULL(gs, NULL);
-  uint8_t variant = wkb_variant_from_endian(endian);
-  /* A non-empty order read as the machine's is one the decoder refused */
-  if (variant == 0 && endian && *endian)
-    return NULL;
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
@@ -10457,19 +10439,19 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
  * @ingroup meos_geo_base_spatial
  * @brief Return a subline from a line
  * @param[in] gs Geometry
- * @param[in] from,to Values in [0,1] representing the fractional locations
+ * @param[in] origin,to Values in [0,1] representing the fractional locations
  * where the subline starts and ends
  * @note PostGIS function: @p LWGEOM_line_substring(PG_FUNCTION_ARGS)
  * @csqlfn #Line_substring()
  */
 GSERIALIZED *
-line_substring(const GSERIALIZED *gs, double from, double to)
+line_substring(const GSERIALIZED *gs, double origin, double to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_finite(from) || ! ensure_finite(to))
+  if (! ensure_finite(origin) || ! ensure_finite(to))
     return NULL;
-  if (from < 0 || from > 1)
+  if (origin < 0 || origin > 1)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Second argument is not within [0,1]");
@@ -10481,7 +10463,7 @@ line_substring(const GSERIALIZED *gs, double from, double to)
       "Third argument is not within [0,1]");
     return NULL;
   }
-  if (from > to)
+  if (origin > to)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Second argument must be smaller then the third one");
@@ -10503,7 +10485,7 @@ line_substring(const GSERIALIZED *gs, double from, double to)
     }
 
     POINTARRAY *ipa = iline->points;
-    opa = ptarray_substring(ipa, from, to, 0);
+    opa = ptarray_substring(ipa, origin, to, 0);
     if (opa->npoints == 1) /* Point returned */
       olwgeom = (LWGEOM *)lwpoint_construct(iline->srid, NULL, opa);
     else
@@ -10550,16 +10532,16 @@ line_substring(const GSERIALIZED *gs, double from, double to)
 
       /* This subline doesn't reach the lowest proportion requested
          or is beyond the highest proporton */
-      if ( from > maxprop || to < minprop )
+      if ( origin > maxprop || to < minprop )
         continue;
 
-      if (from <= minprop)
+      if (origin <= minprop)
         subfrom = 0.0;
       if (to >= maxprop)
         subto = 1.0;
 
-      if (from > minprop && from <= maxprop)
-        subfrom = (from - minprop) / (maxprop - minprop);
+      if (origin > minprop && origin <= maxprop)
+        subfrom = (origin - minprop) / (maxprop - minprop);
 
       if (to < maxprop && to >= minprop)
         subto = (to - minprop) / (maxprop - minprop);
@@ -10616,12 +10598,13 @@ typedef struct
 
 /**
  * @brief Points defining a circle: one point, the two ends of a diameter, or
- * three points that turn
+ * three points that turn, with the sign of their turn
  */
 typedef struct
 {
   POINT2D p[3];
   int n;
+  int turn;     /**< Sign of the turn of three points, read by #mec_encloses */
 } MecSupport;
 
 /**
@@ -10632,10 +10615,10 @@ typedef struct
  * that is not positive (Thales), which is the sign of a cross product
  * (#cross_product_sign). It lies inside the circle of three points where
  * #incircle_sign, positive inside for three points turning counterclockwise,
- * read against the turn they make, is not negative. The operands are input
- * points, so the answer is the same at every scale, which the distance to a
- * constructed centre compared with a constructed radius cannot give. Mirrors
- * #arc_circle_side
+ * read against the turn they make, which the support keeps, is not negative.
+ * The operands are input points, so the answer is the same at every scale,
+ * which the distance to a constructed centre compared with a constructed
+ * radius cannot give. Mirrors #arc_circle_side
  */
 static bool
 mec_encloses(POINT2D q, const MecSupport *s)
@@ -10648,10 +10631,9 @@ mec_encloses(POINT2D q, const MecSupport *s)
      * vector (b.y - q.y, q.x - b.x) */
     return cross_product_sign(a->x, a->y, q.x, q.y, q.y, b->x, b->y, q.x) <=
       0;
-  int turn = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, c->x,
-    c->y);
-  return turn * incircle_sign(a->x, a->y, b->x, b->y, c->x, c->y, q.x, q.y)
-    >= 0;
+  assert(s->turn == 1 || s->turn == -1);
+  return s->turn * incircle_sign(a->x, a->y, b->x, b->y, c->x, c->y, q.x,
+    q.y) >= 0;
 }
 
 /**
@@ -10665,8 +10647,9 @@ mec_encloses(POINT2D q, const MecSupport *s)
 static MecSupport
 mec_support3(POINT2D a, POINT2D b, POINT2D c)
 {
-  MecSupport s = {{a, b, c}, 3};
-  if (cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y) != 0)
+  MecSupport s = {{a, b, c}, 3,
+    cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y)};
+  if (s.turn != 0)
     return s;
   s.n = 2;
   if (mec_encloses(c, &s))
@@ -10823,20 +10806,21 @@ mec_nearest(MecExact *e, int which, double cand)
 }
 
 /**
- * @brief Set the exact sums of the circle through three points that turn
+ * @brief Set the exact sums of the circle through the three points of a
+ * support, and the turn they make, which the support keeps
  */
 static void
-mec_exact_set(MecExact *e, const POINT2D *a, const POINT2D *b,
-  const POINT2D *c)
+mec_exact_set(MecExact *e, const MecSupport *s)
 {
+  assert(s->n == 3 && (s->turn == 1 || s->turn == -1));
+  const POINT2D *a = &s->p[0], *b = &s->p[1], *c = &s->p[2];
   const double terms[6][2] = {{b->x, -a->x}, {b->y, -a->y}, {c->x, -a->x},
     {c->y, -a->y}, {b->x, -c->x}, {b->y, -c->y}};
   for (int i = 0; i < 6; i++)
     exact_sum_set(&e->s[i], terms[i], 2);
   e->a[0] = a->x;
   e->a[1] = a->y;
-  e->turn = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, c->x,
-    c->y);
+  e->turn = s->turn;
   return;
 }
 
@@ -10872,7 +10856,7 @@ mec_circle(const MecSupport *s)
     return circ;
   }
   MecExact e;
-  mec_exact_set(&e, &a, &b, &c);
+  mec_exact_set(&e, s);
   /* The candidates, from the rounded formulas */
   double ux = b.x - a.x, uy = b.y - a.y, vx = c.x - a.x, vy = c.y - a.y;
   double wx = b.x - c.x, wy = b.y - c.y;
@@ -10901,17 +10885,17 @@ mec_circle(const MecSupport *s)
 static MecSupport
 mec_welzl_support(const POINT2D *P, int n)
 {
-  MecSupport S = {{P[0]}, 1};
+  MecSupport S = {{P[0]}, 1, 0};
   for (int i = 1; i < n; i++)
   {
     if (! mec_encloses(P[i], &S))
     {
-      S = (MecSupport){{P[i]}, 1};
+      S = (MecSupport){{P[i]}, 1, 0};
       for (int j = 0; j < i; j++)
       {
         if (! mec_encloses(P[j], &S))
         {
-          S = (MecSupport){{P[i], P[j]}, 2};
+          S = (MecSupport){{P[i], P[j]}, 2, 0};
           for (int k = 0; k < j; k++)
           {
             if (! mec_encloses(P[k], &S))
@@ -11076,7 +11060,7 @@ mec_radius_cmp_support(POINT2D *pts, int count, double radius,
     return polynomial_sign_exact(sums, terms, 3);
   }
   MecExact e;
-  mec_exact_set(&e, &S.p[0], &S.p[1], &S.p[2]);
+  mec_exact_set(&e, &S);
   const double m[1] = {radius};
   exact_sum_set(&e.s[6], m, 1);
   return polynomial_sign_exact(e.s, MEC_RADIUS_TERMS, 11);
@@ -11392,12 +11376,12 @@ static const char * _GEO_TYPENAME[] =
  * @brief Return a string representation of a geometry's type
  */
 const char *
-geo_typename(int type)
+geo_typename(int geotype)
 {
   /* NUMTYPES is defined in liblwgeom.h */
-  if (type < 0 || type >= NUMTYPES)
+  if (geotype < 0 || geotype >= NUMTYPES)
     return "";
-  return _GEO_TYPENAME[type];
+  return _GEO_TYPENAME[geotype];
 }
 
 /**
@@ -11460,7 +11444,7 @@ line_point_n(const GSERIALIZED *gs, int n)
  * @errval -1
  */
 int
-line_numpoints(const GSERIALIZED *gs)
+line_num_points(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, -1);

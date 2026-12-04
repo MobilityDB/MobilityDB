@@ -34,8 +34,9 @@
  * @details A geography is transformed only into a lon/lat coordinate system,
  * as the cast of a geometry into a geography refuses any other, by
  * #geo_transform, #geo_transform_pipeline and #spatialset_transform alike,
- * while a geometry is transformed into any. #geo_as_ewkb reads the byte order
- * as #geo_as_hexewkb reads it. The refusals are reached under
+ * while a geometry is transformed into any. #geo_as_ewkb writes the byte order
+ * its variant states, and #wkb_variant_from_endian reads the variant of a
+ * byte order named as text. The refusals are reached under
  * #meos_initialize_noexit_error_handler, the handler every language binding
  * installs.
  *
@@ -95,23 +96,22 @@ main(void)
   assert(sres != NULL);
   free(sres);
 
-  /* The byte order of the EWKB: XDR writes 0 first, NDR 1, and an order no
-   * decoder reads is refused with a size of zero */
+  /* The byte order of the EWKB: XDR writes 0 first, NDR 1, the variant read
+   * from its text by #wkb_variant_from_endian, which refuses an order no
+   * decoder reads */
   size_t size = 99;
-  uint8_t *wkb = geo_as_ewkb(geom, "XDR", &size);
+  uint8_t *wkb = geo_as_ewkb(geom, wkb_variant_from_endian("XDR"), &size);
   assert(wkb && size > 0 && wkb[0] == 0);
   free(wkb);
-  wkb = geo_as_ewkb(geom, "ndr", &size);
+  wkb = geo_as_ewkb(geom, wkb_variant_from_endian("ndr"), &size);
   assert(wkb && size > 0 && wkb[0] == 1);
   free(wkb);
-  wkb = geo_as_ewkb(geom, "", &size);
+  wkb = geo_as_ewkb(geom, wkb_variant_from_endian(""), &size);
   assert(wkb && size > 0);
   free(wkb);
-  size = 99;
-  wkb = geo_as_ewkb(geom, "abc", &size);
-  assert(wkb == NULL && size == 0 && meos_errno() != 0);
+  assert(wkb_variant_from_endian("abc") == 0 && meos_errno() != 0);
   meos_errno_reset();
-  wkb = geo_as_ewkb(geom, "NDR", NULL);
+  wkb = geo_as_ewkb(geom, WKB_NDR, NULL);
   assert(wkb == NULL && meos_errno() != 0);
   meos_errno_reset();
 

@@ -2431,7 +2431,7 @@ distance_double(Datum dist, MeosType type)
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown distance type for conversion to double: %s",
         meostype_name(type));
-      return DBL_MAX;
+      return -1.0;
   }
 }
 
@@ -2534,7 +2534,7 @@ distance_value_value_double(Datum l, Datum r, MeosType type)
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown types for distance between values: %s",
         meostype_name(type));
-      return DBL_MAX;
+      return -1.0;
   }
 }
 

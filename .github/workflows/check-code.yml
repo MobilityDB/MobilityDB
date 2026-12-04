@@ -163,6 +163,14 @@ jobs:
       - name: Check that every error sentinel is the maximum of the return type
         run: python3 tools/scripts/check_error_sentinels.py
 
+  param_keywords_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that no public parameter is named by a keyword of a binding language
+        run: python3 tools/scripts/check_param_keywords.py
+
   nullable_params_check:
     runs-on: ubuntu-latest
     steps:
@@ -171,6 +179,14 @@ jobs:
       - name: Check that every pointer argument states whether it accepts NULL
         run: python3 tools/scripts/check_nullable_params.py
 
+  freed_params_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that every argument a public MEOS function frees says so
+        run: python3 tools/scripts/check_freed_params.py
+
   strict_nullable_check:
     runs-on: ubuntu-latest
     steps:
@@ -178,6 +194,14 @@ jobs:
         uses: actions/checkout@v7
       - name: Check that a SQL function is STRICT exactly where no argument reaches a MEOS argument accepting NULL
         run: python3 tools/scripts/check_strict_nullable.py
+
+  io_every_type_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that the input and output test of every type is its generator's output
+        run: python3 tools/gen_io_test.py --check
 
   fixture_dates_check:
     runs-on: ubuntu-latest

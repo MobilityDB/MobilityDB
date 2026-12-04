@@ -1663,10 +1663,10 @@ TGEOMETRY_CONFIG = dict(
         # accepted"). The same holds for every space-tiling origin.
         "tgeo_scale_geo":         {1: "geom_point1"},
         "tgeo_scale_geo_origin":  {1: "geom_point1", 2: "geom_point1"},
-        "tgeo_rotate_geo":        {2: "geom_point1"},
+        "tgeo_rotate_origin":     {2: "geom_point1"},
         "geo_scale_geo":          {1: "geom_point1"},
         "geo_scale_geo_origin":   {1: "geom_point1", 2: "geom_point1"},
-        "geo_rotate_geo":         {2: "geom_point1"},
+        "geo_rotate_origin":      {2: "geom_point1"},
         "tgeo_space_boxes":       {4: "geom_point1"},
         "tgeo_space_time_boxes":  {5: "geom_point1"},
         # The splits hand back their bins through out-parameters beside the
@@ -1721,7 +1721,7 @@ TGEOMETRY_CONFIG = dict(
         # lon/lat coordinate systems are supported".
         "geog_in":           {0: '"SRID=4326;Point(2 49)"', 1: "-1"},
         # WKB encoding of geog_in("SRID=4326;Point(2 49)", -1) via
-        # geo_as_hexewkb(g, "NDR"), pasted here so the constructor test does
+        # geo_as_hexewkb(g, WKB_NDR), pasted here so the constructor test does
         # not depend on a working geog_in call.
         "geog_from_hexewkb": {0: '"0101000020E610000000000000000000400000000000804840"'},
         "geogset_in":        {0: '"{\\"SRID=4326;Point(2 49)\\", \\"SRID=4326;Point(3 49)\\"}"'},
@@ -1756,11 +1756,9 @@ TGEOMETRY_CONFIG = dict(
         # writer on a canned value against local-install, not guessed.
         "box3d_in":              {0: "box3d_wkt1"},
         "gbox_in":               {0: "gbox_wkt1"},
-        "geo_as_ewkb":           {1: "geo_endian1"},
         # srs (index 3) is an optional CRS string embedded in the GeoJSON
         # output; NULL is the documented "no CRS" value.
         "geo_as_geojson":        {3: "NULL"},
-        "geo_as_hexewkb":        {1: "geo_endian1"},
         "geo_from_geojson":      {0: "geo_geojson1"},
         "geo_from_text":         {0: "geo_text_wkt1", 1: "5676"},
         "geom_from_hexewkb":     {0: "geom_hexewkb1"},
@@ -1768,8 +1766,6 @@ TGEOMETRY_CONFIG = dict(
         "geom_from_ewkt":        {0: "geom_wkt1"},
         "geog_from_ewkt":        {0: "geo_text_wkt1"},
         "geog_from_geojson":     {0: "geo_geojson1"},
-        "geo_as_wkb":            {1: "geo_endian1"},
-        "geo_as_hexwkb":         {1: "geo_endian1"},
         "geom_in":               {0: "geom_wkt1", 1: "-1"},
         "geo_transform_pipeline":     {1: "pipeline1", 2: "4326"},
         "geom_buffer":                {2: "geom_buffer_params1"},
@@ -1926,7 +1922,7 @@ TGEOMETRY_CONFIG = dict(
   size_t stbox_wkb1_size = 0;
   uint8_t *stbox_wkb1 = stbox_as_wkb(stbox1, 0, &stbox_wkb1_size);
   size_t geo_wkb1_size = 0;
-  uint8_t *geo_wkb1 = geo_as_ewkb(geom1, "NDR", &geo_wkb1_size);
+  uint8_t *geo_wkb1 = geo_as_ewkb(geom1, WKB_NDR, &geo_wkb1_size);
   /* char * literals for the box3d/gbox/geo/stbox/tgeometry-family string
    * constructors and writer-side format selectors, one per parsed format.
    * The hexWKB / MFJSON ones are pasted verbatim from the output of the
@@ -1934,7 +1930,6 @@ TGEOMETRY_CONFIG = dict(
    * against local-install, not guessed. */
   char *box3d_wkt1 = "BOX3D(0 0 0,10 10 10)";
   char *gbox_wkt1 = "GBOX((0,0,0),(10,10,10))";
-  char *geo_endian1 = "NDR";
   char *geo_geojson1 = "{\\"type\\":\\"Point\\",\\"coordinates\\":[1,1]}";
   char *geo_text_wkt1 = "Point(1 1)";
   char *geom_wkt1 = "SRID=5676;Polygon((0 0,1 0,1 1,0 1,0 0))";

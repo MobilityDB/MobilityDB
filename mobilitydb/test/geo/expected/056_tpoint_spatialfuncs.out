@@ -1650,6 +1650,31 @@ SELECT round(length(tgeogpoint 'Interp=Step;{[Point(1.5 1.5)@2001-01-01, Point(2
      0
 (1 row)
 
+-- Positions a microdegree apart are distinct vertices of the path
+SELECT round(length(tgeogpoint '[Point(10 56)@2001-01-01 08:00:00, Point(10.000001 56)@2001-01-01 08:00:10, Point(10 56)@2001-01-01 08:00:20]'), 9);
+    round    
+-------------
+ 0.124785543
+(1 row)
+
+SELECT length(t) = ST_Length(ST_MakeLine(ARRAY(SELECT getValue(i)::geometry FROM unnest(instants(t)) i))::geography, true) FROM (SELECT tgeogpoint '[Point(10.308492 56.990237)@2001-01-01 08:00:00, Point(10.308492 56.990238)@2001-01-01 08:00:10, Point(10.308492 56.990237)@2001-01-01 08:00:20]' AS t) AS x;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT ST_AsText(trajectory(tgeogpoint '[Point(10 56)@2001-01-01 08:00:00, Point(10.000001 56)@2001-01-01 08:00:10, Point(10 56)@2001-01-01 08:00:20]'));
+              st_astext               
+--------------------------------------
+ LINESTRING(10 56,10.000001 56,10 56)
+(1 row)
+
+SELECT ST_AsText(trajectory(tgeompoint '[Point(1 1)@2001-01-01 08:00:00, Point(1.000001 1)@2001-01-01 08:00:10, Point(1 1)@2001-01-01 08:00:20]'));
+           st_astext            
+--------------------------------
+ LINESTRING(1 1,1.000001 1,1 1)
+(1 row)
+
 -- 3D
 SELECT round(length(tgeompoint 'Point(1 1 1)@2001-01-01'), 6);
  round 

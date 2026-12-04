@@ -125,8 +125,8 @@ PG_FUNCTION_INFO_V1(Temporal_tagg_finalfn);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Generic final function for temporal aggregation
- * @sqlfn mergeFinal(), tAndFinal(), tCountFinal(), tdensityFinal(), tMaxFinal(), tMinFinal(), tnpointsFinal(), tOrFinal(), tSumFinal(), wCountFinal(), wMaxFinal(), wMinFinal(), wSumFinal()
- * @sqlaggfn merge(), tAnd(), tCount(), tMax(), tMin(), tOr(), tSum(), tdensity(), tnpoints(), wCount(), wMax(), wMin(), wSum()
+ * @sqlfn mergeFinal(), tAndFinal(), tCountFinal(), tDensityFinal(), tMaxFinal(), tMinFinal(), tNumPointsFinal(), tOrFinal(), tSumFinal(), wCountFinal(), wMaxFinal(), wMinFinal(), wSumFinal()
+ * @sqlaggfn merge(), tAnd(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wCount(), wMax(), wMin(), wSum()
  */
 Datum
 Temporal_tagg_finalfn(PG_FUNCTION_ARGS)
@@ -139,7 +139,12 @@ Temporal_tagg_finalfn(PG_FUNCTION_ARGS)
     PG_RETURN_NULL();
 
   MemoryContext ctx = set_aggregation_context(fcinfo);
-  Temporal *result = temporal_tagg_finalfn(state);
+  /* The MEOS final function frees its state, which PostgreSQL may finalize
+   * again: a hashed aggregate rescanned with unchanged parameters keeps its
+   * hash table and calls the final function on the same states, so it is
+   * given a copy, as #spansetstate_serialize gives one to
+   * #spanset_union_finalfn */
+  Temporal *result = temporal_tagg_finalfn(skiplist_copy(state));
   unset_aggregation_context(ctx);
   if (! result)
     PG_RETURN_NULL();
@@ -292,8 +297,8 @@ PG_FUNCTION_INFO_V1(Temporal_tcount_combinefn);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Combine function for temporal count aggregation of temporal values
- * @sqlfn tCountCombine(), tdensityCombine(), tnpointsCombine()
- * @sqlaggfn tCount(), tdensity(), tnpoints()
+ * @sqlfn tCountCombine(), tDensityCombine(), tNumPointsCombine()
+ * @sqlaggfn tCount(), tDensity(), tNumPoints()
  */
 Datum
 Temporal_tcount_combinefn(PG_FUNCTION_ARGS)
@@ -692,7 +697,8 @@ Tnumber_tavg_finalfn(PG_FUNCTION_ARGS)
   if (! state)
     PG_RETURN_NULL();
 
-  Temporal *result = tnumber_tavg_finalfn(state);
+  /* See the note in Temporal_tagg_finalfn on the copy of the state */
+  Temporal *result = tnumber_tavg_finalfn(skiplist_copy(state));
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_TEMPORAL_P(result);

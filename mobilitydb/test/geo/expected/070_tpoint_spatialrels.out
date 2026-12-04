@@ -503,6 +503,77 @@ SELECT eIntersects(geometry 'Point(1 1)', tgeompoint '[Point(1 1)@2001-01-01, Po
  t
 (1 row)
 
+-- A point one unit in the last place off an end of a segment, off its line by
+-- 1.4e-10, is never met, as the restriction to it is empty; a point the
+-- segment holds is met where the restriction finds it
+SELECT eIntersects(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+ eintersects 
+-------------
+ f
+(1 row)
+
+SELECT atValue(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+ atvalue 
+---------
+ 
+(1 row)
+
+SELECT eIntersects(tgeompoint 'SRID=3857;[Point(11766753.255648725 2430299.3141184947)@2020-06-01 17:09:13.432584+00, Point(11766753.807779608 2430297.6148758945)@2020-06-01 17:09:13.554138+00]', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+ eintersects 
+-------------
+ f
+(1 row)
+
+SELECT atValue(tgeompoint 'SRID=3857;[Point(11766753.255648725 2430299.3141184947)@2020-06-01 17:09:13.432584+00, Point(11766753.807779608 2430297.6148758945)@2020-06-01 17:09:13.554138+00]', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+ atvalue 
+---------
+ 
+(1 row)
+
+SELECT eIntersects(tgeompoint 'SRID=3857;Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+ eintersects 
+-------------
+ f
+(1 row)
+
+SELECT tIntersects(tgeompoint 'SRID=3857;[Point(11766753.807779608 2430297.6148758945)@2020-06-01 10:03:15.693069+00, Point(11766749.172422219 2430311.880690344)@2020-06-01 10:03:16.464495+00)', geometry 'SRID=3857;Point(11766753.807779608 2430297.614875895)');
+                                   tintersects                                    
+----------------------------------------------------------------------------------
+ {[f@Mon Jun 01 03:03:15.693069 2020 PDT, f@Mon Jun 01 03:03:16.464495 2020 PDT)}
+(1 row)
+
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(1 1)');
+ eintersects 
+-------------
+ t
+(1 row)
+
+SELECT atValue(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(1 1)');
+                                   atvalue                                   
+-----------------------------------------------------------------------------
+ {[0101000000000000000000F03F000000000000F03F@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]', geometry 'Point(3 3)');
+ eintersects 
+-------------
+ t
+(1 row)
+
+-- A point a segment holds is met at its position whatever the size of the
+-- segment, one too short or too long for its squared length to be a double
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(1e-170 1e-170)@2001-01-03]', geometry 'Point(5e-171 5e-171)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(-1e200 0)@2001-01-01, Point(1e200 0)@2001-01-05]', geometry 'Point(-5e199 0)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
 -- Empty
 SELECT eIntersects(geometry 'Point empty', tgeompoint 'Point(1 1)@2001-01-01');
  eintersects 

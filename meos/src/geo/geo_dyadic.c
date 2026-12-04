@@ -1240,6 +1240,23 @@ dyadic_wide_frexp(const DyadicWide *a, int *exp)
 }
 
 /**
+ * @brief Return the value of a #DyadicWide as a double, setting in @p err a
+ * bound on its error
+ * @details The two limbs at the top of the value hold it to 2^-60 of it, each
+ * converted with one rounding and their sum with another (#dyadic_wide_approx),
+ * and ldexp rounds once, by up to the least double where it leaves the normal
+ * range, down to 0 for a value no double reaches: the one bounded reading of
+ * a wide value, which #dx_filter and #ddb_of_wide take
+ */
+double
+dyadic_wide_approx_bound(const DyadicWide *a, double *err)
+{
+  double v = dyadic_wide_approx(a);
+  *err = fabs(v) * 0x1p-50 + ((a->sign != 0) ? 0x1p-1074 : 0.0);
+  return v;
+}
+
+/**
  * @brief Return the value of a #DyadicWide, rounded, or an infinity or zero
  * outside the doubles
  */
@@ -1354,6 +1371,20 @@ int
 dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid, int sign,
   const uint64 *mag, int nlimbs, int exp)
 {
+  return dyadic_wide_cmp(mid, dyadic_wide_of_fixed(ar, sign, mag, nlimbs,
+    exp));
+}
+
+/**
+ * @brief Return in @p ar the value `sign * mag * 2^exp` of a fixed-point
+ * magnitude held in @p nlimbs 64-bit limbs, the lowest first, as a
+ * #DyadicWide, the one view of a fixed-point bound that
+ * #dyadic_wide_cmp_fixed compares and #atan2_degrees_bound_exact reads
+ */
+DyadicWide *
+dyadic_wide_of_fixed(DyadicWideArena *ar, int sign, const uint64 *mag,
+  int nlimbs, int exp)
+{
   assert(nlimbs >= 0);
   assert(sign == -1 || sign == 1);
   DyadicWide *v = dyadic_wide_alloc(ar, nlimbs);
@@ -1362,7 +1393,7 @@ dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid, int sign,
   v->exp = exp;
   v->sign = sign;
   dyadic_wide_normalize(v);
-  return dyadic_wide_cmp(mid, v);
+  return v;
 }
 
 /**
@@ -2014,7 +2045,7 @@ ddb_low(DDBound a)
 
 /* Set @p r to the int64 @p x exactly, its rounding to a double and the
  * remainder, which takes at most 10 bits; false where |x| >= 2^62 */
-static bool
+bool
 ddb_set_int64(int64 x, DDBound *r)
 {
   if (x >= (INT64CONST(1) << 62) || x <= - (INT64CONST(1) << 62))
@@ -2105,7 +2136,7 @@ dd_sqrt(DDBound a)
  * `|sqrt(A) - sqrt(a)| <= e_a / sqrt(a)`, sqrt(a) bounded below by the root
  * of the lower bound of the value
  */
-static bool
+bool
 ddb_sqrt(DDBound a, DDBound *r)
 {
   double alow = ddb_low(a);
@@ -2360,6 +2391,32 @@ ddb_degrees_nearest(DDBound a, double sign, double *result)
 }
 
 /**
+ * @brief Set @p deg to the degrees offset + scale atan(n / d), the series
+ * read to @p stop and every operation bounded where @p bounded holds, and
+ * return false where the arc tangent cannot be kept: the placement
+ * #atan_ratio_nearest_at rounds and #ddb_atan2_degrees_bound bounds
+ */
+static pg_attribute_always_inline bool
+atan_ratio_degrees_placed(DdbAtanTables *tab, DDBound n, DDBound d,
+  double scale, double offset, double stop, bool bounded, DDBound *deg)
+{
+  if (! atan_ratio_degrees_core(tab, n, d, stop, bounded, deg))
+    return false;
+  deg->hi *= scale;
+  deg->lo *= scale;
+  deg->e *= fabs(scale);
+  if (offset != 0.0)
+  {
+    DDBound k = { offset, 0.0, 0.0 };
+    double e = deg->e;
+    *deg = bounded ? ddb_add(k, *deg) : dd_add(k, *deg);
+    if (! bounded)
+      deg->e = e;
+  }
+  return true;
+}
+
+/**
  * @brief Set @p result to the double nearest @p sign times the degrees
  * offset + scale atan(n / d), the series read to @p stop and every
  * operation bounded where @p bounded holds, @p err added to the bound
@@ -2372,19 +2429,9 @@ atan_ratio_nearest_at(DdbAtanTables *tab, DDBound n, DDBound d,
   double err, double *result)
 {
   DDBound deg;
-  if (! atan_ratio_degrees_core(tab, n, d, stop, bounded, &deg))
+  if (! atan_ratio_degrees_placed(tab, n, d, scale, offset, stop, bounded,
+      &deg))
     return false;
-  deg.hi *= scale;
-  deg.lo *= scale;
-  deg.e *= fabs(scale);
-  if (offset != 0.0)
-  {
-    DDBound k = { offset, 0.0, 0.0 };
-    double e = deg.e;
-    deg = bounded ? ddb_add(k, deg) : dd_add(k, deg);
-    if (! bounded)
-      deg.e = e;
-  }
   deg.e += err;
   return ddb_degrees_nearest(deg, sign, result);
 }
@@ -2415,31 +2462,166 @@ ddb_atan_ratio_nearest(DDBound n, DDBound d, double scale, double offset,
 }
 
 /**
+ * @brief Set @p r to a bounded pair of an exact value and return true, or
+ * false where its magnitude leaves the normal doubles
+ * @details The bounded reading of #dyadic_wide_approx_bound, kept inside the
+ * range where bounded pairs of doubles hold their bounds, so that a wide value
+ * enters the first tier (#DDBound)
+ */
+bool
+ddb_of_wide(const DyadicWide *a, DDBound *r)
+{
+  if (a->sign == 0)
+  {
+    *r = (DDBound) {0.0, 0.0, 0.0};
+    return true;
+  }
+  double e, v = dyadic_wide_approx_bound(a, &e);
+  if (! isfinite(v) || fabs(v) < 0x1p-900 || fabs(v) > 0x1p900)
+    return false;
+  *r = (DDBound) {v, 0.0, e};
+  return true;
+}
+
+/**
+ * @brief Return true where an exact rational is `p / q` with `0 < q <=
+ * qmax`, setting @p p and @p q in lowest terms
+ * @details Such a rational lies within 1 / (2 q^2) of the value, so it is one
+ * of the convergents of its continued fraction (Legendre), read on @p approx,
+ * a value close enough that the convergents up to qmax are those of the
+ * rational; each is checked exactly, `t.p q = t.q p`
+ * (#dyadic_wide_product_cmp)
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] t The rational, t.q > 0
+ * @param[in] approx Its value
+ * @param[in] qmax The largest denominator asked
+ * @param[out] p,q The rational, where it is one
+ * @note The rational lies in [0, 1] and qmax below 2^31, which keep every
+ * convergent within int64
+ */
+bool
+wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
+  long double approx, int64 qmax, int64 *p, int64 *q)
+{
+  /* A rational of the recognizer lies in [0, 1], so its numerator stays at
+   * most its denominator and neither overflows */
+  if (! (approx >= 0.0L && approx <= 1.0L) || qmax < 1 || qmax > INT32_MAX)
+    return false;
+  long double x = approx;
+  int64 h0 = 0, h1 = 1, k0 = 1, k1 = 0;
+  for (int it = 0; it < 64; it++)
+  {
+    long double ai = floorl(x);
+    /* A partial quotient past the bound makes the next denominator pass it,
+     * so it is not formed */
+    if (k1 > 0 && ai > (long double) (qmax - k0) / k1)
+      break;
+    if (ai > (long double) qmax)
+      break;
+    int64 a = llrintl(ai);
+    int64 h = a * h1 + h0, k = a * k1 + k0;
+    if (k > qmax)
+      break;
+    if (k > 0 && h > 0 && dyadic_wide_product_cmp(ar, t->p,
+        dyadic_wide_of_int64(ar, k), t->q, dyadic_wide_of_int64(ar, h)) == 0)
+    {
+      *p = h;
+      *q = k;
+      return true;
+    }
+    h0 = h1; h1 = h; k0 = k1; k1 = k;
+    long double f = x - ai;
+    if (f == 0.0L)
+      break;
+    x = 1.0L / f;
+  }
+  return false;
+}
+
+/**
+ * @brief Reduce the degrees of atan2(y, x) of two bounded values to one arc
+ * tangent of a ratio below 1, `sign (offset + scale atan(n / d))`, and return
+ * false where bounded pairs of doubles cannot decide the reduction
+ * @details atan2(|y|, x) is the degrees of atan(|y| / |x|), or 180 less them
+ * for a negative x, where |y| < |x|, and 90 less or plus those of
+ * atan(|x| / |y|) otherwise; the signs of x and y and the side of |y|
+ * against |x| must be decided, an exact zero deciding them. It is the one
+ * reduction #ddb_atan2_degrees_nearest rounds and #ddb_atan2_degrees_bound
+ * bounds
+ */
+static bool
+ddb_atan2_degrees_reduce(DDBound Y, DDBound X, DDBound *n, DDBound *d,
+  double *scale, double *offset, double *sign)
+{
+  /* A sign of 0 is decided where the value is exactly 0: x = 0 places the
+   * angle at 90 degrees and y = 0 at 0 or 180, a ratio of 0 below, and
+   * |x| = |y| exactly is a ratio of 1; only a sign the bounds leave open
+   * refuses */
+  int sy = ddb_sign(Y), sx = ddb_sign(X);
+  if ((sy == 0 && ! ddb_is_zero(Y)) || (sx == 0 && ! ddb_is_zero(X)) ||
+      (sy == 0 && sx == 0))
+    return false;
+  X = ddb_abs(X);
+  Y = ddb_abs(Y);
+  DDBound gap = ddb_sub(X, Y);
+  int side = ddb_sign(gap);
+  if (side == 0 && ! ddb_is_zero(gap))
+    return false;
+  if (side == 0)
+    side = 1;
+  *sign = sy < 0 ? -1.0 : 1.0;
+  if (side > 0)
+  {
+    *n = Y;
+    *d = X;
+    *scale = sx < 0 ? -1.0 : 1.0;
+    *offset = sx < 0 ? 180.0 : 0.0;
+  }
+  else
+  {
+    *n = X;
+    *d = Y;
+    *scale = sx < 0 ? 1.0 : -1.0;
+    *offset = 90.0;
+  }
+  return true;
+}
+
+/**
  * @brief Set @p result to the double nearest the degrees of atan2(y, x) of
  * two bounded values, the longitude of a vector, where bounded pairs of
  * doubles decide it, and return false where they cannot
- * @details atan2(|y|, x) is the degrees of atan(|y| / |x|), or 180 less them
- * for a negative x, where |y| < |x|, and 90 less or plus those of
- * atan(|x| / |y|) otherwise (#ddb_atan_ratio_nearest); the
- * signs of x and y and the side of |y| against |x| must be decided
+ * @details The reduction of #ddb_atan2_degrees_reduce, rounded by
+ * #ddb_atan_ratio_nearest
  */
 static bool
 ddb_atan2_degrees_nearest(DDBound Y, DDBound X, double *result)
 {
-  int sy = ddb_sign(Y), sx = ddb_sign(X);
-  if (sy == 0 || sx == 0)
+  DDBound n, d;
+  double scale, offset, sign;
+  if (! ddb_atan2_degrees_reduce(Y, X, &n, &d, &scale, &offset, &sign))
     return false;
-  X = ddb_abs(X);
-  Y = ddb_abs(Y);
-  int side = ddb_sign(ddb_sub(X, Y));
-  if (side == 0)
+  return ddb_atan_ratio_nearest(n, d, scale, offset, sign, result);
+}
+
+/**
+ * @brief Set @p deg to a bound on the degrees of atan2(y, x) of two bounded
+ * values, and return false where bounded pairs of doubles cannot keep it
+ * @details The reduction of #ddb_atan2_degrees_reduce, its arc tangent placed
+ * by #atan_ratio_degrees_placed read to 2^-112: the bound that
+ * #ddb_atan2_degrees_nearest rounds to a double
+ */
+bool
+ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg)
+{
+  DDBound n, d, placed;
+  double scale, offset, sign;
+  if (! ddb_atan2_degrees_reduce(Y, X, &n, &d, &scale, &offset, &sign) ||
+      ! atan_ratio_degrees_placed(atan_tables(), n, d, scale, offset,
+        0x1p-112, true, &placed))
     return false;
-  double sign = sy > 0 ? 1.0 : -1.0;
-  if (side > 0)
-    return sx > 0 ? ddb_atan_ratio_nearest(Y, X, 1.0, 0.0, sign, result) :
-      ddb_atan_ratio_nearest(Y, X, -1.0, 180.0, sign, result);
-  return sx > 0 ? ddb_atan_ratio_nearest(X, Y, -1.0, 90.0, sign, result) :
-    ddb_atan_ratio_nearest(X, Y, 1.0, 90.0, sign, result);
+  *deg = ddb_mul((DDBound) {sign, 0.0, 0.0}, placed);
+  return true;
 }
 
 /**
@@ -3773,6 +3955,24 @@ incircle_sign_filter(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
+ * @brief Return the sign of the incircle determinant of four points that the
+ * evaluation in double leaves undecided
+ * @details The evaluation in pairs of doubles of #incircle_sign_filter is read
+ * against its own bound, and where it cannot tell either the exact sign is
+ * computed (#incircle_sign_exact). Kept out of #incircle_sign so that its
+ * decided path saves no register for these calls
+ */
+static pg_noinline int
+incircle_sign_undecided(double ax, double ay, double bx, double by,
+  double cx, double cy, double dx, double dy)
+{
+  int sign = incircle_sign_filter(ax, ay, bx, by, cx, cy, dx, dy);
+  if (sign != 2)
+    return sign;
+  return incircle_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
+}
+
+/**
  * @brief Return the sign of the incircle determinant of four points, decided
  * exactly
  * @details Positive where D lies inside the circle through A, B and C taken
@@ -3805,21 +4005,27 @@ incircle_sign(double ax, double ay, double bx, double by, double cx,
   double bound = (10.0 + 96.0 * DBL_EPSILON) * DBL_EPSILON * permanent;
   /* The bound holds where no product underflows: each nonzero difference of
    * at least 2^-240 keeps every product of two normal, and a later product
-   * that underflows errs by far less than the bound, of at least 2^-1012 */
+   * that underflows errs by far less than the bound, of at least 2^-1012.
+   * The magnitudes of doubles order as their bits without the sign, so the
+   * smallest nonzero one, read as the bits less one so that a zero is the
+   * largest, is compared once. No bound is needed above: rounding is
+   * monotone, so each term of the determinant is at most the term of the
+   * permanent it is read against, and where any of them overflows the
+   * permanent is infinite or not a number, which decides no sign */
   const double diff[6] = {adx, ady, bdx, bdy, cdx, cdy};
-  bool in_range = true;
+  uint64_t least = UINT64_MAX;
   for (int i = 0; i < 6; i++)
-    if (diff[i] != 0.0 && ! (fabs(diff[i]) >= 0x1p-240 &&
-        fabs(diff[i]) < 0x1p250))
-      in_range = false;
+  {
+    uint64_t bits;
+    memcpy(&bits, &diff[i], sizeof(bits));
+    least = Min(least, (bits & ~(UINT64_C(1) << 63)) - 1);
+  }
+  bool in_range = least >= ((uint64_t) (1023 - 240) << 52) - 1;
   if (in_range && det > bound)
     return 1;
   if (in_range && det < - bound)
     return -1;
-  int sign = incircle_sign_filter(ax, ay, bx, by, cx, cy, dx, dy);
-  if (sign != 2)
-    return sign;
-  return incircle_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
+  return incircle_sign_undecided(ax, ay, bx, by, cx, cy, dx, dy);
 }
 
 /*****************************************************************************
@@ -4259,22 +4465,7 @@ dx_filter(const DyadicCtx *ctx, DyadicX a)
   }
   if (ctx->wide)
   {
-    /* The two limbs at the top of the value */
-    int i = a.w->len - 1;
-    double m = 0.0;
-    int e = 0;
-    if (a.w->sign != 0)
-    {
-      m = (double) a.w->limb[i];
-      if (i > 0)
-        m += ldexp((double) a.w->limb[i - 1], -64);
-      e = a.w->exp + 64 * i;
-    }
-    r.v = ldexp(m, e) * (double) a.w->sign;
-    /* The two limbs read hold the value to 2^-60 of it, and ldexp rounds
-     * once, by up to the least double where it leaves the normal range, down
-     * to 0 for a value no double reaches */
-    r.e = fabs(r.v) * 0x1p-50 + ((a.w->sign != 0) ? 0x1p-1074 : 0.0);
+    r.v = dyadic_wide_approx_bound(a.w, &r.e);
     return r;
   }
   double s = 0.0, mag = 0.0;

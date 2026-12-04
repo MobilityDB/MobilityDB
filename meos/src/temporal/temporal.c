@@ -174,7 +174,7 @@ ensure_continuous_interp(const Temporal *temp)
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype != TINSTANT && ! MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
     return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Input must be a temporal continuous sequence (set)");
   return false;
 }
@@ -297,7 +297,7 @@ ensure_temporal_isof_subtype(const Temporal *temp, tempSubtype subtype)
 {
   if (temp->subtype == subtype)
     return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The temporal value must be of subtype %s", tempsubtype_name(subtype));
   return false;
 }
@@ -2082,7 +2082,7 @@ temporal_tsequence(const Temporal *temp, interpType interp)
   /* The first character should be transformed to lowercase */
   char *str = pstrdup(interptype_name(interp));
   str[0] = tolower(str[0]);
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Cannot transform input value to a temporal sequence with %s interpolation",
     str);
   pfree(str);
@@ -2312,21 +2312,21 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
  * reference origin to that origin, so that every instant keeps its distance
  * from the origin.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origin Origin of the occurrence
  * @errval NULL
  * @note Built as #temporal_shift_time, with an interval of microseconds
  * @csqlfn #Temporal_occurrence()
  */
 Temporal *
-temporal_occurrence(const Temporal *temp, TimestampTz ref, TimestampTz origin)
+temporal_occurrence(const Temporal *temp, TimestampTz reference, TimestampTz origin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
-  if (! ensure_finite_timestamptz(ref) || ! ensure_finite_timestamptz(origin))
+  if (! ensure_finite_timestamptz(reference) || ! ensure_finite_timestamptz(origin))
     return NULL;
   Interval shift = {0};
-  if (pg_sub_s64_overflow(origin, ref, &shift.time))
+  if (pg_sub_s64_overflow(origin, reference, &shift.time))
   {
     meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
       "timestamp out of range");
@@ -2378,7 +2378,7 @@ tstz_minus_saturate(TimestampTz t, int64 d)
  * included when the two bounds it is computed from are. Two binary searches
  * in the origins find them.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origins Origins, a timestamptz set
  * @param[in] s Period, a timestamptz span
  * @return The origins, or @p NULL when no occurrence meets the period
@@ -2386,21 +2386,21 @@ tstz_minus_saturate(TimestampTz t, int64 d)
  * @csqlfn #Temporal_occurrence_origins()
  */
 Set *
-temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
+temporal_occurrence_origins(const Temporal *temp, TimestampTz reference,
   const Set *origins, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_TSTZSET(origins, NULL);
   VALIDATE_TSTZSPAN(s, NULL);
-  if (! ensure_finite_timestamptz(ref))
+  if (! ensure_finite_timestamptz(reference))
     return NULL;
 
   Span p;
   temporal_set_tstzspan(temp, &p);
   /* Offsets of the start and the end of the template from its origin */
   int64 umin, umax;
-  if (pg_sub_s64_overflow(DatumGetTimestampTz(p.lower), ref, &umin) ||
-      pg_sub_s64_overflow(DatumGetTimestampTz(p.upper), ref, &umax))
+  if (pg_sub_s64_overflow(DatumGetTimestampTz(p.lower), reference, &umin) ||
+      pg_sub_s64_overflow(DatumGetTimestampTz(p.upper), reference, &umax))
   {
     meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
       "timestamp out of range");
@@ -2430,7 +2430,7 @@ temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
  * #temporal_occurrence_origins finds, each built by #temporal_occurrence, in
  * the order of the origins; no other occurrence is built.
  * @param[in] temp Temporal value, the template
- * @param[in] ref Reference origin of the template
+ * @param[in] reference Reference origin of the template
  * @param[in] origins Origins, a timestamptz set
  * @param[in] s Period, a timestamptz span
  * @param[out] occ_origins Array of the origins of the occurrences
@@ -2442,7 +2442,7 @@ temporal_occurrence_origins(const Temporal *temp, TimestampTz ref,
  * @csqlfn #Temporal_occurrences()
  */
 Temporal **
-temporal_occurrences(const Temporal *temp, TimestampTz ref,
+temporal_occurrences(const Temporal *temp, TimestampTz reference,
   const Set *origins, const Span *s, TimestampTz **occ_origins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2450,7 +2450,7 @@ temporal_occurrences(const Temporal *temp, TimestampTz ref,
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(occ_origins, NULL);
-  Set *found = temporal_occurrence_origins(temp, ref, origins, s);
+  Set *found = temporal_occurrence_origins(temp, reference, origins, s);
   if (! found)
     return NULL;
   Temporal **result = palloc(sizeof(Temporal *) * found->count);
@@ -2458,12 +2458,57 @@ temporal_occurrences(const Temporal *temp, TimestampTz ref,
   for (int i = 0; i < found->count; i++)
   {
     orig[i] = DatumGetTimestampTz(SET_VAL_N(found, i));
-    result[i] = temporal_occurrence(temp, ref, orig[i]);
+    result[i] = temporal_occurrence(temp, reference, orig[i]);
   }
   *count = found->count;
   *occ_origins = orig;
   pfree(found);
   return result;
+}
+
+/**
+ * @ingroup meos_temporal_transf
+ * @brief Return the estimated number of occurrences of a recurring value that
+ * meet a period, from the means of the statistics of its origins and template
+ * @details An occurrence meets the period exactly when its origin lies in an
+ * interval as long as the period plus the duration of the template, as
+ * #temporal_occurrence_origins finds them. With origins spread evenly over the
+ * time span of their set, the number in that interval is the number of
+ * origins times the share of the span it covers, at most all of them. The
+ * means carry no position, so a period outside the span of the origins is
+ * estimated as one inside it; with constant arguments
+ * #temporal_occurrence_origins gives the exact number.
+ * @param[in] origins Mean number of origins of a set, at least 0
+ * @param[in] origins_length Mean length of the time span of a set of origins,
+ * in seconds; 0 or less when unknown, which estimates every origin
+ * @param[in] duration Mean duration of the template, in seconds; less than 0
+ * when unknown, read as 0
+ * @param[in] s Period, a timestamptz span
+ * @errval DBL_MAX
+ */
+double
+temporal_occurrences_rows(double origins, double origins_length,
+  double duration, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, DBL_MAX);
+  if (! ensure_finite(origins) || ! ensure_finite(origins_length) ||
+      ! ensure_finite(duration))
+    return DBL_MAX;
+  if (origins < 0.0)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The number of origins must not be negative: %g", origins);
+    return DBL_MAX;
+  }
+  if (origins_length <= 0.0)
+    return origins;
+  /* The length of the period in seconds, as the analysis of a column
+   * measures the lengths of the spans it divides by */
+  double period = distance_value_value_double(s->upper, s->lower,
+    T_TIMESTAMPTZ);
+  double share = (period + Max(duration, 0.0)) / origins_length;
+  return origins * Min(share, 1.0);
 }
 
 /**
@@ -2727,25 +2772,25 @@ temporal_interp(const Temporal *temp)
  * @ingroup meos_internal_temporal_accessor
  * @brief Return in the last argument the bounding box of a temporal value
  * @param[in] temp Temporal value
- * @param[out] box Boundind box
+ * @param[out] bbox Boundind box
  * @note For temporal instants the bounding box must be computed. For the
  * other subtypes, a copy of the precomputed bounding box is made.
  */
 void
-temporal_set_bbox(const Temporal *temp, void *box)
+temporal_set_bbox(const Temporal *temp, void *bbox)
 {
-  assert(temp); assert(box);
+  assert(temp); assert(bbox);
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
   {
     case TINSTANT:
-      tinstant_set_bbox((TInstant *) temp, box);
+      tinstant_set_bbox((TInstant *) temp, bbox);
       return;
     case TSEQUENCE:
-      tsequence_set_bbox((TSequence *) temp, box);
+      tsequence_set_bbox((TSequence *) temp, bbox);
       return;
     default: /* TSEQUENCESET */
-      tsequenceset_set_bbox((TSequenceSet *) temp, box);
+      tsequenceset_set_bbox((TSequenceSet *) temp, bbox);
       return;
   }
 }
@@ -3409,7 +3454,7 @@ temporal_segments(const Temporal *temp, int *count)
   VALIDATE_NOT_NULL(temp, NULL);
   if (temp->subtype == TINSTANT)
   {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The temporal value must be of subtype sequence (set)");
     return NULL;
   }
@@ -4529,8 +4574,8 @@ ttext_value_n(const Temporal *temp, int n, text **result)
  * @param[out] result Resulting sequences
  */
 static int
-tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
-  TSequence **result)
+tsequence_segment_duration_iter(const TSequence *seq, int64 tunits,
+  CompOper oper, TSequence **result)
 {
   assert(seq); assert(seq->count > 1);
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
@@ -4574,7 +4619,7 @@ tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
+tsequence_segment_duration(const TSequence *seq, int64 tunits, CompOper oper)
 {
   assert(seq); assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
   /* Instantaneous sequence */
@@ -4583,7 +4628,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
 
   /* General case */
   TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
-  int nseqs = tsequence_segm_duration_iter(seq, tunits, oper, sequences);
+  int nseqs = tsequence_segment_duration_iter(seq, tunits, oper, sequences);
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
@@ -4595,7 +4640,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
+tsequenceset_segment_duration(const TSequenceSet *ss, int64 tunits,
   CompOper oper)
 {
   assert(ss);
@@ -4607,23 +4652,21 @@ tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
     /* Instantaneous sequences do not have duration */
     if (seq->count == 1)
       continue;
-    nseqs += tsequence_segm_duration_iter(seq, tunits, oper,
+    nseqs += tsequence_segment_duration_iter(seq, tunits, oper,
       &sequences[nseqs]);
   }
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
 /**
- * @ingroup meos_temporal_accessor
  * @brief Return the segments that have at least/at most a given duration
  * @param[in] temp Temporal value
+ * @param[in] duration Duration
  * @param[in] atleast True when the operator is at least, false for at most
  * @param[in] strict True when the duration is strictly smaller or greater
- * @param[in] duration Duration
- * @csqlfn #Temporal_segm_min_duration(), #Temporal_segm_max_duration()
  */
-TSequenceSet *
-temporal_segm_duration(const Temporal *temp, const Interval *duration, 
+static TSequenceSet *
+temporal_segment_duration(const Temporal *temp, const Interval *duration,
   bool atleast, bool strict)
 {
   /* Ensure the validity of the arguments */
@@ -4650,9 +4693,39 @@ temporal_segm_duration(const Temporal *temp, const Interval *duration,
     return NULL;
   }
   else if (temp->subtype == TSEQUENCE)
-    return tsequence_segm_duration((TSequence *) temp, tunits, oper);
+    return tsequence_segment_duration((TSequence *) temp, tunits, oper);
   else /* temp->subtype == TSEQUENCESET */
-    return tsequenceset_segm_duration((TSequenceSet *) temp, tunits, oper);
+    return tsequenceset_segment_duration((TSequenceSet *) temp, tunits, oper);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at least a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly greater
+ * @csqlfn #Temporal_segment_min_duration()
+ */
+TSequenceSet *
+temporal_segment_min_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, true, strict);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at most a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly smaller
+ * @csqlfn #Temporal_segment_max_duration()
+ */
+TSequenceSet *
+temporal_segment_max_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, false, strict);
 }
 
 /*****************************************************************************
