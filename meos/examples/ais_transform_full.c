@@ -130,7 +130,7 @@ int main(void)
   printf("  one '*' marker every %d records\n", NUM_RECS_BATCH);
 
   /* Write the first line of the output file with the headers */
-  fprintf(file_out, "# Timestamp,MMSI,Latitude,Longitude,SOG\n");
+  fprintf(file_out, "# Timestamp,MMSI,X,Y,SOG\n");
 
   /* Continue reading the input file */
   do
@@ -228,7 +228,11 @@ int main(void)
       GSERIALIZED *transf = geo_transform(gs, 25832);
       const POINT2D *pt = GSERIALIZED_POINT2D_P(transf);
       /* Write the record in the output file */
-      fprintf(file_out, "%ld,%lf,%lf,%lf\n", rec.MMSI, pt->x, pt->y, rec.SOG);
+      size_t size_out;
+      char *t_out = timestamp_out(rec.T, &size_out);
+      fprintf(file_out, "%s,%ld,%lf,%lf,%lf\n", t_out, rec.MMSI, pt->x, pt->y,
+        rec.SOG);
+      free(t_out);
       free(gs); 
       free(transf);
       if (ferror(file_out))
