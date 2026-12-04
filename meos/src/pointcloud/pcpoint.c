@@ -171,6 +171,41 @@ ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2)
  *****************************************************************************/
 
 /**
+ * @brief Ensure that every dimension of a pgpointcloud point is finite
+ * @details A float or a double dimension may store a NaN or an infinity,
+ * which is refused as an invalid value. A finite stored value is read with
+ * the scale and the offset of its dimension, and one that a scale takes
+ * beyond the doubles is refused as out of range (#ensure_finite_result), so
+ * every coordinate of a point cloud value is a finite double
+ * @param[in] pcpt Point
+ */
+bool
+meos_pc_point_ensure_finite(const PCPOINT *pcpt)
+{
+  assert(pcpt);
+  for (uint32_t i = 0; i < pcpt->schema->ndims; i++)
+  {
+    const PCDIMENSION *dim = pcpt->schema->dims[i];
+    if ((dim->interpretation == PC_FLOAT || dim->interpretation == PC_DOUBLE) &&
+        ! isfinite(pc_double_from_ptr(pcpt->data + dim->byteoffset,
+          dim->interpretation)))
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "The coordinates of a point cloud value must be finite");
+      return false;
+    }
+  }
+  for (uint32_t i = 0; i < pcpt->schema->ndims; i++)
+  {
+    double value;
+    if (pc_point_get_double_by_index(pcpt, i, &value) &&
+        ! ensure_finite_result(value))
+      return false;
+  }
+  return true;
+}
+
+/**
  * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
  * representation, as pgPointCloud's @c pc_point_from_hexwkb reads it
  * @details The header and the size are tested here, since the library
@@ -212,6 +247,11 @@ pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
   PCPOINT *pcpt = pc_point_from_wkb(schema, (uint8_t *) wkb, size);
   if (! pcpt)
     return NULL;
+  if (! meos_pc_point_ensure_finite(pcpt))
+  {
+    pc_point_free(pcpt);
+    return NULL;
+  }
   Pcpoint *result = (Pcpoint *) meos_pc_point_serialize(pcpt);
   pc_point_free(pcpt);
   /* Zero the struct-tail padding, as #pcpoint_make does */
@@ -507,6 +547,13 @@ pcpoint_make(uint32_t pcid, const double *values, int count)
     (uint32_t) count);
   if (! pcpt)
     return NULL;
+  /* A coordinate is stored with the scale of its dimension, so a finite one
+   * may read back beyond the doubles */
+  if (! meos_pc_point_ensure_finite(pcpt))
+  {
+    pc_point_free(pcpt);
+    return NULL;
+  }
   Pcpoint *result = (Pcpoint *) meos_pc_point_serialize(pcpt);
   pc_point_free(pcpt);
   /* The bytes past the meaningful prefix are pgpointcloud's struct-tail
@@ -960,6 +1007,26 @@ pcpoint_dims(const Pcpoint *pt, int *count)
 }
 
 /**
+ * @brief Ensure that every coordinate of a pcpoint is finite
+ * @details A NaN or an infinite coordinate has no position, so the point
+ * holding it cannot be bounded, compared exactly or indexed, as
+ * #ensure_finite_geo refuses it in a geometry. Each coordinate is tested as
+ * stored and as read with its scale (#meos_pc_point_ensure_finite)
+ * @param[in] pt Point
+ */
+bool
+ensure_finite_pcpoint(const Pcpoint *pt)
+{
+  assert(pt);
+  const PCSCHEMA *schema = pcpoint_schema(pt);
+  if (! schema)
+    return false;
+  PCPOINT pcpt;
+  pcpoint_as_pcpt(pt, schema, &pcpt);
+  return meos_pc_point_ensure_finite(&pcpt);
+}
+
+/**
  * @ingroup meos_internal_pointcloud_box_conversion
  * @brief Convert a pcpoint read in a schema to a degenerate single-point
  * TPCBox
@@ -1090,6 +1157,8 @@ pcpoint_to_tpcbox(const Pcpoint *pt)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL);
+  if (! ensure_finite_pcpoint(pt))
+    return NULL;
   PCSCHEMA *schema = pcpoint_schema(pt);
   if (! schema)
     return NULL;
