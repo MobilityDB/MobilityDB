@@ -412,6 +412,10 @@ SELECT asEWKT(transformPipeline(tcbuffer 'SRID=4326;{Cbuffer(Point(4.3525 50.846
 -- Extracted from cbuffer/sql/210_tcbuffer_distance.sql
 -------------------------------------------------------------------------------
 
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 3)', tcbuffer '[Cbuffer(Point(0 0), 0.5)@2001-01-01, Cbuffer(Point(4 0), 0.5)@2001-01-05]'));
 SELECT asText(nearestApproachInstant(cbuffer 'Cbuffer(Point(4 9), 0.7)', tcbuffer '[Cbuffer(Point(0 0), 0.5)@2001-01-01, Cbuffer(Point(4 0), 0.5)@2001-01-05]'));
 SELECT asText(nearestApproachInstant(tcbuffer '[Cbuffer(Point(0 0), 0.5)@2001-01-01, Cbuffer(Point(4 0), 0.5)@2001-01-05]', geometry 'Point(2 3)'));
@@ -427,6 +431,7 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),2)@2001-01-01, Cbuffer(Poi
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),5)@2001-01-05]', tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01, Cbuffer(Point(13 0),0)@2001-01-05]'), 6);
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),10000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),10000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),10000)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),10000)@2025-01-01 16:35:32+01]'), 3);
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),5)@2001-01-05]', cbuffer 'Cbuffer(Point(5 6),0)'), 6);
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_equality.sql
 -------------------------------------------------------------------------------
@@ -2744,6 +2749,8 @@ SELECT asEWKT(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01
 SELECT asEWKT(tgeompoint 'SRID=3812;Point(1 1)@2001-01-01'::tgeometry);
 SELECT asEWKT(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01'::tgeography);
 SELECT asEWKT(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]'::tgeometry);
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(centroid(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,3 3)@2001-01-02, Polygon((1 1,4 4,7 1,1 1))@2001-01-03]'));
 SELECT asText(centroid(tgeography '[MultiPoint(1 1,4 4,7 1)@2001-01-01, Polygon((1 1,4 4,7 1,1 1))@2001-01-02]'),6);
 SELECT asText(centroid(tgeometry '[Point Z(1 2 3)@2001-01-01]'));
@@ -2842,6 +2849,7 @@ SELECT asEWKT(force3D(tgeometry 'Linestring(0 0,1 1)@2001-01-01'));
 SELECT asEWKT(force3D(tgeometry 'Linestring(0 0,1 1)@2001-01-01', 50));
 SELECT asEWKT(force2D(tgeography 'Linestring Z(0 0 1,1 1 2)@2001-01-01'));
 SELECT asEWKT(force3D(tgeography 'Linestring(0 0,1 1)@2001-01-01', 50));
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/056_tgeo_spatialfuncs_tbl.sql
 -------------------------------------------------------------------------------
@@ -5709,12 +5717,18 @@ SELECT asEWKT(force2D(tpose 'SRID=3812;Pose(Point(1 1 5),1,0,0,0)@2001-01-01'), 
 -- Extracted from pose/sql/113_tpose_distance.sql
 -------------------------------------------------------------------------------
 
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(tpose '[GeodPose(Point(0 0), 0)@2001-01-01, GeodPose(Point(2 0), 0)@2001-01-03]', geography 'Point(1 1)'), 3);
 SELECT asText(geodpose(geography 'Point(1 2)', 0.5));
 SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
 SELECT asText(geodpose(geography 'Point(1 2 3)', yaw := 0, pitch := 0, roll := 0));
 SELECT asText(pose('Point(1 1)', -1.5));
 SELECT asText(round(tpose 'SRID=4326;GeodPose(Point(0 0), 0)@2001-01-01' <-> pose 'SRID=4326;GeodPose(Point(1 0), 0)', 3));
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 0)', tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]'));
 SELECT asText(nearestApproachInstant(pose 'Pose(Point(2 0),0)', tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]'));
 SELECT asText(nearestApproachInstant(tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]', geometry 'Point(2 0)'));
@@ -5722,6 +5736,7 @@ SELECT asText(nearestApproachInstant(tpose '[Pose(Point(0 0),0)@2001-01-01, Pose
 SELECT asText(nearestApproachInstant(
   tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]',
   tpose '[Pose(Point(0 2),0)@2001-01-01, Pose(Point(4 2),0)@2001-01-05]'));
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/114_tpose_tempspatialrels.sql
 -------------------------------------------------------------------------------
@@ -5943,6 +5958,12 @@ SELECT asText(atStbox(tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(10 
 -- Extracted from posechain/sql/560_tposechain_distance.sql
 -------------------------------------------------------------------------------
 
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 0)', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'));
 SELECT asText(nearestApproachInstant(posechain 'PoseChain(Pose(Point(2 0),0))', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'));
 SELECT asText(nearestApproachInstant(tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]', geometry 'Point(2 0)'));
@@ -5964,6 +5985,7 @@ SELECT asText(appendInstant(temp, 'linear', 1.0, interval '2 days')) FROM (VALUE
 SELECT asText(appendInstant(temp, 'linear', 1.0, interval '2 days')) FROM (VALUES
   (tpose 'Pose(Point(0 0),0)@2001-01-01'),
   (tpose 'Pose(Point(10 0),0)@2001-01-02')) t(temp);
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/561_tposechain_aggfuncs.sql
 -------------------------------------------------------------------------------
@@ -8454,6 +8476,8 @@ SELECT tintFromText('[1.5@2001-01-01]');
 -- Extracted from temporal/sql/040_temporal_aggfuncs.sql
 -------------------------------------------------------------------------------
 
+\set VERBOSITY terse
+\set VERBOSITY default
 WITH temp(inst) AS (
   SELECT tfloat '1@2001-01-01' UNION SELECT tfloat '2@2001-01-02' UNION
   SELECT tfloat '3@2001-01-05' UNION SELECT tfloat '5@2001-01-06' UNION
@@ -8466,6 +8490,7 @@ SET enable_mergejoin = off;
 RESET enable_hashjoin;
 RESET enable_mergejoin;
 RESET ALL;
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------

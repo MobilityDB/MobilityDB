@@ -49,22 +49,20 @@ SELECT round(geometry 'Point(1 0)' <-> pose 'Pose(Point(4 0),0)', 6);
      3
 (1 row)
 
+\set VERBOSITY terse
 SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> pose 'Pose(Point(4 0),0)', 6);
-ERROR:  operator does not exist: stbox <-> pose
-LINE 1: SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> pose 'Pose(Po...
-                                                   ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: stbox <-> pose at character 44
+\set VERBOSITY default
 SELECT round(pose 'Pose(Point(4 0),0)' <-> geometry 'Point(1 0)', 6);
  round 
 -------
      3
 (1 row)
 
+\set VERBOSITY terse
 SELECT round(pose 'Pose(Point(4 0),0)' <-> stbox 'STBOX X((1,-1),(3,1))', 6);
-ERROR:  operator does not exist: pose <-> stbox
-LINE 1: SELECT round(pose 'Pose(Point(4 0),0)' <-> stbox 'STBOX X((1...
-                                               ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: pose <-> stbox at character 40
+\set VERBOSITY default
 SELECT round(pose 'Pose(Point(0 0),0)' <-> pose 'Pose(Point(3 4),0)', 6);
  round 
 -------
@@ -380,11 +378,10 @@ SELECT NULL::geometry <-> pose 'Pose(Point(4 0),0)';
          
 (1 row)
 
+\set VERBOSITY terse
 SELECT pose 'Pose(Point(4 0),0)' <-> NULL::stbox;
-ERROR:  operator does not exist: pose <-> stbox
-LINE 1: SELECT pose 'Pose(Point(4 0),0)' <-> NULL::stbox;
-                                         ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: pose <-> stbox at character 34
+\set VERBOSITY default
 SELECT NULL::pose <-> pose 'Pose(Point(4 0),0)';
  ?column? 
 ----------

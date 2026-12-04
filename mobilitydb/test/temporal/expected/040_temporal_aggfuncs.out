@@ -739,12 +739,11 @@ FROM (VALUES (ttext 'AA@2001-01-01')) t(inst);
 (1 row)
 
 -- A type without a distance takes no maximum distance
+\set VERBOSITY terse
 SELECT appendInstant(inst, 'step', 1.0, interval '1 day')
 FROM (VALUES (ttext 'AA@2001-01-01')) t(inst);
-ERROR:  function appendinstant(ttext, unknown, numeric, interval) does not exist
-LINE 1: SELECT appendInstant(inst, 'step', 1.0, interval '1 day')
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function appendinstant(ttext, unknown, numeric, interval) does not exist at character 8
+\set VERBOSITY default
 WITH temp(inst) AS (
   SELECT tint(extract(day from d)::int % 2, d)
   FROM generate_series(timestamptz '1900-01-01', '2001-01-10', interval '1 day') AS d )
