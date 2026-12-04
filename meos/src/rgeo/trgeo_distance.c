@@ -1702,9 +1702,12 @@ dist2d_trgeoseq_poly(const TSequence *seq, const GSERIALIZED *gs)
         state = edge_vertex_tpoly_poly(poly1, pose1, pose2, poly2,
           &cfp.cf_1, &cfp.cf_2, &dir1, &dir2, &ratio);
       else /* edge <-> edge */
+      {
         // state = edge_edge_tpoly_poly(poly1, pose1, pose2, poly2,
         //   &cfp.cf_1, &cfp.cf_2, &dir1, &dir2, &ratio);
         meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "Can't happen");
+        return NULL;
+      }
 
       // printf("Features after %d, %d\n", cfp.cf_1, cfp.cf_2);
       // printf("Dirs after = (%d, %d)\n", dir1, dir2);
