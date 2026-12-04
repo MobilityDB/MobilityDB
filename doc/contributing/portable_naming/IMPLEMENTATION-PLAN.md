@@ -566,6 +566,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   that sequence and refuses a set of several. MobilityDB #3530, MERGED as
   `ce031c35b9` (2026-11-09).
 - `fix-postgresql-19-compilation` (MobilityDB #4042, on `stable-1.3`) rewrites `d4ddd30d5d` (the owner, 2026-12-04: "approve"); its state is #4042's.
+- `fix/varsize-any-pointer` (MobilityDB #4058) rewrites `1fa64600db` (the owner, 2026-12-05: "rewrite"); its state is #4058's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
