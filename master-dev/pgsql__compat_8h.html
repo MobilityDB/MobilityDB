@@ -85,6 +85,7 @@ $(function() {
 <p>Transitional compatibility layer for pgPointCloud's varlena ↔ in-memory bridge.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stdint.h&gt;</code><br />
+<code>#include &lt;stdbool.h&gt;</code><br />
 <code>#include &lt;stddef.h&gt;</code><br />
 <code>#include &quot;pc_api.h&quot;</code><br />
 </div>
@@ -131,6 +132,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a3079d6232365b74d6d5e2f571386360c"><td class="memItemLeft" align="right" valign="top">PCPOINT *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pgsql__compat_8h_a3079d6232365b74d6d5e2f571386360c.html#a3079d6232365b74d6d5e2f571386360c">meos_pc_point_deserialize</a> (const <a class="el" href="structSERIALIZED__POINT.html">SERIALIZED_POINT</a> *serpt, const <a class="el" href="meos__pointcloud_8h_a2ddd866faf8fced9f7400b1810bf8b69.html#a2ddd866faf8fced9f7400b1810bf8b69">PCSCHEMA</a> *schema)</td></tr>
 <tr class="memdesc:a3079d6232365b74d6d5e2f571386360c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deserialize a <code><a class="el" href="structSERIALIZED__POINT.html" title="Serialized varlena layout for a single pcpoint.">SERIALIZED_POINT</a></code> to a fresh <code>PCPOINT</code>.  <a href="pgsql__compat_8h_a3079d6232365b74d6d5e2f571386360c.html#a3079d6232365b74d6d5e2f571386360c">More...</a><br /></td></tr>
 <tr class="separator:a3079d6232365b74d6d5e2f571386360c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae792171eacc182823dcefb32aaa1b35f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pgsql__compat_8h_ae792171eacc182823dcefb32aaa1b35f.html#ae792171eacc182823dcefb32aaa1b35f">meos_pc_point_ensure_finite</a> (const PCPOINT *pcpt)</td></tr>
+<tr class="memdesc:ae792171eacc182823dcefb32aaa1b35f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ensure that every coordinate of a <code>PCPOINT</code>, as stored and as read with its scale and offset, is finite.  <a href="pgsql__compat_8h_ae792171eacc182823dcefb32aaa1b35f.html#ae792171eacc182823dcefb32aaa1b35f">More...</a><br /></td></tr>
+<tr class="separator:ae792171eacc182823dcefb32aaa1b35f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4db2d96c093a01e741da810f0b75aa0d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structSERIALIZED__POINT.html">SERIALIZED_POINT</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pgsql__compat_8h_a4db2d96c093a01e741da810f0b75aa0d.html#a4db2d96c093a01e741da810f0b75aa0d">meos_pc_point_serialize</a> (const PCPOINT *pcpt)</td></tr>
 <tr class="memdesc:a4db2d96c093a01e741da810f0b75aa0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize a <code>PCPOINT</code> to a fresh varlena.  <a href="pgsql__compat_8h_a4db2d96c093a01e741da810f0b75aa0d.html#a4db2d96c093a01e741da810f0b75aa0d">More...</a><br /></td></tr>
 <tr class="separator:a4db2d96c093a01e741da810f0b75aa0d"><td class="memSeparator" colspan="2">&#160;</td></tr>
