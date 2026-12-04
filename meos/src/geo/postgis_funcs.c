@@ -2741,6 +2741,7 @@ typedef struct
   bool filter;         /**< Whether the double evaluation filters */
   double margin;       /**< Margin of the double evaluation */
   double best;         /**< Least distance found, INFINITY before the first */
+  bool read;           /**< Whether a segment was read */
   double thr2;         /**< Square the double evaluation is compared with */
   double xl, xr, yl, yr; /**< Window of the centre plus or minus the reach */
   double *seg;         /**< Ends of the segment answering it @nullable */
@@ -2751,9 +2752,13 @@ typedef struct
  * length, unless its squared distance in doubles lies beyond the least found
  * by the margin; return true where it lowers the least found, the window and
  * the threshold then shrinking with it */
+/* The walk records that a segment was read, as #geom_distance_walk records a
+ * pair, so a distance beyond the largest double answers an infinity and a
+ * geometry with no point DBL_MAX */
 static bool
 disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
 {
+  w->read = true;
   if (w->filter && geom_distance_pt_seg_sqr((const double *) &w->centre,
       (const double *) a, (const double *) b, 2) > w->thr2)
     return false;
@@ -2850,26 +2855,38 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     *size = 8 + (size_t) num * st * sizeof(double);
     return;
   }
-  if (type == POLYGONTYPE)
+  if (type == POLYGONTYPE || type == TRIANGLETYPE)
   {
-    /* The numbers of points of the rings, padded to a multiple of 8 bytes,
-     * precede their coordinates, as #poly_walk_measure reads them */
-    const uint8_t *counts = p + 8;
-    const void *coords = counts + 4 * num + ((num % 2) ? 4 : 0);
-    const double *pts = coords;
+    const double *pts;
     bool inpoly = false;
-    for (uint32_t k = 0; k < num; k++)
+    if (type == TRIANGLETYPE)
     {
-      uint32_t npoints;
-      memcpy(&npoints, counts + 4 * k, 4);
-      bool inring = false;
-      if (w->best > 0.0)
-        disc_walk_points(w, pts, npoints, st, &inring);
-      /* Inside the shell and outside every hole */
-      inpoly = (k == 0) ? inring : (inpoly && ! inring);
-      pts += (size_t) npoints * st;
+      /* A polygon of one ring, its points serialized as those of a line */
+      const void *coords = p + 8;
+      pts = coords;
+      disc_walk_points(w, pts, num, st, &inpoly);
+      pts += (size_t) num * st;
     }
-    /* The disc meets a polygon holding its centre */
+    else
+    {
+      /* The numbers of points of the rings, padded to a multiple of 8 bytes,
+       * precede their coordinates, as #poly_walk_measure reads them */
+      const uint8_t *counts = p + 8;
+      const void *coords = counts + 4 * num + ((num % 2) ? 4 : 0);
+      pts = coords;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        uint32_t npoints;
+        memcpy(&npoints, counts + 4 * k, 4);
+        bool inring = false;
+        if (w->best > 0.0)
+          disc_walk_points(w, pts, npoints, st, &inring);
+        /* Inside the shell and outside every hole */
+        inpoly = (k == 0) ? inring : (inpoly && ! inring);
+        pts += (size_t) npoints * st;
+      }
+    }
+    /* The disc meets a polygon or a triangle holding its centre */
     if (inpoly && w->best > 0.0)
     {
       w->best = 0.0;
@@ -2880,6 +2897,7 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     return;
   }
   /* A multipoint, a multiline or a multipolygon */
+  /* A TIN and a polyhedral surface, the collections of their faces */
   size_t off = 8;
   for (uint32_t i = 0; i < num && w->best > 0.0; i++)
   {
@@ -2920,6 +2938,9 @@ geom_distance2d_disc(const double *c, double r, const GSERIALIZED *gs)
   return geom_distance2d_disc_witness(c, r, gs, NULL, NULL);
 }
 
+static double disc_walk_run(const double *c, double r,
+  const GSERIALIZED *gs, double *seg, bool *inside);
+
 /**
  * @brief Return the distance of #geom_distance2d_disc, setting the segment
  * that answers it
@@ -2941,6 +2962,30 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     *inside = false;
   if (! geom_distance_straight_type(gserialized_get_type(gs)))
     return -1.0;
+  double result = disc_walk_run(c, r, gs, seg, inside);
+  return (result == INFINITY) ? DBL_MAX : result;
+}
+
+/**
+ * @brief Return the distance of a disc to a geometry read in place
+ * (#disc_walk_geom): a point, a line, a polygon, a triangle, or a collection
+ * of these other than a geometry collection, a TIN and a polyhedral surface
+ * among them
+ * @details As #geom_distance2d_disc_witness, which admits the types of
+ * straight edges, and #geom_distance2d, which also admits the faces
+ * @param[in] c Centre, two coordinates
+ * @param[in] r Radius, not negative
+ * @param[in] gs Geometry, not empty
+ * @param[out] seg Ends of the segment @nullable
+ * @param[out] inside Whether a polygon or a triangle holds the centre, false
+ * on entry @nullable
+ * @return DBL_MAX where the geometry holds no point, an infinity where the
+ * distance exceeds the largest double
+ */
+static double
+disc_walk_run(const double *c, double r, const GSERIALIZED *gs, double *seg,
+  bool *inside)
+{
   DiscWalk w;
   w.c = c;
   w.centre.x = c[0]; w.centre.y = c[1];
@@ -2968,14 +3013,21 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
   /* No distance found yet: the window and the threshold pass the first
    * segment, which seeds the search */
   w.best = INFINITY;
+  w.read = false;
   w.thr2 = INFINITY;
   w.xl = w.yl = -INFINITY;
   w.xr = w.yr = INFINITY;
   size_t size;
   disc_walk_geom(&w, gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
     &size);
+  /* A segment read beyond the largest double answers an infinity */
+  if (w.read && w.best == INFINITY)
+    return INFINITY;
   return (w.best == INFINITY) ? DBL_MAX : w.best;
 }
+
+static bool geom_distance2d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
 
 /**
  * @ingroup meos_geo_base_dist
@@ -3018,6 +3070,18 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       result = point_distance_exact(
         (const double *) GSERIALIZED_POINT2D_P(gs1),
         (const double *) GSERIALIZED_POINT2D_P(gs2), 2);
+    /* A point and a geometry other than a geometry collection: the disc of
+     * radius 0 at the point, read in one pass over the geometry in place */
+    else if (stype1 == POINTTYPE && stype2 != COLLECTIONTYPE)
+      result = disc_walk_run((const double *) GSERIALIZED_POINT2D_P(gs1), 0.0,
+        gs2, NULL, NULL);
+    else if (stype2 == POINTTYPE && stype1 != COLLECTIONTYPE)
+      result = disc_walk_run((const double *) GSERIALIZED_POINT2D_P(gs2), 0.0,
+        gs1, NULL, NULL);
+    /* Read in place where the serialized form allows it, as the 3D distance
+     * reads it, with no geometry deserialized */
+    else if (geom_distance2d_faces(gs1, gs2, &result))
+      straight = true;
     else
     {
       LWGEOM *sgeom1 = lwgeom_from_gserialized(gs1);
@@ -4330,6 +4394,68 @@ geom_faces_free(GeomFaces *gf)
   if (gf->faces != gf->facestack)
     pfree(gf->faces);
   return;
+}
+
+/**
+ * @brief Return true if a point of one geometry lies inside a face of the
+ * other read in 2D, given that no segment of one meets the other: a part does
+ * exactly where its first point does
+ * @details The first point of every point array is read, the rings of a
+ * polygon included: each is a point of its geometry, so one inside a face of
+ * the other makes the distance 0, and the first point of every part is among
+ * them (#geom_distance_rings_contain)
+ */
+static bool
+geom_faces_inside2d(const GeomFaces *g1, const GeomFaces *g2)
+{
+  for (int g = 0; g < 2; g++)
+  {
+    const GeomFaces *pts = g ? g2 : g1, *faces = g ? g1 : g2;
+    for (uint32_t i = 0; i < pts->narrs; i++)
+    {
+      if (pts->arrs[i]->npoints == 0)
+        continue;
+      const POINT2D *q = getPoint2d_cp(pts->arrs[i], 0);
+      for (uint32_t j = 0; j < faces->nfaces; j++)
+        if (geom_distance_rings_contain(faces->faces[j].rings,
+            faces->faces[j].nrings, q))
+          return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Return true if two geometries are of points, segments and faces,
+ * read in place (#geom_faces_init), setting in @p result the double nearest
+ * their distance in 2D
+ * @details The geometries meet where two of their segments do or where a
+ * point of one lies inside a face of the other (#geom_faces_inside2d), and
+ * their distance is otherwise the least distance of two segments, one of each
+ * (#geom_distance_walk), as #geom_distance2d_exact reads them on their
+ * deserialized form. A face is read as the polygon its rings draw on the x
+ * and y coordinates
+ * @param[in] gs1,gs2 Geometries, not empty
+ * @param[out] result The distance, DBL_MAX where a geometry holds no point
+ */
+static bool
+geom_distance2d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1);
+  ok = geom_faces_init(&g2, gs2) && ok;
+  if (ok)
+  {
+    *result = geom_distance_walk(
+      (const POINTARRAY *const *) g1.arrs, g1.narrs,
+      (const POINTARRAY *const *) g2.arrs, g2.narrs, 2, NULL, NULL, NULL);
+    if (*result != 0.0 && *result != DBL_MAX && geom_faces_inside2d(&g1, &g2))
+      *result = 0.0;
+  }
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
 }
 
 /**
