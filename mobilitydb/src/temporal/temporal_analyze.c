@@ -154,7 +154,7 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       continue;
     }
 
-    total_width += VARSIZE(value);
+    total_width += VARSIZE(DatumGetPointer(value));
 
     /* Get temporal value */
     Temporal *temp = DatumGetTemporalP(value);
