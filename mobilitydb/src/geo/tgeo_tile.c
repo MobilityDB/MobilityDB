@@ -39,6 +39,7 @@
 #include <funcapi.h>
 #include <utils/array.h>
 #include <utils/timestamp.h>
+#include <access/htup_details.h>
 /* PostGIS */
 #include <liblwgeom.h>
 /* MEOS */

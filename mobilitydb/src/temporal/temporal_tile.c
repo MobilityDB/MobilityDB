@@ -43,6 +43,7 @@
 #include <postgres.h>
 #include <utils/array.h>
 #include <funcapi.h>
+#include <access/htup_details.h>
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
