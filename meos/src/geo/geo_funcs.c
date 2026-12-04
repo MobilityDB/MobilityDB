@@ -19752,6 +19752,7 @@ vertex_canon(double *coords, int n, bool geodetic)
 static int
 geopoint_coords(const GSERIALIZED *gs, double *coords)
 {
+  assert(! gserialized_is_empty(gs));
   int n;
   if (FLAGS_GET_Z(gs->gflags))
   {
@@ -20005,17 +20006,29 @@ geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 }
 
 /**
- * @brief Return true if two geometries are points of one SRID and one set of
- * flags without an M coordinate, which #geopoint_cmp, #geopoint_eq and
- * #geopoint_hash read as #geo_sortkey_write orders them
+ * @brief Return true if a geometry is a point read by its coordinates: a
+ * point that is not empty and has no M coordinate, which #geopoint_cmp,
+ * #geopoint_eq and #geopoint_hash read as #geo_sortkey_write orders it
+ * @details An empty point has no coordinates to read, so it is read by its
+ * sort key, as any other geometry
+ */
+static bool
+geo_point_by_coords(const GSERIALIZED *gs)
+{
+  return gserialized_get_type(gs) == POINTTYPE &&
+    ! FLAGS_GET_M(gs->gflags) && ! gserialized_is_empty(gs);
+}
+
+/**
+ * @brief Return true if two geometries are points read by their coordinates
+ * (#geo_point_by_coords) of one SRID and one set of flags
  */
 static bool
 geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  return gserialized_get_type(gs1) == POINTTYPE &&
-    gserialized_get_type(gs2) == POINTTYPE &&
-    gs1->gflags == gs2->gflags && ! FLAGS_GET_M(gs1->gflags) &&
-    gserialized_get_srid(gs1) == gserialized_get_srid(gs2);
+  return gs1->gflags == gs2->gflags &&
+    gserialized_get_srid(gs1) == gserialized_get_srid(gs2) &&
+    geo_point_by_coords(gs1) && geo_point_by_coords(gs2);
 }
 
 /**
@@ -20063,14 +20076,14 @@ geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 /**
  * @brief Return the 32-bit hash of a geometry or a geography, which two values
  * #geo_eq holds equal share
- * @details A point without an M coordinate hashes its coordinates
- * (#geopoint_hash), and any other value the bytes of its sort key
+ * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * them (#geopoint_hash), and any other value the bytes of its sort key
  * @param[in] gs Geometry or geography
  */
 uint32
 geo_hash(const GSERIALIZED *gs)
 {
-  if (gserialized_get_type(gs) == POINTTYPE && ! FLAGS_GET_M(gs->gflags))
+  if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
   size_t n = geo_sortkey_write(gs, NULL);
   uint8_t *key = palloc(n);
@@ -20083,15 +20096,16 @@ geo_hash(const GSERIALIZED *gs)
 /**
  * @brief Return the 64-bit hash of a geometry or a geography under a seed,
  * which two values #geo_eq holds equal share
- * @details A point without an M coordinate hashes its coordinates
- * (#geopoint_hash_extended), and any other value the bytes of its sort key
+ * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * them (#geopoint_hash_extended), and any other value the bytes of its sort
+ * key
  * @param[in] gs Geometry or geography
  * @param[in] seed Seed
  */
 uint64
 geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 {
-  if (gserialized_get_type(gs) == POINTTYPE && ! FLAGS_GET_M(gs->gflags))
+  if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
   size_t n = geo_sortkey_write(gs, NULL);
   uint8_t *key = palloc(n);
