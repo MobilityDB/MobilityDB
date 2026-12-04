@@ -2468,6 +2468,51 @@ temporal_occurrences(const Temporal *temp, TimestampTz reference,
 
 /**
  * @ingroup meos_temporal_transf
+ * @brief Return the estimated number of occurrences of a recurring value that
+ * meet a period, from the means of the statistics of its origins and template
+ * @details An occurrence meets the period exactly when its origin lies in an
+ * interval as long as the period plus the duration of the template, as
+ * #temporal_occurrence_origins finds them. With origins spread evenly over the
+ * time span of their set, the number in that interval is the number of
+ * origins times the share of the span it covers, at most all of them. The
+ * means carry no position, so a period outside the span of the origins is
+ * estimated as one inside it; with constant arguments
+ * #temporal_occurrence_origins gives the exact number.
+ * @param[in] origins Mean number of origins of a set, at least 0
+ * @param[in] origins_length Mean length of the time span of a set of origins,
+ * in seconds; 0 or less when unknown, which estimates every origin
+ * @param[in] duration Mean duration of the template, in seconds; less than 0
+ * when unknown, read as 0
+ * @param[in] s Period, a timestamptz span
+ * @errval DBL_MAX
+ */
+double
+temporal_occurrences_rows(double origins, double origins_length,
+  double duration, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, DBL_MAX);
+  if (! ensure_finite(origins) || ! ensure_finite(origins_length) ||
+      ! ensure_finite(duration))
+    return DBL_MAX;
+  if (origins < 0.0)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The number of origins must not be negative: %g", origins);
+    return DBL_MAX;
+  }
+  if (origins_length <= 0.0)
+    return origins;
+  /* The length of the period in seconds, as the analysis of a column
+   * measures the lengths of the spans it divides by */
+  double period = distance_value_value_double(s->upper, s->lower,
+    T_TIMESTAMPTZ);
+  double share = (period + Max(duration, 0.0)) / origins_length;
+  return origins * Min(share, 1.0);
+}
+
+/**
+ * @ingroup meos_temporal_transf
  * @brief Return a temporal value scaled by an interval
  * @param[in] temp Temporal value
  * @param[in] duration Duration of the result
@@ -4529,8 +4574,8 @@ ttext_value_n(const Temporal *temp, int n, text **result)
  * @param[out] result Resulting sequences
  */
 static int
-tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
-  TSequence **result)
+tsequence_segment_duration_iter(const TSequence *seq, int64 tunits,
+  CompOper oper, TSequence **result)
 {
   assert(seq); assert(seq->count > 1);
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
@@ -4574,7 +4619,7 @@ tsequence_segm_duration_iter(const TSequence *seq, int64 tunits, CompOper oper,
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
+tsequence_segment_duration(const TSequence *seq, int64 tunits, CompOper oper)
 {
   assert(seq); assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
   /* Instantaneous sequence */
@@ -4583,7 +4628,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
 
   /* General case */
   TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
-  int nseqs = tsequence_segm_duration_iter(seq, tunits, oper, sequences);
+  int nseqs = tsequence_segment_duration_iter(seq, tunits, oper, sequences);
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
@@ -4595,7 +4640,7 @@ tsequence_segm_duration(const TSequence *seq, int64 tunits, CompOper oper)
  * @param[in] oper Operator to compare the segment duration
  */
 TSequenceSet *
-tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
+tsequenceset_segment_duration(const TSequenceSet *ss, int64 tunits,
   CompOper oper)
 {
   assert(ss);
@@ -4607,23 +4652,21 @@ tsequenceset_segm_duration(const TSequenceSet *ss, int64 tunits,
     /* Instantaneous sequences do not have duration */
     if (seq->count == 1)
       continue;
-    nseqs += tsequence_segm_duration_iter(seq, tunits, oper,
+    nseqs += tsequence_segment_duration_iter(seq, tunits, oper,
       &sequences[nseqs]);
   }
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
 /**
- * @ingroup meos_temporal_accessor
  * @brief Return the segments that have at least/at most a given duration
  * @param[in] temp Temporal value
+ * @param[in] duration Duration
  * @param[in] atleast True when the operator is at least, false for at most
  * @param[in] strict True when the duration is strictly smaller or greater
- * @param[in] duration Duration
- * @csqlfn #Temporal_segm_min_duration(), #Temporal_segm_max_duration()
  */
-TSequenceSet *
-temporal_segm_duration(const Temporal *temp, const Interval *duration, 
+static TSequenceSet *
+temporal_segment_duration(const Temporal *temp, const Interval *duration,
   bool atleast, bool strict)
 {
   /* Ensure the validity of the arguments */
@@ -4650,9 +4693,39 @@ temporal_segm_duration(const Temporal *temp, const Interval *duration,
     return NULL;
   }
   else if (temp->subtype == TSEQUENCE)
-    return tsequence_segm_duration((TSequence *) temp, tunits, oper);
+    return tsequence_segment_duration((TSequence *) temp, tunits, oper);
   else /* temp->subtype == TSEQUENCESET */
-    return tsequenceset_segm_duration((TSequenceSet *) temp, tunits, oper);
+    return tsequenceset_segment_duration((TSequenceSet *) temp, tunits, oper);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at least a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly greater
+ * @csqlfn #Temporal_segment_min_duration()
+ */
+TSequenceSet *
+temporal_segment_min_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, true, strict);
+}
+
+/**
+ * @ingroup meos_temporal_accessor
+ * @brief Return the segments that have at most a given duration
+ * @param[in] temp Temporal value
+ * @param[in] duration Duration
+ * @param[in] strict True when the duration is strictly smaller
+ * @csqlfn #Temporal_segment_max_duration()
+ */
+TSequenceSet *
+temporal_segment_max_duration(const Temporal *temp, const Interval *duration,
+  bool strict)
+{
+  return temporal_segment_duration(temp, duration, false, strict);
 }
 
 /*****************************************************************************

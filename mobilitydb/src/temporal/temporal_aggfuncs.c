@@ -125,8 +125,8 @@ PG_FUNCTION_INFO_V1(Temporal_tagg_finalfn);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Generic final function for temporal aggregation
- * @sqlfn mergeFinal(), tAndFinal(), tCountFinal(), tdensityFinal(), tMaxFinal(), tMinFinal(), tnpointsFinal(), tOrFinal(), tSumFinal(), wCountFinal(), wMaxFinal(), wMinFinal(), wSumFinal()
- * @sqlaggfn merge(), tAnd(), tCount(), tMax(), tMin(), tOr(), tSum(), tdensity(), tnpoints(), wCount(), wMax(), wMin(), wSum()
+ * @sqlfn mergeFinal(), tAndFinal(), tCountFinal(), tDensityFinal(), tMaxFinal(), tMinFinal(), tNumPointsFinal(), tOrFinal(), tSumFinal(), wCountFinal(), wMaxFinal(), wMinFinal(), wSumFinal()
+ * @sqlaggfn merge(), tAnd(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wCount(), wMax(), wMin(), wSum()
  */
 Datum
 Temporal_tagg_finalfn(PG_FUNCTION_ARGS)
@@ -297,8 +297,8 @@ PG_FUNCTION_INFO_V1(Temporal_tcount_combinefn);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Combine function for temporal count aggregation of temporal values
- * @sqlfn tCountCombine(), tdensityCombine(), tnpointsCombine()
- * @sqlaggfn tCount(), tdensity(), tnpoints()
+ * @sqlfn tCountCombine(), tDensityCombine(), tNumPointsCombine()
+ * @sqlaggfn tCount(), tDensity(), tNumPoints()
  */
 Datum
 Temporal_tcount_combinefn(PG_FUNCTION_ARGS)

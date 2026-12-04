@@ -443,8 +443,8 @@
 						<row><entry>Boolean</entry><entry>tAndTransition</entry><entry>tAndCombine</entry><entry>tAndFinal</entry></row>
 						<row><entry></entry><entry>tOrTransition</entry><entry>tOrCombine</entry><entry>tOrFinal</entry></row>
 						<row><entry>Centroid</entry><entry>tCentroidTransition</entry><entry>tCentroidCombine</entry><entry>tCentroidFinal</entry></row>
-						<row><entry>Point cloud</entry><entry>tnpointsTransition</entry><entry>tnpointsCombine</entry><entry>tnpointsFinal</entry></row>
-						<row><entry></entry><entry>tdensityTransition</entry><entry>tdensityCombine</entry><entry>tdensityFinal</entry></row>
+						<row><entry>Point cloud</entry><entry>tNumPointsTransition</entry><entry>tNumPointsCombine</entry><entry>tNumPointsFinal</entry></row>
+						<row><entry></entry><entry>tDensityTransition</entry><entry>tDensityCombine</entry><entry>tDensityFinal</entry></row>
 						<row><entry>Bounding box</entry><entry>extentTransition</entry><entry>extentCombine</entry><entry>—</entry></row>
 						<row><entry>Union</entry><entry>setUnionTransition</entry><entry>setUnionCombine</entry><entry>setUnionFinal</entry></row>
 						<row><entry></entry><entry>spanUnionTransition</entry><entry>spanUnionCombine</entry><entry>spanUnionFinal</entry></row>

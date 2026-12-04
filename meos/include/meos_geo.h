@@ -390,7 +390,7 @@ extern double geo_length(const GSERIALIZED *gs, bool spheroid);
 extern double geo_perimeter(const GSERIALIZED *gs, bool spheroid);
 extern const char *geo_typename(int geotype);
 extern bool geom_azimuth(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double *result);
-extern int line_numpoints(const GSERIALIZED *gs);
+extern int line_num_points(const GSERIALIZED *gs);
 extern GSERIALIZED *line_point_n(const GSERIALIZED *geom, int n);
 
 /* Transformation functions */
@@ -398,7 +398,7 @@ extern GSERIALIZED *line_point_n(const GSERIALIZED *geom, int n);
 extern GSERIALIZED *geo_affine(const GSERIALIZED *gs, double a, double b, double c, double d, double e, double f, double g, double h, double i, double xoff, double yoff, double zoff);
 extern GSERIALIZED *geo_reverse(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_rotate(const GSERIALIZED *gs, double angle, double x0, double y0);
-extern GSERIALIZED *geo_rotate_geo(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin);
+extern GSERIALIZED *geo_rotate_origin(const GSERIALIZED *gs, double angle, const GSERIALIZED *origin);
 extern GSERIALIZED *geo_rotate_x(const GSERIALIZED *gs, double angle);
 extern GSERIALIZED *geo_rotate_y(const GSERIALIZED *gs, double angle);
 extern GSERIALIZED *geo_rotate_z(const GSERIALIZED *gs, double angle);
@@ -422,8 +422,8 @@ extern GSERIALIZED *geo_transform_pipeline(const GSERIALIZED *gs, const char *pi
 extern GSERIALIZED *geo_collect_garray(GSERIALIZED **gsarr, int count);
 extern GSERIALIZED *geo_makeline_garray(GSERIALIZED **gsarr, int count);
 extern int geo_num_points(const GSERIALIZED *gs);
-extern int geo_num_geos(const GSERIALIZED *gs);
-extern GSERIALIZED *geo_geo_n(const GSERIALIZED *geom, int n);
+extern int geo_num_geometries(const GSERIALIZED *gs);
+extern GSERIALIZED *geo_geometry_n(const GSERIALIZED *geom, int n);
 extern GSERIALIZED **geo_pointarr(const GSERIALIZED *gs, int *count);
 extern GSERIALIZED *geo_points(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_array_union(GSERIALIZED **gsarr, int count);
@@ -752,7 +752,7 @@ extern Temporal *tgeo_affine(const Temporal *temp, double a, double b, double c,
 extern Temporal *tgeo_force2d(const Temporal *temp);
 extern Temporal *tgeo_force3d(const Temporal *temp, double zvalue);
 extern Temporal *tgeo_rotate(const Temporal *temp, double angle, double x0, double y0);
-extern Temporal *tgeo_rotate_geo(const Temporal *temp, double angle, const GSERIALIZED *origin);
+extern Temporal *tgeo_rotate_origin(const Temporal *temp, double angle, const GSERIALIZED *origin);
 extern Temporal *tgeo_rotate_x(const Temporal *temp, double angle);
 extern Temporal *tgeo_rotate_y(const Temporal *temp, double angle);
 extern Temporal *tgeo_rotate_z(const Temporal *temp, double angle);

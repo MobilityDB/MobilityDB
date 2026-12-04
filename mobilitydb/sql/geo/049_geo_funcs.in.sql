@@ -176,11 +176,11 @@ CREATE FUNCTION reverse(geometry)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION numGeometries(geometry)
   RETURNS integer
-  AS 'MODULE_PATHNAME', 'Geo_num_geos'
+  AS 'MODULE_PATHNAME', 'Geo_num_geometries'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION geometryN(geometry, integer)
   RETURNS geometry
-  AS 'MODULE_PATHNAME', 'Geo_geo_n'
+  AS 'MODULE_PATHNAME', 'Geo_geometry_n'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION numPoints(geometry)
   RETURNS integer

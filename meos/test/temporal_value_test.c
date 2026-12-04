@@ -302,9 +302,9 @@ int main(void)
   assert(inst && seq);
   Pcpatch *pa = tpcpatch_value(inst);
   Pcpatch *pa2 = tpcpatch_start_value(inst);
-  printf("tpcpatch_value: %u points, errno %d\n", pcpatch_npoints(pa),
+  printf("tpcpatch_value: %u points, errno %d\n", pcpatch_num_points(pa),
     meos_errno());
-  assert(pcpatch_npoints(pa) == 2 && pcpatch_eq(pa, pa2) &&
+  assert(pcpatch_num_points(pa) == 2 && pcpatch_eq(pa, pa2) &&
     meos_errno() == 0);
   free(pa); free(pa2);
   REFUSED("tpcpatch_value(sequence)", tpcpatch_value(seq) == NULL,

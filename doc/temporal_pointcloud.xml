@@ -2786,15 +2786,15 @@ SELECT wCount(v, interval '1 day') FROM (VALUES
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tpcpatch_tnpoints">
-				<indexterm significance="normal"><primary><varname>tnpoints</varname></primary></indexterm>
+			<listitem xml:id="tpcpatch_tNumPoints">
+				<indexterm significance="normal"><primary><varname>tNumPoints</varname></primary></indexterm>
 				<para>Per-instant pcpatch point count, summed across rows</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tnpoints(tpcpatch) → tint
+tNumPoints(tpcpatch) → tint
 </programlisting>
-				<para>Distinct from <varname>tCount(tpcpatch)</varname>, which counts the number of patches (always 1 per instant). <varname>tnpoints</varname> reads as "how many points were in the cloud at time t", the natural primitive for ingest-QC and density-over-time dashboards.</para>
+				<para>Distinct from <varname>tCount(tpcpatch)</varname>, which counts the number of patches (always 1 per instant). <varname>tNumPoints</varname> reads as "how many points were in the cloud at time t", the natural primitive for ingest-QC and density-over-time dashboards.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT tnpoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
+SELECT tNumPoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
   pcpoint(1, 2, 2, 2)), '2001-01-01'::timestamptz)),
   (tpcpatch(pcpatch(pcpoint(1, 3, 3, 3),
   pcpoint(1, 4, 4, 4)), '2001-01-02'::timestamptz))) t(v);
@@ -2802,16 +2802,16 @@ SELECT tnpoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tpcpatch_tdensity">
-				<indexterm significance="normal"><primary><varname>tdensity</varname></primary></indexterm>
+			<listitem xml:id="tpcpatch_tDensity">
+				<indexterm significance="normal"><primary><varname>tDensity</varname></primary></indexterm>
 				<para>Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tdensity(tpcpatch) → tfloat
+tDensity(tpcpatch) → tfloat
 </programlisting>
 				<para>Each pcpatch carries the inline <varname>PCBOUNDS</varname> (xmin / xmax / ymin / ymax) so the bbox-area term is read directly, no recomputation. A patch whose XY bounds have no area, a single point or points on a line, has no density: the division by zero raises an error. A query over patches that may have no area reads those whose box has an area, <varname>area(stbox(tpcbox(patch))) &gt; 0</varname>.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- Each patch holds 2 points over a 1x1 xy-bbox.
-SELECT tdensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
+SELECT tDensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
   pcpoint(1, 2, 2, 2)), '2001-01-01'::timestamptz)),
   (tpcpatch(pcpatch(pcpoint(1, 3, 3, 3),
   pcpoint(1, 4, 4, 4)), '2001-01-02'::timestamptz))) t(v);

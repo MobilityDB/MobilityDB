@@ -158,8 +158,10 @@ int main(void)
   /* Simplify the trips */
   for (i = 0; i < num_records; i++)
   {
-    trips_dp[i] = temporal_simplify_dp(trips[i].trip, DELTA_DISTANCE, false);
-    trips_sed[i] = temporal_simplify_dp(trips[i].trip, DELTA_DISTANCE, true);
+    trips_dp[i] = temporal_douglas_peucker_simplify(trips[i].trip,
+      DELTA_DISTANCE, false);
+    trips_sed[i] = temporal_douglas_peucker_simplify(trips[i].trip,
+      DELTA_DISTANCE, true);
     char *day_str = date_out(trips[i].day, &size_out);
     printf("Vehicle: %d, Date: %s, Seq: %d, No. of instants: %d, "
       "No. of instants DP: %d, No. of instants SED: %d\n",

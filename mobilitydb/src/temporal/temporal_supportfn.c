@@ -39,18 +39,23 @@
 #include <access/htup_details.h>
 #include <catalog/pg_opfamily.h>
 #include <catalog/pg_am_d.h>
+#include <catalog/pg_statistic.h>
 #include <commands/defrem.h>
 #include <nodes/supportnodes.h>
 #include <nodes/nodeFuncs.h>
 #include <nodes/makefuncs.h>
 #include <optimizer/optimizer.h>
 #include <parser/parse_func.h>
+#include <utils/lsyscache.h>
+#include <utils/selfuncs.h>
 #include <utils/syscache.h>
 /* MEOS */
 #include <meos.h>
+#include "temporal/span.h"
 #include "temporal/temporal_boxops.h"
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
+#include "pg_temporal/span_analyze.h"
 #include "pg_temporal/temporal_selfuncs.h"
 
 /*****************************************************************************/
@@ -940,6 +945,151 @@ Datum
 Tspatial_supportfn(PG_FUNCTION_ARGS)
 {
   return temporal_supportfn(fcinfo, TSPATIALTYPE);
+}
+
+/*****************************************************************************
+ * Support function of the table function of the occurrences
+ *****************************************************************************/
+
+/**
+ * @brief Return the mean of the histogram of the lengths of the time spans of
+ * an expression, in seconds, or -1 when its statistics hold none
+ * @details The lengths are those #span_sel_hist reads for @> and <@: the
+ * histogram the analysis of a span, set or temporal column stores
+ */
+static double
+occurrences_mean_length(PlannerInfo *root, Node *node)
+{
+  VariableStatData vardata;
+  AttStatsSlot lslot;
+  double result = -1.0;
+  examine_variable(root, node, 0, &vardata);
+  memset(&lslot, 0, sizeof(lslot));
+  if (HeapTupleIsValid(vardata.statsTuple) &&
+      get_attstatsslot(&lslot, vardata.statsTuple,
+        STATISTIC_KIND_TIME_LENGTH_HISTOGRAM, InvalidOid,
+        ATTSTATSSLOT_VALUES))
+  {
+    /* A histogram of fewer than two values is the dummy entry the analysis
+     * stores when it has no lengths, as #span_sel_hist reads it */
+    if (lslot.nvalues >= 2)
+    {
+      double sum = 0.0;
+      for (int i = 0; i < lslot.nvalues; i++)
+        sum += DatumGetFloat8(lslot.values[i]);
+      result = sum / lslot.nvalues;
+    }
+    free_attstatsslot(&lslot);
+  }
+  ReleaseVariableStats(vardata);
+  return result;
+}
+
+/**
+ * @brief Return the mean number of origins of the sets of an expression,
+ * from the mean width the analysis of its column stores, or -1 when its
+ * statistics hold none
+ * @details The width of a set of timestamps grows by a fixed size for each
+ * value beyond the first, read from MEOS as the width of a set of two values
+ * less that of a set of one, so the mean width less the width of a set of one
+ * value, divided by that size, is the mean number of values beyond the first
+ */
+static double
+occurrences_mean_origins(PlannerInfo *root, Node *node)
+{
+  VariableStatData vardata;
+  double result = -1.0;
+  examine_variable(root, node, 0, &vardata);
+  if (HeapTupleIsValid(vardata.statsTuple))
+  {
+    int32 width =
+      ((Form_pg_statistic) GETSTRUCT(vardata.statsTuple))->stawidth;
+    TimestampTz values[2] = {0, 1};
+    Set *one = tstzset_make(values, 1);
+    Set *two = tstzset_make(values, 2);
+    double base = (double) VARSIZE(one);
+    double step = (double) VARSIZE(two) - base;
+    pfree(one); pfree(two);
+    if (width > 0 && step > 0)
+      result = Max(1.0, 1.0 + ((double) width - base) / step);
+  }
+  ReleaseVariableStats(vardata);
+  return result;
+}
+
+PGDLLEXPORT Datum Temporal_occurrences_supportfn(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Temporal_occurrences_supportfn);
+/**
+ * @brief Support function of the table function of the occurrences, which
+ * gives the planner the number of rows it returns
+ * @details With constant arguments the number is exact: the origins whose
+ * occurrence meets the period, found by the binary searches of
+ * #temporal_occurrence_origins, as the support function of
+ * @p generate_series counts its rows from its constant arguments. With the
+ * origins read from a column and a constant period, it is estimated from the
+ * statistics of the columns: the mean number of origins of a set, times the
+ * share of the time span of the set that the period, widened by the mean
+ * duration of the template, covers. Otherwise the planner keeps its default.
+ */
+Datum
+Temporal_occurrences_supportfn(PG_FUNCTION_ARGS)
+{
+  Node *rawreq = (Node *) PG_GETARG_POINTER(0);
+  Node *ret = NULL;
+
+  if (IsA(rawreq, SupportRequestRows))
+  {
+    SupportRequestRows *req = (SupportRequestRows *) rawreq;
+    if (is_funcclause(req->node) &&
+        list_length(((FuncExpr *) req->node)->args) == 4)
+    {
+      List *args = ((FuncExpr *) req->node)->args;
+      Node *temp = estimate_expression_value(req->root, linitial(args));
+      Node *ref = estimate_expression_value(req->root, lsecond(args));
+      Node *origins = estimate_expression_value(req->root, lthird(args));
+      Node *period = estimate_expression_value(req->root, lfourth(args));
+      /* A reference origin that is not finite raises its error when the
+       * function runs, never when the planner counts its rows */
+      if (IsA(temp, Const) && IsA(ref, Const) && IsA(origins, Const) &&
+          IsA(period, Const) && (((Const *) ref)->constisnull ||
+          ! TIMESTAMP_NOT_FINITE(
+            DatumGetTimestampTz(((Const *) ref)->constvalue))))
+      {
+        double rows = 0.0;
+        if (! ((Const *) temp)->constisnull &&
+            ! ((Const *) ref)->constisnull &&
+            ! ((Const *) origins)->constisnull &&
+            ! ((Const *) period)->constisnull)
+        {
+          Temporal *t = (Temporal *)
+            PG_DETOAST_DATUM(((Const *) temp)->constvalue);
+          Set *s = (Set *) PG_DETOAST_DATUM(((Const *) origins)->constvalue);
+          Span *sp = DatumGetSpanP(((Const *) period)->constvalue);
+          Set *meet = temporal_occurrence_origins(t,
+            DatumGetTimestampTz(((Const *) ref)->constvalue), s, sp);
+          if (meet)
+            rows = (double) meet->count;
+        }
+        req->rows = rows;
+        ret = (Node *) req;
+      }
+      else if (req->root && IsA(period, Const) &&
+          ! ((Const *) period)->constisnull)
+      {
+        double norigins = occurrences_mean_origins(req->root, origins);
+        if (norigins > 0)
+        {
+          double rows = temporal_occurrences_rows(norigins,
+            occurrences_mean_length(req->root, origins),
+            occurrences_mean_length(req->root, temp),
+            DatumGetSpanP(((Const *) period)->constvalue));
+          req->rows = Max(1.0, rows);
+          ret = (Node *) req;
+        }
+      }
+    }
+  }
+  PG_RETURN_POINTER(ret);
 }
 
 /*****************************************************************************/

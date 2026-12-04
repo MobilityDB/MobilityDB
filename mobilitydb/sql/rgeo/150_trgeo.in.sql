@@ -528,6 +528,7 @@ CREATE FUNCTION occurrences(trgeometry, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence trgeometry)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(trgeometry, duration interval,
   torigin timestamptz DEFAULT '2000-01-03')

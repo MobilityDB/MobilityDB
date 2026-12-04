@@ -57,7 +57,7 @@ LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OR REPLACE FUNCTION rotate(tgeometry,float,geometry)
 RETURNS tgeometry
-AS 'MODULE_PATHNAME', 'Tgeo_rotate_geo'
+AS 'MODULE_PATHNAME', 'Tgeo_rotate_origin'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OR REPLACE FUNCTION rotateZ(tgeometry,float)
@@ -139,30 +139,30 @@ CREATE FUNCTION tprecision(tgeography, duration interval,
 
 CREATE FUNCTION minDistSimplify(tgeometry, float)
 RETURNS tgeometry
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION minDistSimplify(tgeography, float)
 RETURNS tgeography
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION minTimeDeltaSimplify(tgeometry, interval)
 RETURNS tgeometry
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION minTimeDeltaSimplify(tgeography, interval)
 RETURNS tgeography
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION maxDistSimplify(tgeometry, float, boolean DEFAULT TRUE)
 RETURNS tgeometry
-AS 'MODULE_PATHNAME', 'Temporal_simplify_max_dist'
+AS 'MODULE_PATHNAME', 'Temporal_max_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION douglasPeuckerSimplify(tgeometry, float, boolean DEFAULT TRUE)
 RETURNS tgeometry
-AS 'MODULE_PATHNAME', 'Temporal_simplify_dp'
+AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- CREATE FUNCTION asMVTGeom(tgeo tgeometry, bounds stbox,

@@ -42,6 +42,7 @@
 /* PostgreSQL */
 #include <postgres.h>
 #include <varatt.h>
+#include <utils/datetime.h>
 #include <utils/timestamp.h>
 #include <utils/varlena.h>
 /* PostGIS */
@@ -934,6 +935,61 @@ dateset_origins(const Set *s, const text *zone)
   /* The origins of distinct days are distinct and keep the order of the
    * days */
   return set_make_free(values, s->count, T_TIMESTAMPTZ, ORDER_NO);
+}
+
+/**
+ * @ingroup meos_setspan_conversion
+ * @brief Return the dates of a date span that fall on the given days of the
+ * week
+ * @details The days are the bits of a mask, numbered as ISO 8601 numbers the
+ * days of the week: bit 0 for Monday to bit 6 for Sunday, so that 31 is
+ * Monday to Friday and 96 is Saturday and Sunday. This is the weekly rule
+ * every schedule format states, the seven columns of the calendar of the
+ * General Transit Feed Specification among them, and the dates it answers
+ * are the service dates of that rule over the span.
+ * @param[in] s Span
+ * @param[in] weekdays Mask of the days of the week, from 0 to 127
+ * @return On a mask or a span with no date falling on its days, NULL with no
+ * error, as a set has at least one value
+ * @errval NULL
+ * @note The service dates it answers are those #dateset_origins maps to
+ * origins; the day of a date is read with #j2day, as PostgreSQL reads it for
+ * `extract(isodow ...)`
+ * @csqlfn #Datespan_weekdays()
+ */
+Set *
+datespan_weekdays(const Span *s, int weekdays)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_DATESPAN(s, NULL);
+  if (weekdays < 0 || weekdays > 127)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The days of the week must be a mask from 0 to 127: %d", weekdays);
+    return NULL;
+  }
+  /* The bounds of a date span are finite, as its constructors require, and
+   * the span is canonicalized, so the dates are those from the lower bound up
+   * to the upper bound excluded */
+  DateADT lower = DatumGetDateADT(s->lower);
+  DateADT upper = DatumGetDateADT(s->upper);
+  Datum *values = palloc(sizeof(Datum) * (upper - lower));
+  int count = 0;
+  for (DateADT d = lower; d < upper; d++)
+  {
+    /* The locution of PostgreSQL for the days of the week numbered from 0
+     * for Monday to 6 for Sunday */
+    int day = j2day(d + POSTGRES_EPOCH_JDATE - 1);
+    if (weekdays & (1 << day))
+      values[count++] = DateADTGetDatum(d);
+  }
+  if (count == 0)
+  {
+    pfree(values);
+    return NULL;
+  }
+  /* The dates are distinct and increasing */
+  return set_make_free(values, count, T_DATE, ORDER_NO);
 }
 
 /**

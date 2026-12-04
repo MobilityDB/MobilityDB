@@ -122,40 +122,40 @@ Tpcpatch_pcid(PG_FUNCTION_ARGS)
   PG_RETURN_INT32((int32) result);
 }
 
-PGDLLEXPORT Datum Tpcpatch_start_npoints(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Tpcpatch_start_npoints);
+PGDLLEXPORT Datum Tpcpatch_start_num_points(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tpcpatch_start_num_points);
 /**
  * @ingroup mobilitydb_pointcloud_accessor
  * @brief Return the number of points in the first instant's pcpatch
  * @sqlfn startNumPoints()
  */
 Datum
-Tpcpatch_start_npoints(PG_FUNCTION_ARGS)
+Tpcpatch_start_num_points(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-  uint32_t result = tpcpatch_start_npoints(temp);
+  uint32_t result = tpcpatch_start_num_points(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_INT32((int32) result);
 }
 
-PGDLLEXPORT Datum Tpcpatch_end_npoints(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Tpcpatch_end_npoints);
+PGDLLEXPORT Datum Tpcpatch_end_num_points(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tpcpatch_end_num_points);
 /**
  * @ingroup mobilitydb_pointcloud_accessor
  * @brief Return the number of points in the last instant's pcpatch
  * @sqlfn endNumPoints()
  */
 Datum
-Tpcpatch_end_npoints(PG_FUNCTION_ARGS)
+Tpcpatch_end_num_points(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-  uint32_t result = tpcpatch_end_npoints(temp);
+  uint32_t result = tpcpatch_end_num_points(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_INT32((int32) result);
 }
 
-PGDLLEXPORT Datum Tpcpatch_npoints(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Tpcpatch_npoints);
+PGDLLEXPORT Datum Tpcpatch_num_points(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tpcpatch_num_points);
 /**
  * @ingroup mobilitydb_pointcloud_accessor
  * @brief Return the total number of points across every instant's pcpatch in a
@@ -163,10 +163,10 @@ PG_FUNCTION_INFO_V1(Tpcpatch_npoints);
  * @sqlfn numPoints()
  */
 Datum
-Tpcpatch_npoints(PG_FUNCTION_ARGS)
+Tpcpatch_num_points(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-  int64 result = tpcpatch_npoints(temp);
+  int64 result = tpcpatch_num_points(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_INT64(result);
 }

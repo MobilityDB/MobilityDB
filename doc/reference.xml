@@ -765,7 +765,7 @@
 					<para><link linkend="ttype_shiftTime"><varname>shiftTime</varname>, <varname>scaleTime</varname>, <varname>shiftScaleTime</varname></link>: Shift and/or scale the time span of a temporal value by one or two intervals</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="ttype_occurrences"><varname>origins</varname>, <varname>occurrence</varname>, <varname>occurrenceOrigins</varname>, <varname>occurrences</varname></link>: Return the occurrences of a recurring temporal value &SRF;</para>
+					<para><link linkend="ttype_occurrences"><varname>weekdays</varname>, <varname>origins</varname>, <varname>occurrence</varname>, <varname>occurrenceOrigins</varname>, <varname>occurrences</varname></link>: Return the occurrences of a periodic temporal value &SRF;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="ttype_unnest"><varname>unnest</varname></link>: Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value &SRF;</para>
@@ -4327,10 +4327,10 @@
 					<para><link linkend="tpcpoint_tCount"><varname>tCount</varname>, <varname>wCount</varname></link>: Temporal count and window count of overlapping rows at each timestamp</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tnpoints"><varname>tnpoints</varname></link>: Per-instant pcpatch point count, summed across rows</para>
+					<para><link linkend="tpcpatch_tNumPoints"><varname>tNumPoints</varname></link>: Per-instant pcpatch point count, summed across rows</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpcpatch_tdensity"><varname>tdensity</varname></link>: Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>
+					<para><link linkend="tpcpatch_tDensity"><varname>tDensity</varname></link>: Per-instant point density (<varname>numPoints / xy-bbox-area</varname>) summed across rows</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tpcpoint_mergeAgg"><varname>merge</varname></link>: Combine multiple temporal values into a single one with all input instants merged in temporal order</para>

@@ -63,6 +63,12 @@ CREATE FUNCTION meosFullVersion()
   AS 'MODULE_PATHNAME', 'Meos_full_version'
   LANGUAGE C IMMUTABLE PARALLEL SAFE;
 
+-- The number of rows of the table function occurrences, given to the planner
+CREATE FUNCTION temporal_occurrences_supportfn(internal)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_occurrences_supportfn'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /******************************************************************************
  * Input/Output
  ******************************************************************************/
@@ -1607,26 +1613,31 @@ CREATE FUNCTION occurrences(tbool, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tbool)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION occurrences(tint, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tint)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION occurrences(tbigint, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tbigint)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION occurrences(tfloat, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence tfloat)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION occurrences(ttext, ref timestamptz, origins tstzset,
   period tstzspan)
   RETURNS TABLE(origin timestamptz, occurrence ttext)
   AS 'MODULE_PATHNAME', 'Temporal_occurrences'
+  SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tint, duration interval,
@@ -2351,44 +2362,44 @@ CREATE FUNCTION deleteTime(ttext, tstzspanset, connect boolean DEFAULT TRUE)
 
 CREATE FUNCTION segmentMinDuration(tbool, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_min_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_min_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMinDuration(tint, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_min_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_min_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMinDuration(tbigint, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_min_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_min_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMinDuration(tfloat, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_min_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_min_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMinDuration(ttext, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_min_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_min_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION segmentMaxDuration(tbool, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_max_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_max_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMaxDuration(tint, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_max_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_max_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMaxDuration(tbigint, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_max_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_max_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMaxDuration(tfloat, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_max_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_max_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION segmentMaxDuration(ttext, interval, boolean DEFAULT true)
   RETURNS tbool
-  AS 'MODULE_PATHNAME', 'Temporal_segm_max_duration'
+  AS 'MODULE_PATHNAME', 'Temporal_segment_max_duration'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************

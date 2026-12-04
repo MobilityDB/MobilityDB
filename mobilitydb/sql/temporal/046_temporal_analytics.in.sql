@@ -36,27 +36,27 @@
 
 CREATE FUNCTION minDistSimplify(tfloat, float)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_dist'
+AS 'MODULE_PATHNAME', 'Temporal_min_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION minTimeDeltaSimplify(tfloat, interval)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_simplify_min_tdelta'
+AS 'MODULE_PATHNAME', 'Temporal_min_time_delta_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION maxDistSimplify(tfloat, float, boolean DEFAULT TRUE)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_simplify_max_dist'
+AS 'MODULE_PATHNAME', 'Temporal_max_dist_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION douglasPeuckerSimplify(tfloat, float, boolean DEFAULT TRUE)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_simplify_dp'
+AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION extendedKalmanFilter(tfloat, gate float, q float, variance float, to_drop boolean DEFAULT TRUE)
 RETURNS tfloat
-AS 'MODULE_PATHNAME', 'Temporal_ext_kalman_filter'
+AS 'MODULE_PATHNAME', 'Temporal_extended_kalman_filter'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION reachabilityFilter(tfloat, maxspeed float)

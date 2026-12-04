@@ -172,9 +172,9 @@ int main(void)
   /* Fill the array of cluster numbers */
   for (i = 0; i < num_clusters; i++)
   {
-    for (j = 0; j < geo_num_geos(clusters[i]); j++)
+    for (j = 0; j < geo_num_geometries(clusters[i]); j++)
     {
-      GSERIALIZED *subgeo = geo_geo_n(clusters[i], j + 1);
+      GSERIALIZED *subgeo = geo_geometry_n(clusters[i], j + 1);
       for (k = 0; k < num_records; k++)
       {
         if (geo_equals(subgeo, geoms[k]))

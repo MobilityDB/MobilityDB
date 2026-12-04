@@ -192,7 +192,7 @@ ekf_tinstant(bool point, double x, double y, double z, bool hasz,
  * @return NULL when a value the filter computes leaves the doubles
  */
 static TSequence *
-tsequence_ext_kalman_filter(const TSequence *seq,
+tsequence_extended_kalman_filter(const TSequence *seq,
   MeosType temptype, double gate, double q, double variance, bool to_drop)
 {
   if (seq->count < 2)
@@ -372,10 +372,11 @@ tsequence_ext_kalman_filter(const TSequence *seq,
 /**
  * @ingroup meos_temporal_analytics_simplify
  * @brief EKF-based outlier filtering for temporal floats/points
- * @csqlfn #Temporal_ext_kalman_filter()
+ * @csqlfn #Temporal_extended_kalman_filter()
  */
 Temporal *
-temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double variance, bool to_drop)
+temporal_extended_kalman_filter(const Temporal *temp, double gate, double q,
+  double variance, bool to_drop)
 {
   /* Validate input */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -395,7 +396,7 @@ temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double v
     case TSEQUENCE:
     {
       const TSequence *seq = (const TSequence *) temp;
-      return (Temporal *) tsequence_ext_kalman_filter(seq, temp->temptype,
+      return (Temporal *) tsequence_extended_kalman_filter(seq, temp->temptype,
         gate, q, variance, to_drop);
     }
     default: /* TSEQUENCESET */
@@ -404,7 +405,7 @@ temporal_ext_kalman_filter(const Temporal *temp, double gate, double q, double v
       TSequence **seqs = palloc(sizeof(TSequence *) * ss->count);
       for (int i = 0; i < ss->count; i++) {
         const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-        seqs[i] = tsequence_ext_kalman_filter(seq, temp->temptype,
+        seqs[i] = tsequence_extended_kalman_filter(seq, temp->temptype,
           gate, q, variance, to_drop);
         /* A value the filter computes left the doubles */
         if (! seqs[i])
@@ -459,7 +460,7 @@ struct ReachabilityState
  * @brief Ensure that the reports of a temporal type can be walked: a
  * temporal float, whose distance is the difference of its values, or a
  * temporal point, whose distance is the planar or the geodetic one
- * @details The types are those of #temporal_ext_kalman_filter and the
+ * @details The types are those of #temporal_extended_kalman_filter and the
  * temporal geography point
  */
 static bool
@@ -1084,7 +1085,7 @@ tsequence_reachability_rebuild(const TSequence *seq, TInstant **insts,
  * reach, and the instants before the seed are walked backwards from it. The
  * value is dropped whole when more than half of its instants are unreachable
  * from the instant before. The kept instants keep their sequences and the
- * interpolation of the value, as #temporal_ext_kalman_filter keeps them.
+ * interpolation of the value, as #temporal_extended_kalman_filter keeps them.
  * @param[in] temp Temporal value
  * @param[in] maxspeed Maximum speed, in units of the values per second
  * @return The kept instants, NULL when the value is dropped whole
@@ -2317,10 +2318,10 @@ temporal_frechet_distance(const Temporal *temp1, const Temporal *temp2,
  * sphere; read for temporal geographies only, as in #stbox_area
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
- * @csqlfn #Temporal_dyntimewarp_distance()
+ * @csqlfn #Temporal_dyn_time_warp_distance()
  */
 double
-temporal_dyntimewarp_distance(const Temporal *temp1, const Temporal *temp2,
+temporal_dyn_time_warp_distance(const Temporal *temp1, const Temporal *temp2,
   bool spheroid)
 {
   /* Ensure the validity of the arguments */
@@ -2575,10 +2576,10 @@ temporal_similarity_path(const Temporal *temp1, const Temporal *temp2,
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
- * @csqlfn #Temporal_frechet_path()
+ * @csqlfn #Temporal_frechet_distance_path()
  */
 Match *
-temporal_frechet_path(const Temporal *temp1, const Temporal *temp2,
+temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2,
   bool spheroid, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2597,10 +2598,10 @@ temporal_frechet_path(const Temporal *temp1, const Temporal *temp2,
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
- * @csqlfn #Temporal_dyntimewarp_path()
+ * @csqlfn #Temporal_dyn_time_warp_path()
  */
 Match *
-temporal_dyntimewarp_path(const Temporal *temp1, const Temporal *temp2,
+temporal_dyn_time_warp_path(const Temporal *temp1, const Temporal *temp2,
   bool spheroid, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2713,7 +2714,7 @@ temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2,
  * @param[in] dist Minimum distance
  */
 TSequence *
-tsequence_simplify_min_dist(const TSequence *seq, double dist)
+tsequence_min_dist_simplify(const TSequence *seq, double dist)
 {
   LiftedFunctionInfo lfinfo;
   memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
@@ -2754,11 +2755,11 @@ tsequence_simplify_min_dist(const TSequence *seq, double dist)
  * @param[in] dist Distance
  */
 TSequenceSet *
-tsequenceset_simplify_min_dist(const TSequenceSet *ss, double dist)
+tsequenceset_min_dist_simplify(const TSequenceSet *ss, double dist)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_min_dist(TSEQUENCESET_SEQ_N(ss, i), dist);
+    sequences[i] = tsequence_min_dist_simplify(TSEQUENCESET_SEQ_N(ss, i), dist);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -2881,10 +2882,10 @@ ensure_tsimplify_type(MeosType type)
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_min_dist()
+ * @csqlfn #Temporal_min_dist_simplify()
  */
 Temporal *
-temporal_simplify_min_dist(const Temporal *temp, double dist)
+temporal_min_dist_simplify(const Temporal *temp, double dist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -2905,14 +2906,14 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_min_dist(point, dist);
+    Temporal *simp = temporal_min_dist_simplify(point, dist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_min_dist((TSequence *) temp, dist);
-  return (Temporal *) tsequenceset_simplify_min_dist((TSequenceSet *) temp,
+    return (Temporal *) tsequence_min_dist_simplify((TSequence *) temp, dist);
+  return (Temporal *) tsequenceset_min_dist_simplify((TSequenceSet *) temp,
     dist);
 }
 
@@ -2929,7 +2930,7 @@ temporal_simplify_min_dist(const Temporal *temp, double dist)
  * @param[in] mint Minimum time interval
  */
 TSequence *
-tsequence_simplify_min_tdelta(const TSequence *seq, const Interval *mint)
+tsequence_min_time_delta_simplify(const TSequence *seq, const Interval *mint)
 {
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   /* Add first instant to the output sequence */
@@ -2968,11 +2969,13 @@ tsequence_simplify_min_tdelta(const TSequence *seq, const Interval *mint)
  * @param[in] mint Minimum time interval
  */
 TSequenceSet *
-tsequenceset_simplify_min_tdelta(const TSequenceSet *ss, const Interval *mint)
+tsequenceset_min_time_delta_simplify(const TSequenceSet *ss,
+  const Interval *mint)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_min_tdelta(TSEQUENCESET_SEQ_N(ss, i), mint);
+    sequences[i] = tsequence_min_time_delta_simplify(TSEQUENCESET_SEQ_N(ss, i),
+      mint);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -2989,10 +2992,10 @@ tsequenceset_simplify_min_tdelta(const TSequenceSet *ss, const Interval *mint)
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_min_tdelta()
+ * @csqlfn #Temporal_min_time_delta_simplify()
  */
 Temporal *
-temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
+temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(mint, NULL);
@@ -3011,15 +3014,16 @@ temporal_simplify_min_tdelta(const Temporal *temp, const Interval *mint)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_min_tdelta(point, mint);
+    Temporal *simp = temporal_min_time_delta_simplify(point, mint);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_min_tdelta((TSequence *) temp, mint);
-  return (Temporal *) tsequenceset_simplify_min_tdelta((TSequenceSet *) temp,
-    mint);
+    return (Temporal *) tsequence_min_time_delta_simplify((TSequence *) temp,
+      mint);
+  return (Temporal *) tsequenceset_min_time_delta_simplify(
+    (TSequenceSet *) temp, mint);
 }
 
 /***********************************************************************
@@ -3265,7 +3269,7 @@ tpointseq_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 TSequence *
-tsequence_simplify_max_dist(const TSequence *seq, double dist, bool syncdist,
+tsequence_max_dist_simplify(const TSequence *seq, double dist, bool syncdist,
   uint32_t minpts)
 {
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
@@ -3317,12 +3321,12 @@ tsequence_simplify_max_dist(const TSequence *seq, double dist, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 static TSequenceSet *
-tsequenceset_simplify_max_dist(const TSequenceSet *ss, double dist,
+tsequenceset_max_dist_simplify(const TSequenceSet *ss, double dist,
   bool syncdist, uint32_t minpts)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_max_dist(TSEQUENCESET_SEQ_N(ss, i), dist,
+    sequences[i] = tsequence_max_dist_simplify(TSEQUENCESET_SEQ_N(ss, i), dist,
       syncdist, minpts);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
@@ -3340,10 +3344,10 @@ tsequenceset_simplify_max_dist(const TSequenceSet *ss, double dist,
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_max_dist()
+ * @csqlfn #Temporal_max_dist_simplify()
  */
 Temporal *
-temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
+temporal_max_dist_simplify(const Temporal *temp, double dist, bool syncdist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -3364,15 +3368,15 @@ temporal_simplify_max_dist(const Temporal *temp, double dist, bool syncdist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_max_dist(point, dist, syncdist);
+    Temporal *simp = temporal_max_dist_simplify(point, dist, syncdist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_max_dist((TSequence *) temp, dist,
+    return (Temporal *) tsequence_max_dist_simplify((TSequence *) temp, dist,
       syncdist, 2);
-  return (Temporal *) tsequenceset_simplify_max_dist((TSequenceSet *) temp,
+  return (Temporal *) tsequenceset_max_dist_simplify((TSequenceSet *) temp,
     dist, syncdist, 2);
 }
 
@@ -3399,8 +3403,8 @@ int_cmp(const void *a, const void *b)
  * Douglas-Peucker line simplification algorithm
  */
 static TSequence *
-tsequence_simplify_dp(const TSequence *seq, double dist, bool syncdist,
-  uint32_t minpts)
+tsequence_douglas_peucker_simplify(const TSequence *seq, double dist,
+  bool syncdist, uint32_t minpts)
 {
   int *stack, *outlist; /* recursion stack */
   int stack_static[DP_STACK_SIZE];
@@ -3480,13 +3484,13 @@ tsequence_simplify_dp(const TSequence *seq, double dist, bool syncdist,
  * @param[in] minpts Minimum number of points
  */
 static TSequenceSet *
-tsequenceset_simplify_dp(const TSequenceSet *ss, double dist, bool syncdist,
-  uint32_t minpts)
+tsequenceset_douglas_peucker_simplify(const TSequenceSet *ss, double dist,
+  bool syncdist, uint32_t minpts)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_simplify_dp(TSEQUENCESET_SEQ_N(ss, i), dist,
-      syncdist, minpts);
+    sequences[i] = tsequence_douglas_peucker_simplify(TSEQUENCESET_SEQ_N(ss, i),
+      dist, syncdist, minpts);
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -3503,10 +3507,11 @@ tsequenceset_simplify_dp(const TSequenceSet *ss, double dist, bool syncdist,
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
- * @csqlfn #Temporal_simplify_dp()
+ * @csqlfn #Temporal_douglas_peucker_simplify()
  */
 Temporal *
-temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
+temporal_douglas_peucker_simplify(const Temporal *temp, double dist,
+  bool syncdist)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL);
@@ -3527,16 +3532,16 @@ temporal_simplify_dp(const Temporal *temp, double dist, bool syncdist)
     Temporal *point = temporal_simplify_projection(temp);
     if (! point)
       return NULL;
-    Temporal *simp = temporal_simplify_dp(point, dist, syncdist);
+    Temporal *simp = temporal_douglas_peucker_simplify(point, dist, syncdist);
     Temporal *result = temporal_simplify_restore(temp, simp);
     pfree(point); pfree(simp);
     return result;
   }
   if (temp->subtype == TSEQUENCE)
-    return (Temporal *) tsequence_simplify_dp((TSequence *) temp, dist,
-      syncdist, 2);
-  return (Temporal *) tsequenceset_simplify_dp((TSequenceSet *) temp, dist,
-    syncdist, 2);
+    return (Temporal *) tsequence_douglas_peucker_simplify((TSequence *) temp,
+      dist, syncdist, 2);
+  return (Temporal *) tsequenceset_douglas_peucker_simplify(
+    (TSequenceSet *) temp, dist, syncdist, 2);
 }
 
 

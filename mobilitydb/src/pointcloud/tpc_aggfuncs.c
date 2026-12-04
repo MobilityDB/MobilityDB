@@ -53,7 +53,7 @@
 #include "temporal/skiplist.h"          /* PG_RETURN_SKIPLIST_P macro */
 #include "pg_temporal/skiplist.h"       /* INPUT_AGG_TRANS_STATE etc. */
 
-/* Internal MEOS combine functions reused by the tnpoints / tdensity
+/* Internal MEOS combine functions reused by the tNumPoints / tDensity
  * aggregates. */
 extern Datum datum_sum_int32(Datum l, Datum r);
 extern Datum datum_sum_float8(Datum l, Datum r);
@@ -138,25 +138,25 @@ Tpcbox_extent_combinefn(PG_FUNCTION_ARGS)
 }
 
 /*****************************************************************************
- * tnpoints — temporal running point-count aggregate
+ * tNumPoints — temporal running point-count aggregate
  *
  * Distinct from tcount(tpcpatch), which counts the *number of patches*
- * present at each instant. tnpoints accumulates the per-instant
+ * present at each instant. tNumPoints accumulates the per-instant
  * pcpatch's npoints, so the result tint reads as "how many points
  * total are in the cloud at time t".
  *****************************************************************************/
 
-PGDLLEXPORT Datum Tpcpatch_tnpoints_transfn(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Tpcpatch_tnpoints_transfn);
+PGDLLEXPORT Datum Tpcpatch_tnum_points_transfn(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tpcpatch_tnum_points_transfn);
 /**
  * @ingroup mobilitydb_pointcloud_agg
- * @brief Transition function for tnpoints(tpcpatch) — temporal running sum of
+ * @brief Transition function for tNumPoints(tpcpatch) — temporal running sum of
  * per-instant pcpatch->npoints
- * @sqlfn tnpointsTransition()
- * @sqlaggfn tnpoints()
+ * @sqlfn tNumPointsTransition()
+ * @sqlaggfn tNumPoints()
  */
 Datum
-Tpcpatch_tnpoints_transfn(PG_FUNCTION_ARGS)
+Tpcpatch_tnum_points_transfn(PG_FUNCTION_ARGS)
 {
   SkipList *state;
   MemoryContext ctx;
@@ -170,7 +170,7 @@ Tpcpatch_tnpoints_transfn(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   store_fcinfo(fcinfo);
   int n;
-  TInstant **insts = tpcpatch_transform_tnpoints(temp, &n);
+  TInstant **insts = tpcpatch_transform_tnum_points(temp, &n);
   if (! state) state = temporal_skiplist_make();
   temporal_skiplist_splice(state, (void **) insts, n, &datum_sum_int32, false);
   for (int i = 0; i < n; i++)
@@ -182,7 +182,7 @@ Tpcpatch_tnpoints_transfn(PG_FUNCTION_ARGS)
 }
 
 /*****************************************************************************
- * tdensity — temporal running per-instant density aggregate
+ * tDensity — temporal running per-instant density aggregate
  *
  * Per-instant density is npoints / xy-bbox area. xy-bbox comes from the
  * pcpatch's inline PCBOUNDS (xmin/xmax/ymin/ymax). Composes with sum to
@@ -197,10 +197,10 @@ PGDLLEXPORT Datum Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tpcpatch_tdensity_transfn);
 /**
  * @ingroup mobilitydb_pointcloud_agg
- * @brief Transition function for tdensity(tpcpatch) — temporal running sum of
+ * @brief Transition function for tDensity(tpcpatch) — temporal running sum of
  * per-instant density (npoints / xy-bbox-area)
- * @sqlfn tdensityTransition()
- * @sqlaggfn tdensity()
+ * @sqlfn tDensityTransition()
+ * @sqlaggfn tDensity()
  */
 Datum
 Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS)

@@ -171,47 +171,47 @@ int main(void)
     no_orig += temporal_num_instants(trips[i].trip);
 
     /* Douglas-Peucker simplification */
-    Temporal *temp = temporal_simplify_dp(trips[i].trip, 1, false);
+    Temporal *temp = temporal_douglas_peucker_simplify(trips[i].trip, 1, false);
     dp_ed_1 += temporal_mem_size(temp);
     no_dp_ed_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_dp(trips[i].trip, 10, false);
+    temp = temporal_douglas_peucker_simplify(trips[i].trip, 10, false);
     dp_ed_10 += temporal_mem_size(temp);
     no_dp_ed_10 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_dp(trips[i].trip, 1, true);
+    temp = temporal_douglas_peucker_simplify(trips[i].trip, 1, true);
     dp_sed_1 += temporal_mem_size(temp);
     no_dp_sed_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_dp(trips[i].trip, 10, true);
+    temp = temporal_douglas_peucker_simplify(trips[i].trip, 10, true);
     dp_sed_10 += temporal_mem_size(temp);
     no_dp_sed_10 += temporal_num_instants(temp);
     free(temp);
 
     /* Douglas-Peucker maximum distance simplification */
-    temp = temporal_simplify_max_dist(trips[i].trip, 1, false);
+    temp = temporal_max_dist_simplify(trips[i].trip, 1, false);
     max_dist_ed_1 += temporal_mem_size(temp);
     no_max_dist_ed_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_max_dist(trips[i].trip, 10, false);
+    temp = temporal_max_dist_simplify(trips[i].trip, 10, false);
     max_dist_ed_10 += temporal_mem_size(temp);
     no_max_dist_ed_10 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_max_dist(trips[i].trip, 1, true);
+    temp = temporal_max_dist_simplify(trips[i].trip, 1, true);
     max_dist_sed_1 += temporal_mem_size(temp);
     no_max_dist_sed_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_max_dist(trips[i].trip, 10, true);
+    temp = temporal_max_dist_simplify(trips[i].trip, 10, true);
     max_dist_sed_10 += temporal_mem_size(temp);
     no_max_dist_sed_10 += temporal_num_instants(temp);
     free(temp);
 
     /* Minimum distance simplification */
-    temp = temporal_simplify_min_dist(trips[i].trip, 1);
+    temp = temporal_min_dist_simplify(trips[i].trip, 1);
     min_dist_1 += temporal_mem_size(temp);
     no_min_dist_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_min_dist(trips[i].trip, 10);
+    temp = temporal_min_dist_simplify(trips[i].trip, 10);
     min_dist_10 += temporal_mem_size(temp);
     no_min_dist_10 += temporal_num_instants(temp);
     free(temp);
@@ -219,11 +219,11 @@ int main(void)
     /* Minimum tdelta simplification */
     Interval *secs1 = interval_in("1 second", -1);
     Interval *secs10 = interval_in("10 seconds", -1);
-    temp = temporal_simplify_min_tdelta(trips[i].trip, secs1);
+    temp = temporal_min_time_delta_simplify(trips[i].trip, secs1);
     min_tdelta_1 += temporal_mem_size(temp);
     no_min_tdelta_1 += temporal_num_instants(temp);
     free(temp);
-    temp = temporal_simplify_min_tdelta(trips[i].trip, secs10);
+    temp = temporal_min_time_delta_simplify(trips[i].trip, secs10);
     min_tdelta_10 += temporal_mem_size(temp);
     no_min_tdelta_10 += temporal_num_instants(temp);
     free(temp);
