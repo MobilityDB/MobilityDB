@@ -1965,16 +1965,17 @@ dist_shortline_serialize(int32_t srid, double px, double py, double qx,
 
 /**
  * @brief Return the shortest line from a point (@p r = 0) or a disc at rest
- * to a geometry of straight edges, not empty, or NULL for a geometry of
- * another type
+ * to a geometry of straight edges or of faces, not empty, or NULL for a
+ * geometry of another type
  * @details A unit at rest asks one question of the geometry, so it reads the
  * coordinates in place (#geom_distance2d_disc_witness) instead of paying for
  * the edges and the bucket hierarchy of #dist_geom_build, which a moving
  * value reads over its many units. The segment that answers the distance
  * gives the line, each end the double nearest its exact value
- * (#point_segment_shortestline_exact); a centre inside a polygon gives the
- * line of no length at the centre, and a disc meeting the geometry the line
- * of no length at its nearest point, as #dist_segm_shortestline gives them
+ * (#point_segment_shortestline_exact); a centre inside a polygon or a
+ * triangle gives the line of no length at the centre, and a disc meeting the
+ * geometry the line of no length at its nearest point, as
+ * #dist_segm_shortestline gives them
  */
 GSERIALIZED *
 dist_shortline_rest(const double *c, double r, const GSERIALIZED *gs)

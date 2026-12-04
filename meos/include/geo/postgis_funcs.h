@@ -90,8 +90,6 @@ extern bool geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
 extern bool geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
-extern double geom_distance2d_disc(const double *c, double r,
-  const GSERIALIZED *gs);
 extern double geom_distance2d_disc_witness(const double *c, double r,
   const GSERIALIZED *gs, double *seg, bool *inside);
 extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);
@@ -104,5 +102,16 @@ extern LWGEOM *lwgeom_line_interpolate_point(LWGEOM *geom, double fraction,
   int32_t srid, char repeat);
 
 /*****************************************************************************/
+
+/**
+ * @brief Return the double nearest the distance of a geometry of straight
+ * edges or of faces to the disc of centre @p c and radius @p r, 2D, or -1 for
+ * a geometry of another type, as #geom_distance2d_disc_witness answers it
+ */
+static inline double
+geom_distance2d_disc(const double *c, double r, const GSERIALIZED *gs)
+{
+  return geom_distance2d_disc_witness(c, r, gs, NULL, NULL);
+}
 
 #endif /* __POSTGIS_FUNCS_H__ */
