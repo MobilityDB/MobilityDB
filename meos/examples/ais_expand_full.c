@@ -297,7 +297,6 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
-        trips[j].num_records++;
         trips[j].num_trip_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
@@ -349,6 +348,7 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
+        trips[j].num_SOG_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
       last = TSEQUENCE_INST_N(trips[j].SOG, trips[j].SOG->count - 1);
