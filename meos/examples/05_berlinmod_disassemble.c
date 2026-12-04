@@ -212,7 +212,7 @@ int main(void)
     char *geom_str = geo_as_ewkt((GSERIALIZED *) &min_inst->value, 6,
       &size_out);
     char *time_str = timestamptz_out(min_inst->t, &size_out);
-    fprintf(file,"%d,%d,%s,%d,%s,%s\n", trips[min_trip].vehid,
+    fprintf(file,"%d,%d,%s,%d,%s,%s\n", trips[min_trip].tripid,
       trips[min_trip].vehid, date_str, trips[min_trip].seq, geom_str, time_str);
     free(date_str); free(geom_str); free(time_str); free(min_inst);
     records_out++;
