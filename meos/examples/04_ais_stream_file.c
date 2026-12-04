@@ -171,14 +171,14 @@ main(int argc, char **argv)
     }
     if (j < 0)
     {
-      j = num_ships++;
-      if (j == MAX_NUM_TRIPS)
+      if (num_ships == MAX_NUM_TRIPS)
       {
         printf("The maximum number of ships in the input file is bigger than %d",
           MAX_NUM_TRIPS);
         fclose(file_in);
         goto cleanup;
       }
+      j = num_ships++;
       trips[j].MMSI = rec.MMSI;
     }
 

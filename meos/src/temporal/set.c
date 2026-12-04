@@ -59,6 +59,8 @@
 #include "geo/tspatial_boxops.h"
 #if POINTCLOUD
   #include <meos_pointcloud.h>
+  #include "pointcloud/pcpoint.h"
+  #include "pointcloud/pcpatch.h"
 #endif
 
 #include <utils/jsonb.h>
@@ -448,6 +450,20 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
       if (! ensure_finite_geo(DatumGetGserializedP(values[i])))
         return NULL;
   }
+#if POINTCLOUD
+  else if (basetype == T_PCPOINT)
+  {
+    for (int i = 0; i < count; i++)
+      if (! ensure_finite_pcpoint((const Pcpoint *) DatumGetPointer(values[i])))
+        return NULL;
+  }
+  else if (basetype == T_PCPATCH)
+  {
+    for (int i = 0; i < count; i++)
+      if (! ensure_finite_pcpatch((const Pcpatch *) DatumGetPointer(values[i])))
+        return NULL;
+  }
+#endif /* POINTCLOUD */
   bool hasz = false;
   bool geodetic = false;
 #if POINTCLOUD
