@@ -87,6 +87,10 @@ int main(void)
   int num_err_records = 0;
   /* Number of records written */
   int num_writes = 0;
+  /* The input and output files, closed on exit when opened */
+  FILE *file_in = NULL, *file_out = NULL;
+  /* Exit value initialized to 1 (i.e., error) to quickly exit upon error */
+  int exit_value = EXIT_FAILURE;
 
   /* Initialize MEOS */
   meos_initialize();
@@ -101,7 +105,7 @@ int main(void)
    * Open the input file
    * Substitute the full file path in the first argument of fopen
    */
-  FILE *file_in = fopen("data/aisdk-2025-03-01.csv", "r");
+  file_in = fopen("data/aisdk-2025-03-01.csv", "r");
   if (! file_in)
   {
     printf("Error opening input file\n");
@@ -112,7 +116,7 @@ int main(void)
    * Open/create the output file 
    * Substitute the full file path in the first argument of fopen
    */
-  FILE *file_out = fopen("data/aisdk-2025-03-01_25832.csv", "w+");
+  file_out = fopen("data/aisdk-2025-03-01_25832.csv", "w+");
 
   if (! file_out)
   {
@@ -135,7 +139,6 @@ int main(void)
     if (ferror(file_in))
     {
       printf("\nError reading input file\n");
-      fclose(file_in);
       goto cleanup;
     }
 
@@ -231,7 +234,6 @@ int main(void)
       if (ferror(file_out))
       {
         printf("\nError writing to output file\n");
-        fclose(file_in);
         goto cleanup;
       }
       num_writes++;
@@ -246,20 +248,25 @@ int main(void)
   double time_taken = ((double) t) / CLOCKS_PER_SEC;
   printf("The program took %f seconds to execute\n", time_taken);
 
+  /* State that the program succeeded */
+  exit_value = EXIT_SUCCESS;
+
 /* Clean up */
 cleanup:
 
   /* Close the input file */
-  fclose(file_in);
+  if (file_in)
+    fclose(file_in);
 
   /* Close the output file */
-  fclose(file_out);
+  if (file_out)
+    fclose(file_out);
 
   // free(str_out); free(trip); free(trip_out);
 
   /* Finalize MEOS */
   meos_finalize();
-  return EXIT_SUCCESS;
+  return exit_value;
 }
 
 /*****************************************************************************/
