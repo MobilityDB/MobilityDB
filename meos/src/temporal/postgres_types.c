@@ -418,7 +418,8 @@ float8_in_opt_error(char *num, const char *type_name, const char *orig_string)
        */
       if (val == 0.0 || val >= HUGE_VAL || val <= -HUGE_VAL)
       {
-        char *errnumber = strdup(num);
+        char *errnumber = palloc(endptr - num + 1);
+        memcpy(errnumber, num, endptr - num);
         errnumber[endptr - num] = '\0';
         meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
           "\"%s\" is out of range for type double precision", errnumber);

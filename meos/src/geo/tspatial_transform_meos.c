@@ -38,6 +38,7 @@
 #endif /* ! MEOS */
 /* MEOS */
 #include <meos.h>
+#include "temporal/temporal.h"
 
 #define MAX_PROJ_LEN  512
 
@@ -108,8 +109,18 @@ char *SPATIAL_REF_SYS_CSV = MEOS_DATAROOTDIR "/spatial_ref_sys.csv";
 void
 meos_set_spatial_ref_sys_csv(const char* path)
 {
-  SPATIAL_REF_SYS_CSV = malloc(strlen(path) + 1);
-  strcpy(SPATIAL_REF_SYS_CSV, path);
+  /* Ensure the validity of the arguments */
+  if (! ensure_not_null((void *) path))
+    return;
+  char *copy = malloc(strlen(path) + 1);
+  if (! copy)
+  {
+    meos_error(ERROR, MEOS_ERR_MEMORY_ALLOC_ERROR,
+      "Cannot allocate the path of the spatial reference systems file");
+    return;
+  }
+  strcpy(copy, path);
+  SPATIAL_REF_SYS_CSV = copy;
 }
 
 typedef struct
