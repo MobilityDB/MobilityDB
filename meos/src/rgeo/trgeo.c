@@ -278,6 +278,30 @@ ensure_valid_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   return true;
 }
 
+/**
+ * @brief Ensure that the distance of an operand of a temporal rigid geometry
+ * can be computed, that is, that a value in three dimensions does not move
+ * in linear interpolation
+ * @details A value in step or discrete interpolation keeps its value between
+ * its instants, so its distance in three dimensions is the static distance
+ * at each instant (#geom_distance3d). The distance of a value in three
+ * dimensions moving in linear interpolation is a case the type does not yet
+ * answer, so it raises the error of a feature not supported, as the other
+ * cases of the type not yet answered do
+ * @param[in] temp Temporal rigid geometry or temporal point
+ */
+bool
+ensure_trgeometry_not_linear_3d(const Temporal *temp)
+{
+  if (! MEOS_FLAGS_GET_Z(temp->flags) || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return true;
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+    "The distance of a temporal value in three dimensions in linear "
+    "interpolation is not yet supported");
+  return false;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/

@@ -62,6 +62,7 @@ extern int trgeometry_geo_common_dims(const Temporal *temp,
 extern int trgeometry_temporal_common_dims(const Temporal *temp1,
   const Temporal *temp2, const Temporal **out1, const Temporal **out2);
 extern void trgeometry_operand_free(const void *arg, const void *operand);
+extern bool ensure_trgeometry_not_linear_3d(const Temporal *temp);
 extern const GSERIALIZED *trgeometry_geom_p(const Temporal *temp);
 extern bool trgeometry_ref_is_flat(const GSERIALIZED *gs);
 extern bool trgeometry_shadow_rigid(const Temporal *temp);
