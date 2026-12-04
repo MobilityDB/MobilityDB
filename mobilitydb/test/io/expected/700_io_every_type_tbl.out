@@ -2161,6 +2161,10 @@ SELECT asEWKT(transformPipeline(tcbuffer 'SRID=4326;{Cbuffer(Point(4.3525 50.846
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/210_tcbuffer_distance.sql
 -------------------------------------------------------------------------------
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 3)', tcbuffer '[Cbuffer(Point(0 0), 0.5)@2001-01-01, Cbuffer(Point(4 0), 0.5)@2001-01-05]'));
                         astext                        
 ------------------------------------------------------
@@ -2241,6 +2245,7 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Poi
  [6.81025@Mon Jan 01 00:00:00 2001 PST, 2.499091@Thu Jan 04 01:08:19.323438 2001 PST, 2.81025@Fri Jan 05 00:00:00 2001 PST]
 (1 row)
 
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_equality.sql
 -------------------------------------------------------------------------------
@@ -12392,6 +12397,8 @@ SELECT asEWKT(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01'::tgeography);
 
 SELECT asEWKT(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]'::tgeometry);
 ERROR:  The temporal type cannot have linear interpolation
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(centroid(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,3 3)@2001-01-02, Polygon((1 1,4 4,7 1,1 1))@2001-01-03]'));
                                                                  astext                                                                  
 -----------------------------------------------------------------------------------------------------------------------------------------
@@ -12911,6 +12918,7 @@ SELECT asEWKT(force3D(tgeography 'Linestring(0 0,1 1)@2001-01-01', 50));
  SRID=4326;LINESTRING Z (0 0 50,1 1 50)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/056_tgeo_spatialfuncs_tbl.sql
 -------------------------------------------------------------------------------
@@ -23919,6 +23927,10 @@ SELECT asEWKT(force2D(tpose 'SRID=3812;Pose(Point(1 1 5),1,0,0,0)@2001-01-01'), 
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/113_tpose_distance.sql
 -------------------------------------------------------------------------------
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(tpose '[GeodPose(Point(0 0), 0)@2001-01-01, GeodPose(Point(2 0), 0)@2001-01-03]', geography 'Point(1 1)'), 3);
                        astext                        
 -----------------------------------------------------
@@ -23955,6 +23967,8 @@ SELECT asText(round(tpose 'SRID=4326;GeodPose(Point(0 0), 0)@2001-01-01' <-> pos
  111319.491@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 0)', tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]'));
                      astext                      
 -------------------------------------------------
@@ -23987,6 +24001,7 @@ SELECT asText(nearestApproachInstant(
  Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/114_tpose_tempspatialrels.sql
 -------------------------------------------------------------------------------
@@ -24745,6 +24760,12 @@ SELECT asText(atStbox(tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(10 
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/560_tposechain_distance.sql
 -------------------------------------------------------------------------------
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 SELECT asText(nearestApproachInstant(geometry 'Point(2 0)', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'));
                            astext                           
 ------------------------------------------------------------
@@ -24821,6 +24842,7 @@ SELECT asText(appendInstant(temp, 'linear', 1.0, interval '2 days')) FROM (VALUE
  {[Pose(POINT(0 0),0)@Mon Jan 01 00:00:00 2001 PST], [Pose(POINT(10 0),0)@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/561_tposechain_aggfuncs.sql
 -------------------------------------------------------------------------------
@@ -32262,6 +32284,8 @@ ERROR:  invalid input syntax for type integer: "1.5"
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/040_temporal_aggfuncs.sql
 -------------------------------------------------------------------------------
+\set VERBOSITY terse
+\set VERBOSITY default
 WITH temp(inst) AS (
   SELECT tfloat '1@2001-01-01' UNION SELECT tfloat '2@2001-01-02' UNION
   SELECT tfloat '3@2001-01-05' UNION SELECT tfloat '5@2001-01-06' UNION
@@ -32279,6 +32303,7 @@ SET enable_mergejoin = off;
 RESET enable_hashjoin;
 RESET enable_mergejoin;
 RESET ALL;
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/048_temporal_error_sqlstate.sql
 -------------------------------------------------------------------------------

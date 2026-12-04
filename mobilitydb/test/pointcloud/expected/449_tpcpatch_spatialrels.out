@@ -126,19 +126,16 @@ ERROR:  The tgeometry cannot have Z dimension
 CONTEXT:  SQL function "econtains" statement 1
 /* Errors: a patch is a set of points, so it neither contains nor covers a
    geometry and two patches do not touch */
+\set VERBOSITY terse
 SELECT eContains(:flat, :square);
-ERROR:  function econtains(tpcpatch, geometry) does not exist
-LINE 3: SELECT eContains(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARR...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function econtains(tpcpatch, geometry) does not exist at character 127
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT aCovers(:flat, :flatfar);
-ERROR:  function acovers(tpcpatch, tpcpatch) does not exist
-LINE 1: SELECT aCovers(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARRAY...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function acovers(tpcpatch, tpcpatch) does not exist at character 8
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT eTouches(:flat, :flatfar);
-ERROR:  function etouches(tpcpatch, tpcpatch) does not exist
-LINE 1: SELECT eTouches(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARRA...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function etouches(tpcpatch, tpcpatch) does not exist at character 8
+\set VERBOSITY default
 -------------------------------------------------------------------------------
