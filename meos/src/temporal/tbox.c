@@ -37,7 +37,7 @@
 /* C */
 #include <assert.h>
 #include <limits.h>
-#include <assert.h>
+#include <math.h>
 /* PostgreSQL */
 #include "common/hashfn.h"
 #include "port/pg_bitutils.h"

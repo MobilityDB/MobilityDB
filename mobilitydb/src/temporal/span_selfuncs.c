@@ -39,6 +39,7 @@
 
 /* C */
 #include <assert.h>
+#include <math.h>
 /* PostgreSQL */
 #include <access/htup_details.h>
 #include "utils/syscache.h"
