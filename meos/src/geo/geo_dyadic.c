@@ -3955,6 +3955,24 @@ incircle_sign_filter(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
+ * @brief Return the sign of the incircle determinant of four points that the
+ * evaluation in double leaves undecided
+ * @details The evaluation in pairs of doubles of #incircle_sign_filter is read
+ * against its own bound, and where it cannot tell either the exact sign is
+ * computed (#incircle_sign_exact). Kept out of #incircle_sign so that its
+ * decided path saves no register for these calls
+ */
+static pg_noinline int
+incircle_sign_undecided(double ax, double ay, double bx, double by,
+  double cx, double cy, double dx, double dy)
+{
+  int sign = incircle_sign_filter(ax, ay, bx, by, cx, cy, dx, dy);
+  if (sign != 2)
+    return sign;
+  return incircle_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
+}
+
+/**
  * @brief Return the sign of the incircle determinant of four points, decided
  * exactly
  * @details Positive where D lies inside the circle through A, B and C taken
@@ -3987,21 +4005,27 @@ incircle_sign(double ax, double ay, double bx, double by, double cx,
   double bound = (10.0 + 96.0 * DBL_EPSILON) * DBL_EPSILON * permanent;
   /* The bound holds where no product underflows: each nonzero difference of
    * at least 2^-240 keeps every product of two normal, and a later product
-   * that underflows errs by far less than the bound, of at least 2^-1012 */
+   * that underflows errs by far less than the bound, of at least 2^-1012.
+   * The magnitudes of doubles order as their bits without the sign, so the
+   * smallest nonzero one, read as the bits less one so that a zero is the
+   * largest, is compared once. No bound is needed above: rounding is
+   * monotone, so each term of the determinant is at most the term of the
+   * permanent it is read against, and where any of them overflows the
+   * permanent is infinite or not a number, which decides no sign */
   const double diff[6] = {adx, ady, bdx, bdy, cdx, cdy};
-  bool in_range = true;
+  uint64_t least = UINT64_MAX;
   for (int i = 0; i < 6; i++)
-    if (diff[i] != 0.0 && ! (fabs(diff[i]) >= 0x1p-240 &&
-        fabs(diff[i]) < 0x1p250))
-      in_range = false;
+  {
+    uint64_t bits;
+    memcpy(&bits, &diff[i], sizeof(bits));
+    least = Min(least, (bits & ~(UINT64_C(1) << 63)) - 1);
+  }
+  bool in_range = least >= ((uint64_t) (1023 - 240) << 52) - 1;
   if (in_range && det > bound)
     return 1;
   if (in_range && det < - bound)
     return -1;
-  int sign = incircle_sign_filter(ax, ay, bx, by, cx, cy, dx, dy);
-  if (sign != 2)
-    return sign;
-  return incircle_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
+  return incircle_sign_undecided(ax, ay, bx, by, cx, cy, dx, dy);
 }
 
 /*****************************************************************************
