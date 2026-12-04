@@ -167,14 +167,14 @@ int main(void)
     }
     if (ship < 0)
     {
-      ship = numships++;
-      if (ship == MAX_TRIPS)
+      if (numships == MAX_TRIPS)
       {
         printf("The maximum number of ships in the input file is bigger than %d",
           MAX_TRIPS);
         fclose(file);
         goto cleanup;
       }
+      ship = numships++;
       trips[ship].MMSI = rec.MMSI;
     }
 
