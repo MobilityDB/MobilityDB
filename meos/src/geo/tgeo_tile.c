@@ -1297,11 +1297,12 @@ tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
   if (! xsize || temporal_num_instants(temp) == 1 || tgeo_type(temp->temptype))
       bitmatrix = false;
 
+  /* A time only grid reads no origin, and the point stays at 0 */
   POINT3DZ pt;
+  memset(&pt, 0, sizeof(POINT3DZ));
   bool hasz = false;
   if (xsize)
   {
-    memset(&pt, 0, sizeof(POINT3DZ));
     hasz = MEOS_FLAGS_GET_Z(temp->flags);
     if (hasz)
     {

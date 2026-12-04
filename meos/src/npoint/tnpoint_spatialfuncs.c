@@ -388,8 +388,9 @@ tnpointseq_speed(const TSequence *seq)
     inst1 = inst2;
     np1 = np2;
   }
+  const TInstant *inst_last = TSEQUENCE_INST_N(seq, seq->count - 1);
   instants[seq->count-1] = tinstant_make(Float8GetDatum(speed), T_TFLOAT,
-    inst2->t);
+    inst_last->t);
   /* The resulting sequence has step interpolation */
   return tsequence_make_free(instants, seq->count,
     seq->period.lower_inc, seq->period.upper_inc, STEP, true);
