@@ -34,6 +34,35 @@ SELECT ST_AsText(geometry(pcpatch(pcpoint(90, 1, 2, 3),
 -- The number of coordinates is the number of dimensions the schema states
 SELECT pcpoint(90, 1, 2);
 
+-- A coordinate is a finite number. The text and binary readers refuse an
+-- infinite or a NaN one, and so do a temporal value, a set, a box and a patch
+-- made of a pcpoint that pgPointCloud reads
+SELECT asText(tpcbox(pcpoint '015A000000000000000000F03F00000000000000400000000000000840'));
+SELECT tpcpoint '015A000000000000000000F0FF00000000000000400000000000000840@2024-01-01';
+SELECT tpcpoint '015A000000000000000000F87F00000000000000400000000000000840@2024-01-01';
+SELECT tpcpoint(pcpoint '015A000000000000000000F0FF00000000000000400000000000000840', timestamptz '2024-01-01');
+SELECT set(ARRAY[pcpoint '015A000000000000000000F87F00000000000000400000000000000840']);
+SELECT tpcbox(pcpoint '015A000000000000000000F0FF00000000000000400000000000000840');
+SELECT pcpatch(pcpoint(90, 1, 2, 3), pcpoint '015A000000000000000000F87F00000000000000400000000000000840');
+-- A patch is read alike, a one-point patch of no compression here
+SELECT asText(tpcpatch '015A0000000000000001000000000000000000F03F00000000000000400000000000000840@2024-01-01');
+SELECT tpcpatch '015A0000000000000001000000000000000000F0FF00000000000000400000000000000840@2024-01-01';
+-- A coordinate is the value stored read with the scale of its dimension, and
+-- one a scale takes beyond the doubles is refused as out of range, by the
+-- constructor, by the reader of a stored integer of 2 at a scale of 1e308, and
+-- by a temporal value made of the pcpoint pgPointCloud reads with it
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (96, 4326, 'none');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale)
+  VALUES
+  (96, 1, 'X', 'int32_t', 1e308),
+  (96, 2, 'Y', 'int32_t', 1e308);
+SELECT getX(pcpoint(96, 1e308, 1e308));
+SELECT pcpoint(96, 1e308, 1.7e308);
+SELECT tpcpoint '01600000000200000001000000@2024-01-01';
+SELECT tpcpoint(pcpoint '01600000000200000001000000', timestamptz '2024-01-01');
+
 -- A schema of more dimensions than the two- and three-argument constructors
 -- reach is given its coordinates as an array, which is the shape pgPointCloud's
 -- own PC_MakePoint takes

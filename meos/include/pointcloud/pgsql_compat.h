@@ -50,6 +50,7 @@
 #define __PGSQL_COMPAT_H__
 
 #include <stdint.h>
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "pc_api.h"
@@ -84,6 +85,10 @@ typedef struct
   PCBOUNDS bounds;
   uint8_t  data[1];
 } SERIALIZED_PATCH;
+
+/** @brief Ensure that every coordinate of a @c PCPOINT, as stored and as
+ *   read with its scale and offset, is finite. Defined in @c pcpoint.c. */
+extern bool meos_pc_point_ensure_finite(const PCPOINT *pcpt);
 
 #if !defined(PC_API_HAS_SERIALIZE) || !PC_API_HAS_SERIALIZE
 

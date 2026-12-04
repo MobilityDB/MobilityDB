@@ -356,6 +356,15 @@ ensure_valid_tinstant_value(Datum value, MeosType temptype)
   /* Ensure that a float value is finite */
   if (temptype == T_TFLOAT && ! ensure_finite(DatumGetFloat8(value)))
     return false;
+#if POINTCLOUD
+  /* Ensure that a point cloud value has finite coordinates */
+  if (temptype == T_TPCPOINT &&
+      ! ensure_finite_pcpoint((const Pcpoint *) DatumGetPointer(value)))
+    return false;
+  if (temptype == T_TPCPATCH &&
+      ! ensure_finite_pcpatch((const Pcpatch *) DatumGetPointer(value)))
+    return false;
+#endif /* POINTCLOUD */
   /* Ensure that an integer value is not the maximum of its type, since the
    * value span of the bounding box, whose upper bound is the next value, has
    * no representation */

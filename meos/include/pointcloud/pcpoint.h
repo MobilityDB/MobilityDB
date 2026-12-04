@@ -103,6 +103,7 @@ extern size_t pcpoint_sortkey_size(const Pcpoint *pt);
 extern uint8_t *pcpoint_sortkey_put(const Pcpoint *pt, uint8_t *out);
 extern double *pcpoint_dims(const Pcpoint *pt, int *count);
 extern PCSCHEMA *pcpoint_schema(const Pcpoint *pt);
+extern bool ensure_finite_pcpoint(const Pcpoint *pt);
 
 /*****************************************************************************
  * Accessors and conversion reading a point in a given schema
