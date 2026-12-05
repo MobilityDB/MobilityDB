@@ -9107,18 +9107,38 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (s.a == s.b)
     s.f = s.e_sq = 0.0;
 
-  LWGEOM *lwgeom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *lwgeom2 = lwgeom_from_gserialized(gs2);
-
-  /* Make sure we have boxes attached */
-  lwgeom_add_bbox_deep(lwgeom1, NULL);
-  lwgeom_add_bbox_deep(lwgeom2, NULL);
+  /* Two points, the values of the instants of temporal geography points, are
+   * given to the kernel as views of their serialized coordinates: its arm for
+   * two points reads their coordinates alone */
+  bool points = gserialized_get_type(gs1) == POINTTYPE &&
+    gserialized_get_type(gs2) == POINTTYPE;
+  POINTARRAY pa1, pa2;
+  LWPOINT p1, p2;
+  LWGEOM *lwgeom1, *lwgeom2;
+  if (points)
+  {
+    gs_lwpoint_view(&p1, &pa1, gs1);
+    gs_lwpoint_view(&p2, &pa2, gs2);
+    lwgeom1 = (LWGEOM *) &p1;
+    lwgeom2 = (LWGEOM *) &p2;
+  }
+  else
+  {
+    lwgeom1 = lwgeom_from_gserialized(gs1);
+    lwgeom2 = lwgeom_from_gserialized(gs2);
+    /* Make sure we have boxes attached */
+    lwgeom_add_bbox_deep(lwgeom1, NULL);
+    lwgeom_add_bbox_deep(lwgeom2, NULL);
+  }
 
   double distance = lwgeom_distance_spheroid(lwgeom1, lwgeom2, &s, tolerance);
 
   /* Clean up */
-  lwgeom_free(lwgeom1);
-  lwgeom_free(lwgeom2);
+  if (! points)
+  {
+    lwgeom_free(lwgeom1);
+    lwgeom_free(lwgeom2);
+  }
 
   /* Something went wrong, negative or infinite return... */
   if (distance < 0.0 || distance == DBL_MAX)
