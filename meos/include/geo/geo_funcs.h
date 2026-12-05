@@ -448,6 +448,8 @@ extern int segment_distance_square(const double *a, const double *b,
   const double *c, const double *d, int ndims);
 extern double linesegm_param_wide(const double *a, const double *b,
   const double *p);
+extern double linesegm_cross_param_wide(const double *a, const double *b,
+  const double *c, const double *d);
 extern int linesegm_param_cmp(const double *a, const double *b,
   const double *p, const double *q);
 extern bool segment_distance_range(const double *p0, const double *u,
@@ -1117,7 +1119,6 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   if (ax == bx && ay == by)
     return res;
   double rx = bx - ax, ry = by - ay;
-  double r2 = rx * rx + ry * ry;
   /* The sides of the line of the first segment the ends of the second lie on.
    * On one side, the segments cannot meet. Both on it, the second segment lies
    * on the line of the first. Otherwise the two cross products these are the
@@ -1148,26 +1149,41 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   {
     res.t0 = 1.0; px = bx; py = by;
   }
-  else if (oc == 0)
+  else if (oc == 0 || od == 0)
   {
-    res.t0 = linesegm_param(ax, ay, bx, by, r2, cx, cy); px = cx; py = cy;
-  }
-  else if (od == 0)
-  {
-    res.t0 = linesegm_param(ax, ay, bx, by, r2, dx, dy); px = dx; py = dy;
+    /* An end of the second segment on the first, whose position is read on
+     * the squared length where it is a normal double, and by
+     * #linesegm_param_wide otherwise */
+    px = (oc == 0) ? cx : dx; py = (oc == 0) ? cy : dy;
+    double r2 = rx * rx + ry * ry;
+    if (r2 >= DBL_MIN && r2 <= DBL_MAX)
+      res.t0 = linesegm_param(ax, ay, bx, by, r2, px, py);
+    else
+    {
+      const double a[2] = { ax, ay }, b[2] = { bx, by }, p[2] = { px, py };
+      res.t0 = linesegm_param_wide(a, b, p);
+    }
   }
   else
   {
-    /* A crossing interior to both, whose position is a quotient */
+    const double a[2] = { ax, ay }, b[2] = { bx, by };
+    const double c[2] = { cx, cy }, d[2] = { dx, dy };
+    /* A crossing interior to both, whose position is a quotient of two cross
+     * products, read in doubles where both are normal doubles and by
+     * #linesegm_cross_param_wide otherwise */
     double sx = dx - cx, sy = dy - cy;
-    double t = ((cx - ax) * sy - (cy - ay) * sx) / (rx * sy - ry * sx);
-    res.t0 = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-    if (pt)
+    double num = (cx - ax) * sy - (cy - ay) * sx;
+    double den = rx * sy - ry * sx;
+    if (fabs(num) <= DBL_MAX && fabs(den) <= DBL_MAX &&
+        fabs(den) >= DBL_MIN && (num == 0.0 || fabs(num) >= DBL_MIN))
     {
-      const double a[2] = { ax, ay }, b[2] = { bx, by };
-      const double c[2] = { cx, cy }, d[2] = { dx, dy };
-      linesegm_crossing_exact(a, b, c, d, &pt[0], &pt[1]);
+      double t = num / den;
+      res.t0 = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
     }
+    else
+      res.t0 = linesegm_cross_param_wide(a, b, c, d);
+    if (pt)
+      linesegm_crossing_exact(a, b, c, d, &pt[0], &pt[1]);
     return res;
   }
   if (pt)

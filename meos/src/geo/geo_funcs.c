@@ -3341,6 +3341,38 @@ linesegm_crossing_exact(const double *a, const double *b, const double *c,
   return;
 }
 
+/* The terms of the crossing of the segments AB and CD, held exactly: the
+ * first end @p wa and the direction @p r of AB, and the numerator @p num and
+ * the denominator @p den of its position along AB, `(c - a) x (d - c)` by
+ * `(b - a) x (d - c)`, signed so that the denominator is positive */
+static void
+linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *d, const DyadicWide **wa,
+  const DyadicWide **r, const DyadicWide **num, const DyadicWide **den)
+{
+  const DyadicWide *wcx = dyadic_wide_of_double(ar, c[0]),
+    *wcy = dyadic_wide_of_double(ar, c[1]);
+  wa[0] = dyadic_wide_of_double(ar, a[0]);
+  wa[1] = dyadic_wide_of_double(ar, a[1]);
+  /* r = b - a, s = d - c, w = c - a, all exact */
+  r[0] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wa[0]);
+  r[1] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), wa[1]);
+  const DyadicWide
+    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
+    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
+    *wx = dyadic_wide_sub(ar, wcx, wa[0]),
+    *wy = dyadic_wide_sub(ar, wcy, wa[1]);
+  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], sy),
+    dyadic_wide_mul(ar, r[1], sx));
+  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
+    dyadic_wide_mul(ar, wy, sx));
+  assert(dn->sign != 0);
+  int sign = dn->sign;
+  *den = dyadic_wide_signed(ar, dn, sign);
+  *num = dyadic_wide_signed(ar, nm, sign);
+  return;
+}
+
 /* The crossing of #linesegm_crossing_exact, each coordinate the nearest double
  * of its exact quotient (#dyadic_wide_nearest_quotient) */
 static void
@@ -3349,34 +3381,40 @@ linesegm_crossing_quotient(const double *a, const double *b, const double *c,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wax = dyadic_wide_of_double(ar, a[0]),
-    *way = dyadic_wide_of_double(ar, a[1]),
-    *wcx = dyadic_wide_of_double(ar, c[0]),
-    *wcy = dyadic_wide_of_double(ar, c[1]);
-  /* r = b - a, s = d - c, w = c - a, all exact */
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), way),
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
-    *wx = dyadic_wide_sub(ar, wcx, wax),
-    *wy = dyadic_wide_sub(ar, wcy, way);
-  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-    dyadic_wide_mul(ar, ry, sx));
-  const DyadicWide *num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-    dyadic_wide_mul(ar, wy, sx));
-  assert(den->sign != 0);
-  /* The quotient is read with a positive denominator */
-  int sign = den->sign;
-  den = dyadic_wide_signed(ar, den, sign);
-  num = dyadic_wide_signed(ar, num, sign);
-  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wax, den),
-    dyadic_wide_mul(ar, rx, num));
-  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, way, den),
-    dyadic_wide_mul(ar, ry, num));
+  const DyadicWide *wa[2], *r[2], *num, *den;
+  linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
+  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[0], den),
+    dyadic_wide_mul(ar, r[0], num));
+  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[1], den),
+    dyadic_wide_mul(ar, r[1], num));
   *x = dyadic_wide_nearest_quotient(qx, den);
   *y = dyadic_wide_nearest_quotient(qy, den);
   dyadic_wide_arena_free(ar);
   return;
+}
+
+/**
+ * @brief Return the position along the segment AB of its crossing with the
+ * segment CD, inside both, as #linesegm_intersect_at reads it, at any finite
+ * coordinates
+ * @details The position is the double nearest the quotient of
+ * `(c - a) x (d - c)` by `(b - a) x (d - c)`, both held exactly
+ * (#linesegm_crossing_terms, the terms of #linesegm_crossing_exact), where a
+ * cross product leaves the normal doubles #linesegm_intersect_at divides
+ * @param[in] a,b The two ends of the first segment
+ * @param[in] c,d The two ends of the second segment, which crosses the first
+ */
+double
+linesegm_cross_param_wide(const double *a, const double *b, const double *c,
+  const double *d)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wa[2], *r[2], *num, *den;
+  linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
+  double t = dyadic_wide_nearest_quotient(num, den);
+  dyadic_wide_arena_free(ar);
+  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
 }
 
 /**
