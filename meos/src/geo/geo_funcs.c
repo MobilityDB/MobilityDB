@@ -2103,19 +2103,10 @@ point_distance_nearest(const double *p, const double *q, double *d,
    * cannot tell, which every tie is */
   PointDistanceSide f = {d, e, ndims, k, f1, f2, s, lo0, lomag0,
     NEAREST_INF_BITS, 0.0, 0.0, 0.0, 0.0, 0.0};
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &point_distance_filter_side, &f,
-      NEAREST_FILTER_BUDGET, &found))
-  {
-    /* An exact side never answers 2 and a budget of 0 sets no limit */
-    bool answered = nearest_double_search(bits, &point_distance_exact_side,
-      &f, 0, &found);
-    assert(answered);
-    (void) answered;
-  }
   double result;
-  memcpy(&result, &found, sizeof(result));
+  if (! nearest_double_search_from(c, &point_distance_filter_side, &f,
+      NEAREST_FILTER_BUDGET, &result))
+    return nearest_double_search_exact(c, &point_distance_exact_side, &f);
   return result;
 }
 
@@ -2200,14 +2191,9 @@ point_distance_exact(const double *p, const double *q, int ndims)
     double c = sqrt(s + lo);
     PointDistanceFirstSide f = {s, lo, 0x1p-90 * s, NEAREST_INF_BITS, 0.0,
       0.0, 0.0};
-    uint64 bits, found;
-    memcpy(&bits, &c, sizeof(bits));
-    if (nearest_double_search(bits, &point_distance_first_side, &f,
-        NEAREST_FILTER_BUDGET, &found))
-    {
-      memcpy(&c, &found, sizeof(c));
+    if (nearest_double_search_from(c, &point_distance_first_side, &f,
+        NEAREST_FILTER_BUDGET, &c))
       return c;
-    }
   }
   return point_distance_nearest(p, q, d, e, ndims, maxd,
     maxexp < -400 || maxexp > 400);
@@ -2369,15 +2355,7 @@ point_distance_offset_inputs(const double *p, const double *q, int ndims,
 
   OffsetPairSide f = {p, q, ndims, r, rlo};
   /* The search reads the exact sides, which every tie reaches */
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  bool answered = nearest_double_search(bits, &point_distance_offset_pair_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_distance_offset_pair_side, &f);
 }
 
 /**
@@ -2608,13 +2586,8 @@ point_distance_offset_filter(const double *d, const double *e, int ndims,
     return false;
   OffsetFilterSide fs = {s, lo, lomag, r, rlo, NEAREST_INF_BITS, 0.0, 0.0,
     0.0, 0.0};
-  uint64 bits, found;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &point_distance_offset_filter_side, &fs,
-      NEAREST_FILTER_BUDGET, &found))
-    return false;
-  memcpy(result, &found, sizeof(double));
-  return true;
+  return nearest_double_search_from(c, &point_distance_offset_filter_side,
+    &fs, NEAREST_FILTER_BUDGET, result);
 }
 
 /* The two points, the radius and the scaling of #point_distance_offset_pair */
@@ -2834,15 +2807,7 @@ point_distance_offset_pair(const double *p, const double *q, int ndims,
   OffsetSide f = {p, q, d, e, ndims, r, rlo, rs, rlos, scaled, k, f1, f2,
     low, high, cmin};
   /* The search reads the exact sides, which every tie reaches */
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  bool answered = nearest_double_search(bits, &point_distance_offset_exact_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_distance_offset_exact_side, &f);
 }
 
 /**
@@ -5103,12 +5068,9 @@ area_sum_nearest(const AreaSum *acc, double *result)
   if (side.hi < 0x1p-1021)
     return false;
   double c = side.hi / 2.0;
-  uint64 bits, found;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &area_half_side, &side,
-      NEAREST_FILTER_BUDGET, &found))
+  if (! nearest_double_search_from(c, &area_half_side, &side,
+      NEAREST_FILTER_BUDGET, &c))
     return false;
-  memcpy(&c, &found, sizeof(c));
   *result = (hi < 0.0) ? - c : c;
   return true;
 }
@@ -7038,9 +7000,7 @@ point_motion_point_offset_exact(const double *c1, const double *c2,
   if (reach == 1)
     return 0.0;
   double c = point_motion_offset_estimate(c1, c2, p, ndims, r1, r2);
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
-  /* The one search for the nearest double (#nearest_double_search) */
+  /* The one search for the nearest double (#nearest_double_search_exact) */
   PointMotionOffsetSide side;
   memset(&side, 0, sizeof(side));
   side.c1 = c1;
@@ -7049,13 +7009,10 @@ point_motion_point_offset_exact(const double *c1, const double *c2,
   side.ndims = ndims;
   side.r1 = r1;
   side.r2 = r2;
-  uint64 found = 0;
-  (void) nearest_double_search(bits, &point_motion_offset_side, &side, 0,
-    &found);
+  double result = nearest_double_search_exact(c, &point_motion_offset_side,
+    &side);
   if (side.gapset)
     point_motion_gap_free(&side.gap);
-  double result;
-  memcpy(&result, &found, sizeof(result));
   return result;
 }
 
@@ -7307,20 +7264,11 @@ point_segment_distance_offset_inputs(const double *p, const double *a,
     c = 0.0;
   if (isinf(c))
     c = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
 
   SegmentOffsetInputsSide f = {p, a, b, ndims, r};
   /* The answer is the smallest bit pattern that is not beyond, which the
    * one search finds from the candidate on the exact sides */
-  uint64 found = NEAREST_INF_BITS;
-  bool answered = nearest_double_search(bits, &point_segment_offset_inputs_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_segment_offset_inputs_side, &f);
 }
 
 /**
@@ -7877,20 +7825,11 @@ point_segment_distance_offset_exact(const double *p, const double *a,
     c = 0.0;
   if (isinf(c))
     c = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
 
   SegmentOffsetSide f = {p, a, b, ndims, r, k, f1, f2, rs, Q, L, sums};
   /* The answer is the smallest bit pattern that is not beyond, which the
    * one search finds from the candidate on the exact sides */
-  uint64 found = NEAREST_INF_BITS;
-  bool answered = nearest_double_search(bits, &point_segment_offset_exact_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_segment_offset_exact_side, &f);
 }
 
 /**
@@ -9612,8 +9551,6 @@ segment_interior_distance(const double *a, const double *b, const double *c,
     cand = 0.0;
   if (isinf(cand))
     cand = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &cand, sizeof(bits));
 
   /* The answer is the smallest bit pattern whose upper midpoint the distance
    * does not pass, found by the one search for the nearest double
@@ -9621,11 +9558,9 @@ segment_interior_distance(const double *a, const double *b, const double *c,
    * leaves a product of six outside the doubles, and the values are then
    * read on #DyadicWide */
   SegmentInteriorSide side = {&pv, sums, terms, nt, k, f1, f2, pscale};
-  uint64 found = 0;
-  if (! nearest_double_search(bits, &segment_interior_side, &side, 0,
-      &found))
+  if (! nearest_double_search_from(cand, &segment_interior_side, &side, 0,
+      result))
     return segment_interior_wide(a, b, c, d, result);
-  memcpy(result, &found, sizeof(double));
   return true;
 }
 
