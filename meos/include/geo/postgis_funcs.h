@@ -67,6 +67,17 @@ extern GSERIALIZED* geom_serialize(LWGEOM *lwgeom);
 extern GSERIALIZED* geog_serialize(LWGEOM *lwgeom);
 extern bool ensure_valid_geography(const LWGEOM *geom);
 
+/* The cover of a position by a geography polygon, exact on the degrees */
+typedef struct GeogPolyCover GeogPolyCover;
+extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
+extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
+  double lat);
+extern bool geog_poly_covers_lonlat(const LWPOLY *poly, double lon,
+  double lat);
+extern int geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
+
 /* Functions adapted from gserialized_typmod.c */
 
 extern GSERIALIZED *postgis_valid_typmod(GSERIALIZED *gs, int32_t typmod);

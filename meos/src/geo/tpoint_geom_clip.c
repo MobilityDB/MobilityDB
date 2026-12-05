@@ -49,6 +49,7 @@
 #include "meos.h"
 #include "meos_internal_geo.h"
 #include "temporal/span.h"
+#include "temporal/tbool_ops.h"
 #include "temporal/temporal.h"
 #include "temporal/temporal_restrict.h"
 #include "temporal/temporal_rtree.h"
@@ -2574,42 +2575,15 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   }
 
   SpanSet *ss;
-  if (periods->count == 0)
-  {
-    if (clip)
-      goto cleanup_return;
-    ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  if (periods->count == 0 && clip)
+    goto cleanup_return;
+  ss = periods->count ? spanset_make_exp(periods->elems, periods->count,
+    periods->count, NORMALIZE, ORDER) : NULL;
+  result = clip ? temporal_restrict_tstzspanset(temp, ss, REST_AT) :
+    tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    if (clip)
-      result = temporal_restrict_tstzspanset(temp, ss, REST_AT);
-    else
-    {
-      SpanSet *ss1 = temporal_time(temp);
-      Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(false), T_TBOOL, ss1, STEP);
-      Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-      if (temp2)
-      {
-        Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss, STEP);
-        result = temporal_merge(temp2, temp3);
-        pfree(temp2); pfree(temp3);
-      }
-      else
-        result = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss1, STEP);
-      pfree(ss1); pfree(temp1);
-    }
-    pfree(ss);
-  }
-  
+
   /* Clean up and return */
 cleanup_return:
   meos_array_destroy(events);
@@ -3172,34 +3146,11 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   }
 
   /* Assemble the temporal Boolean over the whole time of the temporal point */
-  Temporal *result;
-  if (periods->count == 0)
-  {
-    SpanSet *ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  SpanSet *ss = periods->count ? spanset_make_exp(periods->elems,
+    periods->count, periods->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    SpanSet *ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    SpanSet *ss1 = temporal_time(temp);
-    Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss1, STEP);
-    Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-    if (temp2)
-    {
-      Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss, STEP);
-      result = temporal_merge(temp2, temp3);
-      pfree(temp2); pfree(temp3);
-    }
-    else
-      result = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss1, STEP);
-    pfree(ss1); pfree(temp1); pfree(ss);
-  }
 
   /* Clean up and return */
   meos_array_destroy(events);
