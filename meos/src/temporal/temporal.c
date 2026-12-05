@@ -2305,7 +2305,7 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
 /**
  * @ingroup meos_temporal_transf
  * @brief Return the occurrence of a temporal value at an origin
- * @details A temporal value describing a recurring phenomenon from a
+ * @details A temporal value describing a periodic phenomenon from a
  * reference origin, its template, occurs again at every other origin, such as
  * the origin of another service day given by #dateset_origins. The occurrence
  * at an origin is the template shifted by the elapsed duration from the
@@ -2468,8 +2468,9 @@ temporal_occurrences(const Temporal *temp, TimestampTz reference,
 
 /**
  * @ingroup meos_temporal_transf
- * @brief Return the estimated number of occurrences of a recurring value that
- * meet a period, from the means of the statistics of its origins and template
+ * @brief Return the estimated number of occurrences of a periodic temporal
+ * value that meet a period, from the means of the statistics of its origins
+ * and template
  * @details An occurrence meets the period exactly when its origin lies in an
  * interval as long as the period plus the duration of the template, as
  * #temporal_occurrence_origins finds them. With origins spread evenly over the
