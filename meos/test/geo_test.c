@@ -4365,8 +4365,25 @@ int main(void)
   assert(! geom_dwithin3d(gabove, gholed, 1.8027756377319946));
   assert(geom_dwithin3d(gholed, gabove, 1.8027756377319948));
   assert(geom_dwithin3d(gpierce, gtri, 0.0));
+  /* Their distances are the doubles nearest the exact ones: 1/sqrt(3), 3 at
+   * every vertex of the square, sqrt(3.25) to the edge of the hole, and 0 */
+  assert(geom_distance3d(go, gdiag) == 0.5773502691896257);
+  assert(geom_distance3d(gsq, groof) == 3.0);
+  assert(geom_distance3d(groof, gsq) == 3.0);
+  assert(geom_distance3d(gabove, gholed) == 1.8027756377319946);
+  assert(geom_distance3d(gpierce, gtri) == 0.0);
+  /* A point 3 above a triangle, its foot inside; a segment crossing a square
+   * of side 2e60 far from its edges */
+  GSERIALIZED *gtop = geom_in("Point(1 1 3)", -1);
+  GSERIALIZED *gbigsq = geom_in("Polygon((0 0 0,0 2e60 0,2e60 2e60 0,"
+    "2e60 0 0,0 0 0))", -1);
+  GSERIALIZED *gbigpierce = geom_in("Linestring(1e60 1e60 -1e60,"
+    "1e60 1e60 4e60)", -1);
+  assert(gtop && gbigsq && gbigpierce);
+  assert(geom_distance3d(gtri, gtop) == 3.0);
+  assert(geom_distance3d(gbigpierce, gbigsq) == 0.0);
   free(go); free(gdiag); free(gsq); free(groof); free(gholed); free(gabove);
-  free(gtri); free(gpierce);
+  free(gtri); free(gpierce); free(gtop); free(gbigsq); free(gbigpierce);
 
   /* An arc of radius 5 about the origin in the first quadrant. A point inside
    * the disk lies 5 - sqrt(2) from it, a segment on the far side 5 sqrt(2) - 5,
