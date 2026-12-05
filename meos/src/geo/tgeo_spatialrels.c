@@ -936,6 +936,9 @@ ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ev
       ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1;
+  /* An empty geometry contains nothing and nothing contains it */
+  if (gserialized_is_empty(gs))
+    return 0;
 
   if (tpoint_type(temp->temptype))
   {
@@ -1124,6 +1127,9 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
     if (! invert)
       return geo_is_one_point(gs) ?
         ea_intersects_tgeo_geo_intl(temp, gs, ever) : 0;
+    /* An empty geometry covers nothing */
+    if (gserialized_is_empty(gs))
+      return 0;
     /* A geometry covers a point exactly when it intersects it, both placing
      * the point in the closure of the geometry, so the ever and always
      * semantics are those of the ever and always intersects */
@@ -1311,12 +1317,14 @@ ea_disjoint_seq(const TSequence *seq, const GSERIALIZED *gs,
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_disjoint_tgeo_geo ensures
+ * @pre The geometry is not empty, as #ea_disjoint_tgeo_geo ensures
  */
 int
 ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tgeo_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* tdisjoint is the negation of tintersects = tdwithin with zero
    * distance, with the ever/always quantifier swapped (cf. static
@@ -1351,8 +1359,6 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   {
     STBox box_temp, box_geom;
     tspatial_set_stbox(temp, &box_temp);
-    /* An empty geometry has no bounding box, so the prefilter cannot decide
-     * and the relationship below answers it */
     if (geo_set_stbox(gs, &box_geom) &&
         ! overlaps_stbox_stbox(&box_geom, &box_temp))
       return 1;
@@ -1375,10 +1381,7 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * directly would do. The condition selecting the context is the one
    * #geo_disjoint_fn_geo uses to select the planar 2D relationship */
   void *ctx = NULL;
-  /* The clip engine reads the edges of the geometry, and an empty geometry has
-   * none, so the paths below answer it */
-  if (! gserialized_is_empty(gs) &&
-      ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+  if (! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
       ! (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags)))
   {
     /* Only a geometry the clip engine decomposes into edges gets a context.
@@ -1441,6 +1444,10 @@ ea_disjoint_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tgeo_geo(temp, gs) )
     return -1;
+  /* An empty geometry is disjoint from every value, answered here as
+   * #ea_touches_tgeo_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 1;
   return ea_disjoint_tgeo_geo_intl(temp, gs, ever);
 }
 
@@ -1636,12 +1643,14 @@ adisjoint_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_intersects_tgeo_geo ensures
+ * @pre The geometry is not empty, as #ea_intersects_tgeo_geo ensures
  */
 int
 ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tgeo_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* tintersects is tdwithin with zero distance (cf. static
    * geog_intersects = geog_dwithin(., ., 0.0); same definitional
@@ -1670,8 +1679,6 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   {
     STBox box_temp, box_geom;
     tspatial_set_stbox(temp, &box_temp);
-    /* An empty geometry has no bounding box, so the prefilter cannot decide
-     * and the relationship below answers it */
     if (geo_set_stbox(gs, &box_geom) &&
         ! overlaps_stbox_stbox(&box_geom, &box_temp))
       return 0;
@@ -1689,10 +1696,7 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * #nad_tgeo_geo resolves the exact minimum, so at a zero distance it walks
    * every segment the clip engine walks once. A geometry with a Z dimension
    * keeps the path below, whose relationship is the 3D one. */
-  /* The clip engine reads the edges of the geometry, and an empty geometry has
-   * none, so the paths below answer it */
-  if (! gserialized_is_empty(gs) &&
-      temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
       ! FLAGS_GET_Z(gs->gflags))
   {
@@ -1738,6 +1742,10 @@ ea_intersects_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tgeo_geo(temp, gs) )
     return -1;
+  /* An empty geometry meets nothing, answered here as #ea_touches_tgeo_geo
+   * answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_intersects_tgeo_geo_intl(temp, gs, ever);
 }
 
@@ -1920,18 +1928,19 @@ aintersects_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_touches_tpoint_geo ensures
+ * @pre The geometry is not empty, as #ea_touches_tpoint_geo ensures
  */
 int
 ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tpoint_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
   assert(ensure_not_geodetic(temp->flags));
   assert(ensure_has_not_Z_geo(gs));
   assert(ensure_has_not_Z(temp->temptype, temp->flags));
 
-  /* Bounding box test. An empty geometry has no bounding box, so the prefilter
-   * cannot decide and the relationship below answers it */
+  /* Bounding box test */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
   if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
@@ -2012,6 +2021,9 @@ ea_touches_tpoint_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
       ! ensure_not_geodetic(temp->flags) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1;
+  /* An empty geometry touches nothing */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_touches_tpoint_geo_intl(temp, gs, ever);
 }
 
@@ -2086,17 +2098,18 @@ atouches_geo_tpoint(const GSERIALIZED *gs, const Temporal *temp)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_touches_tgeo_geo ensures
+ * @pre The geometry is not empty, as #ea_touches_tgeo_geo ensures
  */
 int
 ea_touches_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
   assert(ensure_valid_tgeo_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
   assert(ensure_not_geodetic(temp->flags));
   assert(ensure_has_not_Z_geo(gs));
   assert(ensure_has_not_Z(temp->temptype, temp->flags));
 
-  /* Bounding box test. An empty geometry has no bounding box, so the prefilter
-   * cannot decide and the relationship below answers it */
+  /* Bounding box test */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
   if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
@@ -2135,6 +2148,9 @@ ea_touches_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
       ! ensure_not_geodetic(temp->flags) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1;
+  /* An empty geometry touches nothing */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_touches_tgeo_geo_intl(temp, gs, ever);
 }
 
@@ -2307,12 +2323,14 @@ atouches_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * sphere; read for geographies only
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_dwithin_tgeo_geo ensures
+ * @pre The geometry is not empty, as #ea_dwithin_tgeo_geo ensures
  */
 int
 ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   double dist, bool spheroid, bool ever)
 {
   assert(ensure_valid_tgeo_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
   assert(ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8));
 
   /* A geodetic value and a geography are always within the distance when
@@ -2342,8 +2360,6 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   {
     STBox box_temp, box_geom, box_geom_exp;
     tspatial_set_stbox(temp, &box_temp);
-    /* An empty geometry has no bounding box, so the prefilter cannot decide
-     * and the relationship below answers it */
     if (geo_set_stbox(gs, &box_geom))
     {
       stbox_expand_space_set(&box_geom, dist, &box_geom_exp);
@@ -2363,7 +2379,7 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * exact one, which decides every distance but itself: where the two are
    * equal the exact distance lies on either side of it */
   if (tpoint_type(temp->temptype) && ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-      gserialized_get_type(gs) == POINTTYPE && ! gserialized_is_empty(gs) &&
+      gserialized_get_type(gs) == POINTTYPE &&
       MEOS_FLAGS_GET_Z(temp->flags) == (bool) FLAGS_GET_Z(gs->gflags))
   {
     Temporal *point = temporal_from_base_temp(PointerGetDatum(gs),
@@ -2408,9 +2424,7 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * relationships are defined in terms of ea_dwithin(., ., 0.0); the
    * POINT-vs-POINT and unsupported cases also fall through to the paths
    * below. */
-  /* The clip engine reads the edges of the geometry, and an empty geometry has
-   * none, so the paths below answer it */
-  if (dist > 0.0 && ! gserialized_is_empty(gs) &&
+  if (dist > 0.0 &&
       temp->temptype == T_TGEOMPOINT &&
       temp->subtype != TINSTANT && 
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
@@ -2468,6 +2482,10 @@ ea_dwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
   if (! ensure_valid_tgeo_geo(temp, gs) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
+  /* An empty geometry is within no distance of a value, answered here as
+   * #ea_touches_tgeo_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_dwithin_tgeo_geo_intl(temp, gs, dist, spheroid, ever);
 }
 

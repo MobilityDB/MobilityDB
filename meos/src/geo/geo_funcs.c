@@ -31045,38 +31045,38 @@ geom_ordinates_at(const LWGEOM *geom, double px, double py,
 }
 
 /**
- * @brief Collect the point arrays of a geometry in the order a walk of it
- * visits them
- * @details Two geometries drawing the same figure list the same arrays with
- * the same number of points in the same order, which is what lets the
- * ordinates read for the vertices of one be written to the other
+ * @brief Call a function on each point array of a geometry, in the order a
+ * walk of it visits them
+ * @details The point array of a point, a line, a circular string and a
+ * triangle, the rings of a polygon, and the point arrays of the geometries of
+ * a collection of every type, a curve polygon and a compound curve included
  * @param[in] geom Geometry
- * @param[in,out] arrays Array of point arrays
+ * @param[in] fn Function called on each point array
+ * @param[in] arg Argument of the function
  */
-static void
-geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
+void
+geom_ptarrays_walk(const LWGEOM *geom, LwPtarrayFn fn, void *arg)
 {
-  assert(geom); assert(arrays);
-  POINTARRAY *pa = NULL;
+  assert(geom); assert(fn);
   switch (geom->type)
   {
     case POINTTYPE:
-      pa = ((const LWPOINT *) geom)->point;
-      break;
+      fn(((const LWPOINT *) geom)->point, arg);
+      return;
     case LINETYPE:
-      pa = ((const LWLINE *) geom)->points;
-      break;
+      fn(((const LWLINE *) geom)->points, arg);
+      return;
     case CIRCSTRINGTYPE:
-      pa = ((const LWCIRCSTRING *) geom)->points;
-      break;
+      fn(((const LWCIRCSTRING *) geom)->points, arg);
+      return;
     case TRIANGLETYPE:
-      pa = ((const LWTRIANGLE *) geom)->points;
-      break;
+      fn(((const LWTRIANGLE *) geom)->points, arg);
+      return;
     case POLYGONTYPE:
     {
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t i = 0; i < poly->nrings; i++)
-        meos_array_add_intl(arrays, &poly->rings[i]);
+        fn(poly->rings[i], arg);
       return;
     }
     /* ⛔ The rings of a CURVEPOLYGON and the pieces of a COMPOUNDCURVE are
@@ -31095,13 +31095,38 @@ geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
     {
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < coll->ngeoms; i++)
-        geom_ptarrays(coll->geoms[i], arrays);
+        geom_ptarrays_walk(coll->geoms[i], fn, arg);
       return;
     }
     default:
       return;
   }
-  meos_array_add_intl(arrays, &pa);
+}
+
+/**
+ * @brief Add a point array to an array of point arrays
+ */
+static void
+ptarrays_add(POINTARRAY *pa, void *arrays)
+{
+  meos_array_add_intl((MeosArray *) arrays, &pa);
+  return;
+}
+
+/**
+ * @brief Collect the point arrays of a geometry in the order a walk of it
+ * visits them
+ * @details Two geometries drawing the same figure list the same arrays with
+ * the same number of points in the same order, which is what lets the
+ * ordinates read for the vertices of one be written to the other
+ * @param[in] geom Geometry
+ * @param[in,out] arrays Array of point arrays
+ */
+static void
+geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
+{
+  assert(geom); assert(arrays);
+  geom_ptarrays_walk(geom, &ptarrays_add, arrays);
   return;
 }
 
