@@ -148,4 +148,9 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   relationships of a temporal geometry and a temporal circular buffer with a geometry, the
   kernels below them asserting a geometry that is not empty, and asserts it below the entry of
   the rounding.
+  MobilityDB #4074 (branch `fix/one-point-empty-member`, OPEN) decides that a geometry is one
+  point in one function of the relate engine, `relate_is_one_point`, which `geo_is_one_point`
+  calls, and answers a temporal point containing or covering a geometry in one function,
+  `tpoint_contains_geo`, with its ever and always twin `ea_tpoint_contains_geo`; CGAL agrees on
+  its 752 rows, and contains and covers take 0.619 and 0.620 of GEOS called directly.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
