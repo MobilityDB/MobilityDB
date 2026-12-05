@@ -4686,6 +4686,51 @@ int main(void)
   free(f2); free(f3); free(fflat); free(flift); free(fkept); free(fbend);
   free(fnorm); free(fg3); free(fg2); free(fg3b); free(ffloat);
 
+  /* A temporal point contains and covers a geometry that is one point, in
+   * every spelling of it, where and when it is at that point, and no other
+   * geometry. A line whose vertices coincide is one point and a polygon whose
+   * vertices coincide is not, as GEOS answers ST_Contains of a point */
+  Temporal *opseq = tgeompoint_in(
+    "[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]");
+  GSERIALIZED *oppt = geom_in("Point(1 1)", -1);
+  Temporal *opref = tintersects_tgeo_geo(opseq, oppt);
+  const char *oneps[] = {"MultiPoint((1 1),(1 1))", "MultiPoint(EMPTY,(1 1))",
+    "MultiPoint((1 1),EMPTY)", "GeometryCollection(Point(1 1))",
+    "GeometryCollection(Point empty,Point(1 1))",
+    "GeometryCollection(Linestring empty,Point(1 1))",
+    "GeometryCollection(GeometryCollection(Point(1 1)),MultiPoint(EMPTY,(1 1)))",
+    "Linestring(1 1,1 1)", "MultiLinestring((1 1,1 1),EMPTY)",
+    "GeometryCollection(Linestring(1 1,1 1),Point(1 1))"};
+  for (size_t i = 0; i < sizeof(oneps) / sizeof(oneps[0]); i++)
+  {
+    GSERIALIZED *op = geom_in(oneps[i], -1);
+    assert(econtains_tgeo_geo(opseq, op) == 1 && meos_errno() == 0);
+    assert(acontains_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    assert(ecovers_tgeo_geo(opseq, op) == 1 && meos_errno() == 0);
+    Temporal *opc = tcontains_tgeo_geo(opseq, op);
+    Temporal *opv = tcovers_tgeo_geo(opseq, op);
+    assert(opc && temporal_eq(opc, opref) == 1);
+    assert(opv && temporal_eq(opv, opref) == 1);
+    free(opc); free(opv); free(op);
+  }
+  const char *notoneps[] = {"MultiPoint(EMPTY,(1 1),(2 2))",
+    "GeometryCollection(Point(1 1),Linestring(0 0,1 1))",
+    "Polygon((1 1,1 1,1 1,1 1))",
+    "GeometryCollection(Polygon((1 1,1 1,1 1,1 1)),Point(1 1))"};
+  for (size_t i = 0; i < sizeof(notoneps) / sizeof(notoneps[0]); i++)
+  {
+    GSERIALIZED *op = geom_in(notoneps[i], -1);
+    assert(econtains_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    assert(ecovers_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    Temporal *opc = tcontains_tgeo_geo(opseq, op);
+    Temporal *opv = tcovers_tgeo_geo(opseq, op);
+    assert(opc && ever_eq_tbool_bool(opc, true) == 0);
+    assert(opv && ever_eq_tbool_bool(opv, true) == 0);
+    free(opc); free(opv); free(op);
+  }
+  printf("a temporal point contains a geometry that is one point: OK\n");
+  free(opseq); free(oppt); free(opref);
+
   /* Finalize MEOS */
   meos_finalize();
 
