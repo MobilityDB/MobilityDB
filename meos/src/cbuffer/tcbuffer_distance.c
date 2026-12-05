@@ -329,7 +329,8 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
   const double px = e->cx, py = e->cy;
   const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
+  double B, C;
+  dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
 
   /* Circle crossings, the roots of the power of the moving centre: kinks of
    * the absolute value defining the distance to the arc's supporting circle */
@@ -1553,70 +1554,17 @@ tcbuffer_region_within_roots(double A, double B, double C, double R0,
 
 /**
  * @brief Append the within-distance crossing times of one moving disc segment
- * against one geometry edge
- * @details The computation mirrors the perpendicular/endpoint region split of
- * #dist_segm_edge_mindist.
+ * against one geometry edge, over the pieces of #dist_segm_edge_pieces
  */
 static void
 tcbuffersegm_edge_within_roots(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double dist, double *cand, int *nc)
 {
-  const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1, R0 = r1 + dist;
-  const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  const double ux = bx - ax, uy = by - ay, l2 = ux * ux + uy * uy;
-  if (l2 <= 1e-24)
-  {
-    double A = dcx * dcx + dcy * dcy;
-    double B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-    double C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    tcbuffer_region_within_roots(A, B, C, R0, dr, 0.0, 1.0, cand, nc);
-    return;
-  }
-  const double s0 = (cx1 - ax) * ux + (cy1 - ay) * uy;
-  const double s1 = dcx * ux + dcy * uy;
-  double bp[4];
-  int nb = 0;
-  bp[nb++] = 0.0;
-  bp[nb++] = 1.0;
-  if (fabs(s1) > 1e-18)
-  {
-    double ta = -s0 / s1, tb = (l2 - s0) / s1;
-    if (ta > 0.0 && ta < 1.0) bp[nb++] = ta;
-    if (tb > 0.0 && tb < 1.0) bp[nb++] = tb;
-  }
-  for (int i = 0; i < nb; i++)
-    for (int j = i + 1; j < nb; j++)
-      if (bp[j] < bp[i]) { double tmp = bp[i]; bp[i] = bp[j]; bp[j] = tmp; }
-  for (int k = 0; k + 1 < nb; k++)
-  {
-    double lo = bp[k], hi = bp[k + 1];
-    if (hi - lo < 1e-15)
-      continue;
-    double mt = 0.5 * (lo + hi);
-    double s = (s0 + s1 * mt) / l2;
-    double A, B, C;
-    if (s <= 0.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-      C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    }
-    else if (s >= 1.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - bx) * dcx + (cy1 - by) * dcy);
-      C = (cx1 - bx) * (cx1 - bx) + (cy1 - by) * (cy1 - by);
-    }
-    else
-    {
-      double k0 = (cx1 - ax) * uy - (cy1 - ay) * ux;
-      double k1 = dcx * uy - dcy * ux;
-      A = k1 * k1 / l2;
-      B = 2.0 * k0 * k1 / l2;
-      C = k0 * k0 / l2;
-    }
-    tcbuffer_region_within_roots(A, B, C, R0, dr, lo, hi, cand, nc);
-  }
+  DistEdgePiece pc[3];
+  int np = dist_segm_edge_pieces(cx1, cy1, cx2, cy2, e, pc, NULL);
+  for (int k = 0; k < np; k++)
+    tcbuffer_region_within_roots(pc[k].A, pc[k].B, pc[k].C, r1 + dist,
+      r2 - r1, pc[k].lo, pc[k].hi, cand, nc);
 }
 
 /**
@@ -1641,8 +1589,8 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1;
   const double px = e->cx, py = e->cy, R = e->radius;
   const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
-  const double C = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+  double B, C;
+  dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
   /* On-span circle crossings: sqrt(Q) = R + r(t) + dist and R - r(t) - dist */
   tcbuffer_region_within_roots(A, B, C, R + r1 + dist, dr, 0.0, 1.0, cand, nc);
   tcbuffer_region_within_roots(A, B, C, R - r1 - dist, -dr, 0.0, 1.0, cand, nc);
@@ -1651,8 +1599,8 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   {
     double ex = ep == 0 ? e->x1 : e->x2;
     double ey = ep == 0 ? e->y1 : e->y2;
-    double Be = 2.0 * ((cx1 - ex) * dcx + (cy1 - ey) * dcy);
-    double Ce = (cx1 - ex) * (cx1 - ex) + (cy1 - ey) * (cy1 - ey);
+    double Be, Ce;
+    dist_point_quad_coefs(cx1, cy1, dcx, dcy, ex, ey, &Be, &Ce);
     tcbuffer_region_within_roots(A, Be, Ce, r1 + dist, dr, 0.0, 1.0, cand, nc);
   }
 }
@@ -2203,8 +2151,8 @@ tcbuffer_disc_seg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   double m, s;
   if (d->container_is_temporal) { m = r0 - rc; s = dr; }
   else { m = rc - r0; s = -dr; }
-  double ex = x0 - cx, ey = y0 - cy;
-  double a = dx * dx + dy * dy, b = 2 * (ex * dx + ey * dy), c = ex * ex + ey * ey;
+  double a = dx * dx + dy * dy, b, c;
+  dist_point_quad_coefs(x0, y0, dx, dy, cx, cy, &b, &c);
   double A = a - s * s, B = b - 2 * m * s, C = c - m * m;
   double cand[2];
   int ncand = 0;
