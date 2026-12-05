@@ -1368,11 +1368,10 @@ SELECT round((spaceTimeVolume(tgeography '[Polygon((0 0,1 0,1 1,0 1,0 0))@2001-0
 (1 row)
 
 /* Errors */
+\set VERBOSITY terse
 SELECT spaceTimeVolume(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
-ERROR:  function spacetimevolume(tgeompoint) does not exist
-LINE 2: SELECT spaceTimeVolume(tgeompoint '[Point(1 1)@2001-01-01, P...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function spacetimevolume(tgeompoint) does not exist at character 21
+\set VERBOSITY default
 SELECT spaceTimeVolume(tgeometry '[Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-01, Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-02]');
 ERROR:  The tgeometry cannot have Z dimension
 ---------------------------------------------------------

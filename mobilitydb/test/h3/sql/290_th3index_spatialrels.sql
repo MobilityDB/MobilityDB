@@ -72,7 +72,9 @@ SELECT latLngToCell(geometry 'SRID=4326;POINT(-0.8367 59.2711)', 0) = h3index '8
 -- a th3index; a geometry operand is read as the geography it converts to.
 -------------------------------------------------------------------------------
 
+\set VERBOSITY terse
 SELECT eContains(geography 'POINT(4.297 50.804)', th3index '871fa44a8ffffff@2001-01-01');
+\set VERBOSITY default
 SELECT eIntersects(th3index '871fa44a8ffffff@2001-01-01', geometry 'SRID=4326;POINT(4.297 50.804)');
 
 -------------------------------------------------------------------------------

@@ -179,6 +179,8 @@ int main(void)
   /* Initialize MEOS */
   meos_initialize();
   meos_initialize_timezone("UTC");
+  /* The Danish Maritime Authority writes its timestamps day first */
+  meos_set_datestyle("ISO, DMY", NULL);
 
   /* Get start time */
   clock_t t = clock();
@@ -316,6 +318,7 @@ int main(void)
     SkipListElem *e = (SkipListElem *) &list->elems[pos];
     trip_record *rec1 = (trip_record *) e->value;
     rec1->MMSI = rec.MMSI;
+    rec1->num_records++;
 
     /*
      * Create the instants and store them in the arrays of the ship.
@@ -344,7 +347,6 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
-        rec1->num_records++;
         rec1->num_trip_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
@@ -395,6 +397,7 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
+        rec1->num_SOG_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
       last = TSEQUENCE_INST_N(rec1->SOG, rec1->SOG->count - 1);

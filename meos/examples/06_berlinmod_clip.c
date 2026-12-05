@@ -230,7 +230,7 @@ matrix_print(double distance[NUM_VEHICLES + 1][NUM_COMMUNES + 3],
       len += snprintf(buf + len, MAX_LEN_MATRIX - len - 1, "---------");
   }
   len += snprintf(buf + len, MAX_LEN_MATRIX - len - 1, 
-    "\n                | Commmunes");
+    "\n                | Communes");
   len += snprintf(buf + len, MAX_LEN_MATRIX - len - 1, 
     "\n    --------------");
   for (j = 1; j < NUM_COMMUNES + 2; j++)
