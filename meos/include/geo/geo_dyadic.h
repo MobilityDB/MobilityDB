@@ -1352,6 +1352,45 @@ nearest_double_search(uint64 bits, NearestBitsSide side,
     budget, result);
 }
 
+/**
+ * @brief Find the double nearest a nonnegative value that @p side places
+ * against midpoints, searched from a candidate double, returning false where
+ * a side it asks cannot tell or its budget runs out (#nearest_double_search)
+ * @param[in] c Candidate, not negative, at most infinity
+ * @param[in] side,arg The side and its argument
+ * @param[in] budget Largest number of sides asked, 0 for no limit
+ * @param[out] result The answer where the search answers
+ */
+static inline bool
+nearest_double_search_from(double c, NearestBitsSide side, void *arg,
+  int budget, double *result)
+{
+  uint64 bits, found;
+  memcpy(&bits, &c, sizeof(bits));
+  if (! nearest_double_search(bits, side, arg, budget, &found))
+    return false;
+  memcpy(result, &found, sizeof(double));
+  return true;
+}
+
+/**
+ * @brief Return the double nearest a nonnegative value whose sides @p side
+ * reads exactly, searched from a candidate (#nearest_double_search_from)
+ * @details An exact side never answers 2 and a budget of 0 sets no limit, so
+ * the search always answers
+ * @param[in] c Candidate, not negative, at most infinity
+ * @param[in] side,arg The side and its argument
+ */
+static inline double
+nearest_double_search_exact(double c, NearestBitsSide side, void *arg)
+{
+  double result = 0.0;
+  bool answered = nearest_double_search_from(c, side, arg, 0, &result);
+  assert(answered);
+  (void) answered;
+  return result;
+}
+
 /* A value 0 of an arena with room for @p n limbs */
 static inline DyadicWide *
 dyadic_wide_alloc(DyadicWideArena *ar, int n)

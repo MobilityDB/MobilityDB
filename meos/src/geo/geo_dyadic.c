@@ -1582,12 +1582,7 @@ nearest_double_in(DyadicWideArena *ar, double c, NearestSide side,
   c = fabs(c);
   if (isnan(c))
     c = DBL_MAX;
-  uint64 bits, found = 0;
-  memcpy(&bits, &c, sizeof(bits));
-  /* An exact side always answers */
-  (void) nearest_double_search(bits, &nearest_exact_side, &e, 0, &found);
-  double result;
-  memcpy(&result, &found, sizeof(result));
+  double result = nearest_double_search_exact(c, &nearest_exact_side, &e);
   return e.neg ? - result : result;
 }
 
@@ -1959,13 +1954,8 @@ ddb_nearest_root(DDBound n, DDBound d, double *result)
   if (! (c > 0.0 && c < DBL_MAX))
     return false;
   DDBRootSide f = {n, d, dv, NEAREST_INF_BITS, 0.0, 0.0, 0.0, 0.0};
-  uint64 bits, found;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &ddb_nearest_root_side, &f,
-      NEAREST_FILTER_BUDGET, &found))
-    return false;
-  memcpy(result, &found, sizeof(double));
-  return true;
+  return nearest_double_search_from(c, &ddb_nearest_root_side, &f,
+    NEAREST_FILTER_BUDGET, result);
 }
 
 /*****************************************************************************
