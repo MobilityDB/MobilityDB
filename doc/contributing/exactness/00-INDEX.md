@@ -124,4 +124,11 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   value and a linear value in their lift; #4019, merged as `632e1da118`, decides exactly whether a
   trip meets a point of a clip, so that `eIntersects` and `atValue` agree on a point one ulp off
   the trip.
+- **The exact engine reads each layout and states each formula in one place** (the owner,
+  2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact
+  geometric engine"; census of 151 clusters of clones on master `2b258c9db8`): MobilityDB #4066
+  (branch `perf/serialized-walk`, open) reads the rings of a serialized polygon through one set of
+  readers, shares them, and walks the coordinates of a geometry in place once
+  (`gs_walk_coords`), for the test that they are finite and for its largest magnitude; it
+  rewrites the reader of `pt_linepoly_distance2d` from `2334c439ab`.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
