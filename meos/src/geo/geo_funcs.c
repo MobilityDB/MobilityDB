@@ -32053,27 +32053,47 @@ meos_area(const LWGEOM *geom)
 /*****************************************************************************/
 
 /**
+ * @brief State of the walk of #geo_walk_magnitude: whether the points have a
+ * Z coordinate, the third of each, and the largest magnitude read
+ */
+typedef struct
+{
+  bool hasz;
+  double result;
+} GsMagnitude;
+
+/**
+ * @brief Raise the largest magnitude of a walk of a serialized geometry to
+ * that of the X, Y and Z coordinates of the points it reads (#GsWalkFn)
+ */
+static int
+gs_coords_magnitude(uint32_t type UNUSED, const double *coords,
+  uint32_t npoints, uint32_t ndims, void *arg)
+{
+  GsMagnitude *mag = (GsMagnitude *) arg;
+  for (uint32_t i = 0; i < npoints; i++)
+  {
+    const double *p = coords + (size_t) i * ndims;
+    mag->result = Max(mag->result, Max(fabs(p[0]), fabs(p[1])));
+    if (mag->hasz)
+      mag->result = Max(mag->result, fabs(p[2]));
+  }
+  return 0;
+}
+
+/**
  * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read from the points of its deserialized form
+ * geometry, read in place as #geo_walk_has_non_finite reads them
+ * (#gs_walk_coords)
  */
 static pg_noinline double
 geo_walk_magnitude(const GSERIALIZED *gs)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool hasz = lwgeom_has_z(geom);
-  double result = 0.0;
-  LWPOINTITERATOR *it = lwpointiterator_create(geom);
-  while (lwpointiterator_has_next(it))
-  {
-    POINT4D p;
-    lwpointiterator_next(it, &p);
-    result = Max(result, Max(fabs(p.x), fabs(p.y)));
-    if (hasz)
-      result = Max(result, fabs(p.z));
-  }
-  lwpointiterator_destroy(it);
-  lwgeom_free(geom);
-  return result;
+  GsMagnitude mag = {(bool) G2FLAGS_GET_Z(gs->gflags), 0.0};
+  size_t size;
+  gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
+    &gs_coords_magnitude, &mag, &size);
+  return mag.result;
 }
 
 /**
