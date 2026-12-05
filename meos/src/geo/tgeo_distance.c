@@ -76,7 +76,8 @@ extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
  *****************************************************************************/
 
 /**
- * @brief Minimise f(t) = sqrt(A t^2 + B t + C) - (R0 + DR t) over [lo,hi]
+ * @brief Minimise f(t) = sqrt(A t^2 + B t + C) - (R0 + DR t) over [lo,hi],
+ * setting @p argt, when given, to the argument of the minimum
  * @details Candidates are the interval endpoints and the real roots of the
  * stationarity equation squared, (A^2 - A DR^2) t^2 + (A B - B DR^2) t +
  * (B^2/4 - C DR^2) = 0. Spurious roots introduced by squaring only add
@@ -84,7 +85,7 @@ extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
  */
 static double
 dist_minfun(double A, double B, double C, double R0, double DR, double lo,
-  double hi)
+  double hi, double *argt)
 {
   double cand[6];
   int nc = 0;
@@ -115,7 +116,7 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
    * it. */
   if (fabs(A) > 1e-18)
     cand[nc++] = -B / (2.0 * A);
-  double best = DBL_MAX;
+  double best = DBL_MAX, bt = lo;
   for (int i = 0; i < nc; i++)
   {
     double t = cand[i];
@@ -124,8 +125,10 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
     double q = A * t * t + B * t + C;
     if (q < 0.0) q = 0.0;
     double f = sqrt(q) - (R0 + DR * t);
-    if (f < best) best = f;
+    if (f < best) { best = f; bt = t; }
   }
+  if (argt)
+    *argt = bt;
   return best;
 }
 
@@ -758,15 +761,123 @@ dist_segm_edge_mindist(double cx1, double cy1, double cx2, double cy2,
   return dist_segm_edge_mindist_below(cx1, cy1, cx2, cy2, r1, r2, e, DBL_MAX);
 }
 
+/**
+ * @brief Split the unit time [0,1] of a centre moving from (cx1,cy1) to
+ * (cx2,cy2) where the foot of the centre on an edge passes its start or its
+ * end, setting in @p pc, of at most three pieces, the quadratic of the
+ * squared distance over each: to the start, to the end, or to the supporting
+ * line of the edge
+ * @details A degenerate edge, a point, is one piece, [0,1], at the distance
+ * to that point, and sets @p point when given. A piece shorter than 1e-15 is
+ * left out.
+ * @return The number of pieces
+ */
+int
+dist_segm_edge_pieces(double cx1, double cy1, double cx2, double cy2,
+  const Edge *e, DistEdgePiece *pc, bool *point)
+{
+  const double dcx = cx2 - cx1, dcy = cy2 - cy1;
+  const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
+  const double ux = bx - ax, uy = by - ay;
+  const double l2 = ux * ux + uy * uy;
+  /* Degenerate edge (a point): distance to that point over the whole t */
+  if (point)
+    *point = l2 <= 1e-24;
+  if (l2 <= 1e-24)
+  {
+    pc[0].lo = 0.0; pc[0].hi = 1.0;
+    pc[0].A = dcx * dcx + dcy * dcy;
+    dist_point_quad_coefs(cx1, cy1, dcx, dcy, ax, ay, &pc[0].B, &pc[0].C);
+    return 1;
+  }
+
+  /* Projection parameter s(t) = (s0 + s1 t) / l2, split [0,1] at s=0, s=1 */
+  const double s0 = (cx1 - ax) * ux + (cy1 - ay) * uy;
+  const double s1 = dcx * ux + dcy * uy;
+  double bp[4];
+  int nb = 0;
+  bp[nb++] = 0.0;
+  bp[nb++] = 1.0;
+  if (fabs(s1) > 1e-18)
+  {
+    double ta = -s0 / s1, tb = (l2 - s0) / s1;
+    if (ta > 0.0 && ta < 1.0) bp[nb++] = ta;
+    if (tb > 0.0 && tb < 1.0) bp[nb++] = tb;
+  }
+  /* Sort the (at most 4) breakpoints */
+  for (int i = 0; i < nb; i++)
+    for (int j = i + 1; j < nb; j++)
+      if (bp[j] < bp[i]) { double tmp = bp[i]; bp[i] = bp[j]; bp[j] = tmp; }
+  int np = 0;
+  for (int k = 0; k + 1 < nb; k++)
+  {
+    double lo = bp[k], hi = bp[k + 1];
+    if (hi - lo < 1e-15) continue;
+    double mt = 0.5 * (lo + hi);
+    double s = (s0 + s1 * mt) / l2;
+    DistEdgePiece *q = &pc[np++];
+    q->lo = lo; q->hi = hi;
+    if (s <= 0.0)
+    {
+      /* Closest to the edge start A */
+      q->A = dcx * dcx + dcy * dcy;
+      dist_point_quad_coefs(cx1, cy1, dcx, dcy, ax, ay, &q->B, &q->C);
+    }
+    else if (s >= 1.0)
+    {
+      /* Closest to the edge end B */
+      q->A = dcx * dcx + dcy * dcy;
+      dist_point_quad_coefs(cx1, cy1, dcx, dcy, bx, by, &q->B, &q->C);
+    }
+    else
+    {
+      /* Perpendicular distance: cross(c(t)-A, u) / |u| */
+      double k0 = (cx1 - ax) * uy - (cy1 - ay) * ux;
+      double k1 = dcx * uy - dcy * ux;
+      q->A = k1 * k1 / l2;
+      q->B = 2.0 * k0 * k1 / l2;
+      q->C = k0 * k0 / l2;
+    }
+  }
+  return np;
+}
+
+/**
+ * @brief Minimum of [ dist(c(t), edge) - r(t) ] for t in [0,1] over the
+ * pieces of #dist_segm_edge_pieces, setting @p out_t, when given, to the
+ * argument of the minimum
+ * @details The kernel under #dist_segm_edge_mindist and #dist_segm_edge_dt,
+ * which read the cases it does not before it
+ */
+static double
+dist_segm_edge_walk(double cx1, double cy1, double cx2, double cy2,
+  double r1, double r2, const Edge *e, double *out_t)
+{
+  const double dr = r2 - r1;
+  DistEdgePiece pc[3];
+  bool point;
+  int np = dist_segm_edge_pieces(cx1, cy1, cx2, cy2, e, pc, &point);
+  if (point)
+    return dist_minfun(pc[0].A, pc[0].B, pc[0].C, r1, dr, 0.0, 1.0, out_t);
+  double best = DBL_MAX, bt = 0.0;
+  for (int k = 0; k < np; k++)
+  {
+    double rt;
+    double m = dist_minfun(pc[k].A, pc[k].B, pc[k].C, r1, dr, pc[k].lo,
+      pc[k].hi, &rt);
+    if (m < best) { best = m; bt = rt; }
+  }
+  if (out_t)
+    *out_t = bt;
+  return best;
+}
+
 static double
 dist_segm_edge_mindist_below(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double below)
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
-  const double dr = r2 - r1;
   const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  const double ux = bx - ax, uy = by - ay;
-  const double l2 = ux * ux + uy * uy;
 
   /* A centre at rest and a point, a degenerate edge, are a pair of points */
   if (dcx == 0.0 && dcy == 0.0 && ax == bx && ay == by)
@@ -787,69 +898,7 @@ dist_segm_edge_mindist_below(double cx1, double cy1, double cx2, double cy2,
 
   /* The disc reaches the edge: the least below is not positive, which the
    * callers read to rank overlaps */
-
-  /* Degenerate edge (a point): distance to that point over the whole t */
-  if (l2 <= 1e-24)
-  {
-    double A = dcx * dcx + dcy * dcy;
-    double B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-    double C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    return fmin(dist_minfun(A, B, C, r1, dr, 0.0, 1.0), 0.0);
-  }
-
-  /* Projection parameter s(t) = (s0 + s1 t) / l2, split [0,1] at s=0, s=1 */
-  const double s0 = (cx1 - ax) * ux + (cy1 - ay) * uy;
-  const double s1 = dcx * ux + dcy * uy;
-  double bp[4];
-  int nb = 0;
-  bp[nb++] = 0.0;
-  bp[nb++] = 1.0;
-  if (fabs(s1) > 1e-18)
-  {
-    double ta = -s0 / s1, tb = (l2 - s0) / s1;
-    if (ta > 0.0 && ta < 1.0) bp[nb++] = ta;
-    if (tb > 0.0 && tb < 1.0) bp[nb++] = tb;
-  }
-  /* Sort the (at most 4) breakpoints */
-  for (int i = 0; i < nb; i++)
-    for (int j = i + 1; j < nb; j++)
-      if (bp[j] < bp[i]) { double tmp = bp[i]; bp[i] = bp[j]; bp[j] = tmp; }
-
-  double best = DBL_MAX;
-  for (int k = 0; k + 1 < nb; k++)
-  {
-    double lo = bp[k], hi = bp[k + 1];
-    if (hi - lo < 1e-15) continue;
-    double mt = 0.5 * (lo + hi);
-    double s = (s0 + s1 * mt) / l2;
-    double A, B, C;
-    if (s <= 0.0)
-    {
-      /* Closest to the edge start A */
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-      C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    }
-    else if (s >= 1.0)
-    {
-      /* Closest to the edge end B */
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - bx) * dcx + (cy1 - by) * dcy);
-      C = (cx1 - bx) * (cx1 - bx) + (cy1 - by) * (cy1 - by);
-    }
-    else
-    {
-      /* Perpendicular distance: cross(c(t)-A, u) / |u| */
-      double k0 = (cx1 - ax) * uy - (cy1 - ay) * ux;
-      double k1 = dcx * uy - dcy * ux;
-      A = k1 * k1 / l2;
-      B = 2.0 * k0 * k1 / l2;
-      C = k0 * k0 / l2;
-    }
-    double m = dist_minfun(A, B, C, r1, dr, lo, hi);
-    if (m < best) best = m;
-  }
-  return fmin(best, 0.0);
+  return fmin(dist_segm_edge_walk(cx1, cy1, cx2, cy2, r1, r2, e, NULL), 0.0);
 }
 
 /**
@@ -977,239 +1026,9 @@ dist_arc_power_coefs(double cx1, double cy1, double dcx, double dcy,
 }
 
 /**
- * @brief Return the minimum distance between a moving disc and a circular-arc
- * edge
- * @details The minimum is that of [ dist(c(t), arc) - r(t) ] for t in [0,1],
- * where the centre moves from (cx1,cy1) to (cx2,cy2) and the radius from r1 to
- * r2, and @p e is a circular-arc edge.
- * Let Q(t) = |c(t) - centre|^2 = A t^2 + B t + C. Where the foot
- * angle phi(t) lies within the arc's angular span the distance to the arc is
- * | sqrt(Q(t)) - R |, so the distance to the moving disc is
- * | sqrt(Q(t)) - R | - r(t); its minimisers over t are the interval endpoints,
- * the circle crossings sqrt(Q)=R (kinks of the absolute value), and the
- * stationary points, whose squared equation (Q')^2 = 4 dr^2 Q is independent
- * of the sign branch and of R (identical to #dist_minfun). Where phi(t) is
- * outside the span the nearest arc point is an endpoint, covered by the two
- * endpoint point-distance minimisations. Taking the minimum over the
- * angle-gated on-span candidates and the two endpoint candidates is exact.
- */
-double
-dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
-  double r1, double r2, const Edge *e)
-{
-  const double dcx = cx2 - cx1, dcy = cy2 - cy1;
-  const double dr = r2 - r1;
-  const double px = e->cx, py = e->cy;
-  const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
-  const double C = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
-
-  double cand[8];
-  int nc = 0;
-  cand[nc++] = 0.0;
-  cand[nc++] = 1.0;
-  /* Circle crossings: the roots of the power of the moving centre */
-  DistArc arc;
-  dist_arc_init(e, &arc);
-  {
-    double b0, c0;
-    dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b0, &c0);
-    if (fabs(A) > 1e-18)
-    {
-      double disc = b0 * b0 - 4.0 * A * c0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-b0 + sd) / (2.0 * A);
-        cand[nc++] = (-b0 - sd) / (2.0 * A);
-      }
-    }
-    else if (fabs(b0) > 1e-18)
-      cand[nc++] = -c0 / b0;
-  }
-  /* Vertex of Q (closest approach to the centre) */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
-  /* Stationary points of | sqrt(Q) - R | - r(t): (Q')^2 = 4 dr^2 Q */
-  {
-    const double dr_2 = dr * dr;
-    double a2 = A * (A - dr_2);
-    double a1 = B * (A - dr_2);
-    double a0 = 0.25 * B * B - C * dr_2;
-    if (fabs(a2) > 1e-18)
-    {
-      double disc = a1 * a1 - 4.0 * a2 * a0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-a1 + sd) / (2.0 * a2);
-        cand[nc++] = (-a1 - sd) / (2.0 * a2);
-      }
-    }
-    else if (fabs(a1) > 1e-18)
-      cand[nc++] = -a0 / a1;
-  }
-
-  double best = DBL_MAX;
-  /* On-span candidates: exact distance to the arc's circle, angle-gated */
-  for (int i = 0; i < nc; i++)
-  {
-    double t = cand[i];
-    if (t < 0.0) t = 0.0;
-    if (t > 1.0) t = 1.0;
-    double cpx = cx1 + dcx * t, cpy = cy1 + dcy * t;
-    if (! dist_arc_on_span(cpx, cpy, e, &arc))
-      continue;
-    double f = fabs(dist_arc_delta(cpx, cpy, e, &arc)) - (r1 + dr * t);
-    if (f < best) best = f;
-  }
-  /* Off-span regions are nearest to an arc endpoint: two point-distance
-   * minimisations over the whole [0,1] (never under-estimate the true arc
-   * distance, and equal it where an endpoint is the nearest arc point) */
-  for (int ep = 0; ep < 2; ep++)
-  {
-    double ex = ep == 0 ? e->x1 : e->x2;
-    double ey = ep == 0 ? e->y1 : e->y2;
-    double Ae = A;
-    double Be = 2.0 * ((cx1 - ex) * dcx + (cy1 - ey) * dcy);
-    double Ce = (cx1 - ex) * (cx1 - ex) + (cy1 - ey) * (cy1 - ey);
-    double m = dist_minfun(Ae, Be, Ce, r1, dr, 0.0, 1.0);
-    if (m < best) best = m;
-  }
-  return best;
-}
-
-/**
- * @brief Like #dist_minfun but also returns the argument that attains the
- * minimum (clamped into [lo,hi])
- */
-static double
-dist_minfun_w(double A, double B, double C, double R0, double DR, double lo,
-  double hi, double *argt)
-{
-  double cand[6];
-  int nc = 0;
-  cand[nc++] = lo;
-  cand[nc++] = hi;
-  double DR_2 = DR * DR;
-  double a2 = A * (A - DR_2);
-  double a1 = B * (A - DR_2);
-  double a0 = 0.25 * B * B - C * DR_2;
-  if (fabs(a2) > 1e-18)
-  {
-    double disc = a1 * a1 - 4.0 * a2 * a0;
-    if (disc >= 0.0)
-    {
-      double sd = sqrt(disc);
-      cand[nc++] = (-a1 + sd) / (2.0 * a2);
-      cand[nc++] = (-a1 - sd) / (2.0 * a2);
-    }
-  }
-  else if (fabs(a1) > 1e-18)
-    cand[nc++] = -a0 / a1;
-  /* Vertex of the quadratic under the root; in the perpendicular regime it is a
-   * perfect square whose stationarity double root -B/(2A) rounds out above, so
-   * add it explicitly (the instant the centre crosses the edge line). */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
-  double best = DBL_MAX, bt = lo;
-  for (int i = 0; i < nc; i++)
-  {
-    double t = cand[i];
-    if (t < lo) t = lo;
-    if (t > hi) t = hi;
-    double q = A * t * t + B * t + C;
-    if (q < 0.0) q = 0.0;
-    double f = sqrt(q) - (R0 + DR * t);
-    if (f < best) { best = f; bt = t; }
-  }
-  *argt = bt;
-  return best;
-}
-
-/**
- * @brief Minimum of [ dist(c(t), edge) - r(t) ] for t in [0,1] together
- * with the argument t that attains it (mirrors #dist_segm_edge_mindist)
- */
-static double
-dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
-  double r2, const Edge *e, double *out_t)
-{
-  const double dcx = cx2 - cx1, dcy = cy2 - cy1;
-  const double dr = r2 - r1;
-  const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  const double ux = bx - ax, uy = by - ay;
-  const double l2 = ux * ux + uy * uy;
-  /* A centre at rest and a point, a degenerate edge, are a pair of points */
-  if (dcx == 0.0 && dcy == 0.0 && ax == bx && ay == by)
-    return dist_rest_point(cx1, cy1, r1, r2, ax, ay, out_t);
-  /* A centre at rest against a segment */
-  if (dcx == 0.0 && dcy == 0.0)
-    return dist_rest_segment(cx1, cy1, r1, r2, e, out_t);
-  /* A point moving against the edge */
-  if (r1 == 0.0 && r2 == 0.0)
-    return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t);
-  if (l2 <= 1e-24)
-  {
-    double A = dcx * dcx + dcy * dcy;
-    double B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-    double C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    return dist_minfun_w(A, B, C, r1, dr, 0.0, 1.0, out_t);
-  }
-  const double s0 = (cx1 - ax) * ux + (cy1 - ay) * uy;
-  const double s1 = dcx * ux + dcy * uy;
-  double bp[4];
-  int nb = 0;
-  bp[nb++] = 0.0;
-  bp[nb++] = 1.0;
-  if (fabs(s1) > 1e-18)
-  {
-    double ta = -s0 / s1, tb = (l2 - s0) / s1;
-    if (ta > 0.0 && ta < 1.0) bp[nb++] = ta;
-    if (tb > 0.0 && tb < 1.0) bp[nb++] = tb;
-  }
-  for (int i = 0; i < nb; i++)
-    for (int j = i + 1; j < nb; j++)
-      if (bp[j] < bp[i]) { double tmp = bp[i]; bp[i] = bp[j]; bp[j] = tmp; }
-  double best = DBL_MAX, bt = 0.0;
-  for (int k = 0; k + 1 < nb; k++)
-  {
-    double lo = bp[k], hi = bp[k + 1];
-    if (hi - lo < 1e-15) continue;
-    double mt = 0.5 * (lo + hi);
-    double s = (s0 + s1 * mt) / l2;
-    double A, B, C;
-    if (s <= 0.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-      C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    }
-    else if (s >= 1.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - bx) * dcx + (cy1 - by) * dcy);
-      C = (cx1 - bx) * (cx1 - bx) + (cy1 - by) * (cy1 - by);
-    }
-    else
-    {
-      double k0 = (cx1 - ax) * uy - (cy1 - ay) * ux;
-      double k1 = dcx * uy - dcy * ux;
-      A = k1 * k1 / l2;
-      B = 2.0 * k0 * k1 / l2;
-      C = k0 * k0 / l2;
-    }
-    double rt;
-    double m = dist_minfun_w(A, B, C, r1, dr, lo, hi, &rt);
-    if (m < best) { best = m; bt = rt; }
-  }
-  *out_t = bt;
-  return best;
-}
-
-/**
- * @brief Like #dist_segm_arc_mindist but also returns the argument t that
- * attains the minimum (mirrors #dist_segm_edge_dt for arc edges)
+ * @brief Minimum of [ dist(c(t), arc) - r(t) ] for t in [0,1], setting
+ * @p out_t, when given, to the argument of the minimum (#dist_segm_arc_mindist
+ * states how it is found)
  */
 static double
 dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
@@ -1219,8 +1038,8 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   const double dr = r2 - r1;
   const double px = e->cx, py = e->cy;
   const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
-  const double C = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+  double B, C;
+  dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
 
   double cand[8];
   int nc = 0;
@@ -1286,14 +1105,61 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   {
     double ex = ep == 0 ? e->x1 : e->x2;
     double ey = ep == 0 ? e->y1 : e->y2;
-    double Be = 2.0 * ((cx1 - ex) * dcx + (cy1 - ey) * dcy);
-    double Ce = (cx1 - ex) * (cx1 - ex) + (cy1 - ey) * (cy1 - ey);
+    double Be, Ce;
+    dist_point_quad_coefs(cx1, cy1, dcx, dcy, ex, ey, &Be, &Ce);
     double rt;
-    double m = dist_minfun_w(A, Be, Ce, r1, dr, 0.0, 1.0, &rt);
+    double m = dist_minfun(A, Be, Ce, r1, dr, 0.0, 1.0, &rt);
     if (m < best) { best = m; bt = rt; }
   }
-  *out_t = bt;
+  if (out_t)
+    *out_t = bt;
   return best;
+}
+
+/**
+ * @brief Return the minimum distance between a moving disc and a circular-arc
+ * edge
+ * @details The minimum is that of [ dist(c(t), arc) - r(t) ] for t in [0,1],
+ * where the centre moves from (cx1,cy1) to (cx2,cy2) and the radius from r1 to
+ * r2, and @p e is a circular-arc edge.
+ * Let Q(t) = |c(t) - centre|^2 = A t^2 + B t + C. Where the foot
+ * angle phi(t) lies within the arc's angular span the distance to the arc is
+ * | sqrt(Q(t)) - R |, so the distance to the moving disc is
+ * | sqrt(Q(t)) - R | - r(t); its minimisers over t are the interval endpoints,
+ * the circle crossings sqrt(Q)=R (kinks of the absolute value), and the
+ * stationary points, whose squared equation (Q')^2 = 4 dr^2 Q is independent
+ * of the sign branch and of R (identical to #dist_minfun). Where phi(t) is
+ * outside the span the nearest arc point is an endpoint, covered by the two
+ * endpoint point-distance minimisations. Taking the minimum over the
+ * angle-gated on-span candidates and the two endpoint candidates is exact.
+ */
+double
+dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
+  double r1, double r2, const Edge *e)
+{
+  return dist_segm_arc_dt(cx1, cy1, cx2, cy2, r1, r2, e, NULL);
+}
+
+/**
+ * @brief Minimum of [ dist(c(t), edge) - r(t) ] for t in [0,1] together
+ * with the argument t that attains it (mirrors #dist_segm_edge_mindist)
+ */
+static double
+dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
+  double r2, const Edge *e, double *out_t)
+{
+  const double dcx = cx2 - cx1, dcy = cy2 - cy1;
+  const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
+  /* A centre at rest and a point, a degenerate edge, are a pair of points */
+  if (dcx == 0.0 && dcy == 0.0 && ax == bx && ay == by)
+    return dist_rest_point(cx1, cy1, r1, r2, ax, ay, out_t);
+  /* A centre at rest against a segment */
+  if (dcx == 0.0 && dcy == 0.0)
+    return dist_rest_segment(cx1, cy1, r1, r2, e, out_t);
+  /* A point moving against the edge */
+  if (r1 == 0.0 && r2 == 0.0)
+    return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t);
+  return dist_segm_edge_walk(cx1, cy1, cx2, cy2, r1, r2, e, out_t);
 }
 
 /**
@@ -1917,33 +1783,36 @@ dist_rest_nad(double cx, double cy, double r1, double r2, const DistGeom *g,
 }
 
 /**
- * @brief Update the running minimum with one swept-capsule unit (the centre
- * moves from c1 to c2 with radius r1 to r2; a stationary disk has c1 == c2)
+ * @brief Read the entry of a unit of a swept capsule, whose centre moves from
+ * (cx1,cy1) to (cx2,cy2) with the largest radius @p rmax, against a geometry
+ * and a running minimum @p best, @p set when one is held
+ * @details Sets @p box to the bounding box of the centre, xmin, ymin, xmax,
+ * ymax, and @p thr2 to the squared threshold of the prunes. The distance of
+ * the box of the centre to the box of the geometry, minus the largest radius,
+ * is a lower bound on the unit's nearest approach (a box contains its
+ * geometry, and every point of the unit lies within that radius of the
+ * centre segment); once it reaches the running minimum no edge can improve
+ * it, so the point-in-polygon test and the walk of the edges are skipped. A
+ * unit whose centre is inside a polygon overlaps the box of the geometry,
+ * giving a zero box distance, so it is never wrongly pruned.
+ * @return -1 where the unit is pruned, 1 or 2 where the centre at the start
+ * or at the end of the unit lies inside a polygon of the geometry, so that
+ * the swept region overlaps it, and 0 where its edges are to be walked
  */
-void
-dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
-  double r2, const DistGeom *g, DistNad *n)
+static int
+dist_unit_enter(double cx1, double cy1, double cx2, double cy2, double rmax,
+  const DistGeom *g, bool set, double best, double *box, double *thr2)
 {
-  double cxmin = fmin(cx1, cx2);
-  double cxmax = fmax(cx1, cx2);
-  double cymin = fmin(cy1, cy2);
-  double cymax = fmax(cy1, cy2);
-  double rmax = fmax(r1, r2);
-  double thr2 = (n->best == DBL_MAX) ? 0.0 : dist_unit_thr2(n->best, rmax);
-  /* Coarse branch-and-bound prune: the distance between this unit's centre
-   * bounding box and the geometry's overall bounding box, minus the unit's
-   * largest radius, is a lower bound on the unit's nearest approach (a box
-   * contains its geometry, and every point of the unit lies within that radius
-   * of the centre segment). If that lower bound already reaches the running
-   * minimum, no edge can improve it, so the point-in-polygon test and the whole
-   * per-edge loop are skipped. A segment whose centre is inside a polygon
-   * overlaps the geometry bounding box, giving a zero box distance, so it is
-   * never wrongly pruned. */
-  if (n->best != DBL_MAX)
+  box[0] = fmin(cx1, cx2);
+  box[1] = fmin(cy1, cy2);
+  box[2] = fmax(cx1, cx2);
+  box[3] = fmax(cy1, cy2);
+  *thr2 = set ? dist_unit_thr2(best, rmax) : 0.0;
+  if (set)
   {
     if (box2d_distance_sqr(g->xmin, g->ymin, g->xmax, g->ymax,
-        cxmin, cymin, cxmax, cymax) >= thr2)
-      return;
+        box[0], box[1], box[2], box[3]) >= *thr2)
+      return -1;
   }
   if (g->has_poly)
   {
@@ -1951,11 +1820,32 @@ dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
     bool in2 = (cx2 == cx1 && cy2 == cy1) ? in1 :
       dist_geom_point_inside(cx2, cy2, g);
     if (in1 || in2)
-    {
-      dist_nad_offer(n, 0.0);
-      return;
-    }
+      return in1 ? 1 : 2;
   }
+  return 0;
+}
+
+/**
+ * @brief Update the running minimum with one swept-capsule unit (the centre
+ * moves from c1 to c2 with radius r1 to r2; a stationary disk has c1 == c2)
+ */
+void
+dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
+  double r2, const DistGeom *g, DistNad *n)
+{
+  double rmax = fmax(r1, r2);
+  double box[4], thr2;
+  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g,
+    n->best != DBL_MAX, n->best, box, &thr2);
+  if (enter < 0)
+    return;
+  if (enter > 0)
+  {
+    dist_nad_offer(n, 0.0);
+    return;
+  }
+  const double cxmin = box[0], cymin = box[1], cxmax = box[2],
+    cymax = box[3];
   /* A centre at rest against more than one edge ranks the edges first
    * (#dist_rest_nad) */
   if (cx1 == cx2 && cy1 == cy2 && g->n > 1)
@@ -2012,69 +1902,66 @@ dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
 }
 
 /**
- * @brief Update the witness with one swept-capsule unit against the geometry
- * @details The unit is pruned by the bucket bounding-volume hierarchy. The
- * centre moves from c1 to c2 with radius r1 to r2; a stationary disk has
- * c1 == c2.
+ * @brief A unit of a swept capsule: the centre moves from (cx1,cy1) to
+ * (cx2,cy2) and the radius from r1 to r2 over the time span t1 to t2; a
+ * stationary disc has c1 == c2 and t1 == t2
  */
-void
-dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
-  double cy2, double r2, const DistGeom *g, DistShortLine *w)
+typedef struct
 {
-  if (w->set && w->d <= 0.0)
-    return;
-  double cxmin = fmin(cx1, cx2);
-  double cxmax = fmax(cx1, cx2);
-  double cymin = fmin(cy1, cy2);
-  double cymax = fmax(cy1, cy2);
-  double rmax = fmax(r1, r2);
-  double thr2 = w->set ? dist_unit_thr2(w->d, rmax) : 0.0;
-  /* Coarse branch-and-bound prune: the centre bounding box to geometry bounding
-   * box distance, minus the unit's largest radius, is a lower bound on this
-   * unit's nearest approach, so once it reaches the running witness distance no
-   * edge can improve the shortest line. A unit whose centre is inside a polygon
-   * overlaps the geometry box (zero box distance), so it is never wrongly
-   * pruned. */
-  if (w->set)
-  {
-    if (box2d_distance_sqr(g->xmin, g->ymin, g->xmax, g->ymax,
-        cxmin, cymin, cxmax, cymax) >= thr2)
-      return;
-  }
-  /* A centre inside a polygon means the swept region overlaps it: the shortest
-   * line is a zero-length line at that interior point (mirrors the
-   * nearest-approach interior short-circuit) */
-  if (g->has_poly)
-  {
-    bool in1 = dist_geom_point_inside(cx1, cy1, g);
-    bool in2 = (cx2 == cx1 && cy2 == cy1) ? in1 :
-      dist_geom_point_inside(cx2, cy2, g);
-    if (in1 || in2)
-    {
-      double ix = in1 ? cx1 : cx2, iy = in1 ? cy1 : cy2;
-      w->d = 0.0; w->px = ix; w->py = iy; w->qx = ix; w->qy = iy;
-      w->set = true;
-      w->rest = false;
-      return;
-    }
-  }
-  /* Bucket bounding-volume hierarchy: skip whole buckets of edges that are
-   * farther than the running witness distance, then the per-edge prune within
-   * a bucket */
-  for (int b = 0; b < g->nbk && ! (w->set && w->d <= 0.0); b++)
+  double cx1, cy1, r1, cx2, cy2, r2;
+  TimestampTz t1, t2;
+} DistUnit;
+
+/**
+ * @brief Record in a witness the edge @p e that a unit reaches at the
+ * distance @p m at the fraction @p t of the unit
+ */
+typedef void (*DistUnitImprove)(void *w, const DistUnit *u, const Edge *e,
+  double m, double t);
+
+/**
+ * @brief Walk the edges of a geometry that a unit may come nearer to than the
+ * running witness distance @p *wd, recording each strict improvement through
+ * @p improve
+ * @details The unit enters through #dist_unit_enter, and its edges are
+ * pruned by the bucket bounding-volume hierarchy on the same lower bound, the
+ * distance of the bounding box of the centre to the box of a bucket or of an
+ * edge, minus the largest radius of the unit. Strict improvement keeps the earliest edge, and the
+ * earliest instant, among equal minima, the units being visited in time
+ * order; a witness at a distance not above zero, an overlap, is final.
+ * @return 1 or 2 when the centre at the start or at the end of the unit lies
+ * inside a polygon of the geometry, so that the swept region overlaps it,
+ * which the caller records, and 0 otherwise
+ */
+static int
+dist_segm_witness_walk(const DistUnit *u, const DistGeom *g, const double *wd,
+  const bool *wset, DistUnitImprove improve, void *w)
+{
+  const double cx1 = u->cx1, cy1 = u->cy1, cx2 = u->cx2, cy2 = u->cy2;
+  if (*wset && *wd <= 0.0)
+    return 0;
+  double rmax = fmax(u->r1, u->r2);
+  double box[4], thr2;
+  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g, *wset, *wd, box,
+    &thr2);
+  if (enter != 0)
+    return enter < 0 ? 0 : enter;
+  const double cxmin = box[0], cymin = box[1], cxmax = box[2],
+    cymax = box[3];
+  for (int b = 0; b < g->nbk && ! (*wset && *wd <= 0.0); b++)
   {
     const DistBucket *bk = &g->bks[b];
-    if (w->set)
+    if (*wset)
     {
       if (box2d_distance_sqr(bk->xmin, bk->ymin, bk->xmax, bk->ymax,
           cxmin, cymin, cxmax, cymax) >= thr2)
         continue;
     }
     int elast = bk->start + bk->n;
-    for (int k = bk->start; k < elast && ! (w->set && w->d <= 0.0); k++)
+    for (int k = bk->start; k < elast && ! (*wset && *wd <= 0.0); k++)
     {
       const Edge *e = &g->segs[k];
-      if (w->set)
+      if (*wset)
       {
         if (box2d_distance_sqr(e->xmin, e->ymin, e->xmax, e->ymax,
           cxmin, cymin, cxmax, cymax) >= thr2)
@@ -2088,51 +1975,88 @@ dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
       }
       double t;
       double m = (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC) ?
-        dist_segm_arc_dt(cx1, cy1, cx2, cy2, r1, r2, e, &t) :
-        dist_segm_edge_dt(cx1, cy1, cx2, cy2, r1, r2, e, &t);
-      if (! w->set || m < w->d)
+        dist_segm_arc_dt(cx1, cy1, cx2, cy2, u->r1, u->r2, e, &t) :
+        dist_segm_edge_dt(cx1, cy1, cx2, cy2, u->r1, u->r2, e, &t);
+      if (! *wset || m < *wd)
       {
-        double ccx = cx1 + (cx2 - cx1) * t;
-        double ccy = cy1 + (cy2 - cy1) * t;
-        double qx, qy;
-        if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
-          dist_geom_closest_on_arc(ccx, ccy, e, &qx, &qy);
-        else
-          dist_geom_closest_on_edge(ccx, ccy, e, &qx, &qy);
-        double vx = qx - ccx, vy = qy - ccy;
-        /* The distance of the centre to its closest point, as
-         * #dist_geom_closest_on_arc reads it, defined wherever the coordinates
-         * are */
-        double vl = hypot(vx, vy);
-        double pxp, pyp;
-        if (vl == 0.0 || m <= 0.0)
-        {
-          /* Overlap or centre on the edge: degenerate line at the contact. A
-           * unit at a positive distance starts its line on its boundary, at
-           * the centre itself for a point, however near the edge it lies */
-          pxp = qx; pyp = qy;
-        }
-        else
-        {
-          double rr = r1 + (r2 - r1) * t;
-          pxp = ccx + vx * (rr / vl);
-          pyp = ccy + vy * (rr / vl);
-        }
-        w->d = m; w->px = pxp; w->py = pyp; w->qx = qx; w->qy = qy;
-        w->set = true;
-        /* A unit at rest against an edge whose ends are its own doubles:
-         * #dist_shortline_exact constructs its line once the search ends */
-        w->rest = cx1 == cx2 && cy1 == cy2 && r1 == r2 &&
-          (e->etype == EDGE_POINT || e->etype == EDGE_LINESEG ||
-           e->etype == EDGE_POLYSEG) && ! e->from && ! e->to;
-        if (w->rest)
-        {
-          w->cx = cx1; w->cy = cy1; w->r = r1;
-          w->ax = e->x1; w->ay = e->y1; w->bx = e->x2; w->by = e->y2;
-        }
+        improve(w, u, e, m, t);
         thr2 = dist_unit_thr2(m, rmax);
       }
     }
+  }
+  return 0;
+}
+
+/**
+ * @brief Record in a shortest-line witness the line from the unit, at the
+ * fraction @p t, to its closest point on the edge @p e
+ */
+static void
+dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
+  double t)
+{
+  DistShortLine *w = (DistShortLine *) wv;
+  const double cx1 = u->cx1, cy1 = u->cy1, cx2 = u->cx2, cy2 = u->cy2,
+    r1 = u->r1, r2 = u->r2;
+  double ccx = cx1 + (cx2 - cx1) * t;
+  double ccy = cy1 + (cy2 - cy1) * t;
+  double qx, qy;
+  if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
+    dist_geom_closest_on_arc(ccx, ccy, e, &qx, &qy);
+  else
+    dist_geom_closest_on_edge(ccx, ccy, e, &qx, &qy);
+  double vx = qx - ccx, vy = qy - ccy;
+  /* The distance of the centre to its closest point, as
+   * #dist_geom_closest_on_arc reads it, defined wherever the coordinates
+   * are */
+  double vl = hypot(vx, vy);
+  double pxp, pyp;
+  if (vl == 0.0 || m <= 0.0)
+  {
+    /* Overlap or centre on the edge: degenerate line at the contact. A
+     * unit at a positive distance starts its line on its boundary, at
+     * the centre itself for a point, however near the edge it lies */
+    pxp = qx; pyp = qy;
+  }
+  else
+  {
+    double rr = r1 + (r2 - r1) * t;
+    pxp = ccx + vx * (rr / vl);
+    pyp = ccy + vy * (rr / vl);
+  }
+  w->d = m; w->px = pxp; w->py = pyp; w->qx = qx; w->qy = qy;
+  w->set = true;
+  /* A unit at rest against an edge whose ends are its own doubles:
+   * #dist_shortline_exact constructs its line once the search ends */
+  w->rest = cx1 == cx2 && cy1 == cy2 && r1 == r2 &&
+    (e->etype == EDGE_POINT || e->etype == EDGE_LINESEG ||
+     e->etype == EDGE_POLYSEG) && ! e->from && ! e->to;
+  if (w->rest)
+  {
+    w->cx = cx1; w->cy = cy1; w->r = r1;
+    w->ax = e->x1; w->ay = e->y1; w->bx = e->x2; w->by = e->y2;
+  }
+}
+
+/**
+ * @brief Update the witness with one swept-capsule unit against the geometry
+ * (#dist_segm_witness_walk)
+ */
+void
+dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
+  double cy2, double r2, const DistGeom *g, DistShortLine *w)
+{
+  DistUnit u = {cx1, cy1, r1, cx2, cy2, r2, 0, 0};
+  int in = dist_segm_witness_walk(&u, g, &w->d, &w->set,
+    &dist_shortline_improve, w);
+  if (in)
+  {
+    /* The swept region overlaps the geometry: the shortest line is a
+     * zero-length line at the interior point */
+    double ix = in == 1 ? cx1 : cx2, iy = in == 1 ? cy1 : cy2;
+    w->d = 0.0; w->px = ix; w->py = iy; w->qx = ix; w->qy = iy;
+    w->set = true;
+    w->rest = false;
   }
 }
 
@@ -2216,92 +2140,36 @@ dist_shortline_rest(const double *c, double r, const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Record in a nearest-approach witness the instant at the fraction
+ * @p t of the unit
+ */
+static void
+dist_nai_improve(void *wv, const DistUnit *u, const Edge *e UNUSED, double m,
+  double t)
+{
+  DistNai *w = (DistNai *) wv;
+  if (t < 0.0) t = 0.0; else if (t > 1.0) t = 1.0;
+  w->d = m;
+  w->t = u->t1 + (TimestampTz) ((double) (u->t2 - u->t1) * t);
+  w->set = true;
+}
+
+/**
  * @brief Update the witness with one swept-capsule unit against the geometry
- * @details The unit is pruned by the bucket bounding-volume hierarchy. The
- * centre moves from c1 to c2 with radius r1 to r2 over the time span t1 to t2;
- * a stationary disc has c1 == c2 and t1 == t2. The function mirrors
- * #dist_segm_shortestline.
+ * (#dist_segm_witness_walk)
  */
 void
 dist_segm_nai(double cx1, double cy1, double r1, TimestampTz t1, double cx2,
   double cy2, double r2, TimestampTz t2, const DistGeom *g, DistNai *w)
 {
-  if (w->set && w->d <= 0.0)
-    return;
-  double cxmin = fmin(cx1, cx2);
-  double cxmax = fmax(cx1, cx2);
-  double cymin = fmin(cy1, cy2);
-  double cymax = fmax(cy1, cy2);
-  double rmax = fmax(r1, r2);
-  double thr2 = w->set ? dist_unit_thr2(w->d, rmax) : 0.0;
-  /* Coarse branch-and-bound prune: the centre bounding box to geometry bounding
-   * box distance, minus the unit's largest radius, is a lower bound on this
-   * unit's nearest approach, so once it reaches the running witness distance no
-   * edge can improve it */
-  if (w->set)
+  DistUnit u = {cx1, cy1, r1, cx2, cy2, r2, t1, t2};
+  int in = dist_segm_witness_walk(&u, g, &w->d, &w->set, &dist_nai_improve,
+    w);
+  if (in)
   {
-    if (box2d_distance_sqr(g->xmin, g->ymin, g->xmax, g->ymax,
-        cxmin, cymin, cxmax, cymax) >= thr2)
-      return;
-  }
-  /* A centre inside a polygon means the swept region overlaps it: the nearest
-   * approach distance is zero, recorded at the earliest inside endpoint */
-  if (g->has_poly)
-  {
-    bool in1 = dist_geom_point_inside(cx1, cy1, g);
-    bool in2 = (cx2 == cx1 && cy2 == cy1) ? in1 :
-      dist_geom_point_inside(cx2, cy2, g);
-    if (in1 || in2)
-    {
-      w->d = 0.0; w->t = in1 ? t1 : t2; w->set = true;
-      return;
-    }
-  }
-  /* Bucket bounding-volume hierarchy: skip whole buckets of edges that are
-   * farther than the running witness distance, then the per-edge prune */
-  for (int b = 0; b < g->nbk && ! (w->set && w->d <= 0.0); b++)
-  {
-    const DistBucket *bk = &g->bks[b];
-    if (w->set)
-    {
-      if (box2d_distance_sqr(bk->xmin, bk->ymin, bk->xmax, bk->ymax,
-          cxmin, cymin, cxmax, cymax) >= thr2)
-        continue;
-    }
-    int elast = bk->start + bk->n;
-    for (int k = bk->start; k < elast && ! (w->set && w->d <= 0.0); k++)
-    {
-      const Edge *e = &g->segs[k];
-      if (w->set)
-      {
-        if (box2d_distance_sqr(e->xmin, e->ymin, e->xmax, e->ymax,
-          cxmin, cymin, cxmax, cymax) >= thr2)
-          continue;
-        /* The same lower bound read on the exact centre segment instead of its
-         * box, which rejects the survivors the box levels leave, at every radius
-         * including zero. */
-        if (! (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC) &&
-            dist_edge_radius_prune(cx1, cy1, cx2, cy2, e, thr2))
-          continue;
-      }
-      double tf;
-      double m = (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC) ?
-        dist_segm_arc_dt(cx1, cy1, cx2, cy2, r1, r2, e, &tf) :
-        dist_segm_edge_dt(cx1, cy1, cx2, cy2, r1, r2, e, &tf);
-      /* Strict improvement keeps the earliest timestamp among equal minima
-       * (the units are visited in time order) */
-      if (! w->set || m < w->d)
-      {
-        if (tf < 0.0) tf = 0.0; else if (tf > 1.0) tf = 1.0;
-        w->d = m;
-        w->t = t1 + (TimestampTz) ((double) (t2 - t1) * tf);
-        w->set = true;
-        thr2 = dist_unit_thr2(m, rmax);
-        /* Overlap: the distance cannot drop below zero, so stop refining */
-        if (m <= 0.0)
-          return;
-      }
-    }
+    /* The swept region overlaps the geometry: the distance is zero, recorded
+     * at the earliest inside endpoint */
+    w->d = 0.0; w->t = in == 1 ? t1 : t2; w->set = true;
   }
 }
 

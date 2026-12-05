@@ -210,6 +210,33 @@ extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
 
 extern bool dist_rest_bounds(double cx, double cy, double r1, double r2,
   const Edge *e, double *lo, double *hi);
+/**
+ * @brief A piece of the unit time [0,1] of a moving centre over which its
+ * squared distance to an edge is the quadratic A t^2 + B t + C, the distance
+ * to one end of the edge or to its supporting line (#dist_segm_edge_pieces)
+ */
+typedef struct
+{
+  double lo, hi;
+  double A, B, C;
+} DistEdgePiece;
+
+/**
+ * @brief Set the coefficients @p b and @p c of the squared distance
+ * A t^2 + b t + c of a centre moving from (cx1,cy1) by (dcx,dcy) to the point
+ * (px,py), whose A is dcx^2 + dcy^2, as #dist_arc_power_coefs sets those of
+ * its power to the circle of an arc
+ */
+static inline void
+dist_point_quad_coefs(double cx1, double cy1, double dcx, double dcy,
+  double px, double py, double *b, double *c)
+{
+  *b = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
+  *c = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+}
+
+extern int dist_segm_edge_pieces(double cx1, double cy1, double cx2,
+  double cy2, const Edge *e, DistEdgePiece *pc, bool *point);
 extern double dist_segm_edge_mindist(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e);
 extern double dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
