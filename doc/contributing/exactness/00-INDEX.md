@@ -134,4 +134,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   `refactor/square-product-terms`, open) builds the products of the exact squared-distance signs
   in `geo_dyadic.h` (`square_products_distance`, `square_products_dot`,
   `square_products_sum_square`, `square_products_sign_given`), which six writers call.
+  MobilityDB #4068 (branch `refactor/nearest-search-exact`, open) finds the double nearest an
+  exact value from a candidate in one place, `nearest_double_search_from` and
+  `nearest_double_search_exact` in `geo_dyadic.c`, which thirteen searches call.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
