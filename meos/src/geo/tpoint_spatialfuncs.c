@@ -3980,18 +3980,17 @@ datum_geog_azimuth(Datum geog1, Datum geog2)
 {
   const GSERIALIZED *g1 = DatumGetGserializedP(geog1);
   const GSERIALIZED *g2 = DatumGetGserializedP(geog2);
-  /* Deserializing ALLOCATES, and the two points are read here and held
-   * nowhere else, so this function releases them. The planar twin above
-   * reads its points straight out of the datum and has nothing to release */
-  LWGEOM *geom1 = lwgeom_from_gserialized(g1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(g2);
+  /* The two points are read in place on their serialized form, as the planar
+   * twin above reads them, through views the kernel reads its coordinates
+   * from (#gs_lwpoint_view) */
+  POINTARRAY pa1, pa2;
+  LWPOINT p1, p2;
+  gs_lwpoint_view(&p1, &pa1, g1);
+  gs_lwpoint_view(&p2, &pa2, g2);
 
   SPHEROID s;
   spheroid_init(&s, WGS84_MAJOR_AXIS, WGS84_MINOR_AXIS);
-  double result = lwgeom_azumith_spheroid(lwgeom_as_lwpoint(geom1),
-    lwgeom_as_lwpoint(geom2), &s);
-  lwgeom_free(geom1); lwgeom_free(geom2);
-  return Float8GetDatum(result);
+  return Float8GetDatum(lwgeom_azumith_spheroid(&p1, &p2, &s));
 }
 
 /**
