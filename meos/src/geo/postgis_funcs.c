@@ -934,32 +934,6 @@ geo_is_unitary(const GSERIALIZED *gs)
  *****************************************************************************/
 
 /**
- * @brief Return the position of the geometry in its serialized form, after
- * the extended flags and the bounding box the form carries, as
- * #gserialized2_get_geometry_p reads it
- * @details The extended flags state a solid polyhedral surface, so the macro
- * #GS_POINT_PTR, which reads a point, does not account for them
- */
-static inline const uint8_t *
-gs_geometry_ptr(const GSERIALIZED *gs)
-{
-  /* The offset is set by the five low flags (Z, M, bounding box, geodetic,
-   * extended), so it is read from a table of their 32 combinations */
-#define GS_GEOM_OFFSET(f) ((G2FLAGS_GET_EXTENDED(f) ? 8 : 0) + \
-  (G2FLAGS_GET_BBOX(f) ? 2 * G2FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
-#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
-  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
-  static const uint8_t offsets[32] = {
-    GS_GEOM_OFFSET4(0), GS_GEOM_OFFSET4(4), GS_GEOM_OFFSET4(8),
-    GS_GEOM_OFFSET4(12), GS_GEOM_OFFSET4(16), GS_GEOM_OFFSET4(20),
-    GS_GEOM_OFFSET4(24), GS_GEOM_OFFSET4(28)
-  };
-#undef GS_GEOM_OFFSET4
-#undef GS_GEOM_OFFSET
-  return (const uint8_t *) gs->data + offsets[gs->gflags & 0x1f];
-}
-
-/**
  * @brief The 2D measures #geo_walk_measure reads on a serialized geometry
  */
 typedef enum
@@ -1090,18 +1064,14 @@ poly_walk_measure(const uint8_t *p, uint32_t ndims, WalkMeasure measure,
 {
   uint32_t num;
   memcpy(&num, p + 4, 4);
-  /* The numbers of points of the rings, padded to a multiple of 8 bytes,
-   * precede the coordinates of the rings */
-  const uint8_t *counts = p + 8;
   /* The serialized form stores the coordinates as doubles aligned on 8 bytes,
    * as the point arrays of PostGIS read them */
-  const void *coords = counts + 4 * num + ((num % 2) ? 4 : 0);
+  const void *coords = gs_poly_coords(p, num);
   const double *pts = coords;
   double value = 0.0;
   for (uint32_t i = 0; i < num; i++)
   {
-    uint32_t npoints;
-    memcpy(&npoints, counts + 4 * i, 4);
+    uint32_t npoints = gs_poly_ring_npoints(p, i);
     if (measure == WALK_PERIMETER)
       value += ring_length_2d(pts, npoints, ndims);
     else if (measure == WALK_AREA)
@@ -1285,21 +1255,6 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
     lwgeom_perimeter_2d(lwgeom);
   lwgeom_free(lwgeom);
   return result;
-}
-
-/**
- * @brief Return the flags of the point arrays of a serialized geometry: its
- * dimensions, no bounding box, and read only, since they reference the
- * serialized form
- */
-static inline lwflags_t
-gs_walk_flags(const GSERIALIZED *gs)
-{
-  lwflags_t flags = 0;
-  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
-  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
-  FLAGS_SET_READONLY(flags, 1);
-  return flags;
 }
 
 /**
@@ -1692,24 +1647,18 @@ pt_linepoly_distance2d(const GSERIALIZED *gpt, const GSERIALIZED *gs)
   DISTPTS dl;
   lw_dist2d_distpts_init(&dl, DIST_MIN);
   POINTARRAY pa;
-  pa.flags = flags;
   if (type == LINETYPE)
   {
-    pa.npoints = pa.maxpoints = num;
-    pa.serialized_pointlist = (uint8_t *) (g + 8);
+    gs_ptarray_view(&pa, g + 8, num, flags);
     lw_dist2d_pt_ptarray(p, &pa, &dl);
     return dl.distance;
   }
-  /* A polygon: the numbers of points of the rings, padded to a multiple of 8
-   * bytes, precede the coordinates of the rings */
-  const uint8_t *counts = g + 8;
-  const uint8_t *pts = counts + 4 * num + ((num % 2) ? 4 : 0);
+  /* A polygon, read ring by ring (#gs_poly_coords) */
+  const uint8_t *pts = gs_poly_coords(g, num);
   for (uint32_t i = 0; i < num; i++)
   {
-    uint32_t npoints;
-    memcpy(&npoints, counts + 4 * i, 4);
-    pa.npoints = pa.maxpoints = npoints;
-    pa.serialized_pointlist = (uint8_t *) pts;
+    uint32_t npoints = gs_poly_ring_npoints(g, i);
+    gs_ptarray_view(&pa, pts, npoints, flags);
     int loc = ptarray_contains_point(&pa, p);
     /* Outside the exterior ring, or inside a hole, the distance is the one to
      * that ring */
@@ -2598,12 +2547,7 @@ static POINTARRAY *
 geom_distance_gs_arrays(const GSERIALIZED *gs, POINTARRAY *stack,
   uint32_t *n)
 {
-  /* The flags of the point arrays: the dimensions of the serialized form, no
-   * bounding box, and read only, since they reference the serialized form */
-  lwflags_t flags = 0;
-  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
-  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
-  FLAGS_SET_READONLY(flags, 1);
+  lwflags_t flags = gs_walk_flags(gs);
   size_t ptsize = (size_t) FLAGS_NDIMS(flags) * sizeof(double);
   const uint8_t *p = gs_geometry_ptr(gs);
   uint32_t type, num;
@@ -2618,9 +2562,7 @@ geom_distance_gs_arrays(const GSERIALIZED *gs, POINTARRAY *stack,
   {
     uint32_t npoints;
     memcpy(&npoints, p + off + 4, 4);
-    result[i].flags = flags;
-    result[i].npoints = result[i].maxpoints = npoints;
-    result[i].serialized_pointlist = (uint8_t *) (p + off + 8);
+    gs_ptarray_view(&result[i], p + off + 8, npoints, flags);
     off += 8 + npoints * ptsize;
   }
   return result;
@@ -2838,16 +2780,12 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
   }
   if (type == POLYGONTYPE)
   {
-    /* The numbers of points of the rings, padded to a multiple of 8 bytes,
-     * precede their coordinates, as #poly_walk_measure reads them */
-    const uint8_t *counts = p + 8;
-    const void *coords = counts + 4 * num + ((num % 2) ? 4 : 0);
+    const void *coords = gs_poly_coords(p, num);
     const double *pts = coords;
     bool inpoly = false;
     for (uint32_t k = 0; k < num; k++)
     {
-      uint32_t npoints;
-      memcpy(&npoints, counts + 4 * k, 4);
+      uint32_t npoints = gs_poly_ring_npoints(p, k);
       bool inring = false;
       if (w->best > 0.0)
         disc_walk_points(w, pts, npoints, st, &inring);
@@ -4125,15 +4063,9 @@ geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
       return true;
     case POLYGONTYPE:
     {
-      /* The numbers of points of the rings, padded to a multiple of 8 bytes,
-       * precede their coordinates, as #disc_walk_geom reads them */
-      size_t off = 8 + 4 * (size_t) num + ((num % 2) ? 4 : 0);
+      size_t off = (size_t) (gs_poly_coords(p, num) - p);
       for (uint32_t k = 0; k < num; k++)
-      {
-        uint32_t npoints;
-        memcpy(&npoints, p + 8 + 4 * k, 4);
-        off += (size_t) npoints * ptsize;
-      }
+        off += (size_t) gs_poly_ring_npoints(p, k) * ptsize;
       *narrs += num;
       (*nfaces)++;
       *size = off;
@@ -4177,9 +4109,7 @@ geom_faces_gs_array(GeomFaces *gf, const uint8_t *pts, uint32_t npoints,
   lwflags_t flags)
 {
   POINTARRAY *pa = &gf->pas[gf->npas++];
-  pa->flags = flags;
-  pa->npoints = pa->maxpoints = npoints;
-  pa->serialized_pointlist = (uint8_t *) pts;
+  gs_ptarray_view(pa, pts, npoints, flags);
   geom_faces_add_array(gf, pa);
   return pa;
 }
@@ -4217,13 +4147,11 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
     }
     case POLYGONTYPE:
     {
-      const uint8_t *counts = p + 8;
-      const uint8_t *pts = counts + 4 * (size_t) num + ((num % 2) ? 4 : 0);
+      const uint8_t *pts = gs_poly_coords(p, num);
       uint32_t first = gf->nrings;
       for (uint32_t k = 0; k < num; k++)
       {
-        uint32_t npoints;
-        memcpy(&npoints, counts + 4 * k, 4);
+        uint32_t npoints = gs_poly_ring_npoints(p, k);
         gf->rings[gf->nrings++] = geom_faces_gs_array(gf, pts, npoints, flags);
         pts += (size_t) npoints * ptsize;
       }
@@ -4270,12 +4198,7 @@ geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs)
   gf->narrs = gf->npas = gf->nrings = gf->nfaces = 0;
   gf->caparrs = GEOM_FACES_ARRAYS;
   gf->capfaces = GEOM_FACES_FACES;
-  /* The flags of the point arrays: the dimensions of the serialized form, no
-   * bounding box, and read only, as #geom_distance_gs_arrays sets them */
-  lwflags_t flags = 0;
-  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
-  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
-  FLAGS_SET_READONLY(flags, 1);
+  lwflags_t flags = gs_walk_flags(gs);
   size_t ptsize = (size_t) FLAGS_NDIMS(flags) * sizeof(double);
   const uint8_t *p = gs_geometry_ptr(gs);
   uint32_t narrs = 0, nfaces = 0;
@@ -5660,17 +5583,15 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
   {
     uint32_t nrings;
     memcpy(&nrings, q + 4, 4);
-    const uint8_t *counts = q + 8;
     size_t npoints = 0;
     for (uint32_t r = 0; r < nrings; r++)
     {
-      uint32_t n;
-      memcpy(&n, counts + 4 * r, 4);
+      uint32_t n = gs_poly_ring_npoints(q, r);
       if (n < 4)
         return false;
       npoints += n;
     }
-    q = counts + 4 * nrings + ((nrings % 2) ? 4 : 0) + npoints * ptsize;
+    q = gs_poly_coords(q, nrings) + npoints * ptsize;
   }
 
   POINTARRAY pa;
@@ -5679,18 +5600,15 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
   {
     uint32_t nrings;
     memcpy(&nrings, p + 4, 4);
-    const uint8_t *counts = p + 8;
-    const uint8_t *pts = counts + 4 * nrings + ((nrings % 2) ? 4 : 0);
+    const uint8_t *pts = gs_poly_coords(p, nrings);
     /* An empty polygon contains nothing */
     bool done = false;
     for (uint32_t r = 0; r < nrings; r++)
     {
-      uint32_t n;
-      memcpy(&n, counts + 4 * r, 4);
+      uint32_t n = gs_poly_ring_npoints(p, r);
       if (! done)
       {
-        pa.npoints = pa.maxpoints = n;
-        pa.serialized_pointlist = (uint8_t *) pts;
+        gs_ptarray_view(&pa, pts, n, flags);
         IntervalTreeResult loc = pip_point_in_ring(&pa, pt);
         /* The boundary of any ring is a hard stop */
         if (loc == ITREE_BOUNDARY)
@@ -11097,10 +11015,46 @@ lwgeom_mec(const LWGEOM *geom)
 }
 
 /**
+ * @brief Points collected by a walk of a serialized geometry
+ */
+typedef struct
+{
+  POINT2D *pts;  /**< Points, with room for every point of the geometry */
+  int *count;    /**< Number of points held in @p pts */
+} WalkPoints;
+
+/**
+ * @brief Append the 2D coordinates of the points a walk of a serialized
+ * geometry reads, stopping with #WALK_CURVE at a curve (#GsWalkFn)
+ */
+static int
+walk_points_fn(uint32_t type, const double *coords, uint32_t npoints,
+  uint32_t ndims, void *arg)
+{
+  switch (type)
+  {
+    case CIRCSTRINGTYPE:
+    case COMPOUNDTYPE:
+    case CURVEPOLYTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+      return WALK_CURVE;
+    default:
+    {
+      WalkPoints *wp = arg;
+      const double *c = coords;
+      for (uint32_t i = 0; i < npoints; i++, c += ndims)
+        wp->pts[(*wp->count)++] = (POINT2D) {c[0], c[1]};
+      return WALK_DONE;
+    }
+  }
+}
+
+/**
  * @brief Collect the 2D coordinates of the geometry serialized at a position,
  * without deserializing it
- * @details The coordinates are read in place, as #geo_walk_measure reads
- * them, and appended to the points in their order
+ * @details The coordinates are read in place by #gs_walk_coords and appended
+ * to the points in their order
  * @param[in] p Position of the geometry in the serialized form
  * @param[in] ndims Number of coordinates of a point
  * @param[out] pts Points, with room for every point of the geometry
@@ -11114,72 +11068,9 @@ static WalkStatus
 geo_walk_points(const uint8_t *p, uint32_t ndims, POINT2D *pts, int *count,
   size_t *size)
 {
-  uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
-  switch (type)
-  {
-    case POINTTYPE:
-    case LINETYPE:
-    case TRIANGLETYPE:
-    {
-      /* The serialized form stores the coordinates as doubles aligned on 8
-       * bytes, as the point arrays of PostGIS read them */
-      const void *coords = p + 8;
-      const double *c = coords;
-      for (uint32_t i = 0; i < num; i++, c += ndims)
-        pts[(*count)++] = (POINT2D) {c[0], c[1]};
-      *size = 8 + (size_t) num * ndims * sizeof(double);
-      return WALK_DONE;
-    }
-    case POLYGONTYPE:
-    {
-      /* The numbers of points of the rings, padded to a multiple of 8 bytes,
-       * precede the coordinates of the rings */
-      const uint8_t *counts = p + 8;
-      const void *coords = counts + 4 * num + ((num % 2) ? 4 : 0);
-      const double *c = coords;
-      for (uint32_t r = 0; r < num; r++)
-      {
-        uint32_t npoints;
-        memcpy(&npoints, counts + 4 * r, 4);
-        for (uint32_t i = 0; i < npoints; i++, c += ndims)
-          pts[(*count)++] = (POINT2D) {c[0], c[1]};
-      }
-      *size = (size_t) ((const uint8_t *) c - p);
-      return WALK_DONE;
-    }
-    case MULTIPOINTTYPE:
-    case MULTILINETYPE:
-    case MULTIPOLYGONTYPE:
-    case COLLECTIONTYPE:
-    case POLYHEDRALSURFACETYPE:
-    case TINTYPE:
-    {
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        WalkStatus status = geo_walk_points(p + off, ndims, pts, count,
-          &subsize);
-        if (status != WALK_DONE)
-          return status;
-        off += subsize;
-      }
-      *size = off;
-      return WALK_DONE;
-    }
-    case CIRCSTRINGTYPE:
-    case COMPOUNDTYPE:
-    case CURVEPOLYTYPE:
-    case MULTICURVETYPE:
-    case MULTISURFACETYPE:
-      return WALK_CURVE;
-    default:
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-        "Unknown geometry type: %d", type);
-      return WALK_ERROR;
-  }
+  WalkPoints wp = {pts, count};
+  int result = gs_walk_coords(p, ndims, &walk_points_fn, &wp, size);
+  return (result < 0) ? WALK_ERROR : (WalkStatus) result;
 }
 
 /**

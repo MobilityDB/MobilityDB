@@ -602,6 +602,99 @@ square_products_wide(DyadicWideArena *ar, const double *left,
 extern int
 square_products_sign(const double *left, const double *right,
   const double *factor, int n);
+
+/* Append the product `t_i t_j` times `w k_i k_j` */
+static pg_attribute_always_inline int
+square_products_put(double *left, double *right, double *factor, int n,
+  const double *t, const double *k, int i, int j, double w)
+{
+  left[n] = t[i]; right[n] = t[j]; factor[n] = w * k[i] * k[j];
+  return n + 1;
+}
+
+/**
+ * @brief Append to the products of #square_products_sign those whose sum is
+ * `sign (k_0 t_0 + ... + k_{nt-1} t_{nt-1})^2`, and return their number
+ * @details The squares of the terms and twice the product of each pair, each
+ * times `sign k_i k_j`, exact where the weights are powers of two. Written
+ * out for up to four terms, so that a constant @p nt leaves no loop
+ * @param[in,out] left,right,factor The products, room for
+ * `nt (nt + 1) / 2` more each
+ * @param[in] n Their number
+ * @param[in] t,k,nt The terms, their weights and their number, 1 to 4
+ * @param[in] sign 1 or -1
+ */
+static pg_attribute_always_inline int
+square_products_sum_square(double *left, double *right, double *factor,
+  int n, const double *t, const double *k, int nt, double sign)
+{
+  assert(nt >= 1 && nt <= 4);
+  n = square_products_put(left, right, factor, n, t, k, 0, 0, sign);
+  if (nt > 1)
+  {
+    n = square_products_put(left, right, factor, n, t, k, 1, 1, sign);
+    n = square_products_put(left, right, factor, n, t, k, 0, 1, 2.0 * sign);
+  }
+  if (nt > 2)
+  {
+    n = square_products_put(left, right, factor, n, t, k, 2, 2, sign);
+    n = square_products_put(left, right, factor, n, t, k, 0, 2, 2.0 * sign);
+    n = square_products_put(left, right, factor, n, t, k, 1, 2, 2.0 * sign);
+  }
+  if (nt > 3)
+  {
+    n = square_products_put(left, right, factor, n, t, k, 3, 3, sign);
+    n = square_products_put(left, right, factor, n, t, k, 0, 3, 2.0 * sign);
+    n = square_products_put(left, right, factor, n, t, k, 1, 3, 2.0 * sign);
+    n = square_products_put(left, right, factor, n, t, k, 2, 3, 2.0 * sign);
+  }
+  return n;
+}
+
+/**
+ * @brief Append to the products of #square_products_sign those whose sum is
+ * the squared distance of two points, and return their number
+ * @param[in,out] left,right,factor The products, room for `3 ndims` more
+ * @param[in] n Their number
+ * @param[in] x,y The points
+ * @param[in] ndims Number of coordinates, 2 or 3
+ */
+static pg_attribute_always_inline int
+square_products_distance(double *left, double *right, double *factor, int n,
+  const double *x, const double *y, int ndims)
+{
+  for (int i = 0; i < ndims; i++)
+  {
+    left[n] = x[i]; right[n] = x[i]; factor[n++] = 1.0;
+    left[n] = x[i]; right[n] = y[i]; factor[n++] = -2.0;
+    left[n] = y[i]; right[n] = y[i]; factor[n++] = 1.0;
+  }
+  return n;
+}
+
+/**
+ * @brief Append to the products of #square_products_sign those whose sum is
+ * the dot product `(p - s) . (b - a)`, and return their number
+ * @param[in,out] left,right,factor The products, room for `4 ndims` more
+ * @param[in] n Their number
+ * @param[in] p,s,a,b The points
+ * @param[in] ndims Number of coordinates, 2 or 3
+ */
+static pg_attribute_always_inline int
+square_products_dot(double *left, double *right, double *factor, int n,
+  const double *p, const double *s, const double *a, const double *b,
+  int ndims)
+{
+  for (int i = 0; i < ndims; i++)
+  {
+    left[n] = p[i]; right[n] = b[i]; factor[n++] = 1.0;
+    left[n] = p[i]; right[n] = a[i]; factor[n++] = -1.0;
+    left[n] = s[i]; right[n] = b[i]; factor[n++] = -1.0;
+    left[n] = s[i]; right[n] = a[i]; factor[n++] = 1.0;
+  }
+  return n;
+}
+
 extern int
 point_distance_offset_pair_side_sign(const double *p, const double *q,
   int ndims, double r, double rlo, double c, double g);
@@ -765,6 +858,40 @@ two_sum(double a, double b, double *x, double *y)
   double bv = *x - a;
   double av = *x - bv;
   *y = (a - av) + (b - bv);
+}
+
+/**
+ * @brief Return the rounded sum of the squares of values each held as `d + e`,
+ * its rounded value and the error of that rounding, and set the terms that
+ * make it exact but for their own summing, with their magnitude
+ * @details Each square is `d^2 + 2 d e + e^2`, `d^2` split by #two_square
+ * and added into the sum by #two_sum, whose error joins the rest of the
+ * square in @p lo; @p mag, the sum of the magnitudes of those terms, bounds
+ * the rounding of @p lo for the caller
+ * @param[in] d,e The values and the errors of their rounding
+ * @param[in] n Their number
+ * @param[out] lo The terms that make the sum exact
+ * @param[out] mag Their magnitude, NULL where not read
+ * @note Exact as #two_square is
+ */
+static pg_attribute_always_inline double
+two_square_sum(const double *d, const double *e, int n, double *lo,
+  double *mag)
+{
+  double s = 0.0, l = 0.0, m = 0.0;
+  for (int i = 0; i < n; i++)
+  {
+    double x, y, t;
+    two_square(d[i], &x, &y);
+    two_sum(s, x, &s, &t);
+    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
+    l += (t + y) + (de + ee);
+    m += fabs(t) + fabs(y) + fabs(de) + ee;
+  }
+  *lo = l;
+  if (mag)
+    *mag = m;
+  return s;
 }
 
 /**
@@ -1259,6 +1386,45 @@ nearest_double_search(uint64 bits, NearestBitsSide side,
     budget, result);
 }
 
+/**
+ * @brief Find the double nearest a nonnegative value that @p side places
+ * against midpoints, searched from a candidate double, returning false where
+ * a side it asks cannot tell or its budget runs out (#nearest_double_search)
+ * @param[in] c Candidate, not negative, at most infinity
+ * @param[in] side,arg The side and its argument
+ * @param[in] budget Largest number of sides asked, 0 for no limit
+ * @param[out] result The answer where the search answers
+ */
+static inline bool
+nearest_double_search_from(double c, NearestBitsSide side, void *arg,
+  int budget, double *result)
+{
+  uint64 bits, found;
+  memcpy(&bits, &c, sizeof(bits));
+  if (! nearest_double_search(bits, side, arg, budget, &found))
+    return false;
+  memcpy(result, &found, sizeof(double));
+  return true;
+}
+
+/**
+ * @brief Return the double nearest a nonnegative value whose sides @p side
+ * reads exactly, searched from a candidate (#nearest_double_search_from)
+ * @details An exact side never answers 2 and a budget of 0 sets no limit, so
+ * the search always answers
+ * @param[in] c Candidate, not negative, at most infinity
+ * @param[in] side,arg The side and its argument
+ */
+static inline double
+nearest_double_search_exact(double c, NearestBitsSide side, void *arg)
+{
+  double result = 0.0;
+  bool answered = nearest_double_search_from(c, side, arg, 0, &result);
+  assert(answered);
+  (void) answered;
+  return result;
+}
+
 /* A value 0 of an arena with room for @p n limbs */
 static inline DyadicWide *
 dyadic_wide_alloc(DyadicWideArena *ar, int n)
@@ -1325,6 +1491,35 @@ square_products_expansion(const double *left, const double *right,
   }
   *result = cur;
   return len;
+}
+
+/**
+ * @brief Return the sign of a sum of products of doubles, each times a power
+ * of two from 1/4 to 2 or its negation, computed exactly for any finite
+ * doubles
+ * @details The sign of the last component of #square_products_expansion where
+ * @p exact says the expansion holds the products, as #square_products_exact
+ * reads them, and of the sum #square_products_wide forms otherwise
+ */
+static pg_attribute_always_inline int
+square_products_sign_given(const double *left, const double *right,
+  const double *factor, int n, bool exact)
+{
+  if (! exact)
+  {
+    DyadicWideArena ar;
+    dyadic_wide_arena_init(&ar);
+    int sign = wide_sign(square_products_wide(&ar, left, right, factor, n));
+    dyadic_wide_arena_free(&ar);
+    return sign;
+  }
+  double buf1[40], buf2[40];
+  const double *ex;
+  int len = square_products_expansion(left, right, factor, n, buf1, buf2, &ex);
+  if (len == 0)
+    return 0;
+  double top = ex[len - 1];
+  return (top > 0.0) ? 1 : ((top < 0.0) ? -1 : 0);
 }
 
 /**
