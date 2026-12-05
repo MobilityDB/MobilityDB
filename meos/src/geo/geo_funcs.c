@@ -2042,23 +2042,8 @@ point_distance_nearest(const double *p, const double *q, double *d,
    * differences, the small terms lo0 that make it exact, and the magnitude
    * lomag0 of those terms, which no candidate changes; the first candidate is
    * the square root of s */
-  double s = 0.0, lo0 = 0.0, lomag0 = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, t;
-    two_product(d[i], d[i], &x, &y);
-    two_sum(s, x, &s, &t);
-    /* An exact difference, its error 0, adds no term of its own */
-    if (e[i] == 0.0)
-    {
-      lo0 += t + y;
-      lomag0 += fabs(t) + fabs(y);
-      continue;
-    }
-    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
-    lo0 += (t + y) + (de + ee);
-    lomag0 += fabs(t) + fabs(y) + fabs(de) + ee;
-  }
+  double lo0, lomag0;
+  double s = two_square_sum(d, e, ndims, &lo0, &lomag0);
   double c = sqrt(s) * g1 * g2;
   if (isinf(c))
     c = DBL_MAX;
@@ -2146,13 +2131,8 @@ point_distance_exact(const double *p, const double *q, int ndims)
      * those underflows. The root is within a unit in the last place of the
      * answer, so a squared distance beyond a midpoint moves c to that
      * neighbour, which is tested in turn */
-    double s = 0.0, lo = 0.0, x, y, t;
-    for (int i = 0; i < ndims; i++)
-    {
-      two_square(d[i], &x, &y);
-      two_sum(s, x, &s, &t);
-      lo += (t + y) + (2.0 * d[i] * e[i] + e[i] * e[i]);
-    }
+    double lo;
+    double s = two_square_sum(d, e, ndims, &lo, NULL);
     double c = sqrt(s + lo);
     PointDistanceFirstSide f = {s, lo, 0x1p-90 * s, NEAREST_INF_BITS, 0.0,
       0.0, 0.0};
@@ -2510,16 +2490,8 @@ point_distance_offset_filter(const double *d, const double *e, int ndims,
   int maxexp = (int) ((maxbits >> 52) & 0x7FF) - 1023;
   if (maxexp < -400 || maxexp > 400)
     return false;
-  double s = 0.0, lo = 0.0, lomag = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, t;
-    two_square(d[i], &x, &y);
-    two_sum(s, x, &s, &t);
-    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
-    lo += (t + y) + (de + ee);
-    lomag += fabs(t) + fabs(y) + fabs(de) + ee;
-  }
+  double lo, lomag;
+  double s = two_square_sum(d, e, ndims, &lo, &lomag);
   /* The value in two doubles settles every pair it leaves clear of a
    * midpoint; the summing of lo, at most 15 operations on terms below
    * lomag, bounds the error of S as #point_distance_offset_filter_sign
@@ -2870,13 +2842,8 @@ point_within_distance_sign_exact(double px, double py, double qx, double qy,
      * 2^-1060 where a term underflows, to below 2^-95 (s + d^2), and the two
      * subtractions and the final sum round by at most 2^-52 of the value, so
      * a value beyond that bound has the sign of S - d^2 */
-    double s = 0.0, lo = 0.0, x, y, t;
-    for (int i = 0; i < 2; i++)
-    {
-      two_square(dd[i], &x, &y);
-      two_sum(s, x, &s, &t);
-      lo += (t + y) + (2.0 * dd[i] * e[i] + e[i] * e[i]);
-    }
+    double lo, x, y;
+    double s = two_square_sum(dd, e, 2, &lo, NULL);
     two_square(d, &x, &y);
     double value = (s - x) + (lo - y);
     double bound = 0x1p-90 * (s + x) + 0x1p-51 * fabs(value) + DBL_MIN;
@@ -7457,16 +7424,8 @@ point_segment_offset_filter(const double *dw, const double *ew,
     xabs = sqrt(qs);
   }
   /* L = u . u as ls + llo within el */
-  double ls = 0.0, llo = 0.0, lmag = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, s;
-    two_square(du[i], &x, &y);
-    two_sum(ls, x, &ls, &s);
-    double de = 2.0 * du[i] * eu[i], ee = eu[i] * eu[i];
-    llo += (s + y) + (de + ee);
-    lmag += fabs(s) + fabs(y) + fabs(de) + ee;
-  }
+  double llo, lmag;
+  double ls = two_square_sum(du, eu, ndims, &llo, &lmag);
   double el = 32.0 * DBL_EPSILON * lmag + 4.0 * DBL_MIN;
   if (! (ls > 0.0))
     return false;
