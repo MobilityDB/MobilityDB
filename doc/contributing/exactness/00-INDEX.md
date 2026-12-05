@@ -153,4 +153,8 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   calls, and answers a temporal point containing or covering a geometry in one function,
   `tpoint_contains_geo`, with its ever and always twin `ea_tpoint_contains_geo`; CGAL agrees on
   its 752 rows, and contains and covers take 0.619 and 0.620 of GEOS called directly.
+  MobilityDB #4054 (branch `perf/read-in-place-hot-paths`, OPEN, `2665968bdb`) reads two
+  geography points in place, through `gs_lwpoint_view`, for the geodetic azimuth and distance;
+  CGAL finds the views of 4000 geography points equal to their extended WKB, and the azimuth and
+  distance take 0.897 and 0.911 of PostGIS 3.6.4 called directly.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
