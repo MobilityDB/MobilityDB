@@ -904,6 +904,24 @@ geo_traj_relate(const GSERIALIZED *gs, const GSERIALIZED *traj,
 }
 
 /**
+ * @brief Return 1 if a temporal point ever/always contains, or covers, a
+ * geometry, 0 if not, and -1 on error
+ * @details The ever and always twin of #tpoint_contains_geo: a point contains
+ * and covers a geometry exactly where the geometry is one point
+ * (#geo_is_one_point) and the point is at it, which is where the point
+ * intersects it, and any other geometry nowhere
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ */
+static int
+ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
+{
+  return geo_is_one_point(gs) ? ea_intersects_tgeo_geo_intl(temp, gs, ever) :
+    0;
+}
+
+/**
  * @brief Return 1 if a temporal geo and a geometry ever/always satisfy the
  * contains relationship, 0 if not, and -1 on error
  * @details The relationship holds at an instant where it holds for the value
@@ -943,8 +961,7 @@ ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ev
   if (tpoint_type(temp->temptype))
   {
     if (! invert)
-      return geo_is_one_point(gs) ?
-        ea_intersects_tgeo_geo_intl(temp, gs, ever) : 0;
+      return ea_tpoint_contains_geo(temp, gs, ever);
     GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
     bool result = geo_traj_relate(gs, traj,
       ever ? "T********" : "T**FF*FF*", ever);
@@ -1123,10 +1140,8 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
 
   if (tpoint_type(temp->temptype))
   {
-    /* A point covers a geometry where the geometry is that point */
     if (! invert)
-      return geo_is_one_point(gs) ?
-        ea_intersects_tgeo_geo_intl(temp, gs, ever) : 0;
+      return ea_tpoint_contains_geo(temp, gs, ever);
     /* An empty geometry covers nothing */
     if (gserialized_is_empty(gs))
       return 0;
