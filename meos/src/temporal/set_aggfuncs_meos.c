@@ -151,7 +151,7 @@ set_append_value(Set *set, Datum value)
 
     /* Get the last instant to keep */
     Datum last = SET_VAL_N(set, set->count - 1);
-    size_t size_last = (typlen == -1) ? VARSIZE_ANY(last) : size_elem;
+    size_t size_last = (typlen == -1) ? VARSIZE_ANY(DatumGetPointer(last)) : size_elem;
     size_t avail_size = ((char *) set + VARSIZE_ANY(set)) -
       ((char *) DatumGetPointer(last) + DOUBLE_PAD(size_last));
     if (DOUBLE_PAD(size_elem) > avail_size)
