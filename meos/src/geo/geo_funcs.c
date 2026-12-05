@@ -7063,15 +7063,22 @@ point_segment_nearest_microsecond(const double *p, const double *a,
 }
 
 /**
- * @brief Return the side of the position of a point along a segment, as
- * #linesegm_param reads it: -1 where it reads 0, 1 where it reads 1, 0 inside
+ * @brief Return the side of the position of a point along a segment in two
+ * or three coordinates, as #linesegm_param reads it: -1 where it reads 0, 1
+ * where it reads 1, 0 inside, decided by the exact signs of
+ * #point_segment_dot_sign_inputs; the nearest point of the segment to the
+ * point is then its first end, its second end, or a point inside it
+ * @param[in] a,b The two ends of the segment, distinct
+ * @param[in] p The point
+ * @param[in] ndims Number of coordinates, 2 or 3
  */
-static int
-linesegm_param_side(const double *a, const double *b, const double *p)
+int
+linesegm_param_side(const double *a, const double *b, const double *p,
+  int ndims)
 {
-  if (point_segment_dot_sign_inputs(p, a, a, b, 2) <= 0)
+  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0)
     return -1;
-  if (point_segment_dot_sign_inputs(p, b, a, b, 2) >= 0)
+  if (point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
     return 1;
   return 0;
 }
@@ -7095,7 +7102,8 @@ int
 linesegm_param_cmp(const double *a, const double *b, const double *p,
   const double *q)
 {
-  int sp = linesegm_param_side(a, b, p), sq = linesegm_param_side(a, b, q);
+  int sp = linesegm_param_side(a, b, p, 2),
+    sq = linesegm_param_side(a, b, q, 2);
   if (sp != 0 || sq != 0)
     return (sp > sq) ? 1 : ((sp < sq) ? -1 : 0);
   return point_segment_dot_sign_inputs(p, q, a, b, 2);
@@ -7115,7 +7123,7 @@ linesegm_param_cmp(const double *a, const double *b, const double *p,
 double
 linesegm_param_wide(const double *a, const double *b, const double *p)
 {
-  int side = linesegm_param_side(a, b, p);
+  int side = linesegm_param_side(a, b, p, 2);
   if (side != 0)
     return (side < 0) ? 0.0 : 1.0;
   DyadicWideArena arena, *ar = &arena;
@@ -8034,19 +8042,68 @@ segment_square_least(const double *pt[4][3], const int *near, int want,
 }
 
 /**
+ * @brief Release the candidates of a running minimum
+ */
+void
+dist_cands_free(DistCands *s)
+{
+  if (s->cand != s->stack)
+  {
+    pfree(s->cand);
+    pfree(s->payload);
+  }
+  return;
+}
+
+/**
+ * @brief Make room for one more candidate in a running minimum
+ * @details The candidates whose lower bound exceeds an upper bound of the
+ * least are dropped first, since none of them is less than it; only where
+ * they leave no room is the room doubled, on the heap
+ */
+void
+dist_cands_grow(DistCands *s)
+{
+  /* Before a sort the candidates lie in the order held, each payload at
+   * their place */
+  double bound = dist_cands_bound(s);
+  int k = 0;
+  for (int i = 0; i < s->ncand; i++)
+    if (! (s->cand[i].lo > bound))
+    {
+      if (k != i)
+      {
+        memcpy((char *) s->payload + (size_t) k * s->size,
+          (char *) s->payload + (size_t) i * s->size, s->size);
+        s->cand[k].lo = s->cand[i].lo;
+      }
+      k++;
+    }
+  s->ncand = k;
+  if (k < s->maxcand)
+    return;
+  int max = 2 * s->maxcand;
+  DistCand *cand = palloc(sizeof(DistCand) * max);
+  double *payload = palloc(s->size * max);
+  memcpy(cand, s->cand, sizeof(DistCand) * s->ncand);
+  memcpy(payload, s->payload, s->size * s->ncand);
+  dist_cands_free(s);
+  s->cand = cand;
+  s->payload = payload;
+  s->maxcand = max;
+  return;
+}
+
+/**
  * @brief Return true where two pairs of points are the same pair, in either
- * order
+ * order (#point_eq)
  */
 static inline bool
 point_pair_eq(const double *p1, const double *q1, const double *p2,
   const double *q2, int ndims)
 {
-#define PT_EQ(x, y) ((x)[0] == (y)[0] && (x)[1] == (y)[1] && \
-  (ndims == 2 || (x)[2] == (y)[2]))
-  bool result = (PT_EQ(p1, p2) && PT_EQ(q1, q2)) ||
-    (PT_EQ(p1, q2) && PT_EQ(q1, p2));
-#undef PT_EQ
-  return result;
+  return (point_eq(p1, p2, ndims) && point_eq(q1, q2, ndims)) ||
+    (point_eq(p1, q2, ndims) && point_eq(q1, p2, ndims));
 }
 
 /**
@@ -9549,6 +9606,31 @@ point_segment_distance_approx(const double *p, const double *a,
 }
 
 /**
+ * @brief An end of one segment and the other segment, whose distance
+ * #segment_distance_unscaled holds by its bound in doubles
+ */
+typedef struct
+{
+  const double *p, *a, *b;       /**< The end and the segment */
+  int ndims;                     /**< Number of coordinates, 2 or 3 */
+} SegmentEnd;
+
+/**
+ * @brief Answer exactly the distance of an end to a segment
+ * (#dist_cands_settle)
+ */
+static bool
+segment_end_held(DistCands *s, const void *payload)
+{
+  const SegmentEnd *e = payload;
+  double v = point_segment_distance_offset_exact(e->p, e->a, e->b, e->ndims,
+    0.0);
+  if (v < s->best)
+    s->best = v;
+  return false;
+}
+
+/**
  * @brief Return the double nearest the distance of two segments, read on the
  * coordinates as they are (#segment_distance_exact)
  * @param[in] big The largest magnitude of their coordinates
@@ -9570,36 +9652,25 @@ segment_distance_unscaled(const double *a, const double *b, const double *c,
     if (segment_interior_distance(a, b, c, d, &inner))
       return inner;
   }
-  /* The four ends, in the order of their distance in doubles, each rounded
-   * once while it may be nearer than the least found: where the coordinates
-   * lie within a factor 2^400 of 1, that distance errs far less than 2^-40 of
-   * the largest coordinate, so an end it places farther than the least by
-   * that margin cannot answer less; rounding is monotone */
+  /* The four ends, each held by its distance in doubles (#DistCands) and
+   * rounded once while it may be nearer than the least found: where the
+   * coordinates lie within a factor 2^400 of 1, that distance errs far less
+   * than 2^-40 of the largest coordinate, so an end it places farther than the
+   * least by that margin cannot answer less; rounding is monotone */
   const double *pt[4][3] = {{a, c, d}, {b, c, d}, {c, a, b}, {d, a, b}};
   bool filter = big >= 0x1p-400 && big <= 0x1p400;
   double margin = 0x1p-40 * big;
-  double approx[4];
-  int order[4] = {0, 1, 2, 3};
-  for (int i = 0; i < 4; i++)
-    approx[i] = point_segment_distance_approx(pt[i][0], pt[i][1], pt[i][2],
-      ndims);
-  for (int i = 1; i < 4; i++)
-    for (int j = i; j > 0 && approx[order[j]] < approx[order[j - 1]]; j--)
-    {
-      int t = order[j];
-      order[j] = order[j - 1];
-      order[j - 1] = t;
-    }
-  double best = INFINITY;
+  DistCands s;
+  dist_cands_init(&s, sizeof(SegmentEnd), 0.0, INFINITY);
   for (int i = 0; i < 4; i++)
   {
-    int k = order[i];
-    if (filter && approx[k] > best + margin)
-      break;
-    best = fmin(best, point_segment_distance_offset_exact(pt[k][0], pt[k][1],
-      pt[k][2], ndims, 0.0));
+    double lo = filter ? point_segment_distance_approx(pt[i][0], pt[i][1],
+      pt[i][2], ndims) - margin : -INFINITY;
+    *(SegmentEnd *) dist_cands_push(&s, lo, INFINITY) =
+      (SegmentEnd) {pt[i][0], pt[i][1], pt[i][2], ndims};
   }
-  return best;
+  dist_cands_settle(&s, &segment_end_held, -INFINITY, -INFINITY);
+  return s.best;
 }
 
 /**

@@ -1494,7 +1494,6 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
   const DistGeom *g, bool *inside)
 {
   *inside = g->has_poly && dist_geom_point_inside(cx, cy, g);
-  double best = DBL_MAX;
   /* Every caller only tests the signed boundary distance sg = dist(centre,edge)
    * - r against the +/-eps contact band, so only edges within r + eps of the
    * centre can change a decision. Bound the scan to that reach: when the true
@@ -1508,17 +1507,17 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
   stbox_set(true, false, false, 0, cx - reach, cx + reach, cy - reach,
     cy + reach, 0, 0, NULL, &query);
   int nc = rtree_search_intl(g->rtree, INDEX_OVERLAPS, &query, dist_pip_results);
-  /* The straight edges are ranked by the bounds of #dist_rest_bounds: the
-   * minimum lies between the least lower and the least upper bound, and every
-   * caller compares it with the contact band alone, so where those bounds keep
-   * both ends of the band outside, any value between them decides as the exact
-   * minimum does. Only otherwise is the exact distance read, of the edges whose
-   * lower bound reaches below the least upper bound, among which the minimum
-   * lies. An edge beyond the room kept for them is read exactly at once */
-  int cand[DIST_REST_NCAND];
-  double candlo[DIST_REST_NCAND];
-  int ncand = 0;
-  double lobest = DBL_MAX, hibest = DBL_MAX;
+  /* The straight edges are held by the bounds of #dist_rest_bounds
+   * (#DistCands): the minimum lies between the least lower and the least
+   * upper bound, and every caller compares it with the contact band alone, so
+   * where those bounds keep both ends of the band outside, any value between
+   * them decides as the exact minimum does. Only otherwise is the exact
+   * distance read, of the edges whose lower bound reaches below the least
+   * upper bound, among which the minimum lies, each the unit at rest of the
+   * disc against it (#dist_nad_init) */
+  DistCands n;
+  dist_nad_init(&n);
+  double lobest = DBL_MAX;
   for (int j = 0; j < nc; j++)
   {
     int id = INDEX_RESULT_ID_N(dist_pip_results, j);
@@ -1530,44 +1529,34 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
     if (! (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) &&
         dist_rest_bounds(cx, cy, r, r, ed, &lo, &hi))
     {
-      if (lo > hibest || lo >= best)
+      if (lo > n.minhi || lo >= n.best)
         continue;
-      if (ncand < DIST_REST_NCAND)
-      {
-        cand[ncand] = id;
-        candlo[ncand++] = lo;
-        lobest = fmin(lobest, lo);
-        hibest = fmin(hibest, hi);
-        continue;
-      }
+      *(DistNadCand *) dist_cands_push(&n, lo, hi) =
+        (DistNadCand) {cx, cy, r, cx, cy, r, ed};
+      lobest = fmin(lobest, lo);
+      continue;
     }
     double m = (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) ?
       dist_segm_arc_mindist(cx, cy, cx, cy, r, r, ed) :
       dist_segm_edge_mindist(cx, cy, cx, cy, r, r, ed);
-    if (m < best) best = m;
+    if (m < n.best)
+      n.best = m;
   }
-  if (ncand > 0)
+  if (n.ncand > 0)
   {
     /* The bounds of the least straight edge, against the least exact one */
-    double lo = fmin(lobest, best), hi = fmin(hibest, best);
+    double lo = fmin(lobest, n.best), hi = fmin(n.minhi, n.best);
     bool decided = (lo > TCBUFFER_TOUCH_EPS) ||
       (hi < - TCBUFFER_TOUCH_EPS) ||
       (lo > - TCBUFFER_TOUCH_EPS && hi < TCBUFFER_TOUCH_EPS);
     if (decided)
-      best = hi;
+      n.best = hi;
     else
-    {
-      for (int i = 0; i < ncand; i++)
-      {
-        if (candlo[i] > hibest || candlo[i] >= best)
-          continue;
-        double m = dist_segm_edge_mindist(cx, cy, cx, cy, r, r,
-          &g->segs[cand[i]]);
-        if (m < best) best = m;
-      }
-    }
+      /* The signed distance may fall below zero, so no floor stops it */
+      dist_nad_settle(&n, -INFINITY);
   }
-  return best;
+  dist_cands_free(&n);
+  return (n.best == INFINITY) ? DBL_MAX : n.best;
 }
 
 /**

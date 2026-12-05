@@ -34,6 +34,7 @@
  */
 
 #include "geo/geo_funcs.h"
+#include "geo/geo_dyadic.h"
 #include "geo/postgis_funcs.h"
 
 /* C */
@@ -2022,9 +2023,9 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
   double margin = (big >= 0x1p-400 && big <= 0x1p400) ? 0x1p-40 * big : -1.0;
   /* A segment of no length is a point, nearest the other segment at itself:
    * that one end answers the pair */
-  if (a[0] == b[0] && a[1] == b[1] && a[2 % ndims] == b[2 % ndims])
+  if (point_eq(a, b, ndims))
     return geom_dwithin_end(a, c, d, ndims, dist, margin);
-  if (c[0] == d[0] && c[1] == d[1] && c[2 % ndims] == d[2 % ndims])
+  if (point_eq(c, d, ndims))
     return geom_dwithin_end(c, a, b, ndims, dist, margin);
   bool inner = (ndims == 2) ?
     linesegm_intersect(a[0], a[1], b[0], b[1], c[0], c[1], d[0],
@@ -2036,38 +2037,180 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
     geom_dwithin_end(d, a, b, ndims, dist, margin);
 }
 
-/** A pair of segments whose distance may be the least, and a lower bound of
- * it (#geom_distance_walk) */
+/** A pair of segments whose distance may be the least, a point being a
+ * segment of no length, and its place in the walk (#GeomDistanceCands) */
 typedef struct
 {
   const double *a, *b, *c, *d;   /**< The ends of the two segments */
-  double lo;                     /**< Lower bound of their distance */
+  uint32_t idx;                  /**< Its place in the walk, which orders
+                                      the pairs of equal distance where the
+                                      walk sets the pair answering it, 0
+                                      otherwise */
 } GeomDistanceCand;
 
-/** Candidate pairs the distance walk holds on the stack */
-#define GEOM_DISTANCE_CANDS 32
-
 /**
- * @brief Bound the distance of a pair of segments in doubles for the first
- * tier of #geom_distance_walk, keeping the pair where its lower bound reaches
- * the least upper bound found; return false where the segments meet
- * @details In 2D two segments whose boxes overlap meet by an exact
- * intersection test (#linesegm_intersect). Where the coordinates are within a
- * factor 2^400 of 1, the distance of the ends in doubles lies within the
- * margin of the exact one, and so bounds the distance where the nearest point
- * is an end: always in 2D, and in 3D where the evaluation in doubles places
- * the nearest points of the lines outside a segment
- * (#segment_interior_range), which otherwise bounds the distance of the
- * lines inside both or, where it cannot tell, leaves 0 as the lower bound.
- * Outside that range the pair is answered exactly at once, or kept with a lower
- * bound of 0 where @p keep says the second tier reads each pair
+ * @brief The candidates of a distance walk, in two or three coordinates: the
+ * pairs of segments its first tier bounds in doubles and keeps, which its
+ * second tier answers exactly by increasing lower bound while that bound
+ * reaches the distance the answer cannot exceed (#DistCands)
+ * @details The walk of two geometries (#geom_distance_walk) and the walk of a
+ * disc over a geometry (#geom_distance2d_disc_witness), whose pairs hold the
+ * centre as a segment of no length, share it. The answer is the least of the
+ * distances less the radius, each the double nearest the exact one, and the
+ * pair answering it is the first of the least in the walk
  */
+typedef struct
+{
+  DistCands t;                   /**< The running minimum, first */
+  int ndims;                     /**< Number of coordinates, 2 or 3 */
+  double big;                    /**< Bound on the magnitude of a coordinate
+                                      (#segment_distance_exact_bounded) */
+  double cut;                    /**< The cut of a walk asked only whether
+                                      a pair is within it */
+  bool *within;                  /**< Set where a pair is
+                                      (#geom_distance_cands_within) */
+  bool found;                    /**< Whether a pair answers the least */
+  GeomDistanceCand bestcand;     /**< The pair answering it */
+  uint32_t count;                /**< Number of pairs read */
+} GeomDistanceCands;
+
+static bool geom_distance_cands_held(DistCands *t, const void *payload);
+
+/* Set up the candidates of a walk, @p minhi seeding the least upper bound */
+static void
+geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
+  double big, double minhi)
+{
+  dist_cands_init(&s->t, sizeof(GeomDistanceCand), r, minhi);
+  s->ndims = ndims;
+  s->big = big;
+  s->found = false;
+  s->count = 0;
+  return;
+}
+
+/* Hold a pair of lower bound @p lo and upper bound @p hi */
+static pg_attribute_always_inline void
+geom_distance_cands_push(GeomDistanceCands *s, const double *a,
+  const double *b, const double *c, const double *d, double lo, double hi,
+  uint32_t idx)
+{
+  GeomDistanceCand *cand = dist_cands_push(&s->t, lo, hi);
+  *cand = (GeomDistanceCand) {a, b, c, d, idx};
+  return;
+}
+
+/* Set the point and the segment of a pair one of whose segments has no
+ * length, the walk handing such a segment as its two ends at one address;
+ * return false where neither is a point */
+static inline bool
+geom_distance_cand_point(const GeomDistanceCand *c, const double **p,
+  const double **s0, const double **s1)
+{
+  if (c->a == c->b)
+  {
+    *p = c->a; *s0 = c->c; *s1 = c->d;
+    return true;
+  }
+  if (c->c == c->d)
+  {
+    *p = c->c; *s0 = c->a; *s1 = c->b;
+    return true;
+  }
+  return false;
+}
+
+/* Answer exactly a pair, the double nearest its distance less the radius, a
+ * point and a segment by #point_segment_distance_offset_exact and two
+ * segments by #segment_distance_exact_bounded; keep it where it lowers the
+ * least found, or equals it at an earlier place in the walk, and return it */
+static pg_attribute_always_inline double
+geom_distance_cands_answer(GeomDistanceCands *s, const GeomDistanceCand *c)
+{
+  const double *p, *s0, *s1;
+  double v;
+  if (geom_distance_cand_point(c, &p, &s0, &s1))
+    v = point_segment_distance_offset_exact(p, s0, s1, s->ndims, s->t.r);
+  else
+  {
+    assert(s->t.r == 0.0);
+    v = segment_distance_exact_bounded(c->a, c->b, c->c, c->d, s->ndims,
+      s->big);
+  }
+  if (v < s->t.best ||
+      (v == s->t.best && s->found && c->idx < s->bestcand.idx))
+  {
+    s->t.best = v;
+    s->bestcand = *c;
+    s->found = true;
+  }
+  return v;
+}
+
+/* Return true where a pair holding a point ties with the pair answering the
+ * walk: the same point (#point_eq), and an end of its segment shared with the
+ * segment of the answer that is the nearest point to the point of both
+ * (#linesegm_param_side, a segment of equal ends being nearest at either), so
+ * that both distances are the distance of the point to that end */
+static bool
+geom_distance_cands_tie(const GeomDistanceCands *s, const GeomDistanceCand *c)
+{
+  const double *p, *s0, *s1, *bp, *b0, *b1;
+  int n = s->ndims;
+  if (! s->found || ! geom_distance_cand_point(c, &p, &s0, &s1) ||
+      ! geom_distance_cand_point(&s->bestcand, &bp, &b0, &b1) ||
+      ! point_eq(p, bp, n))
+    return false;
+  bool bdeg = point_eq(b0, b1, n), deg = point_eq(s0, s1, n);
+  for (int i = 0; i < 2; i++)
+  {
+    const double *e = i ? b1 : b0;
+    int j = point_eq(s0, e, n) ? 0 : (point_eq(s1, e, n) ? 1 : -1);
+    if (j >= 0 &&
+        (bdeg || linesegm_param_side(b0, b1, bp, n) == (i ? 1 : -1)) &&
+        (deg || linesegm_param_side(s0, s1, p, n) == (j ? 1 : -1)))
+      return true;
+  }
+  return false;
+}
+
+/* Answer exactly a pair held, save one tying with the pair answering the
+ * walk (#geom_distance_cands_tie), whose distance is the least already, the
+ * first of the two in the walk then answering it (#dist_cands_settle) */
+static bool
+geom_distance_cands_held(DistCands *t, const void *payload)
+{
+  GeomDistanceCands *s = (GeomDistanceCands *) t;
+  const GeomDistanceCand *c = payload;
+  if (geom_distance_cands_tie(s, c))
+  {
+    if (c->idx < s->bestcand.idx)
+      s->bestcand = *c;
+    return false;
+  }
+  geom_distance_cands_answer(s, c);
+  return false;
+}
+
+/* Answer whether a pair held is within the cut of a walk asked only that
+ * (#geom_dwithin_segs), its exact sign answering: the answer is the cut where
+ * one is, which decides the walk (#dist_cands_settle) */
+static bool
+geom_distance_cands_within(DistCands *t, const void *payload)
+{
+  GeomDistanceCands *s = (GeomDistanceCands *) t;
+  const GeomDistanceCand *c = payload;
+  if (! geom_dwithin_segs(c->a, c->b, c->c, c->d, s->ndims, s->cut))
+    return false;
+  t->best = s->cut;
+  *s->within = true;
+  return true;
+}
+
 static pg_attribute_always_inline bool
 geom_distance_visit(const double *a, const double *b, const double *c,
-  const double *d, bool overlap, int ndims, bool filter, bool keep, double big,
-  double ext, double margin,
-  GeomDistanceCand **cand, const GeomDistanceCand *candstack, int *ncand,
-  int *maxcand, double *minhi, double *best)
+  const double *d, bool overlap, int ndims, bool filter, bool keep,
+  double ext, double margin, GeomDistanceCands *s)
 {
   /* Outside the range of the filter the pair is answered exactly by the
    * kernel, which scales the coordinates before it tests whether the
@@ -2075,9 +2218,8 @@ geom_distance_visit(const double *a, const double *b, const double *c,
    * overflow beyond 2^512 */
   if (! filter && ! keep)
   {
-    double v = segment_distance_exact_bounded(a, b, c, d, ndims, big);
-    *best = geom_distance_fmin(*best, v);
-    return v > 0.0;
+    GeomDistanceCand pair = {a, b, c, d, 0};
+    return geom_distance_cands_answer(s, &pair) > 0.0;
   }
   if (filter && ndims == 2 && overlap && linesegm_intersect(a[0], a[1], b[0],
       b[1], c[0], c[1], d[0], d[1]).type != INTERSECT_NONE)
@@ -2120,19 +2262,9 @@ geom_distance_visit(const double *a, const double *b, const double *c,
     lo = (side < 0) ?
       geom_distance_fmax((e - margin) * (1.0 - 0x1p-50), 0.0) : 0.0;
   }
-  if (lo > geom_distance_fmin(*minhi, *best))
+  if (lo > dist_cands_bound(&s->t))
     return true;
-  if (*ncand == *maxcand)
-  {
-    GeomDistanceCand *grown = palloc(sizeof(GeomDistanceCand) * 2 * *maxcand);
-    memcpy(grown, *cand, sizeof(GeomDistanceCand) * *ncand);
-    if (*cand != candstack)
-      pfree(*cand);
-    *cand = grown;
-    *maxcand *= 2;
-  }
-  (*cand)[(*ncand)++] = (GeomDistanceCand) {a, b, c, d, lo};
-  *minhi = geom_distance_fmin(*minhi, hi);
+  geom_distance_cands_push(s, a, b, c, d, lo, hi, 0);
   return true;
 }
 
@@ -2146,9 +2278,9 @@ geom_distance_visit(const double *a, const double *b, const double *c,
  * than the least upper bound found is bounded in doubles
  * (#geom_distance_visit), which keeps the pairs whose lower bound reaches it,
  * and two segments that meet answer 0; then the pairs kept, by increasing
- * lower bound, are each answered
- * as the double nearest their distance (#segment_distance_exact) while their
- * lower bound reaches the least found. Every bound only passes over pairs, so
+ * lower bound, are each answered as the double nearest their distance while
+ * their lower bound reaches the least found (#dist_cands_settle),
+ * the tier the walk of a disc shares. Every bound only passes over pairs, so
  * no rounded value decides the answer
  * @param[in] arr1,n1 Point arrays of the first geometry and their number
  * @param[in] arr2,n2 Point arrays of the second geometry and their number
@@ -2283,9 +2415,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
   /* First tier: the bounds of every pair whose boxes lie no farther apart
    * than the least upper bound found, the pairs whose lower bound reaches it
    * kept */
-  GeomDistanceCand candstack[GEOM_DISTANCE_CANDS], *cand = candstack;
-  int ncand = 0, maxcand = GEOM_DISTANCE_CANDS;
-  double minhi = cut ? *cut : INFINITY, best = INFINITY;
+  GeomDistanceCands s;
+  geom_distance_cands_init(&s, ndims, 0.0, big, cut ? *cut : INFINITY);
   bool overlap, meet = false, pairs = false, decided = false;
   for (uint32_t k1 = 0; k1 < n1 && ! meet && ! decided; k1++)
     for (uint32_t k2 = 0; k2 < n2 && ! meet && ! decided; k2++)
@@ -2296,7 +2427,7 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
        * nearer pair */
       if (boxes[0])
       {
-        double up = geom_distance_fmin(minhi, best);
+        double up = dist_cands_bound(&s.t);
         if (geom_distance_boxes_beyond(&boxes[0][6 * k1], &boxes[1][6 * k2],
             ndims, up * up * (1.0 + 0x1p-48) + 0x1p-1060))
           continue;
@@ -2318,14 +2449,14 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
           overlap = true;
           if (finite)
           {
-            double up = geom_distance_fmin(minhi, best);
+            double up = dist_cands_bound(&s.t);
             if (geom_distance_box_beyond(blo, bhi, c, d, ndims,
                 up * up * (1.0 + 0x1p-48) + 0x1p-1060, &overlap))
               continue;
           }
           meet = ! geom_distance_visit(a, b, c, d, overlap, ndims, filter,
-            within != NULL, big, ext, margin, &cand, candstack, &ncand, &maxcand, &minhi, &best);
-          decided = cut && geom_distance_fmin(minhi, best) < *cut;
+            within != NULL, ext, margin, &s);
+          decided = cut && dist_cands_bound(&s.t) < *cut;
         }
       }
     }
@@ -2334,47 +2465,26 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
    * exactly while its lower bound reaches the least found */
   if (meet)
   {
-    best = 0.0;
+    s.t.best = 0.0;
     if (within)
       *within = true;
   }
   else if (decided)
-    best = geom_distance_fmin(minhi, best);
-  else
+    s.t.best = dist_cands_bound(&s.t);
+  else if (within)
   {
-    for (int i = 1; i < ncand; i++)
-      for (int j = i; j > 0 && cand[j].lo < cand[j - 1].lo; j--)
-      {
-        GeomDistanceCand t = cand[j];
-        cand[j] = cand[j - 1];
-        cand[j - 1] = t;
-      }
-    for (int i = 0; i < ncand && (best > 0.0 || within); i++)
-    {
-      if (cand[i].lo > geom_distance_fmin(minhi, best))
-        break;
-      /* Asked only whether a pair is within the cut, its exact sign answers,
-       * the answer being the cut where one is and above it otherwise */
-      if (within)
-      {
-        if (geom_dwithin_segs(cand[i].a, cand[i].b, cand[i].c, cand[i].d,
-            ndims, *cut))
-        {
-          *within = true;
-          best = *cut;
-          break;
-        }
-        continue;
-      }
-      double v = segment_distance_exact_bounded(cand[i].a, cand[i].b, cand[i].c,
-        cand[i].d, ndims, big);
-      best = geom_distance_fmin(best, v);
-      if (cut && best < *cut)
-        break;
-    }
+    /* Asked only whether a pair is within the cut, its exact sign answers,
+     * the answer being the cut where one is and above it otherwise */
+    s.cut = *cut;
+    s.within = within;
+    dist_cands_settle(&s.t, &geom_distance_cands_within, -INFINITY,
+      -INFINITY);
   }
-  if (cand != candstack)
-    pfree(cand);
+  else
+    dist_cands_settle(&s.t, &geom_distance_cands_held,
+      cut ? *cut : -INFINITY, 0.0);
+  double best = s.t.best;
+  dist_cands_free(&s.t);
   for (int g = 0; g < 2; g++)
     if (boxes[g] && boxes[g] != &boxstack[g][0][0])
       pfree(boxes[g]);
@@ -2600,39 +2710,84 @@ typedef struct
   double r;            /**< Radius */
   bool filter;         /**< Whether the double evaluation filters */
   double margin;       /**< Margin of the double evaluation */
-  double best;         /**< Least distance found, INFINITY before the first */
+  GeomDistanceCands s; /**< Candidates, each the centre and a segment, and the
+                            least found */
   double thr2;         /**< Square the double evaluation is compared with */
   double xl, xr, yl, yr; /**< Window of the centre plus or minus the reach */
   double *seg;         /**< Ends of the segment answering it @nullable */
   bool *inside;        /**< Whether a polygon holds the centre @nullable */
 } DiscWalk;
 
-/* Read exactly a segment the window keeps, a point being a segment of no
- * length, unless its squared distance in doubles lies beyond the least found
- * by the margin; return true where it lowers the least found, the window and
- * the threshold then shrinking with it */
-static bool
-disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
+/* Narrow the window and the threshold of the walk to a distance @p reach of
+ * the centre that the answer cannot exceed */
+static void
+disc_walk_narrow(DiscWalk *w, double reach)
 {
-  if (w->filter && geom_distance_pt_seg_sqr((const double *) &w->centre,
-      (const double *) a, (const double *) b, 2) > w->thr2)
-    return false;
-  double v = point_segment_distance_offset_exact(w->c, (const double *) a,
-    (const double *) b, 2, w->r);
-  if (! (v < w->best))
-    return false;
-  w->best = v;
-  if (w->seg)
-  {
-    w->seg[0] = a->x; w->seg[1] = a->y; w->seg[2] = b->x; w->seg[3] = b->y;
-  }
-  double reach = v + w->r;
   if (w->filter)
     w->thr2 = (reach + w->margin) * (reach + w->margin) * (1.0 + 0x1p-48);
   double h = reach + 4.0 * DBL_EPSILON * (fabs(w->c[0]) + fabs(w->c[1]) +
     reach) + DBL_MIN;
   w->xl = w->c[0] - h; w->xr = w->c[0] + h;
   w->yl = w->c[1] - h; w->yr = w->c[1] + h;
+  return;
+}
+
+/* Answer exactly the segment at place @p idx of the walk; return true where
+ * it answers the walk, its distance lowering the least found or equalling it
+ * at an earlier place (#geom_distance_cands_answer) */
+static bool
+disc_walk_answer(DiscWalk *w, const POINT2D *a, const POINT2D *b,
+  uint32_t idx)
+{
+  GeomDistanceCand c = {w->c, w->c, (const double *) a, (const double *) b,
+    idx};
+  geom_distance_cands_answer(&w->s, &c);
+  return w->s.found && w->s.bestcand.idx == idx;
+}
+
+/* Read a segment the window keeps, a point being a segment of no length.
+ * Where the double evaluation filters, the segment is passed over where its
+ * squared distance in doubles lies beyond the threshold; otherwise its
+ * distance in doubles, within the margin of the exact one, bounds it, and
+ * the segment is held as a candidate while its lower bound reaches the
+ * distance the answer cannot exceed, its upper bound narrowing the window
+ * (#dist_cands_settle answers them). A segment the disc may meet, and every
+ * segment where the double evaluation does not filter, is answered at once.
+ * Return true where the window narrows */
+static bool
+disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
+{
+  uint32_t idx = w->s.count++;
+  if (! w->filter)
+  {
+    if (! disc_walk_answer(w, a, b, idx))
+      return false;
+    disc_walk_narrow(w, w->s.t.best + w->r);
+    return true;
+  }
+  double d2 = geom_distance_pt_seg_sqr((const double *) &w->centre,
+    (const double *) a, (const double *) b, 2);
+  if (d2 > w->thr2)
+    return false;
+  double e = sqrt(d2);
+  double lo = (e - w->margin) * (1.0 - 0x1p-50);
+  /* The disc may meet the segment: answered at once, so that the walk stops
+   * at the first segment it meets */
+  if (lo <= w->r)
+  {
+    if (! disc_walk_answer(w, a, b, idx))
+      return false;
+    disc_walk_narrow(w, fmin(w->s.t.minhi, w->s.t.best + w->r));
+    return true;
+  }
+  if (lo > dist_cands_bound(&w->s.t))
+    return false;
+  double hi = (e + w->margin) * (1.0 + 0x1p-50), minhi = w->s.t.minhi;
+  geom_distance_cands_push(&w->s, w->c, w->c, (const double *) a,
+    (const double *) b, lo, hi, idx);
+  if (! (hi < minhi))
+    return false;
+  disc_walk_narrow(w, fmin(hi, w->s.t.best + w->r));
   return true;
 }
 
@@ -2652,7 +2807,7 @@ disc_walk_points(DiscWalk *w, const double *pts, uint32_t npoints, size_t st,
     return;
   if (npoints == 1)
   {
-    if (w->best > 0.0)
+    if (w->s.t.best > 0.0)
       disc_walk_read(w, (const POINT2D *) pts, (const POINT2D *) pts);
     return;
   }
@@ -2679,7 +2834,7 @@ disc_walk_points(DiscWalk *w, const double *pts, uint32_t npoints, size_t st,
       continue;
     if (disc_walk_read(w, (const POINT2D *) q, (const POINT2D *) n))
     {
-      if (! (w->best > 0.0))
+      if (! (w->s.t.best > 0.0))
         break;
       xl = w->xl; xr = w->xr; yl = w->yl; yr = w->yr;
     }
@@ -2719,16 +2874,20 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     {
       uint32_t npoints = gs_poly_ring_npoints(p, k);
       bool inring = false;
-      if (w->best > 0.0)
+      if (w->s.t.best > 0.0)
         disc_walk_points(w, pts, npoints, st, &inring);
       /* Inside the shell and outside every hole */
       inpoly = (k == 0) ? inring : (inpoly && ! inring);
       pts += (size_t) npoints * st;
     }
-    /* The disc meets a polygon holding its centre */
-    if (inpoly && w->best > 0.0)
+    /* The disc meets a polygon holding its centre, the segment answering it
+     * being the one found before */
+    if (inpoly)
+      dist_cands_settle(&w->s.t, &geom_distance_cands_held, -INFINITY,
+        0.0);
+    if (inpoly && w->s.t.best > 0.0)
     {
-      w->best = 0.0;
+      w->s.t.best = 0.0;
       if (w->inside)
         *w->inside = true;
     }
@@ -2737,7 +2896,7 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
   }
   /* A multipoint, a multiline or a multipolygon */
   size_t off = 8;
-  for (uint32_t i = 0; i < num && w->best > 0.0; i++)
+  for (uint32_t i = 0; i < num && w->s.t.best > 0.0; i++)
   {
     size_t sub;
     disc_walk_geom(w, p + off, ndims, &sub);
@@ -2763,7 +2922,12 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
  * doubles, within a few units in the last place of the largest coordinate of
  * the exact one where the coordinates are within a factor 2^400 of 1 (read
  * from the box of the geometry), lies farther than that by 2^-40 of that
- * coordinate. The disc meets a polygon whose interior holds its centre,
+ * coordinate. A segment the search keeps, where the disc cannot meet it, is
+ * bounded by that distance in doubles and answered exactly only where its
+ * lower bound reaches the least upper bound found, by increasing lower bound,
+ * as #geom_distance_walk answers its pairs; the segment answering the
+ * distance is the first of the least. The disc meets a polygon whose interior
+ * holds its centre,
  * decided exactly by the even-odd crossings of its rings, counted in the same
  * pass as #geom_distance_ring_contains counts them
  * @param[in] c Centre, two coordinates
@@ -2805,8 +2969,10 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
   w.inside = inside;
   /* The largest magnitude of a coordinate, which sizes the margin of the
    * double evaluation, read from the box of the geometry, whose bounds are
-   * rounded outward; comparisons leave it as it is on a NaN, where the exact
-   * kernel answers */
+   * rounded outward save beyond the largest float, where a bound is that
+   * float and so bounds nothing (#area_box_unit), the magnitude then being
+   * unbounded; comparisons leave it as it is on a NaN, where the exact kernel
+   * answers */
   double big = fmax(fabs(c[0]), fabs(c[1]));
   GBOX box;
   if (gserialized_get_gbox_p(gs, &box) == LW_SUCCESS)
@@ -2816,6 +2982,8 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     for (int j = 0; j < 4; j++)
       if (m[j] > big)
         big = m[j];
+    if (big >= (double) FLT_MAX)
+      big = INFINITY;
   }
   else
     big = INFINITY;
@@ -2823,14 +2991,22 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
   w.margin = 0x1p-40 * big;
   /* No distance found yet: the window and the threshold pass the first
    * segment, which seeds the search */
-  w.best = INFINITY;
+  geom_distance_cands_init(&w.s, 2, r, big, INFINITY);
   w.thr2 = INFINITY;
   w.xl = w.yl = -INFINITY;
   w.xr = w.yr = INFINITY;
   size_t size;
   disc_walk_geom(&w, gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
     &size);
-  return (w.best == INFINITY) ? DBL_MAX : w.best;
+  dist_cands_settle(&w.s.t, &geom_distance_cands_held, -INFINITY, 0.0);
+  if (seg && w.s.found)
+  {
+    seg[0] = w.s.bestcand.c[0]; seg[1] = w.s.bestcand.c[1];
+    seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
+  }
+  double best = w.s.t.best;
+  dist_cands_free(&w.s.t);
+  return (best == INFINITY) ? DBL_MAX : best;
 }
 
 /**
@@ -4478,7 +4654,7 @@ geom_point_on_array(const double *p, const POINTARRAY *pa)
     return false;
   const double *u = (const double *) getPoint2d_cp(pa, 0);
   if (pa->npoints == 1)
-    return p[0] == u[0] && p[1] == u[1] && p[2] == u[2];
+    return point_eq(p, u, 3);
   for (uint32_t i = 1; i < pa->npoints; i++)
   {
     const double *v = (const double *) getPoint2d_cp(pa, i);
