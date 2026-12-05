@@ -157,4 +157,9 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   geography points in place, through `gs_lwpoint_view`, for the geodetic azimuth and distance;
   CGAL finds the views of 4000 geography points equal to their extended WKB, and the azimuth and
   distance take 0.897 and 0.911 of PostGIS 3.6.4 called directly.
+  MobilityDB #4077 (branch `refactor/covers-empty-at-entry`, OPEN) answers an empty geometry at
+  the entry of the ever/always covers, as contains answers it, and asserts a geometry that is
+  not empty in `ea_spatialrel_tspatial_geo`; 7,872 empty-geometry calls and 80,000 random pairs
+  answer as before, CGAL agrees on the 986 rows of g95-geometry, and covers takes 0.531 and
+  0.620 of GEOS called directly.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
