@@ -1990,6 +1990,24 @@ gs_walk_flags(const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Set a point to a view of the non-empty point serialized in a
+ * geometry, reading its coordinates in place through a point array, as
+ * deserializing it would set its type, flags and SRID
+ * @param[out] point Point
+ * @param[out] pa Point array of the point
+ * @param[in] gs Geometry holding a non-empty point
+ */
+static inline void
+gs_lwpoint_view(LWPOINT *point, POINTARRAY *pa, const GSERIALIZED *gs)
+{
+  gs_ptarray_view(pa, gs_geometry_ptr(gs) + 8, 1, gs_walk_flags(gs));
+  lwflags_t flags = pa->flags;
+  FLAGS_SET_GEODETIC(flags, G2FLAGS_GET_GEODETIC(gs->gflags));
+  *point = (LWPOINT) { .bbox = NULL, .point = pa,
+    .srid = gserialized_get_srid(gs), .flags = flags, .type = POINTTYPE };
+}
+
+/**
  * @brief Function a walk of a serialized geometry (#gs_walk_coords) calls on
  * each geometry it reads: its type, and the coordinates and the number of
  * the points it holds, or NULL and 0 for a collection, whose geometries
