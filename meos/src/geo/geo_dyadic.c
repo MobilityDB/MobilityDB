@@ -1434,29 +1434,15 @@ square_products_wide(DyadicWideArena *ar, const double *left,
  * @brief Return the sign of a sum of products of doubles, each times a power
  * of two from 1/4 to 2 or its negation, computed exactly for any finite
  * doubles
- * @details The sign of the last component of #square_products_expansion where
- * #square_products_exact holds, and of the sum #square_products_wide forms
- * otherwise
+ * @details #square_products_sign_given, where #square_products_exact reads
+ * whether the expansion holds the products
  */
 int
 square_products_sign(const double *left, const double *right,
   const double *factor, int n)
 {
-  if (! square_products_exact(left, right, factor, n))
-  {
-    DyadicWideArena ar;
-    dyadic_wide_arena_init(&ar);
-    int sign = wide_sign(square_products_wide(&ar, left, right, factor, n));
-    dyadic_wide_arena_free(&ar);
-    return sign;
-  }
-  double buf1[40], buf2[40];
-  const double *ex;
-  int len = square_products_expansion(left, right, factor, n, buf1, buf2, &ex);
-  if (len == 0)
-    return 0;
-  double top = ex[len - 1];
-  return (top > 0.0) ? 1 : ((top < 0.0) ? -1 : 0);
+  return square_products_sign_given(left, right, factor, n,
+    square_products_exact(left, right, factor, n));
 }
 
 /**
@@ -1504,27 +1490,14 @@ point_distance_offset_pair_side_sign(const double *p, const double *q,
     if (sign != 0)
       return sign;
   }
+  /* |q - p|^2 - (r + rlo + c + g/2)^2 */
   double left[19], right[19], factor[19];
-  int n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = q[i]; right[n] = q[i]; factor[n++] = 1.0;
-    left[n] = q[i]; right[n] = p[i]; factor[n++] = -2.0;
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-  }
-  left[n] = r; right[n] = r; factor[n++] = -1.0;
-  left[n] = c; right[n] = c; factor[n++] = -1.0;
-  left[n] = g; right[n] = g; factor[n++] = -0.25;
-  left[n] = r; right[n] = c; factor[n++] = -2.0;
-  left[n] = r; right[n] = g; factor[n++] = -1.0;
-  left[n] = c; right[n] = g; factor[n++] = -1.0;
-  if (rlo != 0.0)
-  {
-    left[n] = rlo; right[n] = rlo; factor[n++] = -1.0;
-    left[n] = r; right[n] = rlo; factor[n++] = -2.0;
-    left[n] = rlo; right[n] = c; factor[n++] = -2.0;
-    left[n] = rlo; right[n] = g; factor[n++] = -1.0;
-  }
+  int n = square_products_distance(left, right, factor, 0, q, p, ndims);
+  static const double k[4] = {1.0, 1.0, 0.5, 1.0};
+  const double t[4] = {r, c, g, rlo};
+  n = (rlo != 0.0) ?
+    square_products_sum_square(left, right, factor, n, t, k, 4, -1.0) :
+    square_products_sum_square(left, right, factor, n, t, k, 3, -1.0);
   return square_products_sign(left, right, factor, n);
 }
 
@@ -1745,39 +1718,17 @@ point_segment_side_sign_inputs(const double *p, const double *a,
   double left[15], right[15], factor[15];
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
-  /* w . w - m^2 */
-  int n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-    left[n] = p[i]; right[n] = a[i]; factor[n++] = -2.0;
-    left[n] = a[i]; right[n] = a[i]; factor[n++] = 1.0;
-  }
-  left[n] = r; right[n] = r; factor[n++] = -1.0;
-  left[n] = c; right[n] = c; factor[n++] = -1.0;
-  left[n] = g; right[n] = g; factor[n++] = -0.25;
-  left[n] = r; right[n] = c; factor[n++] = -2.0;
-  left[n] = r; right[n] = g; factor[n++] = -1.0;
-  left[n] = c; right[n] = g; factor[n++] = -1.0;
+  /* w . w - m^2, with m = r + c + g/2 */
+  int n = square_products_distance(left, right, factor, 0, p, a, ndims);
+  static const double k[3] = {1.0, 1.0, 0.5};
+  const double t[3] = {r, c, g};
+  n = square_products_sum_square(left, right, factor, n, t, k, 3, -1.0);
   const DyadicWide *wm = square_products_wide(&ar, left, right, factor, n);
   /* u . u */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = b[i]; right[n] = b[i]; factor[n++] = 1.0;
-    left[n] = b[i]; right[n] = a[i]; factor[n++] = -2.0;
-    left[n] = a[i]; right[n] = a[i]; factor[n++] = 1.0;
-  }
+  n = square_products_distance(left, right, factor, 0, b, a, ndims);
   const DyadicWide *len = square_products_wide(&ar, left, right, factor, n);
   /* w . u */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = p[i]; right[n] = b[i]; factor[n++] = 1.0;
-    left[n] = p[i]; right[n] = a[i]; factor[n++] = -1.0;
-    left[n] = a[i]; right[n] = b[i]; factor[n++] = -1.0;
-    left[n] = a[i]; right[n] = a[i]; factor[n++] = 1.0;
-  }
+  n = square_products_dot(left, right, factor, 0, p, a, a, b, ndims);
   const DyadicWide *dot = square_products_wide(&ar, left, right, factor, n);
   /* The square of the dot product is not negative; the other product carries
    * the signs of its factors (#dyadic_wide_product_cmp) */
@@ -1825,15 +1776,8 @@ point_segment_dot_sign_inputs(const double *p, const double *s,
     if (dot < - bound)
       return -1;
   }
-  double left[12] = {0.0}, right[12] = {0.0}, factor[12] = {0.0};
-  int n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = p[i]; right[n] = b[i]; factor[n++] = 1.0;
-    left[n] = p[i]; right[n] = a[i]; factor[n++] = -1.0;
-    left[n] = s[i]; right[n] = b[i]; factor[n++] = -1.0;
-    left[n] = s[i]; right[n] = a[i]; factor[n++] = 1.0;
-  }
+  double left[12], right[12], factor[12];
+  int n = square_products_dot(left, right, factor, 0, p, s, a, b, ndims);
   return square_products_sign(left, right, factor, n);
 }
 
