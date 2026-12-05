@@ -612,6 +612,14 @@ SELECT round(maxDistance(geometry 'Linestring(0 0 0,1 0 0)', geometry 'Point(0 0
 SELECT ST_AsText(shortestLine(geometry 'Point(0 0 0)', geometry 'Linestring(1 -1 1,1 1 1)'));
 SELECT distance(geometry 'Point(0 0 0)', geometry 'Point(3 4)');
 SELECT maxDistance(geometry 'Point(0 0 0)', geometry 'Point(3 4)');
+-- A triangle, a TIN and a polyhedral surface are the polygons their faces
+-- draw: the triangle on the axes is sqrt(2) from the square [3,5]^2
+SELECT distance(geometry 'Triangle((0 0,4 0,0 4,0 0))',
+    geometry 'Polygon((3 3,5 3,5 5,3 5,3 3))') = sqrt(2),
+  distance(geometry 'Tin(((0 0,4 0,0 4,0 0)))',
+    geometry 'Polygon((3 3,5 3,5 5,3 5,3 3))') = sqrt(2),
+  distance(geometry 'PolyhedralSurface(((0 0,4 0,0 4,0 0)))',
+    geometry 'Polygon((3 3,5 3,5 5,3 5,3 3))') = sqrt(2);
 
 -- A geometry collection of points, lines and polygons, nested ones included,
 -- is at the distance of the same members written as a multi-geometry, the
