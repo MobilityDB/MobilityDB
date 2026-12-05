@@ -58,6 +58,11 @@
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/stbox.h"
 #include "temporal/temporal_rtree.h"
+#if RGEO
+  #include <meos_rgeo.h>
+  #include "pose/pose.h"
+  #include "rgeo/trgeo.h"
+#endif
 
 /* Function not exported by PostGIS */
 extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
@@ -3928,20 +3933,44 @@ nai_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************/
 
 /**
- * @brief Return the instant of a temporal geo at the time of an instant found
- * in the dimensions both operands have, keeping the Z of the temporal geo, as
- * #nai_tgeo_geo reads a value at the time it finds
- * @param[in] temp Temporal geo
- * @param[in] inst Instant found, which the function frees
+ * @brief Return the instant of a temporal geo at a time, the time of a nearest
+ * approach, which may be an exclusive bound of the value; the instant of a
+ * temporal rigid geometry carries its reference geometry
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] t Timestamp
  */
-static TInstant *
-nai_value_of(const Temporal *temp, TInstant *inst)
+TInstant *
+nai_value_at(const Temporal *temp, TimestampTz t)
 {
   Datum value;
-  TimestampTz t = inst->t;
   temporal_value_at_timestamptz(temp, t, false, &value);
-  pfree(inst);
+#if RGEO
+  if (temp->temptype == T_TRGEOMETRY)
+  {
+    TInstant *result = trgeometryinst_make(trgeometry_geom_p(temp),
+      DatumGetPoseP(value), t);
+    pfree(DatumGetPointer(value));
+    return result;
+  }
+#endif /* RGEO */
   return tinstant_make_free(value, temp->temptype, t);
+}
+
+/**
+ * @brief Return the instant of a temporal geo at the time of an instant found
+ * in the dimensions both operands have, keeping the Z of the temporal geo, as
+ * #nai_tgeo_geo reads a value at the time it finds (#nai_value_at)
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] inst Instant found, which the function frees, or NULL
+ */
+TInstant *
+nai_value_of(const Temporal *temp, TInstant *inst)
+{
+  if (! inst)
+    return NULL;
+  TimestampTz t = inst->t;
+  pfree(inst);
+  return nai_value_at(temp, t);
 }
 
 /**
