@@ -361,6 +361,60 @@ SELECT eDisjoint(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02,
  t
 (1 row)
 
+SELECT aContains(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
+ acontains 
+-----------
+ f
+(1 row)
+
+SELECT eCovers(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
+ ecovers 
+---------
+ f
+(1 row)
+
+SELECT aCovers(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
+ acovers 
+---------
+ f
+(1 row)
+
+SELECT aDisjoint(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
+ adisjoint 
+-----------
+ t
+(1 row)
+
+SELECT aIntersects(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
+ aintersects 
+-------------
+ f
+(1 row)
+
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point empty');
+ adisjoint 
+-----------
+ t
+(1 row)
+
+SELECT aIntersects(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point empty');
+ aintersects 
+-------------
+ f
+(1 row)
+
+SELECT aDwithin(geometry 'Point empty', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 1);
+ adwithin 
+----------
+ f
+(1 row)
+
+SELECT aDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point empty', 1);
+ adwithin 
+----------
+ f
+(1 row)
+
 SELECT eDisjoint(geometry 'Point(1 1)', tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}');
  edisjoint 
 -----------
