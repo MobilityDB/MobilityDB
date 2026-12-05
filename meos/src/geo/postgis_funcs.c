@@ -741,155 +741,87 @@ box2d_to_lwgeom(GBOX *box, int32_t srid)
  *****************************************************************************/
 
 /**
+ * @brief Return the polygon of four corners of a box, numbered by
+ * #box3d_corners
+ */
+static LWGEOM *
+box3d_face(POINT4D *corner, const int idx[4])
+{
+  return lwpoly_as_lwgeom(lwpoly_construct_rectangle(LW_TRUE, LW_FALSE,
+    &corner[idx[0]], &corner[idx[1]], &corner[idx[2]], &corner[idx[3]]));
+}
+
+/**
+ * @brief Set the eight corners of a box: the corners 0 to 3 turn about the
+ * bottom from the minimum, (xmin, ymin), (xmin, ymax), (xmax, ymax),
+ * (xmax, ymin), and 4 to 7 about the top in the same order, so that corner 6
+ * is the maximum
+ */
+static void
+box3d_corners(const BOX3D *box, POINT4D *corner)
+{
+  const double x[2] = {box->xmin, box->xmax}, y[2] = {box->ymin, box->ymax};
+  static const int cx[4] = {0, 0, 1, 1}, cy[4] = {0, 1, 1, 0};
+  for (int k = 0; k < 4; k++)
+  {
+    corner[k] = (POINT4D){x[cx[k]], y[cy[k]], box->zmin, 0.0};
+    corner[k + 4] = (POINT4D){x[cx[k]], y[cy[k]], box->zmax, 0.0};
+  }
+}
+
+/**
  * @brief Create a geometry from a @p BOX3D
+ * @details The geometry is valid whatever the size of the box: a point where
+ * the box is one, a line where it is flat in two dimensions, a polygon where
+ * it is flat in one, and a polyhedral surface, a solid, otherwise; the point
+ * is the minimum corner, the line goes from it to the maximum one, and the
+ * polygon and the faces of the solid are built from the corners of
+ * #box3d_corners
  * @note PostGIS function: @p BOX3D_to_LWGEOM(PG_FUNCTION_ARGS)
  */
 LWGEOM *
 box3d_to_lwgeom(BOX3D *box)
 {
+  /* The faces of the solid, each from its corners, and the polygon of a box
+   * flat in X, in Y and in Z */
+  static const int solid[6][4] = {{0, 1, 2, 3}, {4, 7, 6, 5}, {0, 4, 5, 1},
+    {3, 2, 6, 7}, {0, 3, 7, 4}, {1, 5, 6, 2}};
+  static const int flat[3][4] = {{0, 1, 5, 4}, {0, 3, 7, 4}, {0, 1, 2, 3}};
+  bool fx = box->xmin == box->xmax, fy = box->ymin == box->ymax,
+    fz = box->zmin == box->zmax;
+  int nflat = (int) fx + (int) fy + (int) fz;
+
   LWGEOM *result;
-  POINT4D pt;
-
-  /**
-   * Alter BOX3D cast so that a valid geometry is always
-   * returned depending upon the size of the BOX3D. The
-   * code makes the following assumptions:
-   *     - If the BOX3D is a single point then return a POINT geometry
-   *     - If the BOX3D represents a line in any of X, Y or Z dimension,
-   *       return a LINESTRING geometry
-   *     - If the BOX3D represents a plane in the X, Y, or Z dimension,
-   *       return a POLYGON geometry
-   *     - Otherwise return a POLYHEDRALSURFACE geometry
-   */
-
-  /* The point array below belongs to the point or the line that is built from
-   * it, and the polygon and polyhedron arms build their own through
-   * lwpoly_construct_rectangle. Constructing it for every arm left it owned by
-   * nobody in the four that do not take it */
-
-  /* BOX3D is a point */
-  if ((box->xmin == box->xmax) && (box->ymin == box->ymax) &&
-      (box->zmin == box->zmax))
+  if (nflat >= 2)
   {
+    /* A point, or a line from the minimum corner to the maximum one */
     POINTARRAY *pa = ptarray_construct_empty(LW_TRUE, LW_FALSE, 5);
-    LWPOINT *lwpt = lwpoint_construct(SRID_UNKNOWN, NULL, pa);
-
-    pt.x = box->xmin;
-    pt.y = box->ymin;
-    pt.z = box->zmin;
+    POINT4D pt = {box->xmin, box->ymin, box->zmin, 0.0};
     ptarray_append_point(pa, &pt, LW_TRUE);
-    result = lwpoint_as_lwgeom(lwpt);
+    if (nflat == 3)
+      result = lwpoint_as_lwgeom(lwpoint_construct(SRID_UNKNOWN, NULL, pa));
+    else
+    {
+      pt = (POINT4D){box->xmax, box->ymax, box->zmax, 0.0};
+      ptarray_append_point(pa, &pt, LW_TRUE);
+      result = lwline_as_lwgeom(lwline_construct(SRID_UNKNOWN, NULL, pa));
+    }
+    lwgeom_set_srid(result, box->srid);
+    return result;
   }
-  /* BOX3D is a line */
-  else if (((box->xmin == box->xmax || box->ymin == box->ymax) && box->zmin == box->zmax) ||
-     ((box->xmin == box->xmax || box->zmin == box->zmax) && box->ymin == box->ymax) ||
-     ((box->ymin == box->ymax || box->zmin == box->zmax) && box->xmin == box->xmax))
-  {
-    POINTARRAY *pa = ptarray_construct_empty(LW_TRUE, LW_FALSE, 5);
-    LWLINE *lwline = lwline_construct(SRID_UNKNOWN, NULL, pa);
-
-    pt.x = box->xmin;
-    pt.y = box->ymin;
-    pt.z = box->zmin;
-    ptarray_append_point(pa, &pt, LW_TRUE);
-    pt.x = box->xmax;
-    pt.y = box->ymax;
-    pt.z = box->zmax;
-    ptarray_append_point(pa, &pt, LW_TRUE);
-    result = lwline_as_lwgeom(lwline);
-  }
-  /* BOX3D is a polygon in the X plane */
-  else if (box->xmin == box->xmax)
-  {
-    POINT4D points[4];
-    LWPOLY *lwpoly;
-
-    /* Initialize the 4 vertices of the polygon */
-    points[0] = (POINT4D){box->xmin, box->ymin, box->zmin, 0.0};
-    points[1] = (POINT4D){box->xmin, box->ymax, box->zmin, 0.0};
-    points[2] = (POINT4D){box->xmin, box->ymax, box->zmax, 0.0};
-    points[3] = (POINT4D){box->xmin, box->ymin, box->zmax, 0.0};
-    lwpoly = lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0],
-      &points[1], &points[2], &points[3]);
-    result = lwpoly_as_lwgeom(lwpoly);
-  }
-  /* BOX3D is a polygon in the Y plane */
-  else if (box->ymin == box->ymax)
-  {
-    POINT4D points[4];
-    LWPOLY *lwpoly;
-
-    /* Initialize the 4 vertices of the polygon */
-    points[0] = (POINT4D){box->xmin, box->ymin, box->zmin, 0.0};
-    points[1] = (POINT4D){box->xmax, box->ymin, box->zmin, 0.0};
-    points[2] = (POINT4D){box->xmax, box->ymin, box->zmax, 0.0};
-    points[3] = (POINT4D){box->xmin, box->ymin, box->zmax, 0.0};
-    lwpoly = lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0],
-      &points[1], &points[2], &points[3]);
-    result = lwpoly_as_lwgeom(lwpoly);
-  }
-  /* BOX3D is a polygon in the Z plane */
-  else if (box->zmin == box->zmax)
-  {
-    POINT4D points[4];
-    LWPOLY *lwpoly;
-
-    /* Initialize the 4 vertices of the polygon */
-    points[0] = (POINT4D){box->xmin, box->ymin, box->zmin, 0.0};
-    points[1] = (POINT4D){box->xmin, box->ymax, box->zmin, 0.0};
-    points[2] = (POINT4D){box->xmax, box->ymax, box->zmin, 0.0};
-    points[3] = (POINT4D){box->xmax, box->ymin, box->zmin, 0.0};
-    lwpoly = lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0],
-      &points[1], &points[2], &points[3]);
-    result = lwpoly_as_lwgeom(lwpoly);
-  }
-  /* BOX3D is a polyhedron */
+  POINT4D corner[8];
+  box3d_corners(box, corner);
+  if (nflat == 1)
+    result = box3d_face(corner, flat[fx ? 0 : (fy ? 1 : 2)]);
   else
   {
-    POINT4D points[8];
-    static const int ngeoms = 6;
-    LWGEOM **geoms = (LWGEOM **)lwalloc(sizeof(LWGEOM *) * ngeoms);
-
-    /* Initialize the 8 vertices of the box */
-    points[0] = (POINT4D){box->xmin, box->ymin, box->zmin, 0.0};
-    points[1] = (POINT4D){box->xmin, box->ymax, box->zmin, 0.0};
-    points[2] = (POINT4D){box->xmax, box->ymax, box->zmin, 0.0};
-    points[3] = (POINT4D){box->xmax, box->ymin, box->zmin, 0.0};
-    points[4] = (POINT4D){box->xmin, box->ymin, box->zmax, 0.0};
-    points[5] = (POINT4D){box->xmin, box->ymax, box->zmax, 0.0};
-    points[6] = (POINT4D){box->xmax, box->ymax, box->zmax, 0.0};
-    points[7] = (POINT4D){box->xmax, box->ymin, box->zmax, 0.0};
-
-    /* add bottom polygon */
-    geoms[0] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0], &points[1],
-        &points[2], &points[3]));
-    /* add top polygon */
-    geoms[1] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[4], &points[7],
-        &points[6], &points[5]));
-    /* add left polygon */
-    geoms[2] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0], &points[4],
-        &points[5], &points[1]));
-    /* add right polygon */
-    geoms[3] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[3], &points[2],
-        &points[6], &points[7]));
-    /* add front polygon */
-    geoms[4] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[0], &points[3],
-        &points[7], &points[4]));
-    /* add back polygon */
-    geoms[5] = lwpoly_as_lwgeom(
-      lwpoly_construct_rectangle(LW_TRUE, LW_FALSE, &points[1], &points[5],
-        &points[6], &points[2]));
-
+    LWGEOM **geoms = lwalloc(sizeof(LWGEOM *) * 6);
+    for (int i = 0; i < 6; i++)
+      geoms[i] = box3d_face(corner, solid[i]);
     result = (LWGEOM *) lwcollection_construct(POLYHEDRALSURFACETYPE,
-      SRID_UNKNOWN, NULL, ngeoms, geoms);
+      SRID_UNKNOWN, NULL, 6, geoms);
     FLAGS_SET_SOLID(result->flags, 1);
   }
-
   lwgeom_set_srid(result, box->srid);
   return result;
 }
