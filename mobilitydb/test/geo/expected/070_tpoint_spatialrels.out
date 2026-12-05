@@ -163,9 +163,74 @@ SELECT eCovers(geometry 'Point empty', tgeompoint 'Point(1 1)@2001-01-01');
  f
 (1 row)
 
+-- A geography covers a temporal geography point exactly on the degrees, its
+-- edges the great-circle arcs between its vertices: the top edge of the
+-- square rises to about 10.0374230459107 at longitude 5, so a position one
+-- ulp under it is covered and one ulp above it is not, and the boundary of a
+-- hole is covered
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.03742304591071)@2001-01-01');
+ ecovers 
+---------
+ t
+(1 row)
+
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.037423045910714)@2001-01-01');
+ ecovers 
+---------
+ f
+(1 row)
+
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint 'Point(4 5)@2001-01-01');
+ acovers 
+---------
+ t
+(1 row)
+
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint 'Point(5 5)@2001-01-01');
+ acovers 
+---------
+ f
+(1 row)
+
+-- The point crosses the square between two instants and neither of them is
+-- inside it
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+ ecovers 
+---------
+ t
+(1 row)
+
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+ acovers 
+---------
+ f
+(1 row)
+
+SELECT eCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+ ecovers 
+---------
+ f
+(1 row)
+
+SELECT aCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02]');
+ acovers 
+---------
+ t
+(1 row)
+
+SELECT eCovers(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+ ecovers 
+---------
+ f
+(1 row)
+
 /* Errors */
 SELECT eCovers(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 ERROR:  Operation on mixed SRID
+-- A geography that is not polygonal covers a moving point only where the
+-- point travels along it, which no exact kernel decides
+SELECT eCovers(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
 -------------------------------------------------------------------------------
 -- eDisjoint
 -------------------------------------------------------------------------------

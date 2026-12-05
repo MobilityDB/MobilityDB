@@ -416,25 +416,10 @@ tinterrel_tcbufferseq_step_geom(const TSequence *seq, const GSERIALIZED *gs,
   /* If there is no intersection */
   if (! ss)
     return NULL;
-  Datum bool_true = tinter ? BoolGetDatum(true) : BoolGetDatum(false);
-  Datum bool_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
-  TSequenceSet *res_true = tsequenceset_from_base_tstzspanset(bool_true,
-    T_TBOOL, ss, STEP);
-  SpanSet *ss_time = tsequence_time(seq);
-  SpanSet *ss_minus = minus_spanset_spanset(ss_time, ss);
-  /* If the result is true for the whole sequence, `ss_minus` is empty */
-  TSequenceSet *result;
-  if (ss_minus)
-  {
-    TSequenceSet *res_false = tsequenceset_from_base_tstzspanset(bool_false,
-      T_TBOOL, ss_minus, STEP);
-    result = tsequenceset_merge(res_true, res_false);
-    pfree(res_true); pfree(ss_minus); pfree(res_false);
-  }
-  else
-    result = res_true;
-  pfree(ss); pfree(ss_time); 
-  return (Temporal *) result;
+  Temporal *result = tbool_value_on_tstzspanset((const Temporal *) seq, ss,
+    tinter);
+  pfree(ss);
+  return result;
 }
 
 /**
@@ -553,25 +538,10 @@ tinterrel_tcbufferseq_linear_geom(const TSequence *seq, const GSERIALIZED *gs,
   /* If there is no intersection */
   if (! ss)
     return NULL;
-  Datum bool_true = tinter ? BoolGetDatum(true) : BoolGetDatum(false);
-  Datum bool_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
-  TSequenceSet *res_true = tsequenceset_from_base_tstzspanset(bool_true,
-    T_TBOOL, ss, STEP);
-  SpanSet *ss_time = tsequence_time(seq);
-  SpanSet *ss_minus = minus_spanset_spanset(ss_time, ss);
-  /* If the result is true for the whole sequence set `ss_minus` is empty */
-  TSequenceSet *result;
-  if (ss_minus)
-  {
-    TSequenceSet *res_false = tsequenceset_from_base_tstzspanset(bool_false,
-      T_TBOOL, ss_minus, STEP);
-    result = tsequenceset_merge(res_true, res_false);
-    pfree(res_true); pfree(ss_minus); pfree(res_false);
-  }
-  else
-    result = res_true;
-  pfree(ss); pfree(ss_time); 
-  return (Temporal *) result;
+  Temporal *result = tbool_value_on_tstzspanset((const Temporal *) seq, ss,
+    tinter);
+  pfree(ss);
+  return result;
 }
 
 /**
@@ -738,28 +708,12 @@ static Temporal *
 tinterrel_tcbufferseq_from_spanset(const TSequence *seq, const SpanSet *ss,
   bool tinter)
 {
-  Datum bool_true = tinter ? BoolGetDatum(true) : BoolGetDatum(false);
-  Datum bool_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
   /* No intersecting sub-period: the relationship is false over the whole
    * sequence (resp. true for disjoint), matching the traversed-area path */
   if (! ss)
-    return (Temporal *) tsequence_from_base_temp(bool_false, T_TBOOL, seq);
-  TSequenceSet *res_true = tsequenceset_from_base_tstzspanset(bool_true,
-    T_TBOOL, ss, STEP);
-  SpanSet *ss_time = tsequence_time(seq);
-  SpanSet *ss_minus = minus_spanset_spanset(ss_time, ss);
-  TSequenceSet *result;
-  if (ss_minus)
-  {
-    TSequenceSet *res_false = tsequenceset_from_base_tstzspanset(bool_false,
-      T_TBOOL, ss_minus, STEP);
-    result = tsequenceset_merge(res_true, res_false);
-    pfree(res_true); pfree(ss_minus); pfree(res_false);
-  }
-  else
-    result = res_true;
-  pfree(ss_time);
-  return (Temporal *) result;
+    return (Temporal *) tsequence_from_base_temp(BoolGetDatum(! tinter),
+      T_TBOOL, seq);
+  return tbool_value_on_tstzspanset((const Temporal *) seq, ss, tinter);
 }
 
 /**

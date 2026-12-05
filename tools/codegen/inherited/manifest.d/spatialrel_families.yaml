@@ -600,6 +600,7 @@ spatialrel_families:
       - name: Covers
         directions:
           - {l: geometry, r: tgeompoint}
+          - {l: geography, r: tgeogpoint}
       - name: Disjoint
         support: []
       - Intersects

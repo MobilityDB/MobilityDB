@@ -1074,6 +1074,43 @@ tcontains_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
+ * @brief Return a temporal Boolean that states whether a polygonal geography
+ * covers a temporal geography point, exactly on the degrees
+ * @details True on the restriction of the point to the geography
+ * (#tgeo_at_geom) and false on the rest of its time
+ * (#tbool_value_on_tstzspanset); a discrete value keeps its instants, true at
+ * those the geography covers
+ * @pre The arguments are valid
+ */
+static Temporal *
+tcovers_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs)
+{
+  int last_errno = meos_errno_reset();
+  Temporal *at = tgeo_at_geom(temp, gs);
+  if (meos_errno())
+    return lifting_result(at, last_errno);
+  SpanSet *covered = at ? temporal_time(at) : NULL;
+  Temporal *result;
+  if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
+  {
+    Temporal *minus = covered ? temporal_minus_tstzspanset(temp, covered) :
+      temporal_copy(temp);
+    Temporal *t = at ? tbool_from_base_temp(true, at) : NULL;
+    Temporal *f = minus ? tbool_from_base_temp(false, minus) : NULL;
+    result = (t && f) ? temporal_merge(t, f) :
+      (t ? temporal_copy(t) : temporal_copy(f));
+    if (t) pfree(t);
+    if (f) pfree(f);
+    if (minus) pfree(minus);
+  }
+  else
+    result = tbool_value_on_tstzspanset(temp, covered, true);
+  if (covered) pfree(covered);
+  if (at) pfree(at);
+  return lifting_result(result, last_errno);
+}
+
+/**
  * @ingroup meos_geo_rel_temp
  * @brief Return a temporal Boolean that states whether a geometry covers a
  * temporal geometry
@@ -1096,13 +1133,16 @@ Temporal *
 tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tspatial_geo(temp, gs) ||
-      ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
+  if (! ensure_valid_tspatial_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return NULL;
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
+
+  /* A geography covers a temporal geography point exactly on the degrees */
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
+    return tcovers_geog_tgeogpoint(temp, gs);
 
   /* Temporal point case: a geometry covers a moving point when the point lies
    * in the closed geometry (interior together with boundary), which is exactly

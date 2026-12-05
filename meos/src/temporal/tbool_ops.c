@@ -244,7 +244,45 @@ Temporal *
 tand_tbool_tbool(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TBOOL(temp1, NULL); VALIDATE_TBOOL(temp2, NULL); 
+  VALIDATE_TBOOL(temp1, NULL); VALIDATE_TBOOL(temp2, NULL);
   return boolop_tbool_tbool(temp1, temp2, &datum_and);
+}
+
+/*****************************************************************************/
+
+/**
+ * @brief Return a temporal Boolean of value @p value on the periods @p ss and
+ * of its negation on the rest of the time of a temporal value, in step
+ * interpolation, or of its negation over the whole time where @p ss is NULL
+ * @details The temporal Boolean a relationship computed as the periods it
+ * holds states (#tpoint_linear_inter_geom_ctx,
+ * #tpoint_linear_dwithin_geom_ctx, #tinterrel_tcbufferseq_from_spanset)
+ * @param[in] temp Temporal value
+ * @param[in] ss Periods, within the time of @p temp, or NULL for none
+ * @param[in] value Value on the periods
+ */
+Temporal *
+tbool_value_on_tstzspanset(const Temporal *temp, const SpanSet *ss,
+  bool value)
+{
+  /* The result spans the time of the value, which periods covering all of it
+   * may exceed at a bound the value excludes */
+  SpanSet *time = temporal_time(temp);
+  SpanSet *rest = ss ? minus_spanset_spanset(time, ss) : NULL;
+  TSequenceSet *result;
+  if (! ss || ! rest)
+    result = tsequenceset_from_base_tstzspanset(BoolGetDatum(ss ? value :
+      ! value), T_TBOOL, time, STEP);
+  else
+  {
+    TSequenceSet *on = tsequenceset_from_base_tstzspanset(BoolGetDatum(value),
+      T_TBOOL, ss, STEP);
+    TSequenceSet *off = tsequenceset_from_base_tstzspanset(
+      BoolGetDatum(! value), T_TBOOL, rest, STEP);
+    result = tsequenceset_merge(on, off);
+    pfree(on); pfree(off); pfree(rest);
+  }
+  pfree(time);
+  return (Temporal *) result;
 }
 
