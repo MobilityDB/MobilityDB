@@ -155,6 +155,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__rel__temp_ga5cb86af08cc6c744c614cac61c61b6ba.html#ga5cb86af08cc6c744c614cac61c61b6ba">tintersects_tgeo_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__rel__temp_ga03b963b8d23a20035ec1cc444e96b38f.html#ga03b963b8d23a20035ec1cc444e96b38f">tintersects_tgeo_tgeo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tspatial__tempspatialrels_8c_a183834885889ab7a24c82c38519e4554.html#a183834885889ab7a24c82c38519e4554">tlinearseq_cover_span</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tspatial__tempspatialrels_8c_a08ea95f28e4e38237a8a1fe88b7f70a1.html#a08ea95f28e4e38237a8a1fe88b7f70a1">tpoint_contains_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tspatial__tempspatialrels_8c_aa678b18c94b0e38c399d1cada58d40b2.html#aa678b18c94b0e38c399d1cada58d40b2">tpoint_geo_rel</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tspatial__tempspatialrels_8c_a69a3fa86e20fcbf3e1d23889be8b0436.html#a69a3fa86e20fcbf3e1d23889be8b0436">tpointseqs_geo_stretch</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tspatial__tempspatialrels_8c_a02cca66ba3a16d63b8840ab75d0ddb77.html#a02cca66ba3a16d63b8840ab75d0ddb77">tspatialrel_tgeo_geo</a></td></tr>
@@ -186,7 +187,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return true if a geometry is one point, possibly repeated, which is the only geometry a point contains or covers. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p >The relate engine reads it (<a class="el" href="geo__funcs_8h_aeca379f6ff3b4872acfa68a15edda61b.html#aeca379f6ff3b4872acfa68a15edda61b" title="Return true if a geometry is one point, possibly repeated.">relate_is_one_point</a>): a point, a multipoint, a curve whose vertices coincide, or a collection of these, nested or holding empty members, all of whose points are one. A polygon whose vertices coincide has no interior and is not one point. GEOS, which PostGIS's ST_Contains reads, answers the same </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
   </table>

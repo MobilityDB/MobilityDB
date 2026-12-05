@@ -114,7 +114,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return true if a geometry is one point, possibly repeated, which is the only geometry a point contains or covers. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p >The relate engine reads it (<a class="el" href="geo__funcs_8h_aeca379f6ff3b4872acfa68a15edda61b.html#aeca379f6ff3b4872acfa68a15edda61b" title="Return true if a geometry is one point, possibly repeated.">relate_is_one_point</a>): a point, a multipoint, a curve whose vertices coincide, or a collection of these, nested or holding empty members, all of whose points are one. A polygon whose vertices coincide has no interior and is not one point. GEOS, which PostGIS's ST_Contains reads, answers the same </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
   </table>
