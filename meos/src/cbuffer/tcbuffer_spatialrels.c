@@ -560,6 +560,11 @@ ea_spatialrel_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry meets nothing, so disjoint is true and every other
+   * relationship false, the answer of the bounding box test below and of
+   * #ea_touches_tgeo_geo */
+  if (gserialized_is_empty(gs))
+    return (func == (varfunc) (&datum_geom_disjoint2d)) ? 1 : 0;
 
   /* Bounding box test. When the whole value box and the geometry box do
    * not overlap the temporal value is disjoint from the geometry at every
@@ -567,8 +572,6 @@ ea_spatialrel_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
    * is always true. */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  /* An empty geometry has no bounding box, so the prefilter cannot decide
-   * and the relationship below answers it */
   if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
     return (func == (varfunc) (&datum_geom_disjoint2d)) ? 1 : 0;
 
@@ -695,12 +698,14 @@ ea_spatialrel_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
  * @param[in] temp Temporal circular buffer
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_contains_geo_tcbuffer ensures
+ * @pre The geometry is not empty, as #ea_contains_geo_tcbuffer ensures
  */
 int
 ea_contains_geo_tcbuffer_intl(const GSERIALIZED *gs, const Temporal *temp,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Native running ever/always contains, exactly consistent with the temporal
    * contains; a geometry that has no edge decomposition keeps the
@@ -728,6 +733,10 @@ ea_contains_geo_tcbuffer(const GSERIALIZED *gs, const Temporal *temp,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs))
     return -1;
+  /* An empty geometry contains nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_contains_geo_tcbuffer_intl(gs, temp, ever);
 }
 
@@ -963,12 +972,14 @@ acontains_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal circular buffer
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_covers_geo_tcbuffer ensures
+ * @pre The geometry is not empty, as #ea_covers_geo_tcbuffer ensures
  */
 int
 ea_covers_geo_tcbuffer_intl(const GSERIALIZED *gs, const Temporal *temp,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Native running ever/always covers (contains up to boundary tangency),
    * exactly consistent with the temporal covers; a geometry that has no edge
@@ -995,6 +1006,10 @@ ea_covers_geo_tcbuffer(const GSERIALIZED *gs, const Temporal *temp, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs))
     return -1;
+  /* An empty geometry covers nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_covers_geo_tcbuffer_intl(gs, temp, ever);
 }
 
@@ -1236,12 +1251,14 @@ acovers_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_disjoint_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_disjoint_tcbuffer_geo ensures
  */
 int
 ea_disjoint_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Bounding box test: a moving disk whose radius-aware bounding box is
    * disjoint from the geometry never reaches it, so it is disjoint at every
@@ -1288,6 +1305,10 @@ ea_disjoint_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry is disjoint from every value, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 1;
   return ea_disjoint_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -1575,12 +1596,14 @@ adisjoint_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_intersects_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_intersects_tcbuffer_geo ensures
  */
 int
 ea_intersects_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Bounding box test: a moving disk whose radius-aware bounding box is
    * disjoint from the geometry never reaches it, so it neither ever nor always
@@ -1627,6 +1650,10 @@ ea_intersects_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry meets nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_intersects_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -1895,12 +1922,14 @@ aintersects_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_touches_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_touches_tcbuffer_geo ensures
  */
 int
 ea_touches_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* A value composed of discs of a zero radius is a temporal point, whose
    * conversion is exact, and the temporal point relationship resolves the
@@ -1977,6 +2006,10 @@ ea_touches_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry touches nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_touches_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -2254,12 +2287,14 @@ atouches_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @param[in] invert True if the arguments should be inverted
  * @pre The arguments are valid, as #ea_dwithin_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_dwithin_tcbuffer_geo ensures
  */
 int
 ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   double dist, bool ever, bool invert)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
   assert(ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8));
 
   /* A point is the circular buffer of radius 0 at it, the same set, so the
@@ -2269,7 +2304,7 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * point to the exact pair of temporal points. The nearest approach distance
    * of the reduction below is the double nearest the exact one, which decides
    * every distance but itself */
-  if (gserialized_get_type(gs) == POINTTYPE && ! gserialized_is_empty(gs))
+  if (gserialized_get_type(gs) == POINTTYPE)
   {
     Cbuffer *cb = cbuffer_make(gs, 0.0);
     Temporal *ctemp = tcbuffer_from_base_temp(cb, temp);
@@ -2350,6 +2385,10 @@ ea_dwithin_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   if (! ensure_valid_tcbuffer_geo(temp, gs) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
+  /* An empty geometry is within no distance of a value, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_dwithin_tcbuffer_geo_intl(temp, gs, dist, ever, invert);
 }
 

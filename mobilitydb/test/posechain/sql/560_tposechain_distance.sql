@@ -11,9 +11,13 @@ SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' |=| stbox 'STBOX X((1,-1)
 SELECT round(distance(posechain 'PoseChain(Pose(Point(0 0),0))', posechain 'PoseChain(Pose(Point(3 4),0))'), 6);
 
 SELECT round(geometry 'Point(1 0)' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
+\set VERBOSITY terse
 SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
+\set VERBOSITY default
 SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> geometry 'Point(1 0)', 6);
+\set VERBOSITY terse
 SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> stbox 'STBOX X((1,-1),(3,1))', 6);
+\set VERBOSITY default
 SELECT round(posechain 'PoseChain(Pose(Point(0 0),0))' <-> posechain 'PoseChain(Pose(Point(3 4),0))', 6);
 
 SELECT round(posechain 'PoseChain(Pose(Point(0 0),0))' <-> posechain 'PoseChain(Pose(Point(0 0),0))', 6);
@@ -25,7 +29,9 @@ SELECT round(posechain 'PoseChain(Pose(Point(0 0 0), 1, 0, 0, 0))' <-> posechain
 SELECT round(geometry 'Point empty' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
 SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> geometry 'Point empty', 6);
 SELECT NULL::geometry <-> posechain 'PoseChain(Pose(Point(4 0),0))';
+\set VERBOSITY terse
 SELECT posechain 'PoseChain(Pose(Point(4 0),0))' <-> NULL::stbox;
+\set VERBOSITY default
 SELECT NULL::posechain <-> posechain 'PoseChain(Pose(Point(4 0),0))';
 
 -- Errors

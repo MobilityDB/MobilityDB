@@ -138,7 +138,7 @@ int main(void)
   /* Close the file */
   fclose(file);
 
-  printf("\n%d num_records read.\n%d incomplete records ignored.\n",
+  printf("\n%d records read.\n%d incomplete records ignored.\n",
     num_records, num_nulls);
 
   /* Finalize MEOS */

@@ -566,31 +566,38 @@ tgeo_tgeo_moving_point(const Temporal *temp1, const Temporal *temp2)
 /**
  * @brief Return true if a geometry is one point, possibly repeated, which is
  * the only geometry a point contains or covers
+ * @details The relate engine reads it (#relate_is_one_point): a point, a
+ * multipoint, a curve whose vertices coincide, or a collection of these,
+ * nested or holding empty members, all of whose points are one. A polygon
+ * whose vertices coincide has no interior and is not one point. GEOS, which
+ * PostGIS's ST_Contains reads, answers the same
  * @param[in] gs Geometry
  */
 bool
 geo_is_one_point(const GSERIALIZED *gs)
 {
+  if (gserialized_is_empty(gs))
+    return false;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool result = false;
-  if (! lwgeom_is_empty(geom))
-  {
-    if (geom->type == POINTTYPE)
-      result = true;
-    else if (geom->type == MULTIPOINTTYPE)
-    {
-      const LWMPOINT *mpoint = (LWMPOINT *) geom;
-      const POINT2D *p0 = getPoint2d_cp(mpoint->geoms[0]->point, 0);
-      result = true;
-      for (uint32_t i = 1; i < mpoint->ngeoms && result; i++)
-      {
-        const POINT2D *p = getPoint2d_cp(mpoint->geoms[i]->point, 0);
-        result = (p->x == p0->x && p->y == p0->y);
-      }
-    }
-  }
+  bool result = relate_is_one_point(geom);
   lwgeom_free(geom);
   return result;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal point
+ * contains, or covers, a geometry
+ * @details A point contains and covers a geometry exactly where the geometry
+ * is one point (#geo_is_one_point) and the point is at it, which is where the
+ * point intersects it, and any other geometry nowhere
+ * @param[in] tpoint Temporal point
+ * @param[in] gs Geometry
+ */
+static Temporal *
+tpoint_contains_geo(const Temporal *tpoint, const GSERIALIZED *gs)
+{
+  return geo_is_one_point(gs) ? tintersects_tgeo_geo(tpoint, gs) :
+    tbool_from_base_temp(false, tpoint);
 }
 
 /**
@@ -618,10 +625,7 @@ tpoint_geo_rel(const Temporal *tpoint, const GSERIALIZED *gs, tgeoRel rel,
       if (! pointfirst)
         return (rel == TGEOREL_CONTAINS) ? tcontains_geo_tgeo(gs, tpoint) :
           tcovers_geo_tgeo(gs, tpoint);
-      /* A point contains and covers a geometry exactly where the geometry is
-       * that point */
-      return geo_is_one_point(gs) ? tintersects_tgeo_geo(tpoint, gs) :
-        tbool_from_base_temp(false, tpoint);
+      return tpoint_contains_geo(tpoint, gs);
   }
 }
 
@@ -896,6 +900,8 @@ tspatialrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
+  if (! invert && tpoint_type(temp->temptype))
+    return tpoint_contains_geo(temp, gs);
   return tspatialrel_tspatial_base(temp, PointerGetDatum(gs),
     NULL, func, 0, invert);
 }
@@ -1041,8 +1047,8 @@ tcontains_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
  * @csqlfn #Tcontains_tgeo_geo()
- * @note The function is not available for temporal points, the `tintersects`
- * function can be used instead.
+ * @note A temporal point contains a geometry exactly where the geometry is
+ * one point, possibly repeated, and the temporal point is at it
  */
 Temporal *
 tcontains_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -1126,8 +1132,8 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
  * @csqlfn #Tcovers_tgeo_geo()
- * @note The function is not available for temporal points, the `tintersects`
- * function can be used instead.
+ * @note A temporal point covers a geometry exactly where the geometry is
+ * one point, possibly repeated, and the temporal point is at it
  */
 Temporal *
 tcovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
