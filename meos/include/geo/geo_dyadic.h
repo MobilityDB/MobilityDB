@@ -768,6 +768,40 @@ two_sum(double a, double b, double *x, double *y)
 }
 
 /**
+ * @brief Return the rounded sum of the squares of values each held as `d + e`,
+ * its rounded value and the error of that rounding, and set the terms that
+ * make it exact but for their own summing, with their magnitude
+ * @details Each square is `d^2 + 2 d e + e^2`, `d^2` split by #two_square
+ * and added into the sum by #two_sum, whose error joins the rest of the
+ * square in @p lo; @p mag, the sum of the magnitudes of those terms, bounds
+ * the rounding of @p lo for the caller
+ * @param[in] d,e The values and the errors of their rounding
+ * @param[in] n Their number
+ * @param[out] lo The terms that make the sum exact
+ * @param[out] mag Their magnitude, NULL where not read
+ * @note Exact as #two_square is
+ */
+static pg_attribute_always_inline double
+two_square_sum(const double *d, const double *e, int n, double *lo,
+  double *mag)
+{
+  double s = 0.0, l = 0.0, m = 0.0;
+  for (int i = 0; i < n; i++)
+  {
+    double x, y, t;
+    two_square(d[i], &x, &y);
+    two_sum(s, x, &s, &t);
+    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
+    l += (t + y) + (de + ee);
+    m += fabs(t) + fabs(y) + fabs(de) + ee;
+  }
+  *lo = l;
+  if (mag)
+    *mag = m;
+  return s;
+}
+
+/**
  * @brief Split the sum of two doubles, the first at least the second in
  * magnitude, into its rounded value and the error of that rounding, which
  * together are the sum exactly
