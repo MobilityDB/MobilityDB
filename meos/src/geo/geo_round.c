@@ -76,11 +76,13 @@ round_ptarray(POINTARRAY *points, void *arg)
  * number of decimal places
  * @details The geometry read from a serialization shares its coordinates,
  * which are rounded in place, so it is read from a copy, as in #geo_transform;
- * its point arrays are those #geom_ptarrays_walk visits
+ * its point arrays are those #geom_ptarrays_walk visits. An empty geometry is
+ * answered by #geo_round, the entry
  */
 static GSERIALIZED *
 geo_round_copy(const GSERIALIZED *gs, int maxdd)
 {
+  assert(gs); assert(! gserialized_is_empty(gs));
   GSERIALIZED *copy = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(copy);
   geom_ptarrays_walk(geom, &round_ptarray, &maxdd);
@@ -99,7 +101,8 @@ geo_round_copy(const GSERIALIZED *gs, int maxdd)
 GSERIALIZED *
 point_round(const GSERIALIZED *gs, int maxdd)
 {
-  assert(gserialized_get_type(gs) == POINTTYPE);
+  assert(gs); assert(gserialized_get_type(gs) == POINTTYPE);
+  assert(! gserialized_is_empty(gs));
   return geo_round_copy(gs, maxdd);
 }
 

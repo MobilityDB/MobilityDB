@@ -258,6 +258,10 @@ SELECT ST_AsText(round(geometry 'CurvePolygon Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiPoint Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiLinestring Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiPolygon Empty', 6));
+-- Empty members of a geometry that is not empty
+SELECT ST_NPoints(round(geometry 'MultiPoint(EMPTY,(1.123456789 1.123456789))', 6));
+SELECT ST_AsText(round(geometry 'MultiLinestring(EMPTY,(1.123456789 1.123456789,2.123456789 2.123456789))', 6));
+SELECT ST_AsText(round(geometry 'GeometryCollection(Point Empty,Point(1.123456789 1.123456789))', 6));
 -- 3D
 SELECT ST_AsText(round(geometry 'Point Z(1.123456789 1.123456789 1.123456789)', 6));
 SELECT ST_AsText(round(geometry 'Linestring Z(1.123456789 1.123456789 1.123456789,2.123456789 2.123456789 2.123456789,3.123456789 3.123456789 3.123456789)', 6));
