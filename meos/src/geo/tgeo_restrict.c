@@ -2707,7 +2707,7 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   /* A geometry with Z is read on the dimensions the value has, as the
    * relationships read it (#tgeo_different_dimensions): in two dimensions by
    * a value without Z, which keeps its own dimensions as
-   * #trgeometry_geo_common_dims keeps them, and in three dimensions by a
+   * #trgeometry_restrict_geom keeps them, and in three dimensions by a
    * point with Z held at each instant, which the exact 3D intersects tells to
    * meet the geometry or not (#tpointinst_restrict_geom_iter); the path of a
    * point with Z in linear interpolation crosses the faces of the geometry at

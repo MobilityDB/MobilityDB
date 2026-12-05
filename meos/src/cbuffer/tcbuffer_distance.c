@@ -823,11 +823,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * exclusive bound. */
   TimestampTz t;
   if (nai_tcbuffer_geo_analytic(temp, gs, &t))
-  {
-    Datum value;
-    temporal_value_at_timestamptz(temp, t, false, &value);
-    return tinstant_make_free(value, temp->temptype, t);
-  }
+    return nai_value_at(temp, t);
 
   /* A geometry that has no edge decomposition: take the instant from the exact
    * temporal distance, which honours the radius through the traversed area, as
@@ -842,10 +838,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   TimestampTz tmin = min->t;
   pfree(dist);
-  Datum value;
-  if (! temporal_value_at_timestamptz(temp, tmin, false, &value))
-    return NULL;
-  return tinstant_make_free(value, temp->temptype, tmin);
+  return nai_value_at(temp, tmin);
 }
 
 /**
@@ -922,9 +915,9 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
     if (d != DBL_MAX)
     {
       /* The closest point may be at an exclusive bound. */
-      Datum value;
-      if (temporal_value_at_timestamptz(temp1, t, false, &value))
-        return tinstant_make_free(value, temp1->temptype, t);
+      TInstant *result = nai_value_at(temp1, t);
+      if (result)
+        return result;
     }
   }
 
@@ -934,9 +927,7 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
 
   const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   /* The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp1, min->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp1->temptype, min->t);
+  TInstant *result = nai_value_at(temp1, min->t);
   pfree(dist);
   return result;
 }

@@ -462,6 +462,8 @@ extern double convex_motion_nad_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);
 extern bool convex_motion_meet_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);
+extern int point_in_rings_exact(const POINT2D *pt, POINTARRAY * const *rings,
+  uint32_t nrings);
 extern int translated_point_in_rings_exact(double px, double py, double tx,
   double ty, POINTARRAY * const *rings, uint32_t nrings);
 extern int point_motion_dwithin_exact(const double *p0, const double *p1,

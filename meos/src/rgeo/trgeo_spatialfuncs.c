@@ -797,12 +797,18 @@ trgeometry_restrict_overlap(const Temporal *temp, const SpanSet *ss, bool atfunc
 Temporal *
 trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfunc)
 {
+  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D, as
-   * #ea_spatialrel_trgeometry_geo does */
-  GSERIALIZED *flat = trgeometry_geo_common_dims(temp, gs);
+   * #tgeo_geo_common_dims reads it. A value with Z keeps its Z, since the
+   * restriction answers the value itself, and reads a geometry with no Z by
+   * its projection to the ground below */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  void *flat = MEOS_FLAGS_GET_Z(temp->flags) ? NULL :
+    tgeo_geo_common_dims(temp, gs, &t, &g);
   if (flat)
   {
-    Temporal *result = trgeometry_restrict_geom(temp, flat, atfunc);
+    Temporal *result = trgeometry_restrict_geom(t, g, atfunc);
     pfree(flat);
     return result;
   }
