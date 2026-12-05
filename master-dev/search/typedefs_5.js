@@ -13,5 +13,6 @@ var searchData=
   ['geospreparedgeometry_10',['GEOSPreparedGeometry',['../geos__c_8h_aff9f7bbb2dcdbd813d9055414a18785e.html#aff9f7bbb2dcdbd813d9055414a18785e',1,'geos_c.h']]],
   ['geosquerycallback_11',['GEOSQueryCallback',['../geos__c_8h_a2ab5a825d72dc424872fdc8549ace85d.html#a2ab5a825d72dc424872fdc8549ace85d',1,'geos_c.h']]],
   ['geosstrtree_12',['GEOSSTRtree',['../geos__c_8h_aee0e622ed8fcc9f5959b27cf4b26c31b.html#aee0e622ed8fcc9f5959b27cf4b26c31b',1,'geos_c.h']]],
-  ['gridsignfn_13',['GridSignFn',['../geo__funcs_8h_afe477f73b0b84eb78f09201eb361e800.html#afe477f73b0b84eb78f09201eb361e800',1,'geo_funcs.h']]]
+  ['gridsignfn_13',['GridSignFn',['../geo__funcs_8h_afe477f73b0b84eb78f09201eb361e800.html#afe477f73b0b84eb78f09201eb361e800',1,'geo_funcs.h']]],
+  ['gswalkfn_14',['GsWalkFn',['../geo__funcs_8h_a4d4e6cda0398c40de7ab2a733b957b5d.html#a4d4e6cda0398c40de7ab2a733b957b5d',1,'geo_funcs.h']]]
 ];

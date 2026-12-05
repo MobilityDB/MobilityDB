@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: GS_GEOM_OFFSET4</title>
+<title>MobilityDB: walk_points_fn</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -308,10 +308,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a5b0d558c81858e7f3ffe08a86baf013d.html#a5b0d558c81858e7f3ffe08a86baf013d">geom_walk_measure_any</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_ga70f41c2b0c59ed7b54cf74e18ddf8618.html#ga70f41c2b0c59ed7b54cf74e18ddf8618">geompoint_make2d</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_ga541f6e90094246c581ee2faac5a1b13c.html#ga541f6e90094246c581ee2faac5a1b13c">geompoint_make3dz</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556.html#a68e0470e6a9b775e8e70f5bc19619556">GS_GEOM_OFFSET</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_aba00ae60d2ed3786ce351c77948b08fb.html#aba00ae60d2ed3786ce351c77948b08fb">GS_GEOM_OFFSET4</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_aa04143b5f20b539f7081a8b8aa3ecbef.html#aa04143b5f20b539f7081a8b8aa3ecbef">gs_geometry_ptr</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a0d3ff91119de7a228a5c6e7df605f287.html#a0d3ff91119de7a228a5c6e7df605f287">gs_walk_flags</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a2ade9b89fcbff53e1fc14a20dcbca128.html#a2ade9b89fcbff53e1fc14a20dcbca128">gserialized_is_point</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a5e32921f0eabf36201d8c711d8149f89.html#a5e32921f0eabf36201d8c711d8149f89">gserialized_is_poly</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ae645f786e5b039504f61f38b1308d9bd.html#ae645f786e5b039504f61f38b1308d9bd">itree_pip_contains</a></td></tr>
@@ -377,31 +373,67 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ae2f058a7be86358969793e5efce86a60.html#ae2f058a7be86358969793e5efce86a60">union_member_is_faces</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_af40601ad13f507cb3ffeb448242f3f8a.html#af40601ad13f507cb3ffeb448242f3f8a">union_member_pieces</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3527c0f615987d4524a04f7c6aab9f98.html#a3527c0f615987d4524a04f7c6aab9f98">union_piece_on_plane</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_a0e5c5080153d69f9c4be282832102375.html#a0e5c5080153d69f9c4be282832102375">walk_points_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a57a1e2f771da2e2b36bd9fbf11cbfef2.html#a57a1e2f771da2e2b36bd9fbf11cbfef2">WalkMeasure</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a0d60cfc68424a70630712fca0c4e4499.html#a0d60cfc68424a70630712fca0c4e4499">WalkStatus</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aba00ae60d2ed3786ce351c77948b08fb" name="aba00ae60d2ed3786ce351c77948b08fb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aba00ae60d2ed3786ce351c77948b08fb">&#9670;&#160;</a></span>GS_GEOM_OFFSET4</h2>
+<a id="a0e5c5080153d69f9c4be282832102375" name="a0e5c5080153d69f9c4be282832102375"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0e5c5080153d69f9c4be282832102375">&#9670;&#160;</a></span>walk_points_fn()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">#define GS_GEOM_OFFSET4</td>
+          <td class="memname">static int walk_points_fn </td>
           <td>(</td>
-          <td class="paramtype">&#160;</td>
-          <td class="paramname">f</td><td>)</td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>type</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>coords</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>npoints</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>ndims</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *&#160;</td>
+          <td class="paramname"><em>arg</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
-<b>Value:</b><div class="fragment"><div class="line">  <a class="code hl_define" href="postgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556.html#a68e0470e6a9b775e8e70f5bc19619556">GS_GEOM_OFFSET</a>(f), <a class="code hl_define" href="postgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556.html#a68e0470e6a9b775e8e70f5bc19619556">GS_GEOM_OFFSET</a>(f + 1), \</div>
-<div class="line">  GS_GEOM_OFFSET(f + 2), <a class="code hl_define" href="postgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556.html#a68e0470e6a9b775e8e70f5bc19619556">GS_GEOM_OFFSET</a>(f + 3)</div>
-<div class="ttc" id="apostgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556_html_a68e0470e6a9b775e8e70f5bc19619556"><div class="ttname"><a href="postgis__funcs_8c_a68e0470e6a9b775e8e70f5bc19619556.html#a68e0470e6a9b775e8e70f5bc19619556">GS_GEOM_OFFSET</a></div><div class="ttdeci">#define GS_GEOM_OFFSET(f)</div></div>
-</div><!-- fragment -->
+
+<p>Append the 2D coordinates of the points a walk of a serialized geometry reads, stopping with <a class="el" href="postgis__funcs_8c_a0d60cfc68424a70630712fca0c4e4499.html#a0d60cfc68424a70630712fca0c4e4499a824a7581879f7bd0d93685f4491717a0" title="The geometry holds a curve, measured deserialized.">WALK_CURVE</a> at a curve (<a class="el" href="geo__funcs_8h_a4d4e6cda0398c40de7ab2a733b957b5d.html#a4d4e6cda0398c40de7ab2a733b957b5d" title="Function a walk of a serialized geometry (gs_walk_coords) calls on each geometry it reads: its type,...">GsWalkFn</a>) </p>
+
 </div>
 </div>
     </td>

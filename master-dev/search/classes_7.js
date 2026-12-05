@@ -21,5 +21,6 @@ var searchData=
   ['gnomonicfacepoint_18',['GnomonicFacePoint',['../structGnomonicFacePoint.html',1,'']]],
   ['grid_19',['Grid',['../structGrid.html',1,'']]],
   ['gridsearch_20',['GridSearch',['../structGridSearch.html',1,'']]],
-  ['gserialized_21',['GSERIALIZED',['../structGSERIALIZED.html',1,'']]]
+  ['gserialized_21',['GSERIALIZED',['../structGSERIALIZED.html',1,'']]],
+  ['gsmagnitude_22',['GsMagnitude',['../structGsMagnitude.html',1,'']]]
 ];
