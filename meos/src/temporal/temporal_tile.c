@@ -3441,7 +3441,7 @@ tint_value_split(const Temporal *temp, int vsize, int vorigin, bool border_inc,
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_TINT(temp, NULL); VALIDATE_NOT_NULL(bins, NULL);
+  VALIDATE_TINT(temp, NULL);
   if (! ensure_positive(vsize))
     return NULL;
 
@@ -3454,6 +3454,8 @@ tint_value_split(const Temporal *temp, int vsize, int vorigin, bool border_inc,
     values[i] = DatumGetInt32(datum_bins[i]);
   if (bins)
     *bins = values;
+  else
+    pfree(values);
   pfree(datum_bins);
   return result;
 }
@@ -3467,7 +3469,7 @@ tint_value_split(const Temporal *temp, int vsize, int vorigin, bool border_inc,
  * @param[in] vorigin Value origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
- * @param[out] bins Array of bins
+ * @param[out] bins Array of bins @nullable
  * @param[out] count Number of values in the output array
  * @csqlfn #Tnumber_value_split()
  */
@@ -3479,7 +3481,7 @@ tbigint_value_split(const Temporal *temp, int64 vsize, int64 vorigin,
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_TBIGINT(temp, NULL); VALIDATE_NOT_NULL(bins, NULL);
+  VALIDATE_TBIGINT(temp, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8))
     return NULL;
 
@@ -3490,7 +3492,10 @@ tbigint_value_split(const Temporal *temp, int64 vsize, int64 vorigin,
   int64 *values = palloc(sizeof(int64) * *count);
   for (int i = 0; i < *count; i++)
     values[i] = DatumGetInt64(datum_bins[i]);
-  *bins = values;
+  if (bins)
+    *bins = values;
+  else
+    pfree(values);
   pfree(datum_bins);
   return result;
 }
@@ -3516,7 +3521,7 @@ tfloat_value_split(const Temporal *temp, double vsize, double vorigin,
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  VALIDATE_TFLOAT(temp, NULL); VALIDATE_NOT_NULL(bins, NULL);
+  VALIDATE_TFLOAT(temp, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin) ||
       ! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8))
     return NULL;
@@ -3530,6 +3535,8 @@ tfloat_value_split(const Temporal *temp, double vsize, double vorigin,
     values[i] = DatumGetFloat8(datum_bins[i]);
   if (bins)
     *bins = values;
+  else
+    pfree(values);
   pfree(datum_bins);
   return result;
 }
