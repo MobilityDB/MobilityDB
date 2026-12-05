@@ -738,6 +738,9 @@ ea_spatialrel_seq(const TSequence *seq, const GSERIALIZED *gs,
  * @param[in] invert True if the arguments should be inverted
  * @note Mixed 2D/3D allowed
  * @note The function assumes that all validity tests have been previously done
+ * @pre The geometry is not empty, as #ea_contains_tgeo_geo_common,
+ * #ea_covers_tgeo_geo_common, #ea_intersects_tgeo_geo_intl and
+ * #ea_touches_tgeo_geo_intl ensure
  */
 int
 ea_spatialrel_tspatial_geo(const Temporal *temp, const GSERIALIZED *gs,
@@ -745,6 +748,7 @@ ea_spatialrel_tspatial_geo(const Temporal *temp, const GSERIALIZED *gs,
 {
   /* Ensure the validity of the arguments */
   assert(temp); assert(gs); assert(func);
+  assert(! gserialized_is_empty(gs));
   /* Walk the instants and stop at the first decisive one, so the work is
    * bounded by the answer rather than by the size of the temporal value */
   int result = 0;
@@ -1137,14 +1141,14 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
       ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
     return -1;
+  /* An empty geometry covers nothing and nothing covers it */
+  if (gserialized_is_empty(gs))
+    return 0;
 
   if (tpoint_type(temp->temptype))
   {
     if (! invert)
       return ea_tpoint_contains_geo(temp, gs, ever);
-    /* An empty geometry covers nothing */
-    if (gserialized_is_empty(gs))
-      return 0;
     /* A geometry covers a point exactly when it intersects it, both placing
      * the point in the closure of the geometry, so the ever and always
      * semantics are those of the ever and always intersects */
