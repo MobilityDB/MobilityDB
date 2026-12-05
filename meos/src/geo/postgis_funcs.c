@@ -3080,6 +3080,9 @@ geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     geom_max_distance3d(gs1, gs2) : geom_max_distance2d(gs1, gs2);
 }
 
+static bool geom_distance3d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
+
 /**
  * @ingroup meos_geo_base_dist
  * @brief Return the 3D distance between two geometries
@@ -3144,6 +3147,13 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return dl.distance;
   }
 
+  /* Two geometries of points, segments and faces lying exactly in a plane,
+   * a solid among them: the double nearest their distance */
+  double faces;
+  if (geom_distance3d_faces(gs1, gs2, &faces))
+    return ensure_finite_result(faces) ? faces : -1.0;
+
+  /* A polygon not lying in a plane, a solid inside a collection or an arc */
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
   double mindist = lwgeom_mindistance3d(geom1, geom2);
@@ -4384,12 +4394,48 @@ geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
 }
 
 /**
- * @brief Return true if a vertex of one geometry is within a distance of a face
- * of the other, or a segment of one crosses a face of the other
+ * @brief Return true if a segment of one geometry crosses a face of the other
+ * strictly inside it (#geom_face_segment_cross)
  */
 static bool
-geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+geom_faces_segments_cross(const GeomFaces *g1, const GeomFaces *g2)
 {
+  for (uint32_t i = 0; i < g1->nfaces; i++)
+  {
+    const GeomFace *f = &g1->faces[i];
+    for (uint32_t k = 0; k < g2->narrs; k++)
+    {
+      const POINTARRAY *pa = g2->arrs[k];
+      size_t st = geom_pa_stride(pa);
+      for (uint32_t v = 1; v < pa->npoints; v++)
+        if (geom_face_segment_cross(f, geom_pa_point(pa, st, v - 1),
+              geom_pa_point(pa, st, v)))
+          return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Return true if a vertex of one geometry lies within a distance of the
+ * plane of a face of the other with its foot inside the face
+ * (#geom_face_point_within), and where asked, lower the distance to the least
+ * such distance, each the double nearest it
+ * @details Where @p nearest is false the walk stops at the first such vertex.
+ * Otherwise every vertex is read, against the least distance found so far: its
+ * distance to a face across an axis is the difference of the coordinates on
+ * that axis, rounded once, and to any other face the double nearest its
+ * distance to the plane (#plane_point_distance_exact)
+ * @param[in] g1 Geometry whose faces are read, its planes read
+ * @param[in] g2 Geometry whose vertices are read
+ * @param[in,out] dist Distance, finite, lowered where @p nearest is true
+ * @param[in] nearest Whether to read every vertex for the least distance
+ */
+static bool
+geom_faces_vertices_within(const GeomFaces *g1, const GeomFaces *g2,
+  double *dist, bool nearest)
+{
+  bool found = false;
   for (uint32_t i = 0; i < g1->nfaces; i++)
   {
     const GeomFace *f = &g1->faces[i];
@@ -4400,18 +4446,31 @@ geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
       for (uint32_t v = 0; v < pa->npoints; v++)
       {
         const double *p = geom_pa_point(pa, st, v);
-        if (geom_face_point_within(f, p, dist))
+        if (! geom_face_point_within(f, p, *dist))
+          continue;
+        if (! nearest)
           return true;
-        if (v > 0)
-        {
-          const double *o = geom_pa_point(pa, st, v - 1);
-          if (geom_face_segment_cross(f, o, p))
-            return true;
-        }
+        found = true;
+        double d = (f->naxis >= 0) ? fabs(p[f->naxis] - f->a[f->naxis]) :
+          plane_point_distance_exact(f->a, f->b, f->c, p);
+        if (d < *dist)
+          *dist = d;
       }
     }
   }
-  return false;
+  return found;
+}
+
+/**
+ * @brief Return true if a vertex of one geometry is within a distance of a face
+ * of the other, or a segment of one crosses a face of the other
+ * (#geom_faces_vertices_within, #geom_faces_segments_cross)
+ */
+static bool
+geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+{
+  return geom_faces_vertices_within(g1, g2, &dist, false) ||
+    geom_faces_segments_cross(g1, g2);
 }
 
 /** Directions of the rays of #geom_faces_solid_point, none along an axis */
@@ -4737,6 +4796,31 @@ geom_faces_gs_beyond(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return 1 if a part of one of two geometries lies inside a solid the
+ * other is, 0 if none does, and -1, raising an error, where no ray decides
+ * (#geom_faces_solid_contains)
+ * @param[in] gs1,gs2 Geometries, read for whether each is a solid
+ * @param[in] g1,g2 Their faces, the planes read (#geom_faces_planes)
+ */
+static int
+geom_faces_solids_contain(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  const GeomFaces *g1, const GeomFaces *g2)
+{
+  int in = 0;
+  if (geom_is_solid(gs1))
+    in = geom_faces_solid_contains(g1, g2);
+  if (in == 0 && geom_is_solid(gs2))
+    in = geom_faces_solid_contains(g2, g1);
+  if (in < 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "No ray decides whether a geometry lies inside a solid");
+    return -1;
+  }
+  return in;
+}
+
+/**
  * @brief Return true if two geometries with Z of points, segments and faces
  * lying exactly in a plane are within a distance, exactly, setting the answer
  * in the last argument, and false where a geometry is not of these
@@ -4804,21 +4888,84 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     {
       if (! planes)
         ok = geom_faces_planes(&g1) && geom_faces_planes(&g2);
-      if (ok && geom_is_solid(gs1))
-        in = geom_faces_solid_contains(&g1, &g2);
-      if (ok && in == 0 && geom_is_solid(gs2))
-        in = geom_faces_solid_contains(&g2, &g1);
+      if (ok)
+        in = geom_faces_solids_contain(gs1, gs2, &g1, &g2);
     }
     if (in < 0)
     {
       geom_faces_free(&g1);
       geom_faces_free(&g2);
       *result = false;
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
-        "No ray decides whether a geometry lies inside a solid");
       return true;
     }
     *result = *result || in > 0;
+  }
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Return true if two geometries with Z are of points, segments and
+ * faces lying exactly in a plane, setting in the last argument the double
+ * nearest their distance, and false where a geometry is not of these
+ * (#geom_faces_init, #geom_faces_planes)
+ * @details Two such geometries are nearest at two points of their segments, at
+ * a vertex of one and its foot inside a face of the other, or meet where a
+ * segment of one crosses a face of the other, as #geom_dwithin3d_faces reads
+ * them: two points inside two faces are nearest only where the faces are
+ * parallel, and the distance is then also reached at the boundary of one of
+ * them. Rounding is monotone, so the least of the doubles nearest the
+ * distances of these pairs is the double nearest the least distance, as
+ * #geom_distance_walk reads the segments and #geom_faces_vertices_within the
+ * vertices. A segment crossing a face answers 0 (#geom_faces_segments_cross).
+ * A solid also holds what lies inside it, at a distance of 0
+ * (#geom_faces_solids_contain)
+ * @param[in] gs1,gs2 Geometries with Z, not empty
+ * @param[out] result The double nearest their distance, -1 where an error is
+ * raised
+ */
+static bool
+geom_distance3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1);
+  ok = geom_faces_init(&g2, gs2) && ok;
+  if (ok)
+  {
+    double best = geom_distance_walk(
+      (const POINTARRAY *const *) g1.arrs, g1.narrs,
+      (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, NULL, NULL);
+    /* Segments that meet answer whatever the faces are; the planes of the
+     * faces are read only past them */
+    if (best > 0.0 && best != DBL_MAX)
+    {
+      ok = geom_faces_planes(&g1) && geom_faces_planes(&g2);
+      if (ok)
+      {
+        if (geom_faces_segments_cross(&g1, &g2) ||
+            geom_faces_segments_cross(&g2, &g1))
+          best = 0.0;
+        else
+        {
+          geom_faces_vertices_within(&g1, &g2, &best, true);
+          geom_faces_vertices_within(&g2, &g1, &best, true);
+        }
+        int in = (best > 0.0) ? geom_faces_solids_contain(gs1, gs2, &g1, &g2) :
+          0;
+        if (in < 0)
+        {
+          geom_faces_free(&g1);
+          geom_faces_free(&g2);
+          *result = -1.0;
+          return true;
+        }
+        if (in > 0)
+          best = 0.0;
+      }
+    }
+    *result = best;
   }
   geom_faces_free(&g1);
   geom_faces_free(&g2);
