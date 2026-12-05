@@ -22436,6 +22436,32 @@ relate_extract_points(const LWGEOM *geom, int *count)
 }
 
 /**
+ * @brief Return true if a geometry is one point, possibly repeated
+ * @details The geometry is a point geometry to the relation, a point, a
+ * multipoint (#relate_is_point), a curve whose vertices all coincide or a
+ * collection of these, nested or holding empty members
+ * (#relate_linear_draws_points), and the points #relate_extract_points reads
+ * of it are one point (#relate_points_equal). A polygon whose vertices all
+ * coincide is a region with no interior, not a point, as #relate_is_areal
+ * reads it, and an empty geometry holds no point
+ * @param[in] geom Geometry
+ */
+bool
+relate_is_one_point(const LWGEOM *geom)
+{
+  if (! relate_is_point(geom) && ! relate_linear_draws_points(geom))
+    return false;
+  int count;
+  POINT2D *points = relate_extract_points(geom, &count);
+  bool result = (count > 0);
+  for (int i = 1; i < count && result; i++)
+    result = relate_points_equal(points[i].x, points[i].y, points[0].x,
+      points[0].y, true);
+  pfree(points);
+  return result;
+}
+
+/**
  * @brief Return true if a point belongs to a set of points
  * @details The point and the set are input vertices, so the point belongs to
  * the set exactly where its coordinates are those of one of its points
