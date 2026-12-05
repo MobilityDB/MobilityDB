@@ -1605,22 +1605,14 @@ point_distance_square_terms(const double *d, const double *e, int ndims,
   const double *t, int nt, double *left, double *right, double *factor)
 {
   assert(nt >= 1 && nt <= 4);
+  static const double k[4] = {1.0, 1.0, 1.0, 1.0};
   int n = 0;
   for (int i = 0; i < ndims; i++)
   {
-    left[n] = d[i]; right[n] = d[i]; factor[n++] = 1.0;
-    left[n] = d[i]; right[n] = e[i]; factor[n++] = 2.0;
-    left[n] = e[i]; right[n] = e[i]; factor[n++] = 1.0;
+    const double de[2] = {d[i], e[i]};
+    n = square_products_sum_square(left, right, factor, n, de, k, 2, 1.0);
   }
-  for (int i = 0; i < nt; i++)
-  {
-    left[n] = t[i]; right[n] = t[i]; factor[n++] = -1.0;
-    for (int j = i + 1; j < nt; j++)
-    {
-      left[n] = t[i]; right[n] = t[j]; factor[n++] = -2.0;
-    }
-  }
-  return n;
+  return square_products_sum_square(left, right, factor, n, t, k, nt, -1.0);
 }
 
 /*****************************************************************************
@@ -1644,22 +1636,10 @@ point_distance_square_sum_sign(const double *p, const double *q,
   const double *t, int nt)
 {
   assert(nt >= 1 && nt <= 3);
-  double left[12], right[12], factor[12];
-  int n = 0;
-  for (int i = 0; i < 2; i++)
-  {
-    left[n] = q[i]; right[n] = q[i]; factor[n++] = 1.0;
-    left[n] = q[i]; right[n] = p[i]; factor[n++] = -2.0;
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-  }
-  for (int i = 0; i < nt; i++)
-  {
-    left[n] = t[i]; right[n] = t[i]; factor[n++] = -1.0;
-    for (int j = i + 1; j < nt; j++)
-    {
-      left[n] = t[i]; right[n] = t[j]; factor[n++] = -2.0;
-    }
-  }
+  static const double k[4] = {1.0, 1.0, 1.0, 1.0};
+  double left[16], right[16], factor[16];
+  int n = square_products_distance(left, right, factor, 0, q, p, 2);
+  n = square_products_sum_square(left, right, factor, n, t, k, nt, -1.0);
   return square_products_sign(left, right, factor, n);
 }
 
@@ -1715,10 +1695,9 @@ point_distance_square_inputs_exact(const double *d, const double *e,
  * @brief Return the sign of the squared distance between two points less the
  * square of a sum of up to four doubles, computed exactly for any finite
  * doubles
- * @details The sign of the last component of the expansion of the products of
- * #point_distance_square_terms where @p exact says the expansion holds them,
- * as #point_distance_square_inputs_exact reads it, and of their exact sum
- * (#square_products_wide) otherwise
+ * @details #square_products_sign_given of the products of
+ * #point_distance_square_terms, where @p exact says the expansion holds them,
+ * as #point_distance_square_inputs_exact reads it
  */
 static pg_attribute_always_inline int
 point_distance_square_sign_given(const double *d, const double *e, int ndims,
@@ -1726,21 +1705,7 @@ point_distance_square_sign_given(const double *d, const double *e, int ndims,
 {
   double left[19], right[19], factor[19];
   int n = point_distance_square_terms(d, e, ndims, t, nt, left, right, factor);
-  if (! exact)
-  {
-    DyadicWideArena ar;
-    dyadic_wide_arena_init(&ar);
-    int sign = wide_sign(square_products_wide(&ar, left, right, factor, n));
-    dyadic_wide_arena_free(&ar);
-    return sign;
-  }
-  double buf1[40], buf2[40];
-  const double *ex;
-  int len = square_products_expansion(left, right, factor, n, buf1, buf2, &ex);
-  if (len == 0)
-    return 0;
-  double top = ex[len - 1];
-  return (top > 0.0) ? 1 : ((top < 0.0) ? -1 : 0);
+  return square_products_sign_given(left, right, factor, n, exact);
 }
 
 /**
@@ -2326,17 +2291,12 @@ point_distance_offset_inputs(const double *p, const double *q, int ndims,
   /* No farther apart than the radius: S - r^2 is not positive */
   if (point_distance_offset_pair_side_sign(p, q, ndims, r, rlo, 0.0, 0.0) <= 0)
     return 0.0;
+  /* S - (r + rlo)^2 */
   double left[12], right[12], factor[12];
-  int n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = q[i]; right[n] = q[i]; factor[n++] = 1.0;
-    left[n] = q[i]; right[n] = p[i]; factor[n++] = -2.0;
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-  }
-  left[n] = r; right[n] = r; factor[n++] = -1.0;
-  left[n] = r; right[n] = rlo; factor[n++] = -2.0;
-  left[n] = rlo; right[n] = rlo; factor[n++] = -1.0;
+  int n = square_products_distance(left, right, factor, 0, q, p, ndims);
+  static const double k[2] = {1.0, 1.0};
+  const double t[2] = {r, rlo};
+  n = square_products_sum_square(left, right, factor, n, t, k, 2, -1.0);
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   const DyadicWide *acc = square_products_wide(&ar, left, right, factor, n);
