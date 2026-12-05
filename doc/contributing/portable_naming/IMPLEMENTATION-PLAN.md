@@ -571,6 +571,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `refactor/nearest-search-exact` rewrites `687f768c8d` (the owner, 2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact geometric engine"); its state is #3287's.
 - `refactor/geo-round-walk` rewrites `aa6168947d` (the owner, 2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact geometric engine"); its state is #3287's.
 - `fix/one-point-empty-member`, MobilityDB #4074, rewrites `2f89e4e629` (the owner, 2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact geometric engine"): the two copies of the one-point arm of `ea_contains_tgeo_geo_common` and `ea_covers_tgeo_geo_common` call one function, `ea_tpoint_contains_geo`; its state is #3287's.
+- `perf/read-in-place-hot-paths`, MobilityDB #4054 (the owner, 2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact geometric engine"): the geodetic azimuth and distance of two geography points read them through one view of the serialized form, `gs_lwpoint_view`, beside `gs_ptarray_view`; its state is #3287's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
