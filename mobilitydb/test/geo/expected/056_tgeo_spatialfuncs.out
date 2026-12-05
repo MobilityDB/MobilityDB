@@ -806,6 +806,25 @@ SELECT ST_AsText(round(geometry 'MultiPolygon Empty', 6));
  MULTIPOLYGON EMPTY
 (1 row)
 
+-- Empty members of a geometry that is not empty
+SELECT ST_NPoints(round(geometry 'MultiPoint(EMPTY,(1.123456789 1.123456789))', 6));
+ st_npoints 
+------------
+          1
+(1 row)
+
+SELECT ST_AsText(round(geometry 'MultiLinestring(EMPTY,(1.123456789 1.123456789,2.123456789 2.123456789))', 6));
+                          st_astext                           
+--------------------------------------------------------------
+ MULTILINESTRING(EMPTY,(1.123457 1.123457,2.123457 2.123457))
+(1 row)
+
+SELECT ST_AsText(round(geometry 'GeometryCollection(Point Empty,Point(1.123456789 1.123456789))', 6));
+                        st_astext                         
+----------------------------------------------------------
+ GEOMETRYCOLLECTION(POINT EMPTY,POINT(1.123457 1.123457))
+(1 row)
+
 -- 3D
 SELECT ST_AsText(round(geometry 'Point Z(1.123456789 1.123456789 1.123456789)', 6));
               st_astext               
