@@ -127,14 +127,14 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
 - **The exact engine reads each layout and states each formula in one place** (the owner,
   2026-12-05: "please factorize everything possible to remove the NUMEROUS clones in the exact
   geometric engine"; census of 151 clusters of clones on master `2b258c9db8`): MobilityDB #4066
-  (branch `perf/serialized-walk`, open) reads the rings of a serialized polygon through one set of
+  (branch `perf/serialized-walk`, MERGED as `3c8b224649`) reads the rings of a serialized polygon through one set of
   readers, shares them, and walks the coordinates of a geometry in place once
   (`gs_walk_coords`), for the test that they are finite and for its largest magnitude; it
   rewrites the reader of `pt_linepoly_distance2d` from `2334c439ab`. MobilityDB #4067 (branch
-  `refactor/square-product-terms`, open) builds the products of the exact squared-distance signs
+  `refactor/square-product-terms`, MERGED as `62a17753cc`) builds the products of the exact squared-distance signs
   in `geo_dyadic.h` (`square_products_distance`, `square_products_dot`,
   `square_products_sum_square`, `square_products_sign_given`), which six writers call.
-  MobilityDB #4068 (branch `refactor/nearest-search-exact`, open) finds the double nearest an
+  MobilityDB #4068 (branch `refactor/nearest-search-exact`, MERGED as `4e8352570a`) finds the double nearest an
   exact value from a candidate in one place, `nearest_double_search_from` and
   `nearest_double_search_exact` in `geo_dyadic.c`, which thirteen searches call.
   MobilityDB #4070 (branch `refactor/two-square-sum`, open) sums the squares of values held
