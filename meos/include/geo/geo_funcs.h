@@ -359,6 +359,13 @@ extern LWGEOM *meos_linear_union(const LWGEOM *geom);
 extern LWGEOM *meos_centroid(const LWGEOM *geom);
 extern LWGEOM *meos_unary_union(const LWGEOM *geom);
 extern double meos_area(const LWGEOM *geom);
+/**
+ * @brief Function called on each point array of a geometry by
+ * #geom_ptarrays_walk
+ */
+typedef void (*LwPtarrayFn)(POINTARRAY *pa, void *arg);
+
+extern void geom_ptarrays_walk(const LWGEOM *geom, LwPtarrayFn fn, void *arg);
 extern LWGEOM *meos_lift_ordinates(const LWGEOM *geom, const LWGEOM **geoms,
   int count);
 extern bool meos_is_simple(const LWGEOM *geom, bool *result);
