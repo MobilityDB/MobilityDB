@@ -140,4 +140,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   MobilityDB #4070 (branch `refactor/two-square-sum`, MERGED as `cd562361c7`) sums the squares of values held
   with their rounding error in one place, `two_square_sum` in `geo_dyadic.h`, which five filters
   of the exact distances call.
+  MobilityDB #4071 (branch `refactor/geo-round-walk`, open) rounds the coordinates of a geometry
+  of any of the fifteen types through one walk of its point arrays, `geom_ptarrays_walk` in
+  `geo_funcs.c`, in place of a pair of functions per type; it rewrites `aa6168947d`.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
