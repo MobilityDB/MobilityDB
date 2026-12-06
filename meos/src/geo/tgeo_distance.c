@@ -1826,13 +1826,14 @@ dist_unit_enter(double cx1, double cy1, double cx2, double cy2, double rmax,
 }
 
 /**
- * @brief Update the running minimum with one swept-capsule unit (the centre
- * moves from c1 to c2 with radius r1 to r2; a stationary disk has c1 == c2)
+ * @brief Update the running minimum with one swept-capsule unit, read as
+ * #dist_segm_witness_walk reads it
  */
 void
-dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
-  double r2, const DistGeom *g, DistNad *n)
+dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n)
 {
+  const double cx1 = u->cx1, cy1 = u->cy1, r1 = u->r1, cx2 = u->cx2,
+    cy2 = u->cy2, r2 = u->r2;
   double rmax = fmax(r1, r2);
   double box[4], thr2;
   int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g,
@@ -1902,15 +1903,17 @@ dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
 }
 
 /**
- * @brief A unit of a swept capsule: the centre moves from (cx1,cy1) to
- * (cx2,cy2) and the radius from r1 to r2 over the time span t1 to t2; a
- * stationary disc has c1 == c2 and t1 == t2
+ * @brief Return the exact distance of a disc at rest to a geometry, clamped
+ * at zero as #cbuffer_distance clamps it: the unit at rest of #dist_segm_nad
  */
-typedef struct
+double
+dist_disc_nad(double cx, double cy, double r, const DistGeom *g)
 {
-  double cx1, cy1, r1, cx2, cy2, r2;
-  TimestampTz t1, t2;
-} DistUnit;
+  DistUnit u = {cx, cy, r, cx, cy, r, 0, 0};
+  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
+  dist_segm_nad(&u, g, &n);
+  return fmax(dist_nad_exact(&n), 0.0);
+}
 
 /**
  * @brief Record in a witness the edge @p e that a unit reaches at the
@@ -2043,17 +2046,16 @@ dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
  * (#dist_segm_witness_walk)
  */
 void
-dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
-  double cy2, double r2, const DistGeom *g, DistShortLine *w)
+dist_segm_shortestline(const DistUnit *u, const DistGeom *g,
+  DistShortLine *w)
 {
-  DistUnit u = {cx1, cy1, r1, cx2, cy2, r2, 0, 0};
-  int in = dist_segm_witness_walk(&u, g, &w->d, &w->set,
+  int in = dist_segm_witness_walk(u, g, &w->d, &w->set,
     &dist_shortline_improve, w);
   if (in)
   {
     /* The swept region overlaps the geometry: the shortest line is a
      * zero-length line at the interior point */
-    double ix = in == 1 ? cx1 : cx2, iy = in == 1 ? cy1 : cy2;
+    double ix = in == 1 ? u->cx1 : u->cx2, iy = in == 1 ? u->cy1 : u->cy2;
     w->d = 0.0; w->px = ix; w->py = iy; w->qx = ix; w->qy = iy;
     w->set = true;
     w->rest = false;
@@ -2159,17 +2161,15 @@ dist_nai_improve(void *wv, const DistUnit *u, const Edge *e UNUSED, double m,
  * (#dist_segm_witness_walk)
  */
 void
-dist_segm_nai(double cx1, double cy1, double r1, TimestampTz t1, double cx2,
-  double cy2, double r2, TimestampTz t2, const DistGeom *g, DistNai *w)
+dist_segm_nai(const DistUnit *u, const DistGeom *g, DistNai *w)
 {
-  DistUnit u = {cx1, cy1, r1, cx2, cy2, r2, t1, t2};
-  int in = dist_segm_witness_walk(&u, g, &w->d, &w->set, &dist_nai_improve,
+  int in = dist_segm_witness_walk(u, g, &w->d, &w->set, &dist_nai_improve,
     w);
   if (in)
   {
     /* The swept region overlaps the geometry: the distance is zero, recorded
      * at the earliest inside endpoint */
-    w->d = 0.0; w->t = in == 1 ? t1 : t2; w->set = true;
+    w->d = 0.0; w->t = in == 1 ? u->t1 : u->t2; w->set = true;
   }
 }
 
@@ -3468,14 +3468,22 @@ tgeoinst_point2d(const TInstant *inst)
 /*****************************************************************************/
 
 /**
- * @brief Visit a unit of a temporal value read as discs: the centre moves
- * from (x1,y1) to (x2,y2) and the radius from r1 to r2 over the time span t1
- * to t2, a disc at rest having equal ends
+ * @brief Visit a unit of a temporal value read as discs (#DistUnit)
  * @return Whether the walk goes on
  */
-typedef bool (*DistUnitVisit)(void *w, double x1, double y1, double r1,
-  TimestampTz t1, double x2, double y2, double r2, TimestampTz t2,
-  const DistGeom *g);
+typedef bool (*DistUnitVisit)(void *w, const DistUnit *u, const DistGeom *g);
+
+/**
+ * @brief Set in @p u the unit at rest of an instant read as a disc, its two
+ * ends equal
+ */
+static void
+dist_unit_at_rest(const TInstant *inst, DistInstDisc disc, DistUnit *u)
+{
+  disc(inst, &u->cx1, &u->cy1, &u->r1);
+  u->cx2 = u->cx1; u->cy2 = u->cy1; u->r2 = u->r1;
+  u->t1 = u->t2 = inst->t;
+}
 
 /**
  * @brief Visit the units of a sequence read as discs: each instant at rest
@@ -3486,26 +3494,25 @@ static bool
 dist_tseq_units(const TSequence *seq, DistInstDisc disc, const DistGeom *g,
   DistUnitVisit visit, void *w)
 {
-  double x1, y1, r1, x2, y2, r2;
+  DistUnit u;
   bool go = true;
   if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
   {
     for (int i = 0; i < seq->count && go; i++)
     {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      disc(inst, &x1, &y1, &r1);
-      go = visit(w, x1, y1, r1, inst->t, x1, y1, r1, inst->t, g);
+      dist_unit_at_rest(TSEQUENCE_INST_N(seq, i), disc, &u);
+      go = visit(w, &u, g);
     }
     return go;
   }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  disc(i1, &x1, &y1, &r1);
+  dist_unit_at_rest(TSEQUENCE_INST_N(seq, 0), disc, &u);
   for (int i = 1; i < seq->count && go; i++)
   {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    disc(i2, &x2, &y2, &r2);
-    go = visit(w, x1, y1, r1, i1->t, x2, y2, r2, i2->t, g);
-    i1 = i2; x1 = x2; y1 = y2; r1 = r2;
+    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
+    disc(inst, &u.cx2, &u.cy2, &u.r2);
+    u.t2 = inst->t;
+    go = visit(w, &u, g);
+    u.cx1 = u.cx2; u.cy1 = u.cy2; u.r1 = u.r2; u.t1 = u.t2;
   }
   return go;
 }
@@ -3521,10 +3528,9 @@ dist_temporal_units(const Temporal *temp, DistInstDisc disc,
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype == TINSTANT)
   {
-    const TInstant *inst = (const TInstant *) temp;
-    double x, y, r;
-    disc(inst, &x, &y, &r);
-    visit(w, x, y, r, inst->t, x, y, r, inst->t, g);
+    DistUnit u;
+    dist_unit_at_rest((const TInstant *) temp, disc, &u);
+    visit(w, &u, g);
   }
   else if (temp->subtype == TSEQUENCE)
     dist_tseq_units((const TSequence *) temp, disc, g, visit, w);
@@ -3576,34 +3582,29 @@ dist_temporal_at_rest(const Temporal *temp, DistInstDisc disc, double *c,
 
 /* The visit of #dist_temporal_nad: the running minimum, until it reaches 0 */
 static bool
-dist_nad_visit(void *w, double x1, double y1, double r1,
-  TimestampTz t1 UNUSED, double x2, double y2, double r2,
-  TimestampTz t2 UNUSED, const DistGeom *g)
+dist_nad_visit(void *w, const DistUnit *u, const DistGeom *g)
 {
   DistNad *n = (DistNad *) w;
-  dist_segm_nad(x1, y1, r1, x2, y2, r2, g, n);
+  dist_segm_nad(u, g, n);
   return n->best > 0.0;
 }
 
 /* The visit of #dist_temporal_nai: the running witness, until it meets */
 static bool
-dist_nai_visit(void *w, double x1, double y1, double r1, TimestampTz t1,
-  double x2, double y2, double r2, TimestampTz t2, const DistGeom *g)
+dist_nai_visit(void *w, const DistUnit *u, const DistGeom *g)
 {
   DistNai *n = (DistNai *) w;
-  dist_segm_nai(x1, y1, r1, t1, x2, y2, r2, t2, g, n);
+  dist_segm_nai(u, g, n);
   return ! (n->set && n->d <= 0.0);
 }
 
 /* The visit of #dist_temporal_shortestline: the running line, until it
  * meets */
 static bool
-dist_shortline_visit(void *w, double x1, double y1, double r1,
-  TimestampTz t1 UNUSED, double x2, double y2, double r2,
-  TimestampTz t2 UNUSED, const DistGeom *g)
+dist_shortline_visit(void *w, const DistUnit *u, const DistGeom *g)
 {
   DistShortLine *l = (DistShortLine *) w;
-  dist_segm_shortestline(x1, y1, r1, x2, y2, r2, g, l);
+  dist_segm_shortestline(u, g, l);
   return ! (l->set && l->d <= 0.0);
 }
 

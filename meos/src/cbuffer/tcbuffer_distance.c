@@ -142,23 +142,11 @@ tdistance_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb)
  *****************************************************************************/
 
 /**
- * @brief Return the exact distance from a stationary disc to the whole
- * geometry, clamped at zero to match #cbuffer_distance
- */
-static inline double
-tcbuffer_geom_dist(double cx, double cy, double r, const DistGeom *g)
-{
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
-  dist_segm_nad(cx, cy, r, cx, cy, r, g, &n);
-  return fmax(dist_nad_exact(&n), 0.0);
-}
-
-/**
  * @brief Append a candidate parameter to the array if it lies in [0,1]
  * (clamping a tiny out-of-range value to the nearest endpoint)
  * @details A candidate outside its originating feature's true region is
  * harmless: the caller always re-evaluates the exact distance to the whole
- * geometry at the emitted parameter (#tcbuffer_geom_dist), so an extra
+ * geometry at the emitted parameter (#dist_disc_nad), so an extra
  * sample never changes correctness, only adds a redundant instant
  */
 static void
@@ -471,7 +459,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
       double x, y, r;
       tcbufferinst_disc(inst, &x, &y, &r);
-      vals[i] = tcbuffer_geom_dist(x, y, r, g);
+      vals[i] = dist_disc_nad(x, y, r, g);
       ts[i] = inst->t;
     }
     TSequence *result = tcbufferdist_seq_make(vals, ts, seq->count,
@@ -503,7 +491,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   double x1, y1, r1;
   tcbufferinst_disc(inst1, &x1, &y1, &r1);
-  vals[ninsts] = tcbuffer_geom_dist(x1, y1, r1, g);
+  vals[ninsts] = dist_disc_nad(x1, y1, r1, g);
   ts[ninsts++] = inst1->t;
   for (int i = 1; i < seq->count; i++)
   {
@@ -547,11 +535,11 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
       double cx = x1 + frac * (x2 - x1);
       double cy = y1 + frac * (y2 - y1);
       double r = r1 + frac * (r2 - r1);
-      vals[ninsts] = tcbuffer_geom_dist(cx, cy, r, g);
+      vals[ninsts] = dist_disc_nad(cx, cy, r, g);
       ts[ninsts++] = t;
       prevt = t;
     }
-    vals[ninsts] = tcbuffer_geom_dist(x2, y2, r2, g);
+    vals[ninsts] = dist_disc_nad(x2, y2, r2, g);
     ts[ninsts++] = inst2->t;
 
     inst1 = inst2; x1 = x2; y1 = y2; r1 = r2;
@@ -577,7 +565,7 @@ tdistance_tcbuffer_geo_analytic(const Temporal *temp, const DistGeom *g)
     const TInstant *inst = (const TInstant *) temp;
     double x, y, r;
     tcbufferinst_disc(inst, &x, &y, &r);
-    double d = tcbuffer_geom_dist(x, y, r, g);
+    double d = dist_disc_nad(x, y, r, g);
     return (Temporal *) tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
   }
   if (temp->subtype == TSEQUENCE)
