@@ -5614,6 +5614,8 @@ SELECT asEWKT(poseFromGeoPose(
 \set VERBOSITY default
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+\set VERBOSITY terse
+\set VERBOSITY default
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/105_tpose_spatialfuncs.sql

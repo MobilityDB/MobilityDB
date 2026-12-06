@@ -901,3 +901,27 @@ ERROR:  The temporal value must be of subtype Instant
 SELECT poseFromGeoPose('{"position":{"lat":1}}');
 ERROR:  22P02
 \set VERBOSITY default
+-- The numbers of a document carry at most maxdecimaldigits decimal digits, as
+-- the coordinates asText and asMFJSON write do, 15 by default
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)', 0, 6);
+                                              asgeopose                                               
+------------------------------------------------------------------------------------------------------
+ {"position":{"lat":47.123457,"lon":8.123457,"h":1500.123457},"quaternion":{"x":0,"y":0,"z":0,"w":1}}
+(1 row)
+
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)', 0, 0);
+                                    asgeopose                                    
+---------------------------------------------------------------------------------
+ {"position":{"lat":47,"lon":8,"h":1500},"quaternion":{"x":0,"y":0,"z":0,"w":1}}
+(1 row)
+
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)');
+                                                   asgeopose                                                   
+---------------------------------------------------------------------------------------------------------------
+ {"position":{"lat":47.123456789,"lon":8.123456789,"h":1500.123456789},"quaternion":{"x":0,"y":0,"z":0,"w":1}}
+(1 row)
+
+\set VERBOSITY terse
+SELECT asGeoPose(pose 'Geodpose(Point(8 47 1500), 1, 0, 0, 0)', 0, -1);
+ERROR:  The value cannot be negative: -1
+\set VERBOSITY default
