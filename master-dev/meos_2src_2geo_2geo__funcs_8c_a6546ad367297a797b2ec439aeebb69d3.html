@@ -571,7 +571,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5bd2fd15af8c97db383df6369282704b.html#a5bd2fd15af8c97db383df6369282704b">point_motion_squares</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9b5e17f41811b6ed88f0f272624bae2a.html#a9b5e17f41811b6ed88f0f272624bae2a">point_on_arc_circle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a13472c92a627872cddc129ba822a86ee.html#a13472c92a627872cddc129ba822a86ee">point_pair_eq</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6660bb520eaef21e7dfdcbadf08a15ee.html#a6660bb520eaef21e7dfdcbadf08a15ee">point_seg_dist2</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a3ca7a47d386324a71d1b16395b17455f.html#a3ca7a47d386324a71d1b16395b17455f">point_segm_ray_parity</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a21f3cbcea176a6d597c68b5c85a1a338.html#a21f3cbcea176a6d597c68b5c85a1a338">point_segm_within</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6dcdc0edaa16d87329e501e20392b43c.html#a6dcdc0edaa16d87329e501e20392b43c">point_segm_within_approx</a></td></tr>
@@ -579,7 +578,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6baabcdb15be9f3fa200da4ac035bc97.html#a6baabcdb15be9f3fa200da4ac035bc97">point_segment_beyond</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af7e83fe1a4675791113f02628c49519b.html#af7e83fe1a4675791113f02628c49519b">point_segment_beyond_inputs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af94127ae50018fc9787055fd72e48b80.html#af94127ae50018fc9787055fd72e48b80">point_segment_cross_plane</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a09302626cb41efc1e64a7b0178747952.html#a09302626cb41efc1e64a7b0178747952">point_segment_distance_approx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d">point_segment_distance_offset_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a2de1f3083ac1dc5630fac8c26af8b6f5.html#a2de1f3083ac1dc5630fac8c26af8b6f5">point_segment_distance_offset_inputs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a2f16d294a406a883e5dfdd9747f30e5a.html#a2f16d294a406a883e5dfdd9747f30e5a">point_segment_nearest_microsecond</a></td></tr>
@@ -1011,7 +1009,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the squared distance from a point to a single edge. </p>
-<p >The geometry layer's one reading of it, the square of what <a class="el" href="geo__buffer_8c_aa769075729327141bd98598b1e2092b3.html#aa769075729327141bd98598b1e2092b3" title="Return the distance from a point to an edge.">buffer_point_edge_distance</a> answers for the buffer: the clip engine of a moving point and the clearance search of a union (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_aa3ae0428225a8553a020f0bca9492e68.html#aa3ae0428225a8553a020f0bca9492e68" title="Return how far a point can be moved before it reaches a feature it does not already lie on.">relate_clearance</a>) both compare these squares, and none of them takes a root but the one an arc's circle needs </p>
+<p >The square of the distance <a class="el" href="geo__buffer_8c_aa769075729327141bd98598b1e2092b3.html#aa769075729327141bd98598b1e2092b3" title="Return the distance from a point to an edge.">buffer_point_edge_distance</a> reads for the buffer, computed by <a class="el" href="geo__funcs_8h_a8faeeab0f8ae61f79a16e2d58ecdfdc5.html#a8faeeab0f8ae61f79a16e2d58ecdfdc5" title="Return the square of the distance of a point to a segment computed in doubles, at the position of its...">point_segment_distance_sqr_approx</a> for a segment: the clip engine of a moving point and the clearance search of a union (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_aa3ae0428225a8553a020f0bca9492e68.html#aa3ae0428225a8553a020f0bca9492e68" title="Return how far a point can be moved before it reaches a feature it does not already lie on.">relate_clearance</a>) both compare these squares, and none of them takes a root but the one an arc's circle needs </p>
 
 </div>
 </div>

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: point_seg_dist2</title>
+<title>MobilityDB: point_segment_distance_sqr_approx</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -315,9 +315,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aa2f4628979203441083bd84d2c0994b0.html#aa2f4628979203441083bd84d2c0994b0">point_on_segment</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a7202a335b7d2cbbe530cc956d5e1ed66.html#a7202a335b7d2cbbe530cc956d5e1ed66">point_on_segment_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a8639632d586c3c1cb6acf37a16ed47d8.html#a8639632d586c3c1cb6acf37a16ed47d8">point_on_segment_within</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a6660bb520eaef21e7dfdcbadf08a15ee.html#a6660bb520eaef21e7dfdcbadf08a15ee">point_seg_dist2</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a3ca7a47d386324a71d1b16395b17455f.html#a3ca7a47d386324a71d1b16395b17455f">point_segm_ray_parity</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d">point_segment_distance_offset_exact</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a8faeeab0f8ae61f79a16e2d58ecdfdc5.html#a8faeeab0f8ae61f79a16e2d58ecdfdc5">point_segment_distance_sqr_approx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a2f16d294a406a883e5dfdd9747f30e5a.html#a2f16d294a406a883e5dfdd9747f30e5a">point_segment_nearest_microsecond</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a3f702fcb0e62bf66dde1c606d645d94d.html#a3f702fcb0e62bf66dde1c606d645d94d">point_segment_shortestline_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a17d4b97aba1473852dbd6a983b9707db.html#a17d4b97aba1473852dbd6a983b9707db">point_within_distance_sign</a></td></tr>
@@ -395,47 +395,38 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a6660bb520eaef21e7dfdcbadf08a15ee" name="a6660bb520eaef21e7dfdcbadf08a15ee"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6660bb520eaef21e7dfdcbadf08a15ee">&#9670;&#160;</a></span>point_seg_dist2()</h2>
+<a id="a8faeeab0f8ae61f79a16e2d58ecdfdc5" name="a8faeeab0f8ae61f79a16e2d58ecdfdc5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8faeeab0f8ae61f79a16e2d58ecdfdc5">&#9670;&#160;</a></span>point_segment_distance_sqr_approx()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">double point_seg_dist2 </td>
+          <td class="memname">static double point_segment_distance_sqr_approx </td>
           <td>(</td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>px</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>p</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>py</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>a</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>x1</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>b</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>y1</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>x2</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>y2</em>&#160;</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>ndims</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -443,10 +434,22 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Return the squared distance from a point to a segment. </p>
-<p >The nearest point of the segment is the projection clamped to it. A segment of no length is its start, which is exactly where the squared length is zero; a squared length too small for a double is zero too. The segment case of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a6546ad367297a797b2ec439aeebb69d3.html#a6546ad367297a797b2ec439aeebb69d3" title="Return the squared distance from a point to a single edge.">point_edge_dist2</a> </p>
+<p>Return the square of the distance of a point to a segment computed in doubles, at the position of its nearest point rounded and clamped to the segment, a segment of no length being its first end. </p>
+<p >It reads the differences of the coordinates first, so its root is within a few units in the last place of the largest difference of the exact distance. The distance searches order and pass over candidates by it and answer them exactly (<a class="el" href="geo__funcs_8h_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d" title="Return the distance of a point to a segment less a radius, computed exactly and rounded once,...">point_segment_distance_offset_exact</a>); the distance of a point to an edge (<a class="el" href="geo__funcs_8h_a6546ad367297a797b2ec439aeebb69d3.html#a6546ad367297a797b2ec439aeebb69d3" title="Return the squared distance from a point to a single edge.">point_edge_dist2</a>) is read from it </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">p</td><td>The point </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a,b</td><td>The two ends of the segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ndims</td><td>Number of coordinates, 2 or 3 </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
