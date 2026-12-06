@@ -3468,136 +3468,88 @@ tgeoinst_point2d(const TInstant *inst)
 /*****************************************************************************/
 
 /**
- * @brief Update the nearest-approach minimum with one temporal point sequence,
- * feeding each segment as a radius-0 disc
+ * @brief Visit a unit of a temporal value read as discs: the centre moves
+ * from (x1,y1) to (x2,y2) and the radius from r1 to r2 over the time span t1
+ * to t2, a disc at rest having equal ends
+ * @return Whether the walk goes on
  */
-static void
-tgeoseq_nad(const TSequence *seq, const DistGeom *g, DistNad *n)
+typedef bool (*DistUnitVisit)(void *w, double x1, double y1, double r1,
+  TimestampTz t1, double x2, double y2, double r2, TimestampTz t2,
+  const DistGeom *g);
+
+/**
+ * @brief Visit the units of a sequence read as discs: each instant at rest
+ * where the sequence has one instant or is not linear, each segment otherwise
+ * @return Whether the walk goes on
+ */
+static bool
+dist_tseq_units(const TSequence *seq, DistInstDisc disc, const DistGeom *g,
+  DistUnitVisit visit, void *w)
 {
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
+  double x1, y1, r1, x2, y2, r2;
+  bool go = true;
+  if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
   {
-    for (int i = 0; i < seq->count && n->best > 0.0; i++)
+    for (int i = 0; i < seq->count && go; i++)
     {
-      const POINT2D *p = tgeoinst_point2d(TSEQUENCE_INST_N(seq, i));
-      dist_segm_nad(p->x, p->y, 0.0, p->x, p->y, 0.0, g, n);
+      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
+      disc(inst, &x1, &y1, &r1);
+      go = visit(w, x1, y1, r1, inst->t, x1, y1, r1, inst->t, g);
     }
-    return;
+    return go;
   }
   const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && n->best > 0.0; i++)
+  disc(i1, &x1, &y1, &r1);
+  for (int i = 1; i < seq->count && go; i++)
   {
     const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *p1 = tgeoinst_point2d(i1);
-    const POINT2D *p2 = tgeoinst_point2d(i2);
-    dist_segm_nad(p1->x, p1->y, 0.0, p2->x, p2->y, 0.0, g, n);
-    i1 = i2;
+    disc(i2, &x2, &y2, &r2);
+    go = visit(w, x1, y1, r1, i1->t, x2, y2, r2, i2->t, g);
+    i1 = i2; x1 = x2; y1 = y2; r1 = r2;
   }
+  return go;
 }
 
 /**
- * @brief Nearest approach distance between a planar temporal point
- * and a geometry; returns false when the geometry does not decompose
- * @note The distance is -1.0 where reading far coordinates raises an error
+ * @brief Visit the units of a temporal value read as discs, in time order,
+ * until the visit stops the walk (#dist_tseq_units)
  */
-static bool
-nad_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
-  double *result)
+static void
+dist_temporal_units(const Temporal *temp, DistInstDisc disc,
+  const DistGeom *g, DistUnitVisit visit, void *w)
 {
-  /* Ensure the validity of the arguments */
-  assert(temp); assert(gs); assert(result);
-  assert(tpoint_type(temp->temptype));
-
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, since a difference of two of their coordinates can leave the
-   * doubles inside the kernels (#geom_distance2d) */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tgeo_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      *result = -1.0;
-      return true;
-    }
-    bool found = nad_tpoint_geo_analytic(t2, g2, result);
-    pfree(t2); pfree(g2);
-    if (found && *result >= 0.0)
-      *result /= GEO_FAR_SCALE;
-    return found;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return false;
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype == TINSTANT)
   {
-    const POINT2D *p = tgeoinst_point2d((TInstant *) temp);
-    dist_segm_nad(p->x, p->y, 0.0, p->x, p->y, 0.0, &g, &n);
+    const TInstant *inst = (const TInstant *) temp;
+    double x, y, r;
+    disc(inst, &x, &y, &r);
+    visit(w, x, y, r, inst->t, x, y, r, inst->t, g);
   }
   else if (temp->subtype == TSEQUENCE)
-    tgeoseq_nad((TSequence *) temp, &g, &n);
+    dist_tseq_units((const TSequence *) temp, disc, g, visit, w);
   else
   {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && n.best > 0.0; i++)
-      tgeoseq_nad(TSEQUENCESET_SEQ_N(ss, i), &g, &n);
-  }
-  double best = dist_nad_exact(&n);
-  dist_geom_free(&g);
-  *result = best < 0.0 ? 0.0 : best;
-  return true;
-}
-
-/*****************************************************************************/
-
-/**
- * @brief Update the shortest-line witness with one temporal point sequence
- */
-static void
-tpointseq_shortestline(const TSequence *seq, const DistGeom *g,
-  DistShortLine *w)
-{
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const POINT2D *p = tgeoinst_point2d(TSEQUENCE_INST_N(seq, i));
-      dist_segm_shortestline(p->x, p->y, 0.0, p->x, p->y, 0.0, g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *p1 = tgeoinst_point2d(i1);
-    const POINT2D *p2 = tgeoinst_point2d(i2);
-    dist_segm_shortestline(p1->x, p1->y, 0.0, p2->x, p2->y, 0.0, g, w);
-    i1 = i2;
+    const TSequenceSet *ss = (const TSequenceSet *) temp;
+    for (int i = 0; i < ss->count; i++)
+      if (! dist_tseq_units(TSEQUENCESET_SEQ_N(ss, i), disc, g, visit, w))
+        break;
   }
 }
 
 /**
- * @brief Return true where every instant of a planar temporal point holds
- * the same point, set in @p c
+ * @brief Return true where every instant of a temporal value read as discs
+ * holds the same disc, its centre set in @p c and its radius in @p r
  * @details The tree has no test of a constant temporal value; this one walks
- * the instants as #tpointseq_shortestline walks them, and stops at the first
- * that differs
+ * the instants and stops at the first that differs
  */
 static bool
-tpoint_at_rest(const Temporal *temp, double *c)
+dist_temporal_at_rest(const Temporal *temp, DistInstDisc disc, double *c,
+  double *r)
 {
   if (temp->subtype == TINSTANT)
   {
-    const POINT2D *p = tgeoinst_point2d((const TInstant *) temp);
-    c[0] = p->x; c[1] = p->y;
+    disc((const TInstant *) temp, &c[0], &c[1], r);
     return true;
   }
   const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
@@ -3609,58 +3561,194 @@ tpoint_at_rest(const Temporal *temp, double *c)
       (const TSequence *) temp;
     for (int j = 0; j < seq->count; j++)
     {
-      const POINT2D *p = tgeoinst_point2d(TSEQUENCE_INST_N(seq, j));
+      double x, y, rad;
+      disc(TSEQUENCE_INST_N(seq, j), &x, &y, &rad);
       if (i == 0 && j == 0)
       {
-        c[0] = p->x; c[1] = p->y;
+        c[0] = x; c[1] = y; *r = rad;
       }
-      else if (p->x != c[0] || p->y != c[1])
+      else if (x != c[0] || y != c[1] || rad != *r)
         return false;
     }
   }
   return true;
 }
 
-/**
- * @brief Shortest line between a planar temporal point and a
- * geometry; returns NULL when the geometry does not decompose
- */
-static GSERIALIZED *
-shortestline_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
+/* The visit of #dist_temporal_nad: the running minimum, until it reaches 0 */
+static bool
+dist_nad_visit(void *w, double x1, double y1, double r1,
+  TimestampTz t1 UNUSED, double x2, double y2, double r2,
+  TimestampTz t2 UNUSED, const DistGeom *g)
 {
-  /* Ensure the validity of the arguments */
-  assert(temp); assert(gs); assert(tpoint_type(temp->temptype));
+  DistNad *n = (DistNad *) w;
+  dist_segm_nad(x1, y1, r1, x2, y2, r2, g, n);
+  return n->best > 0.0;
+}
 
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, since a difference of two of their coordinates can leave the
-   * doubles inside the kernels (#geom_distance2d) */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
+/* The visit of #dist_temporal_nai: the running witness, until it meets */
+static bool
+dist_nai_visit(void *w, double x1, double y1, double r1, TimestampTz t1,
+  double x2, double y2, double r2, TimestampTz t2, const DistGeom *g)
+{
+  DistNai *n = (DistNai *) w;
+  dist_segm_nai(x1, y1, r1, t1, x2, y2, r2, t2, g, n);
+  return ! (n->set && n->d <= 0.0);
+}
+
+/* The visit of #dist_temporal_shortestline: the running line, until it
+ * meets */
+static bool
+dist_shortline_visit(void *w, double x1, double y1, double r1,
+  TimestampTz t1 UNUSED, double x2, double y2, double r2,
+  TimestampTz t2 UNUSED, const DistGeom *g)
+{
+  DistShortLine *l = (DistShortLine *) w;
+  dist_segm_shortestline(x1, y1, r1, x2, y2, r2, g, l);
+  return ! (l->set && l->d <= 0.0);
+}
+
+/**
+ * @brief Scale a temporal value and a geometry by #GEO_FAR_SCALE where one of
+ * them reaches #GEO_FAR_MAGNITUDE
+ * @details A difference of two far coordinates can leave the doubles inside
+ * the kernels (#geom_distance2d); such operands are read scaled by an exact
+ * power of two, the temporal value by @p scale.
+ * @return 0 where neither operand is far, 1 with the scaled operands in
+ * @p t2 and @p g2, which the caller frees, and -1 where scaling raises an
+ * error
+ */
+int
+dist_temporal_far_scaled(const Temporal *temp, const GSERIALIZED *gs,
+  DistTempScale scale, Temporal **t2, GSERIALIZED **g2)
+{
+  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) < GEO_FAR_MAGNITUDE)
+    return 0;
+  *t2 = scale(temp, GEO_FAR_SCALE);
+  *g2 = *t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
+  if (*g2)
+    return 1;
+  if (*t2)
+    pfree(*t2);
+  return -1;
+}
+
+/**
+ * @brief Nearest approach distance between a temporal value read as discs and
+ * a geometry; returns false when the geometry does not decompose and
+ * @p undecomposed is NULL
+ * @details Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact
+ * power of two, the temporal value by @p scale, since a difference of two of
+ * their coordinates can leave the doubles inside the kernels
+ * (#geom_distance2d). A geometry that does not decompose into edges is
+ * answered by @p undecomposed where it is given, at the scale it is read at.
+ * @note The distance is -1.0 where reading far coordinates raises an error
+ */
+bool
+dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale,
+  double (*undecomposed)(const Temporal *, const GSERIALIZED *),
+  double *result)
+{
+  Temporal *t2;
+  GSERIALIZED *g2;
+  int scaled = dist_temporal_far_scaled(temp, gs, scale, &t2, &g2);
+  if (scaled < 0)
   {
-    Temporal *t2 = tgeo_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return NULL;
-    }
-    GSERIALIZED *line = shortestline_tpoint_geo_analytic(t2, g2);
+    *result = -1.0;
+    return true;
+  }
+  if (scaled > 0)
+  {
+    bool found = dist_temporal_nad(t2, g2, disc, scale, undecomposed, result);
+    pfree(t2); pfree(g2);
+    if (found && *result >= 0.0)
+      *result /= GEO_FAR_SCALE;
+    return found;
+  }
+
+  DistGeom g;
+  if (! dist_geom_build(gs, &g))
+  {
+    if (! undecomposed)
+      return false;
+    *result = undecomposed(temp, gs);
+    return true;
+  }
+  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
+  dist_temporal_units(temp, disc, &g, &dist_nad_visit, &n);
+  double best = dist_nad_exact(&n);
+  dist_geom_free(&g);
+  *result = best < 0.0 ? 0.0 : best;
+  return true;
+}
+
+/**
+ * @brief Nearest approach instant between a temporal value read as discs and
+ * a geometry, read at the scale of #dist_temporal_nad; returns false when the
+ * geometry does not decompose or no instant is found
+ */
+bool
+dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale, TimestampTz *result)
+{
+  Temporal *t2;
+  GSERIALIZED *g2;
+  int scaled = dist_temporal_far_scaled(temp, gs, scale, &t2, &g2);
+  if (scaled < 0)
+    return false;
+  if (scaled > 0)
+  {
+    /* The instant does not depend on the scale */
+    bool found = dist_temporal_nai(t2, g2, disc, scale, result);
+    pfree(t2); pfree(g2);
+    return found;
+  }
+
+  DistGeom g;
+  if (! dist_geom_build(gs, &g))
+    return false;
+  DistNai w;
+  w.d = DBL_MAX; w.t = 0; w.set = false;
+  dist_temporal_units(temp, disc, &g, &dist_nai_visit, &w);
+  dist_geom_free(&g);
+  if (! w.set)
+    return false;
+  *result = w.t;
+  return true;
+}
+
+/**
+ * @brief Shortest line between a temporal value read as discs and a geometry,
+ * read at the scale of #dist_temporal_nad; returns NULL when the geometry
+ * does not decompose or no line is found
+ * @details A value at rest reads the geometry in place (#dist_shortline_rest)
+ */
+GSERIALIZED *
+dist_temporal_shortestline(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale)
+{
+  Temporal *t2;
+  GSERIALIZED *g2;
+  int scaled = dist_temporal_far_scaled(temp, gs, scale, &t2, &g2);
+  if (scaled < 0)
+    return NULL;
+  if (scaled > 0)
+  {
+    GSERIALIZED *line = dist_temporal_shortestline(t2, g2, disc, scale);
     pfree(t2); pfree(g2);
     if (! line)
       return NULL;
-    /* The ends of the line are points of the operands, so the scaling
-     * back is exact */
+    /* The ends of the line are points of the operands or of their discs,
+     * constructed in doubles, so the scaling back is exact */
     GSERIALIZED *result = geo_scale_pow2(line, 1.0 / GEO_FAR_SCALE);
     pfree(line);
     return result;
   }
 
-  /* A point at rest reads the geometry in place */
-  double c[2] = {0.0, 0.0};
-  if (tpoint_at_rest(temp, c))
+  double c[2] = {0.0, 0.0}, r = 0.0;
+  if (dist_temporal_at_rest(temp, disc, c, &r))
   {
-    GSERIALIZED *line = dist_shortline_rest(c, 0.0, gs);
+    GSERIALIZED *line = dist_shortline_rest(c, r, gs);
     if (line)
       return line;
   }
@@ -3671,20 +3759,7 @@ shortestline_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
   DistShortLine w;
   w.d = DBL_MAX; w.set = false; w.rest = false;
   w.px = w.py = w.qx = w.qy = 0.0;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const POINT2D *p = tgeoinst_point2d((TInstant *) temp);
-    dist_segm_shortestline(p->x, p->y, 0.0, p->x, p->y, 0.0, &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tpointseq_shortestline((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      tpointseq_shortestline(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
+  dist_temporal_units(temp, disc, &g, &dist_shortline_visit, &w);
   dist_shortline_exact(&w);
   dist_geom_free(&g);
   if (! w.set)
@@ -3703,36 +3778,50 @@ shortestline_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
   return line;
 }
 
+/**
+ * @brief Read an instant of a temporal point as a disc of radius 0
+ * (#tgeoinst_point2d)
+ */
+static void
+tpointinst_disc(const TInstant *inst, double *x, double *y, double *r)
+{
+  const POINT2D *p = tgeoinst_point2d(inst);
+  *x = p->x; *y = p->y; *r = 0.0;
+}
+
+/**
+ * @brief Nearest approach distance between a planar temporal point
+ * and a geometry; returns false when the geometry does not decompose
+ * (#dist_temporal_nad)
+ * @note The distance is -1.0 where reading far coordinates raises an error
+ */
+static bool
+nad_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
+  double *result)
+{
+  /* Ensure the validity of the arguments */
+  assert(temp); assert(gs); assert(result);
+  assert(tpoint_type(temp->temptype));
+  return dist_temporal_nad(temp, gs, &tpointinst_disc, &tgeo_scale_pow2,
+    NULL, result);
+}
+
 /*****************************************************************************/
 
 /**
- * @brief Update the nearest-approach-instant witness with one temporal point
- * sequence
+ * @brief Shortest line between a planar temporal point and a
+ * geometry; returns NULL when the geometry does not decompose
  */
-static void
-tgeoseq_nai(const TSequence *seq, const DistGeom *g, DistNai *w)
+static GSERIALIZED *
+shortestline_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const POINT2D *p = tgeoinst_point2d(inst);
-      dist_segm_nai(p->x, p->y, 0.0, inst->t, p->x, p->y, 0.0, inst->t, g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *p1 = tgeoinst_point2d(i1);
-    const POINT2D *p2 = tgeoinst_point2d(i2);
-    dist_segm_nai(p1->x, p1->y, 0.0, i1->t, p2->x, p2->y, 0.0, i2->t, g, w);
-    i1 = i2;
-  }
+  /* Ensure the validity of the arguments */
+  assert(temp); assert(gs); assert(tpoint_type(temp->temptype));
+  return dist_temporal_shortestline(temp, gs, &tpointinst_disc,
+    &tgeo_scale_pow2);
 }
+
+/*****************************************************************************/
 
 /**
  * @brief Nearest approach instant between a planar temporal point
@@ -3745,52 +3834,8 @@ nai_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   assert(temp); assert(gs); assert(result);
   assert(tpoint_type(temp->temptype));
-
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, since a difference of two of their coordinates can leave the
-   * doubles inside the kernels (#geom_distance2d) */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tgeo_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return false;
-    }
-    /* The instant does not depend on the scale */
-    bool found = nai_tpoint_geo_analytic(t2, g2, result);
-    pfree(t2); pfree(g2);
-    return found;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return false;
-  DistNai w;
-  w.d = DBL_MAX; w.t = 0; w.set = false;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const TInstant *inst = (TInstant *) temp;
-    const POINT2D *p = tgeoinst_point2d(inst);
-    dist_segm_nai(p->x, p->y, 0.0, inst->t, p->x, p->y, 0.0, inst->t, &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tgeoseq_nai((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      tgeoseq_nai(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
-  dist_geom_free(&g);
-  if (! w.set)
-    return false;
-  *result = w.t;
-  return true;
+  return dist_temporal_nai(temp, gs, &tpointinst_disc, &tgeo_scale_pow2,
+    result);
 }
 
 /*****************************************************************************/

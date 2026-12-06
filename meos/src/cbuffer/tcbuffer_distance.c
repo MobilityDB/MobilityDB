@@ -439,6 +439,18 @@ tcbufferdist_seq_make(const double *vals, const TimestampTz *ts, int n,
 }
 
 /**
+ * @brief Read an instant of a temporal circular buffer as its disc, as
+ * #tgeoinst_point2d reads an instant of a temporal point
+ */
+static void
+tcbufferinst_disc(const TInstant *inst, double *x, double *y, double *r)
+{
+  const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
+  const POINT2D *p = cbuffer_point2d_p(c);
+  *x = p->x; *y = p->y; *r = c->radius;
+}
+
+/**
  * @brief Return the temporal distance of one temporal circular buffer
  * sequence to a geometry given as its edge decomposition
  */
@@ -457,9 +469,9 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      vals[i] = tcbuffer_geom_dist(p->x, p->y, c->radius, g);
+      double x, y, r;
+      tcbufferinst_disc(inst, &x, &y, &r);
+      vals[i] = tcbuffer_geom_dist(x, y, r, g);
       ts[i] = inst->t;
     }
     TSequence *result = tcbufferdist_seq_make(vals, ts, seq->count,
@@ -489,26 +501,24 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
   double *cand = palloc(sizeof(double) * cap);
 
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(inst1));
-  const POINT2D *p1 = cbuffer_point2d_p(c1);
-  vals[ninsts] = tcbuffer_geom_dist(p1->x, p1->y, c1->radius, g);
+  double x1, y1, r1;
+  tcbufferinst_disc(inst1, &x1, &y1, &r1);
+  vals[ninsts] = tcbuffer_geom_dist(x1, y1, r1, g);
   ts[ninsts++] = inst1->t;
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(inst2));
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
+    double x2, y2, r2;
+    tcbufferinst_disc(inst2, &x2, &y2, &r2);
 
     int nc = 0;
     for (int j = 0; j < g->n; j++)
     {
       const Edge *e = &g->segs[j];
       if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
-        tcbuffersegm_arc_dist_turnpts(p1->x, p1->y, p2->x, p2->y, c1->radius,
-          c2->radius, e, cand, &nc);
+        tcbuffersegm_arc_dist_turnpts(x1, y1, x2, y2, r1, r2, e, cand, &nc);
       else
-        tcbuffersegm_edge_dist_turnpts(p1->x, p1->y, p2->x, p2->y, c1->radius,
-          c2->radius, e, cand, &nc);
+        tcbuffersegm_edge_dist_turnpts(x1, y1, x2, y2, r1, r2, e, cand, &nc);
     }
     qsort(cand, nc, sizeof(double), tcbufferdist_cand_cmp);
 
@@ -534,17 +544,17 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
       /* Keep the instants strictly increasing and off the segment bounds */
       if (t <= prevt || t >= inst2->t)
         continue;
-      double cx = p1->x + frac * (p2->x - p1->x);
-      double cy = p1->y + frac * (p2->y - p1->y);
-      double r = c1->radius + frac * (c2->radius - c1->radius);
+      double cx = x1 + frac * (x2 - x1);
+      double cy = y1 + frac * (y2 - y1);
+      double r = r1 + frac * (r2 - r1);
       vals[ninsts] = tcbuffer_geom_dist(cx, cy, r, g);
       ts[ninsts++] = t;
       prevt = t;
     }
-    vals[ninsts] = tcbuffer_geom_dist(p2->x, p2->y, c2->radius, g);
+    vals[ninsts] = tcbuffer_geom_dist(x2, y2, r2, g);
     ts[ninsts++] = inst2->t;
 
-    inst1 = inst2; c1 = c2; p1 = p2;
+    inst1 = inst2; x1 = x2; y1 = y2; r1 = r2;
   }
   pfree(cand);
 
@@ -565,9 +575,9 @@ tdistance_tcbuffer_geo_analytic(const Temporal *temp, const DistGeom *g)
   if (temp->subtype == TINSTANT)
   {
     const TInstant *inst = (const TInstant *) temp;
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    double d = tcbuffer_geom_dist(p->x, p->y, c->radius, g);
+    double x, y, r;
+    tcbufferinst_disc(inst, &x, &y, &r);
+    double d = tcbuffer_geom_dist(x, y, r, g);
     return (Temporal *) tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
   }
   if (temp->subtype == TSEQUENCE)
@@ -613,16 +623,15 @@ tdistance_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * of two, as #nad_tcbuffer_geo_analytic reads them, and the distances are
    * scaled back, which raises an error where one exceeds the largest double
    * (#ensure_finite_result) */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
+  Temporal *t2;
+  GSERIALIZED *g2;
+  int scaled = dist_temporal_far_scaled(temp, gs, &tcbuffer_scale_pow2, &t2, &g2);
+  if (scaled < 0)
+    return NULL;
+  if (scaled > 0)
   {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    Temporal *dist = g2 ? tdistance_tcbuffer_geo(t2, g2) : NULL;
-    if (t2)
-      pfree(t2);
-    if (g2)
-      pfree(g2);
+    Temporal *dist = tdistance_tcbuffer_geo(t2, g2);
+    pfree(t2); pfree(g2);
     if (! dist)
       return NULL;
     Temporal *result = NULL;
@@ -697,40 +706,6 @@ tdistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Update the witness with one temporal circular buffer sequence,
- * mirroring #tcbufferseq_shortestline
- */
-static void
-nai_tcbufferseq(const TSequence *seq, const DistGeom *g, DistNai *w)
-{
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_nai(p->x, p->y, c->radius, inst->t, p->x, p->y, c->radius,
-        inst->t, g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_nai(p1->x, p1->y, c1->radius, i1->t, p2->x, p2->y, c2->radius,
-      i2->t, g, w);
-    i1 = i2;
-  }
-}
-
-/**
  * @brief Nearest approach instant between a temporal circular buffer and a
  * geometry
  * @details Returns the timestamp attaining the minimum swept-capsule distance
@@ -742,53 +717,8 @@ static bool
 nai_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
   TimestampTz *result)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #nai_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return false;
-    }
-    /* The instant does not depend on the scale */
-    bool found = nai_tcbuffer_geo_analytic(t2, g2, result);
-    pfree(t2); pfree(g2);
-    return found;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return false;
-
-  DistNai w;
-  w.d = DBL_MAX; w.t = 0; w.set = false;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const TInstant *inst = (TInstant *) temp;
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_nai(p->x, p->y, c->radius, inst->t, p->x, p->y, c->radius,
-      inst->t, &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    nai_tcbufferseq((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      nai_tcbufferseq(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
-  dist_geom_free(&g);
-  if (! w.set)
-    return false;
-  *result = w.t;
-  return true;
+  return dist_temporal_nai(temp, gs, &tcbufferinst_disc,
+    &tcbuffer_scale_pow2, result);
 }
 
 /*****************************************************************************/
@@ -1029,171 +959,31 @@ tcbuffer_disc_within_dist(double cx, double cy, double r, double dist,
 }
 
 /**
- * @brief Update the running minimum with one temporal circular buffer
- * sequence
- * @details Linear interpolation walks consecutive segments; discrete or step
- * interpolation treats each instant as a stationary disk.
+ * @brief Distance of the traversed area of a temporal circular buffer to a
+ * geometry that has no edge decomposition, or no segments, so that the
+ * result is never wrong (#tcbuffer_traversed_area)
  */
-static void
-tcbufferseq_nad(const TSequence *seq, const DistGeom *g, DistNad *n)
+static double
+nad_tcbuffer_geo_traversed(const Temporal *temp, const GSERIALIZED *gs)
 {
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && n->best > 0.0; i++)
-    {
-      const Cbuffer *c = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_nad(p->x, p->y, c->radius, p->x, p->y, c->radius, g, n);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && n->best > 0.0; i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_nad(p1->x, p1->y, c1->radius, p2->x, p2->y, c2->radius, g, n);
-    i1 = i2;
-  }
+  GSERIALIZED *trav = tcbuffer_traversed_area(temp, false);
+  double result = geom_distance2d(trav, gs);
+  pfree(trav);
+  return result;
 }
 
 /**
  * @brief Nearest approach distance between a temporal circular buffer and a
- * geometry
+ * geometry (#dist_temporal_nad)
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
 static double
 nad_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #nad_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return -1.0;
-    }
-    double result = nad_tcbuffer_geo_analytic(t2, g2);
-    pfree(t2); pfree(g2);
-    return result < 0.0 ? -1.0 : result / GEO_FAR_SCALE;
-  }
-
-  /* A geometry that has no edge decomposition, or no segments: fall back to
-   * the exact traversed-area distance so the result is never wrong */
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-  {
-    GSERIALIZED *trav = tcbuffer_traversed_area(temp, false);
-    double result = geom_distance2d(trav, gs);
-    pfree(trav);
-    return result;
-  }
-
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p((TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_nad(p->x, p->y, c->radius, p->x, p->y, c->radius, &g, &n);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tcbufferseq_nad((TSequence *) temp, &g, &n);
-  else /* TSEQUENCESET */
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && n.best > 0.0; i++)
-      tcbufferseq_nad(TSEQUENCESET_SEQ_N(ss, i), &g, &n);
-  }
-
-  double best = dist_nad_exact(&n);
-  dist_geom_free(&g);
-  return best < 0.0 ? 0.0 : best;
-}
-
-/**
- * @brief Update the witness with one temporal circular buffer sequence
- */
-static void
-tcbufferseq_shortestline(const TSequence *seq, const DistGeom *g,
-  DistShortLine *w)
-{
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const Cbuffer *c = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_shortestline(p->x, p->y, c->radius, p->x, p->y, c->radius,
-        g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_shortestline(p1->x, p1->y, c1->radius, p2->x, p2->y,
-      c2->radius, g, w);
-    i1 = i2;
-  }
-}
-
-/**
- * @brief Return true where every instant of a temporal circular buffer holds
- * the same disc, its centre set in @p c and its radius in @p r
- * @details The tree has no test of a constant temporal value; this one walks
- * the instants as #tcbufferseq_shortestline walks them, and stops at the
- * first that differs
- */
-static bool
-tcbuffer_at_rest(const Temporal *temp, double *c, double *r)
-{
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *cb = DatumGetCbufferP(
-      tinstant_value_p((const TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(cb);
-    c[0] = p->x; c[1] = p->y; *r = cb->radius;
-    return true;
-  }
-  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
-    (const TSequenceSet *) temp : NULL;
-  int nseq = ss ? ss->count : 1;
-  for (int i = 0; i < nseq; i++)
-  {
-    const TSequence *seq = ss ? TSEQUENCESET_SEQ_N(ss, i) :
-      (const TSequence *) temp;
-    for (int j = 0; j < seq->count; j++)
-    {
-      const Cbuffer *cb = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, j)));
-      const POINT2D *p = cbuffer_point2d_p(cb);
-      if (i == 0 && j == 0)
-      {
-        c[0] = p->x; c[1] = p->y; *r = cb->radius;
-      }
-      else if (p->x != c[0] || p->y != c[1] || cb->radius != *r)
-        return false;
-    }
-  }
-  return true;
+  double result;
+  dist_temporal_nad(temp, gs, &tcbufferinst_disc, &tcbuffer_scale_pow2,
+    &nad_tcbuffer_geo_traversed, &result);
+  return result;
 }
 
 /**
@@ -1206,80 +996,8 @@ tcbuffer_at_rest(const Temporal *temp, double *c, double *r)
 static GSERIALIZED *
 shortestline_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #shortestline_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return NULL;
-    }
-    GSERIALIZED *line = shortestline_tcbuffer_geo_analytic(t2, g2);
-    pfree(t2); pfree(g2);
-    if (! line)
-      return NULL;
-    /* The ends of the line are points of the operands or of their discs,
-     * constructed in doubles, so the scaling back is exact */
-    GSERIALIZED *result = geo_scale_pow2(line, 1.0 / GEO_FAR_SCALE);
-    pfree(line);
-    return result;
-  }
-
-  /* A disc at rest reads the geometry in place, as a point at rest does in
-   * #shortestline_tpoint_geo_analytic */
-  double centre[2] = {0.0, 0.0}, r = 0.0;
-  if (tcbuffer_at_rest(temp, centre, &r))
-  {
-    GSERIALIZED *line = dist_shortline_rest(centre, r, gs);
-    if (line)
-      return line;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return NULL;
-
-  DistShortLine w;
-  w.d = DBL_MAX; w.set = false; w.rest = false;
-  w.px = w.py = w.qx = w.qy = 0.0;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p((TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_shortestline(p->x, p->y, c->radius, p->x, p->y, c->radius,
-      &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tcbufferseq_shortestline((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      tcbufferseq_shortestline(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
-  dist_shortline_exact(&w);
-  dist_geom_free(&g);
-  if (! w.set)
-    return NULL;
-
-  int32_t srid = gserialized_get_srid(gs);
-  POINTARRAY *pa = ptarray_construct(0, 0, 2);
-  POINT4D p4;
-  p4.z = 0.0; p4.m = 0.0;
-  p4.x = w.px; p4.y = w.py;
-  ptarray_set_point4d(pa, 0, &p4);
-  p4.x = w.qx; p4.y = w.qy;
-  ptarray_set_point4d(pa, 1, &p4);
-  LWLINE *ln = lwline_construct(srid, NULL, pa);
-  GSERIALIZED *line = geo_serialize(lwline_as_lwgeom(ln));
-  lwline_free(ln);
-  return line;
+  return dist_temporal_shortestline(temp, gs, &tcbufferinst_disc,
+    &tcbuffer_scale_pow2);
 }
 
 /*****************************************************************************
