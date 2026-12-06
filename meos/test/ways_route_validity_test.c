@@ -41,10 +41,11 @@
  *
  * The program verifies that #route_exists and #route_length answer the
  * planar line, that #route_exists refuses each other route with
- * MEOS_ERR_INVALID_ARG_VALUE, that #geompoint_to_npoint refuses the first
- * network, whose scan reaches the line with a Z dimension, and that it
- * answers the second, and that #get_srid_ways and #geompoint_to_npoint
- * refuse the third, whose first line holds a coordinate no geometry holds.
+ * MEOS_ERR_INVALID_ARG_VALUE, that #geompoint_to_npoint_tolerance refuses the
+ * first network, whose scan reaches the line with a Z dimension, and that it
+ * answers the second, and that #get_srid_ways and
+ * #geompoint_to_npoint_tolerance refuse the third, whose first line holds a
+ * coordinate no geometry holds.
  * The error handler does not exit, so a reader that went on with the line it
  * refused would be seen.
  *
@@ -118,7 +119,7 @@ check_nearest(const char *what, bool want_npoint)
 {
   GSERIALIZED *gs = geom_in("SRID=5676;POINT(1 1)", -1);
   meos_errno_reset();
-  Npoint *np = geompoint_to_npoint(gs, 10.0);
+  Npoint *np = geompoint_to_npoint_tolerance(gs, 10.0);
   int err = meos_errno();
   bool ok = want_npoint ?
     (np && err == 0 && npoint_route(np) == 1) :
