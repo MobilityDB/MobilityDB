@@ -126,13 +126,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Create a geometry from a <code><a class="el" href="structBOX3D.html">BOX3D</a></code>. </p>
-<dl class="section note"><dt>Note</dt><dd>PostGIS function: <code><a class="el" href="postgis_8h_a255a151af6fbdf57c7ac6bfb11397acf.html#a255a151af6fbdf57c7ac6bfb11397acf">BOX3D_to_LWGEOM(PG_FUNCTION_ARGS)</a></code> </dd></dl>
-<p >Alter <a class="el" href="structBOX3D.html">BOX3D</a> cast so that a valid geometry is always returned depending upon the size of the <a class="el" href="structBOX3D.html">BOX3D</a>. The code makes the following assumptions:</p><ul>
-<li>If the <a class="el" href="structBOX3D.html">BOX3D</a> is a single point then return a POINT geometry</li>
-<li>If the <a class="el" href="structBOX3D.html">BOX3D</a> represents a line in any of X, Y or Z dimension, return a LINESTRING geometry</li>
-<li>If the <a class="el" href="structBOX3D.html">BOX3D</a> represents a plane in the X, Y, or Z dimension, return a POLYGON geometry</li>
-<li>Otherwise return a POLYHEDRALSURFACE geometry</li>
-</ul>
+<p >The geometry is valid whatever the size of the box: a point where the box is one, a line where it is flat in two dimensions, a polygon where it is flat in one, and a polyhedral surface, a solid, otherwise; the point is the minimum corner, the line goes from it to the maximum one, and the polygon and the faces of the solid are built from the corners of <a class="el" href="postgis__funcs_8c_ac39936648b7d140f971e7ee6bc7f0bb7.html#ac39936648b7d140f971e7ee6bc7f0bb7" title="Set the eight corners of a box: the corners 0 to 3 turn about the bottom from the minimum,...">box3d_corners</a> </p><dl class="section note"><dt>Note</dt><dd>PostGIS function: <code><a class="el" href="postgis_8h_a255a151af6fbdf57c7ac6bfb11397acf.html#a255a151af6fbdf57c7ac6bfb11397acf">BOX3D_to_LWGEOM(PG_FUNCTION_ARGS)</a></code> </dd></dl>
 
 </div>
 </div>
