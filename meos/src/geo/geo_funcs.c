@@ -21678,6 +21678,11 @@ typedef struct
   EdgeIndex **index;   /**< Where the index over #arr is kept for the calls
                             that follow, NULL for an operand read for one
                             call, which indexes by the size of the pair */
+  int dim;             /**< Mask of the dimensions the geometry draws
+                            (#relate_dim_mask), -1 until a question reads
+                            it */
+  int *dimkept;        /**< Where #dim is kept once read, through
+                            #relate_operand_dim_mask, as #kept keeps #arr */
 } RelateOperand;
 
 /**
@@ -21763,6 +21768,8 @@ relate_operands_init(RelateOperands *ops, const LWGEOM *g1, const LWGEOM *g2)
     ops->op[k].ownkept = &ops->op[k].own;
     ops->op[k].kept = &ops->op[k].arr;
     ops->op[k].index = NULL;
+    ops->op[k].dim = -1;
+    ops->op[k].dimkept = &ops->op[k].dim;
   }
   return;
 }
@@ -27138,6 +27145,21 @@ relate_dim_mask(const LWGEOM *geom)
 }
 
 /**
+ * @brief Return the mask of the dimensions an operand of a relationship
+ * draws, read once and kept with its edges
+ * @details The mask is a property of the geometry alone, and reading it walks
+ * every ring of a surface (#ring_encloses_no_area), so an operand lent by a
+ * context reads it once for every relationship asked about it
+ */
+static int
+relate_operand_dim_mask(const RelateOperand *op)
+{
+  if (*op->dimkept < 0)
+    *op->dimkept = relate_dim_mask(op->geom);
+  return *op->dimkept;
+}
+
+/**
  * @brief Return the topological dimension of the boundary of a geometry
  * @details Following the OGC rules a point geometry has an empty boundary,
  * an areal geometry has a one-dimensional boundary, and a linear geometry has
@@ -27664,8 +27686,10 @@ relate_matrix(const LWGEOM *g1, const LWGEOM *g2, const RelateOperands *ops,
     return true;
   }
 
-  int mask1 = relate_dim_mask(g1);
-  int mask2 = relate_dim_mask(g2);
+  int mask1 = ops ? relate_operand_dim_mask(&ops->op[0]) :
+    relate_dim_mask(g1);
+  int mask2 = ops ? relate_operand_dim_mask(&ops->op[1]) :
+    relate_dim_mask(g2);
   relate_dispatch(g1, g2, mask1, mask2, ops, q, &m);
 
   de9im_to_string(&m, result);
@@ -28629,6 +28653,8 @@ relate_ctx_make(const LWGEOM *geom)
   ctx->op.kept = &ctx->op.arr;
   ctx->index = NULL;
   ctx->op.index = &ctx->index;
+  ctx->op.dim = -1;
+  ctx->op.dimkept = &ctx->op.dim;
   return ctx;
 }
 
@@ -29316,7 +29342,7 @@ meos_relate_self_ctx(const void *ctx, char result[10])
   if (! c || lwgeom_is_empty(c->op.geom))
     return false;
   const LWGEOM *geom = c->op.geom;
-  int mask = relate_dim_mask(geom);
+  int mask = relate_operand_dim_mask(&c->op);
   int drawn = (mask & 4) ? 2 : (mask & 2) ? 1 : (mask & 1) ? 0 : -1;
   if ((mask & (mask - 1)) != 0 || drawn != relate_dimension(geom))
     return false;
