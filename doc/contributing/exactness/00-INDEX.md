@@ -166,4 +166,10 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   its eight corners, set once (`box3d_corners`), and every polygon of four of them through one
   function (`box3d_face`); CGAL agrees on the 4,000 boxes of box3d (the eight shapes, planar and
   geodetic), and `stbox_to_geo` takes 0.978 of its time before.
+  MobilityDB #4081 (branch `refactor/segment-walks`, OPEN) reads the distance of a moving disc to
+  an edge through one kernel of each kind: the minimization (`dist_minfun`), the pieces of a
+  straight edge (`dist_segm_edge_pieces`), the arc (`dist_segm_arc_dt`), the walk of the witness
+  (`dist_segm_witness_walk`), the entry of a unit (`dist_unit_enter`) and the squared distance
+  to a point (`dist_point_quad_coefs`); CGAL agrees on 30,704 rows of the nearest approach of a
+  moving point and of a point or buffer at rest, and segwalk takes 0.954 of its time before.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
