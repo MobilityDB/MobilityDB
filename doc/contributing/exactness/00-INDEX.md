@@ -179,4 +179,10 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   (`dist_temporal_units`), and scales far operands in one place
   (`dist_temporal_far_scaled`); CGAL agrees on the same 30,704 rows, and the distance of
   geometries takes 0.176 of GEOS called directly.
+  MobilityDB #4083 (branch `perf/relate-dim-mask-kept`, OPEN) keeps the mask of the dimensions
+  an operand of a relationship draws with its edges (`relate_operand_dim_mask`), so a geometry a
+  context holds walks its rings for it once; CGAL agrees on 342 pairs of areas and trips, and the
+  touches of areal pairs takes 0.947 of GEOS called directly, every relate cell at parity. The
+  mask the extents test reads (`relate_extents_apart`) moves with the exact deciding of two
+  geometries apart.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
