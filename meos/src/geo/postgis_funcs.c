@@ -1702,60 +1702,6 @@ geom_distance_seg(const POINTARRAY *pa, uint32_t k, const double **a,
 }
 
 /**
- * @brief Return the squared distance of a point to a segment in doubles
- * @details Where #geom_distance2d_exact reads it, the coordinates are within a
- * factor 2^400 of 1, so its root is within a few units in the last place of
- * the largest coordinate of the exact distance, far below the margin that
- * walk allows it: it passes over a pair and decides no answer
- */
-static pg_attribute_always_inline double
-geom_distance_pt_seg_sqr(const double *p, const double *a, const double *b,
-  int ndims)
-{
-  double u[3], w[3], l2 = 0.0, wu = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    u[i] = b[i] - a[i];
-    w[i] = p[i] - a[i];
-    l2 += u[i] * u[i];
-    wu += w[i] * u[i];
-  }
-  double t = (l2 > 0.0) ? wu / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double result = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double dd = p[i] - (a[i] + t * u[i]);
-    result += dd * dd;
-  }
-  return result;
-}
-
-/**
- * @brief Return the lesser of two doubles as `fmin` answers it, the number
- * where one is NaN, with no call
- * @note Only the sign of a zero may differ from `fmin`, which no bound of the
- * distance walks reads
- */
-static inline double
-geom_distance_fmin(double x, double y)
-{
-  return (x < y || isnan(y)) ? x : y;
-}
-
-/**
- * @brief Return the greater of two doubles as `fmax` answers it, the number
- * where one is NaN, with no call
- * @note Only the sign of a zero may differ from `fmax`, which no bound of the
- * distance walks reads
- */
-static inline double
-geom_distance_fmax(double x, double y)
-{
-  return (x > y || isnan(y)) ? x : y;
-}
-
-/**
  * @brief Set the box of a segment, the least and the greatest of its two ends
  * along each coordinate
  * @pre Every coordinate is finite, where a comparison answers as `fmin` and
@@ -1993,7 +1939,8 @@ static bool
 geom_dwithin_end(const double *p, const double *a, const double *b, int ndims,
   double dist, double margin)
 {
-  if (margin >= 0.0 && (sqrt(geom_distance_pt_seg_sqr(p, a, b, ndims)) - margin) *
+  if (margin >= 0.0 &&
+      (sqrt(point_segment_distance_sqr_approx(p, a, b, ndims)) - margin) *
       (1.0 - 0x1p-50) > dist)
     return false;
   return point_segment_offset_sign(p, a, b, ndims, dist) <= 0;
@@ -2254,13 +2201,14 @@ geom_distance_visit(const double *a, const double *b, const double *c,
   }
   if (side <= 0)
   {
-    double e = sqrt(geom_distance_fmin(geom_distance_fmin(geom_distance_pt_seg_sqr(a, c, d, ndims),
-      geom_distance_pt_seg_sqr(b, c, d, ndims)),
-      geom_distance_fmin(geom_distance_pt_seg_sqr(c, a, b, ndims),
-      geom_distance_pt_seg_sqr(d, a, b, ndims))));
+    double e = sqrt(ival_fmin(
+      ival_fmin(point_segment_distance_sqr_approx(a, c, d, ndims),
+        point_segment_distance_sqr_approx(b, c, d, ndims)),
+      ival_fmin(point_segment_distance_sqr_approx(c, a, b, ndims),
+        point_segment_distance_sqr_approx(d, a, b, ndims))));
     hi = (e + margin) * (1.0 + 0x1p-50);
     lo = (side < 0) ?
-      geom_distance_fmax((e - margin) * (1.0 - 0x1p-50), 0.0) : 0.0;
+      ival_fmax((e - margin) * (1.0 - 0x1p-50), 0.0) : 0.0;
   }
   if (lo > dist_cands_bound(&s->t))
     return true;
@@ -2765,7 +2713,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
     disc_walk_narrow(w, w->s.t.best + w->r);
     return true;
   }
-  double d2 = geom_distance_pt_seg_sqr((const double *) &w->centre,
+  double d2 = point_segment_distance_sqr_approx((const double *) &w->centre,
     (const double *) a, (const double *) b, 2);
   if (d2 > w->thr2)
     return false;
@@ -2777,7 +2725,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
   {
     if (! disc_walk_answer(w, a, b, idx))
       return false;
-    disc_walk_narrow(w, fmin(w->s.t.minhi, w->s.t.best + w->r));
+    disc_walk_narrow(w, ival_fmin(w->s.t.minhi, w->s.t.best + w->r));
     return true;
   }
   if (lo > dist_cands_bound(&w->s.t))
@@ -2787,7 +2735,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
     (const double *) b, lo, hi, idx);
   if (! (hi < minhi))
     return false;
-  disc_walk_narrow(w, fmin(hi, w->s.t.best + w->r));
+  disc_walk_narrow(w, ival_fmin(hi, w->s.t.best + w->r));
   return true;
 }
 
@@ -3990,7 +3938,7 @@ geom_face_plane(GeomFace *face)
         a = v;
       else if (! b)
       {
-        if (v[0] != a[0] || v[1] != a[1] || v[2] != a[2])
+        if (! point_eq(v, a, 3))
           b = v;
       }
       else
@@ -4040,7 +3988,7 @@ geom_face_plane(GeomFace *face)
         for (int k = 0; k < 3 && ! span; k++)
         {
           const double *s = (k == 0) ? a : ((k == 1) ? b : c);
-          span = v[0] == s[0] && v[1] == s[1] && v[2] == s[2];
+          span = point_eq(v, s, 3);
         }
         if (! span)
         {
@@ -9654,7 +9602,7 @@ geom_from_ewkt(const char *ewkt)
  * @brief Return the (Extended) Well-Known Text (EWKT or WKT) representation of
  * a geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[in] extended True for the EWKT representation, false for the WKT one
  * @note This is a a stricter version of #geom_in, where we refuse to
  * accept (HEX)WKB or EWKT.
@@ -9662,14 +9610,14 @@ geom_from_ewkt(const char *ewkt)
  * null character included
  */
 char *
-geo_as_wkt(const GSERIALIZED *gs, int precision, bool extended,
+geo_as_wkt(const GSERIALIZED *gs, int maxdd, bool extended,
   size_t *size_out)
 {
-  assert(gs); assert(precision >= 0);
+  assert(gs); assert(maxdd >= 0);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
-    precision, size_out);
+    maxdd, size_out);
   lwgeom_free(geom);
   return result;
 }
@@ -9679,21 +9627,21 @@ geo_as_wkt(const GSERIALIZED *gs, int precision, bool extended,
  * @brief Return the Well-Known Text (WKT) representation of a
  * geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note PostGIS function: @p LWGEOM_asText(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_text()
  */
 char *
-geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
+geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
-  return geo_as_wkt(gs, precision, false, size_out);
+  return geo_as_wkt(gs, maxdd, false, size_out);
 }
 
 /**
@@ -9701,7 +9649,7 @@ geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
  * @brief Return the Extended Well-Known Text (EWKT) representation of a
  * geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note This is a a stricter version of #geom_in, where we refuse to
@@ -9710,14 +9658,14 @@ geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
  * @csqlfn #Geo_as_ewkt()
  */
 char *
-geo_as_ewkt(const GSERIALIZED *gs, int precision, size_t *size_out)
+geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
-  return geo_as_wkt(gs, precision, true, size_out);
+  return geo_as_wkt(gs, maxdd, true, size_out);
 }
 
 /**
@@ -10002,7 +9950,7 @@ geo_from_geojson(const char *geojson)
  * `spatial_ref_sys`, and a value of unknown SRID states no system
  * @param[in] gs Geometry/geography
  * @param[in] option Option
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[in] srs Name of the coordinate reference system, which the output
  * states in place of the one of the SRID @nullable
  * @param[out] size_out Size of the result, the terminating null character
@@ -10012,13 +9960,13 @@ geo_from_geojson(const char *geojson)
  * @csqlfn #Geo_as_geojson()
  */
 char *
-geo_as_geojson(const GSERIALIZED *gs, int option, int precision,
+geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   const char *srs, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
 
   /* Retrieve output option
@@ -10047,7 +9995,7 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int precision,
   }
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, precision, output_bbox);
+  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
   /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
    * is not null-terminated; copy exactly its length so the string does not read
    * past the end into adjacent memory */

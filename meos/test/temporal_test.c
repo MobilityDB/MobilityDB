@@ -664,7 +664,7 @@ int main(void)
   printf("temporal_as_hexwkb(%s, 1, &size): %s\n", tfloat1_out, char_result);
   free(char_result);
 
-  /* char *temporal_as_mfjson(const Temporal *temp, bool with_bbox, int flags, int precision, const char *srs, size_t *size_out); */
+  /* char *temporal_as_mfjson(const Temporal *temp, bool with_bbox, int flags, int maxdd, const char *srs, size_t *size_out); */
   char_result = temporal_as_mfjson(tfloat1, 1, 1, 1, "", &size_out);
   printf("temporal_as_mfjson(%s, 1, 1, 1, \"\"): %s\n", tfloat1_out, char_result);
   free(char_result);
