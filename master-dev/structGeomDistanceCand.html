@@ -76,7 +76,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>A pair of segments whose distance may be the least, and a lower bound of it (<a class="el" href="postgis__funcs_8c_afa204db93cee13c800088b086c73e66b.html#afa204db93cee13c800088b086c73e66b" title="Return the double nearest the least distance of two segments, one of each of two lists of point array...">geom_distance_walk</a>)  
+<p>A pair of segments whose distance may be the least, a point being a segment of no length, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>)  
  <a href="structGeomDistanceCand.html#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -90,12 +90,12 @@ Data Fields</h2></td></tr>
 <tr class="memitem:aca0afdc3914eb694e77c1fccf0fcfd64"><td class="memItemLeft" align="right" valign="top">const double *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_aca0afdc3914eb694e77c1fccf0fcfd64.html#aca0afdc3914eb694e77c1fccf0fcfd64">d</a></td></tr>
 <tr class="memdesc:aca0afdc3914eb694e77c1fccf0fcfd64"><td class="mdescLeft">&#160;</td><td class="mdescRight">The ends of the two segments.  <a href="structGeomDistanceCand_aca0afdc3914eb694e77c1fccf0fcfd64.html#aca0afdc3914eb694e77c1fccf0fcfd64">More...</a><br /></td></tr>
 <tr class="separator:aca0afdc3914eb694e77c1fccf0fcfd64"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afe42f2bfd4c996fdc359e1eb7788671a"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_afe42f2bfd4c996fdc359e1eb7788671a.html#afe42f2bfd4c996fdc359e1eb7788671a">lo</a></td></tr>
-<tr class="memdesc:afe42f2bfd4c996fdc359e1eb7788671a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Lower bound of their distance.  <a href="structGeomDistanceCand_afe42f2bfd4c996fdc359e1eb7788671a.html#afe42f2bfd4c996fdc359e1eb7788671a">More...</a><br /></td></tr>
-<tr class="separator:afe42f2bfd4c996fdc359e1eb7788671a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_a5fd0b0779e39e2e31bb18bfa237a8fdb.html#a5fd0b0779e39e2e31bb18bfa237a8fdb">idx</a></td></tr>
+<tr class="memdesc:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its place in the walk, which orders the pairs of equal distance where the walk sets the pair answering it, 0 otherwise.  <a href="structGeomDistanceCand_a5fd0b0779e39e2e31bb18bfa237a8fdb.html#a5fd0b0779e39e2e31bb18bfa237a8fdb">More...</a><br /></td></tr>
+<tr class="separator:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >A pair of segments whose distance may be the least, and a lower bound of it (<a class="el" href="postgis__funcs_8c_afa204db93cee13c800088b086c73e66b.html#afa204db93cee13c800088b086c73e66b" title="Return the double nearest the least distance of two segments, one of each of two lists of point array...">geom_distance_walk</a>) </p>
+<div class="textblock"><p >A pair of segments whose distance may be the least, a point being a segment of no length, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>) </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>meos/src/geo/<a class="el" href="postgis__funcs_8c.html">postgis_funcs.c</a></li>
 </ul>

@@ -9,9 +9,11 @@ var searchData=
   ['datum_5ffunc7_6',['datum_func7',['../meos__internal_8h_a52fe5aa5d5522f08571d57ad6d0ab7d8.html#a52fe5aa5d5522f08571d57ad6d0ab7d8',1,'meos_internal.h']]],
   ['dggscellops_7',['DggsCellOps',['../tcellindex_8h_a8d82447b587f0f0f407186ef555637c2.html#a8d82447b587f0f0f407186ef555637c2',1,'tcellindex.h']]],
   ['dggsplanarops_8',['DggsPlanarOps',['../tcellindex_8h_a4056e5928cbc718d8b020e179f7808ef.html#a4056e5928cbc718d8b020e179f7808ef',1,'tcellindex.h']]],
-  ['distinstdisc_9',['DistInstDisc',['../tgeo__distance_8h_a5ccdb5b8a10984a6e8cdd7c60ccf393f.html#a5ccdb5b8a10984a6e8cdd7c60ccf393f',1,'tgeo_distance.h']]],
-  ['disttempscale_10',['DistTempScale',['../tgeo__distance_8h_ab2bbc70295103d3a09eef47f62f41d6a.html#ab2bbc70295103d3a09eef47f62f41d6a',1,'tgeo_distance.h']]],
-  ['distunitimprove_11',['DistUnitImprove',['../meos_2src_2geo_2tgeo__distance_8c_a7df7b6d0f8e5d68d09bf744577a8a28a.html#a7df7b6d0f8e5d68d09bf744577a8a28a',1,'tgeo_distance.c']]],
-  ['distunitvisit_12',['DistUnitVisit',['../meos_2src_2geo_2tgeo__distance_8c_a21d02cfed3470193666d2c633b82bb69.html#a21d02cfed3470193666d2c633b82bb69',1,'tgeo_distance.c']]],
-  ['dyadicpred_13',['DyadicPred',['../geo__dyadic_8h_a67a3452b94d693ce444de9e05754e0b4.html#a67a3452b94d693ce444de9e05754e0b4',1,'geo_dyadic.h']]]
+  ['distcands_9',['DistCands',['../geo__funcs_8h_a864ab1efccbf7664cdd15e6305d20add.html#a864ab1efccbf7664cdd15e6305d20add',1,'geo_funcs.h']]],
+  ['distcandsanswer_10',['DistCandsAnswer',['../geo__funcs_8h_a25490fa95fe29c6f9b3769d92f072943.html#a25490fa95fe29c6f9b3769d92f072943',1,'geo_funcs.h']]],
+  ['distinstdisc_11',['DistInstDisc',['../tgeo__distance_8h_a5ccdb5b8a10984a6e8cdd7c60ccf393f.html#a5ccdb5b8a10984a6e8cdd7c60ccf393f',1,'tgeo_distance.h']]],
+  ['disttempscale_12',['DistTempScale',['../tgeo__distance_8h_ab2bbc70295103d3a09eef47f62f41d6a.html#ab2bbc70295103d3a09eef47f62f41d6a',1,'tgeo_distance.h']]],
+  ['distunitimprove_13',['DistUnitImprove',['../meos_2src_2geo_2tgeo__distance_8c_a7df7b6d0f8e5d68d09bf744577a8a28a.html#a7df7b6d0f8e5d68d09bf744577a8a28a',1,'tgeo_distance.c']]],
+  ['distunitvisit_14',['DistUnitVisit',['../meos_2src_2geo_2tgeo__distance_8c_a21d02cfed3470193666d2c633b82bb69.html#a21d02cfed3470193666d2c633b82bb69',1,'tgeo_distance.c']]],
+  ['dyadicpred_15',['DyadicPred',['../geo__dyadic_8h_a67a3452b94d693ce444de9e05754e0b4.html#a67a3452b94d693ce444de9e05754e0b4',1,'geo_dyadic.h']]]
 ];
