@@ -998,14 +998,6 @@ wide_vec_is_zero(DyadicWide *const *a)
   return wide_sign(a[0]) == 0 && wide_sign(a[1]) == 0 && wide_sign(a[2]) == 0;
 }
 
-/* The three components of a vector of doubles, exactly */
-static void
-wide_vec_of_double(DyadicWideArena *ar, const double *v, DyadicWide **r)
-{
-  for (int i = 0; i < 3; i++)
-    r[i] = dyadic_wide_of_double(ar, v[i]);
-}
-
 /*****************************************************************************
  * Directions read exactly
  *
@@ -1014,7 +1006,7 @@ wide_vec_of_double(DyadicWideArena *ar, const double *v, DyadicWide **r)
  * the normal of the great circle of an edge or of a segment, the direction in
  * which two great circles meet, and the sum of two directions, which lies
  * between them on their circle. Each is a vector of exact values
- * (#wide_cross3, #wide_dot3), so every sign read on it is exact.
+ * (#wide_cross3, #wide_dot), so every sign read on it is exact.
  *****************************************************************************/
 
 /** @brief A direction in space whose components are exact dyadic values,
@@ -1044,7 +1036,7 @@ sphere_dir_make(const double *v)
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   DyadicWide *w[3];
-  wide_vec_of_double(&ar, v, w);
+  wide_vec_of_double(&ar, v, w, 3);
   SphereDir *r = sphere_dir_of(w);
   dyadic_wide_arena_free(&ar);
   return r;
@@ -1117,7 +1109,7 @@ sphere_dir_dot_sign(const SphereDir *a, const SphereDir *b)
 {
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
-  int result = wide_sign(wide_dot3(&ar, a->c, b->c));
+  int result = wide_sign(wide_dot(&ar, a->c, b->c, 3));
   dyadic_wide_arena_free(&ar);
   return result;
 }
@@ -1133,7 +1125,7 @@ sphere_dir_triple_sign(const SphereDir *a, const SphereDir *b,
   dyadic_wide_arena_init(&ar);
   DyadicWide *n[3];
   wide_cross3(&ar, a->c, b->c, n);
-  int result = wide_sign(wide_dot3(&ar, n, c->c));
+  int result = wide_sign(wide_dot(&ar, n, c->c, 3));
   dyadic_wide_arena_free(&ar);
   return result;
 }
@@ -1150,10 +1142,10 @@ sphere_dir_dot_diff_sign(const SphereDir *a, const SphereDir *b,
 {
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
-  const DyadicWide *ab = wide_dot3(&ar, a->c, b->c),
-    *cd = wide_dot3(&ar, c->c, d->c);
-  const DyadicWide *ad = wide_dot3(&ar, a->c, d->c),
-    *cb = wide_dot3(&ar, c->c, b->c);
+  const DyadicWide *ab = wide_dot(&ar, a->c, b->c, 3),
+    *cd = wide_dot(&ar, c->c, d->c, 3);
+  const DyadicWide *ad = wide_dot(&ar, a->c, d->c, 3),
+    *cb = wide_dot(&ar, c->c, b->c, 3);
   int result = dyadic_wide_cmp(dyadic_wide_mul(&ar, ab, cd),
     dyadic_wide_mul(&ar, ad, cb));
   dyadic_wide_arena_free(&ar);
@@ -1364,17 +1356,17 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   DyadicWide *P0[3], *P1[3], *A[3], *B[3];
-  wide_vec_of_double(ar, p0, P0);
-  wide_vec_of_double(ar, p1, P1);
-  wide_vec_of_double(ar, a, A);
-  wide_vec_of_double(ar, b, B);
+  wide_vec_of_double(ar, p0, P0, 3);
+  wide_vec_of_double(ar, p1, P1, 3);
+  wide_vec_of_double(ar, a, A, 3);
+  wide_vec_of_double(ar, b, B, 3);
   DyadicWide *M[3], *N[3], *X[3], *C[3], *Y[3], *S[3];
   wide_cross3(ar, P0, P1, M);
   wide_cross3(ar, A, B, N);
   wide_cross3(ar, M, N, X);
   /* x ahead of p0: (p0 x x) . m > 0 */
   wide_cross3(ar, P0, X, C);
-  if (wide_sign(wide_dot3(ar, C, M)) < 0)
+  if (wide_sign(wide_dot(ar, C, M, 3)) < 0)
     for (int i = 0; i < 3; i++)
       X[i] = dyadic_wide_neg(ar, X[i]);
   int result = 2;
@@ -1387,7 +1379,7 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
     S[i] = dyadic_wide_add(ar, P0[i], P1[i]);
   wide_cross3(ar, X, S, Y);
   bool athalf = wide_vec_is_zero(Y) &&
-    dyadic_wide_cmp(wide_dot3(ar, P0, P0), wide_dot3(ar, P1, P1)) == 0;
+    dyadic_wide_cmp(wide_dot(ar, P0, P0, 3), wide_dot(ar, P1, P1, 3)) == 0;
   if (at0)
     result = fraction_cmp_rational(0, 1, num, den);
   else if (at1)
@@ -1397,9 +1389,9 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   else
   {
     /* theta = atan2(|m|, p0 . p1), phi = atan2(|p0 x x|, p0 . x) */
-    const DyadicWide *s1 = wide_dot3(ar, M, M), *c1 = wide_dot3(ar, P0, P1);
+    const DyadicWide *s1 = wide_dot(ar, M, M, 3), *c1 = wide_dot(ar, P0, P1, 3);
     wide_cross3(ar, P0, X, C);
-    const DyadicWide *s2 = wide_dot3(ar, C, C), *c2 = wide_dot3(ar, P0, X);
+    const DyadicWide *s2 = wide_dot(ar, C, C, 3), *c2 = wide_dot(ar, P0, X, 3);
     WideFrac r = {dyadic_wide_of_int64(ar, num), dyadic_wide_of_int64(ar, den)};
     result = atan2_ratio_cmp(s1, c1, s2, c2, &r, ANGLE_LAST_BITS);
   }
@@ -2320,14 +2312,13 @@ rigid_motion_set(DyadicWideArena *ar, const double *pose0,
   m->cx = m->cy = m->dx = m->dy = m->th0 = m->om = zero;
   if (m->still)
     return;
-  DyadicWide *x0 = dyadic_wide_of_double(ar, pose0[0]);
-  DyadicWide *y0 = dyadic_wide_of_double(ar, pose0[1]);
-  m->cx = wide_interval_point(x0);
-  m->cy = wide_interval_point(y0);
-  m->dx = wide_interval_point(dyadic_wide_sub(ar,
-    dyadic_wide_of_double(ar, pose1[0]), x0));
-  m->dy = wide_interval_point(dyadic_wide_sub(ar,
-    dyadic_wide_of_double(ar, pose1[1]), y0));
+  DyadicWide *xy0[2], *dxy[2];
+  wide_vec_of_double(ar, pose0, xy0, 2);
+  m->cx = wide_interval_point(xy0[0]);
+  m->cy = wide_interval_point(xy0[1]);
+  wide_diff_from(ar, pose1, xy0, dxy, 2);
+  m->dx = wide_interval_point(dxy[0]);
+  m->dy = wide_interval_point(dxy[1]);
   DyadicWide *t0 = dyadic_wide_of_double(ar, pose0[2]);
   m->th0 = wide_interval_point(t0);
   double delta = pose1[2] - pose0[2];
@@ -2841,14 +2832,9 @@ rigid_convex_distance(const double *axy, int na, const double *apose0,
       for (int i = 0; i < n[k] && n[k] >= 2; i++)
       {
         int j = (i + 1) % n[k];
-        const DyadicWide *ex = dyadic_wide_sub(ar,
-          dyadic_wide_of_double(ar, xy[k][2 * j]),
-          dyadic_wide_of_double(ar, xy[k][2 * i]));
-        const DyadicWide *ey = dyadic_wide_sub(ar,
-          dyadic_wide_of_double(ar, xy[k][2 * j + 1]),
-          dyadic_wide_of_double(ar, xy[k][2 * i + 1]));
-        const DyadicWide *len2 = dyadic_wide_add(ar,
-          dyadic_wide_mul(ar, ex, ex), dyadic_wide_mul(ar, ey, ey));
+        DyadicWide *e[2];
+        wide_diff(ar, &xy[k][2 * j], &xy[k][2 * i], e, 2);
+        const DyadicWide *len2 = wide_dot(ar, e, e, 2);
         if (! len2->sign)
           continue;
         for (int v = 0; v < n[o]; v++)
@@ -3118,9 +3104,7 @@ gnomonic_exact_init(GnomonicExact *ge, const GnomonicFacePoint *p)
     ge->NC[i] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, ge->N[j], ge->C[k]),
       dyadic_wide_mul(ar, ge->N[k], ge->C[j]));
   }
-  const DyadicWide *nn = dyadic_wide_of_int64(ar, 0);
-  for (int i = 0; i < 3; i++)
-    nn = dyadic_wide_add(ar, nn, dyadic_wide_mul(ar, ge->N[i], ge->N[i]));
+  const DyadicWide *nn = wide_dot(ar, ge->N, ge->N, 3);
   /* N . N scaled by an even power of 2 into [1, 4) */
   int e;
   (void) frexp(dyadic_wide_approx(nn), &e);
@@ -3658,11 +3642,11 @@ vector_lat_nearest(const int64 *v)
     return result;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *X = dyadic_wide_of_int64(ar, x),
-    *Y = dyadic_wide_of_int64(ar, y);
+  DyadicWide *XY[2] = {dyadic_wide_of_int64(ar, x),
+    dyadic_wide_of_int64(ar, y)};
   const DyadicWide *AZ = wide_of_magnitude(ar, z);
   const DyadicWide *ZZ = dyadic_wide_mul(ar, AZ, AZ);
-  const DyadicWide *RR = dyadic_wide_add(ar, dyadic_wide_mul(ar, X, X), dyadic_wide_mul(ar, Y, Y));
+  const DyadicWide *RR = wide_dot(ar, XY, XY, 2);
   const DyadicWide *three = dyadic_wide_of_int64(ar, 3);
   bool rational = true;
   if (dyadic_wide_cmp(ZZ, RR) == 0)

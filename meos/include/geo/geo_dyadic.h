@@ -273,9 +273,6 @@ extern int dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid,
 extern void wide_cross3(DyadicWideArena *ar, DyadicWide *const *u,
   DyadicWide *const *v, DyadicWide **r);
 
-extern DyadicWide *wide_dot3(DyadicWideArena *ar, DyadicWide *const *u,
-  DyadicWide *const *v);
-
 /**
  * @brief Return the sum of two values, exactly
  */
@@ -292,6 +289,72 @@ static inline DyadicWide *
 dyadic_wide_sub(DyadicWideArena *ar, const DyadicWide *a, const DyadicWide *b)
 {
   return dyadic_wide_add_signed(ar, a, 1, b, -1);
+}
+
+/**
+ * @brief Set the @p ndims coordinates of a vector of doubles, exactly, in
+ * @p ar
+ */
+static inline void
+wide_vec_of_double(DyadicWideArena *ar, const double *v, DyadicWide **r,
+  int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_of_double(ar, v[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar, both
+ * held exactly
+ */
+static inline void
+wide_sub(DyadicWideArena *ar, DyadicWide *const *q, DyadicWide *const *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, q[k], p[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar, with
+ * @p p held exactly
+ */
+static inline void
+wide_diff_from(DyadicWideArena *ar, const double *q, DyadicWide *const *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, q[k]), p[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar
+ */
+static inline void
+wide_diff(DyadicWideArena *ar, const double *q, const double *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, q[k]),
+      dyadic_wide_of_double(ar, p[k]));
+  return;
+}
+
+/**
+ * @brief Return the dot product of two vectors of @p ndims #DyadicWide,
+ * exactly, in @p ar
+ */
+static inline DyadicWide *
+wide_dot(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v,
+  int ndims)
+{
+  DyadicWide *r = dyadic_wide_mul(ar, u[0], v[0]);
+  for (int k = 1; k < ndims; k++)
+    r = dyadic_wide_add(ar, r, dyadic_wide_mul(ar, u[k], v[k]));
+  return r;
 }
 
 /**
@@ -1597,6 +1660,39 @@ ddb_dot3(const DDBound *a, const DDBound *b)
   }
   return ddb_add(ddb_add(ddb_mul(a[0], b[0]), ddb_mul(a[1], b[1])),
     ddb_mul(a[2], b[2]));
+}
+
+/**
+ * @brief Set the dot products `N = (p - a) . (b - a)` and
+ * `D = (b - a) . (b - a)` of a point and a segment as bounded values, and the
+ * differences they are formed of
+ * @details Each difference is exact as two doubles (#two_diff), a coordinate
+ * past @p ndims read as 0, and each dot product is #ddb_dot3's, the
+ * double-double twin of #point_segment_wide_dot
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] u,w `b - a` and `p - a`, three values each
+ * @param[out] N,D The two dot products
+ */
+static pg_attribute_always_inline void
+point_segment_dd_dot(const double *p, const double *a, const double *b,
+  int ndims, DDBound *u, DDBound *w, DDBound *N, DDBound *D)
+{
+  for (int k = 0; k < 3; k++)
+  {
+    if (k < ndims)
+    {
+      two_diff(b[k], a[k], &u[k].hi, &u[k].lo);
+      two_diff(p[k], a[k], &w[k].hi, &w[k].lo);
+    }
+    else
+      u[k].hi = u[k].lo = w[k].hi = w[k].lo = 0.0;
+    u[k].e = w[k].e = 0.0;
+  }
+  *N = ddb_dot3(w, u);
+  *D = ddb_dot3(u, u);
+  return;
 }
 
 /**

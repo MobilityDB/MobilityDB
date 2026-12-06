@@ -445,10 +445,14 @@ extern double point_arc_dist2(double px, double py, const Edge *e);
 extern double point_edge_dist2(double px, double py, const Edge *e);
 extern int segment_distance_square(const double *a, const double *b,
   const double *c, const double *d, int ndims);
-extern double linesegm_param_wide(const double *a, const double *b,
-  const double *p);
 extern double linesegm_cross_param_wide(const double *a, const double *b,
   const double *c, const double *d);
+extern double point_segment_param_exact(const double *p, const double *a,
+  const double *b, int ndims, double *foot);
+extern void point_segment_wide_dot(DyadicWideArena *ar, const double *p,
+  const double *a, const double *b, int ndims, DyadicWide **wa,
+  DyadicWide **u, DyadicWide **w, const DyadicWide **N,
+  const DyadicWide **D);
 extern int linesegm_param_cmp(const double *a, const double *b,
   const double *p, const double *q);
 extern int linesegm_param_side(const double *a, const double *b,
@@ -1116,10 +1120,6 @@ extern bool ensure_finite_geo(const GSERIALIZED *gs);
 #define GEO_FAR_SCALE 0x1p-5
 extern double geo_magnitude(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_scale_pow2(const GSERIALIZED *gs, double scale);
-extern long double closest_point2d_on_segment_ratio(const POINT2D *p,
-  const POINT2D *A, const POINT2D *B, POINT2D *closest);
-extern long double closest_point3dz_on_segment_ratio(const POINT3DZ *p,
-  const POINT3DZ *A, const POINT3DZ *B, POINT3DZ *closest);
 extern LWGEOM **lwpointarr_remove_duplicates(LWGEOM **points, int count,
   int *newcount);
 extern LWGEOM *lwpointarr_make_trajectory(LWGEOM **points, int count,
@@ -1209,27 +1209,6 @@ point_within_distance_sign(double px, double py, double qx, double qy,
 }
 
 /**
- * @brief Return the position along the segment AB of a point of its line, 0
- * at A and 1 at B
- * @details The two ends read exactly 0 and 1; any other point reads its
- * projection on the segment, clamped to it
- * @param[in] ax,ay,bx,by Coordinates of the ends of the segment
- * @param[in] r2 Squared length of the segment, not zero
- * @param[in] px,py Coordinates of the point
- */
-static inline double
-linesegm_param(double ax, double ay, double bx, double by, double r2,
-  double px, double py)
-{
-  if (px == ax && py == ay)
-    return 0.0;
-  if (px == bx && py == by)
-    return 1.0;
-  double t = ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / r2;
-  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-}
-
-/**
  * @brief Return how two segments lying on one line meet, as
  * #linesegm_intersect answers it
  * @details The shared stretch runs between the positions of the ends along
@@ -1237,7 +1216,8 @@ linesegm_param(double ax, double ay, double bx, double by, double r2,
  * oriented to grow from its start to its end, so the order of two positions
  * is the order of two input coordinates. A first segment of no length meets
  * nothing. Each end of the shared stretch is an end of one of the two
- * segments, which @p pt receives where it is given
+ * segments, which @p pt receives where it is given, at its position along
+ * the first (#point_segment_param_exact)
  * @param[in] ax,ay,bx,by Coordinates of the points defining the first segment
  * @param[in] cx,cy,dx,dy Coordinates of the points defining the second segment
  * @param[out] pt NULL, or the point at @p t0 followed by the one at @p t1
@@ -1250,7 +1230,6 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
   if (ax == bx && ay == by)
     return res;
   double rx = bx - ax, ry = by - ay;
-  double r2 = rx * rx + ry * ry;
   bool alongx = fabs(rx) >= fabs(ry);
   double sgn = ((alongx ? rx : ry) > 0.0) ? 1.0 : -1.0;
   double pa = sgn * (alongx ? ax : ay), pb = sgn * (alongx ? bx : by);
@@ -1269,7 +1248,9 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
   }
   if (plo > phi)
     return res;
-  res.t0 = linesegm_param(ax, ay, bx, by, r2, lox, loy);
+  const double a[2] = { ax, ay }, b[2] = { bx, by };
+  const double lo[2] = { lox, loy }, hi[2] = { hix, hiy };
+  res.t0 = point_segment_param_exact(lo, a, b, 2, NULL);
   if (pt)
   {
     pt[0] = lox; pt[1] = loy;
@@ -1280,7 +1261,7 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
     return res;
   }
   res.type = INTERSECT_OVERLAP;
-  res.t1 = linesegm_param(ax, ay, bx, by, r2, hix, hiy);
+  res.t1 = point_segment_param_exact(hi, a, b, 2, NULL);
   if (pt)
   {
     pt[2] = hix; pt[3] = hiy;
@@ -1331,7 +1312,6 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   IntersectResult res = {INTERSECT_NONE, 0, 0};
   if (ax == bx && ay == by)
     return res;
-  double rx = bx - ax, ry = by - ay;
   /* The sides of the line of the first segment the ends of the second lie on.
    * On one side, the segments cannot meet. Both on it, the second segment lies
    * on the line of the first. Otherwise the two cross products these are the
@@ -1364,18 +1344,11 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   }
   else if (oc == 0 || od == 0)
   {
-    /* An end of the second segment on the first, whose position is read on
-     * the squared length where it is a normal double, and by
-     * #linesegm_param_wide otherwise */
+    /* An end of the second segment on the first, at its position along it
+     * (#point_segment_param_exact) */
     px = (oc == 0) ? cx : dx; py = (oc == 0) ? cy : dy;
-    double r2 = rx * rx + ry * ry;
-    if (r2 >= DBL_MIN && r2 <= DBL_MAX)
-      res.t0 = linesegm_param(ax, ay, bx, by, r2, px, py);
-    else
-    {
-      const double a[2] = { ax, ay }, b[2] = { bx, by }, p[2] = { px, py };
-      res.t0 = linesegm_param_wide(a, b, p);
-    }
+    const double a[2] = { ax, ay }, b[2] = { bx, by }, p[2] = { px, py };
+    res.t0 = point_segment_param_exact(p, a, b, 2, NULL);
   }
   else
   {
@@ -1384,7 +1357,7 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
     /* A crossing interior to both, whose position is a quotient of two cross
      * products, read in doubles where both are normal doubles and by
      * #linesegm_cross_param_wide otherwise */
-    double sx = dx - cx, sy = dy - cy;
+    double rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
     double num = (cx - ax) * sy - (cy - ay) * sx;
     double den = rx * sy - ry * sx;
     if (fabs(num) <= DBL_MAX && fabs(den) <= DBL_MAX &&

@@ -3101,72 +3101,31 @@ dist3d_pt_pt(const POINT3DZ *p1, const POINT3DZ *p2)
 }
 
 /**
- * @brief Return the 2D distance between the point the segment
+ * @brief Return the 2D distance between the point and the segment
+ * @details The root of the square of #point_segment_distance_sqr_approx
  * @param[in] p Point
  * @param[in] A,B Points defining the segment
- * @see http://geomalgorithms.com/a02-_lines.html
- * @note Derived from the PostGIS function lw_dist2d_pt_seg in
- * file measures.c
  */
 static double
 dist2d_pt_seg(const POINT2D *p, const POINT2D *A, const POINT2D *B)
 {
-  POINT2D c;
-  double r;
-  /* If start==end, then use pt distance */
-  if (A->x == B->x && A->y == B->y)
-    return dist2d_pt_pt(p, A);
-
-  r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) ) /
-      ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) );
-
-  if (r < 0) /* If the first vertex A is closest to the point p */
-    return dist2d_pt_pt(p, A);
-  if (r > 1)  /* If the second vertex B is closest to the point p */
-    return dist2d_pt_pt(p, B);
-
-  /* else if the point p is closer to some point between a and b
-  then we find that point and send it to dist2d_pt_pt */
-  c.x = A->x + r * (B->x - A->x);
-  c.y = A->y + r * (B->y - A->y);
-
-  return dist2d_pt_pt(p, &c);
+  const double cp[2] = {p->x, p->y}, ca[2] = {A->x, A->y},
+    cb[2] = {B->x, B->y};
+  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 2));
 }
 
 /**
- * @brief Return the 3D distance between the point the segment
+ * @brief Return the 3D distance between the point and the segment
+ * @details The root of the square of #point_segment_distance_sqr_approx
  * @param[in] p Point
  * @param[in] A,B Points defining the segment
- * @note Derived from the PostGIS function lw_dist3d_pt_seg in file
- * measures3d.c
- * @see http://geomalgorithms.com/a02-_lines.html
  */
 static double
 dist3d_pt_seg(const POINT3DZ *p, const POINT3DZ *A, const POINT3DZ *B)
 {
-  POINT3DZ c;
-  double r;
-  /* If start==end, then use pt distance */
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y) && FP_EQUALS(A->z, B->z))
-    return dist3d_pt_pt(p, A);
-
-  r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) +
-        (p->z-A->z) * (B->z-A->z) ) /
-      ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) +
-        (B->z-A->z) * (B->z-A->z) );
-
-  if (r < 0) /* If the first vertex A is closest to the point p */
-    return dist3d_pt_pt(p, A);
-  if (r > 1) /* If the second vertex B is closest to the point p */
-    return dist3d_pt_pt(p, B);
-
-  /* If the point p is closer to some point between a and b, then we find that
-     point and send it to dist3d_pt_pt */
-  c.x = A->x + r * (B->x - A->x);
-  c.y = A->y + r * (B->y - A->y);
-  c.z = A->z + r * (B->z - A->z);
-
-  return dist3d_pt_pt(p, &c);
+  const double cp[3] = {p->x, p->y, p->z}, ca[3] = {A->x, A->y, A->z},
+    cb[3] = {B->x, B->y, B->z};
+  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 3));
 }
 
 /**

@@ -500,8 +500,11 @@ pointsegm_locate(Datum start, Datum end, Datum point, double *dist)
       const POINT3DZ *p1 = DATUM_POINT3DZ_P(start);
       const POINT3DZ *p2 = DATUM_POINT3DZ_P(end);
       const POINT3DZ *p = DATUM_POINT3DZ_P(point);
-      POINT3DZ proj;
-      result = closest_point3dz_on_segment_ratio(p, p1, p2, &proj);
+      const double cp[3] = { p->x, p->y, p->z },
+        c1[3] = { p1->x, p1->y, p1->z }, c2[3] = { p2->x, p2->y, p2->z };
+      double foot[3];
+      result = point_segment_param_exact(cp, c1, c2, 3, foot);
+      POINT3DZ proj = { foot[0], foot[1], foot[2] };
       dist1 = distance3d_pt_pt((POINT3D *) p, (POINT3D *) &proj);
       if (fabs(dist1) >= MEOS_EPSILON ||
           p3d_same((POINT3D *) p1, (POINT3D *) &proj) ||
@@ -516,8 +519,11 @@ pointsegm_locate(Datum start, Datum end, Datum point, double *dist)
       const POINT2D *p1 = DATUM_POINT2D_P(start);
       const POINT2D *p2 = DATUM_POINT2D_P(end);
       const POINT2D *p = DATUM_POINT2D_P(point);
-      POINT2D proj;
-      result = closest_point2d_on_segment_ratio(p, p1, p2, &proj);
+      const double cp[2] = { p->x, p->y }, c1[2] = { p1->x, p1->y },
+        c2[2] = { p2->x, p2->y };
+      double foot[2];
+      result = point_segment_param_exact(cp, c1, c2, 2, foot);
+      POINT2D proj = { foot[0], foot[1] };
       dist1 = distance2d_pt_pt((POINT2D *) p, &proj);
       if (fabs(dist1) >= MEOS_EPSILON || p2d_same(p1, &proj) ||
           p2d_same(p2, &proj))

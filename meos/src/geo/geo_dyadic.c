@@ -1514,15 +1514,11 @@ static int
 cross_product_sign_wide(double ax, double ay, double bx, double by,
   double cx, double cy, double dx, double dy)
 {
-  const double ends[4][2] = {{bx, ax}, {dy, cy}, {by, ay}, {dx, cx}};
+  const double to[4] = {bx, dy, by, dx}, from[4] = {ax, cy, ay, cx};
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   DyadicWide *diff[4];
-  for (int i = 0; i < 4; i++)
-  {
-    diff[i] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, ends[i][0]),
-      dyadic_wide_of_double(ar, ends[i][1]));
-  }
+  wide_diff(ar, to, from, diff, 4);
   int sign = dyadic_wide_product_cmp(ar, diff[0], diff[1], diff[2], diff[3]);
   dyadic_wide_arena_free(ar);
   return sign;
@@ -1694,11 +1690,11 @@ dyadic_wide_nearest_offset_root(DyadicWideArena *ar, double c,
  * round a value or leave a product of four outside the doubles. By Lagrange's
  * identity `|w x u|^2 = (w . w)(u . u) - (w . u)^2`, in two coordinates as in
  * three, so the value is `(u . u)(w . w - m^2) - (w . u)^2`. The squared
- * length `u . u`, the difference `w . w - m^2` and the dot product `w . u`
- * are each a sum of products of two input doubles, which
- * #square_products_wide forms as #point_distance_offset_side_sign sets its
- * terms, and the two products are compared on their exact values
- * (#dyadic_wide_product_cmp)
+ * length `u . u` and the dot product `w . u` are those of
+ * #point_segment_wide_dot, the difference `w . w - m^2` a sum of products of
+ * two input doubles, which #square_products_wide forms as
+ * #point_distance_offset_side_sign sets its terms, and the two products are
+ * compared on their exact values (#dyadic_wide_product_cmp)
  * @param[in] p,a,b The point and the two ends of the segment
  * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] r Radius
@@ -1719,12 +1715,9 @@ point_segment_side_sign_inputs(const double *p, const double *a,
   const double t[3] = {r, c, g};
   n = square_products_sum_square(left, right, factor, n, t, k, 3, -1.0);
   const DyadicWide *wm = square_products_wide(&ar, left, right, factor, n);
-  /* u . u */
-  n = square_products_distance(left, right, factor, 0, b, a, ndims);
-  const DyadicWide *len = square_products_wide(&ar, left, right, factor, n);
-  /* w . u */
-  n = square_products_dot(left, right, factor, 0, p, a, a, b, ndims);
-  const DyadicWide *dot = square_products_wide(&ar, left, right, factor, n);
+  /* w . u and u . u */
+  const DyadicWide *dot, *len;
+  point_segment_wide_dot(&ar, p, a, b, ndims, NULL, NULL, NULL, &dot, &len);
   /* The square of the dot product is not negative; the other product carries
    * the signs of its factors (#dyadic_wide_product_cmp) */
   int sign = dyadic_wide_product_cmp(&ar, len, wm, dot, dot);
@@ -3091,20 +3084,10 @@ static int
 point_segment_side_sign_filter(const double *p, const double *a,
   const double *b, int ndims, double r)
 {
-  DDBound u[3], w[3], rr;
-  for (int k = 0; k < 3; k++)
-  {
-    if (k < ndims)
-    {
-      two_diff(b[k], a[k], &u[k].hi, &u[k].lo);
-      two_diff(p[k], a[k], &w[k].hi, &w[k].lo);
-    }
-    else
-      u[k].hi = u[k].lo = w[k].hi = w[k].lo = 0.0;
-    u[k].e = w[k].e = 0.0;
-  }
+  DDBound u[3], w[3], rr, wu, uu;
+  point_segment_dd_dot(p, a, b, ndims, u, w, &wu, &uu);
   rr.hi = r; rr.lo = 0.0; rr.e = 0.0;
-  DDBound uu = ddb_dot3(u, u), ww = ddb_dot3(w, w), wu = ddb_dot3(w, u);
+  DDBound ww = ddb_dot3(w, w);
   DDBound val = ddb_sub(ddb_mul(uu, ddb_sub(ww, ddb_mul(rr, rr))),
     ddb_mul(wu, wu));
   if (ddb_is_zero(val))
@@ -3181,19 +3164,6 @@ segment_square_cmp(const ExactSum *sums, const SegmentSquare *s1,
  *****************************************************************************/
 
 /**
- * @brief Set the three coordinates of `q - p`, exactly, in @p ar
- */
-static void
-wide_diff3(DyadicWideArena *ar, const double *q, const double *p,
-  DyadicWide **r)
-{
-  for (int k = 0; k < 3; k++)
-    r[k] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, q[k]),
-      dyadic_wide_of_double(ar, p[k]));
-  return;
-}
-
-/**
  * @brief Set the cross product of two vectors of three #DyadicWide, exactly,
  * in @p ar
  */
@@ -3211,19 +3181,6 @@ wide_cross3(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v,
 }
 
 /**
- * @brief Return the dot product of two vectors of three #DyadicWide, exactly,
- * in @p ar
- */
-DyadicWide *
-wide_dot3(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v)
-{
-  DyadicWide *r = dyadic_wide_mul(ar, u[0], v[0]);
-  for (int k = 1; k < 3; k++)
-    r = dyadic_wide_add(ar, r, dyadic_wide_mul(ar, u[k], v[k]));
-  return r;
-}
-
-/**
  * @brief Return true where the nearest points of two segments in 3D lie
  * inside both, setting in @p en and @p nn the values `e . n` and `n . n`, read
  * on #DyadicWide in @p ar for any finite coordinates
@@ -3236,20 +3193,22 @@ segment_interior_wide_values(DyadicWideArena *ar, const double *a,
   const double *b, const double *c, const double *d, DyadicWide **en,
   DyadicWide **nn)
 {
-  DyadicWide *u[3], *v[3], *e[3], *n[3], *ev[3], *eu[3];
-  wide_diff3(ar, b, a, u);
-  wide_diff3(ar, d, c, v);
-  wide_diff3(ar, c, a, e);
+  DyadicWide *wa[3], *wc[3], *u[3], *v[3], *e[3], *n[3], *ev[3], *eu[3];
+  wide_vec_of_double(ar, a, wa, 3);
+  wide_vec_of_double(ar, c, wc, 3);
+  wide_diff_from(ar, b, wa, u, 3);
+  wide_diff_from(ar, d, wc, v, 3);
+  wide_sub(ar, wc, wa, e, 3);
   wide_cross3(ar, u, v, n);
   wide_cross3(ar, e, v, ev);
   wide_cross3(ar, e, u, eu);
-  const DyadicWide *ds = wide_dot3(ar, ev, n), *dt = wide_dot3(ar, eu, n);
-  DyadicWide *dnn = wide_dot3(ar, n, n);
+  const DyadicWide *ds = wide_dot(ar, ev, n, 3), *dt = wide_dot(ar, eu, n, 3);
+  DyadicWide *dnn = wide_dot(ar, n, n, 3);
   int ss1 = dyadic_wide_cmp(ds, dnn), st1 = dyadic_wide_cmp(dt, dnn);
   if (! SEGMENT_INSIDE(dnn->sign, ds->sign, ss1, dt->sign, st1))
     return false;
   *nn = dnn;
-  *en = wide_dot3(ar, n, e);
+  *en = wide_dot(ar, n, e, 3);
   return true;
 }
 
@@ -3506,11 +3465,11 @@ vector_triple_sign(const double *a0, const double *a1, const double *b0,
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   DyadicWide *wu[3], *wv[3], *ww[3], *wx[3];
-  wide_diff3(&ar, a1, a0, wu);
-  wide_diff3(&ar, b1, b0, wv);
-  wide_diff3(&ar, c1, c0, ww);
+  wide_diff(&ar, a1, a0, wu, 3);
+  wide_diff(&ar, b1, b0, wv, 3);
+  wide_diff(&ar, c1, c0, ww, 3);
   wide_cross3(&ar, wv, ww, wx);
-  sign = wide_dot3(&ar, wu, wx)->sign;
+  sign = wide_dot(&ar, wu, wx, 3)->sign;
   dyadic_wide_arena_free(&ar);
   return sign;
 }
@@ -3571,14 +3530,15 @@ plane_cross_dot_sign(const double *a, const double *b, const double *c,
     return sign;
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
-  DyadicWide *wu[3], *wv[3], *wn[3], *wp[3], *wq[3], *wm[3];
-  wide_diff3(&ar, b, a, wu);
-  wide_diff3(&ar, c, a, wv);
+  DyadicWide *wa[3], *wu[3], *wv[3], *wn[3], *wp[3], *wq[3], *wm[3];
+  wide_vec_of_double(&ar, a, wa, 3);
+  wide_diff_from(&ar, b, wa, wu, 3);
+  wide_diff_from(&ar, c, wa, wv, 3);
   wide_cross3(&ar, wu, wv, wn);
-  wide_diff3(&ar, x1, x0, wp);
-  wide_diff3(&ar, y1, y0, wq);
+  wide_diff(&ar, x1, x0, wp, 3);
+  wide_diff(&ar, y1, y0, wq, 3);
   wide_cross3(&ar, wp, wq, wm);
-  sign = wide_dot3(&ar, wn, wm)->sign;
+  sign = wide_dot(&ar, wn, wm, 3)->sign;
   dyadic_wide_arena_free(&ar);
   return sign;
 }
@@ -3638,12 +3598,12 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   DyadicWide *wu[3], *wv[3], *ww[3], *wn[3];
-  wide_diff3(&ar, b, a, wu);
-  wide_diff3(&ar, c, a, wv);
-  wide_diff3(&ar, p, a, ww);
+  wide_diff(&ar, b, a, wu, 3);
+  wide_diff(&ar, c, a, wv, 3);
+  wide_diff(&ar, p, a, ww, 3);
   wide_cross3(&ar, wu, wv, wn);
-  const DyadicWide *wen = wide_dot3(&ar, wn, ww),
-    *wnn = wide_dot3(&ar, wn, wn);
+  const DyadicWide *wen = wide_dot(&ar, wn, ww, 3),
+    *wnn = wide_dot(&ar, wn, wn, 3);
   const DyadicWide *wd = dyadic_wide_of_double(&ar, d);
   sign = dyadic_wide_product_cmp(&ar, wen, wen, dyadic_wide_mul(&ar, wd, wd),
     wnn);
@@ -3717,21 +3677,18 @@ static int
 incircle_sign_wide(double ax, double ay, double bx, double by, double cx,
   double cy, double dx, double dy)
 {
-  const double from[6] = {ax, ay, bx, by, cx, cy};
-  const double to[6] = {dx, dy, dx, dy, dx, dy};
+  const double from[6] = {ax, ay, bx, by, cx, cy}, to[2] = {dx, dy};
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *v[6];
-  for (int i = 0; i < 6; i++)
-    v[i] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, from[i]),
-      dyadic_wide_of_double(ar, to[i]));
+  DyadicWide *wd[2], *v[6];
+  wide_vec_of_double(ar, to, wd, 2);
+  for (int k = 0; k < 3; k++)
+    wide_diff_from(ar, &from[2 * k], wd, &v[2 * k], 2);
   static const int cu[3] = {2, 4, 0}, cv[3] = {4, 0, 2};
   const DyadicWide *det = dyadic_wide_of_double(ar, 0.0);
   for (int k = 0; k < 3; k++)
   {
-    const DyadicWide *lift = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, v[2 * k], v[2 * k]),
-      dyadic_wide_mul(ar, v[2 * k + 1], v[2 * k + 1]));
+    const DyadicWide *lift = wide_dot(ar, &v[2 * k], &v[2 * k], 2);
     int u = cu[k], w = cv[k];
     const DyadicWide *cross = dyadic_wide_sub(ar,
       dyadic_wide_mul(ar, v[u], v[w + 1]),
