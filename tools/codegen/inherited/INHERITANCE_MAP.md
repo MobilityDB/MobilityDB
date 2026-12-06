@@ -198,9 +198,9 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   axes, and per span side of the stanza those of the side and the box in either
   order, the position ones on the side's axes. `tbox` writes the 49 wrappers of
   `tbox.c` (the box with itself, a number span and a timestamptz span), `stbox` the
-  21 of `stbox.c` and `tpcbox` the 21 of `tpcbox.c`. The SQL functions and
+  39 of `stbox.c` (the box with itself and a timestamptz span) and `tpcbox` the 21 of `tpcbox.c`. The SQL functions and
   operators over them are a region of the stanza's `sqlfile`
-  (`templates/boxbox.sql.tmpl`): the 85 of `021_tbox`, the 21 of `051_stbox` and
+  (`templates/boxbox.sql.tmpl`): the 85 of `021_tbox`, the 39 of `051_stbox` and
   the 21 of `410_tpcbox`, a number span side declared over `intspan`,
   `bigintspan` and `floatspan`. A box type with a `tempsql:` stanza has the SQL of
   its temporal-by-box topological wrappers in a region of the stanza's `file`

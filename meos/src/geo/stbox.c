@@ -2937,6 +2937,358 @@ overafter_stbox_stbox(const STBox *box1, const STBox *box2)
 
 
 /*****************************************************************************
+ * Bounding box functions for a span and a spatiotemporal box
+ *****************************************************************************/
+
+/**
+ * @brief Generic bounding box function for a timestamptz span and a
+ * spatiotemporal box, which applies a function on spatiotemporal boxes to the
+ * box of the span, as #boxop_span_tbox applies a function on temporal boxes to
+ * the box of a span
+ * @param[in] s Span
+ * @param[in] box Spatiotemporal box
+ * @param[in] func Bounding box function on spatiotemporal boxes
+ * @param[in] invert True if the spatiotemporal box is the first argument of
+ * the function
+ */
+static bool
+boxop_span_stbox(const Span *s, const STBox *box,
+  bool (*func)(const STBox *, const STBox *), bool invert)
+{
+  assert(s); assert(box); assert(func); assert(s->spantype == T_TSTZSPAN);
+  STBox box1;
+  tstzspan_set_stbox(s, &box1);
+  return invert ? func(box, &box1) : func(&box1, box);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if the box of a timestamptz span and a spatiotemporal box
+ * are adjacent
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Adjacent_tstzspan_stbox()
+ */
+bool
+adjacent_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &adjacent_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * are adjacent
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Adjacent_stbox_tstzspan()
+ */
+bool
+adjacent_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &adjacent_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if the box of a timestamptz span is contained in a
+ * spatiotemporal box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Contained_tstzspan_stbox()
+ */
+bool
+contained_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &contained_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if a spatiotemporal box is contained in the box of a
+ * timestamptz span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Contained_stbox_tstzspan()
+ */
+bool
+contained_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &contained_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if the box of a timestamptz span contains a
+ * spatiotemporal box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Contains_tstzspan_stbox()
+ */
+bool
+contains_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &contains_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if a spatiotemporal box contains the box of a timestamptz
+ * span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Contains_stbox_tstzspan()
+ */
+bool
+contains_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &contains_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if the box of a timestamptz span and a spatiotemporal box
+ * overlap
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Overlaps_tstzspan_stbox()
+ */
+bool
+overlaps_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overlaps_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * overlap
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Overlaps_stbox_tstzspan()
+ */
+bool
+overlaps_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overlaps_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if the box of a timestamptz span and a spatiotemporal box
+ * are equal in the common dimensions
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Same_tstzspan_stbox()
+ */
+bool
+same_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &same_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * are equal in the common dimensions
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Same_stbox_tstzspan()
+ */
+bool
+same_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &same_stbox_stbox, INVERT);
+}
+
+/*****************************************************************************/
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if the box of a timestamptz span is after a
+ * spatiotemporal box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #After_tstzspan_stbox()
+ */
+bool
+after_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &after_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if a spatiotemporal box is after the box of a timestamptz
+ * span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #After_stbox_tstzspan()
+ */
+bool
+after_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &after_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if the box of a timestamptz span is before a
+ * spatiotemporal box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Before_tstzspan_stbox()
+ */
+bool
+before_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &before_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if a spatiotemporal box is before the box of a
+ * timestamptz span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Before_stbox_tstzspan()
+ */
+bool
+before_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &before_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if the box of a timestamptz span is not before a temporal
+ * box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Overafter_tstzspan_stbox()
+ */
+bool
+overafter_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overafter_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if a spatiotemporal box is not before the box of a
+ * timestamptz span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Overafter_stbox_tstzspan()
+ */
+bool
+overafter_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overafter_stbox_stbox, INVERT);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if the box of a timestamptz span is not after a temporal
+ * box
+ * @param[in] s Span
+ * @param[in] bbox Spatiotemporal box
+ * @csqlfn #Overbefore_tstzspan_stbox()
+ */
+bool
+overbefore_tstzspan_stbox(const Span *s, const STBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overbefore_stbox_stbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_geo_box_pos
+ * @brief Return true if a spatiotemporal box is not after the box of a
+ * timestamptz span
+ * @param[in] bbox Spatiotemporal box
+ * @param[in] s Span
+ * @csqlfn #Overbefore_stbox_tstzspan()
+ */
+bool
+overbefore_stbox_tstzspan(const STBox *bbox, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(s, T_TSTZSPAN))
+    return false;
+  return boxop_span_stbox(s, bbox, &overbefore_stbox_stbox, INVERT);
+}
+
+
+/*****************************************************************************
  * Set operators
  *****************************************************************************/
 

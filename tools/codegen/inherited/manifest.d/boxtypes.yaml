@@ -98,9 +98,14 @@ boxtypes:
     # (templates/boxbox.sql.tmpl) is the region of `sqlfile`, a function over two
     # boxes carrying the `support` function and an operator the `sel` selectivity;
     # a span side declares its functions over each type of its `sqltypes`
-    boxbox:    {file: mobilitydb/src/geo/stbox.c, group: mobilitydb_geo_box,
-                sqlfile: mobilitydb/sql/geo/051_stbox.in.sql, sel: tspatial,
-                support: span_supportfn}
+    boxbox:
+      file:  mobilitydb/src/geo/stbox.c
+      group: mobilitydb_geo_box
+      sqlfile: mobilitydb/sql/geo/051_stbox.in.sql
+      sel:   tspatial
+      support: span_supportfn
+      sides:
+        - {box: tstzspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a timestamptz span, posaxes: [t]}
     # nearest approach distance wrappers (templates/nadpairs.c.tmpl): one per
     # pair [left, right, kernel], the kernel naming the order of its arguments,
     # a side marked `free` released after the call; `nadearth` adds the earth

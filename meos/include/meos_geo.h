@@ -646,6 +646,30 @@ extern bool overleft_stbox_stbox(const STBox *box1, const STBox *box2);
 extern bool overright_stbox_stbox(const STBox *box1, const STBox *box2);
 extern bool right_stbox_stbox(const STBox *box1, const STBox *box2);
 
+/* Topological functions for a span and a spatiotemporal box */
+
+extern bool adjacent_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool adjacent_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool contained_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool contained_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool contains_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool contains_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overlaps_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overlaps_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool same_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool same_tstzspan_stbox(const Span *s, const STBox *bbox);
+
+/* Position functions for a span and a spatiotemporal box */
+
+extern bool after_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool after_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool before_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool before_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overafter_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overafter_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overbefore_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overbefore_tstzspan_stbox(const Span *s, const STBox *bbox);
+
 /* Set functions */
 
 extern STBox *union_stbox_stbox(const STBox *box1, const STBox *box2, bool strict);
