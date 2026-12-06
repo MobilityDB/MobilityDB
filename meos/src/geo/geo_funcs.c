@@ -5998,7 +5998,7 @@ point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
 {
   assert(D > 0);
   assert(r0 >= 0.0 && r1 >= 0.0 && d >= 0.0);
-  if (a[0] == b[0] && a[1] == b[1])
+  if (point_eq(a, b, 2))
     return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
       0.0, d, D, n1, n2);
   /* A filter: the centre runs along the segment from c0 to c1, so where the
@@ -7027,8 +7027,7 @@ point_segment_nearest_microsecond(const double *p, const double *a,
   const double *b, int ndims, int64 D, int64 *n)
 {
   assert(D > 0); assert(ndims == 2 || ndims == 3);
-  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0 ||
-      point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
+  if (linesegm_param_side(a, b, p, ndims) != 0)
     return false;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
@@ -7068,7 +7067,8 @@ point_segment_nearest_microsecond(const double *p, const double *a,
  * where it reads 1, 0 inside, decided by the exact signs of
  * #point_segment_dot_sign_inputs; the nearest point of the segment to the
  * point is then its first end, its second end, or a point inside it
- * @param[in] a,b The two ends of the segment, distinct
+ * @param[in] a,b The two ends of the segment; where they are the same point
+ * the side is -1, the first end
  * @param[in] p The point
  * @param[in] ndims Number of coordinates, 2 or 3
  */
@@ -7201,10 +7201,9 @@ static double
 point_segment_distance_offset_inputs(const double *p, const double *a,
   const double *b, int ndims, double r)
 {
-  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0)
-    return point_distance_offset_exact(p, a, ndims, r);
-  if (point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
-    return point_distance_offset_exact(p, b, ndims, r);
+  int side = linesegm_param_side(a, b, p, ndims);
+  if (side != 0)
+    return point_distance_offset_exact(p, (side < 0) ? a : b, ndims, r);
 
   /* First candidate, a start only, from the halves of the differences scaled
    * by 2^-hexp, which brings the largest into [1/2, 1), so that neither the
@@ -8148,46 +8147,21 @@ segment_distance_square(const double *a, const double *b, const double *c,
    * where every product and every square of a bound is a normal double;
    * their squares bound the squares */
   double lo[4], hi[4], least = INFINITY;
-  int side[4];
   for (int i = 0; i < 4; i++)
   {
     const double *p = pt[i][0], *s = pt[i][1], *e = pt[i][2];
-    side[i] = 0;
-    double w[3], u[3], w1 = 0.0, u1 = 0.0;
+    double w1 = 0.0, u1 = 0.0;
     for (int k = 0; k < ndims; k++)
     {
-      w[k] = p[k] - s[k];
-      u[k] = e[k] - s[k];
-      w1 += fabs(w[k]);
-      u1 += fabs(u[k]);
+      w1 += fabs(p[k] - s[k]);
+      u1 += fabs(e[k] - s[k]);
     }
     double m = w1 + u1;
     lo[i] = 0.0;
     hi[i] = INFINITY;
     if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-400))
       continue;
-    double q2 = 0.0;
-    if (u1 > 0.0)
-    {
-      double wu = 0.0, uu = 0.0;
-      for (int k = 0; k < ndims; k++)
-      {
-        wu += w[k] * u[k];
-        uu += u[k] * u[k];
-      }
-      double t = wu / uu;
-      side[i] = (t >= 1.0) ? 1 : 0;
-      t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-      for (int k = 0; k < ndims; k++)
-      {
-        double q = w[k] - t * u[k];
-        q2 += q * q;
-      }
-    }
-    else
-      for (int k = 0; k < ndims; k++)
-        q2 += w[k] * w[k];
-    double dist = sqrt(q2);
+    double dist = sqrt(point_segment_distance_sqr_approx(p, s, e, ndims));
     double delta = 32.0 * DBL_EPSILON * (m + dist);
     double l = dist - delta, h = dist + delta;
     lo[i] = (l > 0.0) ? l * l : 0.0;
@@ -8201,9 +8175,9 @@ segment_distance_square(const double *a, const double *b, const double *c,
       left |= 1 << i;
   if (! (left & (left - 1)))
     return left;
-  /* Where the nearest point of each distance left lies, the end the rounded
-   * parameter reaches asked first, and those left, each standing for those
-   * equal to it as the same pair of input points */
+  /* Where the nearest point of each distance left lies (#linesegm_param_side),
+   * and those left, each standing for those equal to it as the same pair of
+   * input points */
   int near[4], group[4], want = 0;
   for (int i = 0; i < 4; i++)
   {
@@ -8211,16 +8185,8 @@ segment_distance_square(const double *a, const double *b, const double *c,
     if (! (left & (1 << i)))
       continue;
     const double *p = pt[i][0], *s = pt[i][1], *e = pt[i][2];
-    if (side[i] == 1 &&
-        point_segment_dot_sign_inputs(p, e, e, s, ndims) <= 0)
-      near[i] = 1;
-    else if (point_segment_dot_sign_inputs(p, s, s, e, ndims) <= 0)
-      near[i] = 0;
-    else if (side[i] != 1 &&
-        point_segment_dot_sign_inputs(p, e, e, s, ndims) <= 0)
-      near[i] = 1;
-    else
-      near[i] = 2;
+    int side = linesegm_param_side(s, e, p, ndims);
+    near[i] = (side < 0) ? 0 : ((side > 0) ? 1 : 2);
     group[i] = 1 << i;
     for (int j = 0; j < i; j++)
     {
@@ -9579,33 +9545,6 @@ segment_interior_distance(const double *a, const double *b, const double *c,
 }
 
 /**
- * @brief Return the distance of a point to a segment in doubles, which orders
- * the ends #segment_distance_exact rounds and decides no answer
- */
-static pg_attribute_always_inline double
-point_segment_distance_approx(const double *p, const double *a,
-  const double *b, int ndims)
-{
-  double u[3], w[3], l2 = 0.0, wu = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    u[i] = b[i] - a[i];
-    w[i] = p[i] - a[i];
-    l2 += u[i] * u[i];
-    wu += w[i] * u[i];
-  }
-  double t = (l2 > 0.0) ? wu / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double result = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double dd = w[i] - t * u[i];
-    result += dd * dd;
-  }
-  return sqrt(result);
-}
-
-/**
  * @brief An end of one segment and the other segment, whose distance
  * #segment_distance_unscaled holds by its bound in doubles
  */
@@ -9664,8 +9603,8 @@ segment_distance_unscaled(const double *a, const double *b, const double *c,
   dist_cands_init(&s, sizeof(SegmentEnd), 0.0, INFINITY);
   for (int i = 0; i < 4; i++)
   {
-    double lo = filter ? point_segment_distance_approx(pt[i][0], pt[i][1],
-      pt[i][2], ndims) - margin : -INFINITY;
+    double lo = filter ? sqrt(point_segment_distance_sqr_approx(pt[i][0],
+      pt[i][1], pt[i][2], ndims)) - margin : -INFINITY;
     *(SegmentEnd *) dist_cands_push(&s, lo, INFINITY) =
       (SegmentEnd) {pt[i][0], pt[i][1], pt[i][2], ndims};
   }
@@ -11579,9 +11518,8 @@ tangent_same_pair(const TangentPoint *a, const TangentPoint *b)
    * share: its points fix it */
   if (a->arc || b->arc)
     return a->arc && b->arc && a->arc->half == b->arc->half &&
-      a->arc->s[0] == b->arc->s[0] && a->arc->s[1] == b->arc->s[1] &&
-      a->arc->m[0] == b->arc->m[0] && a->arc->m[1] == b->arc->m[1] &&
-      a->arc->e[0] == b->arc->e[0] && a->arc->e[1] == b->arc->e[1];
+      point_eq(a->arc->s, b->arc->s, 2) && point_eq(a->arc->m, b->arc->m, 2) &&
+      point_eq(a->arc->e, b->arc->e, 2);
   if (a->c1x == b->c1x && a->c1y == b->c1y && a->r1 == b->r1 &&
       a->c2x == b->c2x && a->c2y == b->c2y && a->r2 == b->r2)
     return true;
@@ -13671,7 +13609,7 @@ point_segm_within_filter(const double *p, const double *a, const double *b,
     fabs(a[1])), fmax(fabs(b[0]), fabs(b[1]))));
   if (! (big >= ARC_FILTER_MIN && big <= ARC_FILTER_MAX))
     return 2;
-  double v = sqrt(point_seg_dist2(p[0], p[1], a[0], a[1], b[0], b[1]));
+  double v = sqrt(point_segment_distance_sqr_approx(p, a, b, 2));
   double margin = 0x1p-40 * big;
   if (arc_gap_past(v, margin, dist))
     return 1;
@@ -13804,7 +13742,8 @@ arcsegm_within_exact(const double *a, const double *b, const ExactArc *arc,
   {
     double dax = a[0] - arc->cx, day = a[1] - arc->cy;
     double dbx = b[0] - arc->cx, dby = b[1] - arc->cy;
-    double closest = sqrt(point_seg_dist2(arc->cx, arc->cy, a[0], a[1], b[0], b[1]));
+    const double c[2] = {arc->cx, arc->cy};
+    double closest = sqrt(point_segment_distance_sqr_approx(c, a, b, 2));
     double furthest = sqrt(fmax(dax * dax + day * day, dbx * dbx + dby * dby));
     double gap = fmax(closest - arc->r, arc->r - furthest);
     double margin = 2.0 * arc->err + 0x1p-40 * (big + fabs(arc->cx) +
@@ -26038,31 +25977,6 @@ relate_in_area_union(double x, double y, const RelateComp *comps, int ncomp)
 }
 
 /**
- * @brief Return the squared distance from a point to a segment
- * @details The nearest point of the segment is the projection clamped to it.
- * A segment of no length is its start, which is exactly where the squared
- * length is zero; a squared length too small for a double is zero too. The
- * segment case of #point_edge_dist2
- */
-double
-point_seg_dist2(double px, double py, double x1, double y1, double x2,
-  double y2)
-{
-  const double ux = x2 - x1, uy = y2 - y1;
-  const double l2 = ux * ux + uy * uy;
-  if (l2 == 0.0)
-  {
-    const double dx = px - x1, dy = py - y1;
-    return dx * dx + dy * dy;
-  }
-  double s = ((px - x1) * ux + (py - y1) * uy) / l2;
-  if (s < 0.0) s = 0.0; else if (s > 1.0) s = 1.0;
-  const double qx = x1 + s * ux, qy = y1 + s * uy;
-  const double dx = px - qx, dy = py - qy;
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return the squared distance from a point to an arc edge
  * @details When the point projects within the arc's angular span the distance
  * is the difference to the supporting circle, which takes the root of the
@@ -26087,11 +26001,11 @@ point_arc_dist2(double px, double py, const Edge *e)
 
 /**
  * @brief Return the squared distance from a point to a single edge
- * @details The geometry layer's one reading of it, the square of what
- * #buffer_point_edge_distance answers for the buffer: the clip engine of a
- * moving point and the clearance search of a union (#relate_clearance) both
- * compare these squares, and none of them takes a root but the one an arc's
- * circle needs
+ * @details The square of the distance #buffer_point_edge_distance reads
+ * for the buffer, computed by #point_segment_distance_sqr_approx for a
+ * segment: the clip engine of a moving point and the clearance search of a
+ * union (#relate_clearance) both compare these squares, and none of them
+ * takes a root but the one an arc's circle needs
  */
 double
 point_edge_dist2(double px, double py, const Edge *e)
@@ -26105,7 +26019,11 @@ point_edge_dist2(double px, double py, const Edge *e)
     }
     case EDGE_LINESEG:
     case EDGE_POLYSEG:
-      return point_seg_dist2(px, py, e->x1, e->y1, e->x2, e->y2);
+    {
+      const double p[2] = {px, py}, a[2] = {e->x1, e->y1},
+        b[2] = {e->x2, e->y2};
+      return point_segment_distance_sqr_approx(p, a, b, 2);
+    }
     case EDGE_LINEARC:
     case EDGE_POLYARC:
       return point_arc_dist2(px, py, e);
