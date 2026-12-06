@@ -225,13 +225,14 @@ s2cell_cell_contains(S2CellId cell, S2CellId other)
 
 /**
  * @ingroup meos_s2cell
- * @brief Return the ancestor of @p cell at @p level
+ * @brief Return the ancestor of @p cell at @p resolution
  * @param[in] cell S2 cell
- * @param[in] level Level of the result, no finer than the level of @p cell
+ * @param[in] resolution Resolution of the result, the S2 level, no finer than
+ * the level of @p cell
  * @csqlfn #S2cell_cell_to_parent()
  */
 S2CellId
-s2cell_cell_to_parent(S2CellId cell, uint32_t level)
+s2cell_cell_to_parent(S2CellId cell, uint32_t resolution)
 {
   if (! s2cell_is_valid_cell(cell))
   {
@@ -239,27 +240,28 @@ s2cell_cell_to_parent(S2CellId cell, uint32_t level)
       "Value %" PRIu64 " does not encode a valid S2 cell", (uint64) cell);
     return (S2CellId) 0;
   }
-  if (level > s2cell_get_resolution(cell))
+  if (resolution > s2cell_get_resolution(cell))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The parent level %u must be coarser than the cell level %u", level,
+      "The parent level %u must be coarser than the cell level %u", resolution,
       s2cell_get_resolution(cell));
     return (S2CellId) 0;
   }
-  uint64 lsb = s2cell_lsb_for_level(level);
+  uint64 lsb = s2cell_lsb_for_level(resolution);
   return (cell & (~lsb + 1)) | lsb;
 }
 
 /**
  * @ingroup meos_s2cell
- * @brief Return the child of @p cell at @p level and Hilbert @p position
+ * @brief Return the child of @p cell at @p resolution and Hilbert @p position
  * @param[in] cell S2 cell
- * @param[in] level Level of the result, exactly one finer than @p cell
+ * @param[in] resolution Resolution of the result, the S2 level, exactly one
+ * finer than @p cell
  * @param[in] position Position along the Hilbert curve, in `[0, 3]`
  * @csqlfn #S2cell_cell_to_child()
  */
 S2CellId
-s2cell_cell_to_child(S2CellId cell, uint32_t level, uint32_t position)
+s2cell_cell_to_child(S2CellId cell, uint32_t resolution, uint32_t position)
 {
   if (! s2cell_is_valid_cell(cell))
   {
@@ -268,11 +270,11 @@ s2cell_cell_to_child(S2CellId cell, uint32_t level, uint32_t position)
     return (S2CellId) 0;
   }
   uint32_t cell_level = s2cell_get_resolution(cell);
-  if (level != cell_level + 1 || level > S2_MAX_LEVEL)
+  if (resolution != cell_level + 1 || resolution > S2_MAX_LEVEL)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The child level %u must be exactly one finer than the cell level %u",
-      level, cell_level);
+      resolution, cell_level);
     return (S2CellId) 0;
   }
   if (position > 3)
@@ -287,14 +289,15 @@ s2cell_cell_to_child(S2CellId cell, uint32_t level, uint32_t position)
 
 /**
  * @ingroup meos_s2cell
- * @brief Return the descendants of @p cell at @p level
+ * @brief Return the descendants of @p cell at @p resolution
  * @param[in] cell S2 cell
- * @param[in] level Level of the results, no finer than 30
+ * @param[in] resolution Resolution of the results, the S2 level, no finer
+ * than 30
  * @param[out] count Number of descendants returned
  * @return A palloc'd array of `4 ^ (level - cell level)` cells (caller frees)
  */
 S2CellId *
-s2cell_cell_to_children(S2CellId cell, uint32_t level, int *count)
+s2cell_cell_to_children(S2CellId cell, uint32_t resolution, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -307,25 +310,25 @@ s2cell_cell_to_children(S2CellId cell, uint32_t level, int *count)
     return NULL;
   }
   uint32_t cell_level = s2cell_get_resolution(cell);
-  if (level <= cell_level || level > S2_MAX_LEVEL)
+  if (resolution <= cell_level || resolution > S2_MAX_LEVEL)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The children level %u must be finer than the cell level %u and at "
-      "most %u", level, cell_level, S2_MAX_LEVEL);
+      "most %u", resolution, cell_level, S2_MAX_LEVEL);
     return NULL;
   }
-  uint32_t levels = level - cell_level;
+  uint32_t levels = resolution - cell_level;
   /* Guard the allocation: 4 ^ 11 cells already exceed four million */
   if (levels > 11)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The children level %u is more than 11 levels finer than the cell "
-      "level %u", level, cell_level);
+      "level %u", resolution, cell_level);
     return NULL;
   }
   int64 num = INT64_C(1) << (2 * levels);
   S2CellId *result = palloc(sizeof(S2CellId) * (size_t) num);
-  uint64 lsb = s2cell_lsb_for_level(level);
+  uint64 lsb = s2cell_lsb_for_level(resolution);
   /* The first descendant is the one covering the smallest leaf of the cell,
    * and successive descendants are two sentinel bits apart */
   S2CellId child = s2cell_range_min(cell) + lsb - 1;
@@ -565,19 +568,19 @@ s2cell_xyz_to_lonlat(const double xyz[3], double *longitude, double *latitude)
 
 /**
  * @ingroup meos_s2cell
- * @brief Return the S2 cell of @p level containing a geodetic position
+ * @brief Return the S2 cell of @p resolution containing a geodetic position
  * @param[in] longitude,latitude Position in degrees
- * @param[in] level Level of the result, in `[0, 30]`
+ * @param[in] resolution Resolution of the result, the S2 level, in `[0, 30]`
  */
 S2CellId
-s2cell_point_to_cell(double longitude, double latitude, uint32_t level)
+s2cell_point_to_cell(double longitude, double latitude, uint32_t resolution)
 {
   if (! ensure_finite(longitude) || ! ensure_finite(latitude))
     return (S2CellId) 0;
-  if (level > S2_MAX_LEVEL)
+  if (resolution > S2_MAX_LEVEL)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The S2 level %u must be in [0, %u]", level, S2_MAX_LEVEL);
+      "The S2 level %u must be in [0, %u]", resolution, S2_MAX_LEVEL);
     return (S2CellId) 0;
   }
   if (latitude < -90.0 || latitude > 90.0)
@@ -592,7 +595,7 @@ s2cell_point_to_cell(double longitude, double latitude, uint32_t level)
   uint32_t i = s2cell_st_to_ij(s2cell_uv_to_st(u));
   uint32_t j = s2cell_st_to_ij(s2cell_uv_to_st(v));
   S2CellId result;
-  s2cell_from_face_ij(face, i, j, level, &result);
+  s2cell_from_face_ij(face, i, j, resolution, &result);
   return result;
 }
 

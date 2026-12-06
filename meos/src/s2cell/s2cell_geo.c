@@ -70,25 +70,25 @@
  * @ingroup meos_s2cell
  * @brief Return the S2 cell covering a lon/lat point at a level
  * @param[in] point Point geometry in a lon/lat (SRID 4326) reference system
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @csqlfn #S2cell_point_to_cell()
  */
 S2CellId
-geo_to_s2cell_cell(const GSERIALIZED *point, int32 level)
+geo_to_s2cell_cell(const GSERIALIZED *point, int32 resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(point, (S2CellId) 0);
   if (! ensure_point_type(point) || ! ensure_not_empty(point) ||
       ! ensure_srid_is_latlong(gserialized_get_srid(point)) ||
-      ! ensure_valid_cell_resolution(T_TS2CELL, level))
+      ! ensure_valid_cell_resolution(T_TS2CELL, resolution))
     return (S2CellId) 0;
   /* A geodetic point lies in the cell its great-circle outline bounds
    * (#s2cell_point_cell_geodetic), a planar one in the cell its
    * straight-edged outline bounds (#s2cell_point_cell_planar) */
   const POINT2D *p = GSERIALIZED_POINT2D_P(point);
   return FLAGS_GET_GEODETIC(point->gflags) ?
-    s2cell_point_cell_geodetic(p->x, p->y, (uint32_t) level) :
-    s2cell_point_cell_planar(p->x, p->y, (uint32_t) level);
+    s2cell_point_cell_geodetic(p->x, p->y, (uint32_t) resolution) :
+    s2cell_point_cell_planar(p->x, p->y, (uint32_t) resolution);
 }
 
 /*****************************************************************************
@@ -471,16 +471,16 @@ lwgeom_to_cells_into(LWGEOM *geom, int32 level, s2cell_buf *out)
  * their components, and any other type, alone or inside a collection, is
  * refused. An empty geography meets no cell and gives `NULL`.
  * @param[in] gs Geography
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @errval NULL
  * @csqlfn #Geo_to_s2cellset()
  */
 Set *
-geo_to_s2cell_set(const GSERIALIZED *gs, int32 level)
+geo_to_s2cell_set(const GSERIALIZED *gs, int32 resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_valid_cell_resolution(T_TS2CELL, level) ||
+  if (! ensure_valid_cell_resolution(T_TS2CELL, resolution) ||
       ! ensure_geodetic_geo(gs) ||
       ! ensure_srid_is_latlong(gserialized_get_srid(gs)))
     return NULL;
@@ -490,7 +490,7 @@ geo_to_s2cell_set(const GSERIALIZED *gs, int32 level)
     return NULL;
   s2cell_buf buf;
   s2cell_buf_init(&buf, 64);
-  lwgeom_to_cells_into(lwgeom, level, &buf);
+  lwgeom_to_cells_into(lwgeom, resolution, &buf);
   lwgeom_free(lwgeom);
   if (buf.error)
   {
@@ -502,7 +502,7 @@ geo_to_s2cell_set(const GSERIALIZED *gs, int32 level)
     s2cell_buf_free(&buf);
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The cover of the geometry at level %d exceeds %d cells",
-      level, S2CELL_MAX_COVER_CELLS);
+      resolution, S2CELL_MAX_COVER_CELLS);
     return NULL;
   }
   return s2cell_buf_to_set(&buf);
