@@ -143,8 +143,8 @@ Datum
 H3_cell_to_children(PG_FUNCTION_ARGS)
 {
   H3Index origin = PG_GETARG_H3INDEX(0);
-  int child_res = PG_GETARG_INT32(1);
-  Set *result = h3_cell_to_children(origin, child_res);
+  int resolution = PG_GETARG_INT32(1);
+  Set *result = h3_cell_to_children(origin, resolution);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_SET_P(result);
@@ -180,8 +180,8 @@ Datum
 H3_uncompact_cells(PG_FUNCTION_ARGS)
 {
   Set *cells = PG_GETARG_SET_P(0);
-  int res = PG_GETARG_INT32(1);
-  Set *result = h3_uncompact_cells(cells, res);
+  int resolution = PG_GETARG_INT32(1);
+  Set *result = h3_uncompact_cells(cells, resolution);
   PG_FREE_IF_COPY(cells, 0);
   if (! result)
     PG_RETURN_NULL();
