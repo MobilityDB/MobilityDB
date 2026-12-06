@@ -162,4 +162,8 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   not empty in `ea_spatialrel_tspatial_geo`; 7,872 empty-geometry calls and 80,000 random pairs
   answer as before, CGAL agrees on the 986 rows of g95-geometry, and covers takes 0.531 and
   0.620 of GEOS called directly.
+  MobilityDB #4080 (branch `refactor/box3d-faces`, OPEN) builds the geometry of a box with Z from
+  its eight corners, set once (`box3d_corners`), and every polygon of four of them through one
+  function (`box3d_face`); CGAL agrees on the 4,000 boxes of box3d (the eight shapes, planar and
+  geodetic), and `stbox_to_geo` takes 0.978 of its time before.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
