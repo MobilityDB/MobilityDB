@@ -1630,6 +1630,19 @@ geom_distance_faces_type(uint32_t type)
 }
 
 /**
+ * @brief Return true if a geometry of the type is one #geom_distance2d reads
+ * before deserializing it: one of straight edges
+ * (#geom_distance_straight_type), a geometry collection, or a triangle, a TIN
+ * or a polyhedral surface (#geom_distance_faces_type)
+ */
+static bool
+geom_distance2d_read_type(uint32_t type)
+{
+  return geom_distance_straight_type(type) || type == COLLECTIONTYPE ||
+    geom_distance_faces_type(type);
+}
+
+/**
  * @brief Return the number of segments of a point array: a single point is a
  * segment of no length
  */
@@ -2350,10 +2363,6 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
   return pairs ? best : DBL_MAX;
 }
 
-/** Point arrays the distance walks hold on the stack, the rings and members
- * of the two geometries */
-#define GEOM_DISTANCE_ARRAYS 32
-
 /**
  * @brief Return true if a geometry of the type is one of points and segments
  * whose 3D distance #geom_distance3d_exact answers
@@ -2366,46 +2375,64 @@ geom_distance3d_straight_type(uint32_t type)
 }
 
 /**
- * @brief Return the point arrays of a serialized geometry of the types
- * #geom_distance3d_straight_type admits, read in place, writing their number
- * in the last argument
- * @details Each array references the serialized coordinates, as
- * #geo_walk_measure reads them: one for a point or a line, one per member of
- * a multipoint or a multiline. They are written in @p stack where they fit,
- * and allocated otherwise
- * @param[in] gs Geometry
- * @param[in] stack Arrays on the caller's stack, #GEOM_DISTANCE_ARRAYS
- * @param[out] n Number of arrays
+ * @brief A face of a geometry in 3D, a polygon or a triangle all of whose
+ * vertices lie exactly in one plane, which three of them span
+ * @details The face is the region its rings bound in that plane, holes
+ * included, read by the parity of the crossings of a ray (#geom_face_inside)
  */
-static POINTARRAY *
-geom_distance_gs_arrays(const GSERIALIZED *gs, POINTARRAY *stack,
-  uint32_t *n)
+typedef struct
 {
-  lwflags_t flags = gs_walk_flags(gs);
-  size_t ptsize = (size_t) FLAGS_NDIMS(flags) * sizeof(double);
-  const uint8_t *p = gs_geometry_ptr(gs);
-  uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
-  bool multi = (type == MULTIPOINTTYPE || type == MULTILINETYPE);
-  *n = multi ? num : 1;
-  POINTARRAY *result = (*n > GEOM_DISTANCE_ARRAYS) ?
-    palloc(sizeof(POINTARRAY) * *n) : stack;
-  size_t off = multi ? 8 : 0;
-  for (uint32_t i = 0; i < *n; i++)
-  {
-    uint32_t npoints;
-    memcpy(&npoints, p + off + 4, 4);
-    gs_ptarray_view(&result[i], p + off + 8, npoints, flags);
-    off += 8 + npoints * ptsize;
-  }
-  return result;
-}
+  POINTARRAY *const *rings;  /**< Rings, the exterior first */
+  uint32_t nrings;           /**< Number of rings */
+  const double *a, *b, *c;   /**< Three vertices spanning the plane */
+  int axis;                  /**< An axis the normal is not parallel to */
+  int naxis;                 /**< The axis the normal lies along, or -1 */
+  double lo[3], hi[3];       /**< Box of the vertices: x, y and z where the
+                              *   plane is read (#geom_face_plane), x and y
+                              *   where the 2D inside test reads the face
+                              *   (#geom_face_box) */
+  bool boxed;                /**< Whether #geom_face_box has set the box on
+                              *   x and y */
+} GeomFace;
+
+/** Point arrays and faces a geometry holds on the stack, beyond which they
+ * are allocated */
+#define GEOM_FACES_ARRAYS 16
+#define GEOM_FACES_FACES 4
+
+/**
+ * @brief The point arrays and the faces of a geometry, read in place on its
+ * serialized form (#geom_faces_init), the one reading of its readers in 2D
+ * and 3D: #geom_distance3d_exact, #geom_distance2d_faces,
+ * #geom_dwithin2d_exact, #geom_dwithin3d_faces and
+ * #geom_point_intersects3d_faces
+ * @details The point arrays reference the serialized coordinates, as
+ * #geo_walk_measure reads them, held with the faces in the arrays on the
+ * stack of the structure until they outgrow them
+ */
+typedef struct
+{
+  const POINTARRAY **arrs;   /**< Points, lines and rings */
+  uint32_t narrs, caparrs;   /**< Their number and the capacity */
+  GeomFace *faces;           /**< Faces */
+  uint32_t nfaces, capfaces; /**< Their number and the capacity */
+  POINTARRAY *pas;           /**< The point arrays themselves */
+  POINTARRAY **rings;        /**< The rings of the faces, in order */
+  uint32_t npas, nrings;     /**< Their numbers */
+  const POINTARRAY *arrstack[GEOM_FACES_ARRAYS];
+  POINTARRAY pastack[GEOM_FACES_ARRAYS];
+  POINTARRAY *ringstack[GEOM_FACES_ARRAYS];
+  GeomFace facestack[GEOM_FACES_FACES];
+} GeomFaces;
+
+static bool geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs,
+  bool flat);
+static void geom_faces_free(GeomFaces *gf);
 
 /**
  * @brief Return the double nearest the distance of two geometries of points
  * and segments, 3D, read on their serialized form
- * (#geom_distance_walk, #geom_distance_gs_arrays)
+ * (#geom_distance_walk, #geom_faces_init)
  * @param[in] gs1,gs2 Geometries with Z of the types
  * #geom_distance3d_straight_type admits, not empty
  * @param[in] cut Distance at which the walk stops, as #geom_distance_walk reads
@@ -2415,37 +2442,25 @@ static double
 geom_distance3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   const double *cut, bool *within)
 {
-  const GSERIALIZED *gss[2] = {gs1, gs2};
-  POINTARRAY stack[2][GEOM_DISTANCE_ARRAYS], *pas[2];
-  const POINTARRAY *pstack[2][GEOM_DISTANCE_ARRAYS];
-  const POINTARRAY **arrs[2];
-  uint32_t npas[2];
-  for (int i = 0; i < 2; i++)
-  {
-    pas[i] = geom_distance_gs_arrays(gss[i], stack[i], &npas[i]);
-    if (npas[i] > GEOM_DISTANCE_ARRAYS)
-      arrs[i] = palloc(sizeof(POINTARRAY *) * npas[i]);
-    else
-      /* The stack holds the pointers written below, none read before */
-      /* cppcheck-suppress legacyUninitvar */
-      arrs[i] = pstack[i];
-    for (uint32_t k = 0; k < npas[i]; k++)
-      arrs[i][k] = &pas[i][k];
-  }
+  GeomFaces faces[2];
+  /* A geometry of points and segments holds no face, so its reading cannot
+   * fail */
+  geom_faces_init(&faces[0], gs1, false);
+  geom_faces_init(&faces[1], gs2, false);
   /* The boxes the serialized geometries carry, rounded outward to floats,
-   * bound every coordinate, each finite (#ensure_finite_geo). A float holds 24 bits and no magnitude below
-   * 2^-149, so the boxes are read only where they are tight: their largest
-   * magnitude within 2^100 of 1 and their extent at least 2^-20 of it, the
-   * rounding of a float then at most an eighth of the extent. Elsewhere, or
-   * where either box is missing or not finite, the walk reads the
-   * coordinates themselves; two single segments, which the walk answers at
-   * once, read no box */
+   * bound every coordinate, each finite (#ensure_finite_geo). A float holds
+   * 24 bits and no magnitude below 2^-149, so the boxes are read only where
+   * they are tight: their largest magnitude within 2^100 of 1 and their
+   * extent at least 2^-20 of it, the rounding of a float then at most an
+   * eighth of the extent. Elsewhere, or where either box is missing or not
+   * finite, the walk reads the coordinates themselves; two single segments,
+   * which the walk answers at once, read no box */
   GBOX box[2];
   double bounds[2];
   const double *pbounds = NULL;
-  bool single = npas[0] == 1 && npas[1] == 1 &&
-    geom_distance_nsegs(&pas[0][0]) == 1 &&
-    geom_distance_nsegs(&pas[1][0]) == 1;
+  bool single = faces[0].narrs == 1 && faces[1].narrs == 1 &&
+    geom_distance_nsegs(faces[0].arrs[0]) == 1 &&
+    geom_distance_nsegs(faces[1].arrs[0]) == 1;
   if (! single && gserialized_fast_gbox_p(gs1, &box[0]) == LW_SUCCESS &&
       gserialized_fast_gbox_p(gs2, &box[1]) == LW_SUCCESS &&
       FLAGS_GET_Z(box[0].flags) && FLAGS_GET_Z(box[1].flags))
@@ -2480,15 +2495,12 @@ geom_distance3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
       pbounds = bounds;
     }
   }
-  double best = geom_distance_walk(arrs[0], npas[0], arrs[1], npas[1], 3,
-    pbounds, cut, within);
-  for (int i = 0; i < 2; i++)
-  {
-    if (arrs[i] != pstack[i])
-      pfree(arrs[i]);
-    if (pas[i] != stack[i])
-      pfree(pas[i]);
-  }
+  double best = geom_distance_walk(
+    (const POINTARRAY *const *) faces[0].arrs, faces[0].narrs,
+    (const POINTARRAY *const *) faces[1].arrs, faces[1].narrs, 3, pbounds, cut,
+    within);
+  geom_faces_free(&faces[0]);
+  geom_faces_free(&faces[1]);
   return best;
 }
 
@@ -2846,10 +2858,7 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * polygons their faces draw (#geom_distance_faces_type) */
   uint32_t stype1 = gserialized_get_type(gs1);
   uint32_t stype2 = gserialized_get_type(gs2);
-  if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE ||
-       geom_distance_faces_type(stype1)) &&
-      (geom_distance_straight_type(stype2) || stype2 == COLLECTIONTYPE ||
-       geom_distance_faces_type(stype2)))
+  if (geom_distance2d_read_type(stype1) && geom_distance2d_read_type(stype2))
   {
     double result = 0.0;
     bool straight = true;
@@ -3576,9 +3585,10 @@ geom_dwithin_curves(const LWGEOM *geom1, const LWGEOM *geom2, double dist,
  * @brief Return true if two geometries are within a distance
  * @details Two geometries are answered exactly: the answer is that of their
  * exact distance, whatever double that distance rounds to. Those of straight
- * edges are read in place by the walk of the distance (#geom_dwithin2d_exact),
- * and those carrying an arc, a triangle, a TIN or a polyhedral surface, or
- * held in a collection, edge by edge (#geom_dwithin_curves)
+ * edges and of faces, a triangle, a TIN and a polyhedral surface, and the
+ * collections of these, are read in place by the walk of the distance, as
+ * #geom_distance2d reads them (#geom_dwithin2d_exact), and those carrying an
+ * arc edge by edge (#geom_dwithin_curves)
  * @param[in] gs1,gs2 Geometries
  * @param[in] dist Distance
  * @pre The arguments are valid, as #geom_dwithin2d ensures
@@ -3596,19 +3606,20 @@ geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Two points are answered from their coordinates without deserializing
    * them, as #geom_distance2d measures them */
-  if (gserialized_get_type(gs1) == POINTTYPE &&
-      gserialized_get_type(gs2) == POINTTYPE)
+  uint32_t stype1 = gserialized_get_type(gs1);
+  uint32_t stype2 = gserialized_get_type(gs2);
+  if (stype1 == POINTTYPE && stype2 == POINTTYPE)
   {
     const double *p = (const double *) GSERIALIZED_POINT2D_P(gs1);
     const double *q = (const double *) GSERIALIZED_POINT2D_P(gs2);
     return point_segment_offset_sign(p, q, q, 2, dist) <= 0;
   }
 
-  /* Two geometries of straight edges are read in place, with no geometry
-   * deserialized, as #geom_distance2d reads them (#geom_dwithin2d_exact) */
+  /* Two geometries of straight edges or of faces, a collection of them
+   * included, are read in place, with no geometry deserialized, as
+   * #geom_distance2d reads them (#geom_dwithin2d_exact) */
   bool result = false;
-  if (geom_distance_straight_type(gserialized_get_type(gs1)) &&
-      geom_distance_straight_type(gserialized_get_type(gs2)) &&
+  if (geom_distance2d_read_type(stype1) && geom_distance2d_read_type(stype2) &&
       geom_dwithin2d_exact(gs1, gs2, dist, &result))
     return result;
 
@@ -3672,58 +3683,15 @@ geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
     geom_dwithin3d(gs1, gs2, dist) : geom_dwithin2d(gs1, gs2, dist);
 }
 
-/**
- * @brief A face of a geometry in 3D, a polygon or a triangle all of whose
- * vertices lie exactly in one plane, which three of them span
- * @details The face is the region its rings bound in that plane, holes
- * included, read by the parity of the crossings of a ray (#geom_face_inside)
- */
-typedef struct
-{
-  POINTARRAY *const *rings;  /**< Rings, the exterior first */
-  uint32_t nrings;           /**< Number of rings */
-  const double *a, *b, *c;   /**< Three vertices spanning the plane */
-  int axis;                  /**< An axis the normal is not parallel to */
-  int naxis;                 /**< The axis the normal lies along, or -1 */
-  double lo[3], hi[3];       /**< Box of the vertices */
-} GeomFace;
-
-/** Point arrays and faces a geometry in 3D holds on the stack, beyond which
- * they are allocated */
-#define GEOM_FACES_ARRAYS 16
-#define GEOM_FACES_FACES 4
-
-/**
- * @brief The point arrays and the faces of a geometry in 3D, read in place on
- * its serialized form (#geom_faces_init)
- * @details The point arrays reference the serialized coordinates, as
- * #geom_distance_gs_arrays reads them, held with the faces in the arrays on
- * the stack of the structure until they outgrow them
- */
-typedef struct
-{
-  const POINTARRAY **arrs;   /**< Points, lines and rings */
-  uint32_t narrs, caparrs;   /**< Their number and the capacity */
-  GeomFace *faces;           /**< Faces */
-  uint32_t nfaces, capfaces; /**< Their number and the capacity */
-  POINTARRAY *pas;           /**< The point arrays themselves */
-  POINTARRAY **rings;        /**< The rings of the faces, in order */
-  uint32_t npas, nrings;     /**< Their numbers */
-  const POINTARRAY *arrstack[GEOM_FACES_ARRAYS];
-  POINTARRAY pastack[GEOM_FACES_ARRAYS];
-  POINTARRAY *ringstack[GEOM_FACES_ARRAYS];
-  GeomFace facestack[GEOM_FACES_FACES];
-} GeomFaces;
-
 /** The origin and the unit vectors of the axes, as points */
 static const double GEOM_FACE_ORIGIN[3] = {0.0, 0.0, 0.0};
 static const double GEOM_FACE_AXIS[3][3] = {{1.0, 0.0, 0.0},
   {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
 
 /**
- * @brief Append a point array to those of a geometry in 3D
+ * @brief Append a point array to those of a geometry
  */
-static void
+static inline void
 geom_faces_add_array(GeomFaces *gf, const POINTARRAY *pa)
 {
   if (gf->narrs == gf->caparrs)
@@ -3739,6 +3707,59 @@ geom_faces_add_array(GeomFaces *gf, const POINTARRAY *pa)
       gf->arrs = repalloc(gf->arrs, sizeof(POINTARRAY *) * gf->caparrs);
   }
   gf->arrs[gf->narrs++] = pa;
+  return;
+}
+
+/**
+ * @brief Start the box of the vertices of a face, empty on its first
+ * @p ndims coordinates (#geom_face_box, #geom_face_plane)
+ */
+static inline void
+geom_face_box_start(GeomFace *face, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    face->lo[k] = INFINITY;
+    face->hi[k] = -INFINITY;
+  }
+  return;
+}
+
+/**
+ * @brief Extend the box of the vertices of a face by a vertex, on its first
+ * @p ndims coordinates (#geom_face_box, #geom_face_plane)
+ */
+static pg_attribute_always_inline void
+geom_face_box_add(GeomFace *face, const double *v, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    if (v[k] < face->lo[k])
+      face->lo[k] = v[k];
+    if (v[k] > face->hi[k])
+      face->hi[k] = v[k];
+  }
+  return;
+}
+
+/**
+ * @brief Set the box on x and y of the vertices of a face, once, where the 2D
+ * inside test reads the face (#geom_faces_inside2d)
+ * @pre The face has a ring (#geom_faces_gs_count)
+ */
+static void
+geom_face_box(GeomFace *face)
+{
+  assert(face->nrings > 0);
+  if (face->boxed)
+    return;
+  face->boxed = true;
+  geom_face_box_start(face, 2);
+  POINTARRAY *const *rings = face->rings;
+  size_t st = geom_pa_stride(rings[0]);
+  for (uint32_t r = 0; r < face->nrings; r++)
+    for (uint32_t i = 0; i < rings[r]->npoints; i++)
+      geom_face_box_add(face, geom_pa_point(rings[r], st, i), 2);
   return;
 }
 
@@ -3786,11 +3807,7 @@ geom_face_plane(GeomFace *face)
     return 0;
 
   face->a = a; face->b = b; face->c = c;
-  for (int k = 0; k < 3; k++)
-  {
-    face->lo[k] = INFINITY;
-    face->hi[k] = -INFINITY;
-  }
+  geom_face_box_start(face, 3);
   /* The normal formed once, at the first vertex not spanning the plane, where
    * it is held exactly (#plane_normal_exact), each such vertex then read
    * against it (#plane_normal_offset_sign); a triangle forms none */
@@ -3835,13 +3852,7 @@ geom_face_plane(GeomFace *face)
             return -1;
         }
       }
-      for (int k = 0; k < 3; k++)
-      {
-        if (v[k] < face->lo[k])
-          face->lo[k] = v[k];
-        if (v[k] > face->hi[k])
-          face->hi[k] = v[k];
-      }
+      geom_face_box_add(face, v, 3);
     }
   /* The normal has a component that is not zero; an axis other than its own
    * is one the normal is not parallel to */
@@ -3852,8 +3863,10 @@ geom_face_plane(GeomFace *face)
 }
 
 /**
- * @brief Append a face of a geometry in 3D, its plane read once its segments
- * do not answer (#geom_faces_planes)
+ * @brief Append a face of a geometry, its plane read in 3D once its segments
+ * do not answer (#geom_faces_planes), and the box of its vertices set where a
+ * reading needs it: on x and y in 2D (#geom_face_box), on x, y and z in 3D
+ * with its plane (#geom_face_plane)
  */
 static void
 geom_faces_add_face(GeomFaces *gf, POINTARRAY *const *rings, uint32_t nrings)
@@ -3861,6 +3874,7 @@ geom_faces_add_face(GeomFaces *gf, POINTARRAY *const *rings, uint32_t nrings)
   GeomFace *face = &gf->faces[gf->nfaces++];
   face->rings = rings;
   face->nrings = nrings;
+  face->boxed = false;
   return;
 }
 
@@ -4002,7 +4016,7 @@ geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
 }
 
 /* A point array of the geometry, referencing its serialized coordinates */
-static POINTARRAY *
+static inline POINTARRAY *
 geom_faces_gs_array(GeomFaces *gf, const uint8_t *pts, uint32_t npoints,
   lwflags_t flags)
 {
@@ -4013,9 +4027,24 @@ geom_faces_gs_array(GeomFaces *gf, const uint8_t *pts, uint32_t npoints,
 }
 
 /**
- * @brief Return true if a geometry in 3D serialized at @p p is one of points,
- * segments and faces lying exactly in a plane, appending its point arrays and
- * its faces, read in place, and setting in @p size the bytes it takes
+ * @brief Return the point array of a point, a line or a triangle serialized
+ * at @p p, read in place and appended to those of a geometry, setting in
+ * @p size the bytes it takes
+ */
+static pg_attribute_always_inline POINTARRAY *
+geom_faces_gs_points(GeomFaces *gf, const uint8_t *p, size_t ptsize,
+  lwflags_t flags, size_t *size)
+{
+  uint32_t num;
+  memcpy(&num, p + 4, 4);
+  *size = 8 + (size_t) num * ptsize;
+  return geom_faces_gs_array(gf, p + 8, num, flags);
+}
+
+/**
+ * @brief Return true if a geometry serialized at @p p is one of points,
+ * segments and faces, appending its point arrays and its faces, read in
+ * place, and setting in @p size the bytes it takes
  * @details A point, a line, a polygon, a triangle, and the collections of
  * these, a TIN and a polyhedral surface among them, as #geom_faces_gs_count
  * counts them, their faces appended and their planes read later
@@ -4034,8 +4063,7 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
     case LINETYPE:
     case TRIANGLETYPE:
     {
-      POINTARRAY *pa = geom_faces_gs_array(gf, p + 8, num, flags);
-      *size = 8 + (size_t) num * ptsize;
+      POINTARRAY *pa = geom_faces_gs_points(gf, p, ptsize, flags, size);
       /* A triangle with no point has no ring and adds no face, as
        * #geom_faces_gs_count counts it */
       if (type != TRIANGLETYPE || num == 0)
@@ -4086,16 +4114,17 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
 }
 
 /**
- * @brief Return true if a serialized geometry in 3D is one of points, segments
- * and faces, reading its point arrays and its faces in place
- * (#geom_faces_gs_read)
- * @details The point arrays and the faces are counted first
- * (#geom_faces_gs_count), so that the arrays holding them, and the rings a face
- * references, are sized once. The faces of a solid are those of its surface,
- * and its inside is read apart (#geom_faces_solid_contains). A geometry
- * carrying an arc is not read, nor, in 3D, a solid inside a collection. Whether
- * the vertices of a face lie exactly in one plane is read later, only where
- * the segments do not answer (#geom_faces_planes)
+ * @brief Return true if a serialized geometry is one of points, segments and
+ * faces, reading its point arrays and its faces in place (#geom_faces_gs_read)
+ * @details A point, a line, and a multipoint or a multiline whose members fit
+ * the arrays on the stack are read at once. The point arrays and the faces of
+ * any other geometry are counted (#geom_faces_gs_count), so that the arrays
+ * holding them, and the rings a face references, are sized once. The faces
+ * of a solid are those of its surface, and its inside is read apart
+ * (#geom_faces_solid_contains). A geometry carrying an arc is not read, nor,
+ * in 3D, a solid inside a collection. Whether the vertices of a face lie
+ * exactly in one plane is read later, only where the segments do not answer
+ * (#geom_faces_planes)
  * @param[out] gf Point arrays and faces
  * @param[in] gs Geometry
  * @param[in] flat Whether the geometry is read in 2D, where a solid is the
@@ -4116,6 +4145,20 @@ geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs, bool flat)
   const uint8_t *p = gs_geometry_ptr(gs);
   uint32_t narrs = 0, nfaces = 0;
   size_t size;
+  /* A point, a line, and a multipoint or a multiline whose members fit the
+   * arrays on the stack hold no ring and no face, so they are read without
+   * counting them first, a point or a line by its one point array */
+  uint32_t type, num;
+  memcpy(&type, p, 4);
+  memcpy(&num, p + 4, 4);
+  if (type == POINTTYPE || type == LINETYPE)
+  {
+    geom_faces_gs_points(gf, p, ptsize, flags, &size);
+    return true;
+  }
+  if ((type == MULTIPOINTTYPE || type == MULTILINETYPE) &&
+      num <= GEOM_FACES_ARRAYS)
+    return geom_faces_gs_read(gf, p, ptsize, flags, &size);
   bool solid = ! flat && FLAGS_GET_SOLID(gserialized_get_lwflags(gs));
   if (! geom_faces_gs_count(p, ptsize, solid, &narrs, &nfaces, &size))
     return false;
@@ -4158,23 +4201,31 @@ geom_faces_free(GeomFaces *gf)
  * @details The first point of every point array is read, the rings of a
  * polygon included: each is a point of its geometry, so one inside a face of
  * the other makes the distance 0, and the first point of every part is among
- * them (#geom_distance_rings_contain)
+ * them (#geom_distance_rings_contain). A face is read only for a point inside
+ * the box of its vertices on x and y (#geom_face_box)
  */
 static bool
-geom_faces_inside2d(const GeomFaces *g1, const GeomFaces *g2)
+geom_faces_inside2d(GeomFaces *g1, GeomFaces *g2)
 {
   for (int g = 0; g < 2; g++)
   {
-    const GeomFaces *pts = g ? g2 : g1, *faces = g ? g1 : g2;
+    const GeomFaces *pts = g ? g2 : g1;
+    GeomFaces *faces = g ? g1 : g2;
     for (uint32_t i = 0; i < pts->narrs; i++)
     {
       if (pts->arrs[i]->npoints == 0)
         continue;
       const POINT2D *q = getPoint2d_cp(pts->arrs[i], 0);
       for (uint32_t j = 0; j < faces->nfaces; j++)
-        if (geom_distance_rings_contain(faces->faces[j].rings,
-            faces->faces[j].nrings, q))
+      {
+        GeomFace *f = &faces->faces[j];
+        geom_face_box(f);
+        if (q->x < f->lo[0] || q->x > f->hi[0] || q->y < f->lo[1] ||
+            q->y > f->hi[1])
+          continue;
+        if (geom_distance_rings_contain(f->rings, f->nrings, q))
           return true;
+      }
     }
   }
   return false;
@@ -4194,7 +4245,7 @@ geom_faces_inside2d(const GeomFaces *g1, const GeomFaces *g2)
  * @param[in,out] within As #geom_distance_walk reads it @nullable
  */
 static pg_attribute_always_inline double
-geom_faces_distance2d(const GeomFaces *g1, const GeomFaces *g2,
+geom_faces_distance2d(GeomFaces *g1, GeomFaces *g2,
   const double *cut, bool *within)
 {
   double best = geom_distance_walk(
@@ -4233,8 +4284,8 @@ geom_distance2d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
- * @brief Return true if two geometries of straight edges are read in place
- * (#geom_faces_init), setting in @p result whether they are within a
+ * @brief Return true if two geometries of points, segments and faces are read
+ * in place (#geom_faces_init), setting in @p result whether they are within a
  * distance, exactly, in 2D
  * @details The double nearest their distance decides where it differs from the
  * distance, since rounding is monotone, and the walk that finds it stops once
@@ -4242,7 +4293,7 @@ geom_distance2d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * two of their segments are within it (#geom_dwithin_segs), and is 0 where a
  * point of one lies inside a face of the other, which the kernel has read
  * where no segment is within the distance
- * @param[in] gs1,gs2 Geometries of the types #geom_distance_straight_type
+ * @param[in] gs1,gs2 Geometries of the types #geom_distance2d_read_type
  * admits, not empty
  * @param[in] dist Distance, finite and not negative
  * @param[out] result The answer
