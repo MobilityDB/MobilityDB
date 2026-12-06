@@ -209,6 +209,8 @@ extern int nsegment_cmp(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_eq(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_ge(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_gt(const Nsegment *ns1, const Nsegment *ns2);
+extern uint32 nsegment_hash(const Nsegment *ns);
+extern uint64 nsegment_hash_extended(const Nsegment *ns, uint64 seed);
 extern bool nsegment_le(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_lt(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_ne(const Nsegment *ns1, const Nsegment *ns2);

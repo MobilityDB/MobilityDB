@@ -426,6 +426,14 @@ int main(void)
   bool_result = nsegment_gt(nsegment1, nsegment2);
   printf("nsegment_gt(%s, %s): %c\n", nsegment1_out, nsegment2_out, bool_result ? 't' : 'n');
 
+  /* uint32 nsegment_hash(const Nsegment *ns); */
+  uint32_result = nsegment_hash(nsegment1);
+  printf("nsegment_hash(%s): %u\n", nsegment1_out, uint32_result);
+
+  /* uint64 nsegment_hash_extended(const Nsegment *ns, uint64 seed); */
+  uint64_result = nsegment_hash_extended(nsegment1, 1);
+  printf("nsegment_hash_extended(%s, 1): %" PRIu64 "\n", nsegment1_out, uint64_result);
+
   /* bool nsegment_le(const Nsegment *ns1, const Nsegment *ns2); */
   bool_result = nsegment_le(nsegment1, nsegment2);
   printf("nsegment_le(%s, %s): %c\n", nsegment1_out, nsegment2_out, bool_result ? 't' : 'n');
