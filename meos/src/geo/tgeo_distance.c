@@ -399,8 +399,9 @@ dist_rest_point(double cx, double cy, double r1, double r2, double px,
  * edge, the value is the distance less that radius as
  * #point_segment_distance_offset_exact answers it, the double nearest the
  * exact one. Where the disc reaches the edge, the value is the rounded
- * distance less the radius, not positive, which the callers read to rank
- * overlaps.
+ * distance to the nearest point of the edge, that of
+ * #point_segment_param_exact, less the radius, not positive, which the
+ * callers read to rank overlaps.
  */
 static double
 dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
@@ -414,11 +415,11 @@ dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
   double clear = point_segment_distance_offset_exact(c, a, b, 2, r);
   if (clear > 0.0)
     return clear;
-  /* The rounded distance to the nearest point of the edge, less the radius */
-  double ux = e->x2 - e->x1, uy = e->y2 - e->y1, l2 = ux * ux + uy * uy;
-  double t = (l2 > 0.0) ? ((cx - e->x1) * ux + (cy - e->y1) * uy) / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double d = hypot(cx - (e->x1 + t * ux), cy - (e->y1 + t * uy)) - r;
+  /* The rounded distance to the nearest point of the edge
+   * (#point_segment_param_exact), less the radius */
+  double q[2];
+  (void) point_segment_param_exact(c, a, b, 2, q);
+  double d = hypot(cx - q[0], cy - q[1]) - r;
   return (d < 0.0) ? d : 0.0;
 }
 
@@ -506,7 +507,8 @@ dist_rest_bounds(double cx, double cy, double r1, double r2, const Edge *e,
  * (#segment_distance_square), and the distance rounded once to the double
  * nearest it (#point_segment_distance_offset_exact). The instant is the
  * earliest at which the least is reached: an end of the path, or the
- * parameter of the foot of an edge end on it. Where the squares are not
+ * position of an edge end along it (#point_segment_param_exact), read for
+ * the end that reaches it. Where the squares are not
  * compared, each of the four is rounded, and rounding is monotone, so the
  * least of them is the double nearest the least distance
  */
@@ -525,21 +527,11 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
   const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
   const double *pt[4][3] = {{c1, a, b}, {c2, a, b}, {a, c1, c2}, {b, c1, c2}};
-  /* The path moves where its ends differ, whatever its squared length rounds
-   * to, and the position of an edge end along it is read on that squared
-   * length where it is a normal double, exactly otherwise */
+  /* The path moves where its ends differ, and an edge end then stands at its
+   * position along it, read once the end that reaches the least is known;
+   * on a path of no length the edge ends stand at its start */
   const bool moves = (cx1 != cx2 || cy1 != cy2);
-  double dcx = cx2 - cx1, dcy = cy2 - cy1, l2 = dcx * dcx + dcy * dcy;
-  const bool normal = l2 >= DBL_MIN && l2 <= DBL_MAX;
-  double cand[4], t[4];
-  t[0] = 0.0;
-  t[1] = 1.0;
-  t[2] = ! moves ? 0.0 : (normal ?
-    linesegm_param(cx1, cy1, cx2, cy2, l2, a[0], a[1]) :
-    linesegm_param_wide(c1, c2, a));
-  t[3] = ! moves ? 0.0 : (normal ?
-    linesegm_param(cx1, cy1, cx2, cy2, l2, b[0], b[1]) :
-    linesegm_param_wide(c1, c2, b));
+  double cand[4], t[4] = {0.0, 1.0, 0.0, 0.0};
   int mask = segment_distance_square(c1, c2, a, b, 2);
   if (mask > 0)
   {
@@ -558,7 +550,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
         w = i;
     }
     if (argt)
-      *argt = t[w];
+      *argt = (moves && w >= 2) ?
+        point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
     return point_segment_distance_offset_exact(pt[w][0], pt[w][1], pt[w][2],
       2, 0.0);
   }
@@ -575,7 +568,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
       w = i;
   }
   if (argt)
-    *argt = t[w];
+    *argt = (moves && w >= 2) ?
+      point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
   return cand[w];
 }
 
@@ -1204,54 +1198,6 @@ dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   if (r1 == 0.0 && r2 == 0.0)
     return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t);
   return dist_segm_edge_walk(cx1, cy1, cx2, cy2, r1, r2, e, out_t);
-}
-
-/**
- * @brief Closest point on edge @p e to (px,py)
- * @details The closest point is the foot of the perpendicular at the
- * parameter `((p - a) . u) / (u . u)` of the edge `u = b - a`, clamped to
- * [0, 1], a point the function constructs. A degenerate edge is a point,
- * exactly. The parameter is a ratio, so the differences are first scaled by a
- * quarter where one of them overflows, and then `u` and `w` each by the power
- * of two that brings its largest component near one, all exact, so neither
- * the dot product nor the squared length overflows or underflows however far
- * apart the magnitudes of `u` and `w` are; the quotient is scaled back by the
- * ratio of the two powers, which leaves it the same double wherever the
- * unscaled products are in range. The point is `(1 - s) a + s b` where the
- * edge itself overflows
- */
-static void
-dist_geom_closest_on_edge(double px, double py, const Edge *e,
-  double *qx, double *qy)
-{
-  double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  if (ax == bx && ay == by) { *qx = ax; *qy = ay; return; }
-  double ux = bx - ax, uy = by - ay, wx = px - ax, wy = py - ay;
-  bool overflow = ! isfinite(ux) || ! isfinite(uy) || ! isfinite(wx) ||
-    ! isfinite(wy);
-  if (overflow)
-  {
-    ux = bx / 4.0 - ax / 4.0; uy = by / 4.0 - ay / 4.0;
-    wx = px / 4.0 - ax / 4.0; wy = py / 4.0 - ay / 4.0;
-  }
-  int ku, kw;
-  (void) frexp(fmax(fabs(ux), fabs(uy)), &ku);
-  (void) frexp(fmax(fabs(wx), fabs(wy)), &kw);
-  ux = ldexp(ux, - ku); uy = ldexp(uy, - ku);
-  wx = ldexp(wx, - kw); wy = ldexp(wy, - kw);
-  double s = ldexp((wx * ux + wy * uy) / (ux * ux + uy * uy), kw - ku);
-  if (s < 0.0) s = 0.0;
-  if (s > 1.0) s = 1.0;
-  if (overflow)
-  {
-    *qx = (1.0 - s) * ax + s * bx;
-    *qy = (1.0 - s) * ay + s * by;
-  }
-  else
-  {
-    *qx = ax + s * (bx - ax);
-    *qy = ay + s * (by - ay);
-  }
 }
 
 /**
@@ -1908,7 +1854,16 @@ dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
   if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
     dist_geom_closest_on_arc(ccx, ccy, e, &qx, &qy);
   else
-    dist_geom_closest_on_edge(ccx, ccy, e, &qx, &qy);
+  {
+    /* The nearest point of the edge, each coordinate the double nearest its
+     * exact value (#point_segment_param_exact) */
+    const double cc[2] = {ccx, ccy}, ea[2] = {e->x1, e->y1},
+      eb[2] = {e->x2, e->y2};
+    double q[2];
+    (void) point_segment_param_exact(cc, ea, eb, 2, q);
+    qx = q[0];
+    qy = q[1];
+  }
   double vx = qx - ccx, vy = qy - ccy;
   /* The distance of the centre to its closest point, as
    * #dist_geom_closest_on_arc reads it, defined wherever the coordinates
@@ -2277,10 +2232,12 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
       {
         assert(geom1->type == LINETYPE);
         LWLINE *lwline = lwgeom_as_lwline(geom1);
-        POINT3DZ a, b, closest;
+        POINT3DZ a, b;
         getPoint3dz_p(lwline->points, 0, &a);
         getPoint3dz_p(lwline->points, 1, &b);
-        *fraction = closest_point3dz_on_segment_ratio(&dl.p1, &a, &b, &closest);
+        const double p[3] = { dl.p1.x, dl.p1.y, dl.p1.z },
+          ca[3] = { a.x, a.y, a.z }, cb[3] = { b.x, b.y, b.z };
+        *fraction = point_segment_param_exact(p, ca, cb, 3, NULL);
       }
     }
     else
@@ -2295,10 +2252,11 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
       {
         assert(geom1->type == LINETYPE);
         LWLINE *lwline = lwgeom_as_lwline(geom1);
-        POINT2D closest;
-        *fraction = closest_point2d_on_segment_ratio(&dl.p1,
-          getPoint2d_cp(lwline->points, 0), getPoint2d_cp(lwline->points, 1),
-          &closest);
+        const POINT2D *a = getPoint2d_cp(lwline->points, 0);
+        const POINT2D *b = getPoint2d_cp(lwline->points, 1);
+        const double p[2] = { dl.p1.x, dl.p1.y }, ca[2] = { a->x, a->y },
+          cb[2] = { b->x, b->y };
+        *fraction = point_segment_param_exact(p, ca, cb, 2, NULL);
       }
     }
   }

@@ -190,8 +190,11 @@ tpointsegm_timestamp_at_value_2d_iter(const TInstant *inst1,
     *t = inst2->t;
     return true;
   }
-  POINT2D proj;
-  double fraction = (double) closest_point2d_on_segment_ratio(p, p1, p2, &proj);
+  const double cp[2] = { p->x, p->y }, c1[2] = { p1->x, p1->y },
+    c2[2] = { p2->x, p2->y };
+  double foot[2];
+  double fraction = point_segment_param_exact(cp, c1, c2, 2, foot);
+  POINT2D proj = { foot[0], foot[1] };
   double dist = distance2d_pt_pt(p, &proj);
   if (fraction < 0.0 || fraction > 1.0 || fabs(dist) >= MEOS_EPSILON)
     return false;

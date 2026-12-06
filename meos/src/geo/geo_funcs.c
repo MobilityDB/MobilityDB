@@ -2910,6 +2910,10 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
   return sign > 0 || (sign == 0 && odd);
 }
 
+static int point_segment_square_diff(DyadicWideArena *ar,
+  DyadicWide *const *u, DyadicWide *const *w, int ndims, int *xsign,
+  const DyadicWide **sqn, const DyadicWide **sqd);
+
 /**
  * @brief Set the exact squared distances of two points moving linearly over
  * the interval [ta, tb], as quotients over a common denominator
@@ -2923,9 +2927,9 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
  * sums of products of integer timestamps and input doubles, held exactly. No
  * position between the instants of an operand is formed. The least squared
  * distance over the interval is that of the origin to the segment from `V0`
- * to `V0 + L E`, `L = tb - ta`: the squared cross product of `V0` and `E`
- * over `|E|^2` where the foot falls inside, an end otherwise, all over
- * `(Dp Dq)^2`.
+ * to `V0 + L E`, `L = tb - ta`, the square of #point_segment_square_exact
+ * read on the differences `L E` and `- V0` (#point_segment_square_diff), all
+ * over `(Dp Dq)^2`.
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
@@ -2941,12 +2945,13 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
 static int
 point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   const double *q0, const double *q1, int64 r0, int64 r1, int64 ta, int64 tb,
-  DyadicWideArena *ar, DyadicWide **nmin, DyadicWide **dmin,
-  DyadicWide **nend0, DyadicWide **nend1, DyadicWide **dend)
+  DyadicWideArena *ar, const DyadicWide **nmin, const DyadicWide **dmin,
+  const DyadicWide **nend0, const DyadicWide **nend1, const DyadicWide **dend)
 {
   int64 dp = s1 - s0, dq = r1 - r0, a = ta - s0, b = ta - r0;
-  const DyadicWide *Ka, *Kb, *t1;
-  DyadicWide *Dp, *Dq, *k[4], *t2, *acc, *sum;
+  const DyadicWide *Ka, *Kb;
+  const DyadicWide *Dp, *Dq;
+  DyadicWide *k[4];
   Dp = dyadic_wide_of_int64(ar, dp);
   Dq = dyadic_wide_of_int64(ar, dq);
   /* The coefficients of p0, p1, q0, q1 in V0 */
@@ -2958,84 +2963,51 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   k[2] = dyadic_wide_mul(ar, Dp, Kb);
   Kb = dyadic_wide_of_int64(ar, - b);
   k[3] = dyadic_wide_mul(ar, Dp, Kb);
+  /* E = Dq (p1 - p0) - Dp (q1 - q0) */
   DyadicWide *v[2], *e[2];
   for (int c = 0; c < 2; c++)
   {
     const double val[4] = {p0[c], p1[c], q0[c], q1[c]};
-    /* V0 */
-    acc = dyadic_wide_zero(ar);
-    for (int i = 0; i < 4; i++)
-    {
-      t1 = dyadic_wide_of_double(ar, val[i]);
-      t2 = dyadic_wide_mul(ar, k[i], t1);
-      sum = dyadic_wide_add(ar, acc, t2);
-      acc = sum;
-    }
-    v[c] = acc;
-    /* E: Dq p1 - Dq p0 - Dp q1 + Dp q0 */
-    acc = dyadic_wide_zero(ar);
-    for (int i = 0; i < 4; i++)
-    {
-      t1 = dyadic_wide_of_double(ar, val[i]);
-      const DyadicWide *f = (i < 2) ? Dq : Dp;
-      t2 = dyadic_wide_mul(ar, f, t1);
-      /* p0 and q1 enter negated */
-      if (i == 0 || i == 3)
-        t2->sign = - t2->sign;
-      sum = dyadic_wide_add(ar, acc, t2);
-      acc = sum;
-    }
-    e[c] = acc;
+    DyadicWide *x[4], *dpq[2];
+    wide_vec_of_double(ar, val, x, 4);
+    v[c] = wide_dot(ar, k, x, 4);
+    /* p1 - p0 and q1 - q0 */
+    DyadicWide *const ends1[2] = {x[1], x[3]}, *const ends0[2] = {x[0], x[2]};
+    wide_sub(ar, ends1, ends0, dpq, 2);
+    e[c] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, Dq, dpq[0]),
+      dyadic_wide_mul(ar, Dp, dpq[1]));
   }
   /* The common denominator of the squared distances at the ends */
   const DyadicWide *dpdq;
   dpdq = dyadic_wide_mul(ar, Dp, Dq);
   *dend = dyadic_wide_mul(ar, dpdq, dpdq);
   /* |V0|^2 and |V0 + L E|^2 */
-  const DyadicWide *L, *sq0;
-  DyadicWide *v1[2], *sq1;
+  const DyadicWide *L;
+  DyadicWide *v1[2], *u[2], *w[2];
   L = dyadic_wide_of_int64(ar, tb - ta);
   for (int c = 0; c < 2; c++)
   {
-    t1 = dyadic_wide_mul(ar, L, e[c]);
-    v1[c] = dyadic_wide_add(ar, v[c], t1);
+    u[c] = dyadic_wide_mul(ar, L, e[c]);
+    v1[c] = dyadic_wide_add(ar, v[c], u[c]);
+    w[c] = dyadic_wide_neg(ar, v[c]);
   }
-  sq0 = dyadic_wide_mul(ar, v[0], v[0]);
-  sq1 = dyadic_wide_mul(ar, v[1], v[1]);
-  *nend0 = dyadic_wide_add(ar, sq0, sq1);
-  sq0 = dyadic_wide_mul(ar, v1[0], v1[0]);
-  sq1 = dyadic_wide_mul(ar, v1[1], v1[1]);
-  *nend1 = dyadic_wide_add(ar, sq0, sq1);
-  /* |E|^2 and V0 . E */
-  const DyadicWide *ee, *ve;
-  sq0 = dyadic_wide_mul(ar, e[0], e[0]);
-  sq1 = dyadic_wide_mul(ar, e[1], e[1]);
-  ee = dyadic_wide_add(ar, sq0, sq1);
-  sq0 = dyadic_wide_mul(ar, v[0], e[0]);
-  sq1 = dyadic_wide_mul(ar, v[1], e[1]);
-  ve = dyadic_wide_add(ar, sq0, sq1);
-  /* The foot lies inside where V0 . E < 0 and -V0 . E < L |E|^2 */
-  bool inside = false;
-  if (ee->sign > 0 && ve->sign < 0)
+  *nend0 = wide_dot(ar, v, v, 2);
+  *nend1 = wide_dot(ar, v1, v1, 2);
+  /* The least square, that of the origin to the segment from V0 to V0 + L E,
+   * u = L E and w = - V0 (#point_segment_square_diff): at the foot, or at the
+   * nearer end, whose square is |V0|^2 or |V0 + L E|^2 */
+  const DyadicWide *sqn, *sqd;
+  int side = point_segment_square_diff(ar, u, w, 2, NULL, &sqn, &sqd);
+  if (side == 0)
   {
-    t1 = dyadic_wide_mul(ar, L, ee);
-    inside = dyadic_wide_cmp(dyadic_wide_neg(ar, ve), t1) < 0;
-  }
-  if (inside)
-  {
-    const DyadicWide *cross;
-    sq0 = dyadic_wide_mul(ar, v[0], e[1]);
-    sq1 = dyadic_wide_mul(ar, v[1], e[0]);
-    sq1->sign = - sq1->sign;
-    cross = dyadic_wide_add(ar, sq0, sq1);
-    *nmin = dyadic_wide_mul(ar, cross, cross);
-    *dmin = dyadic_wide_mul(ar, ee, *dend);
+    *nmin = sqn;
+    *dmin = dyadic_wide_mul(ar, sqd, *dend);
     return 0;
   }
-  int c = dyadic_wide_cmp(*nend0, *nend1);
-  *nmin = (c <= 0) ? *nend0 : *nend1;
+  *nmin = (side < 0) ? *nend0 : *nend1;
   *dmin = *dend;
-  return (c < 0) ? -1 : ((c > 0) ? 1 : 0);
+  /* An end, unless the segment is a point, both ends then */
+  return (dyadic_wide_cmp(*nend0, *nend1) == 0) ? 0 : side;
 }
 
 /*****************************************************************************
@@ -3061,17 +3033,182 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
  */
 
 /**
+ * @brief Set the dot products `N = (p - a) . (b - a)` and
+ * `D = (b - a) . (b - a)` of a point and a segment, held exactly as
+ * #DyadicWide in an arena (#wide_diff, #wide_dot), and the vectors they are
+ * formed of where asked
+ * @param[in] ar Arena of the exact values
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] wa NULL, or the coordinates of @p a, of @p ndims values
+ * @param[out] u NULL, or `b - a`, of @p ndims values
+ * @param[out] w NULL, or `p - a`, of @p ndims values
+ * @param[out] N,D The two dot products
+ */
+void
+point_segment_wide_dot(DyadicWideArena *ar, const double *p, const double *a,
+  const double *b, int ndims, DyadicWide **wa, DyadicWide **u,
+  DyadicWide **w, const DyadicWide **N, const DyadicWide **D)
+{
+  DyadicWide *aa[3] = {NULL}, *uu[3] = {NULL}, *ww[3] = {NULL};
+  wide_vec_of_double(ar, a, aa, ndims);
+  wide_diff_from(ar, b, aa, uu, ndims);
+  wide_diff_from(ar, p, aa, ww, ndims);
+  *N = wide_dot(ar, ww, uu, ndims);
+  *D = wide_dot(ar, uu, uu, ndims);
+  for (int i = 0; i < ndims; i++)
+  {
+    if (wa)
+      wa[i] = aa[i];
+    if (u)
+      u[i] = uu[i];
+    if (w)
+      w[i] = ww[i];
+  }
+  return;
+}
+
+/**
+ * @brief Set the double nearest each coordinate of the point
+ * `a + u N / D` given as a rational, `(a D + u N) / D`, a tie going to the
+ * even double (#dyadic_wide_nearest_quotient)
+ * @param[in] ar Arena of the exact values
+ * @param[in] a,u The start and the direction, of @p ndims values
+ * @param[in] N,D The position `N / D`, with `D` positive
+ * @param[in] ndims Number of coordinates
+ * @param[out] out The point, of @p ndims coordinates
+ */
+static void
+point_rational_nearest(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *u, const DyadicWide *N, const DyadicWide *D,
+  int ndims, double *out)
+{
+  for (int i = 0; i < ndims; i++)
+    out[i] = dyadic_wide_nearest_quotient(dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, a[i], D), dyadic_wide_mul(ar, u[i], N)), D);
+  return;
+}
+
+/**
+ * @brief Return where the point of a segment nearest a point lies, -1 at its
+ * first end, 1 at its second and 0 inside, from the exact differences
+ * `u = b - a` and `w = p - a`, and set at the foot the square of their
+ * distance, `|w x u|^2 / D`, see #point_segment_square_exact
+ * @param[in] ar Arena of the exact values
+ * @param[in] u,w The differences, of @p ndims values
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] xsign NULL, or the sign of `w x u` in 2D, set where the result
+ * is 0
+ * @param[out] sqn,sqd The square at the foot, `sqn / sqd`, set where the
+ * result is 0
+ */
+static int
+point_segment_square_diff(DyadicWideArena *ar, DyadicWide *const *u,
+  DyadicWide *const *w, int ndims, int *xsign, const DyadicWide **sqn,
+  const DyadicWide **sqd)
+{
+  const DyadicWide *N = wide_dot(ar, w, u, ndims);
+  const DyadicWide *D = wide_dot(ar, u, u, ndims);
+  if (D->sign == 0 || N->sign <= 0)
+    return -1;
+  if (dyadic_wide_cmp(N, D) >= 0)
+    return 1;
+  /* The foot of the perpendicular */
+  if (ndims == 2)
+  {
+    const DyadicWide *x = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0],
+      u[1]), dyadic_wide_mul(ar, w[1], u[0]));
+    if (xsign)
+      *xsign = x->sign;
+    *sqn = dyadic_wide_mul(ar, x, x);
+  }
+  else
+  {
+    DyadicWide *x[3];
+    wide_cross3(ar, w, u, x);
+    *sqn = wide_dot(ar, x, x, 3);
+  }
+  *sqd = D;
+  return 0;
+}
+
+static int point_segment_square_side(DyadicWideArena *ar,
+  DyadicWide *const *p, DyadicWide *const *a, DyadicWide *const *b, int ndims,
+  DyadicWide **u, int *xsign, const DyadicWide **sqn, const DyadicWide **sqd);
+static double point_segment_param_inside(const double *p, const double *a,
+  const double *b, int ndims, double *foot);
+
+/**
+ * @brief Return where the point of a segment nearest a point lies, -1 at its
+ * first end, 1 at its second and 0 inside, as #linesegm_param_side reads it,
+ * and set the square of their distance exactly
+ * @details With `u = b - a`, `w = p - a`, `N = w . u` and `D = u . u`
+ * (#wide_dot), the nearest point is the first end where `D` or `N` is not
+ * positive, the second where `N >= D`, and the foot of the perpendicular, at
+ * the position #point_segment_param_exact reads, otherwise; a segment of no
+ * length is its first end. The square is `w . w` at the first end,
+ * `(p - b) . (p - b)` at the second and `|w x u|^2 / D` at the foot, each a
+ * rational of the coordinates held exactly. The coordinates are exact values,
+ * input doubles (#dyadic_wide_of_double) or points scaled by a common factor
+ * @param[in] ar Arena of the exact values
+ * @param[in] p The point, of @p ndims values
+ * @param[in] a,b The two ends of the segment, of @p ndims values
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] sqn,sqd The square of the distance, `sqn / sqd`, with `sqd`
+ * positive
+ */
+static int
+point_segment_square_exact(DyadicWideArena *ar, DyadicWide *const *p,
+  DyadicWide *const *a, DyadicWide *const *b, int ndims,
+  const DyadicWide **sqn, const DyadicWide **sqd)
+{
+  return point_segment_square_side(ar, p, a, b, ndims, NULL, NULL, sqn, sqd);
+}
+
+/* #point_segment_square_exact, also setting @p u to `b - a` where it is not
+ * NULL and, at the foot in 2D, @p xsign to the sign of `w x u` where it is not
+ * NULL, for #point_segment_shortestline_exact */
+static int
+point_segment_square_side(DyadicWideArena *ar, DyadicWide *const *p,
+  DyadicWide *const *a, DyadicWide *const *b, int ndims, DyadicWide **u,
+  int *xsign, const DyadicWide **sqn, const DyadicWide **sqd)
+{
+  assert(ndims == 2 || ndims == 3);
+  DyadicWide *uu[3] = {NULL}, *w[3] = {NULL};
+  wide_sub(ar, b, a, uu, ndims);
+  wide_sub(ar, p, a, w, ndims);
+  if (u)
+  {
+    for (int i = 0; i < ndims; i++)
+      u[i] = uu[i];
+  }
+  int side = point_segment_square_diff(ar, uu, w, ndims, xsign, sqn, sqd);
+  if (side == 0)
+    return 0;
+  /* At the second end, the offset p - b */
+  if (side > 0)
+    wide_sub(ar, p, b, w, ndims);
+  *sqn = wide_dot(ar, w, w, ndims);
+  *sqd = dyadic_wide_of_double(ar, 1.0);
+  return side;
+}
+
+/**
  * @brief Set the shortest line from a point or a disc at rest to a segment,
  * each end the double nearest its exact value
  * @details The nearest point Q of the segment ab to the centre c is
  * `a + t (b - a)`, `t = N / D` with `N = (c - a).(b - a)` and
  * `D = |b - a|^2` clamped to [0, 1], so each coordinate of Q is the rational
- * `(a D + (b - a) N) / D`, rounded once to its nearest double. The line
+ * `(a D + (b - a) N) / D`, rounded once to its nearest double
+ * (#point_segment_param_exact). The line
  * starts at the centre for a point (@p r = 0), at Q for a disc meeting the
  * segment (`|Q - c| <= r`), and otherwise at the point of the circle towards
  * Q, `c + r (Q - c) / |Q - c|`. At an end `Q - c` is `a - c` or `b - c`; at
  * the foot it is `X (-uy, ux) / D`, with `X = w x u`, perpendicular to the
  * segment, so the point of the circle is `c + r sign(X) (-uy, ux) / |u|`.
+ * Where Q lies, the square `|Q - c|^2`, `u` and the sign of `X` are those of
+ * #point_segment_square_exact.
  * Either way each coordinate is `c + b / sqrt(s)`, with `b` and `s` of degree
  * two in the input doubles, decided by exact signs of squares; no root is
  * taken in doubles. Every test has degree at most four, held exactly in
@@ -3086,86 +3223,64 @@ void
 point_segment_shortestline_exact(const double *c, double r, const double *a,
   const double *b, double *sx, double *sy, double *ex, double *ey)
 {
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *wcx, *wcy, *ux, *uy, *wx, *wy, *t2, *n;
-  const DyadicWide *wax, *way, *wbx, *wby, *t1;
-  const DyadicWide *d;
-  wcx = dyadic_wide_of_double(ar, c[0]); wcy = dyadic_wide_of_double(ar, c[1]);
-  wax = dyadic_wide_of_double(ar, a[0]); way = dyadic_wide_of_double(ar, a[1]);
-  wbx = dyadic_wide_of_double(ar, b[0]); wby = dyadic_wide_of_double(ar, b[1]);
-  /* u = b - a, w = c - a, N = w.u, D = u.u, all exact */
-  ux = dyadic_wide_sub(ar, wbx, wax); uy = dyadic_wide_sub(ar, wby, way);
-  wx = dyadic_wide_sub(ar, wcx, wax); wy = dyadic_wide_sub(ar, wcy, way);
-  t1 = dyadic_wide_mul(ar, wx, ux); t2 = dyadic_wide_mul(ar, wy, uy);
-  n = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, ux, ux); t2 = dyadic_wide_mul(ar, uy, uy);
-  d = dyadic_wide_add(ar, t1, t2);
-  /* Q = (qxn, qyn) / den */
-  const DyadicWide *qxn, *qyn, *den;
-  bool foot = false;
-  if (d->sign == 0 || n->sign <= 0)
-  {
-    qxn = wax; qyn = way;
-    den = dyadic_wide_of_double(ar, 1.0);
-  }
-  else if (dyadic_wide_cmp(n, d) >= 0)
-  {
-    qxn = wbx; qyn = wby;
-    den = dyadic_wide_of_double(ar, 1.0);
-  }
-  else
-  {
-    t1 = dyadic_wide_mul(ar, wax, d); t2 = dyadic_wide_mul(ar, ux, n);
-    qxn = dyadic_wide_add(ar, t1, t2);
-    t1 = dyadic_wide_mul(ar, way, d); t2 = dyadic_wide_mul(ar, uy, n);
-    qyn = dyadic_wide_add(ar, t1, t2);
-    den = d;
-    foot = true;
-  }
-  *ex = dyadic_wide_nearest_quotient(qxn, den);
-  *ey = dyadic_wide_nearest_quotient(qyn, den);
+  double q[2];
   if (r == 0.0)
   {
+    (void) point_segment_param_exact(c, a, b, 2, q);
+    /* An end of the line is a rounded rational, whose zero is +0, also where
+     * it is an end of the segment written -0 */
+    *ex = q[0] + 0.0;
+    *ey = q[1] + 0.0;
     *sx = c[0]; *sy = c[1];
-    dyadic_wide_arena_free(ar);
     return;
   }
-  /* The direction from c to Q, (dx, dy) / sqrt(s), and the square it is
-   * compared with: at the foot (-uy, ux) X / D, |Q - c|^2 = X^2 / D, against
-   * r^2 as X^2 against r^2 D; at an end Q - c, against r^2 */
-  const DyadicWide *dx, *dy, *lhs, *rhs, *wr, *bx, *by;
-  const DyadicWide *s;
-  wr = dyadic_wide_of_double(ar, r);
-  t1 = dyadic_wide_mul(ar, wr, wr);
-  if (foot)
-  {
-    const DyadicWide *x;
-    DyadicWide *t3;
-    t2 = dyadic_wide_mul(ar, wx, uy); t3 = dyadic_wide_mul(ar, wy, ux);
-    t3->sign = - t3->sign;
-    x = dyadic_wide_add(ar, t2, t3);
-    dx = dyadic_wide_signed(ar, uy, - x->sign);
-    dy = dyadic_wide_signed(ar, ux, x->sign);
-    s = d;
-    lhs = dyadic_wide_mul(ar, x, x);
-    rhs = dyadic_wide_mul(ar, t1, d);
-  }
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* Where Q lies and |Q - c|^2 = sqn / sqd (#point_segment_square_exact),
+   * against r^2 as sqn against r^2 sqd */
+  DyadicWide *wc[2], *wa[2], *wb[2], *u[2];
+  wide_vec_of_double(ar, c, wc, 2);
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_vec_of_double(ar, b, wb, 2);
+  const DyadicWide *sqn, *sqd;
+  int xs = 0;
+  int side = point_segment_square_side(ar, wc, wa, wb, 2, u, &xs, &sqn,
+    &sqd);
+  /* Q is the end where the side says so, as #linesegm_param_side reads it,
+   * and inside the rounded rational of #point_segment_param_inside */
+  if (side == 0)
+    (void) point_segment_param_inside(c, a, b, 2, q);
   else
-  {
-    dx = dyadic_wide_sub(ar, qxn, wcx); dy = dyadic_wide_sub(ar, qyn, wcy);
-    t2 = dyadic_wide_mul(ar, dx, dx); lhs = dyadic_wide_mul(ar, dy, dy);
-    s = dyadic_wide_add(ar, t2, lhs);
-    lhs = s;
-    rhs = t1;
-  }
-  if (dyadic_wide_cmp(lhs, rhs) <= 0)
+    memcpy(q, (side < 0) ? a : b, sizeof(q));
+  *ex = q[0] + 0.0;
+  *ey = q[1] + 0.0;
+  const DyadicWide *dx, *dy, *wr, *bx, *by, *s;
+  wr = dyadic_wide_of_double(ar, r);
+  if (dyadic_wide_cmp(sqn, dyadic_wide_mul(ar, dyadic_wide_mul(ar, wr, wr),
+      sqd)) <= 0)
   {
     /* The disc meets the segment: the line collapses to Q */
     *sx = *ex; *sy = *ey;
     dyadic_wide_arena_free(ar);
     return;
   }
+  /* The direction from c to Q, (dx, dy) / sqrt(s): at the foot
+   * sign(X) (-uy, ux), X = w x u, over sqrt(D); at an end Q - c, an input
+   * vertex less c */
+  if (side == 0)
+  {
+    dx = dyadic_wide_signed(ar, u[1], - xs);
+    dy = dyadic_wide_signed(ar, u[0], xs);
+  }
+  else
+  {
+    DyadicWide *const *e = (side < 0) ? wa : wb;
+    dx = dyadic_wide_sub(ar, e[0], wc[0]);
+    dy = dyadic_wide_sub(ar, e[1], wc[1]);
+  }
+  s = sqd;
+  if (side != 0)
+    s = sqn;
   bx = dyadic_wide_mul(ar, wr, dx); by = dyadic_wide_mul(ar, wr, dy);
   *sx = dyadic_wide_nearest_offset_root(ar, c[0], bx, s);
   *sy = dyadic_wide_nearest_offset_root(ar, c[1], by, s);
@@ -3347,25 +3462,20 @@ linesegm_crossing_exact(const double *a, const double *b, const double *c,
  * `(b - a) x (d - c)`, signed so that the denominator is positive */
 static void
 linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
-  const double *c, const double *d, const DyadicWide **wa,
-  const DyadicWide **r, const DyadicWide **num, const DyadicWide **den)
+  const double *c, const double *d, DyadicWide **wa, DyadicWide **r,
+  const DyadicWide **num, const DyadicWide **den)
 {
-  const DyadicWide *wcx = dyadic_wide_of_double(ar, c[0]),
-    *wcy = dyadic_wide_of_double(ar, c[1]);
-  wa[0] = dyadic_wide_of_double(ar, a[0]);
-  wa[1] = dyadic_wide_of_double(ar, a[1]);
-  /* r = b - a, s = d - c, w = c - a, all exact */
-  r[0] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wa[0]);
-  r[1] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), wa[1]);
-  const DyadicWide
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
-    *wx = dyadic_wide_sub(ar, wcx, wa[0]),
-    *wy = dyadic_wide_sub(ar, wcy, wa[1]);
-  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], sy),
-    dyadic_wide_mul(ar, r[1], sx));
-  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-    dyadic_wide_mul(ar, wy, sx));
+  /* r = b - a, s = d - c, w = c - a, all exact, each end converted once */
+  DyadicWide *wc[2], *s[2], *w[2];
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_vec_of_double(ar, c, wc, 2);
+  wide_diff_from(ar, b, wa, r, 2);
+  wide_diff_from(ar, d, wc, s, 2);
+  wide_sub(ar, wc, wa, w, 2);
+  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+    dyadic_wide_mul(ar, r[1], s[0]));
+  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+    dyadic_wide_mul(ar, w[1], s[0]));
   assert(dn->sign != 0);
   int sign = dn->sign;
   *den = dyadic_wide_signed(ar, dn, sign);
@@ -3374,21 +3484,20 @@ linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
 }
 
 /* The crossing of #linesegm_crossing_exact, each coordinate the nearest double
- * of its exact quotient (#dyadic_wide_nearest_quotient) */
+ * of its exact quotient (#point_rational_nearest) */
 static void
 linesegm_crossing_quotient(const double *a, const double *b, const double *c,
   const double *d, double *x, double *y)
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wa[2], *r[2], *num, *den;
+  DyadicWide *wa[2], *r[2];
+  const DyadicWide *num, *den;
   linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
-  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[0], den),
-    dyadic_wide_mul(ar, r[0], num));
-  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[1], den),
-    dyadic_wide_mul(ar, r[1], num));
-  *x = dyadic_wide_nearest_quotient(qx, den);
-  *y = dyadic_wide_nearest_quotient(qy, den);
+  double q[2];
+  point_rational_nearest(ar, wa, r, num, den, 2, q);
+  *x = q[0];
+  *y = q[1];
   dyadic_wide_arena_free(ar);
   return;
 }
@@ -3410,11 +3519,137 @@ linesegm_cross_param_wide(const double *a, const double *b, const double *c,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wa[2], *r[2], *num, *den;
+  DyadicWide *wa[2], *r[2];
+  const DyadicWide *num, *den;
   linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
   double t = dyadic_wide_nearest_quotient(num, den);
   dyadic_wide_arena_free(ar);
   return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
+}
+
+/* The parameter `((p - a) . u) / (u . u)` of the projection of a point on the
+ * line of a segment, u = b - a, in double-double with the bound of its error
+ * (#crossing_param_dd), the two dot products those of #point_segment_dd_dot,
+ * as #point_segment_side_sign_filter reads them; and, where asked, u as high
+ * and low parts. False where a coordinate exceeds 2^400 or a difference is too
+ * small for its products to stay normal, so the bound cannot tell */
+static pg_attribute_always_inline bool
+point_segment_param_dd(const double *p, const double *a, const double *b,
+  int ndims, double *th, double *tl, double *terr, DDBound *u)
+{
+  for (int i = 0; i < ndims; i++)
+  {
+    if (! (fabs(p[i]) <= 0x1p400 && fabs(a[i]) <= 0x1p400 &&
+           fabs(b[i]) <= 0x1p400))
+      return false;
+    /* The high parts of the differences of #point_segment_dd_dot */
+    double du = b[i] - a[i], dw = p[i] - a[i];
+    if ((du != 0.0 && fabs(du) < 0x1p-400) ||
+        (dw != 0.0 && fabs(dw) < 0x1p-400))
+      return false;
+  }
+  DDBound uu[3], w[3], n, d;
+  point_segment_dd_dot(p, a, b, ndims, uu, w, &n, &d);
+  if (u)
+    memcpy(u, uu, sizeof(uu));
+  return crossing_param_dd(n.hi, n.lo, n.e, d.hi, d.lo, d.e, th, tl, terr);
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact inside the
+ * segment, from the parameter in double-double (#point_segment_param_dd),
+ * each kept where its bound proves it the double nearest the exact value, as
+ * #linesegm_crossing_filter keeps a crossing: false where it cannot tell */
+static bool
+point_segment_param_filter(const double *p, const double *a, const double *b,
+  int ndims, double *t, double *foot)
+{
+  DDBound u[3];
+  double th, tl, terr, out[3] = {0};
+  if (! point_segment_param_dd(p, a, b, ndims, &th, &tl, &terr, u) ||
+      ! crossing_ordinate_dd(0.0, 1.0, 0.0, th, tl, terr, t))
+    return false;
+  if (! foot)
+    return true;
+  for (int i = 0; i < ndims; i++)
+    if (! crossing_ordinate_dd(a[i], u[i].hi, u[i].lo, th, tl, terr,
+        &out[i]))
+      return false;
+  memcpy(foot, out, sizeof(double) * ndims);
+  return true;
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact inside the
+ * segment, each the nearest double of its exact quotient
+ * (#dyadic_wide_nearest_quotient, #point_rational_nearest) on the dot
+ * products of #point_segment_wide_dot, as #linesegm_crossing_quotient rounds a
+ * crossing */
+static double
+point_segment_param_quotient(const double *p, const double *a,
+  const double *b, int ndims, double *foot)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *wa[3], *u[3];
+  const DyadicWide *num, *den;
+  point_segment_wide_dot(ar, p, a, b, ndims, wa, u, NULL, &num, &den);
+  double t = dyadic_wide_nearest_quotient(num, den);
+  if (foot)
+    point_rational_nearest(ar, wa, u, num, den, ndims, foot);
+  dyadic_wide_arena_free(ar);
+  return t;
+}
+
+/**
+ * @brief Return the position of the nearest point of a segment to a point
+ * and set that point, in two or three coordinates
+ * @details The position along the segment AB is 0 at A and 1 at B, and it
+ * and the nearest point are each the double nearest its exact value. The
+ * nearest point is `a + t (b - a)` with the parameter `t` the
+ * quotient of `N = (p - a) . (b - a)` by `D = (b - a) . (b - a)` clamped to
+ * [0, 1]. It is 0 where `N <= 0` and 1 where `(p - b) . (b - a) >= 0`, signs
+ * read exactly on the input coordinates (#linesegm_param_side), and
+ * a segment of exactly equal ends, whose `N` is exactly 0, is the point A.
+ * The nearest point is then that end, an input vertex passed through. Inside,
+ * the parameter is the rational `N / D` and each coordinate of the nearest
+ * point the rational `(a D + (b - a) N) / D`, rounded once to its nearest
+ * double, the end #point_segment_shortestline_exact gives its line. A filter
+ * reads them first in double-double with a bound of its error
+ * (#point_segment_param_filter), and the exact quotients of `N` and `D`
+ * (#point_segment_wide_dot, #point_segment_param_quotient) answer where it
+ * cannot tell
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] foot NULL, or the nearest point of the segment, of @p ndims
+ * coordinates
+ */
+double
+point_segment_param_exact(const double *p, const double *a, const double *b,
+  int ndims, double *foot)
+{
+  assert(ndims == 2 || ndims == 3);
+  int side = linesegm_param_side(a, b, p, ndims);
+  if (side != 0)
+  {
+    if (foot)
+      memcpy(foot, (side < 0) ? a : b, sizeof(double) * ndims);
+    return (side < 0) ? 0.0 : 1.0;
+  }
+  return point_segment_param_inside(p, a, b, ndims, foot);
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact where the
+ * nearest point lies inside the segment: the filter first
+ * (#point_segment_param_filter), the exact quotients where it cannot tell
+ * (#point_segment_param_quotient) */
+static double
+point_segment_param_inside(const double *p, const double *a, const double *b,
+  int ndims, double *foot)
+{
+  double t;
+  if (! point_segment_param_filter(p, a, b, ndims, &t, foot))
+    t = point_segment_param_quotient(p, a, b, ndims, foot);
+  return t;
 }
 
 /**
@@ -3435,7 +3670,7 @@ point_motion_nad_exact(const double *p0, const double *p1, int64 s0,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  DyadicWide *nmin, *dmin, *n0, *n1, *dend;
+  const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
   point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar, &nmin,
     &dmin, &n0, &n1, &dend);
   double result = dyadic_wide_nearest_root(ar, nmin, dmin);
@@ -3515,52 +3750,9 @@ wide_segment_meet(DyadicWideArena *ar, const WidePoint *a, const WidePoint *b,
 }
 
 /**
- * @brief Set the exact squared distance of the point @p p to the closed
- * segment from @p a to @p b as the quotient @p n over @p d
- * @details With `w = p - a` and `u = b - a`, the nearest point is the end
- * `a` where `w . u <= 0` or `u` is zero, the end `b` where `w . u >= u . u`,
- * and otherwise the foot of the perpendicular, at the squared distance
- * `(w x u)^2 / (u . u)`. Each is a rational of degree at most four in the
- * exact coordinates
- */
-static void
-wide_point_segment_square(DyadicWideArena *ar, const WidePoint *p,
-  const WidePoint *a, const WidePoint *b, DyadicWide **n, DyadicWide **d)
-{
-  const DyadicWide *ux, *uy, *wx, *wy, *t1, *t2, *dot;
-  DyadicWide *len2;
-  ux = dyadic_wide_sub(ar, b->x, a->x); uy = dyadic_wide_sub(ar, b->y, a->y);
-  wx = dyadic_wide_sub(ar, p->x, a->x); wy = dyadic_wide_sub(ar, p->y, a->y);
-  t1 = dyadic_wide_mul(ar, wx, ux); t2 = dyadic_wide_mul(ar, wy, uy);
-  dot = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, ux, ux); t2 = dyadic_wide_mul(ar, uy, uy);
-  len2 = dyadic_wide_add(ar, t1, t2);
-  if (len2->sign != 0 && dot->sign > 0 && dyadic_wide_cmp(dot, len2) >= 0)
-  {
-    /* The nearest point is the end b */
-    wx = dyadic_wide_sub(ar, p->x, b->x); wy = dyadic_wide_sub(ar, p->y, b->y);
-  }
-  else if (len2->sign != 0 && dot->sign > 0)
-  {
-    /* The nearest point is the foot of the perpendicular */
-    const DyadicWide *x;
-    t1 = dyadic_wide_mul(ar, wx, uy); t2 = dyadic_wide_mul(ar, wy, ux);
-    x = dyadic_wide_sub(ar, t1, t2);
-    *n = dyadic_wide_mul(ar, x, x);
-    *d = len2;
-    return;
-  }
-  /* The nearest point is an end, at the offset (wx, wy) */
-  t1 = dyadic_wide_mul(ar, wx, wx); t2 = dyadic_wide_mul(ar, wy, wy);
-  *n = dyadic_wide_add(ar, t1, t2);
-  *d = dyadic_wide_of_double(ar, 1.0);
-  return;
-}
-
-/**
  * @brief Return the double nearest the distance of the point @p p to the
  * closed segment from @p a to @p b
- * @details The exact square of #wide_point_segment_square, answered as the
+ * @details The exact square of #point_segment_square_exact, answered as the
  * double nearest its root (#dyadic_wide_nearest_root), as
  * #point_segment_shortestline_exact reads it
  */
@@ -3569,8 +3761,10 @@ wide_point_segment_distance(DyadicWideArena *ar, const WidePoint *p,
   const WidePoint *a, const WidePoint *b)
 {
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  DyadicWide *n, *d;
-  wide_point_segment_square(ar, p, a, b, &n, &d);
+  DyadicWide *wp[2] = {p->x, p->y}, *wa[2] = {a->x, a->y},
+    *wb[2] = {b->x, b->y};
+  const DyadicWide *n, *d;
+  (void) point_segment_square_exact(ar, wp, wa, wb, 2, &n, &d);
   double result = dyadic_wide_nearest_root(ar, n, d);
   dyadic_wide_arena_release(ar, m);
   return result;
@@ -3619,7 +3813,7 @@ point_motion_at_scaled(DyadicWideArena *ar, const double *p0,
  * @p s1 to the edges of a geometry of segments
  * @details The point at @p t is `Q / D` (#point_motion_at_scaled), and its
  * distance to a segment `[a, b]` that of `Q` to `[D a, D b]` over `D`: the
- * exact square `n / d` of #wide_point_segment_square divided by `D^2`,
+ * exact square `n / d` of #point_segment_square_exact divided by `D^2`,
  * answered as the double nearest its root (#dyadic_wide_nearest_root).
  * Rounding to the nearest is monotone, so the least of those doubles is the
  * double nearest the least distance. The interior of a polygon is not read
@@ -3638,8 +3832,8 @@ point_motion_edges_distance_at(const double *p0, const double *p1, int64 s0,
   assert(s0 < s1); assert(s0 <= t); assert(t <= s1);
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *D2;
-  DyadicWide *D, *n, *d;
+  const DyadicWide *D2, *n, *d;
+  DyadicWide *D;
   WidePoint q, a, b;
   point_motion_at_scaled(ar, p0, p1, s0, s1, t, &q, &D);
   D2 = dyadic_wide_mul(ar, D, D);
@@ -3657,7 +3851,9 @@ point_motion_edges_distance_at(const double *p0, const double *p1, int64 s0,
       b = a;
     else
       wide_point_scaled(ar, &b, e->x2, e->y2, D);
-    wide_point_segment_square(ar, &q, &a, &b, &n, &d);
+    DyadicWide *wq[2] = {q.x, q.y}, *wa[2] = {a.x, a.y},
+      *wb[2] = {b.x, b.y};
+    (void) point_segment_square_exact(ar, wq, wa, wb, 2, &n, &d);
     double v = (n->sign == 0) ? 0.0 :
       dyadic_wide_nearest_root(ar, n, dyadic_wide_mul(ar, d, D2));
     if (v < best)
@@ -4298,7 +4494,7 @@ point_motion_dwithin_exact(const double *p0, const double *p1, int64 s0,
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   const DyadicWide *wd, *dd, *rhs;
-  DyadicWide *nmin, *dmin, *n0, *n1, *dend;
+  const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
   int at = point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar,
     &nmin, &dmin, &n0, &n1, &dend);
   wd = dyadic_wide_of_double(ar, d);
@@ -5062,28 +5258,20 @@ point_motion_dwithin_coeffs(const double *a0, const double *a1,
   double rb0, double rb1, double d, double dlo, DyadicWideArena *ar,
   DyadicWide **A, DyadicWide **B, DyadicWide **C)
 {
-  const DyadicWide *w0, *w1, *l0, *dl;
-  DyadicWide *sq;
-  *A = dyadic_wide_zero(ar);
-  *B = dyadic_wide_zero(ar);
-  *C = dyadic_wide_zero(ar);
-  for (int c = 0; c < ndims; c++)
-  {
-    w0 = dyadic_wide_zero(ar);
-    w0 = dyadic_wide_add_double(ar, w0, a0[c], 1);
-    w0 = dyadic_wide_add_double(ar, w0, b0[c], -1);
-    w1 = dyadic_wide_zero(ar);
-    w1 = dyadic_wide_add_double(ar, w1, a1[c], 1);
-    w1 = dyadic_wide_add_double(ar, w1, a0[c], -1);
-    w1 = dyadic_wide_add_double(ar, w1, b1[c], -1);
-    w1 = dyadic_wide_add_double(ar, w1, b0[c], 1);
-    sq = dyadic_wide_mul(ar, w1, w1);
-    *A = dyadic_wide_add(ar, *A, sq);
-    sq = dyadic_wide_mul(ar, w0, w1);
-    *B = dyadic_wide_add(ar, *B, sq);
-    sq = dyadic_wide_mul(ar, w0, w0);
-    *C = dyadic_wide_add(ar, *C, sq);
-  }
+  assert(ndims == 2 || ndims == 3);
+  const DyadicWide *l0, *dl;
+  DyadicWide *sq, *wa0[3] = {NULL}, *wb0[3] = {NULL}, *w0[3] = {NULL},
+    *w1[3] = {NULL}, *ua[3] = {NULL}, *ub[3] = {NULL};
+  /* w0 = a0 - b0, w1 = (a1 - a0) - (b1 - b0) */
+  wide_vec_of_double(ar, a0, wa0, ndims);
+  wide_vec_of_double(ar, b0, wb0, ndims);
+  wide_sub(ar, wa0, wb0, w0, ndims);
+  wide_diff_from(ar, a1, wa0, ua, ndims);
+  wide_diff_from(ar, b1, wb0, ub, ndims);
+  wide_sub(ar, ua, ub, w1, ndims);
+  *A = wide_dot(ar, w1, w1, ndims);
+  *B = wide_dot(ar, w0, w1, ndims);
+  *C = wide_dot(ar, w0, w0, ndims);
   l0 = dyadic_wide_zero(ar);
   l0 = dyadic_wide_add_double(ar, l0, ra0, 1);
   l0 = dyadic_wide_add_double(ar, l0, rb0, 1);
@@ -5836,22 +6024,13 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
     &A, &B, &C);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
   k[1] = dwithin_quadratic_period(ar, A, B, C, D, &lo[1], &hi[1]);
-  /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact */
-  const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq;
+  /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact,
+   * with l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
+  const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq, *s0;
   DyadicWide *u[2], *w0[2], *dc[2], *q, *l2L;
-  for (int i = 0; i < 2; i++)
-  {
-    u[i] = dyadic_wide_zero(ar);
-    u[i] = dyadic_wide_add_double(ar, u[i], b[i], 1);
-    u[i] = dyadic_wide_add_double(ar, u[i], a[i], -1);
-    w0[i] = dyadic_wide_zero(ar);
-    w0[i] = dyadic_wide_add_double(ar, w0[i], c0[i], 1);
-    w0[i] = dyadic_wide_add_double(ar, w0[i], a[i], -1);
-    dc[i] = dyadic_wide_zero(ar);
-    dc[i] = dyadic_wide_add_double(ar, dc[i], c1[i], 1);
-    dc[i] = dyadic_wide_add_double(ar, dc[i], c0[i], -1);
-  }
-  /* k0 = u x w0, k1 = u x dc, l2 = |u|^2 */
+  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, &s0, &l2);
+  wide_diff(ar, c1, c0, dc, 2);
+  /* k0 = u x w0, k1 = u x dc */
   p = dyadic_wide_mul(ar, u[0], w0[1]);
   q = dyadic_wide_mul(ar, u[1], w0[0]);
   q->sign = - q->sign;
@@ -5860,9 +6039,6 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   q = dyadic_wide_mul(ar, u[1], dc[0]);
   q->sign = - q->sign;
   k1 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, u[0], u[0]);
-  q = dyadic_wide_mul(ar, u[1], u[1]);
-  l2 = dyadic_wide_add(ar, p, q);
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -5889,13 +6065,8 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
   k[2] = dwithin_quadratic_period(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection: s0 = w0 . u, s1 = dc . u, held times D where read */
-  const DyadicWide *s0, *wD;
-  p = dyadic_wide_mul(ar, w0[0], u[0]);
-  q = dyadic_wide_mul(ar, w0[1], u[1]);
-  s0 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, dc[0], u[0]);
-  q = dyadic_wide_mul(ar, dc[1], u[1]);
-  s.s1 = dyadic_wide_add(ar, p, q);
+  const DyadicWide *wD;
+  s.s1 = wide_dot(ar, dc, u, 2);
   wD = dyadic_wide_of_int64(ar, D);
   s.s0D = dyadic_wide_mul(ar, s0, wD);
   s.l2D = dyadic_wide_mul(ar, l2, wD);
@@ -6033,12 +6204,10 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   double x2, double y2)
 {
   /* The signs of D a_y - P_y and D b_y - P_y */
-  const DyadicWide *ay, *by, *ax, *ux, *uy, *qx, *qy, *p, *s;
-  DyadicWide *q;
-  ay = dyadic_wide_zero(ar);
-  ay = dyadic_wide_add_double(ar, ay, y1, 1);
-  by = dyadic_wide_zero(ar);
-  by = dyadic_wide_add_double(ar, by, y2, 1);
+  const DyadicWide *qx, *qy, *p, *s;
+  DyadicWide *q, *u[2], *wa[2], *wb[2];
+  DyadicWide *ay = dyadic_wide_of_double(ar, y1),
+    *by = dyadic_wide_of_double(ar, y2);
   q = dyadic_wide_mul(ar, ay, wD);
   p = dyadic_wide_add(ar, q, negPy);
   int sa = p->sign;
@@ -6050,22 +6219,19 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   if (! up && ! down)
     return false;
   /* (b - a) x (P - D a) */
-  ux = dyadic_wide_zero(ar);
-  ux = dyadic_wide_add_double(ar, ux, x2, 1);
-  ux = dyadic_wide_add_double(ar, ux, x1, -1);
-  uy = dyadic_wide_zero(ar);
-  uy = dyadic_wide_add_double(ar, uy, y2, 1);
-  uy = dyadic_wide_add_double(ar, uy, y1, -1);
-  ax = dyadic_wide_zero(ar);
-  ax = dyadic_wide_add_double(ar, ax, x1, 1);
-  q = dyadic_wide_mul(ar, ax, wD);
+  wa[0] = dyadic_wide_of_double(ar, x1);
+  wa[1] = ay;
+  wb[0] = dyadic_wide_of_double(ar, x2);
+  wb[1] = by;
+  wide_sub(ar, wb, wa, u, 2);
+  q = dyadic_wide_mul(ar, wa[0], wD);
   q->sign = - q->sign;
   qx = dyadic_wide_add(ar, P[0], q);
   q = dyadic_wide_mul(ar, ay, wD);
   q->sign = - q->sign;
   qy = dyadic_wide_add(ar, P[1], q);
-  p = dyadic_wide_mul(ar, ux, qy);
-  q = dyadic_wide_mul(ar, uy, qx);
+  p = dyadic_wide_mul(ar, u[0], qy);
+  q = dyadic_wide_mul(ar, u[1], qx);
   q->sign = - q->sign;
   s = dyadic_wide_add(ar, p, q);
   return (up && s->sign > 0) || (down && s->sign < 0);
@@ -6140,16 +6306,13 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       dyadic_wide_arena_init(ar);
       wD = dyadic_wide_of_int64(ar, D);
       const DyadicWide *wn = dyadic_wide_of_int64(ar, n), *t;
+      DyadicWide *w0[2], *dc[2];
+      wide_vec_of_double(ar, c0, w0, 2);
+      wide_diff_from(ar, c1, w0, dc, 2);
       for (int i = 0; i < 2; i++)
       {
-        const DyadicWide *c, *dc;
-        c = dyadic_wide_zero(ar);
-        c = dyadic_wide_add_double(ar, c, c0[i], 1);
-        dc = dyadic_wide_zero(ar);
-        dc = dyadic_wide_add_double(ar, dc, c1[i], 1);
-        dc = dyadic_wide_add_double(ar, dc, c0[i], -1);
-        P[i] = dyadic_wide_mul(ar, c, wD);
-        t = dyadic_wide_mul(ar, dc, wn);
+        P[i] = dyadic_wide_mul(ar, w0[i], wD);
+        t = dyadic_wide_mul(ar, dc[i], wn);
         P[i] = dyadic_wide_add(ar, P[i], t);
       }
       negPy = dyadic_wide_neg(ar, P[1]);
@@ -7031,22 +7194,8 @@ point_segment_nearest_microsecond(const double *p, const double *a,
     return false;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *N, *A, *t, *wD;
-  N = dyadic_wide_zero(ar);
-  A = dyadic_wide_zero(ar);
-  for (int i = 0; i < ndims; i++)
-  {
-    const DyadicWide *wa, *wb, *wp, *u, *w;
-    wa = dyadic_wide_of_double(ar, a[i]);
-    wb = dyadic_wide_of_double(ar, b[i]);
-    wp = dyadic_wide_of_double(ar, p[i]);
-    u = dyadic_wide_sub(ar, wb, wa);
-    w = dyadic_wide_sub(ar, wp, wa);
-    t = dyadic_wide_mul(ar, w, u);
-    N = dyadic_wide_add(ar, N, t);
-    t = dyadic_wide_mul(ar, u, u);
-    A = dyadic_wide_add(ar, A, t);
-  }
+  const DyadicWide *N, *A, *wD;
+  point_segment_wide_dot(ar, p, a, b, ndims, NULL, NULL, NULL, &N, &A);
   DWithinGrid g;
   memset(&g, 0, sizeof(DWithinGrid));
   g.ar = ar;
@@ -7063,7 +7212,8 @@ point_segment_nearest_microsecond(const double *p, const double *a,
 
 /**
  * @brief Return the side of the position of a point along a segment in two
- * or three coordinates, as #linesegm_param reads it: -1 where it reads 0, 1
+ * or three coordinates, as #point_segment_param_exact reads it: -1 where it
+ * reads 0, 1
  * where it reads 1, 0 inside, decided by the exact signs of
  * #point_segment_dot_sign_inputs; the nearest point of the segment to the
  * point is then its first end, its second end, or a point inside it
@@ -7085,7 +7235,8 @@ linesegm_param_side(const double *a, const double *b, const double *p,
 
 /**
  * @brief Return the sign of the difference of the positions of two points
- * along the segment AB, the positions #linesegm_param reads, compared exactly
+ * along the segment AB, the positions #point_segment_param_exact reads,
+ * compared exactly
  * @details A position is the projection of the point on the segment over its
  * squared length, clamped to [0, 1]. It reads 0 exactly where
  * `(p - a) . (b - a) <= 0` and 1 where `(p - b) . (b - a) >= 0`, and two
@@ -7107,46 +7258,6 @@ linesegm_param_cmp(const double *a, const double *b, const double *p,
   if (sp != 0 || sq != 0)
     return (sp > sq) ? 1 : ((sp < sq) ? -1 : 0);
   return point_segment_dot_sign_inputs(p, q, a, b, 2);
-}
-
-/**
- * @brief Return the position along the segment AB of a point, 0 at A and 1 at
- * B, as #linesegm_param reads it, at any finite coordinates
- * @details Where the position is an end, its sign decides it exactly
- * (#linesegm_param_side). Inside, it is the quotient of `(p - a) . (b - a)`
- * by `(b - a) . (b - a)`, both held exactly as #DyadicWide and divided on
- * their leading limbs (#dyadic_wide_frexp), within a relative 2^-62 of it,
- * where the squared length leaves the doubles #linesegm_param divides by
- * @param[in] a,b The two ends of the segment, distinct
- * @param[in] p The point
- */
-double
-linesegm_param_wide(const double *a, const double *b, const double *p)
-{
-  int side = linesegm_param_side(a, b, p, 2);
-  if (side != 0)
-    return (side < 0) ? 0.0 : 1.0;
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *v1, *v2, *t1, *t2, *dot, *len2;
-  DyadicWide *u[2], *w[2];
-  for (int i = 0; i < 2; i++)
-  {
-    v1 = dyadic_wide_of_double(ar, b[i]);
-    v2 = dyadic_wide_of_double(ar, a[i]);
-    u[i] = dyadic_wide_sub(ar, v1, v2);
-    v1 = dyadic_wide_of_double(ar, p[i]);
-    w[i] = dyadic_wide_sub(ar, v1, v2);
-  }
-  t1 = dyadic_wide_mul(ar, w[0], u[0]); t2 = dyadic_wide_mul(ar, w[1], u[1]);
-  dot = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, u[0], u[0]); t2 = dyadic_wide_mul(ar, u[1], u[1]);
-  len2 = dyadic_wide_add(ar, t1, t2);
-  int en, ed;
-  double mn = dyadic_wide_frexp(dot, &en), md = dyadic_wide_frexp(len2, &ed);
-  dyadic_wide_arena_free(ar);
-  double t = ldexp(mn / md, en - ed);
-  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
 }
 
 /* The point, the segment and the radius of
@@ -7637,25 +7748,13 @@ point_segment_distance_offset_exact(const double *p, const double *a,
       return result;
     /* With no radius, two doubles with a bound on their error, an exact zero
      * held as one (#DDBound), place the nearest point by the signs of w . u
-     * and of w . u - u . u, and the distance to the foot is the root of
-     * |w x u|^2 / (u . u), answered wherever they hold it clear of the
-     * midpoints of its rounding (#ddb_nearest_root) */
+     * and of w . u - u . u (#point_segment_dd_dot), and the distance to the
+     * foot is the root of |w x u|^2 / (u . u), answered wherever they hold it
+     * clear of the midpoints of its rounding (#ddb_nearest_root) */
     if (r == 0.0)
     {
-      DDBound fw[3], fu[3];
-      for (int i = 0; i < ndims; i++)
-      {
-        two_diff(p[i], a[i], &fw[i].hi, &fw[i].lo);
-        two_diff(b[i], a[i], &fu[i].hi, &fu[i].lo);
-        fw[i].e = fu[i].e = 0.0;
-      }
-      DDBound fdot = {0.0, 0.0, 0.0}, fl = {0.0, 0.0, 0.0},
-        fq = {0.0, 0.0, 0.0};
-      for (int i = 0; i < ndims; i++)
-      {
-        fdot = ddb_add(fdot, ddb_mul(fw[i], fu[i]));
-        fl = ddb_add(fl, ddb_mul(fu[i], fu[i]));
-      }
+      DDBound fw[3], fu[3], fdot, fl, fq = {0.0, 0.0, 0.0};
+      point_segment_dd_dot(p, a, b, ndims, fu, fw, &fdot, &fl);
       int sdot = ddb_is_zero(fdot) ? 0 : ddb_sign(fdot);
       if (ddb_is_zero(fdot) || sdot < 0)
         return point_distance_offset_exact(p, a, ndims, r);
@@ -13432,15 +13531,16 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   const DyadicWide *R2 = ta.r2.w;
   /* V(f) = den (c(f) - O) = den (c0 - a) - N + f den (c1 - c0) */
   WidePoly V[2];
+  DyadicWide *wc0[2], *wa[2], *ca[2], *dc[2];
+  wide_vec_of_double(ar, c0, wc0, 2);
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_sub(ar, wc0, wa, ca, 2);
+  wide_diff_from(ar, c1, wc0, dc, 2);
   for (int i = 0; i < 2; i++)
   {
-    const DyadicWide *t = dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, c0[i]), a[i], -1);
-    const DyadicWide *v0 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, den, t),
-      N[i]);
-    t = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, c1[i]), c0[i],
-      -1);
-    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, t));
+    const DyadicWide *v0 = dyadic_wide_sub(ar,
+      dyadic_wide_mul(ar, den, ca[i]), N[i]);
+    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, dc[i]));
   }
   /* The wedge: ua x V >= 0 and V x ub >= 0 where the arc turns less than a
    * half circle, either of them where it turns more, the first alone for a
@@ -13567,14 +13667,12 @@ motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
     ea.e[1], ea.s[0], ea.s[1], ea.m[0], ea.m[1]);
   /* The side of the chord the centre lies on, (b - a) x (P - D a) */
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  const DyadicWide *u[2], *q[2];
+  DyadicWide *wa[2], *u[2];
+  const DyadicWide *q[2];
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_diff_from(ar, b, wa, u, 2);
   for (int i = 0; i < 2; i++)
-  {
-    u[i] = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, b[i]), a[i],
-      -1);
-    q[i] = dyadic_wide_sub(ar, P[i],
-      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, a[i]), wD));
-  }
+    q[i] = dyadic_wide_sub(ar, P[i], dyadic_wide_mul(ar, wa[i], wD));
   int sp = dyadic_wide_product_cmp(ar, u[0], q[1], u[1], q[0]);
   if (sp == 0)
     sp = (a[1] != b[1]) ? ((b[1] > a[1]) ? -1 : 1) : ((b[0] > a[0]) ? 1 : -1);
@@ -13587,18 +13685,18 @@ motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   dyadic_ctx_init(&ctx, true);
   TowerArc ta;
   tower_arc_read(&ctx, &ea, a[0], a[1], &ta);
-  const DyadicWide *W[2], *c[2] = {ta.cx.w, ta.cy.w};
+  const DyadicWide *c[2] = {ta.cx.w, ta.cy.w};
+  DyadicWide *W[2];
   for (int i = 0; i < 2; i++)
   {
     const DyadicWide *t = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, ta.w.w, dyadic_wide_of_double(ar, a[i])), c[i]);
+      dyadic_wide_mul(ar, ta.w.w, wa[i]), c[i]);
     W[i] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, ta.w.w, P[i]),
       dyadic_wide_mul(ar, wD, t));
   }
   const DyadicWide *D2R2 = dyadic_wide_mul(ar, dyadic_wide_mul(ar, wD, wD),
     ta.r2.w);
-  const DyadicWide *W2 = dyadic_wide_add(ar, dyadic_wide_mul(ar, W[0], W[0]),
-    dyadic_wide_mul(ar, W[1], W[1]));
+  const DyadicWide *W2 = wide_dot(ar, W, W, 2);
   int in = dyadic_wide_cmp(D2R2, W2);
   if (in == 0)
     in = (W[0]->sign != 0) ? - W[0]->sign : - W[1]->sign;
@@ -20776,100 +20874,6 @@ lwpointarr_sort(LWPOINT **points, int count)
   qsort(points, (size_t) count, sizeof(LWPOINT *),
     (qsort_comparator) &lwpoint_sort_cmp);
   return;
-}
-
-/**
- * @brief Return the location of the closest point on a 2D segment to a point,
- * as a fraction of the total segment length
- * @details The location is a long double between 0 and 1.
- * @note Function derived from the PostGIS function @p closest_point_on_segment
- */
-long double
-closest_point2d_on_segment_ratio(const POINT2D *p, const POINT2D *A,
-  const POINT2D *B, POINT2D *closest)
-{
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y))
-  {
-    if (closest)
-      *closest = *A;
-    return 0.0;
-  }
-
-  /*
-   * We use comp.graphics.algorithms Frequently Asked Questions method
-   *
-   * (1)          AC dot AB
-   *         r = ----------
-   *              ||AB||^2
-   *  r has the following meaning:
-   *  r=0 P = A
-   *  r=1 P = B
-   *  r<0 P is on the backward extension of AB
-   *  r>1 P is on the forward extension of AB
-   *  0<r<1 P is interior to AB
-   *
-   */
-  long double r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) ) /
-    ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) );
-
-  if (r < 0)
-  {
-    if (closest)
-      *closest = *A;
-    return 0.0;
-  }
-  if (r > 1)
-  {
-    if (closest)
-      *closest = *B;
-    return 1.0;
-  }
-
-  if (closest)
-  {
-    closest->x = (double) (A->x + ( (B->x - A->x) * r ));
-    closest->y = (double) (A->y + ( (B->y - A->y) * r ));
-  }
-  return r;
-}
-
-/**
- * @brief Return the location of the closest point on a 3D segment to a point
- * @details The result is a long double between 0 and 1 representing the
- * location as a fraction of total segment length.
- * @note Function derived from the PostGIS function @p closest_point_on_segment
- */
-long double
-closest_point3dz_on_segment_ratio(const POINT3DZ *p, const POINT3DZ *A,
-  const POINT3DZ *B, POINT3DZ *closest)
-{
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y) && FP_EQUALS(A->z, B->z))
-  {
-    *closest = *A;
-    return 0.0;
-  }
-
-  /* Function #closest_point2d_on_segment_ratio explains how r is computed */
-  long double r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) +
-      (p->z-A->z) * (B->z-A->z) ) /
-    ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) +
-      (B->z-A->z) * (B->z-A->z) );
-
-  if (r < 0)
-  {
-    *closest = *A;
-    return 0.0;
-  }
-  if (r > 1)
-  {
-    *closest = *B;
-    return 1.0;
-  }
-
-  closest->x = (double) (A->x + ( (B->x - A->x) * r ));
-  closest->y = (double) (A->y + ( (B->y - A->y) * r ));
-  closest->z = (double) (A->z + ( (B->z - A->z) * r ));
-  return r;
 }
 
 /**
@@ -30637,9 +30641,10 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   double radius = lw_arc_center(&a, &b, &c, &centre);
   if (radius < 0)
   {
-    POINT2D q = { px, py }, closest;
-    f = (double) closest_point2d_on_segment_ratio(&q, &a, &c, &closest);
-    fmid = (double) closest_point2d_on_segment_ratio(&b, &a, &c, &closest);
+    const double ca[2] = { a.x, a.y }, cb[2] = { b.x, b.y },
+      cc[2] = { c.x, c.y };
+    f = point_segment_param_exact(p, ca, cc, 2, NULL);
+    fmid = point_segment_param_exact(cb, ca, cc, 2, NULL);
   }
   else
   {
@@ -30761,18 +30766,13 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
   }
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *wx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, p->x), ax),
-    *wy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, p->y), ay),
+  /* r . r and (p - a) . r, the exact D and N of #point_segment_param_exact */
+  const double pp[2] = { p->x, p->y }, pa[2] = { a->x, a->y },
+    pb[2] = { b->x, b->y };
+  const DyadicWide *rr, *wr;
+  point_segment_wide_dot(ar, pp, pa, pb, 2, NULL, NULL, NULL, &wr, &rr);
+  const DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
     *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
-  const DyadicWide *rr = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-    dyadic_wide_mul(ar, ry, ry));
-  const DyadicWide *wr = dyadic_wide_add(ar, dyadic_wide_mul(ar, wx, rx),
-    dyadic_wide_mul(ar, wy, ry));
   /* (op - oa) (r . r) - (ob - oa) ((p - a) . r) */
   const DyadicWide *diff = dyadic_wide_sub(ar,
     dyadic_wide_mul(ar, dyadic_wide_sub(ar,
@@ -30833,29 +30833,29 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
   }
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *cx = dyadic_wide_of_double(ar, c->x),
-    *cy = dyadic_wide_of_double(ar, c->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
+  const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y},
+    pc[2] = {c->x, c->y}, pd[2] = {d->x, d->y};
+  DyadicWide *wa[2], *wc[2], *r[2], *s[2];
+  wide_vec_of_double(ar, pa, wa, 2);
+  wide_vec_of_double(ar, pc, wc, 2);
+  const DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
     *oc = dyadic_wide_of_double(ar, lift_ord(c, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->x), cx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->y), cy),
+  wide_diff_from(ar, pb, wa, r, 2);
+  wide_diff_from(ar, pd, wc, s, 2);
+  const DyadicWide
     *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa),
     *dod = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(d, o)), oc);
-  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-    dyadic_wide_mul(ar, ry, sx));
+  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+    dyadic_wide_mul(ar, r[1], s[0]));
   int sign;
   if (den->sign != 0)
   {
-    const DyadicWide *wx = dyadic_wide_sub(ar, cx, ax),
-      *wy = dyadic_wide_sub(ar, cy, ay);
-    const DyadicWide *n1 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-      dyadic_wide_mul(ar, wy, sx));
-    const DyadicWide *n2 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, ry),
-      dyadic_wide_mul(ar, wy, rx));
+    DyadicWide *w[2];
+    wide_sub(ar, wc, wa, w, 2);
+    const DyadicWide *n1 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+      dyadic_wide_mul(ar, w[1], s[0]));
+    const DyadicWide *n2 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], r[1]),
+      dyadic_wide_mul(ar, w[1], r[0]));
     const DyadicWide *num = dyadic_wide_sub(ar, dyadic_wide_add(ar,
       dyadic_wide_mul(ar, dyadic_wide_sub(ar, oa, oc), den),
       dyadic_wide_mul(ar, dob, n1)), dyadic_wide_mul(ar, dod, n2));
@@ -30864,19 +30864,12 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
   else
   {
     /* At the projection of the vertex on each: (oa rr + dob vr) / rr less
-     * (oc ss + dod vs) / ss, both denominators positive */
-    const DyadicWide *vx_ = dyadic_wide_of_double(ar, vx),
-      *vy_ = dyadic_wide_of_double(ar, vy);
-    const DyadicWide *rr = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-      dyadic_wide_mul(ar, ry, ry));
-    const DyadicWide *ss = dyadic_wide_add(ar, dyadic_wide_mul(ar, sx, sx),
-      dyadic_wide_mul(ar, sy, sy));
-    const DyadicWide *vr = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vx_, ax), rx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vy_, ay), ry));
-    const DyadicWide *vs = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vx_, cx), sx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vy_, cy), sy));
+     * (oc ss + dod vs) / ss, both denominators positive, the dot products of
+     * #point_segment_wide_dot */
+    const double v[2] = {vx, vy};
+    const DyadicWide *rr, *vr, *ss, *vs;
+    point_segment_wide_dot(ar, v, pa, pb, 2, NULL, NULL, NULL, &vr, &rr);
+    point_segment_wide_dot(ar, v, pc, pd, 2, NULL, NULL, NULL, &vs, &ss);
     const DyadicWide *lhs = dyadic_wide_mul(ar, dyadic_wide_add(ar,
       dyadic_wide_mul(ar, oa, rr), dyadic_wide_mul(ar, dob, vr)), ss);
     const DyadicWide *rhs = dyadic_wide_mul(ar, dyadic_wide_add(ar,
@@ -30894,9 +30887,9 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
  * @details The ordinate is `oa + t (ob - oa)`, t the parameter of the point on
  * ab: `N / D` with `N = w x s` and `D = r x s` at a crossing, as
  * #linesegm_crossing_filter forms it, and `((v - a) . r) / (r . r)` at the
- * projection of the vertex, a dot product being the cross product with the
- * second vector turned a quarter (#crossing_cross_dd); the ordinate is then
- * kept as a coordinate of the crossing is (#crossing_ordinate_dd)
+ * projection of the vertex, as #point_segment_param_exact reads it
+ * (#point_segment_param_dd); the ordinate is then kept as a coordinate of the
+ * crossing is (#crossing_ordinate_dd)
  */
 static bool
 lift_segment_value_filter(const LiftPoint *state, int o, double *result)
@@ -30904,18 +30897,19 @@ lift_segment_value_filter(const LiftPoint *state, int o, double *result)
   const POINT4D *a = &state->r0, *b = &state->r1;
   const POINT4D *c = &state->c0, *d = &state->c1;
   double oa = lift_ord(a, o), ob = lift_ord(b, o);
-  double pts[] = { a->x, a->y, b->x, b->y, state->vx, state->vy, c->x, c->y,
-    d->x, d->y, oa, ob };
-  for (size_t i = 0; i < sizeof(pts) / sizeof(pts[0]); i++)
-    if (! (fabs(pts[i]) <= 0x1p400))
-      return false;
-  double rxh, rxl, ryh, ryl, roh, rol;
-  two_diff(b->x, a->x, &rxh, &rxl);
-  two_diff(b->y, a->y, &ryh, &ryl);
+  if (! (fabs(oa) <= 0x1p400 && fabs(ob) <= 0x1p400))
+    return false;
+  double roh, rol, th, tl, terr;
   two_diff(ob, oa, &roh, &rol);
-  double nh, nl, nerr, dh, dl, derr;
   if (state->crossed)
   {
+    double pts[] = { a->x, a->y, b->x, b->y, c->x, c->y, d->x, d->y };
+    for (size_t i = 0; i < sizeof(pts) / sizeof(pts[0]); i++)
+      if (! (fabs(pts[i]) <= 0x1p400))
+        return false;
+    double rxh, rxl, ryh, ryl, nh, nl, nerr, dh, dl, derr;
+    two_diff(b->x, a->x, &rxh, &rxl);
+    two_diff(b->y, a->y, &ryh, &ryl);
     double sxh, sxl, syh, syl, wxh, wxl, wyh, wyl;
     two_diff(d->x, c->x, &sxh, &sxl);
     two_diff(d->y, c->y, &syh, &syl);
@@ -30927,25 +30921,17 @@ lift_segment_value_filter(const LiftPoint *state, int o, double *result)
         return false;
     crossing_cross_dd(rxh, rxl, ryh, ryl, sxh, sxl, syh, syl, &dh, &dl, &derr);
     crossing_cross_dd(wxh, wxl, wyh, wyl, sxh, sxl, syh, syl, &nh, &nl, &nerr);
+    if (! crossing_param_dd(nh, nl, nerr, dh, dl, derr, &th, &tl, &terr))
+      return false;
   }
   else
   {
-    double vxh, vxl, vyh, vyl;
-    two_diff(state->vx, a->x, &vxh, &vxl);
-    two_diff(state->vy, a->y, &vyh, &vyl);
-    double parts[] = { rxh, ryh, vxh, vyh };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
-      if (parts[i] != 0.0 && fabs(parts[i]) < 0x1p-400)
-        return false;
-    /* p . q is p x (-qy, qx) */
-    crossing_cross_dd(rxh, rxl, ryh, ryl, - ryh, - ryl, rxh, rxl, &dh, &dl,
-      &derr);
-    crossing_cross_dd(vxh, vxl, vyh, vyl, - ryh, - ryl, rxh, rxl, &nh, &nl,
-      &nerr);
+    const double v[2] = { state->vx, state->vy }, pa[2] = { a->x, a->y },
+      pb[2] = { b->x, b->y };
+    if (! point_segment_param_dd(v, pa, pb, 2, &th, &tl, &terr, NULL))
+      return false;
   }
-  double th, tl, terr;
-  return crossing_param_dd(nh, nl, nerr, dh, dl, derr, &th, &tl, &terr) &&
-    crossing_ordinate_dd(oa, roh, rol, th, tl, terr, result);
+  return crossing_ordinate_dd(oa, roh, rol, th, tl, terr, result);
 }
 
 /**
@@ -30964,35 +30950,33 @@ lift_segment_value(const LiftPoint *state, int o)
   const POINT4D *a = &state->r0, *b = &state->r1;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
+  DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
+  DyadicWide *dob = dyadic_wide_sub(ar,
+    dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
   const DyadicWide *num, *den;
   if (state->crossed)
   {
     const POINT4D *c = &state->c0, *d = &state->c1;
-    const DyadicWide *cx = dyadic_wide_of_double(ar, c->x),
-      *cy = dyadic_wide_of_double(ar, c->y);
-    const DyadicWide *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->x), cx),
-      *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->y), cy),
-      *wx = dyadic_wide_sub(ar, cx, ax), *wy = dyadic_wide_sub(ar, cy, ay);
-    den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-      dyadic_wide_mul(ar, ry, sx));
-    num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-      dyadic_wide_mul(ar, wy, sx));
+    const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y},
+      pc[2] = {c->x, c->y}, pd[2] = {d->x, d->y};
+    DyadicWide *wa[2], *wc[2], *r[2], *s[2], *w[2];
+    wide_vec_of_double(ar, pa, wa, 2);
+    wide_vec_of_double(ar, pc, wc, 2);
+    wide_diff_from(ar, pb, wa, r, 2);
+    wide_diff_from(ar, pd, wc, s, 2);
+    wide_sub(ar, wc, wa, w, 2);
+    den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+      dyadic_wide_mul(ar, r[1], s[0]));
+    num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+      dyadic_wide_mul(ar, w[1], s[0]));
   }
   else
   {
-    den = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-      dyadic_wide_mul(ar, ry, ry));
-    num = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar,
-        dyadic_wide_of_double(ar, state->vx), ax), rx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar,
-        dyadic_wide_of_double(ar, state->vy), ay), ry));
+    /* At the projection of the vertex, the exact N and D of
+     * #point_segment_param_exact */
+    const double v[2] = { state->vx, state->vy }, pa[2] = { a->x, a->y },
+      pb[2] = { b->x, b->y };
+    point_segment_wide_dot(ar, v, pa, pb, 2, NULL, NULL, NULL, &num, &den);
   }
   int sign = den->sign;
   /* A segment of no length is its first end */
@@ -31004,8 +30988,8 @@ lift_segment_value(const LiftPoint *state, int o)
   den = dyadic_wide_signed(ar, den, sign);
   num = dyadic_wide_signed(ar, num, sign);
   /* (oa den + dob num) / den */
-  double result = dyadic_wide_nearest_quotient(dyadic_wide_add(ar,
-    dyadic_wide_mul(ar, oa, den), dyadic_wide_mul(ar, dob, num)), den);
+  double result;
+  point_rational_nearest(ar, &oa, &dob, num, den, 1, &result);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -31046,10 +31030,9 @@ lift_point_read_piece(LiftPoint *state, const POINT4D *p0, const POINT4D *p1)
     double z = p0->z, m = p0->m;
     if (p1)
     {
-      POINT2D pt = { state->vx, state->vy }, a = { p0->x, p0->y },
-        b = { p1->x, p1->y }, closest;
-      double f = (double) closest_point2d_on_segment_ratio(&pt, &a, &b,
-        &closest);
+      const double pt[2] = { state->vx, state->vy }, a[2] = { p0->x, p0->y },
+        b[2] = { p1->x, p1->y };
+      double f = point_segment_param_exact(pt, a, b, 2, NULL);
       z = p0->z + f * (p1->z - p0->z);
       m = p0->m + f * (p1->m - p0->m);
     }
