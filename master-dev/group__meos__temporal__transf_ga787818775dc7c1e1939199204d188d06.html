@@ -153,7 +153,7 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the estimated number of occurrences of a recurring value that meet a period, from the means of the statistics of its origins and template. </p>
+<p>Return the estimated number of occurrences of a periodic temporal value that meet a period, from the means of the statistics of its origins and template. </p>
 <p >An occurrence meets the period exactly when its origin lies in an interval as long as the period plus the duration of the template, as <a class="el" href="group__meos__temporal__transf_ga79273bd2a3cad98ddeb66241603da0df.html#ga79273bd2a3cad98ddeb66241603da0df" title="Return the origins at which the occurrence of a temporal value meets a period.">temporal_occurrence_origins</a> finds them. With origins spread evenly over the time span of their set, the number in that interval is the number of origins times the share of the span it covers, at most all of them. The means carry no position, so a period outside the span of the origins is estimated as one inside it; with constant arguments <a class="el" href="group__meos__temporal__transf_ga79273bd2a3cad98ddeb66241603da0df.html#ga79273bd2a3cad98ddeb66241603da0df" title="Return the origins at which the occurrence of a temporal value meets a period.">temporal_occurrence_origins</a> gives the exact number. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">origins</td><td>Mean number of origins of a set, at least 0 </td></tr>
