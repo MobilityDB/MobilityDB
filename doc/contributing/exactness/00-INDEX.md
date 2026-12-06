@@ -185,7 +185,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   touches of areal pairs takes 0.947 of GEOS called directly, every relate cell at parity. The
   mask the extents test reads (`relate_extents_apart`) moves with the exact deciding of two
   geometries apart.
-  MobilityDB #4084 (branch `fix/crossing-param-far`, OPEN) reads the position of a
+  MobilityDB #4084 (MERGED as `23978435a6`) reads the position of a
   crossing of two segments at any finite coordinates: `linesegm_intersect_at` divides the two
   cross products in doubles where both are normal and through `linesegm_cross_param_wide`
   otherwise, so no position is NaN beyond 2^512 or below 2^-512; CGAL agrees on 1,200 crossing
