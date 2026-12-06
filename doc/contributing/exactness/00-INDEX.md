@@ -172,4 +172,11 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   (`dist_segm_witness_walk`), the entry of a unit (`dist_unit_enter`) and the squared distance
   to a point (`dist_point_quad_coefs`); CGAL agrees on 30,704 rows of the nearest approach of a
   moving point and of a point or buffer at rest, and the distance of geometries takes 0.176 of GEOS called directly.
+  MobilityDB #4082 (branch `refactor/analytic-distance-units`, OPEN) reads the nearest approach
+  distance, instant and shortest line of a planar temporal point and of a temporal circular
+  buffer against a geometry through one function each (`dist_temporal_nad`, `dist_temporal_nai`,
+  `dist_temporal_shortestline`), which walk the units of the value once
+  (`dist_temporal_units`), and scales far operands in one place
+  (`dist_temporal_far_scaled`); CGAL agrees on the same 30,704 rows, and the distance of
+  geometries takes 0.176 of GEOS called directly.
 - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
