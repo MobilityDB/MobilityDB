@@ -191,7 +191,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   otherwise, so no position is NaN beyond 2^512 or below 2^-512; CGAL agrees on 1,200 crossing
   points, 342 pairs of areas and trips and 4,560 nearest approaches, every relate and distance
   cell at parity with GEOS called directly.
-  MobilityDB #4085 (branch `refactor/dist-unit-shared`, open) reads a unit of a disc swept
+  MobilityDB #4085 (merged as `b7fa6f7593`) reads a unit of a disc swept
   against a geometry as one value, `DistUnit` in `tgeo_distance.h`, which the three kernels of
   the nearest approach and the visit of the walk of the units take (`dist_unit_at_rest` sets the
   unit of an instant), and the distance of a disc at rest through one function,
