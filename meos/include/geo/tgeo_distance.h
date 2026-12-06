@@ -105,6 +105,17 @@ extern int ea_dwithin_tpoint_tpoint_exact(const Temporal *temp1,
  */
 
 /**
+ * @brief A unit of a swept capsule: the centre moves from (cx1,cy1) to
+ * (cx2,cy2) and the radius from r1 to r2 over the time span t1 to t2; a
+ * stationary disc has c1 == c2 and t1 == t2
+ */
+typedef struct
+{
+  double cx1, cy1, r1, cx2, cy2, r2;
+  TimestampTz t1, t2;
+} DistUnit;
+
+/**
  * @brief Witness of the nearest approach: the point @p (px,py) on the
  * swept-capsule boundary and @p (qx,qy) on the geometry
  */
@@ -210,24 +221,75 @@ extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
 
 extern bool dist_rest_bounds(double cx, double cy, double r1, double r2,
   const Edge *e, double *lo, double *hi);
+/**
+ * @brief A piece of the unit time [0,1] of a moving centre over which its
+ * squared distance to an edge is the quadratic A t^2 + B t + C, the distance
+ * to one end of the edge or to its supporting line (#dist_segm_edge_pieces)
+ */
+typedef struct
+{
+  double lo, hi;
+  double A, B, C;
+} DistEdgePiece;
+
+/**
+ * @brief Set the coefficients @p b and @p c of the squared distance
+ * A t^2 + b t + c of a centre moving from (cx1,cy1) by (dcx,dcy) to the point
+ * (px,py), whose A is dcx^2 + dcy^2, as #dist_arc_power_coefs sets those of
+ * its power to the circle of an arc
+ */
+static inline void
+dist_point_quad_coefs(double cx1, double cy1, double dcx, double dcy,
+  double px, double py, double *b, double *c)
+{
+  *b = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
+  *c = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+}
+
+extern int dist_segm_edge_pieces(double cx1, double cy1, double cx2,
+  double cy2, const Edge *e, DistEdgePiece *pc, bool *point);
 extern double dist_segm_edge_mindist(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e);
 extern double dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e);
 extern MEOS_TLS MeosArray *dist_pip_results;
+/**
+ * @brief Read the centre and the radius of an instant of a temporal value
+ * read as a disc, a temporal point being a disc of radius 0
+ * (#tgeoinst_point2d)
+ */
+typedef void (*DistInstDisc)(const TInstant *inst, double *x, double *y,
+  double *r);
+/**
+ * @brief Scale a temporal value by an exact power of two
+ * (#tgeo_scale_pow2, #tcbuffer_scale_pow2)
+ */
+typedef Temporal *(*DistTempScale)(const Temporal *temp, double scale);
+
+extern int dist_temporal_far_scaled(const Temporal *temp,
+  const GSERIALIZED *gs, DistTempScale scale, Temporal **t2,
+  GSERIALIZED **g2);
+extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale,
+  double (*undecomposed)(const Temporal *, const GSERIALIZED *),
+  double *result);
+extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale, TimestampTz *result);
+extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
+  const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
-extern void dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
-  double r2, const DistGeom *g, DistNad *n);
+extern void dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n);
+extern double dist_disc_nad(double cx, double cy, double r,
+  const DistGeom *g);
 extern double dist_nad_exact(DistNad *n);
-extern void dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
-  double cy2, double r2, const DistGeom *g, DistShortLine *w);
+extern void dist_segm_shortestline(const DistUnit *u, const DistGeom *g,
+  DistShortLine *w);
 extern void dist_shortline_exact(DistShortLine *w);
 extern GSERIALIZED *dist_shortline_serialize(int32_t srid, double px,
   double py, double qx, double qy);
 extern GSERIALIZED *dist_shortline_rest(const double *c, double r,
   const GSERIALIZED *gs);
-extern void dist_segm_nai(double cx1, double cy1, double r1, TimestampTz t1, double cx2,
-  double cy2, double r2, TimestampTz t2, const DistGeom *g, DistNai *w);
+extern void dist_segm_nai(const DistUnit *u, const DistGeom *g, DistNai *w);
 extern RTree * dist_geom_build_rtree(const Edge *segs, int n);
 
 /*****************************************************************************/
