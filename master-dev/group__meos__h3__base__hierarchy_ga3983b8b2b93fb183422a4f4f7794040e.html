@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: h3_cell_to_children</title>
+<title>MobilityDB: h3index_cell_to_parent</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="group__meos__h3__hierarchy.html">Hierarchy functions</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__h3__base__hierarchy.html">Hierarchy functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,35 +79,28 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__h3__hierarchy_ga1061738a85c139c188c5a2f18ee324b6.html#ga1061738a85c139c188c5a2f18ee324b6">h3_cell_to_children</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_gab5ee42c82a16c3af5da1a916e564ed08.html#gab5ee42c82a16c3af5da1a916e564ed08">h3_compact_cells</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_gae000d7994d31864f2d2fd27117f1fb68.html#gae000d7994d31864f2d2fd27117f1fb68">h3_uncompact_cells</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_gaf2789d2e4658914829ef80fd5abad0d2.html#gaf2789d2e4658914829ef80fd5abad0d2">th3index_cell_to_center_child</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_ga8fa79a427d707ee7ec746cff165bac3c.html#ga8fa79a427d707ee7ec746cff165bac3c">th3index_cell_to_center_child_next</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_ga37469aa7430107ac91921a5d32f39412.html#ga37469aa7430107ac91921a5d32f39412">th3index_cell_to_child_pos</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_ga1f53a8d61707d34b5048ab8485ff1a16.html#ga1f53a8d61707d34b5048ab8485ff1a16">th3index_cell_to_parent_next</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__h3__hierarchy_gaa70b949f269eee491f26d8c2b26dedf2.html#gaa70b949f269eee491f26d8c2b26dedf2">th3index_child_pos_to_cell</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__h3__base__hierarchy_ga3983b8b2b93fb183422a4f4f7794040e.html#ga3983b8b2b93fb183422a4f4f7794040e">h3index_cell_to_parent</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga1061738a85c139c188c5a2f18ee324b6" name="ga1061738a85c139c188c5a2f18ee324b6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga1061738a85c139c188c5a2f18ee324b6">&#9670;&#160;</a></span>h3_cell_to_children()</h2>
+<a id="ga3983b8b2b93fb183422a4f4f7794040e" name="ga3983b8b2b93fb183422a4f4f7794040e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga3983b8b2b93fb183422a4f4f7794040e">&#9670;&#160;</a></span>h3index_cell_to_parent()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structSet.html">Set</a> * h3_cell_to_children </td>
+          <td class="memname">H3Index h3index_cell_to_parent </td>
           <td>(</td>
           <td class="paramtype">H3Index&#160;</td>
-          <td class="paramname"><em>origin</em>, </td>
+          <td class="paramname"><em>cell</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>childRes</em>&#160;</td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>resolution</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -117,8 +110,17 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the set of children of an H3 cell at a finer resolution @csqlfn <a class="el" href="group__mobilitydb__h3__set_ga8865728c9abe7a9a6dfd6ebd24ebc35a.html#ga8865728c9abe7a9a6dfd6ebd24ebc35a" title="Return all children of the cell at the target resolution @sqlfn cellToChildren()">H3_cell_to_children()</a> </p>
-<p >Return all children of <code>origin</code> at resolution <code>childRes</code>. </p>
+<p>Return the parent of an H3 cell at a coarser resolution. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">cell</td><td>H3 cell </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">resolution</td><td>Target resolution (&lt;= resolution of <code>cell</code>) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The parent cell </dd>
+<dd>
+On error return 0 @csqlfn <a class="el" href="group__mobilitydb__h3__base__hierarchy_ga73e748097c87f816eddad3a2c8258806.html#ga73e748097c87f816eddad3a2c8258806" title="Return the parent cell at the given coarser resolution @sqlfn cellToParent()">H3index_cell_to_parent()</a> </dd></dl>
 
 </div>
 </div>
