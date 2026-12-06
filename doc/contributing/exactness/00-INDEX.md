@@ -162,30 +162,30 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   not empty in `ea_spatialrel_tspatial_geo`; 7,872 empty-geometry calls and 80,000 random pairs
   answer as before, CGAL agrees on the 986 rows of g95-geometry, and covers takes 0.531 and
   0.620 of GEOS called directly.
-  MobilityDB #4080 (branch `refactor/box3d-faces`, OPEN) builds the geometry of a box with Z from
+  MobilityDB #4080 (MERGED as `dfb75b5982`) builds the geometry of a box with Z from
   its eight corners, set once (`box3d_corners`), and every polygon of four of them through one
   function (`box3d_face`); CGAL agrees on the 4,000 boxes of box3d (the eight shapes, planar and
   geodetic).
-  MobilityDB #4081 (branch `refactor/segment-walks`, OPEN) reads the distance of a moving disc to
+  MobilityDB #4081 (MERGED as `bbb0953923`) reads the distance of a moving disc to
   an edge through one kernel of each kind: the minimization (`dist_minfun`), the pieces of a
   straight edge (`dist_segm_edge_pieces`), the arc (`dist_segm_arc_dt`), the walk of the witness
   (`dist_segm_witness_walk`), the entry of a unit (`dist_unit_enter`) and the squared distance
   to a point (`dist_point_quad_coefs`); CGAL agrees on 30,704 rows of the nearest approach of a
   moving point and of a point or buffer at rest, and the distance of geometries takes 0.176 of GEOS called directly.
-  MobilityDB #4082 (branch `refactor/analytic-distance-units`, OPEN) reads the nearest approach
+  MobilityDB #4082 (MERGED as `8247705dc8`) reads the nearest approach
   distance, instant and shortest line of a planar temporal point and of a temporal circular
   buffer against a geometry through one function each (`dist_temporal_nad`, `dist_temporal_nai`,
   `dist_temporal_shortestline`), which walk the units of the value once
   (`dist_temporal_units`), and scales far operands in one place
   (`dist_temporal_far_scaled`); CGAL agrees on the same 30,704 rows, and the distance of
   geometries takes 0.176 of GEOS called directly.
-  MobilityDB #4083 (branch `perf/relate-dim-mask-kept`, OPEN) keeps the mask of the dimensions
+  MobilityDB #4083 (MERGED as `679dca98d8`) keeps the mask of the dimensions
   an operand of a relationship draws with its edges (`relate_operand_dim_mask`), so a geometry a
   context holds walks its rings for it once; CGAL agrees on 342 pairs of areas and trips, and the
   touches of areal pairs takes 0.947 of GEOS called directly, every relate cell at parity. The
   mask the extents test reads (`relate_extents_apart`) moves with the exact deciding of two
   geometries apart.
-  MobilityDB #4084 (branch `fix/crossing-param-far`, OPEN, on #4083) reads the position of a
+  MobilityDB #4084 (branch `fix/crossing-param-far`, OPEN) reads the position of a
   crossing of two segments at any finite coordinates: `linesegm_intersect_at` divides the two
   cross products in doubles where both are normal and through `linesegm_cross_param_wide`
   otherwise, so no position is NaN beyond 2^512 or below 2^-512; CGAL agrees on 1,200 crossing
