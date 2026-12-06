@@ -215,6 +215,30 @@ extern double dist_segm_edge_mindist(double cx1, double cy1, double cx2, double 
 extern double dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e);
 extern MEOS_TLS MeosArray *dist_pip_results;
+/**
+ * @brief Read the centre and the radius of an instant of a temporal value
+ * read as a disc, a temporal point being a disc of radius 0
+ * (#tgeoinst_point2d)
+ */
+typedef void (*DistInstDisc)(const TInstant *inst, double *x, double *y,
+  double *r);
+/**
+ * @brief Scale a temporal value by an exact power of two
+ * (#tgeo_scale_pow2, #tcbuffer_scale_pow2)
+ */
+typedef Temporal *(*DistTempScale)(const Temporal *temp, double scale);
+
+extern int dist_temporal_far_scaled(const Temporal *temp,
+  const GSERIALIZED *gs, DistTempScale scale, Temporal **t2,
+  GSERIALIZED **g2);
+extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale,
+  double (*undecomposed)(const Temporal *, const GSERIALIZED *),
+  double *result);
+extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale, TimestampTz *result);
+extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
+  const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
   double r2, const DistGeom *g, DistNad *n);
