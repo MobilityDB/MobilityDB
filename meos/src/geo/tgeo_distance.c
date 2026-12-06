@@ -1558,102 +1558,61 @@ dist_edge_radius_prune(double cx1, double cy1, double cx2, double cy2,
 }
 
 /**
- * @brief Keep in a running minimum only the units and edges whose lower bound
- * lies below its upper bound
- * @details A unit and edge whose lower bound is at or above the upper bound
- * of the least cannot be less than it, and the double of the least is then at
- * most its distance, rounding being monotone
+ * @brief Answer exactly a unit and an edge that a running minimum holds by
+ * the bounds of their distance (#dist_cands_settle)
  */
-static void
-dist_nad_prune(DistNad *n)
+static bool
+dist_nad_held(DistCands *n, const void *payload)
 {
-  int k = 0;
-  for (int i = 0; i < n->ncand; i++)
-    if (n->cand[i].lo < n->best)
-      n->cand[k++] = n->cand[i];
-  n->ncand = k;
+  const DistNadCand *c = payload;
+  double m = dist_segm_edge_mindist(c->cx1, c->cy1, c->cx2, c->cy2, c->r1,
+    c->r2, c->e);
+  if (m < n->best)
+    n->best = m;
+  return false;
+}
+
+/**
+ * @brief Set up the running minimum of the nearest approach distance over the
+ * units read, each unit and edge held by the bounds of their distance
+ * (#DistNadCand)
+ */
+void
+dist_nad_init(DistCands *n)
+{
+  dist_cands_init(n, sizeof(DistNadCand), 0.0, DBL_MAX);
+  return;
+}
+
+/**
+ * @brief Read exactly the units and edges a running minimum of the nearest
+ * approach distance holds by their bounds while the least is above @p floor
+ * (#dist_cands_settle)
+ */
+void
+dist_nad_settle(DistCands *n, double floor)
+{
+  dist_cands_settle(n, &dist_nad_held, -INFINITY, floor);
   return;
 }
 
 /**
  * @brief Return the least of a running minimum, reading exactly the units and
- * edges it holds by their bounds
+ * edges it holds by their bounds, and release it
  * @details The answer of the search: the double nearest the least of the
  * exact distances of the units read, each the value #dist_segm_edge_mindist
- * answers. A running minimum holds the least exact distance it has read and
- * the units and edges whose bounds reach below it, which are read exactly
- * here, as #dist_shortline_exact constructs exactly the line of the witness a
+ * answers, DBL_MAX where no unit is read. A running minimum holds the least
+ * exact distance it has read and the units and edges whose bounds reach below
+ * an upper bound of it, which are read exactly here (#dist_cands_settle), as
+ * #dist_shortline_exact constructs exactly the line of the witness a
  * shortest-line search ends on
  */
 double
-dist_nad_exact(DistNad *n)
+dist_nad_exact(DistCands *n)
 {
-  for (int i = 0; i < n->ncand; i++)
-  {
-    const DistNadCand *c = &n->cand[i];
-    double m = dist_segm_edge_mindist(c->cx1, c->cy1, c->cx2, c->cy2, c->r1,
-      c->r2, c->e);
-    if (m < n->exact)
-      n->exact = m;
-  }
-  n->ncand = 0;
-  n->best = n->exact;
-  return n->best;
-}
-
-/**
- * @brief Update a running minimum with the exact distance of a unit to an edge
- * @details A distance not below the upper bound of the least cannot be less
- * than it; one below it is the least exact distance read and the upper bound,
- * and the units and edges held whose lower bound it does not exceed are
- * dropped (#dist_nad_prune)
- */
-static void
-dist_nad_offer(DistNad *n, double m)
-{
-  if (m >= n->best)
-    return;
-  n->best = n->exact = m;
-  dist_nad_prune(n);
-  return;
-}
-
-/**
- * @brief Update a running minimum with the bounds of the distance of a unit
- * to an edge
- * @details Bounds at or above the upper bound of the least cannot lower it.
- * Bounds below it are held with the unit and the edge, their upper bound
- * lowering that of the least, and read exactly only if they still reach below
- * it when the search ends (#dist_nad_exact): two units meeting at an instant
- * reach an edge at the same distance there, so their bounds overlap, and
- * holding both leaves the exact comparison to the end. A full running
- * minimum reads those it holds exactly first. Every exact distance read is
- * the one #dist_segm_edge_mindist answers, so the least is the least of
- * those, whichever order the units come in
- */
-static void
-dist_nad_offer_bounds(DistNad *n, double lo, double hi, double cx1,
-  double cy1, double cx2, double cy2, double r1, double r2, const Edge *e)
-{
-  if (lo >= n->best)
-    return;
-  if (n->ncand == DIST_NAD_NCAND)
-  {
-    dist_nad_exact(n);
-    if (lo >= n->best)
-      return;
-  }
-  DistNadCand *c = &n->cand[n->ncand++];
-  c->lo = lo; c->hi = hi;
-  c->cx1 = cx1; c->cy1 = cy1; c->r1 = r1;
-  c->cx2 = cx2; c->cy2 = cy2; c->r2 = r2;
-  c->e = e;
-  if (hi < n->best)
-  {
-    n->best = hi;
-    dist_nad_prune(n);
-  }
-  return;
+  dist_nad_settle(n, 0.0);
+  dist_cands_free(n);
+  return (n->best == INFINITY) ? DBL_MAX : n->best;
 }
 
 /**
@@ -1686,100 +1645,6 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
     bounded = dist_varying_bounds(cx1, cy1, cx2, cy2, r1, r2, e, below, lo,
       hi);
   return bounded && *lo > 0.0;
-}
-
-/**
- * @brief Update the running minimum with a unit whose centre rests, against a
- * geometry of more than one edge (#dist_segm_nad)
- * @details The running minimum holds a least it has not read exactly by its
- * bounds and the unit and edge that reach it, as #dist_shortline_exact
- * constructs exactly only the line of the witness the search ends on
- */
-static void
-dist_rest_nad(double cx, double cy, double r1, double r2, const DistGeom *g,
-  DistNad *n, double thr2, double rmax)
-{
-  /* A centre at rest ranks its straight edges by the bounds of
-   * #dist_rest_bounds and offers only those whose lower bound reaches below
-   * every upper bound and the running minimum: the least exact distance is
-   * among them, so the minimum is the one the exact distance of every edge
-   * gives. The least upper bound bounds the minimum, so it tightens the prune
-   * as the running minimum does. Each caller clamps the minimum at zero, so
-   * an edge the disc reaches is read exactly at once, as the scan stops
-   * there. A geometry of one edge has nothing to rank, and an edge beyond the
-   * room kept for them is read exactly at once too */
-  int cand[DIST_REST_NCAND];
-  double candlo[DIST_REST_NCAND], candhi[DIST_REST_NCAND];
-  int ncand = 0;
-  double hibest = DBL_MAX;
-  /* Bucket bounding-volume hierarchy: skip whole buckets of edges that are
-   * farther than the running minimum, then the per-edge prune within a bucket */
-  for (int b = 0; b < g->nbk && n->best > 0.0; b++)
-  {
-    const DistBucket *bk = &g->bks[b];
-    if (n->best != DBL_MAX || hibest != DBL_MAX)
-    {
-      if (box2d_distance_sqr(bk->xmin, bk->ymin, bk->xmax, bk->ymax,
-          cx, cy, cx, cy) >= thr2)
-        continue;
-    }
-    int e = bk->start + bk->n;
-    for (int k = bk->start; k < e && n->best > 0.0; k++)
-    {
-      const Edge *ed = &g->segs[k];
-      bool arc = (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC);
-      if (n->best != DBL_MAX || hibest != DBL_MAX)
-      {
-        if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax,
-          cx, cy, cx, cy) >= thr2)
-          continue;
-        /* The same lower bound read on the exact centre segment instead of its
-         * box, which rejects the survivors the box levels leave. A box bounds a
-         * diagonal segment loosely, so the two levels differ at every radius,
-         * the zero radius included: there the centre segment is the unit itself
-         * and the bound it gives is the unit's exact distance to the edge. */
-        if (! arc && dist_edge_radius_prune(cx, cy, cx, cy, ed, thr2))
-          continue;
-      }
-      double lo, hi;
-      if (! arc && dist_rest_bounds(cx, cy, r1, r2, ed, &lo, &hi))
-      {
-        if (lo >= n->best || lo > hibest)
-          continue;
-        if (hi >= 0.0 && ncand < DIST_REST_NCAND)
-        {
-          cand[ncand] = k;
-          candlo[ncand] = lo;
-          candhi[ncand++] = hi;
-          if (hi < hibest)
-          {
-            hibest = hi;
-            thr2 = dist_unit_thr2(fmin(n->best, hibest), rmax);
-          }
-          continue;
-        }
-      }
-      double old = n->best;
-      dist_nad_offer(n, arc ?
-        dist_segm_arc_mindist(cx, cy, cx, cy, r1, r2, ed) :
-        dist_segm_edge_mindist(cx, cy, cx, cy, r1, r2, ed));
-      if (n->best < old)
-        thr2 = dist_unit_thr2(fmin(n->best, hibest), rmax);
-    }
-  }
-  /* The edges that may still give the minimum, each by its bounds where the
-   * disc stands clear of it and exactly where it may reach it */
-  for (int i = 0; i < ncand && n->best > 0.0; i++)
-  {
-    if (candlo[i] >= n->best || candlo[i] > hibest)
-      continue;
-    const Edge *ed = &g->segs[cand[i]];
-    if (candlo[i] > 0.0)
-      dist_nad_offer_bounds(n, candlo[i], candhi[i], cx, cy, cx, cy, r1, r2,
-        ed);
-    else
-      dist_nad_offer(n, dist_segm_edge_mindist(cx, cy, cx, cy, r1, r2, ed));
-  }
 }
 
 /**
@@ -1830,46 +1695,39 @@ dist_unit_enter(double cx1, double cy1, double cx2, double cy2, double rmax,
  * #dist_segm_witness_walk reads it
  */
 void
-dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n)
+dist_segm_nad(const DistUnit *u, const DistGeom *g, DistCands *n)
 {
   const double cx1 = u->cx1, cy1 = u->cy1, r1 = u->r1, cx2 = u->cx2,
     cy2 = u->cy2, r2 = u->r2;
   double rmax = fmax(r1, r2);
-  double box[4], thr2;
-  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g,
-    n->best != DBL_MAX, n->best, box, &thr2);
+  double box[4], thr2, best = dist_cands_bound(n);
+  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g, best != DBL_MAX,
+    best, box, &thr2);
   if (enter < 0)
     return;
   if (enter > 0)
   {
-    dist_nad_offer(n, 0.0);
+    n->best = 0.0;
     return;
   }
   const double cxmin = box[0], cymin = box[1], cxmax = box[2],
     cymax = box[3];
-  /* A centre at rest against more than one edge ranks the edges first
-   * (#dist_rest_nad) */
-  if (cx1 == cx2 && cy1 == cy2 && g->n > 1)
-  {
-    dist_rest_nad(cx1, cy1, r1, r2, g, n, thr2, rmax);
-    return;
-  }
   /* Bucket bounding-volume hierarchy: skip whole buckets of edges that are
    * farther than the running minimum, then the per-edge prune within a bucket */
-  for (int b = 0; b < g->nbk && n->best > 0.0; b++)
+  for (int b = 0; b < g->nbk && best > 0.0; b++)
   {
     const DistBucket *bk = &g->bks[b];
-    if (n->best != DBL_MAX)
+    if (best != DBL_MAX)
     {
       if (box2d_distance_sqr(bk->xmin, bk->ymin, bk->xmax, bk->ymax,
           cxmin, cymin, cxmax, cymax) >= thr2)
         continue;
     }
     int e = bk->start + bk->n;
-    for (int k = bk->start; k < e && n->best > 0.0; k++)
+    for (int k = bk->start; k < e && best > 0.0; k++)
     {
       const Edge *ed = &g->segs[k];
-      if (n->best != DBL_MAX)
+      if (best != DBL_MAX)
       {
         if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax,
           cxmin, cymin, cxmax, cymax) >= thr2)
@@ -1883,21 +1741,32 @@ dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n)
             dist_edge_radius_prune(cx1, cy1, cx2, cy2, ed, thr2))
           continue;
       }
-      /* An edge the disc stands clear of is offered by its bounds, and read
-       * exactly only where they overlap those of the least
-       * (#dist_nad_offer_bounds) */
-      double old = n->best, lo, hi;
-      if (dist_unit_nad_bounds(cx1, cy1, cx2, cy2, r1, r2, ed, n->best, &lo,
+      /* An edge the disc stands clear of is held by its bounds where its
+       * lower bound reaches below the least, and read exactly only where
+       * those of the least reach it (#dist_cands_settle); the others are read
+       * exactly at once */
+      double lo, hi;
+      if (dist_unit_nad_bounds(cx1, cy1, cx2, cy2, r1, r2, ed, best, &lo,
           &hi))
-        dist_nad_offer_bounds(n, lo, hi, cx1, cy1, cx2, cy2, r1, r2, ed);
+      {
+        if (lo < best)
+          *(DistNadCand *) dist_cands_push(n, lo, hi) =
+            (DistNadCand) {cx1, cy1, r1, cx2, cy2, r2, ed};
+      }
       else
-        dist_nad_offer(n,
-          (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) ?
+      {
+        double m = (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) ?
           dist_segm_arc_mindist(cx1, cy1, cx2, cy2, r1, r2, ed) :
-          dist_segm_edge_mindist_below(cx1, cy1, cx2, cy2, r1, r2, ed,
-            n->best));
-      if (n->best < old)
-        thr2 = dist_unit_thr2(n->best, rmax);
+          dist_segm_edge_mindist_below(cx1, cy1, cx2, cy2, r1, r2, ed, best);
+        /* A value not below the upper bound of the least, which the bounded
+         * kernel may leave inexact, cannot lower it */
+        if (m < best)
+          n->best = m;
+      }
+      double old = best;
+      best = dist_cands_bound(n);
+      if (best < old)
+        thr2 = dist_unit_thr2(best, rmax);
     }
   }
 }
@@ -1910,7 +1779,8 @@ double
 dist_disc_nad(double cx, double cy, double r, const DistGeom *g)
 {
   DistUnit u = {cx, cy, r, cx, cy, r, 0, 0};
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
+  DistCands n;
+  dist_nad_init(&n);
   dist_segm_nad(&u, g, &n);
   return fmax(dist_nad_exact(&n), 0.0);
 }
@@ -3584,9 +3454,9 @@ dist_temporal_at_rest(const Temporal *temp, DistInstDisc disc, double *c,
 static bool
 dist_nad_visit(void *w, const DistUnit *u, const DistGeom *g)
 {
-  DistNad *n = (DistNad *) w;
+  DistCands *n = (DistCands *) w;
   dist_segm_nad(u, g, n);
-  return n->best > 0.0;
+  return dist_cands_bound(n) > 0.0;
 }
 
 /* The visit of #dist_temporal_nai: the running witness, until it meets */
@@ -3675,7 +3545,8 @@ dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
     *result = undecomposed(temp, gs);
     return true;
   }
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
+  DistCands n;
+  dist_nad_init(&n);
   dist_temporal_units(temp, disc, &g, &dist_nad_visit, &n);
   double best = dist_nad_exact(&n);
   dist_geom_free(&g);

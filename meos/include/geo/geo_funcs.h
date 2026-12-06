@@ -452,6 +452,177 @@ extern double linesegm_cross_param_wide(const double *a, const double *b,
   const double *c, const double *d);
 extern int linesegm_param_cmp(const double *a, const double *b,
   const double *p, const double *q);
+extern int linesegm_param_side(const double *a, const double *b,
+  const double *p, int ndims);
+/**
+ * @brief Return true where two points of @p ndims coordinates are the same
+ * point, their coordinates compared exactly, as #point_pair_eq compares the
+ * points of two pairs
+ */
+static inline bool
+point_eq(const double *p, const double *q, int ndims)
+{
+  return p[0] == q[0] && p[1] == q[1] && (ndims == 2 || p[2] == q[2]);
+}
+
+/**
+ * @brief A candidate of a running minimum: the lower bound of its distance,
+ * and the place of what the minimum reads it from among those held
+ */
+typedef struct
+{
+  double lo;                     /**< Lower bound of the distance */
+  uint32_t slot;                 /**< Place of its payload */
+} DistCand;
+
+/** @brief Number of candidates a running minimum holds on the stack before
+ * it holds them on the heap */
+#define DIST_CANDS_STACK 32
+/** @brief Largest payload of a candidate, in doubles */
+#define DIST_CANDS_PAYLOAD 8
+
+struct DistCands;
+/**
+ * @brief Answer exactly the candidate of payload @p payload, lowering the
+ * least distance of @p s where it is less; return true where the answer of
+ * the caller is then decided, which stops #dist_cands_settle
+ */
+typedef bool (*DistCandsAnswer)(struct DistCands *s, const void *payload);
+
+/**
+ * @brief Running minimum of a distance over candidates, each held by the
+ * bounds of its distance computed in doubles and answered exactly only where
+ * its lower bound reaches the least found, by the answer its caller passes
+ * #dist_cands_settle
+ * @details The bounds decide only which candidates are answered, never the
+ * answer: the least is the least exact distance answered, and a candidate
+ * whose lower bound exceeds an upper bound of the least cannot be less than
+ * it. Every distance answered may be the distance of its candidate less the
+ * radius @p r; the bounds are those of the distance itself.
+ */
+typedef struct DistCands
+{
+  DistCand *cand;                /**< Candidates held */
+  double *payload;               /**< Their payloads, @p size bytes each */
+  DistCand stack[DIST_CANDS_STACK]; /**< Room for candidates on the stack */
+  double pstack[DIST_CANDS_STACK * DIST_CANDS_PAYLOAD]; /**< And for their
+                                      payloads */
+  size_t size;                   /**< Size of a payload */
+  int ncand;                     /**< Number of candidates held */
+  int maxcand;                   /**< Room for candidates */
+  double r;                      /**< Radius taken off every distance */
+  double minhi;                  /**< Least upper bound of the distance of a
+                                      candidate */
+  double best;                   /**< Least distance answered; INFINITY
+                                      before the first */
+} DistCands;
+
+extern void dist_cands_free(DistCands *s);
+extern void dist_cands_grow(DistCands *s);
+
+/**
+ * @brief Set up a running minimum of candidates of payloads of @p size bytes,
+ * at most #DIST_CANDS_PAYLOAD doubles, @p minhi seeding the least upper bound
+ */
+static inline void
+dist_cands_init(DistCands *s, size_t size, double r, double minhi)
+{
+  assert(size <= DIST_CANDS_PAYLOAD * sizeof(double));
+  s->cand = s->stack;
+  s->payload = s->pstack;
+  s->size = size;
+  s->ncand = 0;
+  s->maxcand = DIST_CANDS_STACK;
+  s->r = r;
+  s->minhi = minhi;
+  s->best = INFINITY;
+  return;
+}
+
+/**
+ * @brief Return a distance that the least cannot exceed: the least upper
+ * bound held and the least distance answered, plus the radius rounded up
+ * @note The lesser is taken as `fmin` takes it, the number where one is NaN
+ */
+static inline double
+dist_cands_bound(const DistCands *s)
+{
+  double b = (s->r == 0.0) ? s->best : (s->best + s->r) * (1.0 + 0x1p-50);
+  return (s->minhi < b || isnan(b)) ? s->minhi : b;
+}
+
+/**
+ * @brief Return the payload of the @p i-th candidate held
+ */
+static inline void *
+dist_cands_payload(const DistCands *s, int i)
+{
+  return (char *) s->payload + (size_t) s->cand[i].slot * s->size;
+}
+
+/**
+ * @brief Hold a candidate of lower bound @p lo and upper bound @p hi, and
+ * return the room of its payload, which the caller fills
+ */
+static inline void *
+dist_cands_push(DistCands *s, double lo, double hi)
+{
+  if (s->ncand == s->maxcand)
+    dist_cands_grow(s);
+  DistCand *c = &s->cand[s->ncand];
+  c->lo = lo;
+  c->slot = (uint32_t) s->ncand;
+  s->ncand++;
+  if (hi < s->minhi || isnan(s->minhi))
+    s->minhi = hi;
+  return dist_cands_payload(s, s->ncand - 1);
+}
+
+/**
+ * @brief Sort the candidates of a running minimum by increasing lower bound,
+ * an insertion sort keeping the order in which they were held among equal
+ * bounds
+ */
+static inline void
+dist_cands_sort(DistCands *s)
+{
+  DistCand *cand = s->cand;
+  for (int i = 1; i < s->ncand; i++)
+    for (int j = i; j > 0 && cand[j].lo < cand[j - 1].lo; j--)
+    {
+      DistCand t = cand[j];
+      cand[j] = cand[j - 1];
+      cand[j - 1] = t;
+    }
+  return;
+}
+
+/**
+ * @brief Answer the candidates of a running minimum exactly, by increasing
+ * lower bound, while their lower bound reaches an upper bound of the least,
+ * the least is above @p floor and not below @p stop, and no answer decides
+ * the caller's question (#DistCandsAnswer), then drop them
+ * @details A candidate past the first whose lower bound exceeds that upper
+ * bound is not less than the least, so the least is then the least exact
+ * distance of every candidate held. A caller reading the least only above a
+ * floor, zero for a distance, or only whether it is below a cut, stops
+ * answering once it is decided
+ */
+static inline void
+dist_cands_settle(DistCands *s, DistCandsAnswer answer, double stop,
+  double floor)
+{
+  dist_cands_sort(s);
+  for (int i = 0; i < s->ncand; i++)
+  {
+    if (! (s->best > floor) || s->best < stop ||
+        s->cand[i].lo > dist_cands_bound(s) ||
+        answer(s, dist_cands_payload(s, i)))
+      break;
+  }
+  s->ncand = 0;
+  return;
+}
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
   double big, double *lo, double *hi);

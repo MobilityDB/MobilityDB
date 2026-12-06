@@ -132,35 +132,14 @@ typedef struct
 } DistShortLine;
 
 /**
- * @brief A unit and an edge whose distance a running minimum holds by its
- * bounds
+ * @brief A unit and an edge whose distance a running minimum (#DistCands)
+ * holds by its bounds, #dist_nad_init setting it up
  */
 typedef struct
 {
-  double lo, hi;                      /**< The bounds */
   double cx1, cy1, r1, cx2, cy2, r2;  /**< The unit */
   const Edge *e;                      /**< The edge */
 } DistNadCand;
-
-/** @brief Number of units and edges a running minimum holds by their bounds,
- * as #DIST_REST_NCAND bounds the edges a centre at rest ranks; the units and
- * edges beyond it are read exactly at once */
-#define DIST_NAD_NCAND 8
-
-/**
- * @brief Running minimum of the nearest approach distance over the units
- * read: the least exact distance read, and the units and edges whose bounds
- * reach below it, which #dist_nad_exact reads exactly
- */
-typedef struct
-{
-  double best;     /**< An upper bound of the least, the least of the exact
-                        distance and the upper bounds held; DBL_MAX before
-                        any unit */
-  double exact;    /**< The least exact distance read; DBL_MAX before any */
-  int ncand;       /**< Number of units and edges held by their bounds */
-  DistNadCand cand[DIST_NAD_NCAND];  /**< Those units and edges */
-} DistNad;
 
 /**
  * @brief A spatially-local group of consecutive segments with its bounding box
@@ -215,10 +194,6 @@ extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
   double dcy, const Edge *e, double *b, double *c);
-/** @brief Number of edges a search keeps to read exactly after ranking them
- * by #dist_rest_bounds; an edge beyond it is read exactly at once */
-#define DIST_REST_NCAND 32
-
 extern bool dist_rest_bounds(double cx, double cy, double r1, double r2,
   const Edge *e, double *lo, double *hi);
 /**
@@ -278,10 +253,13 @@ extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
 extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
   const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
-extern void dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n);
+extern void dist_nad_init(DistCands *n);
+extern void dist_nad_settle(DistCands *n, double floor);
+extern void dist_segm_nad(const DistUnit *u, const DistGeom *g,
+  DistCands *n);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
-extern double dist_nad_exact(DistNad *n);
+extern double dist_nad_exact(DistCands *n);
 extern void dist_segm_shortestline(const DistUnit *u, const DistGeom *g,
   DistShortLine *w);
 extern void dist_shortline_exact(DistShortLine *w);
