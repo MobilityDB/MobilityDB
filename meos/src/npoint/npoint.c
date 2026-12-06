@@ -1385,7 +1385,8 @@ route_constructs_point(const GSERIALIZED *line, const GSERIALIZED *gs)
 /**
  * @brief Keep a route as the nearest one to a point where the point is on it
  * and no route read before is nearer
- * @details The step of #geompoint_to_npoint that both builds share, the
+ * @details The step of #geompoint_to_npoint and
+ * #geompoint_to_npoint_tolerance that both builds share, the
  * MEOS build for every route of the ways CSV file and the PostgreSQL build
  * for every route the ways table returns, so that the two builds decide with
  * the same arithmetic. The point is on a route within a tolerance, or, for
