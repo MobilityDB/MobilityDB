@@ -122,7 +122,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a9d94f9b1e16026aeac0008b451f2eb6e.html#a9d94f9b1e16026aeac0008b451f2eb6e">tcbuffer_geo_ctx_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a9d15592055842f59e3a15d9be64a9d7b.html#a9d15592055842f59e3a15d9be64a9d7b">tcbuffer_geo_ctx_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a139c284858558b492c241797b9b4a86b.html#a139c284858558b492c241797b9b4a86b">tcbuffer_geo_ctx_nsegs</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a5e9166b94930333c4a9d2de7c6250e7a.html#a5e9166b94930333c4a9d2de7c6250e7a">tcbuffer_geom_dist</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_ae2e4a0d6e17ce04beb430eae4a779e04.html#ae2e4a0d6e17ce04beb430eae4a779e04">tcbuffer_region_within_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a835166ac39a8fd9f766b04ed0fe10977.html#a835166ac39a8fd9f766b04ed0fe10977">TCBUFFER_TOUCH_EPS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_affcd06009c0c9ae666b35c838e522201.html#affcd06009c0c9ae666b35c838e522201">tcbufferdist_cand_cmp</a></td></tr>
@@ -190,7 +189,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Append a candidate parameter to the array if it lies in [0,1] (clamping a tiny out-of-range value to the nearest endpoint) </p>
-<p >A candidate outside its originating feature's true region is harmless: the caller always re-evaluates the exact distance to the whole geometry at the emitted parameter (<a class="el" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a5e9166b94930333c4a9d2de7c6250e7a.html#a5e9166b94930333c4a9d2de7c6250e7a" title="Return the exact distance from a stationary disc to the whole geometry, clamped at zero to match cbuf...">tcbuffer_geom_dist</a>), so an extra sample never changes correctness, only adds a redundant instant </p>
+<p >A candidate outside its originating feature's true region is harmless: the caller always re-evaluates the exact distance to the whole geometry at the emitted parameter (<a class="el" href="tgeo__distance_8h_a2d0183f52d22f54b6b7f5bb5e278b6b4.html#a2d0183f52d22f54b6b7f5bb5e278b6b4" title="Return the exact distance of a disc at rest to a geometry, clamped at zero as cbuffer_distance clamps...">dist_disc_nad</a>), so an extra sample never changes correctness, only adds a redundant instant </p>
 
 </div>
 </div>
