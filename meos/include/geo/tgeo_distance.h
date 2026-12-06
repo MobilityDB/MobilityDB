@@ -105,6 +105,17 @@ extern int ea_dwithin_tpoint_tpoint_exact(const Temporal *temp1,
  */
 
 /**
+ * @brief A unit of a swept capsule: the centre moves from (cx1,cy1) to
+ * (cx2,cy2) and the radius from r1 to r2 over the time span t1 to t2; a
+ * stationary disc has c1 == c2 and t1 == t2
+ */
+typedef struct
+{
+  double cx1, cy1, r1, cx2, cy2, r2;
+  TimestampTz t1, t2;
+} DistUnit;
+
+/**
  * @brief Witness of the nearest approach: the point @p (px,py) on the
  * swept-capsule boundary and @p (qx,qy) on the geometry
  */
@@ -267,18 +278,18 @@ extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
 extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
   const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
-extern void dist_segm_nad(double cx1, double cy1, double r1, double cx2, double cy2,
-  double r2, const DistGeom *g, DistNad *n);
+extern void dist_segm_nad(const DistUnit *u, const DistGeom *g, DistNad *n);
+extern double dist_disc_nad(double cx, double cy, double r,
+  const DistGeom *g);
 extern double dist_nad_exact(DistNad *n);
-extern void dist_segm_shortestline(double cx1, double cy1, double r1, double cx2,
-  double cy2, double r2, const DistGeom *g, DistShortLine *w);
+extern void dist_segm_shortestline(const DistUnit *u, const DistGeom *g,
+  DistShortLine *w);
 extern void dist_shortline_exact(DistShortLine *w);
 extern GSERIALIZED *dist_shortline_serialize(int32_t srid, double px,
   double py, double qx, double qy);
 extern GSERIALIZED *dist_shortline_rest(const double *c, double r,
   const GSERIALIZED *gs);
-extern void dist_segm_nai(double cx1, double cy1, double r1, TimestampTz t1, double cx2,
-  double cy2, double r2, TimestampTz t2, const DistGeom *g, DistNai *w);
+extern void dist_segm_nai(const DistUnit *u, const DistGeom *g, DistNai *w);
 extern RTree * dist_geom_build_rtree(const Edge *segs, int n);
 
 /*****************************************************************************/
