@@ -9602,7 +9602,7 @@ geom_from_ewkt(const char *ewkt)
  * @brief Return the (Extended) Well-Known Text (EWKT or WKT) representation of
  * a geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[in] extended True for the EWKT representation, false for the WKT one
  * @note This is a a stricter version of #geom_in, where we refuse to
  * accept (HEX)WKB or EWKT.
@@ -9610,14 +9610,14 @@ geom_from_ewkt(const char *ewkt)
  * null character included
  */
 char *
-geo_as_wkt(const GSERIALIZED *gs, int precision, bool extended,
+geo_as_wkt(const GSERIALIZED *gs, int maxdd, bool extended,
   size_t *size_out)
 {
-  assert(gs); assert(precision >= 0);
+  assert(gs); assert(maxdd >= 0);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   char *result = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
-    precision, size_out);
+    maxdd, size_out);
   lwgeom_free(geom);
   return result;
 }
@@ -9627,21 +9627,21 @@ geo_as_wkt(const GSERIALIZED *gs, int precision, bool extended,
  * @brief Return the Well-Known Text (WKT) representation of a
  * geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note PostGIS function: @p LWGEOM_asText(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_text()
  */
 char *
-geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
+geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
-  return geo_as_wkt(gs, precision, false, size_out);
+  return geo_as_wkt(gs, maxdd, false, size_out);
 }
 
 /**
@@ -9649,7 +9649,7 @@ geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
  * @brief Return the Extended Well-Known Text (EWKT) representation of a
  * geometry/geography
  * @param[in] gs Geometry/geography
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @note This is a a stricter version of #geom_in, where we refuse to
@@ -9658,14 +9658,14 @@ geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out)
  * @csqlfn #Geo_as_ewkt()
  */
 char *
-geo_as_ewkt(const GSERIALIZED *gs, int precision, size_t *size_out)
+geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
-  return geo_as_wkt(gs, precision, true, size_out);
+  return geo_as_wkt(gs, maxdd, true, size_out);
 }
 
 /**
@@ -9950,7 +9950,7 @@ geo_from_geojson(const char *geojson)
  * `spatial_ref_sys`, and a value of unknown SRID states no system
  * @param[in] gs Geometry/geography
  * @param[in] option Option
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[in] srs Name of the coordinate reference system, which the output
  * states in place of the one of the SRID @nullable
  * @param[out] size_out Size of the result, the terminating null character
@@ -9960,13 +9960,13 @@ geo_from_geojson(const char *geojson)
  * @csqlfn #Geo_as_geojson()
  */
 char *
-geo_as_geojson(const GSERIALIZED *gs, int option, int precision,
+geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   const char *srs, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_negative(precision))
+  if (! ensure_not_negative(maxdd))
     return NULL;
 
   /* Retrieve output option
@@ -9995,7 +9995,7 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int precision,
   }
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, precision, output_bbox);
+  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
   /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
    * is not null-terminated; copy exactly its length so the string does not read
    * past the end into adjacent memory */

@@ -1517,7 +1517,7 @@ extern uint8_t *tbox_sortkey(const TBox *bbox, size_t *size);
 extern Temporal *tbool_from_mfjson(const char *str);
 extern Temporal *tbool_in(const char *str);
 extern char *temporal_as_hexwkb(const Temporal *temp, uint8_t variant, size_t *size_out);
-extern char *temporal_as_mfjson(const Temporal *temp, int option, int flags, int precision, const char *srs, size_t *size_out);
+extern char *temporal_as_mfjson(const Temporal *temp, int option, int flags, int maxdd, const char *srs, size_t *size_out);
 extern uint8_t *temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *size_out);
 extern uint8_t wkb_variant_from_endian(const char *endian);
 extern const char *interptype_name(interpType interp);
