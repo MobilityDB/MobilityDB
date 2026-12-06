@@ -1702,60 +1702,6 @@ geom_distance_seg(const POINTARRAY *pa, uint32_t k, const double **a,
 }
 
 /**
- * @brief Return the squared distance of a point to a segment in doubles
- * @details Where #geom_distance2d_exact reads it, the coordinates are within a
- * factor 2^400 of 1, so its root is within a few units in the last place of
- * the largest coordinate of the exact distance, far below the margin that
- * walk allows it: it passes over a pair and decides no answer
- */
-static pg_attribute_always_inline double
-geom_distance_pt_seg_sqr(const double *p, const double *a, const double *b,
-  int ndims)
-{
-  double u[3], w[3], l2 = 0.0, wu = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    u[i] = b[i] - a[i];
-    w[i] = p[i] - a[i];
-    l2 += u[i] * u[i];
-    wu += w[i] * u[i];
-  }
-  double t = (l2 > 0.0) ? wu / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double result = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double dd = p[i] - (a[i] + t * u[i]);
-    result += dd * dd;
-  }
-  return result;
-}
-
-/**
- * @brief Return the lesser of two doubles as `fmin` answers it, the number
- * where one is NaN, with no call
- * @note Only the sign of a zero may differ from `fmin`, which no bound of the
- * distance walks reads
- */
-static inline double
-geom_distance_fmin(double x, double y)
-{
-  return (x < y || isnan(y)) ? x : y;
-}
-
-/**
- * @brief Return the greater of two doubles as `fmax` answers it, the number
- * where one is NaN, with no call
- * @note Only the sign of a zero may differ from `fmax`, which no bound of the
- * distance walks reads
- */
-static inline double
-geom_distance_fmax(double x, double y)
-{
-  return (x > y || isnan(y)) ? x : y;
-}
-
-/**
  * @brief Set the box of a segment, the least and the greatest of its two ends
  * along each coordinate
  * @pre Every coordinate is finite, where a comparison answers as `fmin` and
@@ -1993,7 +1939,8 @@ static bool
 geom_dwithin_end(const double *p, const double *a, const double *b, int ndims,
   double dist, double margin)
 {
-  if (margin >= 0.0 && (sqrt(geom_distance_pt_seg_sqr(p, a, b, ndims)) - margin) *
+  if (margin >= 0.0 &&
+      (sqrt(point_segment_distance_sqr_approx(p, a, b, ndims)) - margin) *
       (1.0 - 0x1p-50) > dist)
     return false;
   return point_segment_offset_sign(p, a, b, ndims, dist) <= 0;
@@ -2254,13 +2201,14 @@ geom_distance_visit(const double *a, const double *b, const double *c,
   }
   if (side <= 0)
   {
-    double e = sqrt(geom_distance_fmin(geom_distance_fmin(geom_distance_pt_seg_sqr(a, c, d, ndims),
-      geom_distance_pt_seg_sqr(b, c, d, ndims)),
-      geom_distance_fmin(geom_distance_pt_seg_sqr(c, a, b, ndims),
-      geom_distance_pt_seg_sqr(d, a, b, ndims))));
+    double e = sqrt(ival_fmin(
+      ival_fmin(point_segment_distance_sqr_approx(a, c, d, ndims),
+        point_segment_distance_sqr_approx(b, c, d, ndims)),
+      ival_fmin(point_segment_distance_sqr_approx(c, a, b, ndims),
+        point_segment_distance_sqr_approx(d, a, b, ndims))));
     hi = (e + margin) * (1.0 + 0x1p-50);
     lo = (side < 0) ?
-      geom_distance_fmax((e - margin) * (1.0 - 0x1p-50), 0.0) : 0.0;
+      ival_fmax((e - margin) * (1.0 - 0x1p-50), 0.0) : 0.0;
   }
   if (lo > dist_cands_bound(&s->t))
     return true;
@@ -2765,7 +2713,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
     disc_walk_narrow(w, w->s.t.best + w->r);
     return true;
   }
-  double d2 = geom_distance_pt_seg_sqr((const double *) &w->centre,
+  double d2 = point_segment_distance_sqr_approx((const double *) &w->centre,
     (const double *) a, (const double *) b, 2);
   if (d2 > w->thr2)
     return false;
@@ -2777,7 +2725,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
   {
     if (! disc_walk_answer(w, a, b, idx))
       return false;
-    disc_walk_narrow(w, fmin(w->s.t.minhi, w->s.t.best + w->r));
+    disc_walk_narrow(w, ival_fmin(w->s.t.minhi, w->s.t.best + w->r));
     return true;
   }
   if (lo > dist_cands_bound(&w->s.t))
@@ -2787,7 +2735,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
     (const double *) b, lo, hi, idx);
   if (! (hi < minhi))
     return false;
-  disc_walk_narrow(w, fmin(hi, w->s.t.best + w->r));
+  disc_walk_narrow(w, ival_fmin(hi, w->s.t.best + w->r));
   return true;
 }
 
@@ -3990,7 +3938,7 @@ geom_face_plane(GeomFace *face)
         a = v;
       else if (! b)
       {
-        if (v[0] != a[0] || v[1] != a[1] || v[2] != a[2])
+        if (! point_eq(v, a, 3))
           b = v;
       }
       else
@@ -4040,7 +3988,7 @@ geom_face_plane(GeomFace *face)
         for (int k = 0; k < 3 && ! span; k++)
         {
           const double *s = (k == 0) ? a : ((k == 1) ? b : c);
-          span = v[0] == s[0] && v[1] == s[1] && v[2] == s[2];
+          span = point_eq(v, s, 3);
         }
         if (! span)
         {

@@ -58,6 +58,7 @@
 #include <meos_internal.h>
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
+#include "geo/geo_ival.h"
 
 /*****************************************************************************/
 
@@ -440,8 +441,6 @@ extern int point_arc_offset_sign(const double *p, const Edge *e, double r);
 extern bool sums_nonpositive_exact(const double *t, int n, int k);
 extern bool linear_sums_nonpositive_meet_exact(const double *start,
   const double *end, int n, int k);
-extern double point_seg_dist2(double px, double py, double x1, double y1,
-  double x2, double y2);
 extern double point_arc_dist2(double px, double py, const Edge *e);
 extern double point_edge_dist2(double px, double py, const Edge *e);
 extern int segment_distance_square(const double *a, const double *b,
@@ -463,6 +462,42 @@ static inline bool
 point_eq(const double *p, const double *q, int ndims)
 {
   return p[0] == q[0] && p[1] == q[1] && (ndims == 2 || p[2] == q[2]);
+}
+
+/**
+ * @brief Return the square of the distance of a point to a segment computed
+ * in doubles, at the position of its nearest point rounded and clamped to the
+ * segment, a segment of no length being its first end
+ * @details It reads the differences of the coordinates first, so its root is
+ * within a few units in the last place of the largest difference of the
+ * exact distance. The distance searches order and pass over candidates by it
+ * and answer them exactly (#point_segment_distance_offset_exact); the
+ * distance of a point to an edge (#point_edge_dist2) is read from it
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ */
+static inline double
+point_segment_distance_sqr_approx(const double *p, const double *a,
+  const double *b, int ndims)
+{
+  double u[3], w[3], l2 = 0.0, wu = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    u[i] = b[i] - a[i];
+    w[i] = p[i] - a[i];
+    l2 += u[i] * u[i];
+    wu += w[i] * u[i];
+  }
+  double t = (l2 > 0.0) ? wu / l2 : 0.0;
+  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
+  double result = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    double dd = w[i] - t * u[i];
+    result += dd * dd;
+  }
+  return result;
 }
 
 /**
@@ -542,13 +577,12 @@ dist_cands_init(DistCands *s, size_t size, double r, double minhi)
 /**
  * @brief Return a distance that the least cannot exceed: the least upper
  * bound held and the least distance answered, plus the radius rounded up
- * @note The lesser is taken as `fmin` takes it, the number where one is NaN
  */
 static inline double
 dist_cands_bound(const DistCands *s)
 {
   double b = (s->r == 0.0) ? s->best : (s->best + s->r) * (1.0 + 0x1p-50);
-  return (s->minhi < b || isnan(b)) ? s->minhi : b;
+  return ival_fmin(s->minhi, b);
 }
 
 /**
@@ -573,8 +607,7 @@ dist_cands_push(DistCands *s, double lo, double hi)
   c->lo = lo;
   c->slot = (uint32_t) s->ncand;
   s->ncand++;
-  if (hi < s->minhi || isnan(s->minhi))
-    s->minhi = hi;
+  s->minhi = ival_fmin(hi, s->minhi);
   return dist_cands_payload(s, s->ncand - 1);
 }
 

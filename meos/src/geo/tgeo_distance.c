@@ -401,15 +401,8 @@ point_segment_bounds(double px, double py, double ax, double ay, double bx,
   double m = fmax(w1, fmax(u1, r));
   if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-480))
     return false;
-  double qx = wx, qy = wy;
-  if (u1 > 0.0)
-  {
-    double t = (wx * ux + wy * uy) / (ux * ux + uy * uy);
-    t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-    qx = wx - t * ux;
-    qy = wy - t * uy;
-  }
-  double d = sqrt(qx * qx + qy * qy);
+  const double p[2] = {px, py}, a[2] = {ax, ay}, b[2] = {bx, by};
+  double d = sqrt(point_segment_distance_sqr_approx(p, a, b, 2));
   double v = d - r;
   double delta = 32.0 * DBL_EPSILON * (w1 + u1 + d + r);
   *lo = v - delta;
@@ -606,7 +599,7 @@ dist_moving_varying(double cx1, double cy1, double cx2, double cy2,
 {
   const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  bool point = (a[0] == b[0] && a[1] == b[1]);
+  bool point = point_eq(a, b, 2);
   if (! point)
   {
     IntersectResult meet = linesegm_intersect(cx1, cy1, cx2, cy2, e->x1,
@@ -700,7 +693,7 @@ dist_varying_bounds(double cx1, double cy1, double cx2, double cy2,
 {
   const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  bool point = (a[0] == b[0] && a[1] == b[1]);
+  bool point = point_eq(a, b, 2);
   double l = DBL_MAX, h = DBL_MAX;
   if (! point)
   {
@@ -1435,21 +1428,6 @@ dist_geom_point_inside(double x, double y, const DistGeom *g)
 }
 
 /**
- * @brief Squared distance from a point to a 2D segment
- */
-static inline double
-dist_pt_seg_dist2(double px, double py, double ax, double ay, double bx,
-  double by)
-{
-  double abx = bx - ax, aby = by - ay;
-  double l2 = abx * abx + aby * aby;
-  double t = (l2 > 0.0) ? ((px - ax) * abx + (py - ay) * aby) / l2 : 0.0;
-  t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
-  double ex = px - (ax + t * abx), ey = py - (ay + t * aby);
-  return ex * ex + ey * ey;
-}
-
-/**
  * @brief Return the squared minimum distance between two 2D segments
  * @details The distance is 0 when the segments cross. This is a scalar-only
  * alternative to lw_dist2d_seg_seg for the hot nearest-approach prune (no
@@ -1470,11 +1448,13 @@ dist_seg_seg_dist2(double ax, double ay, double bx, double by, double cx,
   if (((d1 <= 0.0 && d2 >= 0.0) || (d1 >= 0.0 && d2 <= 0.0)) &&
       ((d3 <= 0.0 && d4 >= 0.0) || (d3 >= 0.0 && d4 <= 0.0)))
     return 0.0;
-  double m = dist_pt_seg_dist2(ax, ay, cx, cy, dx, dy);
+  const double a[2] = {ax, ay}, b[2] = {bx, by}, c[2] = {cx, cy},
+    d[2] = {dx, dy};
+  double m = point_segment_distance_sqr_approx(a, c, d, 2);
   double v;
-  v = dist_pt_seg_dist2(bx, by, cx, cy, dx, dy); if (v < m) m = v;
-  v = dist_pt_seg_dist2(cx, cy, ax, ay, bx, by); if (v < m) m = v;
-  v = dist_pt_seg_dist2(dx, dy, ax, ay, bx, by); if (v < m) m = v;
+  v = point_segment_distance_sqr_approx(b, c, d, 2); if (v < m) m = v;
+  v = point_segment_distance_sqr_approx(c, a, b, 2); if (v < m) m = v;
+  v = point_segment_distance_sqr_approx(d, a, b, 2); if (v < m) m = v;
   return m;
 }
 

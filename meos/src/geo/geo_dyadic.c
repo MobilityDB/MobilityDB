@@ -3137,10 +3137,10 @@ point_segment_offset_sign(const double *p, const double *a, const double *b,
 {
   assert(ndims == 2 || ndims == 3);
   assert(r >= 0.0);
-  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0)
-    return point_distance_offset_side_sign(p, a, ndims, r, 0.0, 0.0);
-  if (point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
-    return point_distance_offset_side_sign(p, b, ndims, r, 0.0, 0.0);
+  int side = linesegm_param_side(a, b, p, ndims);
+  if (side != 0)
+    return point_distance_offset_side_sign(p, (side < 0) ? a : b, ndims, r,
+      0.0, 0.0);
   int sign = point_segment_side_sign_filter(p, a, b, ndims, r);
   if (sign != 2)
     return sign;
