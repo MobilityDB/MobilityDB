@@ -1290,7 +1290,7 @@ SELECT tstzspan '[2001-01-01, 2001-01-05)' * tstzspan '[2001-01-03, 2001-01-07)'
 
 			<para>Un valor, el rango que contiene únicamente ese valor y el conjunto de rangos que contiene únicamente ese rango denotan el mismo conjunto, al igual que un rango y el conjunto de rangos que contiene únicamente a él. Todas las operaciones dan la misma respuesta para todas estas escrituras.</para>
 
-			<para>Un conjunto de rangos es una unión de rangos disjuntos. Las operaciones <varname>&amp;&amp;</varname>, <varname>@&gt;</varname>, <varname>&lt;@</varname> y <varname>~=</varname> responden sobre el valor mismo, por lo que un valor que cae en un hueco de un conjunto de rangos no está contenido en él. La operación <varname>-|-</varname> y las operaciones de posición de la sección siguiente responden sobre la <emphasis>caja delimitadora</emphasis> del valor, el rango más pequeño que lo contiene: los huecos de un conjunto de rangos no son fronteras de él.</para>
+			<para>Un conjunto de rangos es una unión de rangos disjuntos. Las operaciones <varname>&amp;&amp;</varname>, <varname>@&gt;</varname> y <varname>&lt;@</varname> responden sobre el valor mismo, por lo que un valor que cae en un hueco de un conjunto de rangos no está contenido en él. La operación <varname>-|-</varname> y las operaciones de posición de la sección siguiente responden sobre la <emphasis>caja delimitadora</emphasis> del valor, el rango más pequeño que lo contiene: los huecos de un conjunto de rangos no son fronteras de él.</para>
 		<itemizedlist>
 				<listitem xml:id="setspan_overlaps">
 					<indexterm significance="normal"><primary><varname>&amp;&amp;</varname></primary></indexterm>

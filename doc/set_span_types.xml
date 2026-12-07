@@ -1295,7 +1295,7 @@ SELECT tstzspan '[2001-01-01, 2001-01-05)' * tstzspan '[2001-01-03, 2001-01-07)'
 
 			<para>A value, the span containing only that value, and the span set containing only that span denote the same set, and so do a span and the span set containing only it. Every operation gives the same answer for all of these spellings.</para>
 
-			<para>A span set is a union of disjoint spans. The operations <varname>&amp;&amp;</varname>, <varname>@&gt;</varname>, <varname>&lt;@</varname> and <varname>~=</varname> answer on the value itself, so a value that falls in a hole of a span set is not contained in it. The operation <varname>-|-</varname> and the position operations of the next section answer on the <emphasis>bounding span</emphasis> of the value, the smallest span containing it: the holes of a span set are not boundaries of it.</para>
+			<para>A span set is a union of disjoint spans. The operations <varname>&amp;&amp;</varname>, <varname>@&gt;</varname> and <varname>&lt;@</varname> answer on the value itself, so a value that falls in a hole of a span set is not contained in it. The operation <varname>-|-</varname> and the position operations of the next section answer on the <emphasis>bounding span</emphasis> of the value, the smallest span containing it: the holes of a span set are not boundaries of it.</para>
 
 			<itemizedlist>
 				<listitem xml:id="setspan_overlaps">
