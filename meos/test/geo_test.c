@@ -4464,6 +4464,15 @@ int main(void)
     free(dface);
   }
   free(dsq);
+  /* A point facing a segment along an axis is at the difference of the other
+   * coordinate, here 1 - 2^-54, a midpoint of two doubles rounded to the even
+   * one, 1 */
+  GSERIALIZED *dpt = geom_in("Point(5.551115123125783e-17 1)", -1);
+  GSERIALIZED *dvert = geom_in("Linestring(1 0,1 2)", -1);
+  assert(dpt && dvert);
+  assert(geom_distance(dpt, dvert) == 1.0 &&
+    geom_distance(dvert, dpt) == 1.0);
+  free(dpt); free(dvert);
   /* A distance answers DBL_MAX where its operands have no distance, an empty
    * geometry or values sharing no time, with no error, and -1.0 where it
    * raises one, a value no distance has */
