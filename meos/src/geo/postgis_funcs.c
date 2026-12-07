@@ -1608,7 +1608,7 @@ pt_linepoly_distance2d(const GSERIALIZED *gpt, const GSERIALIZED *gs)
 
 /**
  * @brief Return true if a geometry of the type is one of straight edges whose
- * distance #geom_distance2d_exact answers
+ * distance #geom_faces_distance2d answers
  */
 static bool
 geom_distance_straight_type(uint32_t type)
@@ -1618,45 +1618,15 @@ geom_distance_straight_type(uint32_t type)
 }
 
 /**
- * @brief Return true if a geometry is one of straight edges whose distance
- * #geom_distance2d_exact answers: one of the types
- * #geom_distance_straight_type admits, or a geometry collection whose members,
- * nested collections included, all are
+ * @brief Return true if a geometry of the type is a triangle, a TIN or a
+ * polyhedral surface, whose 2D distance #geom_distance2d reads in place as
+ * the polygons their faces draw (#geom_distance2d_faces)
  */
 static bool
-geom_distance_straight(const LWGEOM *geom)
+geom_distance_faces_type(uint32_t type)
 {
-  if (geom->type != COLLECTIONTYPE)
-    return geom_distance_straight_type(geom->type);
-  const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-  for (uint32_t i = 0; i < coll->ngeoms; i++)
-  {
-    if (! geom_distance_straight(coll->geoms[i]))
-      return false;
-  }
-  return true;
-}
-
-/**
- * @brief Return the number of point arrays of a point, a line or a polygon,
- * writing them in the last argument: one for a point or a line, the rings of a
- * polygon, its exterior first
- */
-static uint32_t
-geom_distance_arrays(const LWGEOM *part, POINTARRAY *const **arrays)
-{
-  if (part->type == POINTTYPE)
-  {
-    *arrays = &((const LWPOINT *) part)->point;
-    return 1;
-  }
-  if (part->type == LINETYPE)
-  {
-    *arrays = &((const LWLINE *) part)->points;
-    return 1;
-  }
-  *arrays = ((const LWPOLY *) part)->rings;
-  return ((const LWPOLY *) part)->nrings;
+  return type == TRIANGLETYPE || type == TINTYPE ||
+    type == POLYHEDRALSURFACETYPE;
 }
 
 /**
@@ -1788,141 +1758,22 @@ geom_distance_boxes_beyond(const double *box1, const double *box2, int ndims,
 }
 
 /**
- * @brief Return true if a point lies inside a ring, by the parity of the
- * crossings of the ray from it towards growing x, the point not on the ring
- * @details The ray crosses an edge whose ends lie on either side of its line
- * where the point lies left of the edge oriented upwards, an exact
- * orientation (#cross_product_sign)
+ * @brief Return true if a point lies inside the region a list of rings bounds,
+ * inside the first, the exterior, and outside the others, the holes, the point
+ * on none of them
+ * @details Each ring is read alone by #point_in_rings_exact, the exterior
+ * first and then the holes, as #disc_walk_geom reads them
  */
 static bool
-geom_distance_ring_contains(const POINTARRAY *ring, const POINT2D *p)
+geom_distance_rings_contain(POINTARRAY *const *rings, uint32_t n,
+  const POINT2D *p)
 {
-  bool in = false;
-  for (uint32_t i = 0; i + 1 < ring->npoints; i++)
-  {
-    const POINT2D *a = getPoint2d_cp(ring, i);
-    const POINT2D *b = getPoint2d_cp(ring, i + 1);
-    if ((a->y > p->y) == (b->y > p->y))
-      continue;
-    int side = cross_product_sign(a->x, a->y, b->x, b->y, a->x, a->y, p->x,
-      p->y);
-    if ((b->y > a->y) ? side > 0 : side < 0)
-      in = ! in;
-  }
-  return in;
-}
-
-/**
- * @brief Return true if a point lies inside a polygon, inside its exterior and
- * outside its holes, the point on none of its rings
- */
-static bool
-geom_distance_poly_contains(const LWGEOM *part, const POINT2D *p)
-{
-  const LWPOLY *poly = (const LWPOLY *) part;
-  if (poly->nrings == 0 || ! geom_distance_ring_contains(poly->rings[0], p))
+  if (n == 0 || point_in_rings_exact(p, rings, 1) != 1)
     return false;
-  for (uint32_t i = 1; i < poly->nrings; i++)
-    if (geom_distance_ring_contains(poly->rings[i], p))
+  for (uint32_t i = 1; i < n; i++)
+    if (point_in_rings_exact(p, &rings[i], 1) == 1)
       return false;
   return true;
-}
-
-/**
- * @brief Return the first point of a point, a line or a polygon, or NULL for
- * an empty one
- */
-static const POINT2D *
-geom_distance_first_point(const LWGEOM *part)
-{
-  POINTARRAY *const *arrays;
-  uint32_t n = geom_distance_arrays(part, &arrays);
-  return (n > 0 && arrays[0]->npoints > 0) ? getPoint2d_cp(arrays[0], 0) :
-    NULL;
-}
-
-/**
- * @brief Return the number of points, lines and polygons a geometry
- * #geom_distance_straight admits holds, writing them in @p out where it is
- * not NULL: the members of a multi-geometry or a geometry collection, nested
- * ones included, or the geometry itself
- */
-static uint32_t
-geom_distance_leaves(const LWGEOM *geom, const LWGEOM **out)
-{
-  if (! lwgeom_is_collection(geom))
-  {
-    if (out)
-      out[0] = geom;
-    return 1;
-  }
-  const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-  uint32_t n = 0;
-  for (uint32_t i = 0; i < coll->ngeoms; i++)
-    n += geom_distance_leaves(coll->geoms[i], out ? out + n : NULL);
-  return n;
-}
-
-/**
- * @brief Return the number of parts of a geometry #geom_distance_straight
- * admits, writing them in the last argument: the members of a collection, or
- * the geometry itself
- * @details A geometry collection holding a multi-geometry or another
- * collection is read as the points, lines and polygons it holds
- * (#geom_distance_leaves), in an array written in @p flat, which the caller
- * frees; @p flat is NULL otherwise
- * @param[in] geom Address of the geometry, which @p parts may reference
- * @param[out] parts Parts
- * @param[out] flat Array the parts are written in, or NULL
- */
-static uint32_t
-geom_distance_parts(const LWGEOM *const *geom, const LWGEOM *const **parts,
-  const LWGEOM ***flat)
-{
-  *flat = NULL;
-  if (lwgeom_is_collection(*geom))
-  {
-    const LWCOLLECTION *coll = (const LWCOLLECTION *) *geom;
-    bool nested = false;
-    for (uint32_t i = 0; i < coll->ngeoms && ! nested; i++)
-      nested = lwgeom_is_collection(coll->geoms[i]);
-    if (nested)
-    {
-      uint32_t n = geom_distance_leaves(*geom, NULL);
-      *flat = palloc(sizeof(LWGEOM *) * n);
-      geom_distance_leaves(*geom, *flat);
-      *parts = (const LWGEOM *const *) *flat;
-      return n;
-    }
-    *parts = (const LWGEOM *const *) coll->geoms;
-    return coll->ngeoms;
-  }
-  *parts = geom;
-  return 1;
-}
-
-/**
- * @brief Return true if a part of one list lies inside a polygon of the other,
- * given that no segment of one meets the other: a part does exactly where its
- * first point does
- */
-static bool
-geom_distance_part_inside(const LWGEOM *const *parts1, uint32_t n1,
-  const LWGEOM *const *parts2, uint32_t n2)
-{
-  for (uint32_t i = 0; i < n1; i++)
-    for (uint32_t j = 0; j < n2; j++)
-    {
-      const LWGEOM *p1 = parts1[i], *p2 = parts2[j];
-      const POINT2D *q1 = geom_distance_first_point(p1);
-      const POINT2D *q2 = geom_distance_first_point(p2);
-      if (! q1 || ! q2)
-        continue;
-      if ((p2->type == POLYGONTYPE && geom_distance_poly_contains(p2, q1)) ||
-          (p1->type == POLYGONTYPE && geom_distance_poly_contains(p1, q2)))
-        return true;
-    }
-  return false;
 }
 
 /**
@@ -2018,6 +1869,10 @@ typedef struct
                                       (#geom_distance_cands_within) */
   bool found;                    /**< Whether a pair answers the least */
   GeomDistanceCand bestcand;     /**< The pair answering it */
+  int bestside;                  /**< The side of its point along its segment
+                                      where the pair holds a point
+                                      (#linesegm_param_side), 2 before it is
+                                      read */
   uint32_t count;                /**< Number of pairs read */
 } GeomDistanceCands;
 
@@ -2032,6 +1887,7 @@ geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
   s->ndims = ndims;
   s->big = big;
   s->found = false;
+  s->bestside = 2;
   s->count = 0;
   return;
 }
@@ -2089,32 +1945,60 @@ geom_distance_cands_answer(GeomDistanceCands *s, const GeomDistanceCand *c)
   {
     s->t.best = v;
     s->bestcand = *c;
+    s->bestside = 2;
     s->found = true;
   }
   return v;
+}
+
+/* Return the side of the point of the pair answering the walk along its
+ * segment (#linesegm_param_side), read once for every pair compared with it */
+static inline int
+geom_distance_cands_side(GeomDistanceCands *s, const double *bp,
+  const double *b0, const double *b1)
+{
+  if (s->bestside == 2)
+    s->bestside = linesegm_param_side(b0, b1, bp, s->ndims);
+  return s->bestside;
 }
 
 /* Return true where a pair holding a point ties with the pair answering the
  * walk: the same point (#point_eq), and an end of its segment shared with the
  * segment of the answer that is the nearest point to the point of both
  * (#linesegm_param_side, a segment of equal ends being nearest at either), so
- * that both distances are the distance of the point to that end */
+ * that both distances are the distance of the point to that end; or the same
+ * point and the segment of the answer itself, its ends at the same addresses,
+ * as the walk of two geometries holds an end of two segments meeting there
+ * once for each (#geom_distance_visit); or the two pairs transposed, the point
+ * of each the end of the other's segment nearest the other's point, so that
+ * both distances are the distance of the two points. The side of the point
+ * of the answer along its segment is read once for every pair compared with
+ * it (#geom_distance_cands_side) */
 static bool
-geom_distance_cands_tie(const GeomDistanceCands *s, const GeomDistanceCand *c)
+geom_distance_cands_tie(GeomDistanceCands *s, const GeomDistanceCand *c)
 {
   const double *p, *s0, *s1, *bp, *b0, *b1;
   int n = s->ndims;
   if (! s->found || ! geom_distance_cand_point(c, &p, &s0, &s1) ||
-      ! geom_distance_cand_point(&s->bestcand, &bp, &b0, &b1) ||
-      ! point_eq(p, bp, n))
+      ! geom_distance_cand_point(&s->bestcand, &bp, &b0, &b1))
     return false;
   bool bdeg = point_eq(b0, b1, n), deg = point_eq(s0, s1, n);
+  if (! point_eq(p, bp, n))
+  {
+    int i = point_eq(b0, p, n) ? 0 : (point_eq(b1, p, n) ? 1 : -1);
+    int j = point_eq(s0, bp, n) ? 0 : (point_eq(s1, bp, n) ? 1 : -1);
+    return i >= 0 && j >= 0 &&
+      (bdeg || geom_distance_cands_side(s, bp, b0, b1) == (i ? 1 : -1)) &&
+      (deg || linesegm_param_side(s0, s1, p, n) == (j ? 1 : -1));
+  }
+  if ((s0 == b0 && s1 == b1) || (s0 == b1 && s1 == b0))
+    return true;
   for (int i = 0; i < 2; i++)
   {
     const double *e = i ? b1 : b0;
     int j = point_eq(s0, e, n) ? 0 : (point_eq(s1, e, n) ? 1 : -1);
     if (j >= 0 &&
-        (bdeg || linesegm_param_side(b0, b1, bp, n) == (i ? 1 : -1)) &&
+        (bdeg || geom_distance_cands_side(s, bp, b0, b1) == (i ? 1 : -1)) &&
         (deg || linesegm_param_side(s0, s1, p, n) == (j ? 1 : -1)))
       return true;
   }
@@ -2132,7 +2016,10 @@ geom_distance_cands_held(DistCands *t, const void *payload)
   if (geom_distance_cands_tie(s, c))
   {
     if (c->idx < s->bestcand.idx)
+    {
       s->bestcand = *c;
+      s->bestside = 2;
+    }
     return false;
   }
   geom_distance_cands_answer(s, c);
@@ -2198,6 +2085,26 @@ geom_distance_visit(const double *a, const double *b, const double *c,
       hi = sqrt(hi2) * (1.0 + 0x1p-50);
       side = 1;
     }
+  }
+  /* Two segments in 2D that do not meet are nearest at an end of one of them,
+   * so each end is held with the other segment by its own bounds, as
+   * #segment_distance_unscaled holds the four, and is answered as a point and
+   * a segment (#geom_distance_cand_point); an end of two segments of the walk
+   * held twice with one segment ties (#geom_distance_cands_tie) */
+  if (side < 0 && ndims == 2 && ! keep && a != b && c != d)
+  {
+    const double *pt[4][3] = {{a, c, d}, {b, c, d}, {c, a, b}, {d, a, b}};
+    for (int i = 0; i < 4; i++)
+    {
+      double e = sqrt(point_segment_distance_sqr_approx(pt[i][0], pt[i][1],
+        pt[i][2], 2));
+      double elo = ival_fmax((e - margin) * (1.0 - 0x1p-50), 0.0);
+      if (elo > dist_cands_bound(&s->t))
+        continue;
+      geom_distance_cands_push(s, pt[i][0], pt[i][0], pt[i][1], pt[i][2],
+        elo, (e + margin) * (1.0 + 0x1p-50), 0);
+    }
+    return true;
   }
   if (side <= 0)
   {
@@ -2446,71 +2353,6 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
 #define GEOM_DISTANCE_ARRAYS 32
 
 /**
- * @brief Return the double nearest the distance of two geometries of
- * straight edges, 2D
- * @details The geometries meet where two of their segments do or where a part
- * of one lies inside a polygon of the other, and their distance is otherwise
- * the least distance of two segments, one of each (#geom_distance_walk), over
- * the point arrays of their parts. Where no segment meets the other
- * geometry, a part lies inside a polygon exactly where one of its points does
- * @param[in] geom1,geom2 Geometries #geom_distance_straight admits, not empty
- * @param[in] cut Where not NULL, a distance the answer is only compared with
- * (#geom_distance_walk)
- * @param[in,out] within As #geom_distance_walk reads it @nullable
- */
-static pg_attribute_always_inline double
-geom_distance2d_exact(const LWGEOM *geom1, const LWGEOM *geom2,
-  const double *cut, bool *within)
-{
-  const LWGEOM *const *parts[2];
-  const LWGEOM **flat[2];
-  uint32_t nparts[2];
-  const LWGEOM *geoms[2] = {geom1, geom2};
-  const POINTARRAY *stack[2][GEOM_DISTANCE_ARRAYS];
-  const POINTARRAY **arrs[2];
-  uint32_t narrs[2];
-  for (int i = 0; i < 2; i++)
-  {
-    nparts[i] = geom_distance_parts(&geoms[i], &parts[i], &flat[i]);
-    /* The point arrays of the parts, in one list */
-    uint32_t total = 0;
-    for (uint32_t j = 0; j < nparts[i]; j++)
-    {
-      POINTARRAY *const *arr;
-      total += geom_distance_arrays(parts[i][j], &arr);
-    }
-    if (total > GEOM_DISTANCE_ARRAYS)
-      arrs[i] = palloc(sizeof(POINTARRAY *) * total);
-    else
-      /* The stack holds the pointers written below, none read before */
-      /* cppcheck-suppress legacyUninitvar */
-      arrs[i] = stack[i];
-    narrs[i] = 0;
-    for (uint32_t j = 0; j < nparts[i]; j++)
-    {
-      POINTARRAY *const *arr;
-      uint32_t n = geom_distance_arrays(parts[i][j], &arr);
-      for (uint32_t k = 0; k < n; k++)
-        arrs[i][narrs[i]++] = arr[k];
-    }
-  }
-  double best = geom_distance_walk(arrs[0], narrs[0], arrs[1], narrs[1], 2,
-    NULL, cut, within);
-  for (int i = 0; i < 2; i++)
-    if (arrs[i] != stack[i])
-      pfree(arrs[i]);
-  /* Where no segment meets the other geometry, a part of one inside a polygon
-   * of the other makes the distance 0 */
-  if (! (best == 0.0 || best == DBL_MAX || (cut && best < *cut)) &&
-      geom_distance_part_inside(parts[0], nparts[0], parts[1], nparts[1]))
-    best = 0.0;
-  for (int i = 0; i < 2; i++)
-    if (flat[i])
-      pfree(flat[i]);
-  return best;
-}
-
-/**
  * @brief Return true if a geometry of the type is one of points and segments
  * whose 3D distance #geom_distance3d_exact answers
  */
@@ -2744,7 +2586,7 @@ disc_walk_read(DiscWalk *w, const POINT2D *a, const POINT2D *b)
  * passed over, and a NaN makes each comparison false and passes over no
  * segment. Where @p inring is not NULL, the even-odd crossings of the
  * rightward ray from the centre are counted on every segment before it is
- * passed over, as #geom_distance_ring_contains counts them, each end compared
+ * passed over, as #point_in_rings_exact counts them, each end compared
  * with the centre once. The window is read from locals, refreshed only where a
  * segment lowers the least found, and the walk stops where it reaches 0 */
 static pg_attribute_always_inline void
@@ -2813,23 +2655,35 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     *size = 8 + (size_t) num * st * sizeof(double);
     return;
   }
-  if (type == POLYGONTYPE)
+  if (type == POLYGONTYPE || type == TRIANGLETYPE)
   {
-    const void *coords = gs_poly_coords(p, num);
-    const double *pts = coords;
+    const double *pts;
     bool inpoly = false;
-    for (uint32_t k = 0; k < num; k++)
+    if (type == TRIANGLETYPE)
     {
-      uint32_t npoints = gs_poly_ring_npoints(p, k);
-      bool inring = false;
-      if (w->s.t.best > 0.0)
-        disc_walk_points(w, pts, npoints, st, &inring);
-      /* Inside the shell and outside every hole */
-      inpoly = (k == 0) ? inring : (inpoly && ! inring);
-      pts += (size_t) npoints * st;
+      /* A polygon of one ring, its points serialized as those of a line */
+      const void *coords = p + 8;
+      pts = coords;
+      disc_walk_points(w, pts, num, st, &inpoly);
+      pts += (size_t) num * st;
     }
-    /* The disc meets a polygon holding its centre, the segment answering it
-     * being the one found before */
+    else
+    {
+      const void *coords = gs_poly_coords(p, num);
+      pts = coords;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, k);
+        bool inring = false;
+        if (w->s.t.best > 0.0)
+          disc_walk_points(w, pts, npoints, st, &inring);
+        /* Inside the shell and outside every hole */
+        inpoly = (k == 0) ? inring : (inpoly && ! inring);
+        pts += (size_t) npoints * st;
+      }
+    }
+    /* The disc meets a polygon or a triangle holding its centre, the
+     * segment answering it being the one found before */
     if (inpoly)
       dist_cands_settle(&w->s.t, &geom_distance_cands_held, -INFINITY,
         0.0);
@@ -2843,6 +2697,7 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
     return;
   }
   /* A multipoint, a multiline or a multipolygon */
+  /* A TIN and a polyhedral surface, the collections of their faces */
   size_t off = 8;
   for (uint32_t i = 0; i < num && w->s.t.best > 0.0; i++)
   {
@@ -2856,9 +2711,11 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
 
 /**
  * @brief Return the double nearest the distance of a geometry of straight
- * edges to the disc of centre @p c and radius @p r, 2D, or -1 for a geometry
- * of another type
- * @details The disc of #geom_distance2d_exact: the distance of the centre to
+ * edges or of faces to the disc of centre @p c and radius @p r, 2D, or -1 for
+ * a geometry of another type
+ * @details A triangle is read as a polygon of one ring, and a TIN and a
+ * polyhedral surface as the collections of their faces. The disc of
+ * #geom_faces_distance2d: the distance of the centre to
  * the geometry less the radius, 0 where the disc meets the geometry. Each
  * segment, a point being a segment of no length, answers the double nearest
  * its distance less the radius (#point_segment_distance_offset_exact), and
@@ -2877,29 +2734,21 @@ disc_walk_geom(DiscWalk *w, const uint8_t *p, uint32_t ndims, size_t *size)
  * distance is the first of the least. The disc meets a polygon whose interior
  * holds its centre,
  * decided exactly by the even-odd crossings of its rings, counted in the same
- * pass as #geom_distance_ring_contains counts them
- * @param[in] c Centre, two coordinates
- * @param[in] r Radius, not negative
- * @param[in] gs Geometry, not empty
- */
-double
-geom_distance2d_disc(const double *c, double r, const GSERIALIZED *gs)
-{
-  return geom_distance2d_disc_witness(c, r, gs, NULL, NULL);
-}
-
-/**
- * @brief Return the distance of #geom_distance2d_disc, setting the segment
- * that answers it
- * @details The segment is the first whose distance less the radius is the
- * least, its ends in @p seg as `ax, ay, bx, by`, a point being a segment of
- * no length; @p inside is true where the answer is 0 because a polygon holds
- * the centre, the segment then being the one found before
+ * pass as #point_in_rings_exact counts them
+ *
+ * The segment answering the distance, where @p seg is not NULL, is the first
+ * whose distance less the radius is the least, its ends in @p seg as
+ * `ax, ay, bx, by`, a point being a segment of no length; @p inside is true
+ * where the answer is 0 because a polygon or a triangle holds the centre, the
+ * segment then being the one found before. #geom_distance2d_disc asks for the
+ * distance alone
  * @param[in] c Centre, two coordinates
  * @param[in] r Radius, not negative
  * @param[in] gs Geometry, not empty
  * @param[out] seg Ends of the segment @nullable
  * @param[out] inside Whether a polygon holds the centre @nullable
+ * @return DBL_MAX where the geometry holds no point, an infinity where the
+ * distance exceeds the largest double
  */
 double
 geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
@@ -2907,7 +2756,8 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
 {
   if (inside)
     *inside = false;
-  if (! geom_distance_straight_type(gserialized_get_type(gs)))
+  uint32_t type = gserialized_get_type(gs);
+  if (! geom_distance_straight_type(type) && ! geom_distance_faces_type(type))
     return -1.0;
   DiscWalk w;
   w.c = c;
@@ -2953,9 +2803,16 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
   }
   double best = w.s.t.best;
+  bool read = w.s.count > 0;
   dist_cands_free(&w.s.t);
+  /* A segment read beyond the largest double answers an infinity */
+  if (read && best == INFINITY)
+    return INFINITY;
   return (best == INFINITY) ? DBL_MAX : best;
 }
+
+static bool geom_distance2d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
 
 /**
  * @ingroup meos_geo_base_dist
@@ -2980,14 +2837,17 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return DBL_MAX;
 
-  /* Two geometries of straight edges: the double nearest their distance, two
-   * points from their coordinates without deserializing them. A geometry
-   * collection is one where its members are (#geom_distance_straight), and is
-   * measured below otherwise */
+  /* Two geometries of straight edges: the double nearest their distance, read
+   * in place on the serialized form. A geometry collection is one where its
+   * members are, and is measured below otherwise (#geom_faces_init). A
+   * triangle, a TIN and a polyhedral surface are read in place as the
+   * polygons their faces draw (#geom_distance_faces_type) */
   uint32_t stype1 = gserialized_get_type(gs1);
   uint32_t stype2 = gserialized_get_type(gs2);
-  if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE) &&
-      (geom_distance_straight_type(stype2) || stype2 == COLLECTIONTYPE))
+  if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE ||
+       geom_distance_faces_type(stype1)) &&
+      (geom_distance_straight_type(stype2) || stype2 == COLLECTIONTYPE ||
+       geom_distance_faces_type(stype2)))
   {
     double result = 0.0;
     bool straight = true;
@@ -2995,17 +2855,18 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       result = point_distance_exact(
         (const double *) GSERIALIZED_POINT2D_P(gs1),
         (const double *) GSERIALIZED_POINT2D_P(gs2), 2);
+    /* A point and a geometry of straight edges or of faces: the disc of
+     * radius 0 at the point, read in one pass over the geometry in place */
+    else if (stype1 == POINTTYPE && stype2 != COLLECTIONTYPE)
+      result = geom_distance2d_disc(
+        (const double *) GSERIALIZED_POINT2D_P(gs1), 0.0, gs2);
+    else if (stype2 == POINTTYPE && stype1 != COLLECTIONTYPE)
+      result = geom_distance2d_disc(
+        (const double *) GSERIALIZED_POINT2D_P(gs2), 0.0, gs1);
+    /* Any other pair, a geometry collection included, is read in place, with
+     * no geometry deserialized (#geom_distance2d_faces) */
     else
-    {
-      LWGEOM *sgeom1 = lwgeom_from_gserialized(gs1);
-      LWGEOM *sgeom2 = lwgeom_from_gserialized(gs2);
-      straight = geom_distance_straight(sgeom1) &&
-        geom_distance_straight(sgeom2);
-      if (straight)
-        result = geom_distance2d_exact(sgeom1, sgeom2, NULL, NULL);
-      lwgeom_free(sgeom1);
-      lwgeom_free(sgeom2);
-    }
+      straight = geom_distance2d_faces(gs1, gs2, &result);
     if (straight)
     {
       /* The double nearest a distance of finite coordinates is infinite where
@@ -3321,39 +3182,8 @@ geom_intersects3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   return geom_intersects3d_intl(gs1, gs2);
 }
 
-/**
- * @brief Return true if two geometries of straight edges are within a
- * distance, exactly, in 2D
- * @details The double nearest their distance decides where it differs from the
- * distance, since rounding is monotone, and the walk that finds it stops once
- * the answer is known (#geom_distance_walk). Where it equals the distance, their
- * distance is at most the distance exactly where two of their segments are
- * within it (#geom_dwithin_segs) or a part of one lies inside a polygon of the
- * other
- * @param[in] geom1,geom2 Geometries of the types #geom_distance_straight_type
- * admits, not empty
- * @param[in] dist Distance, finite and not negative
- */
-static bool
-geom_dwithin2d_exact(const LWGEOM *geom1, const LWGEOM *geom2, double dist)
-{
-  bool within = false;
-  double nearest = geom_distance2d_exact(geom1, geom2, &dist, &within);
-  if (nearest != dist)
-    return nearest < dist;
-  if (within)
-    return true;
-  const LWGEOM *const *parts1, *const *parts2;
-  const LWGEOM **flat1, **flat2;
-  uint32_t nparts1 = geom_distance_parts(&geom1, &parts1, &flat1);
-  uint32_t nparts2 = geom_distance_parts(&geom2, &parts2, &flat2);
-  bool result = geom_distance_part_inside(parts1, nparts1, parts2, nparts2);
-  if (flat1)
-    pfree(flat1);
-  if (flat2)
-    pfree(flat2);
-  return result;
-}
+static bool geom_dwithin2d_exact(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double dist, bool *result);
 
 /**
  * @brief Return true if two geometries of points and segments are within a
@@ -3744,9 +3574,9 @@ geom_dwithin_curves(const LWGEOM *geom1, const LWGEOM *geom2, double dist,
  * @brief Return true if two geometries are within a distance
  * @details Two geometries are answered exactly: the answer is that of their
  * exact distance, whatever double that distance rounds to. Those of straight
- * edges are read by the walk of the distance (#geom_dwithin2d_exact), and those
- * carrying an arc, a triangle, a TIN or a polyhedral surface, or held in a
- * collection, edge by edge (#geom_dwithin_curves)
+ * edges are read in place by the walk of the distance (#geom_dwithin2d_exact),
+ * and those carrying an arc, a triangle, a TIN or a polyhedral surface, or
+ * held in a collection, edge by edge (#geom_dwithin_curves)
  * @param[in] gs1,gs2 Geometries
  * @param[in] dist Distance
  * @pre The arguments are valid, as #geom_dwithin2d ensures
@@ -3772,6 +3602,14 @@ geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     return point_segment_offset_sign(p, q, q, 2, dist) <= 0;
   }
 
+  /* Two geometries of straight edges are read in place, with no geometry
+   * deserialized, as #geom_distance2d reads them (#geom_dwithin2d_exact) */
+  bool result = false;
+  if (geom_distance_straight_type(gserialized_get_type(gs1)) &&
+      geom_distance_straight_type(gserialized_get_type(gs2)) &&
+      geom_dwithin2d_exact(gs1, gs2, dist, &result))
+    return result;
+
   /* The geometry a distance reads is the one a relationship has already read,
    * where it has: these routines take an LWGEOM and never look at an edge, so
    * they borrow the READING and leave the edges unbuilt */
@@ -3779,15 +3617,8 @@ geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   LWGEOM *made1, *made2;
   const LWGEOM *geom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
   const LWGEOM *geom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-  bool result = false;
-  if (geom1 && geom2)
-  {
-    if (geom_distance_straight_type(geom1->type) &&
-        geom_distance_straight_type(geom2->type))
-      result = geom_dwithin2d_exact(geom1, geom2, dist);
-    else if (! geom_dwithin_curves(geom1, geom2, dist, &result))
-      result = false;
-  }
+  if (geom1 && geom2 && ! geom_dwithin_curves(geom1, geom2, dist, &result))
+    result = false;
   relate_ctx_return_geom(ent1); relate_ctx_return_geom(ent2);
   if (made1) lwgeom_free(made1);
   if (made2) lwgeom_free(made2);
@@ -3865,8 +3696,7 @@ typedef struct
  * its serialized form (#geom_faces_init)
  * @details The point arrays reference the serialized coordinates, as
  * #geom_distance_gs_arrays reads them, held with the faces in the arrays on
- * the stack of the structure until they outgrow them, as
- * #geom_distance2d_exact holds its point arrays
+ * the stack of the structure until they outgrow them
  */
 typedef struct
 {
@@ -4239,13 +4069,17 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
  * @details The point arrays and the faces are counted first
  * (#geom_faces_gs_count), so that the arrays holding them, and the rings a face
  * references, are sized once. The faces of a solid are those of its surface,
- * and its inside is read apart (#geom_faces_solid_contains). A solid inside a
- * collection and a geometry carrying an arc are not read. Whether the
- * vertices of a face lie exactly in one plane is read later, only where the
- * segments do not answer (#geom_faces_planes)
+ * and its inside is read apart (#geom_faces_solid_contains). A geometry
+ * carrying an arc is not read, nor, in 3D, a solid inside a collection. Whether
+ * the vertices of a face lie exactly in one plane is read later, only where
+ * the segments do not answer (#geom_faces_planes)
+ * @param[out] gf Point arrays and faces
+ * @param[in] gs Geometry
+ * @param[in] flat Whether the geometry is read in 2D, where a solid is the
+ * faces of its surface, one inside a collection included
  */
 static bool
-geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs)
+geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs, bool flat)
 {
   gf->arrs = gf->arrstack;
   gf->pas = gf->pastack;
@@ -4259,7 +4093,7 @@ geom_faces_init(GeomFaces *gf, const GSERIALIZED *gs)
   const uint8_t *p = gs_geometry_ptr(gs);
   uint32_t narrs = 0, nfaces = 0;
   size_t size;
-  bool solid = FLAGS_GET_SOLID(gserialized_get_lwflags(gs));
+  bool solid = ! flat && FLAGS_GET_SOLID(gserialized_get_lwflags(gs));
   if (! geom_faces_gs_count(p, ptsize, solid, &narrs, &nfaces, &size))
     return false;
   if (narrs > GEOM_FACES_ARRAYS)
@@ -4293,6 +4127,121 @@ geom_faces_free(GeomFaces *gf)
     pfree(gf->faces);
   return;
 }
+
+/**
+ * @brief Return true if a point of one geometry lies inside a face of the
+ * other read in 2D, given that no segment of one meets the other: a part does
+ * exactly where its first point does
+ * @details The first point of every point array is read, the rings of a
+ * polygon included: each is a point of its geometry, so one inside a face of
+ * the other makes the distance 0, and the first point of every part is among
+ * them (#geom_distance_rings_contain)
+ */
+static bool
+geom_faces_inside2d(const GeomFaces *g1, const GeomFaces *g2)
+{
+  for (int g = 0; g < 2; g++)
+  {
+    const GeomFaces *pts = g ? g2 : g1, *faces = g ? g1 : g2;
+    for (uint32_t i = 0; i < pts->narrs; i++)
+    {
+      if (pts->arrs[i]->npoints == 0)
+        continue;
+      const POINT2D *q = getPoint2d_cp(pts->arrs[i], 0);
+      for (uint32_t j = 0; j < faces->nfaces; j++)
+        if (geom_distance_rings_contain(faces->faces[j].rings,
+            faces->faces[j].nrings, q))
+          return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Return the double nearest the distance in 2D of two geometries read
+ * in place as point arrays and faces (#geom_faces_init)
+ * @details The geometries meet where two of their segments do or where a
+ * point of one lies inside a face of the other (#geom_faces_inside2d), and
+ * their distance is otherwise the least distance of two segments, one of each
+ * (#geom_distance_walk). A face is read as the polygon its rings draw on the
+ * x and y coordinates
+ * @param[in] g1,g2 Point arrays and faces
+ * @param[in] cut Where not NULL, a distance the answer is only compared with
+ * (#geom_distance_walk)
+ * @param[in,out] within As #geom_distance_walk reads it @nullable
+ */
+static pg_attribute_always_inline double
+geom_faces_distance2d(const GeomFaces *g1, const GeomFaces *g2,
+  const double *cut, bool *within)
+{
+  double best = geom_distance_walk(
+    (const POINTARRAY *const *) g1->arrs, g1->narrs,
+    (const POINTARRAY *const *) g2->arrs, g2->narrs, 2, NULL, cut, within);
+  /* Where no segment meets the other geometry, a point of one inside a face
+   * of the other makes the distance 0 */
+  if (! (best == 0.0 || best == DBL_MAX || (cut && best < *cut)) &&
+      geom_faces_inside2d(g1, g2))
+    best = 0.0;
+  return best;
+}
+
+/**
+ * @brief Return true if two geometries are of points, segments and faces,
+ * read in place (#geom_faces_init), setting in @p result the double nearest
+ * their distance in 2D
+ * @details The distance is that of #geom_faces_distance2d. A face is read
+ * as the polygon its rings draw on the x and y coordinates, those of a solid
+ * included, one inside a collection too
+ * @param[in] gs1,gs2 Geometries, not empty
+ * @param[out] result The distance, DBL_MAX where a geometry holds no point
+ */
+static bool
+geom_distance2d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1, true);
+  ok = geom_faces_init(&g2, gs2, true) && ok;
+  if (ok)
+    *result = geom_faces_distance2d(&g1, &g2, NULL, NULL);
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Return true if two geometries of straight edges are read in place
+ * (#geom_faces_init), setting in @p result whether they are within a
+ * distance, exactly, in 2D
+ * @details The double nearest their distance decides where it differs from the
+ * distance, since rounding is monotone, and the walk that finds it stops once
+ * the answer is known (#geom_faces_distance2d). It equals the distance where
+ * two of their segments are within it (#geom_dwithin_segs), and is 0 where a
+ * point of one lies inside a face of the other, which the kernel has read
+ * where no segment is within the distance
+ * @param[in] gs1,gs2 Geometries of the types #geom_distance_straight_type
+ * admits, not empty
+ * @param[in] dist Distance, finite and not negative
+ * @param[out] result The answer
+ */
+static bool
+geom_dwithin2d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double dist, bool *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1, true);
+  ok = geom_faces_init(&g2, gs2, true) && ok;
+  if (ok)
+  {
+    bool within = false;
+    double nearest = geom_faces_distance2d(&g1, &g2, &dist, &within);
+    *result = (nearest != dist) ? nearest < dist : (within || nearest == 0.0);
+  }
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
+}
+
 
 /**
  * @brief Return true if a line meets the inside of a face, given that it
@@ -4720,7 +4669,7 @@ geom_point_intersects3d_faces(const GSERIALIZED *point, const GSERIALIZED *gs,
   GeomFaces g;
   /* The planes of the faces, which the point is read against, are read
    * once the faces are (#geom_faces_planes) */
-  bool ok = geom_faces_init(&g, gs) && geom_faces_planes(&g);
+  bool ok = geom_faces_init(&g, gs, false) && geom_faces_planes(&g);
   if (ok)
     *result = geom_point_meets_faces(
       (const double *) GSERIALIZED_POINT3DZ_P(point), &g);
@@ -4825,8 +4774,8 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     return true;
   }
   GeomFaces g1, g2;
-  bool ok = geom_faces_init(&g1, gs1);
-  ok = geom_faces_init(&g2, gs2) && ok;
+  bool ok = geom_faces_init(&g1, gs1, false);
+  ok = geom_faces_init(&g2, gs2, false) && ok;
   if (ok)
   {
     bool within = false;

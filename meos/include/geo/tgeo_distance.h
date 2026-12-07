@@ -189,6 +189,8 @@ typedef struct
   bool set;        /**< whether a candidate has been recorded */
 } DistNai;
 
+extern TInstant *nai_value_at(const Temporal *temp, TimestampTz t);
+extern TInstant *nai_value_of(const Temporal *temp, TInstant *inst);
 extern bool dist_geom_build(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);

@@ -1266,8 +1266,9 @@ cbuffer_geo_distance(const Cbuffer *cb, const GSERIALIZED *gs)
  * @ingroup meos_cbuffer_base_dist
  * @brief Return the distance between a circular buffer and a geometry
  * @details The double nearest the distance of the geometry to the disc, the
- * disc read as its centre and radius. A geometry of straight edges is read in
- * place by #geom_distance2d_disc; a geometry carrying an arc is read on its
+ * disc read as its centre and radius. A geometry of straight edges, a
+ * triangle, a TIN and a polyhedral surface among them, is read in place by
+ * #geom_distance2d_disc; a geometry carrying an arc is read on its
  * edges by the exact kernels the nearest approach distance of a temporal
  * circular buffer at rest reads (#dist_segm_nad, as #nad_tcbuffer_geo answers
  * an instant). A geometry with no edge decomposition is measured against the

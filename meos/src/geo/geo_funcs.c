@@ -7676,6 +7676,22 @@ point_segment_distance_offset_exact(const double *p, const double *a,
       }
     }
   }
+  /* Where the doubles do not settle it, a segment along an axis in 2D, as an
+   * edge of a box lies, holds the foot of a point whose coordinate along it
+   * lies between its ends at that coordinate, and the distance to it is the
+   * difference of the other coordinate, rounded once by the subtraction, as
+   * #plane_normal_offset_sign reads a normal along an axis by comparing two
+   * doubles */
+  if (ndims == 2 && r == 0.0 && (a[0] == b[0]) != (a[1] == b[1]))
+  {
+    int k = (a[0] == b[0]) ? 0 : 1, j = 1 - k;
+    double d = fabs(p[k] - a[k]);
+    /* A NaN fails every comparison, and an infinite difference is left to
+     * the reading below */
+    if (d < DBL_MAX && isfinite(b[j] - a[j]) &&
+        ((a[j] <= p[j] && p[j] <= b[j]) || (b[j] <= p[j] && p[j] <= a[j])))
+      return d;
+  }
   /* A difference beyond the largest double where a quarter of a coordinate
    * or of the radius would round: every sign on the input coordinates */
   if ((sw == 2 || su == 2) && point_segment_quarter_rounds(p, a, b, ndims, r))
@@ -26272,7 +26288,7 @@ ring_orientation_sign(const POINTARRAY *pa)
  * sign #cross_product_sign reads exactly, so the answer holds at every scale;
  * each edge is read by #ring_edge_ray_step with no offset
  */
-static int
+int
 point_in_rings_exact(const POINT2D *pt, POINTARRAY * const *rings,
   uint32_t nrings)
 {
@@ -28420,7 +28436,7 @@ relate_geom_first_vertex(const LWGEOM *g, double *x, double *y)
  * (`RelateNG::computeAreaVertex`), a pair that meets mostly shows it at the
  * first vertex of one or the other, and extracting the edges is then what
  * the answer would have cost. The distance walk reads the same first vertex
- * (#geom_distance_first_point) against the polygons of the other. A false
+ * (#geom_faces_inside2d) against the faces of the other. A false
  * answer says nothing, and the caller reads the edges
  */
 static bool
