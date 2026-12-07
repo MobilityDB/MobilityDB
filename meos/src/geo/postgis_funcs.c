@@ -3053,12 +3053,12 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return DBL_MAX;
 
-  /* Two geometries of straight edges: the double nearest their distance, two
-   * points from their coordinates without deserializing them. A geometry
-   * collection is one where its members are (#geom_distance_straight), and is
-   * measured below otherwise. A triangle, a TIN and a polyhedral surface are
-   * read in place as the polygons their faces draw
-   * (#geom_distance_faces_type) */
+  /* Two geometries of straight edges: the double nearest their distance, read
+   * in place on the serialized form save where one is a geometry collection.
+   * A geometry collection is one where its members are
+   * (#geom_distance_straight), and is measured below otherwise. A triangle, a
+   * TIN and a polyhedral surface are read in place as the polygons their
+   * faces draw (#geom_distance_faces_type) */
   uint32_t stype1 = gserialized_get_type(gs1);
   uint32_t stype2 = gserialized_get_type(gs2);
   if ((geom_distance_straight_type(stype1) || stype1 == COLLECTIONTYPE ||
@@ -3072,18 +3072,20 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       result = point_distance_exact(
         (const double *) GSERIALIZED_POINT2D_P(gs1),
         (const double *) GSERIALIZED_POINT2D_P(gs2), 2);
-    /* A point and a triangle, a TIN or a polyhedral surface: the disc of
-     * radius 0 at the point, read in one pass over the faces in place */
-    else if (stype1 == POINTTYPE && geom_distance_faces_type(stype2))
+    /* A point and a geometry of straight edges or of faces: the disc of
+     * radius 0 at the point, read in one pass over the geometry in place */
+    else if (stype1 == POINTTYPE && stype2 != COLLECTIONTYPE)
       result = geom_distance2d_disc(
         (const double *) GSERIALIZED_POINT2D_P(gs1), 0.0, gs2);
-    else if (stype2 == POINTTYPE && geom_distance_faces_type(stype1))
+    else if (stype2 == POINTTYPE && stype1 != COLLECTIONTYPE)
       result = geom_distance2d_disc(
         (const double *) GSERIALIZED_POINT2D_P(gs2), 0.0, gs1);
-    /* A triangle, a TIN and a polyhedral surface are read in place, with no
-     * geometry deserialized (#geom_distance2d_faces) */
+    /* A triangle, a TIN and a polyhedral surface, and two geometries of
+     * straight edges neither a geometry collection, are read in place, with
+     * no geometry deserialized (#geom_distance2d_faces) */
     else if (geom_distance_faces_type(stype1) ||
-        geom_distance_faces_type(stype2))
+        geom_distance_faces_type(stype2) ||
+        (stype1 != COLLECTIONTYPE && stype2 != COLLECTIONTYPE))
       straight = geom_distance2d_faces(gs1, gs2, &result);
     else
     {
