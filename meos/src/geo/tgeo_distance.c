@@ -81,11 +81,90 @@ extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
  *****************************************************************************/
 
 /**
+ * @brief Set the real roots of the quadratic a t^2 + b t + c and return their
+ * number
+ * @details By the quadratic formula, the root with the plus sign first, a
+ * coefficient of magnitude at most 1e-18 being taken as zero: where a is, the
+ * root of the linear equation b t + c = 0, and none where b is too
+ * @param[in] a,b,c Coefficients of the quadratic
+ * @param[out] roots Instants, at most two
+ */
+static int
+dist_quadratic_roots(double a, double b, double c, double roots[2])
+{
+  int n = 0;
+  if (fabs(a) > 1e-18)
+  {
+    double disc = b * b - 4.0 * a * c;
+    if (disc >= 0.0)
+    {
+      double sd = sqrt(disc);
+      roots[n++] = (-b + sd) / (2.0 * a);
+      roots[n++] = (-b - sd) / (2.0 * a);
+    }
+  }
+  else if (fabs(b) > 1e-18)
+    roots[n++] = -c / b;
+  return n;
+}
+
+/**
+ * @brief Set the vertex -B/(2A) of the quadratic A t^2 + B t + C where
+ * |A| > 1e-18 and return the number of instants set, 1 or 0
+ * @param[in] A,B Coefficients of the quadratic
+ * @param[out] roots Instant
+ */
+static int
+dist_stationary_vertex(double A, double B, double roots[1])
+{
+  if (fabs(A) <= 1e-18)
+    return 0;
+  roots[0] = -B / (2.0 * A);
+  return 1;
+}
+
+/**
+ * @brief Set the instants at which sqrt(A t^2 + B t + C) - (R0 + DR t) may be
+ * stationary and return their number
+ * @details They are the real roots of the stationarity equation squared,
+ * (A^2 - A DR^2) t^2 + (A B - B DR^2) t + (B^2/4 - C DR^2) = 0
+ * (#dist_quadratic_roots), and the vertex -B/(2A) of the quadratic under the
+ * root (#dist_stationary_vertex), set only where |A| > 1e-18. A constant
+ * radius (DR zero) makes that equation (A t + B/2)^2 = 0, whose double root is
+ * the vertex, and the vertex alone is set: the quadratic formula loses half
+ * the digits of a double root. Otherwise the vertex is set after the roots
+ * where @p vertex is true. #tcbuffer_add_dist_turnpts passes false for a
+ * distance clamped at zero, whose stationary breakpoints are only the instants
+ * at which the length grows with DR, and #dist_segm_arc_dt passes false since
+ * it sets the vertex itself before the roots.
+ * @param[in] A,B,C Coefficients of the squared length
+ * @param[in] DR Rate of the subtracted value
+ * @param[in] vertex True to set the vertex where DR is not zero
+ * @param[out] roots Instants, at most three, the roots of the equation first
+ */
+int
+dist_stationary_roots(double A, double B, double C, double DR, bool vertex,
+  double roots[3])
+{
+  int n = 0;
+  if (DR != 0.0)
+  {
+    double DR_2 = DR * DR;
+    double a2 = A * (A - DR_2);
+    double a1 = B * (A - DR_2);
+    double a0 = 0.25 * B * B - C * DR_2;
+    n = dist_quadratic_roots(a2, a1, a0, roots);
+  }
+  if (vertex || DR == 0.0)
+    n += dist_stationary_vertex(A, B, &roots[n]);
+  return n;
+}
+
+/**
  * @brief Minimise f(t) = sqrt(A t^2 + B t + C) - (R0 + DR t) over [lo,hi],
  * setting @p argt, when given, to the argument of the minimum
- * @details Candidates are the interval endpoints and the real roots of the
- * stationarity equation squared, (A^2 - A DR^2) t^2 + (A B - B DR^2) t +
- * (B^2/4 - C DR^2) = 0. Spurious roots introduced by squaring only add
+ * @details Candidates are the interval endpoints and the instants of
+ * #dist_stationary_roots. Spurious roots introduced by squaring only add
  * larger values, so the minimum over the candidates is exact.
  */
 static double
@@ -96,31 +175,7 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
   int nc = 0;
   cand[nc++] = lo;
   cand[nc++] = hi;
-  double DR_2 = DR * DR;
-  double a2 = A * (A - DR_2);
-  double a1 = B * (A - DR_2);
-  double a0 = 0.25 * B * B - C * DR_2;
-  if (fabs(a2) > 1e-18)
-  {
-    double disc = a1 * a1 - 4.0 * a2 * a0;
-    if (disc >= 0.0)
-    {
-      double sd = sqrt(disc);
-      double two_a2 = 2.0 * a2;
-      cand[nc++] = (-a1 + sd) / two_a2;
-      cand[nc++] = (-a1 - sd) / two_a2;
-    }
-  }
-  else if (fabs(a1) > 1e-18)
-    cand[nc++] = -a0 / a1;
-  /* Vertex of the quadratic under the root. In the perpendicular regime that
-   * quadratic is a perfect square, so the stationarity discriminant above is a
-   * rounding-noise negative and its double root -B/(2A) is dropped; that root
-   * is the instant the moving centre crosses the edge's supporting line (an
-   * exact zero distance, i.e. an overlap), so add it explicitly to never miss
-   * it. */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
+  nc += dist_stationary_roots(A, B, C, DR, true, &cand[nc]);
   double best = DBL_MAX, bt = lo;
   for (int i = 0; i < nc; i++)
   {
@@ -1024,6 +1079,27 @@ dist_arc_power_coefs(double cx1, double cy1, double dcx, double dcy,
 }
 
 /**
+ * @brief Set the instants at which a moving point crosses the circle of an
+ * arc edge and return their number
+ * @details They are the roots of its power with respect to the circle
+ * (#dist_arc_power_coefs), a t^2 + b t + c with a = dcx^2 + dcy^2
+ * (#dist_quadratic_roots)
+ * @param[in] cx1,cy1 Point at t = 0
+ * @param[in] dcx,dcy Displacement of the point from t = 0 to t = 1
+ * @param[in] e Edge
+ * @param[out] roots Instants, at most two
+ */
+int
+dist_arc_crossings(double cx1, double cy1, double dcx, double dcy,
+  const Edge *e, double roots[2])
+{
+  const double a = dcx * dcx + dcy * dcy;
+  double b, c;
+  dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b, &c);
+  return dist_quadratic_roots(a, b, c, roots);
+}
+
+/**
  * @brief Minimum of [ dist(c(t), arc) - r(t) ] for t in [0,1], setting
  * @p out_t, when given, to the argument of the minimum (#dist_segm_arc_mindist
  * states how it is found)
@@ -1046,44 +1122,14 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   /* Circle crossings: the roots of the power of the moving centre */
   DistArc arc;
   dist_arc_init(e, &arc);
-  {
-    double b0, c0;
-    dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b0, &c0);
-    if (fabs(A) > 1e-18)
-    {
-      double disc = b0 * b0 - 4.0 * A * c0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-b0 + sd) / (2.0 * A);
-        cand[nc++] = (-b0 - sd) / (2.0 * A);
-      }
-    }
-    else if (fabs(b0) > 1e-18)
-      cand[nc++] = -c0 / b0;
-  }
-  /* Vertex of Q (closest approach to the centre) */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
-  /* Stationary points of | sqrt(Q) - R | - r(t): (Q')^2 = 4 dr^2 Q */
-  {
-    const double dr_2 = dr * dr;
-    double a2 = A * (A - dr_2);
-    double a1 = B * (A - dr_2);
-    double a0 = 0.25 * B * B - C * dr_2;
-    if (fabs(a2) > 1e-18)
-    {
-      double disc = a1 * a1 - 4.0 * a2 * a0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-a1 + sd) / (2.0 * a2);
-        cand[nc++] = (-a1 - sd) / (2.0 * a2);
-      }
-    }
-    else if (fabs(a1) > 1e-18)
-      cand[nc++] = -a0 / a1;
-  }
+  nc += dist_arc_crossings(cx1, cy1, dcx, dcy, e, &cand[nc]);
+  /* Vertex of Q, the closest approach to the centre, and the stationary
+   * points of | sqrt(Q) - R | - r(t), whose squared equation
+   * (Q')^2 = 4 dr^2 Q does not depend on R; at a constant radius the vertex
+   * is their only instant */
+  if (dr != 0.0)
+    nc += dist_stationary_vertex(A, B, &cand[nc]);
+  nc += dist_stationary_roots(A, B, C, dr, false, &cand[nc]);
 
   double best = DBL_MAX, bt = 0.0;
   /* On-span candidates: exact distance to the arc's circle, angle-gated */
