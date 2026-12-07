@@ -535,7 +535,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a30e29ffb0b74a323a95dbae9bc80bc10.html#a30e29ffb0b74a323a95dbae9bc80bc10">point_distance_square_terms</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6546ad367297a797b2ec439aeebb69d3.html#a6546ad367297a797b2ec439aeebb69d3">point_edge_dist2</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a239840eac7f024954afe828703a4f12e.html#a239840eac7f024954afe828703a4f12e">point_in_ring_offset_exact</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a7f5d5db534f188d362a9c4d086567c6b.html#a7f5d5db534f188d362a9c4d086567c6b">point_in_rings_exact</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a582825c1761f97d6fb8bd5afcc4cf432.html#a582825c1761f97d6fb8bd5afcc4cf432">point_in_rings_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aad402828a8b62d4fabd228d6dc1e52e2.html#aad402828a8b62d4fabd228d6dc1e52e2">point_line_side_moved</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a72dc475a88feff55dd0c76b45abede89.html#a72dc475a88feff55dd0c76b45abede89">point_motion_arc_dwithin_periods</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aa359b457bea73b246e4508ec99941537.html#aa359b457bea73b246e4508ec99941537">point_motion_at_scaled</a></td></tr>
@@ -976,17 +976,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a7f5d5db534f188d362a9c4d086567c6b" name="a7f5d5db534f188d362a9c4d086567c6b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7f5d5db534f188d362a9c4d086567c6b">&#9670;&#160;</a></span>point_in_rings_exact()</h2>
+<a id="a582825c1761f97d6fb8bd5afcc4cf432" name="a582825c1761f97d6fb8bd5afcc4cf432"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a582825c1761f97d6fb8bd5afcc4cf432">&#9670;&#160;</a></span>point_in_rings_exact()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static int point_in_rings_exact </td>
+          <td class="memname">int point_in_rings_exact </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structPOINT2D.html">POINT2D</a> *&#160;</td>
           <td class="paramname"><em>pt</em>, </td>
@@ -1009,11 +1006,6 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>Return 1 if an input vertex lies in the interior of the area some rings bound, 0 if it lies outside it, and -1 if it lies on one of the rings. </p>
