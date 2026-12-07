@@ -2020,6 +2020,10 @@ typedef struct
                                       (#geom_distance_cands_within) */
   bool found;                    /**< Whether a pair answers the least */
   GeomDistanceCand bestcand;     /**< The pair answering it */
+  int bestside;                  /**< The side of its point along its segment
+                                      where the pair holds a point
+                                      (#linesegm_param_side), 2 before it is
+                                      read */
   uint32_t count;                /**< Number of pairs read */
 } GeomDistanceCands;
 
@@ -2034,6 +2038,7 @@ geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
   s->ndims = ndims;
   s->big = big;
   s->found = false;
+  s->bestside = 2;
   s->count = 0;
   return;
 }
@@ -2091,32 +2096,60 @@ geom_distance_cands_answer(GeomDistanceCands *s, const GeomDistanceCand *c)
   {
     s->t.best = v;
     s->bestcand = *c;
+    s->bestside = 2;
     s->found = true;
   }
   return v;
+}
+
+/* Return the side of the point of the pair answering the walk along its
+ * segment (#linesegm_param_side), read once for every pair compared with it */
+static inline int
+geom_distance_cands_side(GeomDistanceCands *s, const double *bp,
+  const double *b0, const double *b1)
+{
+  if (s->bestside == 2)
+    s->bestside = linesegm_param_side(b0, b1, bp, s->ndims);
+  return s->bestside;
 }
 
 /* Return true where a pair holding a point ties with the pair answering the
  * walk: the same point (#point_eq), and an end of its segment shared with the
  * segment of the answer that is the nearest point to the point of both
  * (#linesegm_param_side, a segment of equal ends being nearest at either), so
- * that both distances are the distance of the point to that end */
+ * that both distances are the distance of the point to that end; or the same
+ * point and the segment of the answer itself, its ends at the same addresses,
+ * as the walk of two geometries holds an end of two segments meeting there
+ * once for each (#geom_distance_visit); or the two pairs transposed, the point
+ * of each the end of the other's segment nearest the other's point, so that
+ * both distances are the distance of the two points. The side of the point
+ * of the answer along its segment is read once for every pair compared with
+ * it (#geom_distance_cands_side) */
 static bool
-geom_distance_cands_tie(const GeomDistanceCands *s, const GeomDistanceCand *c)
+geom_distance_cands_tie(GeomDistanceCands *s, const GeomDistanceCand *c)
 {
   const double *p, *s0, *s1, *bp, *b0, *b1;
   int n = s->ndims;
   if (! s->found || ! geom_distance_cand_point(c, &p, &s0, &s1) ||
-      ! geom_distance_cand_point(&s->bestcand, &bp, &b0, &b1) ||
-      ! point_eq(p, bp, n))
+      ! geom_distance_cand_point(&s->bestcand, &bp, &b0, &b1))
     return false;
   bool bdeg = point_eq(b0, b1, n), deg = point_eq(s0, s1, n);
+  if (! point_eq(p, bp, n))
+  {
+    int i = point_eq(b0, p, n) ? 0 : (point_eq(b1, p, n) ? 1 : -1);
+    int j = point_eq(s0, bp, n) ? 0 : (point_eq(s1, bp, n) ? 1 : -1);
+    return i >= 0 && j >= 0 &&
+      (bdeg || geom_distance_cands_side(s, bp, b0, b1) == (i ? 1 : -1)) &&
+      (deg || linesegm_param_side(s0, s1, p, n) == (j ? 1 : -1));
+  }
+  if ((s0 == b0 && s1 == b1) || (s0 == b1 && s1 == b0))
+    return true;
   for (int i = 0; i < 2; i++)
   {
     const double *e = i ? b1 : b0;
     int j = point_eq(s0, e, n) ? 0 : (point_eq(s1, e, n) ? 1 : -1);
     if (j >= 0 &&
-        (bdeg || linesegm_param_side(b0, b1, bp, n) == (i ? 1 : -1)) &&
+        (bdeg || geom_distance_cands_side(s, bp, b0, b1) == (i ? 1 : -1)) &&
         (deg || linesegm_param_side(s0, s1, p, n) == (j ? 1 : -1)))
       return true;
   }
@@ -2134,7 +2167,10 @@ geom_distance_cands_held(DistCands *t, const void *payload)
   if (geom_distance_cands_tie(s, c))
   {
     if (c->idx < s->bestcand.idx)
+    {
       s->bestcand = *c;
+      s->bestside = 2;
+    }
     return false;
   }
   geom_distance_cands_answer(s, c);
@@ -2200,6 +2236,26 @@ geom_distance_visit(const double *a, const double *b, const double *c,
       hi = sqrt(hi2) * (1.0 + 0x1p-50);
       side = 1;
     }
+  }
+  /* Two segments in 2D that do not meet are nearest at an end of one of them,
+   * so each end is held with the other segment by its own bounds, as
+   * #segment_distance_unscaled holds the four, and is answered as a point and
+   * a segment (#geom_distance_cand_point); an end of two segments of the walk
+   * held twice with one segment ties (#geom_distance_cands_tie) */
+  if (side < 0 && ndims == 2 && ! keep && a != b && c != d)
+  {
+    const double *pt[4][3] = {{a, c, d}, {b, c, d}, {c, a, b}, {d, a, b}};
+    for (int i = 0; i < 4; i++)
+    {
+      double e = sqrt(point_segment_distance_sqr_approx(pt[i][0], pt[i][1],
+        pt[i][2], 2));
+      double elo = ival_fmax((e - margin) * (1.0 - 0x1p-50), 0.0);
+      if (elo > dist_cands_bound(&s->t))
+        continue;
+      geom_distance_cands_push(s, pt[i][0], pt[i][0], pt[i][1], pt[i][2],
+        elo, (e + margin) * (1.0 + 0x1p-50), 0);
+    }
+    return true;
   }
   if (side <= 0)
   {
