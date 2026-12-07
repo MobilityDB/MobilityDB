@@ -100,9 +100,15 @@ SELECT tContains(:square, :inside);
 
 /* Errors: a patch is a set of points, so it neither contains nor covers a
    geometry and two patches do not touch */
+\set VERBOSITY terse
 SELECT tContains(:flatpatch, :square);
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT tCovers(:flatpatch, :flatpatch);
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT tTouches(:flatpatch, :flatpatch);
+\set VERBOSITY default
 
 -------------------------------------------------------------------------------
 

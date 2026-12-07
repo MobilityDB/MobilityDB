@@ -125,12 +125,12 @@ extern char *pose_out(const Pose *pose, int maxdd, size_t *size_out);
 /* OGC GeoPose JSON I/O — Basic-YPR + Basic-Quaternion conformance */
 
 extern Pose *pose_from_geopose(const char *json);
-extern char *pose_as_geopose(const Pose *pose, int conformance, int precision, size_t *size_out);
+extern char *pose_as_geopose(const Pose *pose, int conformance, int maxdd, size_t *size_out);
 extern Temporal *tpose_from_geopose(const char *json);
-extern char *tpose_as_geopose(const Temporal *temp, int conformance, int precision, size_t *size_out);
-extern char *tpose_as_geopose_stream_header(const Temporal *temp, int precision, size_t *size_out);
-extern char *tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst, int precision, size_t *size_out);
-extern char *tpose_as_geopose_stream(const Temporal *temp, int precision, size_t *size_out);
+extern char *tpose_as_geopose(const Temporal *temp, int conformance, int maxdd, size_t *size_out);
+extern char *tpose_as_geopose_stream_header(const Temporal *temp, int maxdd, size_t *size_out);
+extern char *tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst, int maxdd, size_t *size_out);
+extern char *tpose_as_geopose_stream(const Temporal *temp, int maxdd, size_t *size_out);
 
 /**
  * @brief One frame of the OGC GeoPose registry, as the standard names it
@@ -511,8 +511,8 @@ extern PoseChain *posechain_transform_pipeline(const PoseChain *pc, const char *
 /* OGC GeoPose input/output functions for temporal pose chains */
 
 extern Temporal *tposechain_from_geopose(const char *json);
-extern char *tposechain_as_geopose(const Temporal *temp, int precision, size_t *size_out);
-extern char *tposechainarr_as_geopose(const Temporal **temparr, int count, int precision, size_t *size_out);
+extern char *tposechain_as_geopose(const Temporal *temp, int maxdd, size_t *size_out);
+extern char *tposechainarr_as_geopose(const Temporal **temparr, int count, int maxdd, size_t *size_out);
 
 /* Comparison functions */
 

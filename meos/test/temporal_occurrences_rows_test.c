@@ -29,8 +29,8 @@
 
 /**
  * @file
- * @brief Test of the estimated number of occurrences of a recurring value
- * that meet a period
+ * @brief Test of the estimated number of occurrences of a periodic temporal
+ * value that meet a period
  * @details The estimate from the means of the statistics is compared with the
  * exact number of origins that #temporal_occurrence_origins finds, over
  * origins every day and every other day of a year, templates of no duration,

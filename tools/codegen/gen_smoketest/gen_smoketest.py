@@ -1426,6 +1426,7 @@ TNPOINT_CONFIG = dict(
         # Mapping a geometry onto the network needs a value that lies on a
         # route of the ways file, in the SRID that file declares.
         "geompoint_to_npoint":          {0: "geom_ways1"},
+        "geompoint_to_npoint_tolerance": {0: "geom_ways1"},
         "geom_to_nsegment":             {0: "geom_ways1"},
         "tgeompoint_to_tnpoint":        {0: "tpoint_ways1"},
         # Crossing a temporal network point with a geometry or a box needs the

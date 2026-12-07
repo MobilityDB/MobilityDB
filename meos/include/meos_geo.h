@@ -345,13 +345,13 @@ extern GBOX *gbox_make(bool hasz, bool hasm, bool geodetic, double xmin,
 extern GBOX *gbox_in(const char *str);
 extern char *gbox_out(const GBOX *bbox, int maxdd, size_t *size_out);
 extern uint8_t *geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size);
-extern char **geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int precision);
-extern char **geoarr_as_text(const GSERIALIZED **geoarr, int count, int precision);
-extern char *geo_as_ewkt(const GSERIALIZED *gs, int precision, size_t *size_out);
-extern char *geo_as_geojson(const GSERIALIZED *gs, int option, int precision, const char *srs, size_t *size_out);
+extern char **geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int maxdd);
+extern char **geoarr_as_text(const GSERIALIZED **geoarr, int count, int maxdd);
+extern char *geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out);
+extern char *geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd, const char *srs, size_t *size_out);
 extern char *geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out);
 extern char *geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out);
-extern char *geo_as_text(const GSERIALIZED *gs, int precision, size_t *size_out);
+extern char *geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern uint8_t *geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size);
 extern GSERIALIZED *geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid);
 extern GSERIALIZED *geo_from_geojson(const char *geojson);

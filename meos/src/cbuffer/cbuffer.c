@@ -1252,11 +1252,9 @@ cbuffer_geo_distance(const Cbuffer *cb, const GSERIALIZED *gs)
   DistGeom g;
   if (dist_geom_build(gs, &g))
   {
-    DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
-    dist_segm_nad(c->x, c->y, cb->radius, c->x, c->y, cb->radius, &g, &n);
-    double best = dist_nad_exact(&n);
+    double best = dist_disc_nad(c->x, c->y, cb->radius, &g);
     dist_geom_free(&g);
-    return best < 0.0 ? 0.0 : best;
+    return best;
   }
   GSERIALIZED *geo = cbuffer_to_geom(cb);
   double result = geom_distance2d(geo, gs);

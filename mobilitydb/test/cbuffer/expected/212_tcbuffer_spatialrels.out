@@ -1956,4 +1956,118 @@ SELECT eIntersects(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(
  f
 (1 row)
 
+SELECT aDisjoint(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+ adisjoint 
+-----------
+ t
+(1 row)
+
+SELECT aIntersects(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+ aintersects 
+-------------
+ f
+(1 row)
+
+SELECT aContains(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+ acontains 
+-----------
+ f
+(1 row)
+
+SELECT aCovers(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+ acovers 
+---------
+ f
+(1 row)
+
+SELECT aTouches(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+ atouches 
+----------
+ f
+(1 row)
+
+SELECT eDisjoint(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ edisjoint 
+-----------
+ t
+(1 row)
+
+SELECT aDisjoint(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ adisjoint 
+-----------
+ t
+(1 row)
+
+SELECT eIntersects(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ eintersects 
+-------------
+ f
+(1 row)
+
+SELECT aIntersects(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ aintersects 
+-------------
+ f
+(1 row)
+
+SELECT eContains(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ econtains 
+-----------
+ f
+(1 row)
+
+SELECT aContains(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ acontains 
+-----------
+ f
+(1 row)
+
+SELECT eCovers(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ ecovers 
+---------
+ f
+(1 row)
+
+SELECT aCovers(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ acovers 
+---------
+ f
+(1 row)
+
+SELECT eTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ etouches 
+----------
+ f
+(1 row)
+
+SELECT aTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+ atouches 
+----------
+ f
+(1 row)
+
+SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
+ edwithin 
+----------
+ f
+(1 row)
+
+SELECT eDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
+ edwithin 
+----------
+ f
+(1 row)
+
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
+ adwithin 
+----------
+ f
+(1 row)
+
+SELECT aDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
+ adwithin 
+----------
+ f
+(1 row)
+
 -------------------------------------------------------------------------------

@@ -1605,22 +1605,14 @@ point_distance_square_terms(const double *d, const double *e, int ndims,
   const double *t, int nt, double *left, double *right, double *factor)
 {
   assert(nt >= 1 && nt <= 4);
+  static const double k[4] = {1.0, 1.0, 1.0, 1.0};
   int n = 0;
   for (int i = 0; i < ndims; i++)
   {
-    left[n] = d[i]; right[n] = d[i]; factor[n++] = 1.0;
-    left[n] = d[i]; right[n] = e[i]; factor[n++] = 2.0;
-    left[n] = e[i]; right[n] = e[i]; factor[n++] = 1.0;
+    const double de[2] = {d[i], e[i]};
+    n = square_products_sum_square(left, right, factor, n, de, k, 2, 1.0);
   }
-  for (int i = 0; i < nt; i++)
-  {
-    left[n] = t[i]; right[n] = t[i]; factor[n++] = -1.0;
-    for (int j = i + 1; j < nt; j++)
-    {
-      left[n] = t[i]; right[n] = t[j]; factor[n++] = -2.0;
-    }
-  }
-  return n;
+  return square_products_sum_square(left, right, factor, n, t, k, nt, -1.0);
 }
 
 /*****************************************************************************
@@ -1644,22 +1636,10 @@ point_distance_square_sum_sign(const double *p, const double *q,
   const double *t, int nt)
 {
   assert(nt >= 1 && nt <= 3);
-  double left[12], right[12], factor[12];
-  int n = 0;
-  for (int i = 0; i < 2; i++)
-  {
-    left[n] = q[i]; right[n] = q[i]; factor[n++] = 1.0;
-    left[n] = q[i]; right[n] = p[i]; factor[n++] = -2.0;
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-  }
-  for (int i = 0; i < nt; i++)
-  {
-    left[n] = t[i]; right[n] = t[i]; factor[n++] = -1.0;
-    for (int j = i + 1; j < nt; j++)
-    {
-      left[n] = t[i]; right[n] = t[j]; factor[n++] = -2.0;
-    }
-  }
+  static const double k[4] = {1.0, 1.0, 1.0, 1.0};
+  double left[16], right[16], factor[16];
+  int n = square_products_distance(left, right, factor, 0, q, p, 2);
+  n = square_products_sum_square(left, right, factor, n, t, k, nt, -1.0);
   return square_products_sign(left, right, factor, n);
 }
 
@@ -1715,10 +1695,9 @@ point_distance_square_inputs_exact(const double *d, const double *e,
  * @brief Return the sign of the squared distance between two points less the
  * square of a sum of up to four doubles, computed exactly for any finite
  * doubles
- * @details The sign of the last component of the expansion of the products of
- * #point_distance_square_terms where @p exact says the expansion holds them,
- * as #point_distance_square_inputs_exact reads it, and of their exact sum
- * (#square_products_wide) otherwise
+ * @details #square_products_sign_given of the products of
+ * #point_distance_square_terms, where @p exact says the expansion holds them,
+ * as #point_distance_square_inputs_exact reads it
  */
 static pg_attribute_always_inline int
 point_distance_square_sign_given(const double *d, const double *e, int ndims,
@@ -1726,21 +1705,7 @@ point_distance_square_sign_given(const double *d, const double *e, int ndims,
 {
   double left[19], right[19], factor[19];
   int n = point_distance_square_terms(d, e, ndims, t, nt, left, right, factor);
-  if (! exact)
-  {
-    DyadicWideArena ar;
-    dyadic_wide_arena_init(&ar);
-    int sign = wide_sign(square_products_wide(&ar, left, right, factor, n));
-    dyadic_wide_arena_free(&ar);
-    return sign;
-  }
-  double buf1[40], buf2[40];
-  const double *ex;
-  int len = square_products_expansion(left, right, factor, n, buf1, buf2, &ex);
-  if (len == 0)
-    return 0;
-  double top = ex[len - 1];
-  return (top > 0.0) ? 1 : ((top < 0.0) ? -1 : 0);
+  return square_products_sign_given(left, right, factor, n, exact);
 }
 
 /**
@@ -2077,23 +2042,8 @@ point_distance_nearest(const double *p, const double *q, double *d,
    * differences, the small terms lo0 that make it exact, and the magnitude
    * lomag0 of those terms, which no candidate changes; the first candidate is
    * the square root of s */
-  double s = 0.0, lo0 = 0.0, lomag0 = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, t;
-    two_product(d[i], d[i], &x, &y);
-    two_sum(s, x, &s, &t);
-    /* An exact difference, its error 0, adds no term of its own */
-    if (e[i] == 0.0)
-    {
-      lo0 += t + y;
-      lomag0 += fabs(t) + fabs(y);
-      continue;
-    }
-    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
-    lo0 += (t + y) + (de + ee);
-    lomag0 += fabs(t) + fabs(y) + fabs(de) + ee;
-  }
+  double lo0, lomag0;
+  double s = two_square_sum(d, e, ndims, &lo0, &lomag0);
   double c = sqrt(s) * g1 * g2;
   if (isinf(c))
     c = DBL_MAX;
@@ -2103,19 +2053,10 @@ point_distance_nearest(const double *p, const double *q, double *d,
    * cannot tell, which every tie is */
   PointDistanceSide f = {d, e, ndims, k, f1, f2, s, lo0, lomag0,
     NEAREST_INF_BITS, 0.0, 0.0, 0.0, 0.0, 0.0};
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &point_distance_filter_side, &f,
-      NEAREST_FILTER_BUDGET, &found))
-  {
-    /* An exact side never answers 2 and a budget of 0 sets no limit */
-    bool answered = nearest_double_search(bits, &point_distance_exact_side,
-      &f, 0, &found);
-    assert(answered);
-    (void) answered;
-  }
   double result;
-  memcpy(&result, &found, sizeof(result));
+  if (! nearest_double_search_from(c, &point_distance_filter_side, &f,
+      NEAREST_FILTER_BUDGET, &result))
+    return nearest_double_search_exact(c, &point_distance_exact_side, &f);
   return result;
 }
 
@@ -2190,24 +2131,14 @@ point_distance_exact(const double *p, const double *q, int ndims)
      * those underflows. The root is within a unit in the last place of the
      * answer, so a squared distance beyond a midpoint moves c to that
      * neighbour, which is tested in turn */
-    double s = 0.0, lo = 0.0, x, y, t;
-    for (int i = 0; i < ndims; i++)
-    {
-      two_square(d[i], &x, &y);
-      two_sum(s, x, &s, &t);
-      lo += (t + y) + (2.0 * d[i] * e[i] + e[i] * e[i]);
-    }
+    double lo;
+    double s = two_square_sum(d, e, ndims, &lo, NULL);
     double c = sqrt(s + lo);
     PointDistanceFirstSide f = {s, lo, 0x1p-90 * s, NEAREST_INF_BITS, 0.0,
       0.0, 0.0};
-    uint64 bits, found;
-    memcpy(&bits, &c, sizeof(bits));
-    if (nearest_double_search(bits, &point_distance_first_side, &f,
-        NEAREST_FILTER_BUDGET, &found))
-    {
-      memcpy(&c, &found, sizeof(c));
+    if (nearest_double_search_from(c, &point_distance_first_side, &f,
+        NEAREST_FILTER_BUDGET, &c))
       return c;
-    }
   }
   return point_distance_nearest(p, q, d, e, ndims, maxd,
     maxexp < -400 || maxexp > 400);
@@ -2326,17 +2257,12 @@ point_distance_offset_inputs(const double *p, const double *q, int ndims,
   /* No farther apart than the radius: S - r^2 is not positive */
   if (point_distance_offset_pair_side_sign(p, q, ndims, r, rlo, 0.0, 0.0) <= 0)
     return 0.0;
+  /* S - (r + rlo)^2 */
   double left[12], right[12], factor[12];
-  int n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    left[n] = q[i]; right[n] = q[i]; factor[n++] = 1.0;
-    left[n] = q[i]; right[n] = p[i]; factor[n++] = -2.0;
-    left[n] = p[i]; right[n] = p[i]; factor[n++] = 1.0;
-  }
-  left[n] = r; right[n] = r; factor[n++] = -1.0;
-  left[n] = r; right[n] = rlo; factor[n++] = -2.0;
-  left[n] = rlo; right[n] = rlo; factor[n++] = -1.0;
+  int n = square_products_distance(left, right, factor, 0, q, p, ndims);
+  static const double k[2] = {1.0, 1.0};
+  const double t[2] = {r, rlo};
+  n = square_products_sum_square(left, right, factor, n, t, k, 2, -1.0);
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   const DyadicWide *acc = square_products_wide(&ar, left, right, factor, n);
@@ -2369,15 +2295,7 @@ point_distance_offset_inputs(const double *p, const double *q, int ndims,
 
   OffsetPairSide f = {p, q, ndims, r, rlo};
   /* The search reads the exact sides, which every tie reaches */
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  bool answered = nearest_double_search(bits, &point_distance_offset_pair_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_distance_offset_pair_side, &f);
 }
 
 /**
@@ -2572,16 +2490,8 @@ point_distance_offset_filter(const double *d, const double *e, int ndims,
   int maxexp = (int) ((maxbits >> 52) & 0x7FF) - 1023;
   if (maxexp < -400 || maxexp > 400)
     return false;
-  double s = 0.0, lo = 0.0, lomag = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, t;
-    two_square(d[i], &x, &y);
-    two_sum(s, x, &s, &t);
-    double de = 2.0 * d[i] * e[i], ee = e[i] * e[i];
-    lo += (t + y) + (de + ee);
-    lomag += fabs(t) + fabs(y) + fabs(de) + ee;
-  }
+  double lo, lomag;
+  double s = two_square_sum(d, e, ndims, &lo, &lomag);
   /* The value in two doubles settles every pair it leaves clear of a
    * midpoint; the summing of lo, at most 15 operations on terms below
    * lomag, bounds the error of S as #point_distance_offset_filter_sign
@@ -2608,13 +2518,8 @@ point_distance_offset_filter(const double *d, const double *e, int ndims,
     return false;
   OffsetFilterSide fs = {s, lo, lomag, r, rlo, NEAREST_INF_BITS, 0.0, 0.0,
     0.0, 0.0};
-  uint64 bits, found;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &point_distance_offset_filter_side, &fs,
-      NEAREST_FILTER_BUDGET, &found))
-    return false;
-  memcpy(result, &found, sizeof(double));
-  return true;
+  return nearest_double_search_from(c, &point_distance_offset_filter_side,
+    &fs, NEAREST_FILTER_BUDGET, result);
 }
 
 /* The two points, the radius and the scaling of #point_distance_offset_pair */
@@ -2834,15 +2739,7 @@ point_distance_offset_pair(const double *p, const double *q, int ndims,
   OffsetSide f = {p, q, d, e, ndims, r, rlo, rs, rlos, scaled, k, f1, f2,
     low, high, cmin};
   /* The search reads the exact sides, which every tie reaches */
-  uint64 bits, found = NEAREST_INF_BITS;
-  memcpy(&bits, &c, sizeof(bits));
-  bool answered = nearest_double_search(bits, &point_distance_offset_exact_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_distance_offset_exact_side, &f);
 }
 
 /**
@@ -2945,13 +2842,8 @@ point_within_distance_sign_exact(double px, double py, double qx, double qy,
      * 2^-1060 where a term underflows, to below 2^-95 (s + d^2), and the two
      * subtractions and the final sum round by at most 2^-52 of the value, so
      * a value beyond that bound has the sign of S - d^2 */
-    double s = 0.0, lo = 0.0, x, y, t;
-    for (int i = 0; i < 2; i++)
-    {
-      two_square(dd[i], &x, &y);
-      two_sum(s, x, &s, &t);
-      lo += (t + y) + (2.0 * dd[i] * e[i] + e[i] * e[i]);
-    }
+    double lo, x, y;
+    double s = two_square_sum(dd, e, 2, &lo, NULL);
     two_square(d, &x, &y);
     double value = (s - x) + (lo - y);
     double bound = 0x1p-90 * (s + x) + 0x1p-51 * fabs(value) + DBL_MIN;
@@ -3449,6 +3341,38 @@ linesegm_crossing_exact(const double *a, const double *b, const double *c,
   return;
 }
 
+/* The terms of the crossing of the segments AB and CD, held exactly: the
+ * first end @p wa and the direction @p r of AB, and the numerator @p num and
+ * the denominator @p den of its position along AB, `(c - a) x (d - c)` by
+ * `(b - a) x (d - c)`, signed so that the denominator is positive */
+static void
+linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *d, const DyadicWide **wa,
+  const DyadicWide **r, const DyadicWide **num, const DyadicWide **den)
+{
+  const DyadicWide *wcx = dyadic_wide_of_double(ar, c[0]),
+    *wcy = dyadic_wide_of_double(ar, c[1]);
+  wa[0] = dyadic_wide_of_double(ar, a[0]);
+  wa[1] = dyadic_wide_of_double(ar, a[1]);
+  /* r = b - a, s = d - c, w = c - a, all exact */
+  r[0] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wa[0]);
+  r[1] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), wa[1]);
+  const DyadicWide
+    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
+    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
+    *wx = dyadic_wide_sub(ar, wcx, wa[0]),
+    *wy = dyadic_wide_sub(ar, wcy, wa[1]);
+  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], sy),
+    dyadic_wide_mul(ar, r[1], sx));
+  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
+    dyadic_wide_mul(ar, wy, sx));
+  assert(dn->sign != 0);
+  int sign = dn->sign;
+  *den = dyadic_wide_signed(ar, dn, sign);
+  *num = dyadic_wide_signed(ar, nm, sign);
+  return;
+}
+
 /* The crossing of #linesegm_crossing_exact, each coordinate the nearest double
  * of its exact quotient (#dyadic_wide_nearest_quotient) */
 static void
@@ -3457,34 +3381,40 @@ linesegm_crossing_quotient(const double *a, const double *b, const double *c,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wax = dyadic_wide_of_double(ar, a[0]),
-    *way = dyadic_wide_of_double(ar, a[1]),
-    *wcx = dyadic_wide_of_double(ar, c[0]),
-    *wcy = dyadic_wide_of_double(ar, c[1]);
-  /* r = b - a, s = d - c, w = c - a, all exact */
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), way),
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
-    *wx = dyadic_wide_sub(ar, wcx, wax),
-    *wy = dyadic_wide_sub(ar, wcy, way);
-  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-    dyadic_wide_mul(ar, ry, sx));
-  const DyadicWide *num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-    dyadic_wide_mul(ar, wy, sx));
-  assert(den->sign != 0);
-  /* The quotient is read with a positive denominator */
-  int sign = den->sign;
-  den = dyadic_wide_signed(ar, den, sign);
-  num = dyadic_wide_signed(ar, num, sign);
-  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wax, den),
-    dyadic_wide_mul(ar, rx, num));
-  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, way, den),
-    dyadic_wide_mul(ar, ry, num));
+  const DyadicWide *wa[2], *r[2], *num, *den;
+  linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
+  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[0], den),
+    dyadic_wide_mul(ar, r[0], num));
+  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[1], den),
+    dyadic_wide_mul(ar, r[1], num));
   *x = dyadic_wide_nearest_quotient(qx, den);
   *y = dyadic_wide_nearest_quotient(qy, den);
   dyadic_wide_arena_free(ar);
   return;
+}
+
+/**
+ * @brief Return the position along the segment AB of its crossing with the
+ * segment CD, inside both, as #linesegm_intersect_at reads it, at any finite
+ * coordinates
+ * @details The position is the double nearest the quotient of
+ * `(c - a) x (d - c)` by `(b - a) x (d - c)`, both held exactly
+ * (#linesegm_crossing_terms, the terms of #linesegm_crossing_exact), where a
+ * cross product leaves the normal doubles #linesegm_intersect_at divides
+ * @param[in] a,b The two ends of the first segment
+ * @param[in] c,d The two ends of the second segment, which crosses the first
+ */
+double
+linesegm_cross_param_wide(const double *a, const double *b, const double *c,
+  const double *d)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wa[2], *r[2], *num, *den;
+  linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
+  double t = dyadic_wide_nearest_quotient(num, den);
+  dyadic_wide_arena_free(ar);
+  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
 }
 
 /**
@@ -5103,12 +5033,9 @@ area_sum_nearest(const AreaSum *acc, double *result)
   if (side.hi < 0x1p-1021)
     return false;
   double c = side.hi / 2.0;
-  uint64 bits, found;
-  memcpy(&bits, &c, sizeof(bits));
-  if (! nearest_double_search(bits, &area_half_side, &side,
-      NEAREST_FILTER_BUDGET, &found))
+  if (! nearest_double_search_from(c, &area_half_side, &side,
+      NEAREST_FILTER_BUDGET, &c))
     return false;
-  memcpy(&c, &found, sizeof(c));
   *result = (hi < 0.0) ? - c : c;
   return true;
 }
@@ -6071,7 +5998,7 @@ point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
 {
   assert(D > 0);
   assert(r0 >= 0.0 && r1 >= 0.0 && d >= 0.0);
-  if (a[0] == b[0] && a[1] == b[1])
+  if (point_eq(a, b, 2))
     return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
       0.0, d, D, n1, n2);
   /* A filter: the centre runs along the segment from c0 to c1, so where the
@@ -7038,9 +6965,7 @@ point_motion_point_offset_exact(const double *c1, const double *c2,
   if (reach == 1)
     return 0.0;
   double c = point_motion_offset_estimate(c1, c2, p, ndims, r1, r2);
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
-  /* The one search for the nearest double (#nearest_double_search) */
+  /* The one search for the nearest double (#nearest_double_search_exact) */
   PointMotionOffsetSide side;
   memset(&side, 0, sizeof(side));
   side.c1 = c1;
@@ -7049,13 +6974,10 @@ point_motion_point_offset_exact(const double *c1, const double *c2,
   side.ndims = ndims;
   side.r1 = r1;
   side.r2 = r2;
-  uint64 found = 0;
-  (void) nearest_double_search(bits, &point_motion_offset_side, &side, 0,
-    &found);
+  double result = nearest_double_search_exact(c, &point_motion_offset_side,
+    &side);
   if (side.gapset)
     point_motion_gap_free(&side.gap);
-  double result;
-  memcpy(&result, &found, sizeof(result));
   return result;
 }
 
@@ -7105,8 +7027,7 @@ point_segment_nearest_microsecond(const double *p, const double *a,
   const double *b, int ndims, int64 D, int64 *n)
 {
   assert(D > 0); assert(ndims == 2 || ndims == 3);
-  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0 ||
-      point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
+  if (linesegm_param_side(a, b, p, ndims) != 0)
     return false;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
@@ -7141,15 +7062,23 @@ point_segment_nearest_microsecond(const double *p, const double *a,
 }
 
 /**
- * @brief Return the side of the position of a point along a segment, as
- * #linesegm_param reads it: -1 where it reads 0, 1 where it reads 1, 0 inside
+ * @brief Return the side of the position of a point along a segment in two
+ * or three coordinates, as #linesegm_param reads it: -1 where it reads 0, 1
+ * where it reads 1, 0 inside, decided by the exact signs of
+ * #point_segment_dot_sign_inputs; the nearest point of the segment to the
+ * point is then its first end, its second end, or a point inside it
+ * @param[in] a,b The two ends of the segment; where they are the same point
+ * the side is -1, the first end
+ * @param[in] p The point
+ * @param[in] ndims Number of coordinates, 2 or 3
  */
-static int
-linesegm_param_side(const double *a, const double *b, const double *p)
+int
+linesegm_param_side(const double *a, const double *b, const double *p,
+  int ndims)
 {
-  if (point_segment_dot_sign_inputs(p, a, a, b, 2) <= 0)
+  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0)
     return -1;
-  if (point_segment_dot_sign_inputs(p, b, a, b, 2) >= 0)
+  if (point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
     return 1;
   return 0;
 }
@@ -7173,7 +7102,8 @@ int
 linesegm_param_cmp(const double *a, const double *b, const double *p,
   const double *q)
 {
-  int sp = linesegm_param_side(a, b, p), sq = linesegm_param_side(a, b, q);
+  int sp = linesegm_param_side(a, b, p, 2),
+    sq = linesegm_param_side(a, b, q, 2);
   if (sp != 0 || sq != 0)
     return (sp > sq) ? 1 : ((sp < sq) ? -1 : 0);
   return point_segment_dot_sign_inputs(p, q, a, b, 2);
@@ -7193,7 +7123,7 @@ linesegm_param_cmp(const double *a, const double *b, const double *p,
 double
 linesegm_param_wide(const double *a, const double *b, const double *p)
 {
-  int side = linesegm_param_side(a, b, p);
+  int side = linesegm_param_side(a, b, p, 2);
   if (side != 0)
     return (side < 0) ? 0.0 : 1.0;
   DyadicWideArena arena, *ar = &arena;
@@ -7271,10 +7201,9 @@ static double
 point_segment_distance_offset_inputs(const double *p, const double *a,
   const double *b, int ndims, double r)
 {
-  if (point_segment_dot_sign_inputs(p, a, a, b, ndims) <= 0)
-    return point_distance_offset_exact(p, a, ndims, r);
-  if (point_segment_dot_sign_inputs(p, b, a, b, ndims) >= 0)
-    return point_distance_offset_exact(p, b, ndims, r);
+  int side = linesegm_param_side(a, b, p, ndims);
+  if (side != 0)
+    return point_distance_offset_exact(p, (side < 0) ? a : b, ndims, r);
 
   /* First candidate, a start only, from the halves of the differences scaled
    * by 2^-hexp, which brings the largest into [1/2, 1), so that neither the
@@ -7307,20 +7236,11 @@ point_segment_distance_offset_inputs(const double *p, const double *a,
     c = 0.0;
   if (isinf(c))
     c = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
 
   SegmentOffsetInputsSide f = {p, a, b, ndims, r};
   /* The answer is the smallest bit pattern that is not beyond, which the
    * one search finds from the candidate on the exact sides */
-  uint64 found = NEAREST_INF_BITS;
-  bool answered = nearest_double_search(bits, &point_segment_offset_inputs_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_segment_offset_inputs_side, &f);
 }
 
 /**
@@ -7549,16 +7469,8 @@ point_segment_offset_filter(const double *dw, const double *ew,
     xabs = sqrt(qs);
   }
   /* L = u . u as ls + llo within el */
-  double ls = 0.0, llo = 0.0, lmag = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double x, y, s;
-    two_square(du[i], &x, &y);
-    two_sum(ls, x, &ls, &s);
-    double de = 2.0 * du[i] * eu[i], ee = eu[i] * eu[i];
-    llo += (s + y) + (de + ee);
-    lmag += fabs(s) + fabs(y) + fabs(de) + ee;
-  }
+  double llo, lmag;
+  double ls = two_square_sum(du, eu, ndims, &llo, &lmag);
   double el = 32.0 * DBL_EPSILON * lmag + 4.0 * DBL_MIN;
   if (! (ls > 0.0))
     return false;
@@ -7877,20 +7789,11 @@ point_segment_distance_offset_exact(const double *p, const double *a,
     c = 0.0;
   if (isinf(c))
     c = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &c, sizeof(bits));
 
   SegmentOffsetSide f = {p, a, b, ndims, r, k, f1, f2, rs, Q, L, sums};
   /* The answer is the smallest bit pattern that is not beyond, which the
    * one search finds from the candidate on the exact sides */
-  uint64 found = NEAREST_INF_BITS;
-  bool answered = nearest_double_search(bits, &point_segment_offset_exact_side, &f, 0, &found);
-  /* An exact side never answers 2 and a budget of 0 sets no limit */
-  assert(answered);
-  (void) answered;
-  double result;
-  memcpy(&result, &found, sizeof(result));
-  return result;
+  return nearest_double_search_exact(c, &point_segment_offset_exact_side, &f);
 }
 
 /**
@@ -8138,19 +8041,68 @@ segment_square_least(const double *pt[4][3], const int *near, int want,
 }
 
 /**
+ * @brief Release the candidates of a running minimum
+ */
+void
+dist_cands_free(DistCands *s)
+{
+  if (s->cand != s->stack)
+  {
+    pfree(s->cand);
+    pfree(s->payload);
+  }
+  return;
+}
+
+/**
+ * @brief Make room for one more candidate in a running minimum
+ * @details The candidates whose lower bound exceeds an upper bound of the
+ * least are dropped first, since none of them is less than it; only where
+ * they leave no room is the room doubled, on the heap
+ */
+void
+dist_cands_grow(DistCands *s)
+{
+  /* Before a sort the candidates lie in the order held, each payload at
+   * their place */
+  double bound = dist_cands_bound(s);
+  int k = 0;
+  for (int i = 0; i < s->ncand; i++)
+    if (! (s->cand[i].lo > bound))
+    {
+      if (k != i)
+      {
+        memcpy((char *) s->payload + (size_t) k * s->size,
+          (char *) s->payload + (size_t) i * s->size, s->size);
+        s->cand[k].lo = s->cand[i].lo;
+      }
+      k++;
+    }
+  s->ncand = k;
+  if (k < s->maxcand)
+    return;
+  int max = 2 * s->maxcand;
+  DistCand *cand = palloc(sizeof(DistCand) * max);
+  double *payload = palloc(s->size * max);
+  memcpy(cand, s->cand, sizeof(DistCand) * s->ncand);
+  memcpy(payload, s->payload, s->size * s->ncand);
+  dist_cands_free(s);
+  s->cand = cand;
+  s->payload = payload;
+  s->maxcand = max;
+  return;
+}
+
+/**
  * @brief Return true where two pairs of points are the same pair, in either
- * order
+ * order (#point_eq)
  */
 static inline bool
 point_pair_eq(const double *p1, const double *q1, const double *p2,
   const double *q2, int ndims)
 {
-#define PT_EQ(x, y) ((x)[0] == (y)[0] && (x)[1] == (y)[1] && \
-  (ndims == 2 || (x)[2] == (y)[2]))
-  bool result = (PT_EQ(p1, p2) && PT_EQ(q1, q2)) ||
-    (PT_EQ(p1, q2) && PT_EQ(q1, p2));
-#undef PT_EQ
-  return result;
+  return (point_eq(p1, p2, ndims) && point_eq(q1, q2, ndims)) ||
+    (point_eq(p1, q2, ndims) && point_eq(q1, p2, ndims));
 }
 
 /**
@@ -8195,46 +8147,21 @@ segment_distance_square(const double *a, const double *b, const double *c,
    * where every product and every square of a bound is a normal double;
    * their squares bound the squares */
   double lo[4], hi[4], least = INFINITY;
-  int side[4];
   for (int i = 0; i < 4; i++)
   {
     const double *p = pt[i][0], *s = pt[i][1], *e = pt[i][2];
-    side[i] = 0;
-    double w[3], u[3], w1 = 0.0, u1 = 0.0;
+    double w1 = 0.0, u1 = 0.0;
     for (int k = 0; k < ndims; k++)
     {
-      w[k] = p[k] - s[k];
-      u[k] = e[k] - s[k];
-      w1 += fabs(w[k]);
-      u1 += fabs(u[k]);
+      w1 += fabs(p[k] - s[k]);
+      u1 += fabs(e[k] - s[k]);
     }
     double m = w1 + u1;
     lo[i] = 0.0;
     hi[i] = INFINITY;
     if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-400))
       continue;
-    double q2 = 0.0;
-    if (u1 > 0.0)
-    {
-      double wu = 0.0, uu = 0.0;
-      for (int k = 0; k < ndims; k++)
-      {
-        wu += w[k] * u[k];
-        uu += u[k] * u[k];
-      }
-      double t = wu / uu;
-      side[i] = (t >= 1.0) ? 1 : 0;
-      t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-      for (int k = 0; k < ndims; k++)
-      {
-        double q = w[k] - t * u[k];
-        q2 += q * q;
-      }
-    }
-    else
-      for (int k = 0; k < ndims; k++)
-        q2 += w[k] * w[k];
-    double dist = sqrt(q2);
+    double dist = sqrt(point_segment_distance_sqr_approx(p, s, e, ndims));
     double delta = 32.0 * DBL_EPSILON * (m + dist);
     double l = dist - delta, h = dist + delta;
     lo[i] = (l > 0.0) ? l * l : 0.0;
@@ -8248,9 +8175,9 @@ segment_distance_square(const double *a, const double *b, const double *c,
       left |= 1 << i;
   if (! (left & (left - 1)))
     return left;
-  /* Where the nearest point of each distance left lies, the end the rounded
-   * parameter reaches asked first, and those left, each standing for those
-   * equal to it as the same pair of input points */
+  /* Where the nearest point of each distance left lies (#linesegm_param_side),
+   * and those left, each standing for those equal to it as the same pair of
+   * input points */
   int near[4], group[4], want = 0;
   for (int i = 0; i < 4; i++)
   {
@@ -8258,16 +8185,8 @@ segment_distance_square(const double *a, const double *b, const double *c,
     if (! (left & (1 << i)))
       continue;
     const double *p = pt[i][0], *s = pt[i][1], *e = pt[i][2];
-    if (side[i] == 1 &&
-        point_segment_dot_sign_inputs(p, e, e, s, ndims) <= 0)
-      near[i] = 1;
-    else if (point_segment_dot_sign_inputs(p, s, s, e, ndims) <= 0)
-      near[i] = 0;
-    else if (side[i] != 1 &&
-        point_segment_dot_sign_inputs(p, e, e, s, ndims) <= 0)
-      near[i] = 1;
-    else
-      near[i] = 2;
+    int side = linesegm_param_side(s, e, p, ndims);
+    near[i] = (side < 0) ? 0 : ((side > 0) ? 1 : 2);
     group[i] = 1 << i;
     for (int j = 0; j < i; j++)
     {
@@ -9612,8 +9531,6 @@ segment_interior_distance(const double *a, const double *b, const double *c,
     cand = 0.0;
   if (isinf(cand))
     cand = DBL_MAX;
-  uint64_t bits;
-  memcpy(&bits, &cand, sizeof(bits));
 
   /* The answer is the smallest bit pattern whose upper midpoint the distance
    * does not pass, found by the one search for the nearest double
@@ -9621,39 +9538,35 @@ segment_interior_distance(const double *a, const double *b, const double *c,
    * leaves a product of six outside the doubles, and the values are then
    * read on #DyadicWide */
   SegmentInteriorSide side = {&pv, sums, terms, nt, k, f1, f2, pscale};
-  uint64 found = 0;
-  if (! nearest_double_search(bits, &segment_interior_side, &side, 0,
-      &found))
+  if (! nearest_double_search_from(cand, &segment_interior_side, &side, 0,
+      result))
     return segment_interior_wide(a, b, c, d, result);
-  memcpy(result, &found, sizeof(double));
   return true;
 }
 
 /**
- * @brief Return the distance of a point to a segment in doubles, which orders
- * the ends #segment_distance_exact rounds and decides no answer
+ * @brief An end of one segment and the other segment, whose distance
+ * #segment_distance_unscaled holds by its bound in doubles
  */
-static pg_attribute_always_inline double
-point_segment_distance_approx(const double *p, const double *a,
-  const double *b, int ndims)
+typedef struct
 {
-  double u[3], w[3], l2 = 0.0, wu = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    u[i] = b[i] - a[i];
-    w[i] = p[i] - a[i];
-    l2 += u[i] * u[i];
-    wu += w[i] * u[i];
-  }
-  double t = (l2 > 0.0) ? wu / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double result = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double dd = w[i] - t * u[i];
-    result += dd * dd;
-  }
-  return sqrt(result);
+  const double *p, *a, *b;       /**< The end and the segment */
+  int ndims;                     /**< Number of coordinates, 2 or 3 */
+} SegmentEnd;
+
+/**
+ * @brief Answer exactly the distance of an end to a segment
+ * (#dist_cands_settle)
+ */
+static bool
+segment_end_held(DistCands *s, const void *payload)
+{
+  const SegmentEnd *e = payload;
+  double v = point_segment_distance_offset_exact(e->p, e->a, e->b, e->ndims,
+    0.0);
+  if (v < s->best)
+    s->best = v;
+  return false;
 }
 
 /**
@@ -9678,36 +9591,25 @@ segment_distance_unscaled(const double *a, const double *b, const double *c,
     if (segment_interior_distance(a, b, c, d, &inner))
       return inner;
   }
-  /* The four ends, in the order of their distance in doubles, each rounded
-   * once while it may be nearer than the least found: where the coordinates
-   * lie within a factor 2^400 of 1, that distance errs far less than 2^-40 of
-   * the largest coordinate, so an end it places farther than the least by
-   * that margin cannot answer less; rounding is monotone */
+  /* The four ends, each held by its distance in doubles (#DistCands) and
+   * rounded once while it may be nearer than the least found: where the
+   * coordinates lie within a factor 2^400 of 1, that distance errs far less
+   * than 2^-40 of the largest coordinate, so an end it places farther than the
+   * least by that margin cannot answer less; rounding is monotone */
   const double *pt[4][3] = {{a, c, d}, {b, c, d}, {c, a, b}, {d, a, b}};
   bool filter = big >= 0x1p-400 && big <= 0x1p400;
   double margin = 0x1p-40 * big;
-  double approx[4];
-  int order[4] = {0, 1, 2, 3};
-  for (int i = 0; i < 4; i++)
-    approx[i] = point_segment_distance_approx(pt[i][0], pt[i][1], pt[i][2],
-      ndims);
-  for (int i = 1; i < 4; i++)
-    for (int j = i; j > 0 && approx[order[j]] < approx[order[j - 1]]; j--)
-    {
-      int t = order[j];
-      order[j] = order[j - 1];
-      order[j - 1] = t;
-    }
-  double best = INFINITY;
+  DistCands s;
+  dist_cands_init(&s, sizeof(SegmentEnd), 0.0, INFINITY);
   for (int i = 0; i < 4; i++)
   {
-    int k = order[i];
-    if (filter && approx[k] > best + margin)
-      break;
-    best = fmin(best, point_segment_distance_offset_exact(pt[k][0], pt[k][1],
-      pt[k][2], ndims, 0.0));
+    double lo = filter ? sqrt(point_segment_distance_sqr_approx(pt[i][0],
+      pt[i][1], pt[i][2], ndims)) - margin : -INFINITY;
+    *(SegmentEnd *) dist_cands_push(&s, lo, INFINITY) =
+      (SegmentEnd) {pt[i][0], pt[i][1], pt[i][2], ndims};
   }
-  return best;
+  dist_cands_settle(&s, &segment_end_held, -INFINITY, -INFINITY);
+  return s.best;
 }
 
 /**
@@ -11616,9 +11518,8 @@ tangent_same_pair(const TangentPoint *a, const TangentPoint *b)
    * share: its points fix it */
   if (a->arc || b->arc)
     return a->arc && b->arc && a->arc->half == b->arc->half &&
-      a->arc->s[0] == b->arc->s[0] && a->arc->s[1] == b->arc->s[1] &&
-      a->arc->m[0] == b->arc->m[0] && a->arc->m[1] == b->arc->m[1] &&
-      a->arc->e[0] == b->arc->e[0] && a->arc->e[1] == b->arc->e[1];
+      point_eq(a->arc->s, b->arc->s, 2) && point_eq(a->arc->m, b->arc->m, 2) &&
+      point_eq(a->arc->e, b->arc->e, 2);
   if (a->c1x == b->c1x && a->c1y == b->c1y && a->r1 == b->r1 &&
       a->c2x == b->c2x && a->c2y == b->c2y && a->r2 == b->r2)
     return true;
@@ -13708,7 +13609,7 @@ point_segm_within_filter(const double *p, const double *a, const double *b,
     fabs(a[1])), fmax(fabs(b[0]), fabs(b[1]))));
   if (! (big >= ARC_FILTER_MIN && big <= ARC_FILTER_MAX))
     return 2;
-  double v = sqrt(point_seg_dist2(p[0], p[1], a[0], a[1], b[0], b[1]));
+  double v = sqrt(point_segment_distance_sqr_approx(p, a, b, 2));
   double margin = 0x1p-40 * big;
   if (arc_gap_past(v, margin, dist))
     return 1;
@@ -13841,7 +13742,8 @@ arcsegm_within_exact(const double *a, const double *b, const ExactArc *arc,
   {
     double dax = a[0] - arc->cx, day = a[1] - arc->cy;
     double dbx = b[0] - arc->cx, dby = b[1] - arc->cy;
-    double closest = sqrt(point_seg_dist2(arc->cx, arc->cy, a[0], a[1], b[0], b[1]));
+    const double c[2] = {arc->cx, arc->cy};
+    double closest = sqrt(point_segment_distance_sqr_approx(c, a, b, 2));
     double furthest = sqrt(fmax(dax * dax + day * day, dbx * dbx + dby * dby));
     double gap = fmax(closest - arc->r, arc->r - furthest);
     double margin = 2.0 * arc->err + 0x1p-40 * (big + fabs(arc->cx) +
@@ -20652,28 +20554,107 @@ ensure_not_empty(const GSERIALIZED *gs)
 }
 
 /**
- * @brief Return true if a coordinate of a geometry/geography is not finite,
- * walking its points as #lwgeom_isfinite walks them
+ * @brief Walk a geometry serialized at a position, calling a function on
+ * each geometry it holds, and set the number of bytes it takes
+ * @details Read in place: a point, a line, a circular string and a triangle
+ * hold their points after their type and number of points, a polygon holds
+ * its rings one after the other as #gs_poly_coords places them, and the
+ * geometries of a type #lwtype_is_collection names follow one another. The
+ * function is called on a geometry before the geometries it holds, the
+ * points of a polygon given as one run
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[in] ndims Number of coordinates of a point
+ * @param[in] fn Function called on each geometry (#GsWalkFn)
+ * @param[in] arg Argument of the function
+ * @param[out] size Number of bytes the geometry takes
+ * @return 0 when every call returns 0, the first positive value a call
+ * returns, or -1 with an error for a type word naming no geometry type
+ */
+int
+gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
+  size_t *size)
+{
+  assert(p); assert(fn); assert(size);
+  uint32_t type, num;
+  memcpy(&type, p, 4);
+  memcpy(&num, p + 4, 4);
+  const uint8_t *coords;
+  size_t npoints;
+  switch (type)
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+    case TRIANGLETYPE:
+      coords = p + 8;
+      npoints = num;
+      break;
+    case POLYGONTYPE:
+      coords = gs_poly_coords(p, num);
+      npoints = 0;
+      for (uint32_t r = 0; r < num; r++)
+        npoints += gs_poly_ring_npoints(p, r);
+      break;
+    default:
+    {
+      /* A type word is one byte wide, so a wider one names no type */
+      if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
+      {
+        meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+          "Unknown geometry type: %d", type);
+        return -1;
+      }
+      int result = fn(type, NULL, 0, ndims, arg);
+      if (result != 0)
+        return result;
+      size_t off = 8;
+      for (uint32_t i = 0; i < num; i++)
+      {
+        size_t subsize;
+        result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
+        if (result != 0)
+          return result;
+        off += subsize;
+      }
+      *size = off;
+      return 0;
+    }
+  }
+  /* The serialized form stores the coordinates as doubles aligned on 8
+   * bytes, as the point arrays of PostGIS read them */
+  const void *start = coords;
+  *size = (size_t) (coords - p) + npoints * ndims * sizeof(double);
+  return fn(type, start, (uint32_t) npoints, ndims, arg);
+}
+
+/**
+ * @brief Return 1 if a coordinate of the points a walk of a serialized
+ * geometry reads is not finite, and 0 if none is (#GsWalkFn)
+ */
+static int
+gs_coords_non_finite(uint32_t type UNUSED, const double *coords,
+  /* cppcheck-suppress constParameterCallback */
+  uint32_t npoints, uint32_t ndims, void *arg UNUSED)
+{
+  size_t n = (size_t) npoints * ndims;
+  for (size_t i = 0; i < n; i++)
+    if (! isfinite(coords[i]))
+      return 1;
+  return 0;
+}
+
+/**
+ * @brief Return 1 if a coordinate of a geometry/geography is not finite, 0 if
+ * none is, and -1 with an error for a serialized form naming no geometry type
  * @details Kept out of line: inlined, it makes the caller save the registers
  * it uses on every call, which the test of a point never needs
  */
-static pg_noinline bool
+static pg_noinline int
 geo_walk_has_non_finite(const GSERIALIZED *gs)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool hasz = lwgeom_has_z(geom), hasm = lwgeom_has_m(geom);
-  bool nan = false;
-  LWPOINTITERATOR *it = lwpointiterator_create(geom);
-  while (! nan && lwpointiterator_has_next(it))
-  {
-    POINT4D p;
-    lwpointiterator_next(it, &p);
-    nan = ! isfinite(p.x) || ! isfinite(p.y) || (hasz && ! isfinite(p.z)) ||
-      (hasm && ! isfinite(p.m));
-  }
-  lwpointiterator_destroy(it);
-  lwgeom_free(geom);
-  return nan;
+  size_t size;
+  return gs_walk_coords(gs_geometry_ptr(gs),
+    (uint32_t) G2FLAGS_NDIMS(gs->gflags), &gs_coords_non_finite, NULL, &size);
 }
 
 /**
@@ -20691,7 +20672,7 @@ ensure_finite_geo(const GSERIALIZED *gs)
    * the number of points of a serialized geometry are the two words before
    * the coordinates of its first point, and an empty point has none */
   const uint32_t *words = (const uint32_t *) (GS_POINT_PTR(gs) - 8);
-  bool nonfinite;
+  int nonfinite;
   if (words[0] == POINTTYPE)
   {
     const POINT2D *pt = GSERIALIZED_POINT2D_P(gs);
@@ -20703,8 +20684,10 @@ ensure_finite_geo(const GSERIALIZED *gs)
   }
   else
     nonfinite = geo_walk_has_non_finite(gs);
-  if (! nonfinite)
+  if (nonfinite == 0)
     return true;
+  if (nonfinite < 0)
+    return false;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The coordinates of a geometry must be finite");
   return false;
@@ -21743,6 +21726,11 @@ typedef struct
   EdgeIndex **index;   /**< Where the index over #arr is kept for the calls
                             that follow, NULL for an operand read for one
                             call, which indexes by the size of the pair */
+  int dim;             /**< Mask of the dimensions the geometry draws
+                            (#relate_dim_mask), -1 until a question reads
+                            it */
+  int *dimkept;        /**< Where #dim is kept once read, through
+                            #relate_operand_dim_mask, as #kept keeps #arr */
 } RelateOperand;
 
 /**
@@ -21828,6 +21816,8 @@ relate_operands_init(RelateOperands *ops, const LWGEOM *g1, const LWGEOM *g2)
     ops->op[k].ownkept = &ops->op[k].own;
     ops->op[k].kept = &ops->op[k].arr;
     ops->op[k].index = NULL;
+    ops->op[k].dim = -1;
+    ops->op[k].dimkept = &ops->op[k].dim;
   }
   return;
 }
@@ -22497,6 +22487,32 @@ relate_extract_points(const LWGEOM *geom, int *count)
     (size_t) (relate_count_points(geom) + 1));
   *count = 0;
   relate_extract_points_iter(geom, result, count);
+  return result;
+}
+
+/**
+ * @brief Return true if a geometry is one point, possibly repeated
+ * @details The geometry is a point geometry to the relation, a point, a
+ * multipoint (#relate_is_point), a curve whose vertices all coincide or a
+ * collection of these, nested or holding empty members
+ * (#relate_linear_draws_points), and the points #relate_extract_points reads
+ * of it are one point (#relate_points_equal). A polygon whose vertices all
+ * coincide is a region with no interior, not a point, as #relate_is_areal
+ * reads it, and an empty geometry holds no point
+ * @param[in] geom Geometry
+ */
+bool
+relate_is_one_point(const LWGEOM *geom)
+{
+  if (! relate_is_point(geom) && ! relate_linear_draws_points(geom))
+    return false;
+  int count;
+  POINT2D *points = relate_extract_points(geom, &count);
+  bool result = (count > 0);
+  for (int i = 1; i < count && result; i++)
+    result = relate_points_equal(points[i].x, points[i].y, points[0].x,
+      points[0].y, true);
+  pfree(points);
   return result;
 }
 
@@ -25961,31 +25977,6 @@ relate_in_area_union(double x, double y, const RelateComp *comps, int ncomp)
 }
 
 /**
- * @brief Return the squared distance from a point to a segment
- * @details The nearest point of the segment is the projection clamped to it.
- * A segment of no length is its start, which is exactly where the squared
- * length is zero; a squared length too small for a double is zero too. The
- * segment case of #point_edge_dist2
- */
-double
-point_seg_dist2(double px, double py, double x1, double y1, double x2,
-  double y2)
-{
-  const double ux = x2 - x1, uy = y2 - y1;
-  const double l2 = ux * ux + uy * uy;
-  if (l2 == 0.0)
-  {
-    const double dx = px - x1, dy = py - y1;
-    return dx * dx + dy * dy;
-  }
-  double s = ((px - x1) * ux + (py - y1) * uy) / l2;
-  if (s < 0.0) s = 0.0; else if (s > 1.0) s = 1.0;
-  const double qx = x1 + s * ux, qy = y1 + s * uy;
-  const double dx = px - qx, dy = py - qy;
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return the squared distance from a point to an arc edge
  * @details When the point projects within the arc's angular span the distance
  * is the difference to the supporting circle, which takes the root of the
@@ -26010,11 +26001,11 @@ point_arc_dist2(double px, double py, const Edge *e)
 
 /**
  * @brief Return the squared distance from a point to a single edge
- * @details The geometry layer's one reading of it, the square of what
- * #buffer_point_edge_distance answers for the buffer: the clip engine of a
- * moving point and the clearance search of a union (#relate_clearance) both
- * compare these squares, and none of them takes a root but the one an arc's
- * circle needs
+ * @details The square of the distance #buffer_point_edge_distance reads
+ * for the buffer, computed by #point_segment_distance_sqr_approx for a
+ * segment: the clip engine of a moving point and the clearance search of a
+ * union (#relate_clearance) both compare these squares, and none of them
+ * takes a root but the one an arc's circle needs
  */
 double
 point_edge_dist2(double px, double py, const Edge *e)
@@ -26028,7 +26019,11 @@ point_edge_dist2(double px, double py, const Edge *e)
     }
     case EDGE_LINESEG:
     case EDGE_POLYSEG:
-      return point_seg_dist2(px, py, e->x1, e->y1, e->x2, e->y2);
+    {
+      const double p[2] = {px, py}, a[2] = {e->x1, e->y1},
+        b[2] = {e->x2, e->y2};
+      return point_segment_distance_sqr_approx(p, a, b, 2);
+    }
     case EDGE_LINEARC:
     case EDGE_POLYARC:
       return point_arc_dist2(px, py, e);
@@ -27177,6 +27172,21 @@ relate_dim_mask(const LWGEOM *geom)
 }
 
 /**
+ * @brief Return the mask of the dimensions an operand of a relationship
+ * draws, read once and kept with its edges
+ * @details The mask is a property of the geometry alone, and reading it walks
+ * every ring of a surface (#ring_encloses_no_area), so an operand lent by a
+ * context reads it once for every relationship asked about it
+ */
+static int
+relate_operand_dim_mask(const RelateOperand *op)
+{
+  if (*op->dimkept < 0)
+    *op->dimkept = relate_dim_mask(op->geom);
+  return *op->dimkept;
+}
+
+/**
  * @brief Return the topological dimension of the boundary of a geometry
  * @details Following the OGC rules a point geometry has an empty boundary,
  * an areal geometry has a one-dimensional boundary, and a linear geometry has
@@ -27703,8 +27713,10 @@ relate_matrix(const LWGEOM *g1, const LWGEOM *g2, const RelateOperands *ops,
     return true;
   }
 
-  int mask1 = relate_dim_mask(g1);
-  int mask2 = relate_dim_mask(g2);
+  int mask1 = ops ? relate_operand_dim_mask(&ops->op[0]) :
+    relate_dim_mask(g1);
+  int mask2 = ops ? relate_operand_dim_mask(&ops->op[1]) :
+    relate_dim_mask(g2);
   relate_dispatch(g1, g2, mask1, mask2, ops, q, &m);
 
   de9im_to_string(&m, result);
@@ -28668,6 +28680,8 @@ relate_ctx_make(const LWGEOM *geom)
   ctx->op.kept = &ctx->op.arr;
   ctx->index = NULL;
   ctx->op.index = &ctx->index;
+  ctx->op.dim = -1;
+  ctx->op.dimkept = &ctx->op.dim;
   return ctx;
 }
 
@@ -29355,7 +29369,7 @@ meos_relate_self_ctx(const void *ctx, char result[10])
   if (! c || lwgeom_is_empty(c->op.geom))
     return false;
   const LWGEOM *geom = c->op.geom;
-  int mask = relate_dim_mask(geom);
+  int mask = relate_operand_dim_mask(&c->op);
   int drawn = (mask & 4) ? 2 : (mask & 2) ? 1 : (mask & 1) ? 0 : -1;
   if ((mask & (mask - 1)) != 0 || drawn != relate_dimension(geom))
     return false;
@@ -31110,38 +31124,38 @@ geom_ordinates_at(const LWGEOM *geom, double px, double py,
 }
 
 /**
- * @brief Collect the point arrays of a geometry in the order a walk of it
- * visits them
- * @details Two geometries drawing the same figure list the same arrays with
- * the same number of points in the same order, which is what lets the
- * ordinates read for the vertices of one be written to the other
+ * @brief Call a function on each point array of a geometry, in the order a
+ * walk of it visits them
+ * @details The point array of a point, a line, a circular string and a
+ * triangle, the rings of a polygon, and the point arrays of the geometries of
+ * a collection of every type, a curve polygon and a compound curve included
  * @param[in] geom Geometry
- * @param[in,out] arrays Array of point arrays
+ * @param[in] fn Function called on each point array
+ * @param[in] arg Argument of the function
  */
-static void
-geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
+void
+geom_ptarrays_walk(const LWGEOM *geom, LwPtarrayFn fn, void *arg)
 {
-  assert(geom); assert(arrays);
-  POINTARRAY *pa = NULL;
+  assert(geom); assert(fn);
   switch (geom->type)
   {
     case POINTTYPE:
-      pa = ((const LWPOINT *) geom)->point;
-      break;
+      fn(((const LWPOINT *) geom)->point, arg);
+      return;
     case LINETYPE:
-      pa = ((const LWLINE *) geom)->points;
-      break;
+      fn(((const LWLINE *) geom)->points, arg);
+      return;
     case CIRCSTRINGTYPE:
-      pa = ((const LWCIRCSTRING *) geom)->points;
-      break;
+      fn(((const LWCIRCSTRING *) geom)->points, arg);
+      return;
     case TRIANGLETYPE:
-      pa = ((const LWTRIANGLE *) geom)->points;
-      break;
+      fn(((const LWTRIANGLE *) geom)->points, arg);
+      return;
     case POLYGONTYPE:
     {
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t i = 0; i < poly->nrings; i++)
-        meos_array_add_intl(arrays, &poly->rings[i]);
+        fn(poly->rings[i], arg);
       return;
     }
     /* ⛔ The rings of a CURVEPOLYGON and the pieces of a COMPOUNDCURVE are
@@ -31160,13 +31174,38 @@ geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
     {
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < coll->ngeoms; i++)
-        geom_ptarrays(coll->geoms[i], arrays);
+        geom_ptarrays_walk(coll->geoms[i], fn, arg);
       return;
     }
     default:
       return;
   }
-  meos_array_add_intl(arrays, &pa);
+}
+
+/**
+ * @brief Add a point array to an array of point arrays
+ */
+static void
+ptarrays_add(POINTARRAY *pa, void *arrays)
+{
+  meos_array_add_intl((MeosArray *) arrays, &pa);
+  return;
+}
+
+/**
+ * @brief Collect the point arrays of a geometry in the order a walk of it
+ * visits them
+ * @details Two geometries drawing the same figure list the same arrays with
+ * the same number of points in the same order, which is what lets the
+ * ordinates read for the vertices of one be written to the other
+ * @param[in] geom Geometry
+ * @param[in,out] arrays Array of point arrays
+ */
+static void
+geom_ptarrays(const LWGEOM *geom, MeosArray *arrays)
+{
+  assert(geom); assert(arrays);
+  geom_ptarrays_walk(geom, &ptarrays_add, arrays);
   return;
 }
 
@@ -31972,27 +32011,47 @@ meos_area(const LWGEOM *geom)
 /*****************************************************************************/
 
 /**
+ * @brief State of the walk of #geo_walk_magnitude: whether the points have a
+ * Z coordinate, the third of each, and the largest magnitude read
+ */
+typedef struct
+{
+  bool hasz;
+  double result;
+} GsMagnitude;
+
+/**
+ * @brief Raise the largest magnitude of a walk of a serialized geometry to
+ * that of the X, Y and Z coordinates of the points it reads (#GsWalkFn)
+ */
+static int
+gs_coords_magnitude(uint32_t type UNUSED, const double *coords,
+  uint32_t npoints, uint32_t ndims, void *arg)
+{
+  GsMagnitude *mag = (GsMagnitude *) arg;
+  for (uint32_t i = 0; i < npoints; i++)
+  {
+    const double *p = coords + (size_t) i * ndims;
+    mag->result = Max(mag->result, Max(fabs(p[0]), fabs(p[1])));
+    if (mag->hasz)
+      mag->result = Max(mag->result, fabs(p[2]));
+  }
+  return 0;
+}
+
+/**
  * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read from its points as #geo_walk_has_non_finite walks them
+ * geometry, read in place as #geo_walk_has_non_finite reads them
+ * (#gs_walk_coords)
  */
 static pg_noinline double
 geo_walk_magnitude(const GSERIALIZED *gs)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool hasz = lwgeom_has_z(geom);
-  double result = 0.0;
-  LWPOINTITERATOR *it = lwpointiterator_create(geom);
-  while (lwpointiterator_has_next(it))
-  {
-    POINT4D p;
-    lwpointiterator_next(it, &p);
-    result = Max(result, Max(fabs(p.x), fabs(p.y)));
-    if (hasz)
-      result = Max(result, fabs(p.z));
-  }
-  lwpointiterator_destroy(it);
-  lwgeom_free(geom);
-  return result;
+  GsMagnitude mag = {(bool) G2FLAGS_GET_Z(gs->gflags), 0.0};
+  size_t size;
+  gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
+    &gs_coords_magnitude, &mag, &size);
+  return mag.result;
 }
 
 /**

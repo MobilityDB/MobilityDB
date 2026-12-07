@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v0.4.2 |
+| Version | v0.4.3 |
 | Scope | What the native geometry engine of MEOS answers, how it computes the answer, and what lies outside it; this version covers distances, predicates, relationships, areas and buffers |
-| Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
+| Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/src/geo/tspatial_tempspatialrels.c` (the relationships of a temporal point), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
 
 ## 1. Scope and intent
 
@@ -323,6 +323,26 @@ whatever the other members are.
 
 The temporal relationships inherit this: at an instant they read the same
 engine.
+
+A point contains and covers a geometry exactly where that geometry is one
+point, the point itself, possibly repeated, and no other geometry. A geometry
+is one point when every point it holds is that point and none of its members
+is a region: a point; a multipoint; a line or a curve whose vertices all
+coincide, such as `LINESTRING(1 1,1 1)`, which draws the one point; a
+collection of these, nested or not. An empty member holds no point and leaves
+the answer unchanged, so `MULTIPOINT(EMPTY,(1 1))` and
+`GEOMETRYCOLLECTION(LINESTRING EMPTY,POINT(1 1))` are the point (1 1). A
+polygon whose vertices all coincide, such as `POLYGON((1 1,1 1,1 1,1 1))`, is a
+region with no interior, not a point, and a point contains and covers neither
+it nor a collection holding it. A geometry that is wholly empty is no point
+and is answered at the entry (see [Empty Geometries](meos-empty-geometries.md)).
+The vertices are input values, so they coincide where their coordinates are
+equal, and the decision is exact. GEOS, which PostGIS's `ST_Contains` and
+`ST_Covers` read, answers each of these cases the same. A temporal point
+therefore contains and covers such a geometry at the instants it is at that
+point, the instant where a linear sequence passes it included, which is the
+answer of `tintersects` against it (`geo_is_one_point` in
+`meos/src/geo/tspatial_tempspatialrels.c`, witnessed by `meos/test/geo_test.c`).
 
 ## 7. Areas
 
