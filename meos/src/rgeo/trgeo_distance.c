@@ -2645,11 +2645,8 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   {
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    Datum value;
-    temporal_value_at_timestamptz(temp, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp, min->t);
+    pfree(dist);
   }
   return result;
 }
@@ -2691,11 +2688,8 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
     /* The instant is read in place, dist being freed only after it */
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    Datum value;
-    temporal_value_at_timestamptz(temp1, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp1), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp1, min->t);
+    pfree(dist);
   }
   return result;
 }
@@ -2723,11 +2717,8 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
     /* The instant is read in place, dist being freed only after it */
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound. */
-    Datum value;
-    temporal_value_at_timestamptz(temp1, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp1), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp1, min->t);
+    pfree(dist);
   }
   return result;
 }
