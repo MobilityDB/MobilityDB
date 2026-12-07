@@ -826,11 +826,12 @@ tcbuffersegm_distance_turnpt(Datum start1, Datum end1, Datum start2,
   int ncand = 0;
   bool seek = (gs >= 0.0 && ge >= 0.0 && s > 0.0);
   if (seek && dr == 0.0)
-    /* A combined radius that does not change leaves the classic closest
-     * approach of the two centres, which is what the temporal point family
-     * reads and what the quadratic below degenerates to. Taking it directly
-     * keeps the two families bit-compatible and keeps the fourth power s^2 out
-     * of a degeneracy test that a segment of small relative motion trips */
+    /* A combined radius that does not change leaves the closest approach of
+     * the two centres, -q/s, the vertex the quadratic below degenerates to.
+     * The temporal point family reads the same instant, computed by
+     * #point2d_min_dist from its own coefficients. Taking it directly keeps
+     * the fourth power s^2 out of a degeneracy test that a segment of small
+     * relative motion trips */
     cand[ncand++] = -q / s;
   else if (seek)
   {

@@ -162,15 +162,9 @@ tcbuffer_add_within01(double t, double *cand, int *nc)
 /**
  * @brief Append the [0,1] stationary-point candidates of
  * sqrt(A t^2 + B t + C) - (a value increasing at rate DR)
- * @details Same closed form as #dist_minfun (tgeo_distance.c), which
- * minimises this quantity: the constant term of the subtracted value drops
- * out of its derivative, so only DR enters the (up to two) roots of the
- * stationarity equation squared, (A^2 - A DR^2) t^2 + (A B - B DR^2) t +
- * (B^2/4 - C DR^2) = 0, plus the quadratic vertex -B/(2A) explicitly, since
- * in the perpendicular regime that quadratic is a perfect square and the
- * discriminant can round to a spurious negative, silently dropping the true
- * double root -- the instant the moving centre crosses the edge's supporting
- * line or circle (an exact zero-distance overlap)
+ * @details The instants are those of #dist_stationary_roots, which
+ * #dist_minfun minimises over: the constant term of the subtracted value
+ * drops out of its derivative, so only DR enters them.
  *
  * The quadratic is the squared length of the vector (vx0 + vx t, vy0 + vy t),
  * and the radius varies from @p r0 to @p r1 over the segment, so DR is
@@ -206,31 +200,8 @@ tcbuffer_add_dist_turnpts(double vx0, double vy0, double vx, double vy,
   double B = 2.0 * (vx0 * vx + vy0 * vy);
   double C = vx0 * vx0 + vy0 * vy0;
   double DR = r1 - r0;
-  double DR_2 = DR * DR;
-  double a2 = A * (A - DR_2);
-  double a1 = B * (A - DR_2);
-  double a0 = 0.25 * B * B - C * DR_2;
   double mins[3];
-  int nmins = 0;
-  /* A radius that does not change leaves the vertex, the double root of the
-   * squared equation, which is taken directly: the quadratic formula loses
-   * half the digits of a double root */
-  if (DR == 0.0)
-    ;
-  else if (fabs(a2) > 1e-18)
-  {
-    double disc = a1 * a1 - 4.0 * a2 * a0;
-    if (disc >= 0.0)
-    {
-      double sd = sqrt(disc);
-      mins[nmins++] = (-a1 + sd) / (2.0 * a2);
-      mins[nmins++] = (-a1 - sd) / (2.0 * a2);
-    }
-  }
-  else if (fabs(a1) > 1e-18)
-    mins[nmins++] = -a0 / a1;
-  if (fabs(A) > 1e-18 && (! norm || DR == 0.0))
-    mins[nmins++] = -B / (2.0 * A);
+  int nmins = dist_stationary_roots(A, B, C, DR, ! norm, mins);
   for (int i = 0; i < nmins; i++)
   {
     double t = mins[i];
@@ -316,34 +287,19 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
   const double px = e->cx, py = e->cy;
-  const double A = dcx * dcx + dcy * dcy;
-  double B, C;
-  dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
 
   /* Circle crossings, the roots of the power of the moving centre: kinks of
    * the absolute value defining the distance to the arc's supporting circle */
   {
-    double b0, c0;
-    dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b0, &c0);
-    if (fabs(A) > 1e-18)
-    {
-      double disc = b0 * b0 - 4.0 * A * c0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        tcbuffer_add_within01((-b0 + sd) / (2.0 * A), cand, nc);
-        tcbuffer_add_within01((-b0 - sd) / (2.0 * A), cand, nc);
-      }
-    }
-    else if (fabs(b0) > 1e-18)
-      tcbuffer_add_within01(-c0 / b0, cand, nc);
+    double roots[2];
+    int nroots = dist_arc_crossings(cx1, cy1, dcx, dcy, e, roots);
+    for (int i = 0; i < nroots; i++)
+      tcbuffer_add_within01(roots[i], cand, nc);
   }
-  /* Vertex of Q: closest/farthest approach to the arc's centre */
-  if (fabs(A) > 1e-18)
-    tcbuffer_add_within01(-B / (2.0 * A), cand, nc);
   /* Stationary points of | sqrt(Q) - R | - r(t): R is a constant offset so
    * it cancels in the derivative, giving the same closed form as the
-   * straight-edge branches */
+   * straight-edge branches, and the vertex of Q, the closest approach to
+   * the arc's centre (#dist_stationary_roots) */
   tcbuffer_add_dist_turnpts(cx1 - px, cy1 - py, dcx, dcy, r1, r2, false, cand,
     nc);
   /* Angular-sector boundary crossings: the moving centre crosses the ray
@@ -469,7 +425,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
   }
 
   /* Linear interpolation, at least two instants. Per edge the candidate solver
-   * proposes up to eleven straight-edge or fourteen arc-edge turning
+   * proposes up to eleven straight-edge or thirteen arc-edge turning
    * parameters, so one segment offers at most `cap` of them; the loop below
    * discards every candidate outside the open segment, every duplicate within
    * MEOS_EPSILON and every one that does not advance the timestamp, so `cap`
