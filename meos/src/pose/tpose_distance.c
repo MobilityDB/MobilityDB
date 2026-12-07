@@ -41,6 +41,7 @@
 #include <meos_internal_geo.h>
 #include "temporal/lifting.h"
 #include "geo/postgis_funcs.h"
+#include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "pose/pose.h"
 #include "pose/tpose.h"
@@ -134,10 +135,8 @@ nai_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
   TInstant *resultgeom = nai_tgeo_geo(tpoint, gs, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp, resultgeom->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp->temptype, resultgeom->t);
-  pfree(tpoint); pfree(resultgeom);
+  TInstant *result = nai_value_of(temp, resultgeom);
+  pfree(tpoint);
   return result;
 }
 
@@ -161,10 +160,8 @@ nai_tpose_pose(const Temporal *temp, const Pose *pose)
   TInstant *res = nai_tgeo_geo(tpoint, geom, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp, res->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp->temptype, res->t);
-  pfree(geom); pfree(tpoint); pfree(res);
+  TInstant *result = nai_value_of(temp, res);
+  pfree(geom); pfree(tpoint);
   return result;
 }
 
@@ -189,9 +186,7 @@ nai_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
   TimestampTz t = min->t;
   pfree(dist);
   /* The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp1, t, false, &value);
-  return tinstant_make_free(value, temp1->temptype, t);
+  return nai_value_at(temp1, t);
 }
 
 /*****************************************************************************
