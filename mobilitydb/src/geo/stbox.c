@@ -1499,6 +1499,176 @@ Adjacent_stbox_tstzspan(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(adjacent_stbox_tstzspan(box, s));
 }
 
+PGDLLEXPORT Datum Contains_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if the box of a timestamptz span set contains a
+ * spatiotemporal box
+ * @sqlfn stboxContains()
+ * @sqlop @p @>
+ */
+Datum
+Contains_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(contains_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Contains_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if a spatiotemporal box contains the box of a timestamptz
+ * span set
+ * @sqlfn stboxContains()
+ * @sqlop @p @>
+ */
+Datum
+Contains_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(contains_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Contained_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if the box of a timestamptz span set is contained in a
+ * spatiotemporal box
+ * @sqlfn stboxContained()
+ * @sqlop @p <@
+ */
+Datum
+Contained_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(contained_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Contained_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if a spatiotemporal box is contained in the box of a
+ * timestamptz span set
+ * @sqlfn stboxContained()
+ * @sqlop @p <@
+ */
+Datum
+Contained_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(contained_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overlaps_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if the box of a timestamptz span set and a spatiotemporal
+ * box overlap
+ * @sqlfn stboxOverlaps()
+ * @sqlop @p &&
+ */
+Datum
+Overlaps_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(overlaps_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overlaps_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * set overlap
+ * @sqlfn stboxOverlaps()
+ * @sqlop @p &&
+ */
+Datum
+Overlaps_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overlaps_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Same_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if the box of a timestamptz span set and a spatiotemporal
+ * box are equal in the common dimensions
+ * @sqlfn stboxSame()
+ * @sqlop @p ~=
+ */
+Datum
+Same_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(same_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Same_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * set are equal in the common dimensions
+ * @sqlfn stboxSame()
+ * @sqlop @p ~=
+ */
+Datum
+Same_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(same_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Adjacent_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if the box of a timestamptz span set and a spatiotemporal
+ * box are adjacent
+ * @sqlfn stboxAdjacent()
+ * @sqlop @p -|-
+ */
+Datum
+Adjacent_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(adjacent_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Adjacent_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_topo
+ * @brief Return true if a spatiotemporal box and the box of a timestamptz span
+ * set are adjacent
+ * @sqlfn stboxAdjacent()
+ * @sqlop @p -|-
+ */
+Datum
+Adjacent_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(adjacent_stbox_tstzspanset(box, ss));
+}
+
 /*****************************************************************************
  * Position operators
  *****************************************************************************/
@@ -1905,6 +2075,142 @@ Overafter_stbox_tstzspan(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   Span *s = PG_GETARG_SPAN_P(1);
   PG_RETURN_BOOL(overafter_stbox_tstzspan(box, s));
+}
+
+PGDLLEXPORT Datum Before_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if the box of a timestamptz span set is before a
+ * spatiotemporal box
+ * @sqlfn stboxBefore()
+ * @sqlop @p <<#
+ */
+Datum
+Before_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(before_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Before_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if a spatiotemporal box is before the box of a timestamptz
+ * span set
+ * @sqlfn stboxBefore()
+ * @sqlop @p <<#
+ */
+Datum
+Before_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(before_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overbefore_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if the box of a timestamptz span set is not after a
+ * spatiotemporal box
+ * @sqlfn stboxOverbefore()
+ * @sqlop @p &<#
+ */
+Datum
+Overbefore_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(overbefore_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overbefore_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if a spatiotemporal box is not after the box of a
+ * timestamptz span set
+ * @sqlfn stboxOverbefore()
+ * @sqlop @p &<#
+ */
+Datum
+Overbefore_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overbefore_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum After_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if the box of a timestamptz span set is after a
+ * spatiotemporal box
+ * @sqlfn stboxAfter()
+ * @sqlop @p #>>
+ */
+Datum
+After_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(after_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum After_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if a spatiotemporal box is after the box of a timestamptz
+ * span set
+ * @sqlfn stboxAfter()
+ * @sqlop @p #>>
+ */
+Datum
+After_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(after_stbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overafter_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if the box of a timestamptz span set is not before a
+ * spatiotemporal box
+ * @sqlfn stboxOverafter()
+ * @sqlop @p #&>
+ */
+Datum
+Overafter_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  PG_RETURN_BOOL(overafter_tstzspanset_stbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overafter_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_geo_box_pos
+ * @brief Return true if a spatiotemporal box is not before the box of a
+ * timestamptz span set
+ * @sqlfn stboxOverafter()
+ * @sqlop @p #&>
+ */
+Datum
+Overafter_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overafter_stbox_tstzspanset(box, ss));
 }
 
 /*****************************************************************************/

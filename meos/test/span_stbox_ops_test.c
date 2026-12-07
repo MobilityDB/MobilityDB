@@ -76,6 +76,11 @@ int main(void)
   Span *ts56 = tstzspan_in("[2001-01-05, 2001-01-06]");
   assert(box && geodbox && timebox && spacebox && s15 && ts12 && ts13 &&
     ts23 && ts56);
+  SpanSet *ss14 = tstzspanset_in(
+    "{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04]}");
+  SpanSet *ss58 = tstzspanset_in(
+    "{[2001-01-05, 2001-01-06], [2001-01-07, 2001-01-08]}");
+  assert(ss14 && ss58);
   meos_errno_reset();
 
   /* A timestamptz span answers on the time dimension of the box */
@@ -124,6 +129,28 @@ int main(void)
   check("overlaps_tstzspan_stbox(ts, geodetic box)",
     overlaps_tstzspan_stbox(ts13, geodbox), true, 0);
 
+  /* A timestamptz span set answers as the span bounding it */
+  check("overlaps_tstzspanset_stbox(ss, box)",
+    overlaps_tstzspanset_stbox(ss14, box), true, 0);
+  check("contains_tstzspanset_stbox(ss, box)",
+    contains_tstzspanset_stbox(ss14, box), true, 0);
+  check("contained_stbox_tstzspanset(box, ss)",
+    contained_stbox_tstzspanset(box, ss14), true, 0);
+  check("contains_stbox_tstzspanset(box, ss)",
+    contains_stbox_tstzspanset(box, ss14), false, 0);
+  check("same_tstzspanset_stbox(ss, box)",
+    same_tstzspanset_stbox(ss14, box), false, 0);
+  check("adjacent_tstzspanset_stbox(ss, box)",
+    adjacent_tstzspanset_stbox(ss14, box), false, 0);
+  check("before_stbox_tstzspanset(box, [05,08])",
+    before_stbox_tstzspanset(box, ss58), true, 0);
+  check("after_tstzspanset_stbox([05,08], box)",
+    after_tstzspanset_stbox(ss58, box), true, 0);
+  check("overbefore_tstzspanset_stbox(ss, box)",
+    overbefore_tstzspanset_stbox(ss14, box), false, 0);
+  check("overafter_stbox_tstzspanset(box, ss)",
+    overafter_stbox_tstzspanset(box, ss14), true, 0);
+
   /* Each function takes the span of its name */
   check("overlaps_tstzspan_stbox([1,5), box)",
     overlaps_tstzspan_stbox(s15, box), false, MEOS_ERR_INVALID_ARG_TYPE);
@@ -139,8 +166,11 @@ int main(void)
     overlaps_tstzspan_stbox(NULL, box), false, MEOS_ERR_INVALID_ARG);
   check("before_stbox_tstzspan(NULL, ts)",
     before_stbox_tstzspan(NULL, ts13), false, MEOS_ERR_INVALID_ARG);
+  check("overlaps_tstzspanset_stbox(NULL, box)",
+    overlaps_tstzspanset_stbox(NULL, box), false, MEOS_ERR_INVALID_ARG);
 
   free(box); free(geodbox); free(timebox); free(spacebox);
+  free(ss14); free(ss58);
   free(s15); free(ts12); free(ts13); free(ts23); free(ts56);
 
   /* Finalize MEOS */
