@@ -1763,12 +1763,14 @@ geom_distance_boxes_beyond(const double *box1, const double *box2, int ndims,
  * on none of them
  * @details Each ring is read alone by #point_in_rings_exact, the exterior
  * first and then the holes, as #disc_walk_geom reads them
+ * @pre The list holds a ring, as every face read does (#geom_faces_gs_count)
  */
 static bool
 geom_distance_rings_contain(POINTARRAY *const *rings, uint32_t n,
   const POINT2D *p)
 {
-  if (n == 0 || point_in_rings_exact(p, rings, 1) != 1)
+  assert(n > 0);
+  if (point_in_rings_exact(p, rings, 1) != 1)
     return false;
   for (uint32_t i = 1; i < n; i++)
     if (point_in_rings_exact(p, &rings[i], 1) == 1)
@@ -3751,10 +3753,12 @@ geom_faces_add_array(GeomFaces *gf, const POINTARRAY *pa)
  * where its orientation with the three is zero (#vector_triple_sign). Rings
  * whose vertices all lie on one line bound no region and form no face; their
  * segments are read as segments
+ * @pre The face has a ring (#geom_faces_gs_count)
  */
 static int
 geom_face_plane(GeomFace *face)
 {
+  assert(face->nrings > 0);
   POINTARRAY *const *rings = face->rings;
   uint32_t nrings = face->nrings;
   const double *a = NULL, *b = NULL, *c = NULL;
@@ -3929,6 +3933,11 @@ geom_solid_from_closed(const GSERIALIZED *gs)
  * at @p p, setting in @p size the bytes it takes; return false for a type
  * #geom_faces_gs_read does not read, a solid inside a collection of a geometry
  * flagged as a solid (@p solid) among them
+ * @details A polygon or a triangle with no ring adds no face, a triangle with
+ * no point having none, so that a geometry holding one answers as the same
+ * geometry without it, and every face read has a ring. The point array of a
+ * triangle with no point is still counted and read, holding no point, which
+ * every reader of the arrays skips
  */
 static bool
 geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
@@ -3943,7 +3952,8 @@ geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
     case LINETYPE:
     case TRIANGLETYPE:
       (*narrs)++;
-      if (type == TRIANGLETYPE)
+      /* A triangle with no point has no ring and adds no face */
+      if (type == TRIANGLETYPE && num > 0)
         (*nfaces)++;
       *size = 8 + (size_t) num * ptsize;
       return true;
@@ -3953,7 +3963,9 @@ geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
       for (uint32_t k = 0; k < num; k++)
         off += (size_t) gs_poly_ring_npoints(p, k) * ptsize;
       *narrs += num;
-      (*nfaces)++;
+      /* A polygon with no ring adds no face */
+      if (num > 0)
+        (*nfaces)++;
       *size = off;
       return true;
     }
@@ -4024,7 +4036,9 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
     {
       POINTARRAY *pa = geom_faces_gs_array(gf, p + 8, num, flags);
       *size = 8 + (size_t) num * ptsize;
-      if (type != TRIANGLETYPE)
+      /* A triangle with no point has no ring and adds no face, as
+       * #geom_faces_gs_count counts it */
+      if (type != TRIANGLETYPE || num == 0)
         return true;
       POINTARRAY **ring = &gf->rings[gf->nrings++];
       *ring = pa;
@@ -4042,7 +4056,16 @@ geom_faces_gs_read(GeomFaces *gf, const uint8_t *p, size_t ptsize,
         pts += (size_t) npoints * ptsize;
       }
       *size = (size_t) (pts - p);
-      geom_faces_add_face(gf, &gf->rings[first], num);
+      /* A polygon with no ring adds no face, as #geom_faces_gs_count counts
+       * it. Its rings would start at the slot the next ring read fills, as
+       * the ring of a polygon or a triangle following it does. With no ring
+       * after it, no ring writes that slot: it is unwritten where the rings
+       * read fall short of the slots of the array, and one past the array
+       * where they fill it, past the rings on the stack, inside the structure
+       * over its faces, for exactly #GEOM_FACES_ARRAYS point arrays, and past
+       * the array allocated for more */
+      if (num > 0)
+        geom_faces_add_face(gf, &gf->rings[first], num);
       return true;
     }
     default:
