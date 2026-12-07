@@ -1852,9 +1852,10 @@ TGEOMETRY_CONFIG = dict(
             {"STBox *": "stbox_zt1", "Temporal *": "tpoint_z1"},
         r"(?:^|_)(?:before|after|overbefore|overafter)_":
             {"STBox *": "stbox_zt1"},
-        # A timestamptz span shares only the time dimension with a box, so
-        # its topological operators need a box carrying one.
-        r"_(?:tstzspan_stbox|stbox_tstzspan)$": {"STBox *": "stbox_zt1"},
+        # A timestamptz span or span set shares only the time dimension with a
+        # box, so its topological operators need a box carrying one.
+        r"_(?:tstzspan_stbox|stbox_tstzspan|tstzspanset_stbox|stbox_tstzspanset)$":
+            {"STBox *": "stbox_zt1"},
     },
     skip={
         # Functions whose argument types need bespoke setup the

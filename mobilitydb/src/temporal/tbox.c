@@ -1243,6 +1243,176 @@ Adjacent_tbox_tstzspan(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(adjacent_tbox_tstzspan(box, s));
 }
 
+PGDLLEXPORT Datum Contains_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if the box of a timestamptz span set contains a temporal
+ * box
+ * @sqlfn tboxContains()
+ * @sqlop @p @>
+ */
+Datum
+Contains_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(contains_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Contains_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if a temporal box contains the box of a timestamptz span
+ * set
+ * @sqlfn tboxContains()
+ * @sqlop @p @>
+ */
+Datum
+Contains_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(contains_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Contained_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if the box of a timestamptz span set is contained in a
+ * temporal box
+ * @sqlfn tboxContained()
+ * @sqlop @p <@
+ */
+Datum
+Contained_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(contained_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Contained_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if a temporal box is contained in the box of a timestamptz
+ * span set
+ * @sqlfn tboxContained()
+ * @sqlop @p <@
+ */
+Datum
+Contained_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(contained_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overlaps_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * overlap
+ * @sqlfn tboxOverlaps()
+ * @sqlop @p &&
+ */
+Datum
+Overlaps_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(overlaps_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overlaps_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * overlap
+ * @sqlfn tboxOverlaps()
+ * @sqlop @p &&
+ */
+Datum
+Overlaps_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overlaps_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Same_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * are equal in the common dimensions
+ * @sqlfn tboxSame()
+ * @sqlop @p ~=
+ */
+Datum
+Same_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(same_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Same_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * are equal in the common dimensions
+ * @sqlfn tboxSame()
+ * @sqlop @p ~=
+ */
+Datum
+Same_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(same_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Adjacent_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * are adjacent
+ * @sqlfn tboxAdjacent()
+ * @sqlop @p -|-
+ */
+Datum
+Adjacent_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(adjacent_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Adjacent_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * are adjacent
+ * @sqlfn tboxAdjacent()
+ * @sqlop @p -|-
+ */
+Datum
+Adjacent_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(adjacent_tbox_tstzspanset(box, ss));
+}
+
 /*****************************************************************************
  * Position operators
  *****************************************************************************/
@@ -1644,6 +1814,142 @@ Overafter_tbox_tstzspan(PG_FUNCTION_ARGS)
   TBox *box = PG_GETARG_TBOX_P(0);
   Span *s = PG_GETARG_SPAN_P(1);
   PG_RETURN_BOOL(overafter_tbox_tstzspan(box, s));
+}
+
+PGDLLEXPORT Datum Before_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if the box of a timestamptz span set is before a temporal
+ * box
+ * @sqlfn tboxBefore()
+ * @sqlop @p <<#
+ */
+Datum
+Before_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(before_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Before_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if a temporal box is before the box of a timestamptz span
+ * set
+ * @sqlfn tboxBefore()
+ * @sqlop @p <<#
+ */
+Datum
+Before_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(before_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overbefore_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if the box of a timestamptz span set is not after a
+ * temporal box
+ * @sqlfn tboxOverbefore()
+ * @sqlop @p &<#
+ */
+Datum
+Overbefore_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(overbefore_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overbefore_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if a temporal box is not after the box of a timestamptz
+ * span set
+ * @sqlfn tboxOverbefore()
+ * @sqlop @p &<#
+ */
+Datum
+Overbefore_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overbefore_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum After_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if the box of a timestamptz span set is after a temporal
+ * box
+ * @sqlfn tboxAfter()
+ * @sqlop @p #>>
+ */
+Datum
+After_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(after_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum After_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if a temporal box is after the box of a timestamptz span
+ * set
+ * @sqlfn tboxAfter()
+ * @sqlop @p #>>
+ */
+Datum
+After_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(after_tbox_tstzspanset(box, ss));
+}
+
+PGDLLEXPORT Datum Overafter_tstzspanset_tbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_tstzspanset_tbox);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if the box of a timestamptz span set is not before a
+ * temporal box
+ * @sqlfn tboxOverafter()
+ * @sqlop @p #&>
+ */
+Datum
+Overafter_tstzspanset_tbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  TBox *box = PG_GETARG_TBOX_P(1);
+  PG_RETURN_BOOL(overafter_tstzspanset_tbox(ss, box));
+}
+
+PGDLLEXPORT Datum Overafter_tbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_tbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_box_pos
+ * @brief Return true if a temporal box is not before the box of a timestamptz
+ * span set
+ * @sqlfn tboxOverafter()
+ * @sqlop @p #&>
+ */
+Datum
+Overafter_tbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  TBox *box = PG_GETARG_TBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  PG_RETURN_BOOL(overafter_tbox_tstzspanset(box, ss));
 }
 
 /*****************************************************************************/

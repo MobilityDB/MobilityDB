@@ -106,6 +106,7 @@ boxtypes:
       support: span_supportfn
       sides:
         - {box: tstzspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a timestamptz span, posaxes: [t]}
+        - {box: tstzspanset, c: SpanSet, var: ss, getarg: PG_GETARG_SPANSET_P, desc: the box of a timestamptz span set, posaxes: [t]}
     # nearest approach distance wrappers (templates/nadpairs.c.tmpl): one per
     # pair [left, right, kernel], the kernel naming the order of its arguments,
     # a side marked `free` released after the call; `nadearth` adds the earth
@@ -590,6 +591,7 @@ boxtypes:
         - {box: numspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a number span, posaxes: [x],
            sqltypes: [intspan, bigintspan, floatspan]}
         - {box: tstzspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a timestamptz span, posaxes: [t]}
+        - {box: tstzspanset, c: SpanSet, var: ss, getarg: PG_GETARG_SPANSET_P, desc: the box of a timestamptz span set, posaxes: [t]}
     # nearest approach distance wrappers (templates/nadops.c.tmpl): the base value
     # by the temporal value both ways (nadbase), the box's directions and, per
     # number type of the value span, its span directions

@@ -1493,6 +1493,34 @@ extern bool overright_tbox_numspan(const TBox *bbox, const Span *s);
 extern bool right_numspan_tbox(const Span *s, const TBox *bbox);
 extern bool right_tbox_numspan(const TBox *bbox, const Span *s);
 
+/*****************************************************************************/
+
+/* Topological functions for a span set and a temporal box */
+
+extern bool adjacent_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool adjacent_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool contained_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool contained_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool contains_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool contains_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overlaps_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overlaps_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool same_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool same_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+
+/*****************************************************************************/
+
+/* Position functions for a span set and a temporal box */
+
+extern bool after_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool after_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool before_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool before_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overafter_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overafter_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overbefore_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overbefore_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+
 /*****************************************************************************
  * Comparison functions for box types
  *****************************************************************************/
