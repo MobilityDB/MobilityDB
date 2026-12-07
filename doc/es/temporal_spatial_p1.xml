@@ -295,7 +295,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 orderingEquals(geometry,geometry) → boolean
 </programlisting>
-				<para>Responde como la función de PostGIS <varname>ST_OrderingEquals</varname>, mientras que <varname>geoEquals</varname> compara los conjuntos de puntos.</para>
+				<para>Responde como la función de PostGIS <varname>ST_OrderingEquals</varname>, mientras que <varname>geoEquals</varname> compara los conjuntos de puntos. El operador <varname>~=</varname> de PostGIS sobre dos geometrías compara sus cuadros delimitadores, como lo hace el operador <link linkend="box_same"><varname>~=</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(0 0,1 1)');
 -- true

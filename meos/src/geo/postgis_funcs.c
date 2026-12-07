@@ -9957,9 +9957,12 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
 
 /**
  * @ingroup meos_geo_base_comp
- * @brief Return true if the geometries/geographies are the same
- * @details Two values in different spatial reference systems are not the
- * same whatever their coordinates, as for the circular buffers and the poses
+ * @brief Return true if the geometries/geographies are equal vertex by vertex
+ * @details PostGIS's `ST_OrderingEquals` answers this: the same type, the
+ * same vertices and in the same order. PostGIS's `~=` on two geometries
+ * answers another question, the equality of their bounding boxes. Two values
+ * in different spatial reference systems are not equal whatever their
+ * coordinates, as for the circular buffers and the poses
  * @param[in] gs1,gs2 Geometries/geographies
  * @csqlfn #Geo_same()
  */
