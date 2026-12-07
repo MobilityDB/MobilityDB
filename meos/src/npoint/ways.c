@@ -447,10 +447,10 @@ geompoint_route_npoint(const GSERIALIZED *gs, double tolerance,
  * @param[in] gs Geometry
  * @param[in] tolerance Maximum distance between the point and the route, in
  * the units of the spatial reference system of the ways network
- * @csqlfn #Geompoint_to_npoint()
+ * @csqlfn #Geompoint_to_npoint_tolerance()
  */
 Npoint *
-geompoint_to_npoint(const GSERIALIZED *gs, double tolerance)
+geompoint_to_npoint_tolerance(const GSERIALIZED *gs, double tolerance)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -463,15 +463,17 @@ geompoint_to_npoint(const GSERIALIZED *gs, double tolerance)
 }
 
 /**
+ * @ingroup meos_npoint_base_conversion
  * @brief Transform a geometry into a network point located on the route
  * that constructs it, the cast of a geometry to a network point
  * @details The route is the nearest one among those that construct the
  * point (#route_constructs_point), the one with the least identifier among
  * equally near routes. The result is `NULL` when no route constructs it.
  * @param[in] gs Geometry
+ * @csqlfn #Geompoint_to_npoint()
  */
 Npoint *
-geompoint_to_npoint_cast(const GSERIALIZED *gs)
+geompoint_to_npoint(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
