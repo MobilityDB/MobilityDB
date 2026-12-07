@@ -1052,6 +1052,81 @@ SELECT
   count(*) FILTER (WHERE ST_Distance(a, b) > 0) AS positive
 FROM g;
 
+-- A polygon or a triangle with no ring adds no face: a collection, a
+-- multipolygon or a polyhedral surface holding one, first, last, in the
+-- middle or nested, answers as the same geometry without it (c), in 3D and in
+-- 2D, in both orders
+WITH g(id, a, b, c) AS (VALUES
+  (1, geometry 'Point Z(0 0 0)',
+    geometry 'GeometryCollection Z(Point Z(0 0 0),Polygon Z EMPTY)',
+    geometry 'GeometryCollection Z(Point Z(0 0 0))'),
+  (2, geometry 'Point Z(0 0 1)',
+    geometry 'GeometryCollection Z(Polygon Z EMPTY,Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))'),
+  (3, geometry 'Linestring Z(-2 0 0,2 0 0)',
+    geometry 'GeometryCollection Z(Triangle Z EMPTY,Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))'),
+  (4, geometry 'Linestring Z(-2 0 1,2 0 1)',
+    geometry 'GeometryCollection Z(Polygon Z EMPTY,Triangle Z((0 0 0,1 0 0,0 1 0,0 0 0)))',
+    geometry 'GeometryCollection Z(Triangle Z((0 0 0,1 0 0,0 1 0,0 0 0)))'),
+  (5, geometry 'Point(0 0)',
+    geometry 'GeometryCollection(Point(0 0),Polygon EMPTY)',
+    geometry 'GeometryCollection(Point(0 0))'),
+  (6, geometry 'Point(3 0)',
+    geometry 'GeometryCollection(Polygon EMPTY,Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))',
+    geometry 'GeometryCollection(Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))'),
+  (7, geometry 'Linestring(-2 3,2 3)',
+    geometry 'GeometryCollection(Triangle EMPTY,Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))',
+    geometry 'GeometryCollection(Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))'),
+  (8, geometry 'Linestring Z(0 0 -1,0 0 1)',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)),Polygon Z EMPTY)',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))'),
+  (9, geometry 'Point Z(0 0 5)',
+    geometry 'GeometryCollection Z(Point Z(0 0 0),Polygon Z EMPTY)',
+    geometry 'GeometryCollection Z(Point Z(0 0 0))'),
+  (11, geometry 'Point Z(0 0 0)',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)),Polygon Z EMPTY,Point Z(5 5 5))',
+    geometry 'GeometryCollection Z(Polygon Z((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)),Point Z(5 5 5))'),
+  (12, geometry 'Point Z(0 0 1)',
+    geometry 'GeometryCollection Z(Point Z(0 0 0),GeometryCollection Z(Polygon Z EMPTY))',
+    geometry 'GeometryCollection Z(Point Z(0 0 0))'),
+  (13, geometry 'Point Z(0 0 1)',
+    geometry 'MultiPolygon Z(((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)),EMPTY)',
+    geometry 'MultiPolygon Z(((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))'),
+  -- The WKB of PolyhedralSurface Z(((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)),EMPTY),
+  -- whose empty patch the text input does not read
+  (14, geometry 'Point Z(0 0 1)',
+    ('01F70300000200000001EB0300000100000005000000000000000000F0BF000000000000F0BF'
+     '0000000000000000000000000000F03F000000000000F0BF0000000000000000000000000000'
+     'F03F000000000000F03F0000000000000000000000000000F0BF000000000000F03F00000000'
+     '00000000000000000000F0BF000000000000F0BF000000000000000001EB03000000000000')::geometry,
+    geometry 'PolyhedralSurface Z(((-1 -1 0,1 -1 0,1 1 0,-1 1 0,-1 -1 0)))'),
+  (16, geometry 'Linestring(-2 3,2 3)',
+    geometry 'MultiPolygon(((-1 -1,1 -1,1 1,-1 1,-1 -1)),EMPTY)',
+    geometry 'MultiPolygon(((-1 -1,1 -1,1 1,-1 1,-1 -1)))')),
+-- A TIN of 17 triangles, more point arrays than the stack holds, and one of
+-- exactly 16, the polygon with no ring last: its rings would start one past
+-- the array allocated for the point arrays, and one past the rings on the
+-- stack
+tin(id, t) AS (
+  SELECT n, ('Tin Z(' || string_agg(format('((%s 0 0,%s 0 0,%s 1 0,%s 0 0))',
+    i, i + 1, i, i), ',' ORDER BY i) || ')')::geometry
+  FROM (VALUES (10, 17), (15, 16)) AS v(n, k), generate_series(0, k - 1) i
+  GROUP BY n),
+h(id, a, b, c) AS (
+  SELECT * FROM g UNION ALL
+  SELECT id, geometry 'Point Z(0.25 0.25 0)',
+    ST_Collect(t, geometry 'Polygon Z EMPTY'), ST_ForceCollection(t)
+  FROM tin)
+SELECT id, intersects(a, b) AS intersects_ab, intersects(b, a) AS intersects_ba,
+  dwithin(a, b, 1.5) AS dwithin_ab, dwithin(b, a, 1.5) AS dwithin_ba,
+  distance(a, b) AS distance_ab, distance(b, a) AS distance_ba,
+  (intersects(a, b), intersects(b, a), dwithin(a, b, 1.5), dwithin(b, a, 1.5),
+    distance(a, b), distance(b, a)) IS NOT DISTINCT FROM
+  (intersects(a, c), intersects(c, a), dwithin(a, c, 1.5), dwithin(c, a, 1.5),
+    distance(a, c), distance(c, a)) AS as_without
+FROM h ORDER BY id;
+
 -------------------------------------------------------------------------------
 -- Clustering
 -- The array forms answer as the PostGIS window functions ST_ClusterKMeans and
