@@ -58,6 +58,11 @@
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/stbox.h"
 #include "temporal/temporal_rtree.h"
+#if RGEO
+  #include <meos_rgeo.h>
+  #include "pose/pose.h"
+  #include "rgeo/trgeo.h"
+#endif
 
 /* Function not exported by PostGIS */
 extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
@@ -1960,16 +1965,17 @@ dist_shortline_serialize(int32_t srid, double px, double py, double qx,
 
 /**
  * @brief Return the shortest line from a point (@p r = 0) or a disc at rest
- * to a geometry of straight edges, not empty, or NULL for a geometry of
- * another type
+ * to a geometry of straight edges or of faces, not empty, or NULL for a
+ * geometry of another type
  * @details A unit at rest asks one question of the geometry, so it reads the
  * coordinates in place (#geom_distance2d_disc_witness) instead of paying for
  * the edges and the bucket hierarchy of #dist_geom_build, which a moving
  * value reads over its many units. The segment that answers the distance
  * gives the line, each end the double nearest its exact value
- * (#point_segment_shortestline_exact); a centre inside a polygon gives the
- * line of no length at the centre, and a disc meeting the geometry the line
- * of no length at its nearest point, as #dist_segm_shortestline gives them
+ * (#point_segment_shortestline_exact); a centre inside a polygon or a
+ * triangle gives the line of no length at the centre, and a disc meeting the
+ * geometry the line of no length at its nearest point, as
+ * #dist_segm_shortestline gives them
  */
 GSERIALIZED *
 dist_shortline_rest(const double *c, double r, const GSERIALIZED *gs)
@@ -3216,9 +3222,7 @@ nai_tpointseq_linear_geo(const TSequence *seq, const LWGEOM *geo,
   TimestampTz t;
   nai_tpointseq_linear_geo_iter(seq, geo, earth, DBL_MAX, &t);
   /* The closest point may be at an exclusive bound */
-  Datum value;
-  tsequence_value_at_timestamptz(seq, t, false, &value);
-  return tinstant_make_free(value, seq->temptype, t);
+  return nai_value_at((const Temporal *) seq, t);
 }
 
 /**
@@ -3244,10 +3248,8 @@ nai_tpointseqset_linear_geo(const TSequenceSet *ss, const LWGEOM *geo,
     if (mindist == 0.0)
       break;
   }
-  /* The closest point may be at an exclusive bound. */
-  Datum value;
-  tsequenceset_value_at_timestamptz(ss, t, false, &value);
-  return tinstant_make_free(value, ss->temptype, t);
+  /* The closest point may be at an exclusive bound */
+  return nai_value_at((const Temporal *) ss, t);
 }
 
 /*****************************************************************************
@@ -3693,20 +3695,46 @@ nai_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************/
 
 /**
- * @brief Return the instant of a temporal geo at the time of an instant found
- * in the dimensions both operands have, keeping the Z of the temporal geo, as
- * #nai_tgeo_geo reads a value at the time it finds
- * @param[in] temp Temporal geo
- * @param[in] inst Instant found, which the function frees
+ * @brief Return the instant of a temporal geo at a time, the time of a nearest
+ * approach, which may be an exclusive bound of the value; the instant of a
+ * temporal rigid geometry carries its reference geometry
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] t Timestamp
+ * @return NULL where the value is not defined at the time
  */
-static TInstant *
-nai_value_of(const Temporal *temp, TInstant *inst)
+TInstant *
+nai_value_at(const Temporal *temp, TimestampTz t)
 {
   Datum value;
-  TimestampTz t = inst->t;
-  temporal_value_at_timestamptz(temp, t, false, &value);
-  pfree(inst);
+  if (! temporal_value_at_timestamptz(temp, t, false, &value))
+    return NULL;
+#if RGEO
+  if (temp->temptype == T_TRGEOMETRY)
+  {
+    TInstant *result = trgeometryinst_make(trgeometry_geom_p(temp),
+      DatumGetPoseP(value), t);
+    pfree(DatumGetPointer(value));
+    return result;
+  }
+#endif /* RGEO */
   return tinstant_make_free(value, temp->temptype, t);
+}
+
+/**
+ * @brief Return the instant of a temporal geo at the time of an instant found
+ * in the dimensions both operands have, keeping the Z of the temporal geo, as
+ * #nai_tgeo_geo reads a value at the time it finds (#nai_value_at)
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] inst Instant found, which the function frees, or NULL
+ */
+TInstant *
+nai_value_of(const Temporal *temp, TInstant *inst)
+{
+  if (! inst)
+    return NULL;
+  TimestampTz t = inst->t;
+  pfree(inst);
+  return nai_value_at(temp, t);
 }
 
 /**
@@ -3749,11 +3777,7 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   {
     TimestampTz t;
     if (nai_tpoint_geo_analytic(temp, gs, &t))
-    {
-      Datum value;
-      temporal_value_at_timestamptz(temp, t, false, &value);
-      return tinstant_make_free(value, temp->temptype, t);
-    }
+      return nai_value_at(temp, t);
   }
 
   /* A temporal geography locates the closest points of each segment on the
@@ -3841,10 +3865,8 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
     if (nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
       &tpointsegm_distance_turnpt, lb, &t) != DBL_MAX)
     {
-      /* The closest point may be at an exclusive bound => 3rd arg = false */
-      Datum value;
-      temporal_value_at_timestamptz(temp1, t, false, &value);
-      return tinstant_make_free(value, temp1->temptype, t);
+      /* The closest point may be at an exclusive bound */
+      return nai_value_at(temp1, t);
     }
     /* Infinity sentinel (empty or degenerate overlap): defer below */
   }
@@ -3858,10 +3880,8 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   const TInstant *min = temporal_min_inst_p(dist);
   TimestampTz t = min->t;
   pfree(dist);
-  /* The closest point may be at an exclusive bound => 3rd argument = false */
-  Datum value;
-  temporal_value_at_timestamptz(temp1, t, false, &value);
-  return tinstant_make_free(value, temp1->temptype, t);
+  /* The closest point may be at an exclusive bound */
+  return nai_value_at(temp1, t);
 }
 
 /*****************************************************************************
