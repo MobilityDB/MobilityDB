@@ -115,10 +115,11 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   its state is #3287's:
   branch `refactor/closest-point-segment-ratio` rewrites `88bb092e9d` there, the exact differences
   and products of `segm_dwithin_period_wide`, which `wide_diff` and `wide_dot` of `geo_dyadic.h`
-  form; branch `clean/nai-value-at-callers` rewrites `1fa64600db` there,
-  and branch `fix/trgeometry-mixed-dimensions`, built on it, rewrites `1fa64600db` with it:
+  form; branch `clean/nai-value-at-callers` rewrites `1fa64600db` there:
   `tposechain_inst_at` of `tposechain_distance.c`, the value of a temporal at the nearest approach instant, which
-  `nai_value_of` of `tgeo_distance.c` reads for every spatial family.
+  `nai_value_of` of `tgeo_distance.c` reads for every spatial family. MERGED as MobilityDB #4060
+  (`6a6add23ff`); branch `fix/trgeometry-mixed-dimensions` (MobilityDB #4049, head `5b05aa1812`),
+  carries its own commit alone over master `87ac44751e`; its state is #3441's.
 - **TM2, a within period holds the whole microseconds at which it holds**, as the owner ruled on
   2026-11-28 (the region rule) and asked the forms to read one search ("factorize solution from
   siblings, never invent"); its state is #3287's:
