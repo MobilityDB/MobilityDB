@@ -111,8 +111,8 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return true if the geometries/geographies are the same. </p>
-<p >Two values in different spatial reference systems are not the same whatever their coordinates, as for the circular buffers and the poses </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return true if the geometries/geographies are equal vertex by vertex. </p>
+<p >PostGIS's <code>ST_OrderingEquals</code> answers this: the same type, the same vertices and in the same order. PostGIS's <code>~=</code> on two geometries answers another question, the equality of their bounding boxes. Two values in different spatial reference systems are not equal whatever their coordinates, as for the circular buffers and the poses </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">gs1,gs2</td><td>Geometries/geographies @csqlfn <a class="el" href="group__mobilitydb__geo__base__rel_ga615db09ff3afb22854a1e97593ec66ea.html#ga615db09ff3afb22854a1e97593ec66ea" title="Return true if two geometries have the same vertices in the same order.">Geo_same()</a> </td></tr>
   </table>
