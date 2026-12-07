@@ -449,6 +449,7 @@ RESET ALL;
 -- Extracted from geo/sql/049_geo_funcs.sql
 -------------------------------------------------------------------------------
 
+\set filename :srcdir '/mobilitydb/test/geo/data/tbl_geom3d_faces_dist.data'
 WITH g(id, geom) AS (VALUES
   (1, geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
   (2, geometry 'Point(2 2)'),

@@ -96,6 +96,8 @@ extern int plane_point_offset_sign(const double *a, const double *b,
   const double *c, const double *p, double d);
 extern double plane_point_distance_exact(const double *a,
   const double *b, const double *c, const double *p);
+extern bool plane_point_distance_range(const double *a, const double *b,
+  const double *c, const double *p, double *lo, double *hi);
 
 /* A sum of up to EXACT_SUM_MAXTERMS doubles held exactly as an expansion,
  * with the double nearest to it and a bound on the error of that double */

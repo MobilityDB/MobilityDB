@@ -759,6 +759,29 @@ dist_cands_exact(DistCands *s, DistCandsAnswer answer)
   dist_cands_settle(s, answer, -INFINITY, 0.0);
   return dist_cands_answer(s);
 }
+
+/**
+ * @brief Set in @p lo and @p hi bounds of a distance read as
+ * `|x| / sqrt(nn)`, from the values in doubles `est = {x, ex, nn, enn}`, each
+ * within its error bound of the one it reads, and return false where it bounds
+ * nothing
+ * @details The distance of the lines of two segments, `|e . n| / sqrt(n . n)`
+ * (#segment_interior_signs), and that of a point to the plane of three points
+ * (#plane_point_distance_range). Each of the four operations forming a bound
+ * errs by half a unit in the last place, which the factors `1 -+ 2^-50`
+ * cover; the lower bound is below 0 where the error reaches the value
+ */
+static inline bool
+segment_interior_bounds(const double *est, double *lo, double *hi)
+{
+  double x = fabs(est[0]), ex = est[1], nn = est[2], enn = est[3];
+  if (! (nn - enn > 0.0) || ! isfinite(x + ex) || ! isfinite(nn + enn))
+    return false;
+  *lo = (x - ex) / sqrt(nn + enn) * (1.0 - 0x1p-50);
+  *hi = (x + ex) / sqrt(nn - enn) * (1.0 + 0x1p-50);
+  return isfinite(*hi);
+}
+
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
   double big, double *lo, double *hi);
