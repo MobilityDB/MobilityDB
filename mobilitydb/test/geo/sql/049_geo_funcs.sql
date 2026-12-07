@@ -789,6 +789,42 @@ SELECT distance(geometry 'Point(0 0 0)',
   distance(geometry 'Linestring(1e60 1e60 -1e60,1e60 1e60 4e60)',
     geometry 'Polygon((0 0 0,0 2e60 0,2e60 2e60 0,2e60 0 0,0 0 0))') = 0;
 
+-- A vertex over the inside of a face, nearer than every pair of segments,
+-- answers the distance, 3 above the triangle; a segment beyond the face is
+-- nearest to its corner, sqrt(2) away, a pair of segments answering
+SELECT distance(geometry 'Linestring(1 1 3,1 1 10)',
+    geometry 'Triangle((0 0 0,4 0 0,0 3 0,0 0 0))') = 3,
+  distance(geometry 'Linestring(5 -1 1,5 4 1)',
+    geometry 'Triangle((0 0 0,4 0 0,0 3 0,0 0 0))') = sqrt(2);
+-- A vertex over a face whose normal holds a product below the doubles is
+-- bounded in doubles on the bound of every product: the face
+-- (0 0 0, 2^700 2^-700 2^-374, 2^700 -2^-700 2^-375), whose normal has the
+-- product 2^-700 2^-375, holds the point (2^699 0 1.5 2^-376), and the point
+-- (2^699 0 1.3125 2^-376) lies 1.5 2^-703 from it; beside it the shape at
+-- unit scale
+SELECT distance(geometry 'Triangle((0 0 0,5.260135901548374e+210 1.90109156629516e-211 2.598852441411225e-113,5.260135901548374e+210 -1.90109156629516e-211 1.2994262207056124e-113,0 0 0))',
+    geometry 'MultiPoint((2.630067950774187e+210 0 9.745696655292093e-114),(2.630067950774187e+210 0 8.527484573380581e-114))') = 0,
+  distance(geometry 'Triangle((0 0 0,5.260135901548374e+210 1.90109156629516e-211 2.598852441411225e-113,5.260135901548374e+210 -1.90109156629516e-211 1.2994262207056124e-113,0 0 0))',
+    geometry 'Point(2.630067950774187e+210 0 8.527484573380581e-114)') = 3.5645466868034247e-212,
+  distance(geometry 'Triangle((0 0 0,4 1 2,4 -1 1,0 0 0))',
+    geometry 'MultiPoint((2 0 0.75),(2 0 0.625))') = 0;
+
+-- Points, segments, triangles, polygons, TINs and polyhedral surfaces, each
+-- shape at scales from 2^-40 to 2^200, answer the double nearest their exact
+-- distance, which CGAL computes
+\getenv srcdir MOBILITYDB_SOURCE_DIR
+CREATE TEMPORARY TABLE tbl_geom3d_faces_dist (
+  k integer,
+  g1 geometry,
+  g2 geometry,
+  d float8
+);
+\set filename :srcdir '/mobilitydb/test/geo/data/tbl_geom3d_faces_dist.data'
+COPY tbl_geom3d_faces_dist (k, g1, g2, d) FROM :'filename';
+SELECT count(*), count(*) FILTER (WHERE distance(g1, g2) <> d)
+FROM tbl_geom3d_faces_dist;
+DROP TABLE tbl_geom3d_faces_dist;
+
 -- A geometry collection of points, lines and polygons, nested ones included,
 -- is at the distance of the same members written as a multi-geometry, the
 -- double nearest the exact distance
