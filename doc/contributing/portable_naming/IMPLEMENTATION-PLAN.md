@@ -110,6 +110,12 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - **C4 on arcs**, as the owner ordered on 2026-11-28 ("Start with C4 on arcs ...
   motion_edges_dwithin_periods (geo_funcs.c) returns -1 on an arc edge"); its state is #3287's:
   branch `fix/within-periods-arc-edges` rewrites `88bb092e9d` there, the refusal of an arc.
+- **The exact engine forms each quantity once**, as the owner ordered on 2026-12-05 ("please
+  factorize everything possible to remove the NUMEROUS clones in the exact geometric engine");
+  its state is #3287's:
+  branch `refactor/closest-point-segment-ratio` rewrites `88bb092e9d` there, the exact differences
+  and products of `segm_dwithin_period_wide`, which `wide_diff` and `wide_dot` of `geo_dyadic.h`
+  form.
 - **TM2, a within period holds the whole microseconds at which it holds**, as the owner ruled on
   2026-11-28 (the region rule) and asked the forms to read one search ("factorize solution from
   siblings, never invent"); its state is #3287's:
