@@ -28436,7 +28436,7 @@ relate_geom_first_vertex(const LWGEOM *g, double *x, double *y)
  * (`RelateNG::computeAreaVertex`), a pair that meets mostly shows it at the
  * first vertex of one or the other, and extracting the edges is then what
  * the answer would have cost. The distance walk reads the same first vertex
- * (#geom_distance_first_point) against the polygons of the other. A false
+ * (#geom_faces_inside2d) against the faces of the other. A false
  * answer says nothing, and the caller reads the edges
  */
 static bool
