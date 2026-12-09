@@ -1060,6 +1060,8 @@ extern SpanSet *union_value_spanset(Datum value, const SpanSet *ss);
 /* Distance functions for set and span types */
 
 extern Datum distance_set_set(const Set *s1, const Set *s2);
+extern Datum distance_set_span(const Set *set, const Span *s);
+extern Datum distance_set_spanset(const Set *set, const SpanSet *ss);
 extern Datum distance_set_value(const Set *s, Datum value);
 extern Datum distance_span_span(const Span *s1, const Span *s2);
 extern Datum distance_span_value(const Span *s, Datum value);

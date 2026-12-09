@@ -162,8 +162,56 @@ int main(void)
   refuse("minus_spanset_set({[1,2],[4,9]}, NULL)",
     minus_spanset_set(iss, NULL), MEOS_ERR_INVALID_ARG);
 
-  free(is135); free(is311); free(i24); free(i59); free(iss); free(ts135); free(ts24);
-  free(tss); free(f24); free(txt); free(iss135); free(iss311); free(tss135);
+  /* A set is as far from a span or a span set as its span set is */
+  Set *is12 = intset_in("{1, 2}");
+  Set *is2030 = intset_in("{20, 30}");
+  Set *fs = floatset_in("{1.5, 2.5}");
+  Span *f455 = floatspan_in("[4.5, 5]");
+  Span *ts79 = tstzspan_in("[2001-01-07, 2001-01-09]");
+  SpanSet *iss12 = set_to_spanset(is12);
+  SpanSet *iss2030 = set_to_spanset(is2030);
+  SpanSet *fss = set_to_spanset(fs);
+  meos_errno_reset();
+  int d = distance_intset_intspan(is12, i59);
+  printf("distance_intset_intspan({1,2}, [5,9]): %d\n", d);
+  assert(d == 3 && d == distance_intspanset_intspan(iss12, i59));
+  d = distance_intset_intspanset(is2030, iss);
+  printf("distance_intset_intspanset({20,30}, {[1,2],[4,9]}): %d\n", d);
+  assert(d == 11 && d == distance_intspanset_intspanset(iss2030, iss));
+  double fd = distance_floatset_floatspan(fs, f455);
+  printf("distance_floatset_floatspan({1.5,2.5}, [4.5,5]): %g\n", fd);
+  assert(fd == 2.0 && fd == distance_floatspanset_floatspan(fss, f455));
+  Interval *td = distance_tstzset_tstzspan(ts135, ts79);
+  Interval *td1 = distance_tstzspanset_tstzspan(tss135, ts79);
+  Interval *twodays = interval_in("2 days", -1);
+  size_t size;
+  char *td_out = interval_out(td, &size);
+  printf("distance_tstzset_tstzspan(ts {1,3,5}, ts [7,9]): %s\n", td_out);
+  assert(interval_cmp(td, twodays) == 0 && interval_cmp(td, td1) == 0);
+  assert(meos_errno() == 0);
+  free(td_out); free(td); free(td1); free(twodays);
+  /* ... and refuses what its siblings refuse */
+  d = distance_intset_intspan(NULL, i24);
+  printf("distance_intset_intspan(NULL, [2,4]): %d, errno %d\n", d,
+    meos_errno());
+  assert(d == -1 && meos_errno() == MEOS_ERR_INVALID_ARG);
+  meos_errno_reset();
+  d = distance_intset_intspan(is135, f24);
+  printf("distance_intset_intspan({1,3,5}, float [2,4]): %d, errno %d\n", d,
+    meos_errno());
+  assert(d == -1 && meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
+  meos_errno_reset();
+  td = distance_tstzset_tstzspan(is135, ts24);
+  printf("distance_tstzset_tstzspan({1,3,5}, ts [2,4]): %s, errno %d\n",
+    td ? "answer" : "NULL", meos_errno());
+  assert(! td && meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
+  meos_errno_reset();
+  free(is12); free(is2030); free(fs); free(f455); free(ts79);
+  free(iss12); free(iss2030); free(fss);
+
+  free(is135); free(is311); free(i24); free(i59); free(iss); free(ts135);
+  free(ts24); free(tss); free(f24); free(txt); free(iss135); free(iss311);
+  free(tss135);
 
   /* Finalize MEOS */
   meos_finalize();
