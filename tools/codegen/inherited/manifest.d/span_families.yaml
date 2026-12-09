@@ -1559,6 +1559,40 @@ span_families:
     - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {vs}\n);"}
     - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spansetMinus,\n  LEFTARG = {ss}, RIGHTARG = {vs}\n);"}
     sep: "\n"
+  - lit: "\n/*****************************************************************************\n * Distance of a set and a span or a span set\n *****************************************************************************/\n\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "{v}", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "{v}", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "{v}", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "{v}", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    sep: "\n"
+    order: [int, bigint, float]
+  - lit: "\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "integer", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "integer", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "integer", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "integer", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    order: [date]
+  - lit: "\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "interval", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "interval", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "interval", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "interval", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    order: [tstz]
   - lit: "\n/*****************************************************************************/\n"
 - family: span_gist
   file: mobilitydb/sql/temporal/011_span_gist.in.sql

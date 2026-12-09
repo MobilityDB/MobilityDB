@@ -3562,4 +3562,198 @@ CREATE OPERATOR - (
   LEFTARG = tstzspanset, RIGHTARG = tstzset
 );
 
+/*****************************************************************************
+ * Distance of a set and a span or a span set
+ *****************************************************************************/
+
+CREATE FUNCTION setDistance(intset, intspan)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(intset, intspanset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(intspan, intset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(intspanset, intset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = intset, RIGHTARG = intspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = intset, RIGHTARG = intspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = intspan, RIGHTARG = intset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = intspanset, RIGHTARG = intset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(bigintset, bigintspan)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(bigintset, bigintspanset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(bigintspan, bigintset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(bigintspanset, bigintset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = bigintset, RIGHTARG = bigintspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = bigintset, RIGHTARG = bigintspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = bigintspan, RIGHTARG = bigintset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = bigintspanset, RIGHTARG = bigintset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(floatset, floatspan)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(floatset, floatspanset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(floatspan, floatset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(floatspanset, floatset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = floatset, RIGHTARG = floatspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = floatset, RIGHTARG = floatspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = floatspan, RIGHTARG = floatset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = floatspanset, RIGHTARG = floatset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(dateset, datespan)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(dateset, datespanset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(datespan, dateset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(datespanset, dateset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = dateset, RIGHTARG = datespan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = dateset, RIGHTARG = datespanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = datespan, RIGHTARG = dateset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = datespanset, RIGHTARG = dateset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(tstzset, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(tstzset, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tstzspan, tstzset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tstzset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = tstzset, RIGHTARG = tstzspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = tstzset, RIGHTARG = tstzspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = tstzspan, RIGHTARG = tstzset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = tstzspanset, RIGHTARG = tstzset,
+  COMMUTATOR = <->
+);
+
 /*****************************************************************************/

@@ -1336,6 +1336,84 @@ Distance_spanset_spanset(PG_FUNCTION_ARGS)
   PG_RETURN_DATUM(result);
 }
 
+PGDLLEXPORT Datum Distance_set_span(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_set_span);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a set and a span, the twin of
+ * #Distance_spanset_span
+ * @sqlfn setDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_set_span(PG_FUNCTION_ARGS)
+{
+  Set *set = PG_GETARG_SET_P(0);
+  Span *s = PG_GETARG_SPAN_P(1);
+  Datum result = distance_set_span(set, s);
+  PG_FREE_IF_COPY(set, 0);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_span_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_span_set);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a span and a set, the twin of
+ * #Distance_span_spanset
+ * @sqlfn spanDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_span_set(PG_FUNCTION_ARGS)
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  Datum result = distance_set_span(set, s);
+  PG_FREE_IF_COPY(set, 1);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_set_spanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_set_spanset);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a set and a span set, the twin of
+ * #Distance_spanset_spanset
+ * @sqlfn setDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_set_spanset(PG_FUNCTION_ARGS)
+{
+  Set *set = PG_GETARG_SET_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  Datum result = distance_set_spanset(set, ss);
+  PG_FREE_IF_COPY(set, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_spanset_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_spanset_set);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a span set and a set, the twin of
+ * #Distance_spanset_spanset
+ * @sqlfn spansetDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_spanset_set(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  Datum result = distance_set_spanset(set, ss);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(set, 1);
+  PG_RETURN_DATUM(result);
+}
+
 /******************************************************************************/
 
 /*****************************************************************************
