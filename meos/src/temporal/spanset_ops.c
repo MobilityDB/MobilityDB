@@ -2318,6 +2318,228 @@ minus_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
   return spanset_make_free(spans, nspans, NORMALIZE_NO, ORDER_NO);
 }
 
+/*****************************************************************************
+ * Set operators of a set and a span or a span set
+ *
+ * The family has no routine of its own for a set against a span: each
+ * function reads the set as its span set with #set_to_spanset and calls its
+ * span set sibling (#union_spanset_span, #union_spanset_spanset,
+ * #intersection_spanset_span, #minus_span_spanset, ...), as the operators of a
+ * value read the value as its span (#union_span_timestamptz).
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Union_set_span()
+ */
+SpanSet *
+union_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = union_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Union_span_set()
+ */
+SpanSet *
+union_span_set(const Span *s, const Set *set)
+{
+  return union_set_span(set, s);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Union_set_spanset()
+ */
+SpanSet *
+union_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = union_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Union_spanset_set()
+ */
+SpanSet *
+union_spanset_set(const SpanSet *ss, const Set *set)
+{
+  return union_set_spanset(set, ss);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Intersection_set_span()
+ */
+SpanSet *
+intersection_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = intersection_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Intersection_span_set()
+ */
+SpanSet *
+intersection_span_set(const Span *s, const Set *set)
+{
+  return intersection_set_span(set, s);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Intersection_set_spanset()
+ */
+SpanSet *
+intersection_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = intersection_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Intersection_spanset_set()
+ */
+SpanSet *
+intersection_spanset_set(const SpanSet *ss, const Set *set)
+{
+  return intersection_set_spanset(set, ss);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Minus_set_span()
+ */
+SpanSet *
+minus_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = minus_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Minus_span_set()
+ */
+SpanSet *
+minus_span_set(const Span *s, const Set *set)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(set, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = minus_span_spanset(s, ss);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Minus_set_spanset()
+ */
+SpanSet *
+minus_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = minus_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Minus_spanset_set()
+ */
+SpanSet *
+minus_spanset_set(const SpanSet *ss, const Set *set)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(set, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = minus_spanset_spanset(ss, ss1);
+  pfree(ss1);
+  return result;
+}
+
 /**
  * @ingroup meos_setspan_set
  * @brief Return the intersection of a span set and an integer
