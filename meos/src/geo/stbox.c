@@ -2118,25 +2118,6 @@ stbox_stbox_flags(const STBox *box1, const STBox *box2, bool *hasx,
 }
 
 /**
- * @brief Verify the conditions and set the ouput variables with the values of
- * the flags of the boxes
- * @details Mixing 2D/3D is enabled to compute, for example, 2.5D operations
- * @param[in] box1,box2 Input boxes
- * @param[out] hasx,hasz,hast,geodetic Boolean variables
- */
-static bool
-topo_stbox_stbox_init(const STBox *box1, const STBox *box2, bool *hasx,
-  bool *hasz, bool *hast, bool *geodetic)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_stbox_stbox(box1, box2) ||
-      ! ensure_common_dimension(box1->flags, box2->flags))
-    return false;
-  stbox_stbox_flags(box1, box2, hasx, hasz, hast, geodetic);
-  return true;
-}
-
-/**
  * @ingroup meos_internal_geo_box_topo
  * @brief Return true if the first spatiotemporal box contains the second one
  * @param[in] box1,box2 Spatiotemporal boxes
@@ -2169,8 +2150,8 @@ bool
 contains_stbox_stbox(const STBox *box1, const STBox *box2)
 {
   /* Ensure the validity of the arguments */
-  bool hasx, hasz, hast, geodetic;
-  if (! topo_stbox_stbox_init(box1, box2, &hasx, &hasz, &hast, &geodetic))
+  if (! ensure_valid_stbox_stbox(box1, box2) ||
+      ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_contains(box1, box2);
 }
@@ -2202,8 +2183,8 @@ bool
 contained_stbox_stbox(const STBox *box1, const STBox *box2)
 {
   /* Ensure the validity of the arguments */
-  bool hasx, hasz, hast, geodetic;
-  if (! topo_stbox_stbox_init(box1, box2, &hasx, &hasz, &hast, &geodetic))
+  if (! ensure_valid_stbox_stbox(box1, box2) ||
+      ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_contained(box1, box2);
 }
@@ -2240,8 +2221,8 @@ bool
 overlaps_stbox_stbox(const STBox *box1, const STBox *box2)
 {
   /* Ensure the validity of the arguments */
-  bool hasx, hasz, hast, geodetic;
-  if (! topo_stbox_stbox_init(box1, box2, &hasx, &hasz, &hast, &geodetic))
+  if (! ensure_valid_stbox_stbox(box1, box2) ||
+      ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_overlaps(box1, box2);
 }
@@ -2282,8 +2263,8 @@ bool
 same_stbox_stbox(const STBox *box1, const STBox *box2)
 {
   /* Ensure the validity of the arguments */
-  bool hasx, hasz, hast, geodetic;
-  if (! topo_stbox_stbox_init(box1, box2, &hasx, &hasz, &hast, &geodetic))
+  if (! ensure_valid_stbox_stbox(box1, box2) ||
+      ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_same(box1, box2);
 }
@@ -2357,8 +2338,8 @@ bool
 adjacent_stbox_stbox(const STBox *box1, const STBox *box2)
 {
   /* Ensure the validity of the arguments */
-  bool hasx, hasz, hast, geodetic;
-  if (! topo_stbox_stbox_init(box1, box2, &hasx, &hasz, &hast, &geodetic))
+  if (! ensure_valid_stbox_stbox(box1, box2) ||
+      ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_adjacent(box1, box2);
 }
