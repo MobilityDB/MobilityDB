@@ -136,6 +136,8 @@ extern void span_bounds_shift_scale_time(const Interval *shift,
 extern void floatspan_floor_ceil_iter(Span *s, datum_func1 func);
 extern void numspan_delta_scale_iter(Span *s, Datum origin, Datum delta,
   bool hasdelta, double scale);
+extern bool tstz_bounds_whole_us(TimestampTz lower, TimestampTz upper,
+  bool lower_inc, bool upper_inc, TimestampTz *first, TimestampTz *last);
 extern void tstzspan_delta_scale_iter(Span *s, TimestampTz origin,
   TimestampTz delta, double scale);
 extern void numspan_shift_scale_iter(Span *s, Datum shift, Datum width,
