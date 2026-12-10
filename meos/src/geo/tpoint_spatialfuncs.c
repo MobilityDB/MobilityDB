@@ -1881,6 +1881,10 @@ typedef struct
   BoundedDouble chord_out;   /**< Square of the chord beyond which no pair
                                   is, or 4 where none is beyond */
   double om;                 /**< Bound on om1 + om2 */
+  bool local;                /**< True where the chords are those of the
+                                  radii of the segment pair
+                                  (#spheroid_radii), false where they are
+                                  those of the whole ellipsoid */
   int64 nodes;               /**< Nodes left to the walk */
   struct geod_geodesic gd;   /**< The ellipsoid of the geodesics of PROJ,
                                   which only starts the search of an
@@ -1946,6 +1950,106 @@ bd_sqrt_pos(BoundedDouble a)
 }
 
 /**
+ * @brief Set the squares of the chords of the angles d / 2 Rhi and
+ * d / 2 Rlo, or 4 for an angle of pi / 2 or more, within which every pair is
+ * within the distance and beyond which none is, for a geodesic distance
+ * between @p rlo and @p rhi times the angle on the unit sphere
+ */
+static void
+spheroid_chords(SpheroidGrid *sg, double dist, double rlo, double rhi)
+{
+  BoundedDouble d = bd_const(dist), two = bd_const(2.0), four = bd_const(4.0);
+  BoundedDouble xin = bd_div(d, bd_mul(two, bd_const(rhi)));
+  BoundedDouble xout = bd_div(d, bd_mul(two, bd_const(rlo)));
+  sg->chord_in = (xin.v + xin.e < M_PI_2) ? bd_chord2_half(xin) : four;
+  sg->chord_out = (xout.v + xout.e < M_PI_2) ? bd_chord2_half(xout) : four;
+  return;
+}
+
+/**
+ * @brief Set the radii of curvature of the ellipsoid at a height z, the sine
+ * of a geodetic latitude: M = a (1 - f)^2 / W^3 along the meridian and
+ * N = a / W along the prime vertical, W = sqrt(1 - e^2 z^2)
+ * @return False where W is not enclosed
+ */
+static bool
+spheroid_curvature(const SpheroidGrid *sg, BoundedDouble z, BoundedDouble *W,
+  BoundedDouble *M, BoundedDouble *N)
+{
+  *W = bd_sqrt(bd_sub(bd_const(1.0), bd_mul(sg->e2, bd_mul(z, z))));
+  if (! bd_valid(*W))
+    return false;
+  BoundedDouble A = bd_const(sg->a);
+  *M = bd_div(bd_mul(A, bd_mul(sg->omf, sg->omf)),
+    bd_mul(*W, bd_mul(*W, *W)));
+  *N = bd_div(A, *W);
+  return true;
+}
+
+/**
+ * @brief Set bounds on the ratio of the geodesic distance on the spheroid of
+ * two positions of a segment pair at one fraction to the angle between them
+ * on the unit sphere
+ * @details The metric of the spheroid in geodetic coordinates,
+ * M^2 dphi^2 + N^2 cos^2 phi dlambda^2, is that of the unit sphere scaled by
+ * the radii of curvature M <= N (#spheroid_curvature), both increasing in
+ * |z|, z = sin phi. The geodesic is no longer than the image of the great
+ * circle arc between the positions, at most N times the angle at the highest
+ * |z| of that arc, and its own image on the sphere is no shorter than the
+ * angle, so that it is at least M times the angle at its lowest |z|. The
+ * positions sweep the arcs of the segments, and the arc between them is the
+ * angle d a / b^2 at most where the chord says within, d / 2 Rhi being below
+ * d / 2 (b^2 / a); #geog_arc_z_range bounds the heights of each.
+ * - Lowest: where the heights of the positions lie on one side of the
+ *   equator, the geodesic between them stays on that side, the reflection in
+ *   the equator being an isometry, and latitude along a geodesic has no
+ *   interior minimum there, so that its lowest |z| is that of a position.
+ *   Elsewhere it is 0, M being b^2 / a.
+ * - Highest: the highest |z| of the arc between the positions, at most 1
+ * @param[in] sg Grid of the segment pair and ellipsoid
+ * @param[in] dist Distance
+ * @param[out] rlo,rhi Lower and upper bounds on the ratio
+ */
+static void
+spheroid_radii(const SpheroidGrid *sg, double dist, double *rlo, double *rhi)
+{
+  const GeogDWithinGrid *g = &sg->g;
+  /* The heights of the positions, over the arcs of the two segments */
+  double plo = 1.0, phi = -1.0;
+  for (int k = 0; k < 2; k++)
+  {
+    double elo = 1.0, ehi = -1.0, lo, hi;
+    for (int i = 2 * k; i < 2 * k + 2; i++)
+    {
+      BoundedDouble sl, cl;
+      bd_sincos_deg(g->ends[i]->y, 0.0, 0.0, &sl, &cl);
+      elo = Min(elo, sl.v - sl.e);
+      ehi = Max(ehi, sl.v + sl.e);
+    }
+    if (! geog_arc_z_range(elo, ehi, g->om[k].v + g->om[k].e, &lo, &hi))
+    {
+      lo = -1.0;
+      hi = 1.0;
+    }
+    plo = Min(plo, lo);
+    phi = Max(phi, hi);
+  }
+  double zlo = (plo >= 0.0) ? plo : ((phi <= 0.0) ? - phi : 0.0);
+  /* The heights of the arc between the positions */
+  double t = dist * sg->a / (sg->b * sg->b) * (1.0 + 8.0 * DBL_EPSILON);
+  double alo, ahi, zhi = 1.0;
+  if (geog_arc_z_range(plo, phi, t, &alo, &ahi))
+    zhi = Min(Max(fabs(alo), fabs(ahi)), 1.0);
+  zlo = Min(Max(zlo, 0.0), 1.0);
+  BoundedDouble W, M, N, Ml, Nl;
+  spheroid_curvature(sg, bd_const(zlo), &W, &M, &Nl);
+  spheroid_curvature(sg, bd_const(zhi), &W, &Ml, &N);
+  *rlo = M.v - M.e;
+  *rhi = N.v + N.e;
+  return;
+}
+
+/**
  * @brief Set the ellipsoid, the distance and the series of a within distance
  * on the spheroid
  * @details The longitude integrand of Karney's eq. (8),
@@ -1980,12 +2084,10 @@ spheroid_set(SpheroidGrid *sg, double a, double b, double dist)
       sum = bd_add(sum, bd_mul(sg->c1[i], sg->c3[j - i]));
     sg->c3[j] = bd_neg(bd_mul(r, sum));
   }
-  /* The chords of the angles d b / a^2 and d a / b^2, each below pi */
-  BoundedDouble d = bd_const(dist), two = bd_const(2.0), four = bd_const(4.0);
-  BoundedDouble xin = bd_div(bd_mul(d, B), bd_mul(two, bd_mul(A, A)));
-  BoundedDouble xout = bd_div(bd_mul(d, A), bd_mul(two, bd_mul(B, B)));
-  sg->chord_in = (xin.v + xin.e < M_PI_2) ? bd_chord2_half(xin) : four;
-  sg->chord_out = (xout.v + xout.e < M_PI_2) ? bd_chord2_half(xout) : four;
+  /* The ratio between b^2 / a and a^2 / b on the whole ellipsoid */
+  spheroid_chords(sg, dist, b * b / a * (1.0 - 4.0 * DBL_EPSILON),
+    a * a / b * (1.0 + 4.0 * DBL_EPSILON));
+  sg->local = false;
   sg->om = (sg->g.om[0].v + sg->g.om[0].e + sg->g.om[1].v + sg->g.om[1].e) *
     (1.0 + 8.0 * DBL_EPSILON);
   sg->nodes = SPHEROID_MAX_NODES;
@@ -1994,7 +2096,7 @@ spheroid_set(SpheroidGrid *sg, double a, double b, double dist)
 
 /**
  * @brief Return 1 where the chord of two positions of the grid places them
- * within the distance whatever the ellipsoid's curvature, 0 where it places
+ * within the distance for every ratio its chords hold, 0 where it places
  * them beyond it, -1 where it does not decide (#SpheroidGrid)
  */
 static int
@@ -2031,8 +2133,8 @@ typedef struct
  * latitude, tan beta = (1 - f) tan phi, has sin beta = (1 - f) z / W and
  * cos beta = rho / W with W = sqrt(1 - e^2 z^2). The velocity V has the
  * northward component Vz / rho and the eastward one (x Vy - y Vx) / rho on
- * the unit sphere, which the radii of curvature M = a (1 - f)^2 / W^3 and
- * N = a / W scale on the ellipsoid
+ * the unit sphere, which the radii of curvature M and N scale on the
+ * ellipsoid (#spheroid_curvature)
  * @return False where the position is at a pole
  */
 static bool
@@ -2041,17 +2143,13 @@ spheroid_end(const SpheroidGrid *sg, const BoundedDouble *P,
 {
   BoundedDouble rho = bd_sqrt(bd_add(bd_mul(P[0], P[0]),
     bd_mul(P[1], P[1])));
-  BoundedDouble z2 = bd_mul(P[2], P[2]);
-  BoundedDouble W = bd_sqrt(bd_sub(bd_const(1.0), bd_mul(sg->e2, z2)));
-  if (! bd_valid(rho) || ! bd_pos(rho) || ! bd_valid(W))
+  BoundedDouble W, M, N;
+  if (! bd_valid(rho) || ! bd_pos(rho) ||
+      ! spheroid_curvature(sg, P[2], &W, &M, &N))
     return false;
   e->zero = (P[2].v == 0.0 && P[2].e == 0.0);
   e->sb = bd_div(bd_mul(sg->omf, P[2]), W);
   e->cb = bd_div(rho, W);
-  BoundedDouble A = bd_const(sg->a);
-  BoundedDouble M = bd_div(bd_mul(A, bd_mul(sg->omf, sg->omf)),
-    bd_mul(W, bd_mul(W, W)));
-  BoundedDouble N = bd_div(A, W);
   e->north = bd_div(bd_mul(M, V[2]), rho);
   e->east = bd_div(bd_mul(N, bd_sub(bd_mul(P[0], V[1]),
     bd_mul(P[1], V[0]))), rho);
@@ -2576,6 +2674,18 @@ spheroid_grid_walk(SpheroidGrid *sg, int64 a, int64 b, bool wa, bool wb,
     if (c2.v - c2.e - band > sg->chord_out.v + sg->chord_out.e ||
         c2.v + c2.e + band <= sg->chord_in.v - sg->chord_in.e)
       return true;
+    /* The chords of the segment pair's own radii, set on the first range
+     * those of the whole ellipsoid leave open */
+    if (! sg->local)
+    {
+      double rlo, rhi;
+      spheroid_radii(sg, sg->g.dist, &rlo, &rhi);
+      spheroid_chords(sg, sg->g.dist, rlo, rhi);
+      sg->local = true;
+      if (c2.v - c2.e - band > sg->chord_out.v + sg->chord_out.e ||
+          c2.v + c2.e + band <= sg->chord_in.v - sg->chord_in.e)
+        return true;
+    }
     int side = (c2.v + c2.e <= sg->chord_in.v - sg->chord_in.e) ? 1 :
       ((c2.v - c2.e > sg->chord_out.v + sg->chord_out.e) ? 0 : -1);
     if (side >= 0)

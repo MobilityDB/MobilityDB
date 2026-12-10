@@ -745,6 +745,8 @@ extern int geog_spheroid_dwithin_crossings_exact(const POINT2D *a0,
 extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double a, double b, int64 D, int64 n, double start);
+extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
+  double *hi);
 extern int64 spheroid_sqrt_coef(int j);
 extern void spheroid_series_tails(double x, double w, int J, double *t1,
   double *t3);
