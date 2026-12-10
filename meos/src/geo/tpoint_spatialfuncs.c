@@ -1253,6 +1253,31 @@ bd_sincos_rad(BoundedDouble a, BoundedDouble *s, BoundedDouble *c)
 }
 
 /**
+ * @brief Set the sine and the cosine of an angle given in radians, known
+ * within an absolute error, by #bd_sincos_deg_by where @p taylor
+ * @details The angle in degrees, a 180 / pi, is within 2 u of itself
+ * relatively, the rounding of 180 / pi and that of the product, and the
+ * error of the angle moves it by at most that error times 180 / pi;
+ * #bd_sincos_deg_by reduces it and reads #bd_sincospi. An angle past a half
+ * turn reads #bd_sincos_rad, as every angle does where @p taylor is false:
+ * a reader whose bounds only filter an exact sign takes the cheaper sine
+ */
+static void
+bd_sincos_rad_by(BoundedDouble a, bool taylor, BoundedDouble *s,
+  BoundedDouble *c)
+{
+  if (! taylor || ! (fabs(a.v) <= M_PI))
+  {
+    bd_sincos_rad(a, s, c);
+    return;
+  }
+  const double r = 180.0 / M_PI;
+  double deg = a.v * r;
+  double err = (a.e * r + 2.0 * BD_U * fabs(deg)) * BD_INFLATE;
+  bd_sincos_deg_by(deg, 0.0, err, true, s, c);
+}
+
+/**
  * @brief Set the bounded unit vector of a longitude in degrees and of the
  * sine and the cosine of a latitude: cos(lat) cos(lon), cos(lat) sin(lon)
  * and sin(lat), the sine and the cosine of the longitude those of
@@ -1409,6 +1434,9 @@ typedef struct
                                tier (#geog_motion_dwithin_at_wide) */
   double dist;            /**< Distance */
   double radius;          /**< Radius of the sphere */
+  bool taylor;            /**< True where the walk reading the grid decides
+                               every sign it filters on exact intervals,
+                               so that its positions take #bd_sincos_rad_by */
 } GeogDWithinGrid;
 
 /**
@@ -1479,6 +1507,7 @@ geog_dwithin_grid_set(GeogDWithinGrid *g, const POINT2D *a0,
   g->ends[0] = a0; g->ends[1] = a1; g->ends[2] = b0; g->ends[3] = b1;
   g->dist = dist;
   g->radius = radius;
+  g->taylor = false;
   BoundedDouble d = { dist, 0.0 }, r2 = { 2.0 * radius, 0.0 };
   BoundedDouble x = bd_div(d, r2);
   /* d / 2R at pi / 2 or more: the chord of every pair of positions is within
@@ -1508,7 +1537,7 @@ geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
     return;
   }
   BoundedDouble st, ct;
-  bd_sincos_rad(bd_mul(g->om[k], f), &st, &ct);
+  bd_sincos_rad_by(bd_mul(g->om[k], f), g->taylor, &st, &ct);
   for (int i = 0; i < 3; i++)
   {
     P[i] = bd_add(bd_mul(g->A[k][i], ct), bd_mul(g->C[k][i], st));
@@ -1930,6 +1959,9 @@ spheroid_set(SpheroidGrid *sg, double a, double b, double dist)
   sg->a = a;
   sg->b = b;
   sg->gdset = false;
+  /* Every sign of the spheroid's walk left open by its bounds is decided on
+   * pairs of doubles or exact intervals */
+  sg->g.taylor = true;
   BoundedDouble A = bd_const(a), B = bd_const(b);
   /* a - b is exact by Sterbenz's lemma, b lying in [a / 2, 2 a] */
   BoundedDouble amb = bd_const(a - b);
@@ -2063,8 +2095,8 @@ spheroid_integrals(const SpheroidGrid *sg, BoundedDouble k2,
   BoundedDouble *d3)
 {
   BoundedDouble s1, c1, s2, c2;
-  bd_sincos_rad(sig1, &s1, &c1);
-  bd_sincos_rad(sig2, &s2, &c2);
+  bd_sincos_rad_by(sig1, true, &s1, &c1);
+  bd_sincos_rad_by(sig2, true, &s2, &c2);
   BoundedDouble q1 = bd_mul(s1, s1), q2 = bd_mul(s2, s2);
   /* p = sin^{2j-1}(s) cos(s) at j = 1 */
   BoundedDouble p1 = bd_mul(s1, c1), p2 = bd_mul(s2, c2);
@@ -2117,7 +2149,7 @@ spheroid_inverse_eval(const SpheroidGrid *sg, const SpheroidInverse *iv,
   BoundedDouble alpha1, bool dist, SpheroidAzimuth *az)
 {
   BoundedDouble sa1, ca1;
-  bd_sincos_rad(alpha1, &sa1, &ca1);
+  bd_sincos_rad_by(alpha1, true, &sa1, &ca1);
   BoundedDouble sa0 = bd_mul(sa1, iv->cb1);
   BoundedDouble t = bd_mul(sa1, iv->sb1);
   BoundedDouble ca0sq = bd_add(bd_mul(ca1, ca1), bd_mul(t, t));
@@ -2129,8 +2161,8 @@ spheroid_inverse_eval(const SpheroidGrid *sg, const SpheroidInverse *iv,
   BoundedDouble r = bd_sqrt_pos(rad);
   BoundedDouble sig1 = bd_atan2(iv->sb1, x1), sig2 = bd_atan2(iv->sb2, r);
   BoundedDouble ss1, cs1, ss2, cs2;
-  bd_sincos_rad(sig1, &ss1, &cs1);
-  bd_sincos_rad(sig2, &ss2, &cs2);
+  bd_sincos_rad_by(sig1, true, &ss1, &cs1);
+  bd_sincos_rad_by(sig2, true, &ss2, &cs2);
   BoundedDouble om1 = bd_atan2(bd_mul(sa0, ss1), cs1);
   BoundedDouble om2 = bd_atan2(bd_mul(sa0, ss2), cs2);
   BoundedDouble k2 = bd_mul(sg->ep2, ca0sq);
