@@ -40,7 +40,8 @@ SELECT bool_and(tmin(b) <= tmax(b)) FROM tbl_tpcbox;
 -------------------------------------------------------------------------------
 
 SELECT bool_and(pcid(t1.b + t2.b) = 1)
-FROM tbl_tpcbox t1, tbl_tpcbox t2;
+FROM tbl_tpcbox t1, tbl_tpcbox t2
+WHERE t1.b && t2.b;
 
 SELECT COUNT(*)
 FROM tbl_tpcbox t1, tbl_tpcbox t2
