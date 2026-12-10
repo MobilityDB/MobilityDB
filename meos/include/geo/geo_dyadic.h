@@ -544,6 +544,31 @@ double_bits_upper_gap(uint64 bits, double *gap)
   return c;
 }
 
+/**
+ * @brief Set in @p mid the upper midpoint of the double @p c times 2^k, as
+ * two doubles whose sum is exact, and return k
+ * @details @p g is the gap above @p c (#double_bits_upper_gap), a power of
+ * two, whose half is a double but for the least gap, 2^-1074: its half,
+ * 2^-1075, no double holds. There the midpoint is read at twice its value,
+ * `2 c + g`, and k is 1; @p c is then below 2^-1021 in magnitude, so `2 c` is
+ * exact. Elsewhere it is `c + g / 2`, and k is 0. A reader of #DyadicWide
+ * halves the sum by its exponent; a reader of exact sums of doubles reads its
+ * polynomial at twice the midpoint
+ */
+static inline int
+double_upper_midpoint(double c, double g, double *mid)
+{
+  if (g == 0x1p-1074)
+  {
+    mid[0] = 2.0 * c;
+    mid[1] = g;
+    return 1;
+  }
+  mid[0] = c;
+  mid[1] = g / 2.0;
+  return 0;
+}
+
 #define NEAREST_ASK(b, res) \
   do { \
     if (budget > 0 && asked++ >= budget) \
