@@ -1151,6 +1151,17 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
     double m = dist_minfun(A, Be, Ce, r1, dr, 0.0, 1.0, &rt);
     if (m < best) { best = m; bt = rt; }
   }
+  /* A radius that does not change: the least is the distance of the path of
+   * the centre to the arc less the radius, the double nearest it where the
+   * disc stands clear of the arc and not positive where it reaches it, both
+   * decided exactly (#arc_distance_offset_exact); the candidates above date
+   * it and rank an overlap */
+  if (r1 == r2)
+  {
+    const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+    double exact = arc_distance_offset_exact(c1, c2, e, r1, best);
+    best = (exact > 0.0) ? exact : fmin(best, 0.0);
+  }
   if (out_t)
     *out_t = bt;
   return best;
@@ -1170,8 +1181,12 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
  * stationary points, whose squared equation (Q')^2 = 4 dr^2 Q is independent
  * of the sign branch and of R (identical to #dist_minfun). Where phi(t) is
  * outside the span the nearest arc point is an endpoint, covered by the two
- * endpoint point-distance minimisations. Taking the minimum over the
- * angle-gated on-span candidates and the two endpoint candidates is exact.
+ * endpoint point-distance minimisations. The minimum over the angle-gated
+ * on-span candidates and the two endpoint candidates is read in doubles. For
+ * a radius that does not change, the least is the distance of the path of the
+ * centre to the arc less the radius, and the value is the double nearest it,
+ * decided exactly (#arc_distance_offset_exact), or not positive where the disc
+ * reaches the arc.
  */
 double
 dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,

@@ -4347,6 +4347,63 @@ dx_filter(const DyadicCtx *ctx, DyadicX a)
  * Segments between tangent points, and the meetings they make
  *****************************************************************************/
 
+/* Set the arithmetic of a tier of #dyadic_pred_run: 0 doubles with a bound
+ * on their error, 1 pairs of doubles, 2 expansions, 3 #DyadicWide */
+static void
+dyadic_ctx_init_tier(DyadicCtx *ctx, int tier)
+{
+  dyadic_ctx_init(ctx, tier == DYADIC_TIERS - 1);
+  ctx->filter = (tier == 0);
+  ctx->dd = (tier == 1);
+  return;
+}
+
+/* The answer of a question in the tiers from @p first on, each building its
+ * points again, the first that tells it answering; the last tells every
+ * question */
+static int
+dyadic_pred_run_from(DyadicPred fn, const void *arg, int first)
+{
+  int r = 2;
+  for (int tier = first; tier < DYADIC_TIERS; tier++)
+  {
+    DyadicCtx ctx;
+    dyadic_ctx_init_tier(&ctx, tier);
+    r = fn(&ctx, arg);
+    bool again = (r == 2) || dyadic_ctx_unsafe(&ctx);
+    dyadic_ctx_free(&ctx);
+    if (! again)
+      return r;
+  }
+  return r;
+}
+
+/* The point the arenas of an arithmetic have reached, which
+ * #dyadic_ctx_release returns them to */
+static DyadicCtxMark
+dyadic_ctx_mark(const DyadicCtx *ctx)
+{
+  DyadicCtxMark m;
+  m.used = ctx->arena.used;
+  m.nblocks = ctx->arena.n;
+  m.wmark = dyadic_wide_arena_mark(&ctx->warena);
+  return m;
+}
+
+/* Return the arenas of an arithmetic to a point they reached, every value
+ * taken after it being released, and clear what its arithmetic recorded */
+static void
+dyadic_ctx_release(DyadicCtx *ctx, DyadicCtxMark m)
+{
+  for (int j = m.nblocks; j < ctx->arena.n; j++)
+    pfree(ctx->arena.blocks[j]);
+  ctx->arena.n = m.nblocks;
+  ctx->arena.used = m.used;
+  ctx->arena.unsafe = false;
+  dyadic_wide_arena_release(&ctx->warena, m.wmark);
+  return;
+}
+
 /* The answer of a question in expansions, and in #DyadicWide where those
  * leave their exact range, the question building its points again: the
  * tiers of #dyadic_pred_run past its filters, for a question whose own
@@ -4354,17 +4411,7 @@ dx_filter(const DyadicCtx *ctx, DyadicX a)
 static int
 dyadic_pred_run_expansions(DyadicPred fn, const void *arg)
 {
-  DyadicCtx ctx;
-  dyadic_ctx_init(&ctx, false);
-  int r = fn(&ctx, arg);
-  bool again = (r == 2) || ctx.arena.unsafe;
-  dyadic_ctx_free(&ctx);
-  if (! again)
-    return r;
-  dyadic_ctx_init(&ctx, true);
-  r = fn(&ctx, arg);
-  dyadic_ctx_free(&ctx);
-  return r;
+  return dyadic_pred_run_from(fn, arg, 2);
 }
 
 /* The answer of a question in doubles, then in pairs of doubles, each
@@ -4373,21 +4420,89 @@ dyadic_pred_run_expansions(DyadicPred fn, const void *arg)
 int
 dyadic_pred_run(DyadicPred fn, const void *arg)
 {
-  DyadicCtx ctx;
-  int r = 2;
-  bool again = true;
-  for (int pass = 0; pass < 2 && again; pass++)
+  return dyadic_pred_run_from(fn, arg, 0);
+}
+
+/**
+ * @brief Set a question asked many times of one witness, whose shared parts
+ * @p prep reads into @p states, an array of #DYADIC_TIERS values of
+ * @p size bytes, and whose asks @p ask answers
+ */
+void
+dyadic_prepared_init(DyadicPrepared *p, DyadicPrepFn prep, DyadicAskFn ask,
+  void *states, size_t size)
+{
+  p->prep = prep;
+  p->ask = ask;
+  for (int i = 0; i < DYADIC_TIERS; i++)
   {
-    dyadic_ctx_init(&ctx, false);
-    ctx.filter = (pass == 0);
-    ctx.dd = (pass == 1);
-    r = fn(&ctx, arg);
-    again = (r == 2) || ctx.arena.unsafe;
-    dyadic_ctx_free(&ctx);
+    p->ctx[i] = NULL;
+    p->read[i] = 0;
   }
-  if (! again)
-    return r;
-  return dyadic_pred_run_expansions(fn, arg);
+  p->states = (char *) states;
+  p->size = size;
+  return;
+}
+
+/**
+ * @brief Return the answer of one ask of a question set by
+ * #dyadic_prepared_init, through the tiers of #dyadic_pred_run
+ * @details A tier first reads the shared part, once, and keeps it with the
+ * point its arenas then reach; a tier that cannot read it is passed by every
+ * ask. Each ask is answered in the first tier that tells it, and releases
+ * what it took, so the next ask finds the arenas as the shared part left
+ * them. The tier of #DyadicWide tells every ask
+ */
+int
+dyadic_prepared_run(DyadicPrepared *p, const void *arg)
+{
+  int r = 2;
+  for (int i = 0; i < DYADIC_TIERS; i++)
+  {
+    if (p->read[i] == 2)
+      continue;
+    void *state = p->states + (size_t) i * p->size;
+    DyadicCtx *ctx = p->ctx[i];
+    if (p->read[i] == 0)
+    {
+      ctx = p->ctx[i] = palloc(sizeof(DyadicCtx));
+      dyadic_ctx_init_tier(ctx, i);
+      r = p->prep(ctx, arg, state);
+      if (r == 2 || dyadic_ctx_unsafe(ctx))
+      {
+        p->read[i] = 2;
+        dyadic_ctx_free(ctx);
+        pfree(ctx);
+        p->ctx[i] = NULL;
+        continue;
+      }
+      p->read[i] = 1;
+      p->mark[i] = dyadic_ctx_mark(ctx);
+    }
+    r = p->ask(ctx, arg, state);
+    bool unsafe = dyadic_ctx_unsafe(ctx);
+    /* Release what the ask took */
+    dyadic_ctx_release(ctx, p->mark[i]);
+    if (r != 2 && ! unsafe)
+      return r;
+  }
+  return r;
+}
+
+/**
+ * @brief Free the arithmetic a question set by #dyadic_prepared_init kept
+ */
+void
+dyadic_prepared_free(DyadicPrepared *p)
+{
+  for (int i = 0; i < DYADIC_TIERS; i++)
+    if (p->ctx[i])
+    {
+      dyadic_ctx_free(p->ctx[i]);
+      pfree(p->ctx[i]);
+      p->ctx[i] = NULL;
+    }
+  return;
 }
 
 /* The sign of a polynomial in exact sums, written once in the arithmetic of
