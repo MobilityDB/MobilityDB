@@ -206,6 +206,7 @@
 #if JSON
   #include <meos_json.h>
 #endif
+#include "temporal/span.h"
 #include "temporal/temporal_restrict.h"
 #include "temporal/tsequence.h"
 #include "temporal/tsequenceset.h"
@@ -3907,7 +3908,20 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
      * values whichever bounds the period excludes */
     TimestampTz tpt1, tpt2;
     int cross = 0;
-    if (lfinfo->tpfn_temp)
+    if (lfinfo->tpfn_inside)
+    {
+      /* A lift deciding the predicate strictly inside the segment over
+       * continuous time reads its ends as instants above and below: ever
+       * holds where it holds at some instant inside, and always fails where
+       * it fails at one (#tcbuffersegm_contains_inside) */
+      if (lfinfo->tpfn_inside(startvalue1, endvalue1, startvalue2, endvalue2,
+            lfinfo->param[0], lfinfo->ever) == lfinfo->ever)
+      {
+        pfree_array((void **) tofree, nfree);
+        return lfinfo->ever ? 1 : 0;
+      }
+    }
+    else if (lfinfo->tpfn_temp)
     {
       /* The function changes only at the bounds of the period [tpt1, tpt2]
        * that the turning point function returns, so it is read in the middle
@@ -3918,22 +3932,7 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
         endvalue2, lfinfo->param[0], start1->t, end1->t, tpi, NULL, 2);
       assert(cross <= 2);
       bool decides;
-      if (lfinfo->tpfn_temp_bound)
-      {
-        /* A lift with a bound function states with its turning point
-         * function the period where the predicate holds inside the segment,
-         * a touch at one instant or an interval: it holds inside the segment
-         * where the period meets its interior, and fails there where the
-         * period does not cover it */
-        if (cross == 1)
-          tpi[1] = tpi[0];
-        bool holds = cross && (tpi[0] < tpi[1] ||
-          (tpi[0] > start1->t && tpi[0] < end1->t));
-        bool fails = ! cross || tpi[0] > start1->t || tpi[1] < end1->t;
-        decides = lfinfo->ever ? holds : fails;
-        cross = 0;
-      }
-      else if (cross == 0)
+      if (cross == 0)
         decides = eafunc_segments_at(startvalue1, endvalue1, startvalue2,
           endvalue2, start1, end1, start1->t + (end1->t - start1->t) / 2,
           lower_inc, lfinfo) == lfinfo->ever;
@@ -4143,8 +4142,10 @@ eafunc_tstepseq_tstepseq(const TSequence *seq1, const TSequence *seq2,
    * take the values of their instants at the upper bound only when the
    * period includes it, and up to it the values read at the instants before,
    * whose first is the lower bound */
-  TimestampTz upper = DatumGetTimestampTz(inter->upper) -
-    (inter->upper_inc ? 0 : 1);
+  TimestampTz upper;
+  tstz_bounds_whole_us(DatumGetTimestampTz(inter->lower),
+    DatumGetTimestampTz(inter->upper), inter->lower_inc, inter->upper_inc,
+    NULL, &upper);
   int i = 0, j = 0, nfree = 0;
   if (inst1->t < lower)
   {

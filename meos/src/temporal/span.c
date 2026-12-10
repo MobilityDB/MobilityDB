@@ -1959,6 +1959,29 @@ numspan_delta_scale_iter(Span *s, Datum origin, Datum delta, bool hasdelta,
 }
 
 /**
+ * @brief Return true if the timestamps between two bounds hold a microsecond
+ * @details The first and last whole microseconds are set in the output
+ * arguments: a bound is a whole microsecond, and an exclusive one is moved a
+ * microsecond inward
+ * @param[in] lower,upper Bounds
+ * @param[in] lower_inc,upper_inc True when the bounds are inclusive
+ * @param[out] first,last First and last whole microseconds, the first after
+ * the last where the bounds hold none; either may be NULL
+ */
+bool
+tstz_bounds_whole_us(TimestampTz lower, TimestampTz upper, bool lower_inc,
+  bool upper_inc, TimestampTz *first, TimestampTz *last)
+{
+  TimestampTz lo = lower + (lower_inc ? 0 : 1);
+  TimestampTz hi = upper - (upper_inc ? 0 : 1);
+  if (first)
+    *first = lo;
+  if (last)
+    *last = hi;
+  return lo <= hi;
+}
+
+/**
  * @brief Shift and/or scale a timestamptz span by a delta and a scale
  */
 void

@@ -141,15 +141,12 @@ typedef struct
                                  point function dates it at an instant at which
                                  the predicate need not hold; NULL where it
                                  holds at every turning point */
-  tpfunc_temp_at tpfn_temp_bound; /**< Value of the predicate at an end of a
-                                 segment that bounds the period the turning
-                                 point function returns, when it need not hold
-                                 there, as a disk does not contain a point on
-                                 its boundary; NULL where it holds at every
-                                 such end. A lift with one states with its
-                                 turning point function the period where the
-                                 predicate holds inside a segment, which the
-                                 ever and always walk takes as it is */
+  tpfunc_temp_inside tpfn_inside; /**< Ever or always semantics of the
+                                 predicate strictly inside a segment of two
+                                 temporal types, decided over continuous time,
+                                 which the ever and always walk reads in place
+                                 of the turning point function; NULL where the
+                                 turning point function decides it */
 } LiftedFunctionInfo;
 
 /*****************************************************************************/

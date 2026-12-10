@@ -5250,13 +5250,15 @@ area_sum_nearest(const AreaSum *acc, double *result)
  * `C = |w0|^2 - L0^2`, each a sum of products of the input doubles, held
  * exactly as #point_motion_squares holds its sums, in @p ar. The distance is
  * the sum @p d + @p dlo, exactly, so that the midpoint of two doubles can be
- * one
+ * one. Where @p L0 and @p dL are not NULL, the exact `L0` and `dL` are set in
+ * them
  */
 static void
 point_motion_dwithin_coeffs(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
   double rb0, double rb1, double d, double dlo, DyadicWideArena *ar,
-  DyadicWide **A, DyadicWide **B, DyadicWide **C)
+  DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **L0,
+  const DyadicWide **dL)
 {
   assert(ndims == 2 || ndims == 3);
   const DyadicWide *l0, *dl;
@@ -5291,6 +5293,10 @@ point_motion_dwithin_coeffs(const double *a0, const double *a1,
   sq = dyadic_wide_mul(ar, l0, l0);
   sq->sign = - sq->sign;
   *C = dyadic_wide_add(ar, *C, sq);
+  if (L0)
+    *L0 = l0;
+  if (dL)
+    *dL = dl;
   return;
 }
 
@@ -5305,7 +5311,10 @@ typedef struct
   const DyadicWide *B2D; /**< 2 B D */
   const DyadicWide *CD2; /**< C D^2 */
   const DyadicWide *BD;  /**< B D, for the vertex test A n + B D */
-  DyadicWideArena *ar;   /**< Arena of the four and of each sign read */
+  const DyadicWide *B, *C; /**< B and C, for the estimates of the roots and
+                                the sign at the vertex */
+  int64 D;               /**< D */
+  DyadicWideArena *ar;   /**< Arena of the values and of each sign read */
   double a, b2d, cd2, bd; /**< The four in doubles (#dyadic_wide_approx) */
   bool approx;      /**< Whether the doubles are set and each lies within
                          2^-51 of its exact value, relatively */
@@ -5317,17 +5326,20 @@ typedef struct
 /**
  * @brief Return the sign of `D^2 q(n / D)` (@p vertex false) or of
  * `A n + B D` (@p vertex true), exactly
- * @details A filter reads it first in doubles where #dwithin_grid_set holds
- * them. Each coefficient in doubles lies within 2^-51 of the exact one
- * relatively, and the evaluation rounds at most five times, so the value in
- * doubles lies within `2^-49 M` of the exact one, with `M` the sum of the
- * magnitudes of its terms; a value beyond `2^-47 M` carries the exact sign.
+ * @details A filter reads it first in doubles where #dwithin_grid_set or
+ * #dwithin_grid_set_affine holds them. Each coefficient in doubles lies
+ * within 2^-51 of the exact one relatively, and the evaluation rounds at most
+ * five times, so the value in doubles lies within `2^-49 M` of the exact one,
+ * with `M` the sum of the magnitudes of its terms; a value beyond `2^-47 M`
+ * carries the exact sign.
  * The exact sign on #DyadicWide answers the rest, and wherever a double
  * overflows, or `M` is not a normal double
  */
 static int
 dwithin_grid_sign(const DWithinGrid *g, int64 n, bool vertex)
 {
+  /* The quadratic is read only on a grid set by #dwithin_grid_set */
+  assert(vertex || g->B2D);
   if (g->approx && n >= 0 && n <= DWITHIN_GRID_EXACT_N)
   {
     double dn = (double) n, v, M;
@@ -5501,44 +5513,43 @@ dwithin_grid_last(const DWithinGrid *g, int64 lo, int64 hi, double est,
 }
 
 /**
- * @brief Return the smallest @p n in (@p lo, @p hi] at which the sign of
- * `D^2 q(n / D)` is not positive (#grid_sign_first)
- */
-static int64
-dwithin_grid_first(const DWithinGrid *g, int64 lo, int64 hi, double est)
-{
-  return grid_sign_first(g, dwithin_grid_sign_q, lo, hi, est);
-}
-
-/**
  * @brief Return the microsecond, from the start of a segment of @p D
- * microseconds, that bounds a period at a root of the quadratic of
- * #point_motion_dwithin_coeffs: the last whole microsecond within before a
- * root at which the discs leave, the first one within after a root at which
- * they come within, so that the period holds exactly the whole microseconds
- * at which they are within
- * @param[in] g The quadratic at the whole microseconds
+ * microseconds, that bounds a period at a root of a quadratic
+ * @details The period is that at which the sign @p fn, read on the quadratic
+ * of #point_motion_dwithin_coeffs, is not positive: the bound is the last
+ * whole microsecond at which it is not positive before a root at which it
+ * turns positive, the first one after a root at which it stops being
+ * positive, so that the period holds exactly the whole microseconds at which
+ * the sign is not positive
+ * @param[in] ctx,fn The sign and its operands
  * @param[in] root A double estimate of the root, a fraction of the segment
  * @param[in] D Duration of the segment
- * @param[in] rising True for a root at which the quadratic turns positive,
- * false for one at which it stops being positive
- * @param[in] lo,hi Microseconds bracketing the root: the quadratic is not
+ * @param[in] rising True for a root at which the sign turns positive, false
+ * for one at which it stops being positive
+ * @param[in] lo,hi Microseconds bracketing the root: the sign is not
  * positive at @p lo and positive at @p hi where @p rising, and the reverse
  * otherwise
  */
 static int64
-dwithin_grid_root(const DWithinGrid *g, double root, int64 D, bool rising,
-  int64 lo, int64 hi)
+dwithin_grid_root(const void *ctx, GridSignFn fn, double root, int64 D,
+  bool rising, int64 lo, int64 hi)
 {
   double est = root * (double) D;
-  /* A root at which the quadratic turns positive: the last n at which it is
-   * not positive */
+  /* A root at which the sign turns positive: the last n at which it is not
+   * positive */
   if (rising)
-    return dwithin_grid_last(g, lo, hi, est, false);
+    return grid_sign_last(ctx, fn, lo, hi, est);
   /* A root at which it stops being positive: the first m at which it is not
    * positive */
-  return dwithin_grid_first(g, lo, hi, est);
+  return grid_sign_first(ctx, fn, lo, hi, est);
 }
+
+/* The signs of the quadratic of #point_motion_dwithin_coeffs at the ends of
+ * a segment that #point_motion_dwithin_period_filter_ends decides */
+#define FILTER_Q0_NEG 1   /**< q(0) certainly negative */
+#define FILTER_Q0_POS 2   /**< q(0) certainly positive */
+#define FILTER_Q1_NEG 4   /**< q(1) certainly negative */
+#define FILTER_Q1_POS 8   /**< q(1) certainly positive */
 
 /**
  * @brief Return 1, 2 or 0 where two discs moving linearly over a segment are
@@ -5561,12 +5572,18 @@ dwithin_grid_root(const DWithinGrid *g, double root, int64 D, bool rising,
  * certainly concave, or certainly convex with its vertex certainly outside,
  * and at the vertex where `A C - B^2` is certainly positive. Each bound is
  * widened by #MOTION_FILTER_SLACK and each comparison read by
- * #point_motion_filter_exceeds
+ * #point_motion_filter_exceeds. A second radius may be negated with a zero
+ * distance, `L` then the difference of the radii, which may be negative, as
+ * #point_motion_contains_period_exact reads it: the magnitudes of the radii
+ * enter `M`, an `L` certainly negative throughout is never within, and the
+ * discs are within throughout only where `L` is not negative at both ends.
+ * Where @p ends is not NULL, the signs of `q` that doubles decide at the ends
+ * are set in it (#FILTER_Q0_NEG and its siblings), 0 where none is read.
  */
 static int
-point_motion_dwithin_period_filter(const double *a0, const double *a1,
+point_motion_dwithin_period_filter_ends(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
-  double rb0, double rb1, double d)
+  double rb0, double rb1, double d, int *ends)
 {
   double A = 0.0, B = 0.0, C = 0.0, T = 0.0, M = 0.0, G = 0.0;
   for (int c = 0; c < ndims; c++)
@@ -5592,7 +5609,7 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   B -= L0 * dL;
   C -= L0 * L0;
   T += fabs(L0) + fabs(dL);
-  M = Max(M, Max(Max(Max(ra0, ra1), Max(rb0, rb1)), d));
+  M = Max(M, Max(Max(Max(ra0, ra1), Max(fabs(rb0), fabs(rb1))), d));
   /* The negations also refuse a NaN, which T carries from any input */
   if (! (T <= MOTION_FILTER_MAXMAG) || ! (M <= MOTION_FILTER_MAXMAG) ||
       M < MOTION_FILTER_MINMAG)
@@ -5606,8 +5623,10 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
    * a sum of gaps of at most T in all, exceeds G less 8 e (T + 4 e); the
    * largest L is within 4 e of the exact one, and taken above it */
   double Lmax = Max(L0, L0 + dL) + 4.0 * e;
-  if (point_motion_filter_exceeds(G - sl * 8.0 * e * (T + 4.0 * e),
-      sl * Lmax * Lmax))
+  /* L negative throughout, which only a negated radius makes: never within */
+  if (Lmax < 0.0 ||
+      point_motion_filter_exceeds(G - sl * 8.0 * e * (T + 4.0 * e),
+        sl * Lmax * Lmax))
     return 0;
   const double E = sl * (e * (2.0 * T + 4.0 * e) + 0x1p-50 * T * T);
   double q1 = (A + 2.0 * B) + C;
@@ -5617,7 +5636,13 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   bool out0 = point_motion_filter_exceeds(C - E, 0.0);
   bool in1 = point_motion_filter_exceeds(0.0, q1 + e1);
   bool out1 = point_motion_filter_exceeds(q1 - e1, 0.0);
-  if (in0 && in1)
+  if (ends)
+    *ends = (in0 ? FILTER_Q0_NEG : 0) | (out0 ? FILTER_Q0_POS : 0) |
+      (in1 ? FILTER_Q1_NEG : 0) | (out1 ? FILTER_Q1_POS : 0);
+  /* Within throughout where L is not negative at both ends, the signs of the
+   * rounded sums being exact for a zero distance, the only one a negated
+   * radius comes with */
+  if (in0 && in1 && L0 >= 0.0 && (ra1 + rb1) + d >= 0.0)
     return 1;
   /* Within at an end, so within at some instant */
   if (! out0 || ! out1)
@@ -5652,9 +5677,26 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   return -1;
 }
 
-static int dwithin_quadratic_period(DyadicWideArena *ar,
+/**
+ * @brief Return #point_motion_dwithin_period_filter_ends without the end signs
+ */
+static inline int
+point_motion_dwithin_period_filter(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, double d)
+{
+  return point_motion_dwithin_period_filter_ends(a0, a1, b0, b1, ndims, ra0,
+    ra1, rb0, rb1, d, NULL);
+}
+
+static int dwithin_quadratic_segment(DyadicWideArena *ar,
   const DyadicWide *Aq, const DyadicWide *Bq, const DyadicWide *Cq, int64 D,
   int64 *n1, int64 *n2);
+static int dwithin_quadratic_period(const DWithinGrid *g, const void *ctx,
+  GridSignFn fn, int64 lo, int64 hi, bool inlo, bool inhi, int64 *n1,
+  int64 *n2);
+static void dwithin_grid_set_affine(DyadicWideArena *ar, DWithinGrid *g,
+  const DyadicWide *A, const DyadicWide *B, int64 D);
 static void dwithin_grid_set(DyadicWideArena *ar, DWithinGrid *g,
   const DyadicWide *A, const DyadicWide *B, const DyadicWide *C, int64 D);
 static int point_motion_dwithin_period_wide(const double *a0,
@@ -5745,7 +5787,7 @@ point_motion_dwithin_at_exact(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &g, A, B, C, D);
   bool result = dwithin_grid_sign(&g, n, false) <= 0;
   dyadic_wide_arena_free(ar);
@@ -5753,39 +5795,559 @@ point_motion_dwithin_at_exact(const double *a0, const double *a1,
 }
 
 /**
- * @brief Return the sign of the discriminant of the quadratic whose sign says
- * whether a disc moving linearly over a segment covers another one, exactly
- * @details The first disc covers the second one where the distance of their
- * centres is at most the difference L of their radii, where
- * `q(f) = |w(f)|^2 - L(f)^2 = A f^2 + 2 B f + C` is not positive and L is not
- * negative: the quadratic of #point_motion_dwithin_coeffs with the radius of
- * the second disc negated and a zero distance. Its discriminant `B^2 - A C`
- * is a sign of degree four in the input doubles, read on the exact
- * coefficients by #dyadic_wide_product_cmp: zero where the two roots are one,
- * the discs grazing at a single instant
+ * @brief Grids of the contains and covers of two discs for #contains_grid_sign
+ * @details The quadratic of #point_motion_dwithin_coeffs with the radius of
+ * the second disc negated, read at the whole microseconds of a segment, and
+ * the difference of the radii
+ */
+typedef struct
+{
+  DWithinGrid g;          /**< The quadratic */
+  DWithinGrid l;          /**< The difference L of the radii negated, read
+                               as the vertex test of a grid (#dwithin_grid_sign
+                               with vertex): `A n + B D` is `- D L(n / D)`,
+                               with A = -(L1 - L0) and B = -L0 */
+  bool point0, point1;    /**< Whether the relation is contains and the
+                               second disc a point at the start, at the end */
+} ContainsGrid;
+
+/**
+ * @brief Return the sign of the gap of a #ContainsGrid at the microsecond @p n
+ * @details The sign is not positive where the first disc contains or covers the
+ * second one there, exactly. Read where the difference L of the radii is not
+ * negative. The first disc covers the second one where the gap `|w| - L` is not
+ * positive, where `D^2 q(n / D)` is not positive (#dwithin_grid_sign). It
+ * contains it there too, save at an instant at which the second disc is a point
+ * and the gap vanishes, a point on the boundary of the first disc, contained
+ * only where L vanishes too, a point on a point (#cbuffer_contains). The radius
+ * of the second disc is affine and not negative, so it is zero inside the
+ * segment only where it is zero at both ends
+ */
+static int
+contains_grid_sign(const void *ctx, int64 n)
+{
+  const ContainsGrid *c = (const ContainsGrid *) ctx;
+  int sign = dwithin_grid_sign(&c->g, n, false);
+  if (sign != 0)
+    return sign;
+  bool point = (n == 0) ? c->point0 :
+    ((n == c->g.D) ? c->point1 : (c->point0 && c->point1));
+  if (! point)
+    return 0;
+  return (dwithin_grid_sign(&c->l, n, true) == 0) ? 0 : 1;
+}
+
+static int point_motion_contains_period_wide(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, int64 D,
+  int64 *n1, int64 *n2);
+
+/**
+ * @brief Return the period of a segment during which a disc contains another
+ * @details The function returns 2, 1 or 0 where a disc moving linearly over a
+ * segment of @p D microseconds contains or covers another one during a period
+ * of it, at a single whole microsecond of it, or at none. The microseconds from
+ * the start of the segment that bound the period are set in @p n1 and @p n2.
+ * The first disc covers the second one where the gap `|w(f)| - L(f)` is not
+ * positive, `w` the difference of the centres and `L` that of the radii, which
+ * may be negative: where the quadratic of #point_motion_dwithin_coeffs, with
+ * the radius of the second disc negated and a zero distance, is not positive
+ * and `L` is not negative. It contains it there too, save at an instant at
+ * which the second disc is a point on the boundary of the first one
+ * (#contains_grid_sign): contains differs from covers only at an instant at
+ * which the second disc is a point. `L` is affine, so the whole microseconds at
+ * which it is not negative form a bracket, whose bounds a search on its exact
+ * sign finds. The gap is convex, so the microseconds of the bracket at which
+ * the relation holds form one interval. The period holds exactly them, the rule
+ * of a within period: its bounds are found by the engine of the within periods
+ * (#dwithin_quadratic_period) on the exact sign of the relation, and a period
+ * holding no whole microsecond gives 0. The filter of the within periods
+ * (#point_motion_dwithin_period_filter) answers where doubles decide that the
+ * relation holds over the whole segment or never.
  * @param[in] a0,a1 Centre of the first disc at the start and at the end
  * @param[in] b0,b1 Centre of the second disc at the start and at the end
  * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] ra0,ra1 Radius of the first disc at the start and at the end
  * @param[in] rb0,rb1 Radius of the second disc at the start and at the end
- * @param[out] asign Sign of the leading coefficient A
- * @return 1, 0 or -1 for a discriminant positive, zero or negative
+ * @param[in] contains True for contains, false for covers
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ * @pre The radii are finite and not negative, `D > 0`
  */
 int
-point_motion_contains_disc_sign(const double *a0, const double *a1,
+point_motion_contains_period_exact(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
-  double rb0, double rb1, int *asign)
+  double rb0, double rb1, bool contains, int64 D, int64 *n1, int64 *n2)
 {
-  assert(ndims == 2 || ndims == 3); assert(asign);
+  assert(D > 0); assert(ndims == 2 || ndims == 3);
+  assert(ra0 >= 0.0 && ra1 >= 0.0 && rb0 >= 0.0 && rb1 >= 0.0);
+  int filter = point_motion_dwithin_period_filter(a0, a1, b0, b1, ndims, ra0,
+    ra1, - rb0, - rb1, 0.0);
+  if (filter == 1)
+  {
+    *n1 = 0;
+    *n2 = D;
+    return 2;
+  }
+  if (filter == 0)
+    return 0;
+  return point_motion_contains_period_wide(a0, a1, b0, b1, ndims, ra0, ra1,
+    rb0, rb1, contains, D, n1, n2);
+}
+
+/**
+ * @brief Return #point_motion_contains_period_exact on the exact quadratic
+ * @details It answers a segment the filter does not settle. Kept out of line,
+ * as #point_motion_dwithin_period_wide is
+ */
+static pg_noinline int
+point_motion_contains_period_wide(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, int64 D, int64 *n1, int64 *n2)
+{
+  /* L negative at both ends, the signs of the rounded differences being
+   * exact, is negative throughout */
+  double l0 = ra0 - rb0, l1 = ra1 - rb1;
+  if (l0 < 0.0 && l1 < 0.0)
+    return 0;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
+  const DyadicWide *l0x, *dlx;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, - rb0, - rb1,
-    0.0, 0.0, ar, &A, &B, &C);
-  *asign = A->sign;
-  int sign = dyadic_wide_product_cmp(ar, B, B, A, C);
+    0.0, 0.0, ar, &A, &B, &C, &l0x, &dlx);
+  ContainsGrid c;
+  dwithin_grid_set(ar, &c.g, A, B, C, D);
+  /* The difference of the radii negated, -L0 and -(L1 - L0), with
+   * L = ra - rb, from the exact L0 and dL of the quadratic */
+  dwithin_grid_set_affine(ar, &c.l, dyadic_wide_neg(ar, dlx),
+    dyadic_wide_neg(ar, l0x), D);
+  c.point0 = contains && rb0 == 0.0;
+  c.point1 = contains && rb1 == 0.0;
+  /* The bracket of the whole microseconds at which L is not negative, from
+   * the root of L in doubles */
+  int64 lo = 0, hi = D;
+  if (l0 < 0.0)
+    lo = grid_sign_first(&c.l, &dwithin_grid_sign_v, 0, D,
+      l0 / (l0 - l1) * (double) D);
+  else if (l1 < 0.0)
+    hi = grid_sign_last(&c.l, &dwithin_grid_sign_v, 0, D,
+      l0 / (l0 - l1) * (double) D);
+  bool inlo = contains_grid_sign(&c, lo) <= 0;
+  bool inhi = (hi == lo) ? inlo : contains_grid_sign(&c, hi) <= 0;
+  int result = dwithin_quadratic_period(&c.g, &c, &contains_grid_sign, lo, hi,
+    inlo, inhi, n1, n2);
+  /* A period holding no whole microsecond gives none */
+  if (result == 1 && *n1 > *n2)
+    result = 0;
   dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief A polynomial of degree at most 4 in the fraction of a segment, its
+ * coefficients exact, the lowest first, @p deg -1 for the zero polynomial,
+ * the quadratic of #dwithin_grid_set read to the fourth degree
+ */
+typedef struct
+{
+  int deg;
+  const DyadicWide *c[5];
+} WidePoly;
+
+/** @brief An interval of the fractions of a segment, @p empty or [lo, hi] */
+typedef struct
+{
+  bool empty;
+  WideFrac lo, hi;
+} WideSpan;
+
+static int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
+  const WideFrac *x);
+static WideSpan wide_span_nonneg(DyadicWideArena *ar, const WidePoly *l);
+static WideFrac wide_frac_grid(DyadicWideArena *ar, int64 n, int64 D);
+
+/**
+ * @brief Return true if a convex quadratic has its vertex inside an interval
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C`, convex where `A > 0`,
+ * with its vertex at `-B / A`. The vertex is compared exactly with the ends of
+ * the interval of fractions and is inside where it lies strictly between them
+ */
+static bool
+quadratic_vertex_inside(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const WideSpan *J)
+{
+  if (A->sign <= 0)
+    return false;
+  WideFrac v = {dyadic_wide_neg(ar, B), A};
+  return wide_frac_cmp(ar, &J->lo, &v) < 0 && wide_frac_cmp(ar, &v, &J->hi) < 0;
+}
+
+/**
+ * @brief Return the sign of a convex quadratic at its vertex, exactly
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C` with `A > 0`, whose
+ * value at the vertex `-B / A` is `(A C - B^2) / A`
+ */
+static int
+quadratic_vertex_sign(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const DyadicWide *C)
+{
+  assert(A->sign > 0);
+  return dyadic_wide_product_cmp(ar, A, C, B, B);
+}
+
+/**
+ * @brief Return the sign of the least of a quadratic over an interval, exactly
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C` and the interval of
+ * fractions @p J is not empty. The least is at an end of @p J
+ * (#wide_poly_sign_at), or at the vertex where the parabola is convex and the
+ * vertex lies strictly inside (#quadratic_vertex_inside,
+ * #quadratic_vertex_sign). The signs at the ends are set in @p s1 and @p s2,
+ * and that at the vertex in @p sv, 2 where the vertex is not read
+ */
+static int
+quadratic_least_sign(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const DyadicWide *C, const WideSpan *J, int *s1,
+  int *s2, int *sv)
+{
+  WidePoly q = {2, {C, dyadic_wide_add(ar, B, B), A}};
+  *s1 = wide_poly_sign_at(ar, &q, &J->lo);
+  *s2 = wide_poly_sign_at(ar, &q, &J->hi);
+  *sv = 2;
+  int sign = Min(*s1, *s2);
+  if (quadratic_vertex_inside(ar, A, B, J))
+  {
+    *sv = quadratic_vertex_sign(ar, A, B, C);
+    sign = Min(sign, *sv);
+  }
   return sign;
+}
+
+/**
+ * @brief Return the filtered sign of a quadratic at an end of a segment
+ * @details The sign is that of the quadratic of #point_motion_dwithin_coeffs
+ * at the start (@p end false) or at the end of a segment where the filters of
+ * #polynomial_sign_filter carry it, and 2 where they cannot tell. The sums are
+ * those of #quadratic_least_sign_filter, and the signs those of
+ * `q(0) = C = u . u - L0^2` and of
+ * `q(1) = A + 2 B + C = |u + v|^2 - (L0 + dL)^2`
+ */
+static int
+quadratic_end_sign_filter(const ExactSum *sums, int ndims, bool end)
+{
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  PolyTerm t[3 * 3 + 3];
+  int n = 0;
+  for (int i = 0; i < ndims; i++)
+  {
+    if (end)
+    {
+      t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+      t[n++] = (PolyTerm) {2.0, 2, {i, ndims + i}};
+    }
+    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
+  }
+  if (end)
+  {
+    t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+    t[n++] = (PolyTerm) {-2.0, 2, {L, R}};
+  }
+  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
+  return polynomial_sign_filter(sums, t, n);
+}
+
+/**
+ * @brief Return the sign of the least of a quadratic over [0, 1] in doubles
+ * @details The sign is that of the least over [0, 1] of the quadratic of
+ * #point_motion_dwithin_coeffs where the filters of #polynomial_sign_filter
+ * carry it, and 2 where they cannot tell. The quadratic
+ * `q(f) = A f^2 + 2 B f + C` is read as polynomials in exact sums of the input
+ * doubles, set in @p sums: `u` in the coordinates 0 to `ndims - 1`, `v` in
+ * `ndims` to `2 ndims - 1`, `L0` at `2 ndims` and
+ * `dL` at `2 ndims + 1`, with `A = v . v - dL^2`, `B = u . v - L0 dL` and
+ * `C = u . u - L0^2`. The least of `q` is the least of `C` and
+ * `A + 2 B + C`, and of the value at the vertex where `A > 0`, `B < 0` and
+ * `A + B > 0`, whose sign is that of
+ * `A C - B^2 = |u|^2 |v|^2 - (u . v)^2 - L0^2 |v|^2 - dL^2 |u|^2 +
+ * 2 L0 dL (u . v)`, the terms of the two first products in one coordinate
+ * cancelling, as #quadratic_least_sign reads it exactly
+ */
+static int
+quadratic_least_sign_filter(const ExactSum *sums, int ndims)
+{
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  /* The ends, C and A + 2 B + C */
+  for (int end = 0; end <= 1; end++)
+  {
+    int se = quadratic_end_sign_filter(sums, ndims, end);
+    if (se == 2)
+      return 2;
+    if (se < 0)
+      return -1;
+  }
+  /* Both ends are clear: the vertex decides where it lies inside */
+  PolyTerm t[21];
+  int n = 0;
+  for (int i = 0; i < ndims; i++)
+    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+  int sa = polynomial_sign_filter(sums, t, n);
+  if (sa == 2)
+    return 2;
+  if (sa < 0)
+    return 1;
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
+  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
+  int sb = polynomial_sign_filter(sums, t, n);
+  if (sb == 2)
+    return 2;
+  if (sb > 0)
+    return 1;
+  /* A + B */
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+  {
+    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
+  }
+  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
+  int sab = polynomial_sign_filter(sums, t, n);
+  if (sab == 2)
+    return 2;
+  if (sab < 0)
+    return 1;
+  /* A C - B^2 */
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+    for (int j = 0; j < ndims; j++)
+    {
+      if (i == j)
+        continue;
+      t[n++] = (PolyTerm) {1.0, 4, {ndims + i, ndims + i, j, j}};
+      t[n++] = (PolyTerm) {-1.0, 4, {i, ndims + i, j, ndims + j}};
+    }
+  for (int i = 0; i < ndims; i++)
+  {
+    t[n++] = (PolyTerm) {-1.0, 4, {L, L, ndims + i, ndims + i}};
+    t[n++] = (PolyTerm) {-1.0, 4, {R, R, i, i}};
+    t[n++] = (PolyTerm) {2.0, 4, {L, R, i, ndims + i}};
+  }
+  int sv = polynomial_sign_filter(sums, t, n);
+  if (sv == 2)
+    return 2;
+  return (sv < 0) ? -1 : 1;
+}
+
+/**
+ * @brief Return the filtered answer of #point_motion_contains_inside_wide
+ * @details The answer is 1 or 0 where the filters of #polynomial_sign_filter
+ * decide it, and 2 where they cannot tell. The quadratic of
+ * #point_motion_dwithin_coeffs, with the radius of the second disc negated and
+ * a zero distance, is read in exact sums of the input doubles as
+ * #quadratic_least_sign_filter reads it, with
+ * `u = a0 - b0`, `v = (a1 - b1) - (a0 - b0)`, `L0 = ra0 - rb0` and
+ * `dL = (ra1 - rb1) - (ra0 - rb0)`. The filters never answer a zero, so a
+ * sign they carry is never that of a tangency, at which strictness is read.
+ * Always, with `L` not negative at both ends, holds where `q(0)` and `q(1)`
+ * are negative and fails where one is positive (#quadratic_end_sign_filter).
+ * Ever, with `L` not negative at both ends, holds where the least of `q` over
+ * [0, 1] is negative and fails where it is positive; where `L` changes sign
+ * inside the segment the exact route reads it, `q` being
+ * `|v L0 - u dL|^2 / dL^2`, never negative, at the root of `L`.
+ */
+static int
+point_motion_contains_inside_filter(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool ever)
+{
+  /* The signs of the rounded differences of the radii are exact */
+  if (ra0 - rb0 < 0.0 || ra1 - rb1 < 0.0)
+    return 2;
+  ExactSum sums[8];
+  for (int i = 0; i < ndims; i++)
+  {
+    const double tu[2] = {a0[i], - b0[i]};
+    const double tv[4] = {a1[i], - b1[i], - a0[i], b0[i]};
+    exact_sum_set(&sums[i], tu, 2);
+    exact_sum_set(&sums[ndims + i], tv, 4);
+  }
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  const double tl[2] = {ra0, - rb0}, tr[4] = {ra1, - rb1, - ra0, rb0};
+  exact_sum_set(&sums[L], tl, 2);
+  exact_sum_set(&sums[R], tr, 4);
+  if (ever)
+  {
+    int s = quadratic_least_sign_filter(sums, ndims);
+    return (s == 2) ? 2 : (s < 0) ? 1 : 0;
+  }
+  /* Always: q(0) and q(1) negative, or one positive */
+  for (int end = 0; end <= 1; end++)
+  {
+    int se = quadratic_end_sign_filter(sums, ndims, end);
+    if (se == 2)
+      return 2;
+    if (se > 0)
+      return 0;
+  }
+  return 1;
+}
+
+static bool point_motion_contains_inside_wide(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, bool ever);
+
+/**
+ * @brief Return true if a moving disc contains another one inside a segment
+ * @details The answer is decided exactly over continuous time: whether the
+ * relation holds at some instant strictly inside the segment (@p ever) or at
+ * every one. The relation is that of #point_motion_contains_period_exact:
+ * the first disc covers the second one where the gap `|w(f)| - L(f)` is not
+ * positive, `w` the difference of the centres and `L` that of the radii, and
+ * contains it there too, save at an instant at which the second disc is a
+ * point on the boundary of the first one. The callers read the ends of the
+ * segment as instants, so only the open segment is answered here, as
+ * #point_motion_dwithin_exact answers the within distance over continuous
+ * time. The filter of the within periods
+ * (#point_motion_dwithin_period_filter_ends) answers where doubles prove the
+ * gap negative at both ends, so negative throughout, the gap being convex,
+ * or the relation false over the whole segment, and the signs it proves at
+ * the ends answer next to them; the filters of the exact sums
+ * (#point_motion_contains_inside_filter) answer where they carry the signs
+ * the answer reads, and the wide dyadics the rest.
+ * @param[in] a0,a1 Centre of the first disc at the start and at the end
+ * @param[in] b0,b1 Centre of the second disc at the start and at the end
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[in] ra0,ra1 Radius of the first disc at the start and at the end
+ * @param[in] rb0,rb1 Radius of the second disc at the start and at the end
+ * @param[in] contains True for contains, false for covers
+ * @param[in] ever True for the ever semantics, false for the always one
+ * @pre The radii are finite and not negative
+ */
+bool
+point_motion_contains_inside_exact(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, bool ever)
+{
+  assert(ndims == 2 || ndims == 3);
+  assert(ra0 >= 0.0 && ra1 >= 0.0 && rb0 >= 0.0 && rb1 >= 0.0);
+  int ends = 0;
+  int filter = point_motion_dwithin_period_filter_ends(a0, a1, b0, b1, ndims,
+    ra0, ra1, - rb0, - rb1, 0.0, &ends);
+  /* The gap is certainly negative at both ends, so throughout, where even a
+   * point is contained, or the relation holds nowhere on the segment */
+  if (filter == 1 || filter == 0)
+    return filter == 1;
+  /* The signs of the rounded differences of the radii are exact. Ever holds
+   * where the gap is negative at an end, so next to it inside; always fails
+   * where it is positive at an end or L negative there, so next to it */
+  double l0 = ra0 - rb0, l1 = ra1 - rb1;
+  if (ever && (((ends & FILTER_Q0_NEG) && l0 > 0.0) ||
+      ((ends & FILTER_Q1_NEG) && l1 > 0.0)))
+    return true;
+  if (! ever && ((ends & (FILTER_Q0_POS | FILTER_Q1_POS)) || l0 < 0.0 ||
+      l1 < 0.0))
+    return false;
+  int sign = point_motion_contains_inside_filter(a0, a1, b0, b1, ndims, ra0,
+    ra1, rb0, rb1, ever);
+  if (sign != 2)
+    return sign == 1;
+  return point_motion_contains_inside_wide(a0, a1, b0, b1, ndims, ra0, ra1,
+    rb0, rb1, contains, ever);
+}
+
+/**
+ * @brief Return #point_motion_contains_inside_exact on the exact quadratic
+ * @details The relation is read on the quadratic `q(f) = |w(f)|^2 - L(f)^2`
+ * of #point_motion_dwithin_coeffs, with the radius of the second disc
+ * negated and a zero distance, and on the affine `L`: the first disc covers
+ * the second one at `f` where `q(f)` is not positive and `L(f)` is not
+ * negative. The gap is convex, so the instants at which it covers it form
+ * one closed interval.
+ * - Always: it covers it at every instant of the open segment where it
+ *   covers it at both ends, by convexity and continuity, whether or not the
+ *   segment holds its ends. Contains then fails inside only where the second
+ *   disc is a point throughout and the gap vanishes throughout, save a point
+ *   on a point, `L` zero throughout.
+ * - Ever: over the interval `J` of the fractions of [0, 1] at which `L` is
+ *   not negative, bounded by the exact root of `L` (#wide_span_nonneg), the
+ *   least of `q` is read
+ *   at the ends of `J` and at the vertex of `q` where it is convex and its
+ *   vertex lies inside `J`, each a fraction of exact values. A negative least
+ *   is a negative gap, held over an open interval, which meets the open
+ *   segment as `J` has an interior. A least of zero is held over an interval
+ *   only where `q` vanishes throughout, and otherwise at a single fraction,
+ *   strictly inside the segment where it is the vertex or a root of `L`
+ *   inside it. There, contains fails only where the second disc is a point
+ *   throughout, save where `L` vanishes too, a point on a point.
+ */
+static pg_noinline bool
+point_motion_contains_inside_wide(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, bool ever)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *A, *B, *C;
+  const DyadicWide *L0, *dL, *L1;
+  point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, - rb0, - rb1,
+    0.0, 0.0, ar, &A, &B, &C, &L0, &dL);
+  L1 = dyadic_wide_add(ar, L0, dL);
+  /* The second disc is a point throughout, its radius being affine and not
+   * negative */
+  bool point = contains && rb0 == 0.0 && rb1 == 0.0;
+  bool qzero = A->sign == 0 && B->sign == 0 && C->sign == 0;
+  bool lzero = L0->sign == 0 && dL->sign == 0;
+  bool result;
+  if (! ever)
+  {
+    /* q(1) = A + 2 B + C */
+    result = L0->sign >= 0 && L1->sign >= 0 && C->sign <= 0 &&
+      dyadic_wide_add(ar, dyadic_wide_add(ar, A, B),
+        dyadic_wide_add(ar, B, C))->sign <= 0 &&
+      ! (point && qzero && ! lzero);
+    dyadic_wide_arena_free(ar);
+    return result;
+  }
+  /* The interval J of [0, 1] at which L is not negative; an end of J other
+   * than 0 or 1 is a root of L strictly inside the segment */
+  WidePoly l = {1, {L0, dL}};
+  if (dL->sign == 0)
+    l.deg = (L0->sign == 0) ? -1 : 0;
+  WideSpan J = wide_span_nonneg(ar, &l);
+  result = false;
+  /* J empty or a single end of the segment holds no instant inside */
+  if (J.empty || wide_frac_cmp(ar, &J.lo, &J.hi) == 0)
+    goto done;
+  bool root1 = J.lo.p->sign != 0;
+  bool root2 = dyadic_wide_cmp(J.hi.p, J.hi.q) != 0;
+  if (qzero)
+  {
+    /* The gap vanishes over J, which has an interior: contains holds there
+     * where the second disc is not a point throughout, and otherwise where L
+     * vanishes, throughout or at a root of L strictly inside the segment */
+    result = ! point || lzero || root1 || root2;
+    goto done;
+  }
+  /* The least of q over J, at its ends and at the vertex -B / A where q is
+   * convex and the vertex lies strictly inside J */
+  int s1, s2, sv;
+  if (quadratic_least_sign(ar, A, B, C, &J, &s1, &s2, &sv) < 0)
+    result = true;
+  else if (sv == 0)
+    /* A single fraction strictly inside the segment at which the gap
+     * vanishes: a point is contained there only where L vanishes too,
+     * L(-B / A) = (L0 A - B dL) / A */
+    result = ! point || dyadic_wide_product_cmp(ar, L0, A, B, dL) == 0;
+  else
+    /* A single fraction at which the gap vanishes, an end of J: strictly
+     * inside the segment where it is a root of L, at which L vanishes */
+    result = (s1 == 0 && root1) || (s2 == 0 && root2);
+done:
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**
@@ -5804,8 +6366,8 @@ point_motion_dwithin_period_wide(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
-  int result = dwithin_quadratic_period(ar, A, B, C, D, n1, n2);
+    ar, &A, &B, &C, NULL, NULL);
+  int result = dwithin_quadratic_segment(ar, A, B, C, D, n1, n2);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -5818,22 +6380,22 @@ point_motion_dwithin_period_wide(const double *a0, const double *a1,
  * #point_motion_dwithin_coeffs forms it, so the fractions at which it is not
  * positive form one interval of [0, 1]. The microseconds from the start of
  * the segment of @p D microseconds that bound the period are set in @p n1 and
- * @p n2, each dated as #point_motion_dwithin_period_exact dates it
+ * @p n2, each dated as #point_motion_dwithin_period_exact dates it, by the
+ * engine of the within periods (#dwithin_quadratic_period) on the whole
+ * segment and the sign of `q`
  */
 static int
-dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
+dwithin_quadratic_segment(DyadicWideArena *ar, const DyadicWide *Aq,
   const DyadicWide *Bq, const DyadicWide *Cq, int64 D, int64 *n1, int64 *n2)
 {
   DWithinGrid g;
-  const DyadicWide *B = Bq, *C = Cq;
   const DyadicWide *B2, *t, *q1;
-  g.A = Aq;
   /* q(1) = A + 2 B + C */
   t = dyadic_wide_of_int64(ar, 2);
-  B2 = dyadic_wide_mul(ar, B, t);
-  q1 = dyadic_wide_add(ar, g.A, B2);
-  q1 = dyadic_wide_add(ar, q1, C);
-  bool in0 = C->sign <= 0, in1 = q1->sign <= 0;
+  B2 = dyadic_wide_mul(ar, Bq, t);
+  q1 = dyadic_wide_add(ar, Aq, B2);
+  q1 = dyadic_wide_add(ar, q1, Cq);
+  bool in0 = Cq->sign <= 0, in1 = q1->sign <= 0;
   /* Within at both ends, within throughout, the gap being convex */
   if (in0 && in1)
   {
@@ -5841,12 +6403,59 @@ dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
     *n2 = D;
     return 2;
   }
-  dwithin_grid_set(ar, &g, Aq, B, C, D);
+  dwithin_grid_set(ar, &g, Aq, Bq, Cq, D);
+  return dwithin_quadratic_period(&g, &g, &dwithin_grid_sign_q, 0, D, in0,
+    in1, n1, n2);
+}
+
+/**
+ * @brief Return the period of a bracket during which a quadratic relation holds
+ * @details The function returns 2, 1 or 0 where a relation read on a
+ * quadratic of the fraction of a segment holds during a period of a bracket
+ * of its whole microseconds, at a single instant, or never. It is the engine
+ * of the within periods. The quadratic of @p g,
+ * `D^2 q(n / D)` at the microsecond `n` of a segment of `D` microseconds, is
+ * `|w|^2 - L^2`, with `w` and `L` affine, as #point_motion_dwithin_coeffs
+ * forms it, and the relation holds where the sign @p fn reads on it is not
+ * positive: within a distance where `q` is not positive (#dwithin_grid_sign),
+ * contains or covers where `q` is not positive and `L` is not negative, save
+ * the instants of the boundary #contains_grid_sign leaves out. Over the
+ * bracket [@p lo, @p hi], `L` is not negative, so the gap `|w| - L` is convex
+ * and the microseconds at which the relation holds form one interval. It
+ * holds at @p lo where @p inlo and at @p hi where @p inhi. Its period holds
+ * exactly the whole microseconds of the bracket at which it holds: its
+ * bounds are the first and the last of them, found by galloping searches on
+ * the sign @p fn from a double estimate (#dwithin_grid_root), and no root of
+ * a rounded value decides one. Held at neither end, the relation holds in
+ * between only where `q` is convex, its vertex lies strictly inside the
+ * bracket and its value there is not positive (#quadratic_vertex_sign), and
+ * then at a microsecond next to the vertex where it holds at any. A period
+ * holding no whole microsecond is answered 1 with the empty range
+ * `n1 = n2 + 1`, stating that no microsecond dates it.
+ * @param[in] g The quadratic at the whole microseconds
+ * @param[in] ctx,fn The sign of the relation and its operands
+ * @param[in] lo,hi Bracket of microseconds from the start of the segment
+ * @param[in] inlo,inhi Whether the relation holds at @p lo, at @p hi
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ */
+static int
+dwithin_quadratic_period(const DWithinGrid *g, const void *ctx,
+  GridSignFn fn, int64 lo, int64 hi, bool inlo, bool inhi, int64 *n1,
+  int64 *n2)
+{
+  const int64 D = g->D;
+  /* Held at both ends, held throughout, the gap being convex */
+  if (inlo && inhi)
+  {
+    *n1 = lo;
+    *n2 = hi;
+    return (lo == hi) ? 1 : 2;
+  }
   /* Estimates of the roots of A x^2 + 2 B x + C, which only start the
    * searches, the one a difference of close values would form taken from
    * their product C / A */
-  double a = dyadic_wide_approx(g.A), b = dyadic_wide_approx(B),
-    c = dyadic_wide_approx(C);
+  double a = dyadic_wide_approx(g->A), b = dyadic_wide_approx(g->B),
+    c = dyadic_wide_approx(g->C);
   double disc = b * b - a * c;
   double sq = (disc > 0.0) ? sqrt(disc) : 0.0;
   double qq = (b >= 0.0) ? -(b + sq) : -(b - sq);
@@ -5854,56 +6463,84 @@ dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
   double rb = (qq != 0.0) ? c / qq : ra;
   double rlo = fmin(ra, rb), rhi = fmax(ra, rb);
 
-  /* Within at the start, not at the end: one root, at which q turns
+  /* Held at the start, not at the end: one root, at which the sign turns
    * positive */
-  if (in0)
+  if (inlo)
   {
-    *n1 = 0;
-    *n2 = dwithin_grid_root(&g, (rlo >= 0.0) ? rlo : rhi, D, true, 0, D);
-    return (*n2 == 0) ? 1 : 2;
+    *n1 = lo;
+    *n2 = dwithin_grid_root(ctx, fn, (rlo >= 0.0) ? rlo : rhi, D, true, lo,
+      hi);
+    return (*n2 == lo) ? 1 : 2;
   }
-  /* Within at the end, not at the start: one root, at which q stops being
+  /* Held at the end, not at the start: one root, at which the sign stops
+   * being positive */
+  if (inhi)
+  {
+    *n1 = dwithin_grid_root(ctx, fn, (rhi <= 1.0) ? rhi : rlo, D, false, lo,
+      hi);
+    *n2 = hi;
+    return (*n1 == hi) ? 1 : 2;
+  }
+  /* Held at neither end: held in between only where the parabola is convex,
+   * its vertex lies strictly inside the bracket, A lo + B D < 0 < A hi + B D,
+   * read on the grid with its filter in doubles, and its value there is not
    * positive */
-  if (in1)
-  {
-    *n1 = dwithin_grid_root(&g, (rhi <= 1.0) ? rhi : rlo, D, false, 0, D);
-    *n2 = D;
-    return (*n1 == D) ? 1 : 2;
-  }
-  /* Within at neither end: within in between only where the parabola is
-   * convex, its vertex -B / A lies inside, and its discriminant B^2 - A C is
-   * not negative */
-  const DyadicWide *bb, *dw, *apb;
-  DyadicWide *ac;
-  bb = dyadic_wide_mul(ar, B, B);
-  ac = dyadic_wide_mul(ar, g.A, C);
-  ac->sign = - ac->sign;
-  dw = dyadic_wide_add(ar, bb, ac);
-  apb = dyadic_wide_add(ar, g.A, B);
-  if (g.A->sign <= 0 || B->sign >= 0 || apb->sign <= 0 || dw->sign < 0)
+  if (g->A->sign <= 0 || dwithin_grid_sign(g, lo, true) >= 0 ||
+      dwithin_grid_sign(g, hi, true) <= 0 ||
+      quadratic_vertex_sign(g->ar, g->A, g->B, g->C) > 0)
     return 0;
   /* The microsecond the vertex truncates to, the last n with A n + B D <= 0,
-   * which is 0 < -B D / A < D */
+   * which is lo <= -B D / A < hi */
   double v = (a != 0.0) ? - b / a : 0.5;
-  int64 nv = dwithin_grid_last(&g, 0, D, v * (double) D, true);
-  /* A whole microsecond within the period, if any, lies next to the vertex */
+  int64 nv = dwithin_grid_last(g, lo, hi, v * (double) D, true);
+  /* A whole microsecond at which the relation holds, if any, lies next to the
+   * vertex */
   int64 inside = -1;
-  if (dwithin_grid_sign(&g, nv, false) <= 0)
+  if (fn(ctx, nv) <= 0)
     inside = nv;
-  else if (nv + 1 <= D && dwithin_grid_sign(&g, nv + 1, false) <= 0)
+  else if (nv + 1 <= hi && fn(ctx, nv + 1) <= 0)
     inside = nv + 1;
-  /* A period holding no whole microsecond lies inside (nv, nv + 1): the two
-   * are within there, over continuous time, and no microsecond dates it, the
-   * empty range nv + 1 > nv stating so (a caller dating periods skips it) */
+  /* A period holding no whole microsecond lies inside (nv, nv + 1): no
+   * microsecond dates it, the empty range nv + 1 > nv stating so (a caller
+   * dating periods skips it) */
   if (inside < 0)
   {
     *n1 = nv + 1;
     *n2 = nv;
     return 1;
   }
-  *n1 = dwithin_grid_root(&g, rlo, D, false, 0, inside);
-  *n2 = dwithin_grid_root(&g, rhi, D, true, inside, D);
+  *n1 = dwithin_grid_root(ctx, fn, rlo, D, false, lo, inside);
+  *n2 = dwithin_grid_root(ctx, fn, rhi, D, true, inside, hi);
   return (*n1 == *n2) ? 1 : 2;
+}
+
+/**
+ * @brief Set the affine part of a #DWithinGrid, its values in @p ar
+ * @details The affine part is what the vertex test `A n + B D` of
+ * #dwithin_grid_sign reads. A grid of an affine sign alone, such as the
+ * difference of the radii of #ContainsGrid, is set by this function only;
+ * its quadratic is never read, and it is never passed to the engine
+ * #dwithin_quadratic_period, whose estimates read the `A`, `B`, `C` and `D`
+ * of a quadratic grid
+ */
+static void
+dwithin_grid_set_affine(DyadicWideArena *ar, DWithinGrid *g,
+  const DyadicWide *A, const DyadicWide *B, int64 D)
+{
+  g->ar = ar;
+  g->A = A;
+  g->B = B;
+  g->C = g->B2D = g->CD2 = NULL;
+  g->D = D;
+  g->BD = dyadic_wide_mul(ar, B, dyadic_wide_of_int64(ar, D));
+  /* The doubles of the filter of #dwithin_grid_sign: the top two limbs of
+   * each, within 2^-51 of it relatively where the double is normal; one
+   * that is not, or that overflows, leaves the filter off */
+  g->a = dyadic_wide_approx(A);
+  g->bd = dyadic_wide_approx(g->BD);
+  g->approx = (A->sign == 0 || isnormal(g->a)) &&
+    (g->BD->sign == 0 || isnormal(g->bd));
+  return;
 }
 
 /**
@@ -5915,28 +6552,22 @@ static void
 dwithin_grid_set(DyadicWideArena *ar, DWithinGrid *g, const DyadicWide *A,
   const DyadicWide *B, const DyadicWide *C, int64 D)
 {
+  dwithin_grid_set_affine(ar, g, A, B, D);
   const DyadicWide *t, *wD, *B2;
-  g->ar = ar;
-  g->A = A;
+  g->C = C;
   t = dyadic_wide_of_int64(ar, 2);
   B2 = dyadic_wide_mul(ar, B, t);
   wD = dyadic_wide_of_int64(ar, D);
   g->B2D = dyadic_wide_mul(ar, B2, wD);
   t = dyadic_wide_mul(ar, C, wD);
   g->CD2 = dyadic_wide_mul(ar, t, wD);
-  g->BD = dyadic_wide_mul(ar, B, wD);
-  /* The doubles of the filter of #dwithin_grid_sign: the top two limbs of
-   * each, within 2^-51 of it relatively where the double is normal; one
-   * that is not, or that overflows, leaves the filter off */
-  const DyadicWide *w[4] = {g->A, g->B2D, g->CD2, g->BD};
-  double *v[4] = {&g->a, &g->b2d, &g->cd2, &g->bd};
-  g->approx = true;
-  for (int i = 0; i < 4; i++)
-  {
-    *v[i] = dyadic_wide_approx(w[i]);
-    if (w[i]->sign != 0 && ! isnormal(*v[i]))
-      g->approx = false;
-  }
+  /* The doubles of the quadratic terms, as #dwithin_grid_set_affine sets
+   * those of the affine ones */
+  g->b2d = dyadic_wide_approx(g->B2D);
+  g->cd2 = dyadic_wide_approx(g->CD2);
+  if ((g->B2D->sign != 0 && ! isnormal(g->b2d)) ||
+      (g->CD2->sign != 0 && ! isnormal(g->cd2)))
+    g->approx = false;
   return;
 }
 
@@ -6017,13 +6648,13 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   int k[3];
   /* The ends */
   point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C);
+    &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qa, A, B, C, D);
-  k[0] = dwithin_quadratic_period(ar, A, B, C, D, &lo[0], &hi[0]);
+  k[0] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[0], &hi[0]);
   point_motion_dwithin_coeffs(c0, c1, b, b, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C);
+    &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
-  k[1] = dwithin_quadratic_period(ar, A, B, C, D, &lo[1], &hi[1]);
+  k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
   /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact,
    * with l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
   const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq, *s0;
@@ -6063,7 +6694,7 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   l2L->sign = - l2L->sign;
   C = dyadic_wide_add(ar, C, l2L);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
-  k[2] = dwithin_quadratic_period(ar, A, B, C, D, &lo[2], &hi[2]);
+  k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection: s0 = w0 . u, s1 = dc . u, held times D where read */
   const DyadicWide *wD;
   s.s1 = wide_dot(ar, dc, u, 2);
@@ -6583,7 +7214,7 @@ point_motion_dwithin_only_at_end(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
+    ar, &A, &B, &C, NULL, NULL);
   bool result;
   if (start)
     result = C->sign == 0 && (B->sign > 0 || (B->sign == 0 && A->sign > 0));
@@ -6609,10 +7240,10 @@ point_motion_gap_zero_wide(DyadicWideArena *ar, const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, int *s0, int *s1)
 {
-  const DyadicWide *B2, *t, *q1, *y;
-  DyadicWide *A, *B, *C, *x;
+  const DyadicWide *B2, *t, *q1;
+  DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, 0.0,
-    0.0, ar, &A, &B, &C);
+    0.0, ar, &A, &B, &C, NULL, NULL);
   t = dyadic_wide_of_int64(ar, 2);
   B2 = dyadic_wide_mul(ar, B, t);
   q1 = dyadic_wide_add(ar, A, B2);
@@ -6632,21 +7263,16 @@ point_motion_gap_zero_wide(DyadicWideArena *ar, const double *a0,
   if (q1->sign == 0)
   {
     /* The other root C / A, inside where C and A - C have the sign of A */
-    y = dyadic_wide_sub(ar, A, C);
+    const DyadicWide *y = dyadic_wide_sub(ar, A, C);
     return (A->sign != 0 && C->sign == A->sign && y->sign == A->sign) ? 1 : 0;
   }
   if (C->sign < 0)
     return 0;
-  /* Positive at both ends: a root inside where the vertex of a convex
-   * parabola lies inside and the parabola reaches zero there */
-  x = dyadic_wide_add(ar, A, B);
-  if (A->sign <= 0 || B->sign >= 0 || x->sign <= 0)
-    return 0;
-  x = dyadic_wide_mul(ar, B, B);
-  x->sign = - x->sign;
-  y = dyadic_wide_mul(ar, A, C);
-  y = dyadic_wide_add(ar, y, x);
-  return (y->sign <= 0) ? 1 : 0;
+  /* Positive at both ends: a root inside where the parabola is convex, its
+   * vertex lies inside and its value there is not positive */
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  return (quadratic_vertex_inside(ar, A, B, &J) &&
+    quadratic_vertex_sign(ar, A, B, C) <= 0) ? 1 : 0;
 }
 
 /**
@@ -6700,7 +7326,7 @@ point_motion_gap_zero_exact(const double *a0, const double *a1,
  * #point_motion_dwithin_coeffs have the same sign at every fraction, `L`
  * being not negative, so the sign of the least gap is that of the least of
  * `q` over [0, 1]: at an end, or at the vertex `-B / A` where the parabola is
- * convex and the vertex lies inside, there `(A C - B^2) / A`
+ * convex and the vertex lies inside (#quadratic_least_sign)
  */
 typedef struct
 {
@@ -6725,7 +7351,7 @@ point_motion_gap_init(PointMotionGap *g, const double *c1, const double *c2,
   dyadic_wide_arena_init(g->ar);
   DyadicWideArena *ar = g->ar;
   point_motion_dwithin_coeffs(c1, c2, p, p, ndims, r1, r2, 0.0, 0.0, 0.0,
-    0.0, ar, &g->A, &g->B0, &g->C0);
+    0.0, ar, &g->A, &g->B0, &g->C0, NULL, NULL);
   g->R1 = dyadic_wide_of_double(ar, r1);
   g->DR = dyadic_wide_add_double(ar, dyadic_wide_neg(ar, g->R1), r2, 1);
   return;
@@ -6759,19 +7385,11 @@ point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo)
   const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
   const DyadicWide *B = dyadic_wide_sub(ar, g->B0,
     dyadic_wide_mul(ar, L, g->DR));
-  DyadicWide *C = dyadic_wide_sub(ar, g->C0, dyadic_wide_mul(ar, L,
+  const DyadicWide *C = dyadic_wide_sub(ar, g->C0, dyadic_wide_mul(ar, L,
     dyadic_wide_add(ar, dyadic_wide_mul(ar, g->R1, two), L)));
-  const DyadicWide *A = g->A;
-  DyadicWide *q1 = dyadic_wide_add(ar, dyadic_wide_add(ar, A,
-    dyadic_wide_mul(ar, B, two)), C);
-  int sign = (C->sign < q1->sign) ? C->sign : q1->sign;
-  const DyadicWide *apb = dyadic_wide_add(ar, A, B);
-  if (A->sign > 0 && B->sign < 0 && apb->sign > 0)
-  {
-    const DyadicWide *v = dyadic_wide_sub(ar, dyadic_wide_mul(ar, A, C), dyadic_wide_mul(ar, B, B));
-    if (v->sign < sign)
-      sign = v->sign;
-  }
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  int s0, s1, sv;
+  int sign = quadratic_least_sign(ar, g->A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_release(ar, m);
   return sign;
 }
@@ -6782,25 +7400,12 @@ point_motion_gap_sign(const double *c1, const double *c2, const double *p,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *B2, *t, *apb, *ac, *v;
-  DyadicWide *A, *B, *C, *q1, *bb;
+  DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(c1, c2, p, p, ndims, r1, r2, 0.0, 0.0, d, dlo,
-    ar, &A, &B, &C);
-  t = dyadic_wide_of_int64(ar, 2);
-  B2 = dyadic_wide_mul(ar, B, t);
-  q1 = dyadic_wide_add(ar, A, B2);
-  q1 = dyadic_wide_add(ar, q1, C);
-  int sign = (C->sign < q1->sign) ? C->sign : q1->sign;
-  apb = dyadic_wide_add(ar, A, B);
-  if (A->sign > 0 && B->sign < 0 && apb->sign > 0)
-  {
-    ac = dyadic_wide_mul(ar, A, C);
-    bb = dyadic_wide_mul(ar, B, B);
-    bb->sign = - bb->sign;
-    v = dyadic_wide_add(ar, ac, bb);
-    if (v->sign < sign)
-      sign = v->sign;
-  }
+    ar, &A, &B, &C, NULL, NULL);
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  int s0, s1, sv;
+  int sign = quadratic_least_sign(ar, A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_free(ar);
   return sign;
 }
@@ -6812,14 +7417,9 @@ point_motion_gap_sign(const double *c1, const double *c2, const double *p,
  * #point_motion_dwithin_coeffs, for a disc moving against a point, is read as
  * polynomials in exact sums of the input doubles: `u = c1 - p` and
  * `v = c2 - c1` in each coordinate, `L0 = r1 + d + dlo` and `dL = r2 - r1`,
- * with `A = v . v - dL^2`, `B = u . v - L0 dL` and `C = u . u - L0^2`. The
- * least of `q` is the least of `C` and `A + 2 B + C`, and of the value at the
- * vertex where `A > 0`, `B < 0` and `A + B > 0`, whose sign is that of
- * `A C - B^2 = |u|^2 |v|^2 - (u . v)^2 - L0^2 |v|^2 - dL^2 |u|^2 +
- * 2 L0 dL (u . v)`, the terms of the two first products in one coordinate
- * cancelling. Each sign is decided as #polynomial_sign_exact decides it but
- * for the expansions, so that the #DyadicWide route of #point_motion_gap_sign
- * is read only for the signs the doubles and their pairs leave open
+ * whose least over the segment #quadratic_least_sign_filter reads, so that
+ * the #DyadicWide route of #point_motion_gap_sign is read only for the signs
+ * the doubles and their pairs leave open
  */
 static int
 point_motion_gap_sign_filter(const double *c1, const double *c2,
@@ -6837,87 +7437,7 @@ point_motion_gap_sign_filter(const double *c1, const double *c2,
   const double tl[3] = {r1, d, dlo}, tr[2] = {r2, - r1};
   exact_sum_set(&sums[L], tl, 3);
   exact_sum_set(&sums[R], tr, 2);
-
-  PolyTerm t[21];
-  int n = 0;
-  /* C = u . u - L0^2 */
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
-  int sc = polynomial_sign_filter(sums, t, n);
-  if (sc == 2)
-    return 2;
-  if (sc < 0)
-    return -1;
-  /* A + 2 B + C */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {2.0, 2, {i, ndims + i}};
-    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
-  }
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  t[n++] = (PolyTerm) {-2.0, 2, {L, R}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
-  int s1 = polynomial_sign_filter(sums, t, n);
-  if (s1 == 2)
-    return 2;
-  if (s1 < 0)
-    return -1;
-  /* Both ends are clear: the vertex decides where it lies inside */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  int sa = polynomial_sign_filter(sums, t, n);
-  if (sa == 2)
-    return 2;
-  if (sa < 0)
-    return 1;
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
-  int sb = polynomial_sign_filter(sums, t, n);
-  if (sb == 2)
-    return 2;
-  if (sb > 0)
-    return 1;
-  /* A + B */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
-  }
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
-  int sab = polynomial_sign_filter(sums, t, n);
-  if (sab == 2)
-    return 2;
-  if (sab < 0)
-    return 1;
-  /* A C - B^2 */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    for (int j = 0; j < ndims; j++)
-    {
-      if (i == j)
-        continue;
-      t[n++] = (PolyTerm) {1.0, 4, {ndims + i, ndims + i, j, j}};
-      t[n++] = (PolyTerm) {-1.0, 4, {i, ndims + i, j, ndims + j}};
-    }
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {-1.0, 4, {L, L, ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {-1.0, 4, {R, R, i, i}};
-    t[n++] = (PolyTerm) {2.0, 4, {L, R, i, ndims + i}};
-  }
-  int sv = polynomial_sign_filter(sums, t, n);
-  if (sv == 2)
-    return 2;
-  return (sv < 0) ? -1 : 1;
+  return quadratic_least_sign_filter(sums, ndims);
 }
 
 /**
@@ -12949,17 +13469,6 @@ exact_arc_from_edge(const Edge *e, ExactArc *arc)
  * The periods within a distance of an arc
  *****************************************************************************/
 
-/**
- * @brief A polynomial of degree at most 4 in the fraction of a segment, its
- * coefficients exact, the lowest first, @p deg -1 for the zero polynomial,
- * the quadratic of #dwithin_grid_set read to the fourth degree
- */
-typedef struct
-{
-  int deg;
-  const DyadicWide *c[5];
-} WidePoly;
-
 /* Drop the leading coefficients of a polynomial that are zero */
 static void
 wide_poly_trim(WidePoly *p)
@@ -13216,13 +13725,6 @@ wide_frac_max(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b,
   int c = wide_frac_cmp(ar, a, b);
   return ((c >= 0) == max) ? a : b;
 }
-
-/** @brief An interval of the fractions of a segment, @p empty or [lo, hi] */
-typedef struct
-{
-  bool empty;
-  WideFrac lo, hi;
-} WideSpan;
 
 /* The fractions of [0, 1] at which c0 + c1 f is not negative */
 static WideSpan

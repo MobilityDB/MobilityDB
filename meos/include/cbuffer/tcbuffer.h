@@ -74,9 +74,8 @@ extern int tcbuffersegm_dwithin_turnpt(Datum start1, Datum end1, Datum start2,
 extern int tcbuffersegm_contains_turnpt(Datum start1, Datum end1, Datum start2,
   Datum end2, Datum strict, TimestampTz lower, TimestampTz upper,
   TimestampTz *tps, Datum *values, int cap);
-extern bool tcbuffersegm_contains_bound(Datum start1, Datum end1,
-  Datum start2, Datum end2, Datum strict, TimestampTz lower,
-  TimestampTz upper, TimestampTz t);
+extern bool tcbuffersegm_contains_inside(Datum start1, Datum end1,
+  Datum start2, Datum end2, Datum strict, bool ever);
 extern int tcbuffersegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
   Datum end2, Datum dist, TimestampTz lower, TimestampTz upper,
   TimestampTz *tps, Datum *values, int cap);
@@ -108,6 +107,10 @@ extern int tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctx, double *outt, int maxout);
 extern bool tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctx,
   bool strict);
+extern int tcbuffer_disc_seg_period(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, int64 D, int64 *n1, int64 *n2);
+extern bool tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, bool ever);
 extern int tcbufferseg_boundary_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctx, double *outt, int maxout);
 extern bool tcbufferseg_clear_of_box_ctx(const Cbuffer *cb1,
