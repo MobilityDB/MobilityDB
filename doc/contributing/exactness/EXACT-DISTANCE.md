@@ -179,7 +179,10 @@ no row of their own: `fix/tcbuffer-distance-large-coordinates` (the distance of 
 at large coordinates, on ED43), `fix/tcbuffer-contains-whole-microseconds` (contains and covers of
 circular buffers), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
-`fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069), and outside this plan
+`fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069), and three topics it
+takes next: the whole microseconds of a step temporal predicate in the generic step lift, ever and
+always contains of a linear circular buffer against a geometry decided exactly, and the dating of
+`tcbuffersegm_dwithin_turnpt`'s roots; outside this plan
 `fix/pointcloud-errors-reach-meos` and `fix/pointcloud-sigbits-wkb-bound`.
 
 | PR | Topic | What it changes | Branch, state |
