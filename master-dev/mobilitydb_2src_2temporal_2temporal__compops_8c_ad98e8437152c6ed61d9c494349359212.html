@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: EAoverlaps_temporal_tstzspan</title>
+<title>MobilityDB: EAoverlaps_tstzspan_temporal</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -108,10 +108,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a9c049b0cb5b91aacf5d484115b5a4475.html#a9c049b0cb5b91aacf5d484115b5a4475">EAcomp_temporal_base</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a29fd71f379b01134505a7e40045ace87.html#a29fd71f379b01134505a7e40045ace87">EAcomp_temporal_temporal</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a276ca9a9d11e5bad5be334ba8562160d.html#a276ca9a9d11e5bad5be334ba8562160d">EAoverlaps_tbox_tnumber</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a7e92c63997a3df488765782a6861af02.html#a7e92c63997a3df488765782a6861af02">EAoverlaps_temporal_tstzspan</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_afd3ddb4176f0cd765cf6ef72af96ce28.html#afd3ddb4176f0cd765cf6ef72af96ce28">EAoverlaps_temporal_tstzspan</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_ab71ff7b2f9b8847d2cf1d7272128bb45.html#ab71ff7b2f9b8847d2cf1d7272128bb45">EAoverlaps_temporal_tstzspanset</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_aa09586eac22b912eda7879d8a4fc89de.html#aa09586eac22b912eda7879d8a4fc89de">EAoverlaps_tnumber_tbox</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_acbee99961d72e96fa5abcc429a733272.html#acbee99961d72e96fa5abcc429a733272">EAoverlaps_tstzspan_temporal</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_ad98e8437152c6ed61d9c494349359212.html#ad98e8437152c6ed61d9c494349359212">EAoverlaps_tstzspan_temporal</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a75f83c0d873f1d07099c413bad56f547.html#a75f83c0d873f1d07099c413bad56f547">EAoverlaps_tstzspanset_temporal</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__comp__ever_gaf55c944602f4eb0dcbbda5eb90bc608e.html#gaf55c944602f4eb0dcbbda5eb90bc608e">Ever_eq_base_temporal</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__mobilitydb__temporal__comp__ever_ga954b40773f01116c2e8b5ce3e2e51385.html#ga954b40773f01116c2e8b5ce3e2e51385">Ever_eq_temporal_base</a></td></tr>
@@ -163,17 +163,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a7e92c63997a3df488765782a6861af02" name="a7e92c63997a3df488765782a6861af02"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7e92c63997a3df488765782a6861af02">&#9670;&#160;</a></span>EAoverlaps_temporal_tstzspan()</h2>
+<a id="ad98e8437152c6ed61d9c494349359212" name="ad98e8437152c6ed61d9c494349359212"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad98e8437152c6ed61d9c494349359212">&#9670;&#160;</a></span>EAoverlaps_tstzspan_temporal()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static Datum EAoverlaps_temporal_tstzspan </td>
+          <td class="memname">Datum EAoverlaps_tstzspan_temporal </td>
           <td>(</td>
           <td class="paramtype">FunctionCallInfo&#160;</td>
           <td class="paramname"><em>fcinfo</em>, </td>
@@ -181,7 +178,7 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int(*)(const <a class="el" href="structTemporal.html">Temporal</a> *, const <a class="el" href="structSpan.html">Span</a> *)&#160;</td>
+          <td class="paramtype">int(*)(const <a class="el" href="structSpan.html">Span</a> *, const <a class="el" href="structTemporal.html">Temporal</a> *)&#160;</td>
           <td class="paramname"><em>func</em>&#160;</td>
         </tr>
         <tr>
@@ -190,14 +187,9 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Generic function for the ever/always overlaps of a temporal value and a timestamptz span, as <a class="el" href="mobilitydb_2src_2temporal_2temporal__compops_8c_a9c049b0cb5b91aacf5d484115b5a4475.html#a9c049b0cb5b91aacf5d484115b5a4475" title="Generic function for the ever/always comparison operators.">EAcomp_temporal_base</a> answers an ever or always comparison. </p>
+<p>Generic function for the ever/always overlaps of a timestamptz span and a temporal value, as <a class="el" href="mobilitydb_2src_2temporal_2temporal__compops_8c_aa58e77d04d28acc3948daff092548196.html#aa58e77d04d28acc3948daff092548196" title="Generic function for the ever/always comparison operators.">EAcomp_base_temporal</a> answers an ever or always comparison. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">fcinfo</td><td>Catalog information about the external function </td></tr>
