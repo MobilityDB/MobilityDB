@@ -356,7 +356,8 @@ def _indextest_rows(temp: str, box: str, cls: str, mf: dict, stem: str,
                                            + mf.get("boxposops", [])) if o.get("comm")}
     axis = {str(s["num"]): s["axis"] for s in mf.get("boxstrategies", [])}
     # A type keyed by its period reads its box from the table of periods
-    table = {"tstzspan": ("span", "t"), temp: ("val", "temp")}
+    table = {"tstzspan": ("span", "t"), "tstzspanset": ("spanset", "ss"),
+             temp: ("val", "temp")}
     if box != "tstzspan":
         table[box] = ("box", "b")
     # A temporal number reads the span of its values from the table of spans
@@ -560,9 +561,9 @@ def render_indextest(test: dict, sub: dict, which: int = 0) -> str:
                            subsequent_indent="-- ")
     counts = "\n".join(f"SELECT COUNT(*) FROM tbl_{stem}_idx;" for stem in stems)
     drops = "\n".join(f"DROP TABLE tbl_{stem}_{t};" for stem in stems
-                      for t in {"stbox": ("geo", "span", "xbox", "box"),
-                                "tbox": ("span", "vspan", "xbox", "box")}.get(
-                                    box, ("span",)) + ("val", "src", "idx"))
+                      for t in {"stbox": ("geo", "span", "spanset", "xbox", "box"),
+                                "tbox": ("span", "spanset", "vspan", "xbox", "box")}.get(
+                                    box, ("span", "spanset")) + ("val", "src", "idx"))
     sameq = (test.get("sameq") or "").replace("{TEMP}", temp)
     scan, index = ((" AS rows_scan", " AS rows_index") if test.get("labels")
                    else ("", ""))
@@ -1077,9 +1078,9 @@ def render_mestindextest(test: dict, sub: dict, which: int = 0) -> str | None:
     header = textwrap.fill(header, width=83, initial_indent="-- ",
                            subsequent_indent="-- ")
     drops = "\n".join(f"DROP TABLE tbl_{tstem}_{t};"
-                      for t in {"stbox": ("geo", "span", "xbox", "box"),
-                                "tbox": ("span", "vspan", "xbox", "box")}.get(
-                                    box, ("span",)) + ("val", "src", "idx"))
+                      for t in {"stbox": ("geo", "span", "spanset", "xbox", "box"),
+                                "tbox": ("span", "spanset", "vspan", "xbox", "box")}.get(
+                                    box, ("span", "spanset")) + ("val", "src", "idx"))
     text = read_template("mestindextest.sql.tmpl")
     for k, v in (("{HEADER}", header), ("{TABLES}", tables),
                  ("{COLUMNS}", ",\n".join(f"  {k}_{s}_idx text, {k}_{s}_probe boolean"
@@ -1207,6 +1208,10 @@ def _boxops_directions(bt: dict) -> list:
     vs = bt.get("valspan")
     if vs:
         dirs += [{**vs, "kind": k} for k in (0, 1)]
+    # a span box's span set (`spansetside`), read through its bounding span
+    ss = bt.get("spansetside")
+    if ss:
+        dirs += [{**ss, "kind": k} for k in (0, 1)]
     dirs += [{**bt, "kind": k} for k in (0, 1, 2)]
     return dirs
 
@@ -1221,6 +1226,12 @@ def _boxops_sub(fragment: str, d: dict, bt: dict, op: str = "") -> str:
     vals = {
         "SQLFN": _possqlfn({"op": op}, d, bt) if op else "",
         "BOX": d["box"], "BOXC": d["boxc"], "GETARG": d["getarg"],
+        # the C type of the operand, when it is not the type the kernel takes (a
+        # span set read through its bounding span), and its release when it is
+        # of variable length
+        "ARGC": d.get("argc", d["boxc"]),
+        "FREEBOX0": "\n  PG_FREE_IF_COPY(box, 0);" if d.get("argc") else "",
+        "FREEBOX1": "\n  PG_FREE_IF_COPY(box, 1);" if d.get("argc") else "",
         "PRIM": d.get("prim", d["box"]),
         "DISPBOX": d.get("dispbox", ""), "DISPTT": d.get("disptt", bt.get("disptt", "")),
         "BOXDESC": d.get("boxdesc", bt["boxdesc"]),
@@ -1317,6 +1328,10 @@ def _posops_directions(bt: dict) -> list:
     vs = bt.get("valspan")
     if vs and vs.get("posaxes"):
         dirs += [{**vs, "kind": k} for k in (0, 1)]
+    # a span box's span set (`spansetside`), read through its bounding span
+    ss = bt.get("spansetside")
+    if ss and ss.get("posaxes"):
+        dirs += [{**ss, "kind": k} for k in (0, 1)]
     dirs += [{**bt, "kind": k} for k in (0, 1, 2)]
     return dirs
 
@@ -1797,6 +1812,9 @@ def render_tempopclass(temp: str, bt: dict, axes, distwith, kind: str,
                 op = (opnames or {}).get(s["sqlop"], s["sqlop"])
                 members += [f"  -- {s['desc']}",
                             f"  OPERATOR  {s['num']}    {op} ({temp}, {box}),"]
+                ss = _box_spanset(box)
+                if ss:
+                    members.append(f"  OPERATOR  {s['num']}    {op} ({temp}, {ss}),")
             continue
         if s["axis"] not in axes:
             continue
@@ -1804,6 +1822,12 @@ def render_tempopclass(temp: str, bt: dict, axes, distwith, kind: str,
         rights = ((["tstzspan"] if s["axis"] in ("topo", "t") and box != "tstzspan"
                    else []) + ([valspan] if valspan and s["axis"] != "t" else [])
                   + [box, temp])
+        # the span set of the timestamptz span after it, the query the consistent
+        # functions read through the span bounding it (#_box_spanset)
+        if s["axis"] in ("topo", "t"):
+            i = rights.index("tstzspan") if "tstzspan" in rights else None
+            if i is not None:
+                rights.insert(i + 1, _box_spanset("tstzspan"))
         if s["axis"] == "dist":
             rights += list(distwith or [])
         op = (opnames or {}).get(s["sqlop"], s["sqlop"])
@@ -2383,6 +2407,27 @@ def tempsql_stanzas(bt: dict) -> list:
     return stanzas if isinstance(stanzas, list) else [stanzas]
 
 
+def _with_spanset_pairs(groups: list) -> list:
+    """The pair groups of a `tempsql` stanza, each pair with a span box that
+    states a `spanset:` (#_box_spanset) followed by the same pair over the span
+    set, whose C suffix names it (`tstzspanset_temporal` after
+    `tstzspan_temporal`): the span set answers through the span bounding it."""
+    out = []
+    for group in groups:
+        pairs = []
+        for pair in group:
+            pairs.append(pair)
+            for side in (0, 1):
+                ss = _box_spanset(pair[side])
+                if ss:
+                    twin = list(pair)
+                    twin[side] = ss
+                    twin[2] = pair[2].replace(pair[side], ss, 1)
+                    pairs.append(twin)
+        out.append(pairs)
+    return out
+
+
 def render_tempbox_sql(bt: dict, stanza: dict, ops: list, pos: bool = False) -> str:
     """The temporal-by-box SQL of a box type, as #render_boxbox_sql writes its
     box-by-box SQL: per temporal type its banner, then its blocks separated by a
@@ -2418,6 +2463,7 @@ def render_tempbox_sql(bt: dict, stanza: dict, ops: list, pos: bool = False) -> 
             opers.append(sub(pos_t if pos else topo_t, vals))
         return "\n".join(fns) + "\n\n" + "\n".join(opers)
 
+    groups = _with_spanset_pairs(stanza["groups"])
     sections = []
     for temp in stanza["temps"]:
         names = {"{T}": temp["temp"], "{SPAN}": temp.get("span", "")}
@@ -2426,15 +2472,15 @@ def render_tempbox_sql(bt: dict, stanza: dict, ops: list, pos: bool = False) -> 
             blocks = [block(names, [(o, pair[:3]) for o in ops
                                     if o["axis"] in pair[3]
                                     and (axes is None or o["axis"] in axes)])
-                      for group in stanza["groups"] for pair in group]
+                      for group in groups for pair in group]
         else:
             blocks = [block(names, [(o, pair[:3]) for pair in group])
-                      for o in ops for group in stanza["groups"]]
+                      for o in ops for group in groups]
             # A temporal type the stanza pairs with a timestamptz span has the
             # time distance to it and to a span set, without an operator: <->
             # with a temporal operand is the temporal distance (tDistance)
             if any(pair[0] == "tstzspan" and pair[1] == "{T}"
-                   for group in stanza["groups"] for pair in group):
+                   for group in groups for pair in group):
                 blocks.append(read_template("timedist.sql.tmpl").rstrip("\n")
                               .replace("{OTHER}", temp["temp"])
                               .replace("{CSIDE}", "temporal"))
@@ -6289,6 +6335,15 @@ def _compops_box(temp: str) -> str | None:
             return "stbox"
     return None
 
+def _box_spanset(box: str) -> str | None:
+    """The span set type the box type `box` states with `spanset:` in
+    manifest.d/boxtypes.yaml (`tstzspanset` for `tstzspan`), the operand its
+    operators also take; None for a box that is no span."""
+    for bt in load_manifest().get("boxtypes", []):
+        if bt["box"] == box:
+            return bt.get("spanset")
+    return None
+
 def _ever_overlaps_box(temp: str) -> str | None:
     """The box with which the temporal type `temp` declares the ever and always
     overlaps `?&&` and `%&&`, as #_compops_ea_group declares them for a
@@ -6396,6 +6451,11 @@ def _compops_ea_group(pred: dict, direction: str, pairs: list, basesym: str,
         # answering no overlaps of two of its values
         if direction == "temp_temp":
             applic = [p for p in applic if p.get("overlaps") != "box"]
+        # A box that is a span has the forms with its span set too, in the two
+        # directions with a box (Ever_overlaps_tstzspanset_temporal)
+        else:
+            applic = applic + [{**p, "base": ss, "basesym": ss}
+                               for p in applic if (ss := _box_spanset(p["box"]))]
     # The equal compares a temporal value with a set of its base values as the
     # overlaps compares it with its box: the set takes the place of the base type,
     # in the SQL and in the C symbol alike (Ever_eq_h3indexset_th3index), true

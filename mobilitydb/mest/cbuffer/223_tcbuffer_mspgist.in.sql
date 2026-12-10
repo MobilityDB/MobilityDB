@@ -47,6 +47,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_equisplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -57,14 +58,17 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_equisplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -81,6 +85,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_equisplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -89,18 +94,22 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_equisplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -127,6 +136,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_segsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -137,14 +147,17 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_segsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -161,6 +174,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_segsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -169,18 +183,22 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_segsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -207,6 +225,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_mergesplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -217,14 +236,17 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_mergesplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -241,6 +263,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_mergesplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -249,18 +272,22 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_mergesplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -287,6 +314,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_linearsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -297,14 +325,17 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_linearsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -321,6 +352,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_linearsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -329,18 +361,22 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_linearsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -367,6 +403,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_adaptsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -377,14 +414,17 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_adaptsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -401,6 +441,7 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_adaptsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -409,18 +450,22 @@ CREATE OPERATOR CLASS tcbuffer_mquadtree_adaptsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -447,6 +492,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_equisplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -457,14 +503,17 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_equisplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -481,6 +530,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_equisplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -489,18 +539,22 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_equisplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -527,6 +581,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_segsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -537,14 +592,17 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_segsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -561,6 +619,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_segsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -569,18 +628,22 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_segsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -607,6 +670,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_mergesplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -617,14 +681,17 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_mergesplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -641,6 +708,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_mergesplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -649,18 +717,22 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_mergesplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -687,6 +759,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_linearsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -697,14 +770,17 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_linearsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -721,6 +797,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_linearsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -729,18 +806,22 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_linearsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps
@@ -767,6 +848,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_adaptsplit_ops
   OPERATOR  2    &< (tcbuffer, tcbuffer),
   -- overlaps
   OPERATOR  3    && (tcbuffer, tstzspan),
+  OPERATOR  3    && (tcbuffer, tstzspanset),
   OPERATOR  3    && (tcbuffer, stbox),
   OPERATOR  3    && (tcbuffer, tcbuffer),
   -- overlaps or right
@@ -777,14 +859,17 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_adaptsplit_ops
   OPERATOR  5    >> (tcbuffer, tcbuffer),
   -- same
   OPERATOR  6    ~= (tcbuffer, tstzspan),
+  OPERATOR  6    ~= (tcbuffer, tstzspanset),
   OPERATOR  6    ~= (tcbuffer, stbox),
   OPERATOR  6    ~= (tcbuffer, tcbuffer),
   -- contains
   OPERATOR  7    @> (tcbuffer, tstzspan),
+  OPERATOR  7    @> (tcbuffer, tstzspanset),
   OPERATOR  7    @> (tcbuffer, stbox),
   OPERATOR  7    @> (tcbuffer, tcbuffer),
   -- contained by
   OPERATOR  8    <@ (tcbuffer, tstzspan),
+  OPERATOR  8    <@ (tcbuffer, tstzspanset),
   OPERATOR  8    <@ (tcbuffer, stbox),
   OPERATOR  8    <@ (tcbuffer, tcbuffer),
   -- overlaps or below
@@ -801,6 +886,7 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_adaptsplit_ops
   OPERATOR  12    |&> (tcbuffer, tcbuffer),
   -- adjacent
   OPERATOR  17    -|- (tcbuffer, tstzspan),
+  OPERATOR  17    -|- (tcbuffer, tstzspanset),
   OPERATOR  17    -|- (tcbuffer, stbox),
   OPERATOR  17    -|- (tcbuffer, tcbuffer),
   -- nearest approach distance
@@ -809,18 +895,22 @@ CREATE OPERATOR CLASS tcbuffer_mkdtree_adaptsplit_ops
   OPERATOR  25    |=| (tcbuffer, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tcbuffer, tstzspan),
+  OPERATOR  28    &<# (tcbuffer, tstzspanset),
   OPERATOR  28    &<# (tcbuffer, stbox),
   OPERATOR  28    &<# (tcbuffer, tcbuffer),
   -- strictly before
   OPERATOR  29    <<# (tcbuffer, tstzspan),
+  OPERATOR  29    <<# (tcbuffer, tstzspanset),
   OPERATOR  29    <<# (tcbuffer, stbox),
   OPERATOR  29    <<# (tcbuffer, tcbuffer),
   -- strictly after
   OPERATOR  30    #>> (tcbuffer, tstzspan),
+  OPERATOR  30    #>> (tcbuffer, tstzspanset),
   OPERATOR  30    #>> (tcbuffer, stbox),
   OPERATOR  30    #>> (tcbuffer, tcbuffer),
   -- overlaps or after
   OPERATOR  31    #&> (tcbuffer, tstzspan),
+  OPERATOR  31    #&> (tcbuffer, tstzspanset),
   OPERATOR  31    #&> (tcbuffer, stbox),
   OPERATOR  31    #&> (tcbuffer, tcbuffer),
   -- ever overlaps

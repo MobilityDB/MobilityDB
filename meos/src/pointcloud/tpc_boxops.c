@@ -164,6 +164,22 @@ tstzspan_set_tpcbox(const Span *s, TPCBox *box)
 }
 
 /**
+ * @brief Return in the last argument a point cloud box constructed from a
+ * timestamptz span set
+ * @param[in] ss Timestamptz span set
+ * @param[out] box Bounding box carrying the span bounding the span set and
+ * no spatial dimension
+ * @note Mirrors #tstzspanset_set_stbox
+ */
+void
+tstzspanset_set_tpcbox(const SpanSet *ss, TPCBox *box)
+{
+  assert(ss); assert(box); assert(ss->spansettype == T_TSTZSPANSET);
+  tstzspan_set_tpcbox(&ss->span, box);
+  return;
+}
+
+/**
  * @brief Set the bounding box of a temporal pointcloud instant
  * @param[in] inst Temporal instant of type @p T_TPCPOINT or @p T_TPCPATCH
  * @param[out] box Bounding box

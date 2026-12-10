@@ -117,6 +117,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
 FROM tbl_tpose3d_src;
 ANALYZE tbl_tpose3d_span;
 
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tpose3d_spanset;
+CREATE TEMP TABLE tbl_tpose3d_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tpose3d_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tpose3d_src;
+ANALYZE tbl_tpose3d_spanset;
+
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_tpose3d_geo;
 CREATE TEMP TABLE tbl_tpose3d_geo AS
@@ -148,6 +163,7 @@ INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) FRO
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&< tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&& tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp && t2.temp)::text);
@@ -158,14 +174,17 @@ INSERT INTO test_tpose_mest(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) FRO
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('>> tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('~= tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('@> tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<@ tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -182,19 +201,24 @@ INSERT INTO test_tpose_mest(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*) FR
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('|&> tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('-|- tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&<# tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('<<# tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#>> tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('#&> tpose', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tpose_mest(op, no_idx) VALUES ('&</ stbox', (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &</ t2.b)::text);
@@ -264,6 +288,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -294,6 +321,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -306,6 +336,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -318,6 +351,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -366,6 +402,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -378,6 +417,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -387,6 +429,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -396,6 +441,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -405,6 +453,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -557,6 +608,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -587,6 +641,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -599,6 +656,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -611,6 +671,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -659,6 +722,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -671,6 +737,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -680,6 +749,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -689,6 +761,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -698,6 +773,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -850,6 +928,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -880,6 +961,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -892,6 +976,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -904,6 +991,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -952,6 +1042,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -964,6 +1057,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -973,6 +1069,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -982,6 +1081,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -991,6 +1093,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1143,6 +1248,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1173,6 +1281,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1185,6 +1296,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1197,6 +1311,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1245,6 +1362,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1257,6 +1377,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1266,6 +1389,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1275,6 +1401,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1284,6 +1413,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1436,6 +1568,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1466,6 +1601,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1478,6 +1616,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1490,6 +1631,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1538,6 +1682,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1550,6 +1697,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1559,6 +1709,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1568,6 +1721,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1577,6 +1733,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1729,6 +1888,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1759,6 +1921,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1771,6 +1936,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1783,6 +1951,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1831,6 +2002,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1843,6 +2017,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1852,6 +2029,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1861,6 +2041,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1870,6 +2053,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2022,6 +2208,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2052,6 +2241,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2064,6 +2256,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2076,6 +2271,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2124,6 +2322,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2136,6 +2337,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2145,6 +2349,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2154,6 +2361,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2163,6 +2373,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2315,6 +2528,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2345,6 +2561,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2357,6 +2576,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2369,6 +2591,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2417,6 +2642,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2429,6 +2657,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2438,6 +2669,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2447,6 +2681,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2456,6 +2693,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2608,6 +2848,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2638,6 +2881,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2650,6 +2896,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2662,6 +2911,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2710,6 +2962,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2722,6 +2977,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2731,6 +2989,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2740,6 +3001,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2749,6 +3013,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2901,6 +3168,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2931,6 +3201,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2943,6 +3216,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2955,6 +3231,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3003,6 +3282,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3015,6 +3297,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3024,6 +3309,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3033,6 +3321,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3042,6 +3333,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3194,6 +3488,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3224,6 +3521,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3236,6 +3536,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3248,6 +3551,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3296,6 +3602,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3308,6 +3617,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3317,6 +3629,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3326,6 +3641,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3335,6 +3653,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3487,6 +3808,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3517,6 +3841,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3529,6 +3856,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3541,6 +3871,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3589,6 +3922,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3601,6 +3937,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3610,6 +3949,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3619,6 +3961,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3628,6 +3973,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3780,6 +4128,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3810,6 +4161,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3822,6 +4176,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3834,6 +4191,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3882,6 +4242,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3894,6 +4257,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3903,6 +4269,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3912,6 +4281,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3921,6 +4293,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -4073,6 +4448,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -4103,6 +4481,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -4115,6 +4496,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -4127,6 +4511,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -4175,6 +4562,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -4187,6 +4577,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -4196,6 +4589,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -4205,6 +4601,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -4214,6 +4613,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -4366,6 +4768,9 @@ WHERE op = '&< tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -4396,6 +4801,9 @@ WHERE op = '>> tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -4408,6 +4816,9 @@ WHERE op = '~= tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -4420,6 +4831,9 @@ WHERE op = '@> tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -4468,6 +4882,9 @@ WHERE op = '|&> tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -4480,6 +4897,9 @@ WHERE op = '-|- tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -4489,6 +4909,9 @@ WHERE op = '&<# tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -4498,6 +4921,9 @@ WHERE op = '<<# tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -4507,6 +4933,9 @@ WHERE op = '#>> tpose';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tpose_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tpose3d_idx t1, tbl_tpose3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -4656,6 +5085,7 @@ ORDER BY op;
 DROP TABLE test_tpose_mest;
 DROP TABLE tbl_tpose3d_geo;
 DROP TABLE tbl_tpose3d_span;
+DROP TABLE tbl_tpose3d_spanset;
 DROP TABLE tbl_tpose3d_xbox;
 DROP TABLE tbl_tpose3d_box;
 DROP TABLE tbl_tpose3d_val;

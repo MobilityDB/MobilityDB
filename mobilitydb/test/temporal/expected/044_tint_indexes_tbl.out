@@ -128,6 +128,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tint_src;
 ANALYZE tbl_tint_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tint_spanset;
+NOTICE:  table "tbl_tint_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tint_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tint_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tint_src;
+ANALYZE tbl_tint_spanset;
 DROP TABLE IF EXISTS test_tint_idx;
 NOTICE:  table "test_tint_idx" does not exist, skipping
 CREATE TEMP TABLE test_tint_idx(op text, no_idx text, rtree_idx text, quadtree_idx text,
@@ -142,6 +157,7 @@ INSERT INTO test_tint_idx(op, no_idx) VALUES ('&< tbox', (SELECT COUNT(*) FROM t
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&< tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&< tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&& intspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&& tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&& tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp && t2.b)::text);
@@ -155,35 +171,43 @@ INSERT INTO test_tint_idx(op, no_idx) VALUES ('>> tbox', (SELECT COUNT(*) FROM t
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('>> tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('>> tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= intspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('~= tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> intspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('@> tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ intspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<@ tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp <@ t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- intspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- tbox x', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('-|- tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&<# tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('&<# tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<<# tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('<<# tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#>> tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#>> tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tint_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#&> tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('#&> tint', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tint_idx(op, no_idx) VALUES ('?&& tbox', (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp ?&& t2.b)::text);
@@ -249,6 +273,9 @@ WHERE op = '&< tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& intspan';
@@ -288,6 +315,9 @@ WHERE op = '>> tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= intspan';
@@ -303,6 +333,9 @@ WHERE op = '~= tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> intspan';
@@ -318,6 +351,9 @@ WHERE op = '@> tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ intspan';
@@ -333,6 +369,9 @@ WHERE op = '<@ tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- intspan';
@@ -348,6 +387,9 @@ WHERE op = '-|- tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -357,6 +399,9 @@ WHERE op = '&<# tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -366,6 +411,9 @@ WHERE op = '<<# tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -375,6 +423,9 @@ WHERE op = '#>> tint';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -482,6 +533,9 @@ WHERE op = '&< tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& intspan';
@@ -521,6 +575,9 @@ WHERE op = '>> tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= intspan';
@@ -536,6 +593,9 @@ WHERE op = '~= tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> intspan';
@@ -551,6 +611,9 @@ WHERE op = '@> tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ intspan';
@@ -566,6 +629,9 @@ WHERE op = '<@ tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- intspan';
@@ -581,6 +647,9 @@ WHERE op = '-|- tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -590,6 +659,9 @@ WHERE op = '&<# tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -599,6 +671,9 @@ WHERE op = '<<# tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -608,6 +683,9 @@ WHERE op = '#>> tint';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -715,6 +793,9 @@ WHERE op = '&< tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& intspan';
@@ -754,6 +835,9 @@ WHERE op = '>> tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= intspan';
@@ -769,6 +853,9 @@ WHERE op = '~= tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> intspan';
@@ -784,6 +871,9 @@ WHERE op = '@> tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ intspan';
@@ -799,6 +889,9 @@ WHERE op = '<@ tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- intspan';
@@ -814,6 +907,9 @@ WHERE op = '-|- tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -823,6 +919,9 @@ WHERE op = '&<# tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -832,6 +931,9 @@ WHERE op = '<<# tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -841,6 +943,9 @@ WHERE op = '#>> tint';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tint_idx t1, tbl_tint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -925,7 +1030,7 @@ SELECT COUNT(*) FROM tbl_tint_idx;
 SELECT COUNT(*) FROM test_tint_idx;
  count 
 -------
-    74
+    83
 (1 row)
 
 SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
@@ -934,15 +1039,18 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  #&> tbox          | 232557
  #&> tint          | 125948
  #&> tstzspan      | 253340
+ #&> tstzspanset   | 144003
  #>> tbox          | 231882
  #>> tint          | 125871
  #>> tstzspan      | 252678
+ #>> tstzspanset   | 142780
  %&& tbox          | 196
  && intspan        | 238975
  && tbox           | 524
  && tbox x         | 195832
  && tint           | 115
  && tstzspan       | 758
+ && tstzspanset    | 1267
  &< intspan        | 197073
  &< tbox           | 193807
  &< tbox x         | 162596
@@ -950,6 +1058,7 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  &<# tbox          | 240343
  &<# tint          | 136481
  &<# tstzspan      | 219547
+ &<# tstzspanset   | 119578
  &> intspan        | 236261
  &> tbox           | 271127
  &> tbox x         | 201646
@@ -959,6 +1068,7 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  -|- tbox x        | 6278
  -|- tint          | 13
  -|- tstzspan      | 15
+ -|- tstzspanset   | 3
  << intspan        | 101970
  << tbox           | 72562
  << tbox x         | 97496
@@ -966,11 +1076,13 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <<# tbox          | 239670
  <<# tint          | 136407
  <<# tstzspan      | 218884
+ <<# tstzspanset   | 118353
  <@ intspan        | 72371
  <@ tbox           | 196
  <@ tbox x         | 47788
  <@ tint           | 43
  <@ tstzspan       | 631
+ <@ tstzspanset    | 1200
  >> intspan        | 131375
  >> tbox           | 133496
  >> tbox x         | 126512
@@ -981,6 +1093,7 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  @> tbox x         | 108975
  @> tint           | 39
  @> tstzspan       | 76
+ @> tstzspanset    | 29
  tbox #>> tint     | 239670
  tbox && tint      | 524
  tbox -|- tint     | 24
@@ -1002,7 +1115,8 @@ SELECT op, no_idx FROM test_tint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  ~= tbox x         | 379
  ~= tint           | 17
  ~= tstzspan       | 12
-(71 rows)
+ ~= tstzspanset    | 10
+(80 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_tint_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -1021,6 +1135,7 @@ ORDER BY op;
 
 DROP TABLE test_tint_idx;
 DROP TABLE tbl_tint_span;
+DROP TABLE tbl_tint_spanset;
 DROP TABLE tbl_tint_vspan;
 DROP TABLE tbl_tint_xbox;
 DROP TABLE tbl_tint_box;

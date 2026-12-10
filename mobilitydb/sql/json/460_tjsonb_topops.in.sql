@@ -44,9 +44,21 @@ CREATE FUNCTION spanContains(tstzspan, tjsonb)
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanContains(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spanContains(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspan'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanContains(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspanset'
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -65,7 +77,19 @@ CREATE OPERATOR #@> (
 );
 CREATE OPERATOR #@> (
   PROCEDURE = spanContains,
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  COMMUTATOR = <@#,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #@> (
+  PROCEDURE = spanContains,
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  COMMUTATOR = <@#,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #@> (
+  PROCEDURE = spanContains,
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   COMMUTATOR = <@#,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -84,9 +108,21 @@ CREATE FUNCTION spanContained(tstzspan, tjsonb)
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanContained(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spanContained(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspan'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanContained(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspanset'
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -105,7 +141,19 @@ CREATE OPERATOR <@# (
 );
 CREATE OPERATOR <@# (
   PROCEDURE = spanContained,
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  COMMUTATOR = #@>,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR <@# (
+  PROCEDURE = spanContained,
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  COMMUTATOR = #@>,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR <@# (
+  PROCEDURE = spanContained,
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   COMMUTATOR = #@>,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -124,9 +172,21 @@ CREATE FUNCTION spanOverlaps(tstzspan, tjsonb)
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverlaps(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spanOverlaps(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspan'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverlaps(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspanset'
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -145,7 +205,19 @@ CREATE OPERATOR && (
 );
 CREATE OPERATOR && (
   PROCEDURE = spanOverlaps,
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  COMMUTATOR = &&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = spanOverlaps,
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  COMMUTATOR = &&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = spanOverlaps,
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   COMMUTATOR = &&,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -164,9 +236,21 @@ CREATE FUNCTION spanSame(tstzspan, tjsonb)
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanSame(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spanSame(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Same_temporal_tstzspan'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanSame(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_temporal_tstzspanset'
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -185,7 +269,19 @@ CREATE OPERATOR ~= (
 );
 CREATE OPERATOR ~= (
   PROCEDURE = spanSame,
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  COMMUTATOR = ~=,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = spanSame,
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  COMMUTATOR = ~=,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = spanSame,
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   COMMUTATOR = ~=,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );
@@ -204,9 +300,21 @@ CREATE FUNCTION spanAdjacent(tstzspan, tjsonb)
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanAdjacent(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spanAdjacent(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspan'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanAdjacent(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspanset'
   SUPPORT temporal_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -225,7 +333,19 @@ CREATE OPERATOR -|- (
 );
 CREATE OPERATOR -|- (
   PROCEDURE = spanAdjacent,
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  COMMUTATOR = -|-,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = spanAdjacent,
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  COMMUTATOR = -|-,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = spanAdjacent,
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   COMMUTATOR = -|-,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );

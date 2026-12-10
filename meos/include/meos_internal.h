@@ -1100,6 +1100,7 @@ extern void numspan_set_tbox(const Span *span, TBox *bbox);
 extern void timestamptz_set_tbox(TimestampTz t, TBox *bbox);
 extern void tstzset_set_tbox(const Set *s, TBox *bbox);
 extern void tstzspan_set_tbox(const Span *s, TBox *bbox);
+extern void tstzspanset_set_tbox(const SpanSet *ss, TBox *bbox);
 
 /*****************************************************************************/
 

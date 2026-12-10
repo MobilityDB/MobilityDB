@@ -215,21 +215,26 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   pair, the functions of the position operations of `boxposops.yaml` on the
   pair's axes and then their operators; a temporal type the stanza pairs with a
   timestamptz span ends with the four functions of `templates/timedist.sql.tmpl`.
-  `tstzspan` writes the 68 statements of
-  `tbool` and `ttext` in `033_temporal_topops` and their 48 in
-  `034_temporal_posops`, `tbox` the 222 of `tint`, `tbigint` and `tfloat` in
-  `033_temporal_topops` and their 240 in `034_temporal_posops`. A box bounding
+  `tstzspan` writes the 108 statements of
+  `tbool` and `ttext` in `033_temporal_topops` and their 80 in
+  `034_temporal_posops`, `tbox` the 282 of `tint`, `tbigint` and `tfloat` in
+  `033_temporal_topops` and their 288 in `034_temporal_posops`. A box type naming a
+  `spanset:` (`tstzspan` names `tstzspanset`) writes beside each pair holding the
+  box the pair holding the span set in its place, and its `spansetside:` states
+  the C wrappers of the span set side, answered on the span bounding the span
+  set (`boxop_temporal_tstzspanset`); the ever and always overlaps of its
+  temporal types and their index operator classes take the span set as well. A box bounding
   temporal types whose SQL lives in several files states a list of stanzas:
-  `tstzspan` adds the 34 statements of `tjsonb` in `460_tjsonb_topops` and its
-  24 in `462_tjsonb_posops`, its `opnames` naming contains and contained `#@>`
+  `tstzspan` adds the 54 statements of `tjsonb` in `460_tjsonb_topops` and its
+  40 in `462_tjsonb_posops`, its `opnames` naming contains and contained `#@>`
   and `<@#`, the operators `meos_catalog.h` gives JSON. `stbox` states two
-  stanzas over its time span, its box and the temporal type itself: the 108
-  statements of `tgeometry` and `tgeography` in `061_tgeo_topops` and their 152
-  in `062_tgeo_posops`, and the 108 of `tgeompoint` and `tgeogpoint` in
-  `061_tpoint_topops` and their 152 in `062_tpoint_posops`; a temporal type's
+  stanzas over its time span, its box and the temporal type itself: the 148
+  statements of `tgeometry` and `tgeography` in `061_tgeo_topops` and their 184
+  in `062_tgeo_posops`, and the 148 of `tgeompoint` and `tgeogpoint` in
+  `061_tpoint_topops` and their 184 in `062_tpoint_posops`; a temporal type's
   `axes` keeps of each pair the axes it lists, the geodetic types `[t]`. `tpcbox`
-  states one over its time span, its box and the temporal type itself: the 108
-  statements of `tpcpoint` and `tpcpatch` in `436_tpc_topops` and their 224 in
+  states one over its time span, its box and the temporal type itself: the 148
+  statements of `tpcpoint` and `tpcpatch` in `436_tpc_topops` and their 256 in
   `437_tpc_posops`. A box type naming a
   `nadfile:` has its nearest approach distance wrappers
   there (`templates/nadops.c.tmpl`): the base value of its `nadbase:` by the
@@ -532,7 +537,7 @@ entry.
 
 Every `topops.sql.tmpl` section declares its functions and then the operators over
 them, in both of its divider-separated blocks: the `tstzspan` block declares two
-functions and their two operators, and the `stbox` block declares three functions —
+functions and their two operators, as does its `tstzspanset` block, and the `stbox` block declares three functions —
 `op(stbox, {TEMP})`, `op({TEMP}, stbox)`, `op({TEMP}, {TEMP})` — and then their three
 operators. A `CREATE OPERATOR` names a `PROCEDURE` that must already exist, so the
 functions lead; grouping them keeps one shape for both blocks and matches the

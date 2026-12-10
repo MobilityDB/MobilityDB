@@ -53,6 +53,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_equisplit_ops
   OPERATOR  2    &< (tposechain, tposechain),
   -- overlaps
   OPERATOR  3    && (tposechain, tstzspan),
+  OPERATOR  3    && (tposechain, tstzspanset),
   OPERATOR  3    && (tposechain, stbox),
   OPERATOR  3    && (tposechain, tposechain),
   -- overlaps or right
@@ -63,14 +64,17 @@ CREATE OPERATOR CLASS tposechain_mrtree_equisplit_ops
   OPERATOR  5    >> (tposechain, tposechain),
   -- same
   OPERATOR  6    ~= (tposechain, tstzspan),
+  OPERATOR  6    ~= (tposechain, tstzspanset),
   OPERATOR  6    ~= (tposechain, stbox),
   OPERATOR  6    ~= (tposechain, tposechain),
   -- contains
   OPERATOR  7    @> (tposechain, tstzspan),
+  OPERATOR  7    @> (tposechain, tstzspanset),
   OPERATOR  7    @> (tposechain, stbox),
   OPERATOR  7    @> (tposechain, tposechain),
   -- contained by
   OPERATOR  8    <@ (tposechain, tstzspan),
+  OPERATOR  8    <@ (tposechain, tstzspanset),
   OPERATOR  8    <@ (tposechain, stbox),
   OPERATOR  8    <@ (tposechain, tposechain),
   -- overlaps or below
@@ -87,6 +91,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_equisplit_ops
   OPERATOR  12    |&> (tposechain, tposechain),
   -- adjacent
   OPERATOR  17    -|- (tposechain, tstzspan),
+  OPERATOR  17    -|- (tposechain, tstzspanset),
   OPERATOR  17    -|- (tposechain, stbox),
   OPERATOR  17    -|- (tposechain, tposechain),
   -- nearest approach distance
@@ -95,18 +100,22 @@ CREATE OPERATOR CLASS tposechain_mrtree_equisplit_ops
   OPERATOR  25    |=| (tposechain, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tposechain, tstzspan),
+  OPERATOR  28    &<# (tposechain, tstzspanset),
   OPERATOR  28    &<# (tposechain, stbox),
   OPERATOR  28    &<# (tposechain, tposechain),
   -- strictly before
   OPERATOR  29    <<# (tposechain, tstzspan),
+  OPERATOR  29    <<# (tposechain, tstzspanset),
   OPERATOR  29    <<# (tposechain, stbox),
   OPERATOR  29    <<# (tposechain, tposechain),
   -- strictly after
   OPERATOR  30    #>> (tposechain, tstzspan),
+  OPERATOR  30    #>> (tposechain, tstzspanset),
   OPERATOR  30    #>> (tposechain, stbox),
   OPERATOR  30    #>> (tposechain, tposechain),
   -- overlaps or after
   OPERATOR  31    #&> (tposechain, tstzspan),
+  OPERATOR  31    #&> (tposechain, tstzspanset),
   OPERATOR  31    #&> (tposechain, stbox),
   OPERATOR  31    #&> (tposechain, tposechain),
   -- overlaps or front
@@ -147,6 +156,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_segsplit_ops
   OPERATOR  2    &< (tposechain, tposechain),
   -- overlaps
   OPERATOR  3    && (tposechain, tstzspan),
+  OPERATOR  3    && (tposechain, tstzspanset),
   OPERATOR  3    && (tposechain, stbox),
   OPERATOR  3    && (tposechain, tposechain),
   -- overlaps or right
@@ -157,14 +167,17 @@ CREATE OPERATOR CLASS tposechain_mrtree_segsplit_ops
   OPERATOR  5    >> (tposechain, tposechain),
   -- same
   OPERATOR  6    ~= (tposechain, tstzspan),
+  OPERATOR  6    ~= (tposechain, tstzspanset),
   OPERATOR  6    ~= (tposechain, stbox),
   OPERATOR  6    ~= (tposechain, tposechain),
   -- contains
   OPERATOR  7    @> (tposechain, tstzspan),
+  OPERATOR  7    @> (tposechain, tstzspanset),
   OPERATOR  7    @> (tposechain, stbox),
   OPERATOR  7    @> (tposechain, tposechain),
   -- contained by
   OPERATOR  8    <@ (tposechain, tstzspan),
+  OPERATOR  8    <@ (tposechain, tstzspanset),
   OPERATOR  8    <@ (tposechain, stbox),
   OPERATOR  8    <@ (tposechain, tposechain),
   -- overlaps or below
@@ -181,6 +194,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_segsplit_ops
   OPERATOR  12    |&> (tposechain, tposechain),
   -- adjacent
   OPERATOR  17    -|- (tposechain, tstzspan),
+  OPERATOR  17    -|- (tposechain, tstzspanset),
   OPERATOR  17    -|- (tposechain, stbox),
   OPERATOR  17    -|- (tposechain, tposechain),
   -- nearest approach distance
@@ -189,18 +203,22 @@ CREATE OPERATOR CLASS tposechain_mrtree_segsplit_ops
   OPERATOR  25    |=| (tposechain, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tposechain, tstzspan),
+  OPERATOR  28    &<# (tposechain, tstzspanset),
   OPERATOR  28    &<# (tposechain, stbox),
   OPERATOR  28    &<# (tposechain, tposechain),
   -- strictly before
   OPERATOR  29    <<# (tposechain, tstzspan),
+  OPERATOR  29    <<# (tposechain, tstzspanset),
   OPERATOR  29    <<# (tposechain, stbox),
   OPERATOR  29    <<# (tposechain, tposechain),
   -- strictly after
   OPERATOR  30    #>> (tposechain, tstzspan),
+  OPERATOR  30    #>> (tposechain, tstzspanset),
   OPERATOR  30    #>> (tposechain, stbox),
   OPERATOR  30    #>> (tposechain, tposechain),
   -- overlaps or after
   OPERATOR  31    #&> (tposechain, tstzspan),
+  OPERATOR  31    #&> (tposechain, tstzspanset),
   OPERATOR  31    #&> (tposechain, stbox),
   OPERATOR  31    #&> (tposechain, tposechain),
   -- overlaps or front
@@ -241,6 +259,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_mergesplit_ops
   OPERATOR  2    &< (tposechain, tposechain),
   -- overlaps
   OPERATOR  3    && (tposechain, tstzspan),
+  OPERATOR  3    && (tposechain, tstzspanset),
   OPERATOR  3    && (tposechain, stbox),
   OPERATOR  3    && (tposechain, tposechain),
   -- overlaps or right
@@ -251,14 +270,17 @@ CREATE OPERATOR CLASS tposechain_mrtree_mergesplit_ops
   OPERATOR  5    >> (tposechain, tposechain),
   -- same
   OPERATOR  6    ~= (tposechain, tstzspan),
+  OPERATOR  6    ~= (tposechain, tstzspanset),
   OPERATOR  6    ~= (tposechain, stbox),
   OPERATOR  6    ~= (tposechain, tposechain),
   -- contains
   OPERATOR  7    @> (tposechain, tstzspan),
+  OPERATOR  7    @> (tposechain, tstzspanset),
   OPERATOR  7    @> (tposechain, stbox),
   OPERATOR  7    @> (tposechain, tposechain),
   -- contained by
   OPERATOR  8    <@ (tposechain, tstzspan),
+  OPERATOR  8    <@ (tposechain, tstzspanset),
   OPERATOR  8    <@ (tposechain, stbox),
   OPERATOR  8    <@ (tposechain, tposechain),
   -- overlaps or below
@@ -275,6 +297,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_mergesplit_ops
   OPERATOR  12    |&> (tposechain, tposechain),
   -- adjacent
   OPERATOR  17    -|- (tposechain, tstzspan),
+  OPERATOR  17    -|- (tposechain, tstzspanset),
   OPERATOR  17    -|- (tposechain, stbox),
   OPERATOR  17    -|- (tposechain, tposechain),
   -- nearest approach distance
@@ -283,18 +306,22 @@ CREATE OPERATOR CLASS tposechain_mrtree_mergesplit_ops
   OPERATOR  25    |=| (tposechain, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tposechain, tstzspan),
+  OPERATOR  28    &<# (tposechain, tstzspanset),
   OPERATOR  28    &<# (tposechain, stbox),
   OPERATOR  28    &<# (tposechain, tposechain),
   -- strictly before
   OPERATOR  29    <<# (tposechain, tstzspan),
+  OPERATOR  29    <<# (tposechain, tstzspanset),
   OPERATOR  29    <<# (tposechain, stbox),
   OPERATOR  29    <<# (tposechain, tposechain),
   -- strictly after
   OPERATOR  30    #>> (tposechain, tstzspan),
+  OPERATOR  30    #>> (tposechain, tstzspanset),
   OPERATOR  30    #>> (tposechain, stbox),
   OPERATOR  30    #>> (tposechain, tposechain),
   -- overlaps or after
   OPERATOR  31    #&> (tposechain, tstzspan),
+  OPERATOR  31    #&> (tposechain, tstzspanset),
   OPERATOR  31    #&> (tposechain, stbox),
   OPERATOR  31    #&> (tposechain, tposechain),
   -- overlaps or front
@@ -335,6 +362,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_linearsplit_ops
   OPERATOR  2    &< (tposechain, tposechain),
   -- overlaps
   OPERATOR  3    && (tposechain, tstzspan),
+  OPERATOR  3    && (tposechain, tstzspanset),
   OPERATOR  3    && (tposechain, stbox),
   OPERATOR  3    && (tposechain, tposechain),
   -- overlaps or right
@@ -345,14 +373,17 @@ CREATE OPERATOR CLASS tposechain_mrtree_linearsplit_ops
   OPERATOR  5    >> (tposechain, tposechain),
   -- same
   OPERATOR  6    ~= (tposechain, tstzspan),
+  OPERATOR  6    ~= (tposechain, tstzspanset),
   OPERATOR  6    ~= (tposechain, stbox),
   OPERATOR  6    ~= (tposechain, tposechain),
   -- contains
   OPERATOR  7    @> (tposechain, tstzspan),
+  OPERATOR  7    @> (tposechain, tstzspanset),
   OPERATOR  7    @> (tposechain, stbox),
   OPERATOR  7    @> (tposechain, tposechain),
   -- contained by
   OPERATOR  8    <@ (tposechain, tstzspan),
+  OPERATOR  8    <@ (tposechain, tstzspanset),
   OPERATOR  8    <@ (tposechain, stbox),
   OPERATOR  8    <@ (tposechain, tposechain),
   -- overlaps or below
@@ -369,6 +400,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_linearsplit_ops
   OPERATOR  12    |&> (tposechain, tposechain),
   -- adjacent
   OPERATOR  17    -|- (tposechain, tstzspan),
+  OPERATOR  17    -|- (tposechain, tstzspanset),
   OPERATOR  17    -|- (tposechain, stbox),
   OPERATOR  17    -|- (tposechain, tposechain),
   -- nearest approach distance
@@ -377,18 +409,22 @@ CREATE OPERATOR CLASS tposechain_mrtree_linearsplit_ops
   OPERATOR  25    |=| (tposechain, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tposechain, tstzspan),
+  OPERATOR  28    &<# (tposechain, tstzspanset),
   OPERATOR  28    &<# (tposechain, stbox),
   OPERATOR  28    &<# (tposechain, tposechain),
   -- strictly before
   OPERATOR  29    <<# (tposechain, tstzspan),
+  OPERATOR  29    <<# (tposechain, tstzspanset),
   OPERATOR  29    <<# (tposechain, stbox),
   OPERATOR  29    <<# (tposechain, tposechain),
   -- strictly after
   OPERATOR  30    #>> (tposechain, tstzspan),
+  OPERATOR  30    #>> (tposechain, tstzspanset),
   OPERATOR  30    #>> (tposechain, stbox),
   OPERATOR  30    #>> (tposechain, tposechain),
   -- overlaps or after
   OPERATOR  31    #&> (tposechain, tstzspan),
+  OPERATOR  31    #&> (tposechain, tstzspanset),
   OPERATOR  31    #&> (tposechain, stbox),
   OPERATOR  31    #&> (tposechain, tposechain),
   -- overlaps or front
@@ -429,6 +465,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_adaptsplit_ops
   OPERATOR  2    &< (tposechain, tposechain),
   -- overlaps
   OPERATOR  3    && (tposechain, tstzspan),
+  OPERATOR  3    && (tposechain, tstzspanset),
   OPERATOR  3    && (tposechain, stbox),
   OPERATOR  3    && (tposechain, tposechain),
   -- overlaps or right
@@ -439,14 +476,17 @@ CREATE OPERATOR CLASS tposechain_mrtree_adaptsplit_ops
   OPERATOR  5    >> (tposechain, tposechain),
   -- same
   OPERATOR  6    ~= (tposechain, tstzspan),
+  OPERATOR  6    ~= (tposechain, tstzspanset),
   OPERATOR  6    ~= (tposechain, stbox),
   OPERATOR  6    ~= (tposechain, tposechain),
   -- contains
   OPERATOR  7    @> (tposechain, tstzspan),
+  OPERATOR  7    @> (tposechain, tstzspanset),
   OPERATOR  7    @> (tposechain, stbox),
   OPERATOR  7    @> (tposechain, tposechain),
   -- contained by
   OPERATOR  8    <@ (tposechain, tstzspan),
+  OPERATOR  8    <@ (tposechain, tstzspanset),
   OPERATOR  8    <@ (tposechain, stbox),
   OPERATOR  8    <@ (tposechain, tposechain),
   -- overlaps or below
@@ -463,6 +503,7 @@ CREATE OPERATOR CLASS tposechain_mrtree_adaptsplit_ops
   OPERATOR  12    |&> (tposechain, tposechain),
   -- adjacent
   OPERATOR  17    -|- (tposechain, tstzspan),
+  OPERATOR  17    -|- (tposechain, tstzspanset),
   OPERATOR  17    -|- (tposechain, stbox),
   OPERATOR  17    -|- (tposechain, tposechain),
   -- nearest approach distance
@@ -471,18 +512,22 @@ CREATE OPERATOR CLASS tposechain_mrtree_adaptsplit_ops
   OPERATOR  25    |=| (tposechain, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tposechain, tstzspan),
+  OPERATOR  28    &<# (tposechain, tstzspanset),
   OPERATOR  28    &<# (tposechain, stbox),
   OPERATOR  28    &<# (tposechain, tposechain),
   -- strictly before
   OPERATOR  29    <<# (tposechain, tstzspan),
+  OPERATOR  29    <<# (tposechain, tstzspanset),
   OPERATOR  29    <<# (tposechain, stbox),
   OPERATOR  29    <<# (tposechain, tposechain),
   -- strictly after
   OPERATOR  30    #>> (tposechain, tstzspan),
+  OPERATOR  30    #>> (tposechain, tstzspanset),
   OPERATOR  30    #>> (tposechain, stbox),
   OPERATOR  30    #>> (tposechain, tposechain),
   -- overlaps or after
   OPERATOR  31    #&> (tposechain, tstzspan),
+  OPERATOR  31    #&> (tposechain, tstzspanset),
   OPERATOR  31    #&> (tposechain, stbox),
   OPERATOR  31    #&> (tposechain, tposechain),
   -- overlaps or front

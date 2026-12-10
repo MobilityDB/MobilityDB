@@ -932,6 +932,8 @@ tspatial_spgist_get_stbox(Datum value, MeosType type, STBox *result)
     const Span *s = DatumGetSpanP(value);
     tstzspan_set_stbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_stbox(DatumGetSpanSetP(value), result);
   else if (type == T_STBOX)
   {
     memcpy(result, DatumGetSTboxP(value), sizeof(STBox));

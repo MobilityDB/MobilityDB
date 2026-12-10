@@ -74,6 +74,8 @@ tspatial_gist_get_stbox(FunctionCallInfo fcinfo, STBox *result, MeosType type)
     Span *s = PG_GETARG_SPAN_P(1);
     tstzspan_set_stbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_stbox(PG_GETARG_SPANSET_P(1), result);
   else if (type == T_STBOX)
   {
     STBox *box = PG_GETARG_STBOX_P(1);
