@@ -83,6 +83,8 @@ tpc_gist_get_tpcbox(FunctionCallInfo fcinfo, TPCBox *result, MeosType type)
     Span *s = PG_GETARG_SPAN_P(1);
     tstzspan_set_tpcbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_tpcbox(PG_GETARG_SPANSET_P(1), result);
   else if (type == T_TPCBOX)
   {
     TPCBox *box = PG_GETARG_TPCBOX_P(1);

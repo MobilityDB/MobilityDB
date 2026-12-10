@@ -671,6 +671,8 @@ tnumber_spgist_get_tbox(Datum value, MeosType type, TBox *result)
     s = DatumGetSpanP(value);
     tstzspan_set_tbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_tbox(DatumGetSpanSetP(value), result);
   else if (type == T_TBOX)
   {
     memcpy(result, DatumGetTboxP(value), sizeof(TBox));

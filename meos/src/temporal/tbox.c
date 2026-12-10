@@ -673,6 +673,23 @@ tstzspan_set_tbox(const Span *s, TBox *bbox)
 
 /**
  * @ingroup meos_internal_box_conversion
+ * @brief Return in the last argument a temporal box constructed from a
+ * timestamptz span set
+ * @param[in] ss Span set
+ * @param[out] bbox Result
+ * @note Mirrors #tstzspanset_set_stbox: the box takes the span bounding the
+ * span set
+ */
+void
+tstzspanset_set_tbox(const SpanSet *ss, TBox *bbox)
+{
+  assert(ss); assert(bbox); assert(ss->spansettype == T_TSTZSPANSET);
+  tstzspan_set_tbox(&ss->span, bbox);
+  return;
+}
+
+/**
+ * @ingroup meos_internal_box_conversion
  * @brief Convert a number span into a temporal box
  * @param[in] s Span
  * @csqlfn #Span_to_tbox()

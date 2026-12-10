@@ -1242,6 +1242,91 @@ ORDER BY op, leftarg, rightarg;
 
 DROP TABLE test_topops;
 
+-- The topological operators over a timestamptz span set answer through the
+-- span bounding it: the first count is the pairs answering true, the second
+-- those that differ from the operator on the span
+
+SELECT '&&', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t && t1.temp), COUNT(*) FILTER (WHERE t2.t && t1.temp <> t2.t::tstzspan && t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '&&', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp && t2.t), COUNT(*) FILTER (WHERE t1.temp && t2.t <> t1.temp && t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '&&', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t && t1.temp), COUNT(*) FILTER (WHERE t2.t && t1.temp <> t2.t::tstzspan && t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '&&', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp && t2.t), COUNT(*) FILTER (WHERE t1.temp && t2.t <> t1.temp && t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '&&', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t && t1.temp), COUNT(*) FILTER (WHERE t2.t && t1.temp <> t2.t::tstzspan && t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '&&', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp && t2.t), COUNT(*) FILTER (WHERE t1.temp && t2.t <> t1.temp && t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '&&', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t && t1.temp), COUNT(*) FILTER (WHERE t2.t && t1.temp <> t2.t::tstzspan && t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '&&', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp && t2.t), COUNT(*) FILTER (WHERE t1.temp && t2.t <> t1.temp && t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '@>', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t @> t1.temp), COUNT(*) FILTER (WHERE t2.t @> t1.temp <> t2.t::tstzspan @> t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '@>', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp @> t2.t), COUNT(*) FILTER (WHERE t1.temp @> t2.t <> t1.temp @> t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '@>', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t @> t1.temp), COUNT(*) FILTER (WHERE t2.t @> t1.temp <> t2.t::tstzspan @> t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '@>', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp @> t2.t), COUNT(*) FILTER (WHERE t1.temp @> t2.t <> t1.temp @> t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '@>', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t @> t1.temp), COUNT(*) FILTER (WHERE t2.t @> t1.temp <> t2.t::tstzspan @> t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '@>', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp @> t2.t), COUNT(*) FILTER (WHERE t1.temp @> t2.t <> t1.temp @> t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '@>', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t @> t1.temp), COUNT(*) FILTER (WHERE t2.t @> t1.temp <> t2.t::tstzspan @> t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '@>', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp @> t2.t), COUNT(*) FILTER (WHERE t1.temp @> t2.t <> t1.temp @> t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '<@', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t <@ t1.temp), COUNT(*) FILTER (WHERE t2.t <@ t1.temp <> t2.t::tstzspan <@ t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '<@', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <@ t2.t), COUNT(*) FILTER (WHERE t1.temp <@ t2.t <> t1.temp <@ t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '<@', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t <@ t1.temp), COUNT(*) FILTER (WHERE t2.t <@ t1.temp <> t2.t::tstzspan <@ t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '<@', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <@ t2.t), COUNT(*) FILTER (WHERE t1.temp <@ t2.t <> t1.temp <@ t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '<@', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t <@ t1.temp), COUNT(*) FILTER (WHERE t2.t <@ t1.temp <> t2.t::tstzspan <@ t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '<@', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <@ t2.t), COUNT(*) FILTER (WHERE t1.temp <@ t2.t <> t1.temp <@ t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '<@', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t <@ t1.temp), COUNT(*) FILTER (WHERE t2.t <@ t1.temp <> t2.t::tstzspan <@ t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '<@', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <@ t2.t), COUNT(*) FILTER (WHERE t1.temp <@ t2.t <> t1.temp <@ t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '~=', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t ~= t1.temp), COUNT(*) FILTER (WHERE t2.t ~= t1.temp <> t2.t::tstzspan ~= t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '~=', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp ~= t2.t), COUNT(*) FILTER (WHERE t1.temp ~= t2.t <> t1.temp ~= t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '~=', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t ~= t1.temp), COUNT(*) FILTER (WHERE t2.t ~= t1.temp <> t2.t::tstzspan ~= t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '~=', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp ~= t2.t), COUNT(*) FILTER (WHERE t1.temp ~= t2.t <> t1.temp ~= t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '~=', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t ~= t1.temp), COUNT(*) FILTER (WHERE t2.t ~= t1.temp <> t2.t::tstzspan ~= t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '~=', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp ~= t2.t), COUNT(*) FILTER (WHERE t1.temp ~= t2.t <> t1.temp ~= t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '~=', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t ~= t1.temp), COUNT(*) FILTER (WHERE t2.t ~= t1.temp <> t2.t::tstzspan ~= t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '~=', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp ~= t2.t), COUNT(*) FILTER (WHERE t1.temp ~= t2.t <> t1.temp ~= t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t -|- t1.temp), COUNT(*) FILTER (WHERE t2.t -|- t1.temp <> t2.t::tstzspan -|- t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp -|- t2.t), COUNT(*) FILTER (WHERE t1.temp -|- t2.t <> t1.temp -|- t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t -|- t1.temp), COUNT(*) FILTER (WHERE t2.t -|- t1.temp <> t2.t::tstzspan -|- t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp -|- t2.t), COUNT(*) FILTER (WHERE t1.temp -|- t2.t <> t1.temp -|- t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t -|- t1.temp), COUNT(*) FILTER (WHERE t2.t -|- t1.temp <> t2.t::tstzspan -|- t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp -|- t2.t), COUNT(*) FILTER (WHERE t1.temp -|- t2.t <> t1.temp -|- t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT '-|-', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t -|- t1.temp), COUNT(*) FILTER (WHERE t2.t -|- t1.temp <> t2.t::tstzspan -|- t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT '-|-', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp -|- t2.t), COUNT(*) FILTER (WHERE t1.temp -|- t2.t <> t1.temp -|- t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+-- The span sets above seldom meet a value, so each value is also read
+-- against its own time, which it is the same as, and against the span set
+-- starting where the value ends, which it is adjacent to; each operator is
+-- compared with the same operator on the span bounding the span set
+WITH t(temp, own, next) AS (
+  SELECT temp, getTime(temp), spanset(span(upper(timeSpan(temp)),
+    upper(timeSpan(temp)) + interval '1 hour', NOT upperInc(timeSpan(temp)), true))
+  FROM tbl_tbool )
+SELECT 'tbool', COUNT(*), COUNT(*) FILTER (WHERE own ~= temp AND temp ~= own),
+  COUNT(*) FILTER (WHERE (own ~= temp) <> (own::tstzspan ~= temp) OR (temp ~= own) <> (temp ~= own::tstzspan)),
+  COUNT(*) FILTER (WHERE next -|- temp AND temp -|- next),
+  COUNT(*) FILTER (WHERE (next -|- temp) <> (next::tstzspan -|- temp) OR (temp -|- next) <> (temp -|- next::tstzspan))
+FROM t;
+WITH t(temp, own, next) AS (
+  SELECT temp, getTime(temp), spanset(span(upper(timeSpan(temp)),
+    upper(timeSpan(temp)) + interval '1 hour', NOT upperInc(timeSpan(temp)), true))
+  FROM tbl_tint )
+SELECT 'tint', COUNT(*), COUNT(*) FILTER (WHERE own ~= temp AND temp ~= own),
+  COUNT(*) FILTER (WHERE (own ~= temp) <> (own::tstzspan ~= temp) OR (temp ~= own) <> (temp ~= own::tstzspan)),
+  COUNT(*) FILTER (WHERE next -|- temp AND temp -|- next),
+  COUNT(*) FILTER (WHERE (next -|- temp) <> (next::tstzspan -|- temp) OR (temp -|- next) <> (temp -|- next::tstzspan))
+FROM t;
+WITH t(temp, own, next) AS (
+  SELECT temp, getTime(temp), spanset(span(upper(timeSpan(temp)),
+    upper(timeSpan(temp)) + interval '1 hour', NOT upperInc(timeSpan(temp)), true))
+  FROM tbl_tfloat )
+SELECT 'tfloat', COUNT(*), COUNT(*) FILTER (WHERE own ~= temp AND temp ~= own),
+  COUNT(*) FILTER (WHERE (own ~= temp) <> (own::tstzspan ~= temp) OR (temp ~= own) <> (temp ~= own::tstzspan)),
+  COUNT(*) FILTER (WHERE next -|- temp AND temp -|- next),
+  COUNT(*) FILTER (WHERE (next -|- temp) <> (next::tstzspan -|- temp) OR (temp -|- next) <> (temp -|- next::tstzspan))
+FROM t;
+WITH t(temp, own, next) AS (
+  SELECT temp, getTime(temp), spanset(span(upper(timeSpan(temp)),
+    upper(timeSpan(temp)) + interval '1 hour', NOT upperInc(timeSpan(temp)), true))
+  FROM tbl_ttext )
+SELECT 'ttext', COUNT(*), COUNT(*) FILTER (WHERE own ~= temp AND temp ~= own),
+  COUNT(*) FILTER (WHERE (own ~= temp) <> (own::tstzspan ~= temp) OR (temp ~= own) <> (temp ~= own::tstzspan)),
+  COUNT(*) FILTER (WHERE next -|- temp AND temp -|- next),
+  COUNT(*) FILTER (WHERE (next -|- temp) <> (next::tstzspan -|- temp) OR (temp -|- next) <> (temp -|- next::tstzspan))
+FROM t;
+
 -------------------------------------------------------------------------------
 -- The time distance to a timestamptz span or span set is the one to the time
 -- span of the other operand; the second count shows it is not always zero

@@ -488,6 +488,74 @@ Always_overlaps_tjsonb_tstzspan(PG_FUNCTION_ARGS)
   return EAoverlaps_tjsonb_tstzspan(fcinfo, &always_overlaps_temporal_tstzspan);
 }
 
+PGDLLEXPORT Datum Ever_overlaps_tstzspanset_tjsonb(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ever_overlaps_tstzspanset_tjsonb);
+/**
+ * @ingroup mobilitydb_json_comp_ever
+ * @brief Return true if a temporal JSONB value is ever defined in a
+ * timestamptz span set, as #Ever_overlaps_tstzspanset_temporal answers it for
+ * the temporal types
+ * @sqlfn eOverlaps()
+ * @sqlop @p ?&&
+ */
+inline Datum
+Ever_overlaps_tstzspanset_tjsonb(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_tstzspanset_temporal(fcinfo,
+    &ever_overlaps_tstzspanset_temporal);
+}
+
+PGDLLEXPORT Datum Always_overlaps_tstzspanset_tjsonb(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_overlaps_tstzspanset_tjsonb);
+/**
+ * @ingroup mobilitydb_json_comp_ever
+ * @brief Return true if a temporal JSONB value is always defined in a
+ * timestamptz span set, as #Always_overlaps_tstzspanset_temporal answers it
+ * for the temporal types
+ * @sqlfn aOverlaps()
+ * @sqlop @p %&&
+ */
+inline Datum
+Always_overlaps_tstzspanset_tjsonb(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_tstzspanset_temporal(fcinfo,
+    &always_overlaps_tstzspanset_temporal);
+}
+
+PGDLLEXPORT Datum Ever_overlaps_tjsonb_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ever_overlaps_tjsonb_tstzspanset);
+/**
+ * @ingroup mobilitydb_json_comp_ever
+ * @brief Return true if a temporal JSONB value is ever defined in a
+ * timestamptz span set, as #Ever_overlaps_temporal_tstzspanset answers it for
+ * the temporal types
+ * @sqlfn eOverlaps()
+ * @sqlop @p ?&&
+ */
+inline Datum
+Ever_overlaps_tjsonb_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_temporal_tstzspanset(fcinfo,
+    &ever_overlaps_temporal_tstzspanset);
+}
+
+PGDLLEXPORT Datum Always_overlaps_tjsonb_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_overlaps_tjsonb_tstzspanset);
+/**
+ * @ingroup mobilitydb_json_comp_ever
+ * @brief Return true if a temporal JSONB value is always defined in a
+ * timestamptz span set, as #Always_overlaps_temporal_tstzspanset answers it
+ * for the temporal types
+ * @sqlfn aOverlaps()
+ * @sqlop @p %&&
+ */
+inline Datum
+Always_overlaps_tjsonb_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_temporal_tstzspanset(fcinfo,
+    &always_overlaps_temporal_tstzspanset);
+}
+
 /*****************************************************************************/
 
 /**

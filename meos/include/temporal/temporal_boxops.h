@@ -72,6 +72,8 @@ extern void tsequenceset_compute_bbox(TSequenceSet *ss);
 
 extern bool boxop_temporal_tstzspan(const Temporal *temp, const Span *s,
   bool (*func)(const Span *, const Span *), bool invert);
+extern bool boxop_temporal_tstzspanset(const Temporal *temp,
+  const SpanSet *ss, bool (*func)(const Span *, const Span *), bool invert);
 extern bool boxop_temporal_temporal(const Temporal *temp1,
   const Temporal *temp2, bool (*func)(const Span *, const Span *));
 
