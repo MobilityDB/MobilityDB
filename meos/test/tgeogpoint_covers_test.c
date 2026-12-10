@@ -112,6 +112,23 @@ main(void)
   check(square,
     "SRID=4326;Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]",
     1, 0, "t..f");
+  /* Paths meeting the boundary only at an end, or running along an edge,
+   * covered there as the boundary is */
+  check(square, "SRID=4326;[Point(10 5)@2001-01-01, Point(20 5)@2001-01-02]",
+    1, 0, "t..f");
+  check(square, "SRID=4326;[Point(20 5)@2001-01-01, Point(10 5)@2001-01-02]",
+    1, 0, "f..t");
+  check(square, "SRID=4326;[Point(10 2)@2001-01-01, Point(10 8)@2001-01-02]",
+    1, 1, "t..t");
+  check(square, "SRID=4326;[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]",
+    1, 0, "f..t");
+  check("SRID=4326;POLYGON((41 0,49 0,49 1,41 1,41 0))",
+    "SRID=4326;[Point(49 0.99992743954602847)@2001-01-01, "
+    "Point(49 0.13413890956543151)@2001-01-02]", 1, 1, "t..t");
+  /* A path crossing a square of a metre, every edge of which it cuts */
+  check("SRID=4326;POLYGON((0 0,0.00001 0,0.00001 0.00001,0 0.00001,0 0))",
+    "SRID=4326;[Point(-1 0.000005)@2001-01-01, Point(3 0.000005)@2001-01-02]",
+    1, 0, "f..f");
   printf("tgeogpoint_covers_test: %d failure(s)\n", failures);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

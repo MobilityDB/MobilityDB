@@ -41,6 +41,7 @@
 #include <liblwgeom.h>
 /* MEOS */
 #include <meos.h>
+#include <meos_geo.h>
 
 /*****************************************************************************/
 
@@ -64,6 +65,8 @@ extern TSequence **tpointseq_at_geom(const TSequence *seq,
   const GSERIALIZED *gs, int *count);
 extern Span *tpointseq_interperiods(const TSequence *seq,
   const GSERIALIZED *gs, int *count);
+extern bool tgeogpoint_geog_periods(const Temporal *temp,
+  const GSERIALIZED *gs, spatialRel rel, SpanSet **result);
 
 /*****************************************************************************/
 

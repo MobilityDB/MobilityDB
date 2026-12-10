@@ -9240,6 +9240,25 @@ geog_edge_holds(const POINT2D *a, const POINT2D *b, const double *va,
 }
 
 /**
+ * @brief Return 1 where a position lies on the edge from A to B, the shorter
+ * great-circle arc between them, ends included, 0 where it does not, and 2
+ * where an exact sign is undecided at the greatest precision
+ * (#geog_edge_holds), the unit vectors read from the degrees
+ * @param[in] a,b Ends of the edge
+ * @param[in] p Position
+ */
+int
+geog_edge_holds_lonlat(const POINT2D *a, const POINT2D *b, const POINT2D *p)
+{
+  double va[4], vb[4], vp[4];
+  lonlat_vector_bounded(a->x, a->y, va);
+  lonlat_vector_bounded(b->x, b->y, vb);
+  lonlat_vector_bounded(p->x, p->y, vp);
+  int side;
+  return geog_edge_holds(a, b, va, vb, p, vp, &side);
+}
+
+/**
  * @brief Return false where two consecutive vertices of a point array are
  * antipodal: such an edge has no one great circle
  * @errval false
@@ -10088,7 +10107,7 @@ geog_cover_position(const GBOX *grown, double lon, double lat,
  * @param[in] lon,lat Position, in degrees
  * @errval INT_MAX
  */
-static int
+int
 geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon, double lat)
 {
   GeogPosition q;
