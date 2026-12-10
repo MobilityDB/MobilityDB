@@ -12,6 +12,7 @@ var searchData=
   ['commune_5frecord_9',['commune_record',['../structcommune__record.html',1,'']]],
   ['comparescalarscontext_10',['CompareScalarsContext',['../structCompareScalarsContext.html',1,'']]],
   ['considersplitcontext_11',['ConsiderSplitContext',['../structConsiderSplitContext.html',1,'']]],
-  ['cornerrow_12',['CornerRow',['../structCornerRow.html',1,'']]],
-  ['coverrow_13',['CoverRow',['../structCoverRow.html',1,'']]]
+  ['containsgrid_12',['ContainsGrid',['../structContainsGrid.html',1,'']]],
+  ['cornerrow_13',['CornerRow',['../structCornerRow.html',1,'']]],
+  ['coverrow_14',['CoverRow',['../structCoverRow.html',1,'']]]
 ];
