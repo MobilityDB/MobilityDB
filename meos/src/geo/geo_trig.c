@@ -2894,6 +2894,28 @@ rigid_convex_distance(const double *axy, int na, const double *apose0,
   return result;
 }
 
+/**
+ * @brief Set the range of the heights z, the sines of the latitudes, of the
+ * points of a minor great circle arc of angle @p t whose ends have their
+ * heights in [@p zlo, @p zhi], false where @p t is 2 or more
+ * @details A point X of the arc from A to B is X = a A + b B for a, b >= 0,
+ * a + b = cos((1 - 2s) t / 2) / cos(t / 2) for some s in [0, 1], between 1
+ * and 1 / cos(t / 2), so that its height lies between those of the ends,
+ * each taken times 1 or 1 / cos(t / 2), the farther from 0. With
+ * cos(t / 2) >= 1 - t^2 / 8, the factor is enlarged by a margin far above
+ * the rounding of the doubles
+ */
+bool
+geog_arc_z_range(double zlo, double zhi, double t, double *lo, double *hi)
+{
+  if (! (t < 2.0))
+    return false;
+  double k = (1.0 + 0x1p-40) / (1.0 - t * t / 8.0);
+  *lo = (zlo >= 0.0) ? zlo : zlo * k;
+  *hi = (zhi >= 0.0) ? zhi * k : zhi;
+  return true;
+}
+
 /*****************************************************************************
  * Within distance on the spheroid, precise tier
  *
