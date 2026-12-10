@@ -129,8 +129,13 @@ $(function() {
 <p>Return the area of a spatiotemporal box. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">bbox</td><td>Spatiotemporal box </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">spheroid</td><td>When true, the calculation uses the WGS 84 spheroid, otherwise it uses a faster spherical calculation </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">bbox</td><td>Spatiotemporal box</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>A geodetic box is measured on the region its bounds state, on the ellipsoid of its SRID or the sphere of its mean radius (<a class="el" href="meos_2src_2geo_2stbox_8c_a63872414fe102f937decfb6a314dd494.html#a63872414fe102f937decfb6a314dd494" title="Return the area of the region of a geodetic box, the positions whose longitude and latitude lie betwe...">geodstbox_area</a>) </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">spheroid</td><td>True for the ellipsoid of the SRID of a geodetic box, false for its sphere, read for geodetic boxes only </td></tr>
   </table>
   </dd>
 </dl>
