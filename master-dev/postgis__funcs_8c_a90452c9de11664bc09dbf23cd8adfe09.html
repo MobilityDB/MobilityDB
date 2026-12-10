@@ -442,6 +442,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Count the point arrays and the faces of a geometry in 3D serialized at <code>p</code>, setting in <code>size</code> the bytes it takes; return false for a type <a class="el" href="postgis__funcs_8c_a49329702c125024eb5c74c4053ae4d16.html#a49329702c125024eb5c74c4053ae4d16" title="Return true if a geometry in 3D serialized at p is one of points, segments and faces lying exactly in...">geom_faces_gs_read</a> does not read, a solid inside a collection of a geometry flagged as a solid (<code>solid</code>) among them. </p>
+<p >A polygon or a triangle with no ring adds no face, a triangle with no point having none, so that a geometry holding one answers as the same geometry without it, and every face read has a ring. The point array of a triangle with no point is still counted and read, holding no point, which every reader of the arrays skips </p>
 
 </div>
 </div>
