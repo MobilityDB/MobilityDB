@@ -902,6 +902,27 @@ tbox_to_tstzspan(const TBox *bbox)
   return tbox_tstzspan(bbox);
 }
 
+/**
+ * @ingroup meos_box_conversion
+ * @brief Return the value span of a temporal box, an integer, a big integer or
+ * a float span as the box holds
+ * @details Where #tbox_to_intspan, #tbox_to_bigintspan and #tbox_to_floatspan
+ * convert the value span to their own type, this returns it in the type the
+ * box holds, as #tnumber_to_span does for a temporal number. No SQL function
+ * answers it: a SQL function returns one span type, and the box type holds
+ * three.
+ * @param[in] bbox Temporal box
+ */
+Span *
+tbox_to_span(const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_X(T_TBOX, bbox->flags))
+    return NULL;
+  return span_copy(&bbox->span);
+}
+
 /*****************************************************************************
  * Accessor functions
  *****************************************************************************/
