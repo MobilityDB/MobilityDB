@@ -155,6 +155,12 @@ SELECT round(nearestApproachDistance(tcbuffer '[Cbuffer(Point(-5 -5), 0.3)@2001-
 -- growing from 0 to 2, sqrt(1599) / 40 - 1/2 for one growing from 0.25 to 0.75
 SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(0 3), 0)@2001-01-01, Cbuffer(Point(10 3), 2)@2001-01-02]', geometry 'Point(5 0)') = 1.9393876913398138;
 SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(-10 1), 0.25)@2001-01-01, Cbuffer(Point(10 1), 0.75)@2001-01-02]', geometry 'Point(0 0)') = 0.49968745115661023;
+-- A radius growing from 0 to 1 on a path from (6 -3) to (-7 -3) against the
+-- point (-1 -8) is nearest at (5 sqrt(168) - 7) / 13 = 4.4467, and so in
+-- units of 2^-1074, where the gap between doubles is 2^-1074 and its half no
+-- double: 4 units, 2e-323
+SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(6 -3), 0)@2001-01-01, Cbuffer(Point(-7 -3), 1)@2001-01-02]', geometry 'Point(-1 -8)') = 4.446723614159892;
+SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(3e-323 -1.5e-323), 0)@2001-01-01, Cbuffer(Point(-3.5e-323 -1.5e-323), 5e-324)@2001-01-02]', geometry 'Point(-5e-324 -4e-323)') = 2e-323;
 
 -- A circular-arc geometry stays arc-exact, sharing the edge decomposition of
 -- the already arc-exact nad_tcbuffer_geo kernel
