@@ -1306,8 +1306,9 @@ meos_initialize_collation(void)
    * short-lived (typically a per-tuple context). Allocate it in
    * TopMemoryContext so the session-global @p default_locale keeps pointing at
    * live memory after that context resets; otherwise it dangles and the next
-   * tuple's data is read as the locale struct. The standalone library builds it
-   * once in meos_initialize(), already in a persistent context.
+   * tuple's data is read as the locale struct. In the standalone library
+   * @p default_locale is per thread, built by each thread's call of
+   * meos_initialize_collation(), already in a persistent context.
    */
   MemoryContext oldcontext = MemoryContextSwitchTo(TopMemoryContext);
 #endif /* ! MEOS */
