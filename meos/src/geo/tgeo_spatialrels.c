@@ -59,6 +59,7 @@
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
 #include "geo/tgeo_distance.h"
+#include "geo/tgeo_restrict.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tgeo_tempspatialrels.h"
 
@@ -926,6 +927,72 @@ ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 }
 
 /**
+ * @brief Return 1 if a polygonal geography ever/always covers, contains or
+ * touches a temporal geography point, 0 if not, and -1 on error
+ * @details The periods of the relationship, decided exactly on the degrees
+ * and dated as the restriction of the point to the geography dates its
+ * crossings (#tgeogpoint_geog_periods): it holds ever where they hold an
+ * instant, and always where they hold every instant of the point
+ * @param[in] temp Temporal geography point
+ * @param[in] gs Geography, not empty
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @pre The arguments are valid
+ */
+static int
+ea_relate_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
+  bool ever, spatialRel rel)
+{
+  int last_errno = meos_errno_reset();
+  SpanSet *periods;
+  if (! tgeogpoint_geog_periods(temp, gs, rel, &periods))
+    return lifting_result_int(-1, last_errno);
+  int result;
+  if (! periods)
+    result = 0;
+  else if (ever)
+    result = 1;
+  else
+  {
+    SpanSet *time = temporal_time(temp);
+    result = contains_spanset_spanset(periods, time) ? 1 : 0;
+    pfree(time);
+  }
+  if (periods)
+    pfree(periods);
+  return lifting_result_int(result, last_errno);
+}
+
+/**
+ * @brief Return 1 if a polygonal geography and a temporal geography point
+ * ever/always satisfy a spatial relationship, 0 if not, and -1 on error,
+ * the arguments validated as those of a temporal geometry and a geometry
+ * @details A temporal geography that is not a point is refused by
+ * #tgeogpoint_geog_periods
+ * @param[in] temp Temporal geography
+ * @param[in] gs Geography
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ * @param[in] invert True when the temporal point is the first argument
+ * @param[in] rel Spatial relationship, COVERS, CONTAINS or TOUCHES
+ * @param[in] relname Name of the relationship, for the error message
+ */
+static int
+ea_relate_geog_tgeogpoint_valid(const Temporal *temp, const GSERIALIZED *gs,
+  bool ever, bool invert, spatialRel rel, const char *relname)
+{
+  /* Ensure the validity of the arguments: a temporal geography point covers
+   * or contains a geography only where the geography is its position */
+  if (! ensure_valid_tgeo_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
+      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      (rel != TOUCHES && ! ensure_geog_rel_tgeo(invert, relname)))
+    return -1;
+  /* An empty geography relates to nothing */
+  if (gserialized_is_empty(gs))
+    return 0;
+  return ea_relate_geog_tgeogpoint(temp, gs, ever, rel);
+}
+
+/**
  * @brief Return 1 if a temporal geo and a geometry ever/always satisfy the
  * contains relationship, 0 if not, and -1 on error
  * @details The relationship holds at an instant where it holds for the value
@@ -953,6 +1020,13 @@ int
 ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever,
   bool invert)
 {
+  /* A geography contains a temporal geography point exactly on the degrees */
+  if (! ensure_not_null((void *) temp))
+    return -1;
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+      tpoint_type(temp->temptype))
+    return ea_relate_geog_tgeogpoint_valid(temp, gs, ever, invert, CONTAINS,
+      "contains");
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tgeo_geo(temp, gs) ||
       ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
@@ -1111,48 +1185,27 @@ acontains_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Ensure that a temporal geography value covering a geography is not
- * asked for: it covers one only where the geography is its position, a
- * meeting of a moving position that MEOS decides only where its inputs prove
- * it
- * @details A geography covering the value is answered through the
- * restriction of the value to it (#tgeo_at_geom), which states the reason
+ * @brief Ensure that a temporal geography value covering or containing a
+ * geography is not asked for: it does so only where the geography is its
+ * position, a meeting of a moving position that MEOS decides only where its
+ * inputs prove it
+ * @details A geography covering or containing the value is answered through
+ * the restriction of the value to it (#tgeo_at_geom), which states the reason
  * for every other case it refuses
  * @param[in] invert True when the geography is the first argument
+ * @param[in] relname Name of the relationship, `covers` or `contains`
  */
 bool
-ensure_geog_covers_tgeo(bool invert)
+ensure_geog_rel_tgeo(bool invert, const char *relname)
 {
   if (invert)
     return true;
   meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-    "Whether a temporal geography value covers a geography is not provided: "
-    "it covers one only where the geography is its position, a meeting of a "
-    "moving position that MEOS decides only where its inputs prove it");
+    "Whether a temporal geography value %s a geography is not provided: it "
+    "%s one only where the geography is its position, a meeting of a moving "
+    "position that MEOS decides only where its inputs prove it", relname,
+    relname);
   return false;
-}
-
-/**
- * @brief Return 1 if a polygonal geography ever/always covers a temporal
- * geography point, 0 if not, and -1 on error
- * @details The periods at which the point lies on the boundary of the
- * geography or inside it, decided exactly on the degrees, are those of its
- * restriction to the geography (#tgeo_at_geom), and the restriction to its
- * complement (#tgeo_minus_geom) holds the others: the geography ever covers
- * the point where the first holds an instant, and always where the second
- * holds none
- * @pre The arguments are valid
- */
-static int
-ea_covers_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
-  bool ever)
-{
-  int last_errno = meos_errno_reset();
-  Temporal *res = ever ? tgeo_at_geom(temp, gs) : tgeo_minus_geom(temp, gs);
-  int result = ever ? (res != NULL) : (res == NULL);
-  if (res)
-    pfree(res);
-  return lifting_result_int(result, last_errno);
 }
 
 /**
@@ -1181,6 +1234,13 @@ int
 ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever,
   bool invert)
 {
+  /* A geography covers a temporal geography point exactly on the degrees,
+   * and a temporal geography of another type is refused */
+  if (! ensure_not_null((void *) temp))
+    return -1;
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
+    return ea_relate_geog_tgeogpoint_valid(temp, gs, ever, invert, COVERS,
+      "covers");
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tgeo_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
@@ -1188,14 +1248,6 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
   /* An empty geometry covers nothing and nothing covers it */
   if (gserialized_is_empty(gs))
     return 0;
-
-  /* A geography covers a temporal geography point exactly on the degrees */
-  if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
-  {
-    if (! ensure_geog_covers_tgeo(invert))
-      return -1;
-    return ea_covers_geog_tgeogpoint(temp, gs, ever);
-  }
 
   if (tpoint_type(temp->temptype))
   {
@@ -2086,6 +2138,13 @@ ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
 int
 ea_touches_tpoint_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
+  /* A geography touches a temporal geography point exactly on the degrees */
+  if (! ensure_not_null((void *) temp))
+    return -1;
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+      tpoint_type(temp->temptype))
+    return ea_relate_geog_tgeogpoint_valid(temp, gs, ever, false, TOUCHES,
+      "touches");
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tpoint_geo(temp, gs) ||
       /* The validity function ensures that both have the same geodetic flag */
@@ -2213,6 +2272,13 @@ ea_touches_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 int
 ea_touches_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
+  /* A geography touches a temporal geography point exactly on the degrees */
+  if (! ensure_not_null((void *) temp))
+    return -1;
+  if (MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+      tpoint_type(temp->temptype))
+    return ea_relate_geog_tgeogpoint_valid(temp, gs, ever, false, TOUCHES,
+      "touches");
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tgeo_geo(temp, gs) ||
       /* The validity function ensures that both have the same geodetic flag */
