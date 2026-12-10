@@ -55,6 +55,7 @@
 #include "temporal/spanset.h"
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
+#include "geo/geo_funcs.h"
 #include "geo/meos_transform.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
@@ -1581,11 +1582,117 @@ stbox_tmax_inc(const STBox *bbox, bool *result)
 }
 
 /**
+ * @brief Set @p s to the ellipsoid of the SRID of a geodetic box, as
+ * #spheroid_init_from_srid reads it, and return false with an error where the
+ * SRID states none
+ */
+static bool
+geodstbox_spheroid(const STBox *box, SPHEROID *s)
+{
+  if (spheroid_init_from_srid(box->srid, s) == LW_SUCCESS)
+    return true;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "The SRID %d of a geodetic box states no ellipsoid", box->srid);
+  return false;
+}
+
+/**
+ * @brief Return the area of the region of a geodetic box, the positions
+ * whose longitude and latitude lie between its bounds
+ * @details The region is bounded by two meridians and two parallels, so its
+ * area is a zone area: on the sphere of radius R, R^2 dlon (sin lat2 -
+ * sin lat1); on a spheroid of semi-minor axis b and eccentricity e,
+ * (b^2 / 2) dlon (q(lat2) - q(lat1)) with q(lat) = sin lat / (1 - e^2 sin^2
+ * lat) + atanh(e sin lat) / e, the authalic form that liblwgeom's
+ * `spheroid_boundingbox_area` reads (Bagratuni 1967), static there and
+ * compiled only without `PROJ_GEODESIC`. The differences are taken in forms
+ * that do not cancel, where that function subtracts the two q: sin lat2 - sin lat1 as 2 cos((lat1 + lat2) / 2)
+ * sin((lat2 - lat1) / 2), the sines and cosines of the degrees read by
+ * #sind_nearest and #cosd_nearest, and the difference of the two atanh as
+ * one atanh. It is the one zone area of the tree: #stbox_area reads it on
+ * the ellipsoid of the SRID of a box, and #quadbin_cell_area on the
+ * authalic sphere of a cell
+ * @param[in] xmin,xmax,ymin,ymax The bounds in degrees, xmin <= xmax and
+ * ymin <= ymax
+ * @param[in] s The ellipsoid, or a sphere where its two semi-axes are equal
+ * @param[in] spheroid True for the ellipsoid, false for the sphere of its
+ * mean radius
+ */
+double
+geodstbox_area(double xmin, double xmax, double ymin, double ymax,
+  const SPHEROID *sph, bool spheroid)
+{
+  const SPHEROID s = *sph;
+  double dlon = (xmax - xmin) * (M_PI / 180.0);
+  double u1 = sind_nearest(ymin), u2 = sind_nearest(ymax);
+  double du = 2.0 * cosd_nearest((ymin + ymax) / 2.0) *
+    sind_nearest((ymax - ymin) / 2.0);
+  if (! spheroid || s.a == s.b)
+  {
+    double r = spheroid ? s.a : s.radius;
+    return r * r * dlon * du;
+  }
+  /* #spheroid_init sets the square of the eccentricity, not the
+   * eccentricity */
+  double e2 = s.e_sq, e = sqrt(s.e_sq);
+  double d1 = du * (1.0 + e2 * u1 * u2) /
+    ((1.0 - e2 * u1 * u1) * (1.0 - e2 * u2 * u2));
+  double d2 = atanh(e * du / (1.0 - e2 * u1 * u2)) / e;
+  return s.b * s.b / 2.0 * dlon * (d1 + d2);
+}
+
+/**
+ * @brief Return the perimeter of the region of a geodetic box, the
+ * positions whose longitude and latitude lie between its bounds
+ * @details The boundary is the two meridian arcs and the two parallel arcs
+ * of the region; a box of every longitude is a band, whose two meridian
+ * edges are one meridian inside it, so its boundary is its two parallels. On
+ * the sphere of radius R a meridian arc is R dlat and a parallel R cos lat
+ * dlon; on a spheroid a meridian arc is the geodesic between its ends, as
+ * #spheroid_distance measures it, and a parallel N(lat) cos lat dlon, N = a /
+ * sqrt(1 - e^2 sin^2 lat) being the radius of curvature in the prime
+ * vertical, as liblwgeom's `spheroid_parallel_arc_length` reads it. The
+ * ellipsoid is that of the SRID of the box, read by #spheroid_init_from_srid
+ * as #geog_area reads it, and its sphere the one of its mean radius
+ * @param[in] box Geodetic box
+ * @param[in] spheroid True for the spheroid, false for the sphere
+ */
+static double
+geodstbox_perimeter(const STBox *box, const SPHEROID *sph, bool spheroid)
+{
+  const SPHEROID s = *sph;
+  double dlon = (box->xmax - box->xmin) * (M_PI / 180.0);
+  bool band = (box->xmax - box->xmin == 360.0);
+  double c1 = cosd_nearest(box->ymin), c2 = cosd_nearest(box->ymax);
+  if (! spheroid || s.a == s.b)
+  {
+    double r = spheroid ? s.a : s.radius;
+    double meridians = band ? 0.0 :
+      2.0 * r * (box->ymax - box->ymin) * (M_PI / 180.0);
+    return meridians + r * dlon * (c1 + c2);
+  }
+  double meridians = 0.0;
+  if (! band)
+  {
+    GEOGRAPHIC_POINT g1, g2;
+    geographic_point_init(box->xmin, box->ymin, &g1);
+    geographic_point_init(box->xmin, box->ymax, &g2);
+    meridians = 2.0 * spheroid_distance(&g1, &g2, &s);
+  }
+  double u1 = sind_nearest(box->ymin), u2 = sind_nearest(box->ymax);
+  double n1 = prime_vertical_radius(s.a, s.e_sq, u1);
+  double n2 = prime_vertical_radius(s.a, s.e_sq, u2);
+  return meridians + dlon * (n1 * c1 + n2 * c2);
+}
+
+/**
  * @ingroup meos_geo_box_accessor
  * @brief Return the area of a spatiotemporal box
  * @param[in] bbox Spatiotemporal box
- * @param[in] spheroid When true, the calculation uses the WGS 84 spheroid,
- * otherwise it uses a faster spherical calculation
+ * @details A geodetic box is measured on the region its bounds state, on the
+ * ellipsoid of its SRID or the sphere of its mean radius (#geodstbox_area)
+ * @param[in] spheroid True for the ellipsoid of the SRID of a geodetic box,
+ * false for its sphere, read for geodetic boxes only
  * @errval DBL_MAX
  * @csqlfn #Stbox_area()
  */
@@ -1610,10 +1717,11 @@ stbox_area(const STBox *bbox, bool spheroid)
     return ensure_finite_result(result) ? result : DBL_MAX;
   }
 
-  GSERIALIZED *geo = stbox_geo(bbox);
-  double result = geog_area(geo, spheroid);
-  pfree(geo);
-  return result;
+  SPHEROID s;
+  if (! geodstbox_spheroid(bbox, &s))
+    return DBL_MAX;
+  return geodstbox_area(bbox->xmin, bbox->xmax, bbox->ymin, bbox->ymax, &s,
+    spheroid);
 }
 
 /**
@@ -1660,9 +1768,15 @@ stbox_perimeter(const STBox *bbox, bool spheroid)
   if (! ensure_has_X(T_STBOX, bbox->flags))
     return DBL_MAX;
 
+  if (MEOS_FLAGS_GET_GEODETIC(bbox->flags))
+  {
+    SPHEROID s;
+    if (! geodstbox_spheroid(bbox, &s))
+      return DBL_MAX;
+    return geodstbox_perimeter(bbox, &s, spheroid);
+  }
   GSERIALIZED *geo = stbox_geo(bbox);
-  double result = MEOS_FLAGS_GET_GEODETIC(bbox->flags) ?
-    geog_perimeter(geo, spheroid) : geom_perimeter(geo);
+  double result = geom_perimeter(geo);
   pfree(geo);
   return result;
 }

@@ -349,6 +349,41 @@ Tnumber_merge_query_tboxes(PG_FUNCTION_ARGS)
  *****************************************************************************/
 
 /**
+ * @brief Generic bounding box function for a timestamptz span set and a temporal value
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Bounding box function
+ */
+Datum
+Boxop_tstzspanset_temporal(FunctionCallInfo fcinfo,
+  bool (*func)(const Span *, const Span *))
+{
+  SpanSet *box = PG_GETARG_SPANSET_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(1));
+  bool result = boxop_temporal_tstzspanset(temp, box, func, INVERT);
+  PG_FREE_IF_COPY(temp, 1);
+  PG_FREE_IF_COPY(box, 0);
+  PG_RETURN_BOOL(result);
+}
+
+/**
+ * @brief Generic bounding box function for a temporal value and a
+ * timestamptz span set
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Bounding box function
+ */
+Datum
+Boxop_temporal_tstzspanset(FunctionCallInfo fcinfo,
+  bool (*func)(const Span *, const Span *))
+{
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
+  SpanSet *box = PG_GETARG_SPANSET_P(1);
+  bool result = boxop_temporal_tstzspanset(temp, box, func, INVERT_NO);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(box, 1);
+  PG_RETURN_BOOL(result);
+}
+
+/**
  * @brief Generic bounding box function for a timestamptz span and a temporal value
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Bounding box function
@@ -402,6 +437,36 @@ Boxop_temporal_temporal(FunctionCallInfo fcinfo,
  * overlaps
  *****************************************************************************/
 
+PGDLLEXPORT Datum Overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the timestamptz span set of a
+ * temporal value overlap
+ * @sqlfn spanOverlaps(), tboxOverlaps(), stboxOverlaps(), tpcboxOverlaps()
+ * @sqlop @p &&
+ */
+inline Datum
+Overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &overlaps_span_span);
+}
+
+PGDLLEXPORT Datum Overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overlaps_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if the timestamptz span set of a temporal value and
+ * a timestamptz span set overlap
+ * @sqlfn spanOverlaps(), tboxOverlaps(), stboxOverlaps(), tpcboxOverlaps()
+ * @sqlop @p &&
+ */
+inline Datum
+Overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &overlaps_span_span);
+}
+
 PGDLLEXPORT Datum Overlaps_tstzspan_temporal(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Overlaps_tstzspan_temporal);
 /**
@@ -450,6 +515,36 @@ Overlaps_temporal_temporal(PG_FUNCTION_ARGS)
 /*****************************************************************************
  * contains
  *****************************************************************************/
+
+PGDLLEXPORT Datum Contains_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set contains the one of a
+ * temporal value
+ * @sqlfn spanContains(), tboxContains(), stboxContains(), tpcboxContains()
+ * @sqlop @p @>
+ */
+inline Datum
+Contains_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &contains_span_span);
+}
+
+PGDLLEXPORT Datum Contains_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if the timestamptz span set of a temporal value
+ * contains a timestamptz span set
+ * @sqlfn spanContains(), tboxContains(), stboxContains(), tpcboxContains()
+ * @sqlop @p @>
+ */
+inline Datum
+Contains_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &contains_span_span);
+}
 
 PGDLLEXPORT Datum Contains_tstzspan_temporal(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Contains_tstzspan_temporal);
@@ -500,6 +595,36 @@ Contains_temporal_temporal(PG_FUNCTION_ARGS)
  * contained
  *****************************************************************************/
 
+PGDLLEXPORT Datum Contained_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set is contained in the
+ * timestamptz span set of a temporal value
+ * @sqlfn spanContained(), tboxContained(), stboxContained(), tpcboxContained()
+ * @sqlop @p <@
+ */
+inline Datum
+Contained_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &contained_span_span);
+}
+
+PGDLLEXPORT Datum Contained_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if the timestamptz span set of a temporal value is
+ * contained in the timestamptz span set
+ * @sqlfn spanContained(), tboxContained(), stboxContained(), tpcboxContained()
+ * @sqlop @p <@
+ */
+inline Datum
+Contained_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &contained_span_span);
+}
+
 PGDLLEXPORT Datum Contained_tstzspan_temporal(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Contained_tstzspan_temporal);
 /**
@@ -549,6 +674,36 @@ Contained_temporal_temporal(PG_FUNCTION_ARGS)
  * same
  *****************************************************************************/
 
+PGDLLEXPORT Datum Same_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the timestamptz span set of a
+ * temporal value are equal in the common dimensions
+ * @sqlfn spanSame(), tboxSame(), stboxSame(), tpcboxSame()
+ * @sqlop @p ~=
+ */
+inline Datum
+Same_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &same_span_span);
+}
+
+PGDLLEXPORT Datum Same_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Same_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if the timestamptz span set of a temporal value and
+ * a timestamptz span set are equal in the common dimensions
+ * @sqlfn spanSame(), tboxSame(), stboxSame(), tpcboxSame()
+ * @sqlop @p ~=
+ */
+inline Datum
+Same_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &same_span_span);
+}
+
 PGDLLEXPORT Datum Same_tstzspan_temporal(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Same_tstzspan_temporal);
 /**
@@ -597,6 +752,36 @@ Same_temporal_temporal(PG_FUNCTION_ARGS)
 /*****************************************************************************
  * adjacent
  *****************************************************************************/
+
+PGDLLEXPORT Datum Adjacent_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the timestamptz span set of a
+ * temporal value are adjacent
+ * @sqlfn spanAdjacent(), tboxAdjacent(), stboxAdjacent(), tpcboxAdjacent()
+ * @sqlop @p -|-
+ */
+inline Datum
+Adjacent_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &adjacent_span_span);
+}
+
+PGDLLEXPORT Datum Adjacent_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Adjacent_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_topo
+ * @brief Return true if the timestamptz span set of a temporal value
+ * and a timestamptz span set are adjacent
+ * @sqlfn spanAdjacent(), tboxAdjacent(), stboxAdjacent(), tpcboxAdjacent()
+ * @sqlop @p -|-
+ */
+inline Datum
+Adjacent_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &adjacent_span_span);
+}
 
 PGDLLEXPORT Datum Adjacent_tstzspan_temporal(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Adjacent_tstzspan_temporal);

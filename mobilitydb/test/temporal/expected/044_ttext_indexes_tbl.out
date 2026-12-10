@@ -71,31 +71,57 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_ttext_src;
 ANALYZE tbl_ttext_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_ttext_spanset;
+NOTICE:  table "tbl_ttext_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_ttext_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_ttext_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_ttext_src;
+ANALYZE tbl_ttext_spanset;
 DROP TABLE IF EXISTS test_ttext_idx;
 NOTICE:  table "test_ttext_idx" does not exist, skipping
 CREATE TEMP TABLE test_ttext_idx(op text, no_idx text, rtree_idx text, quadtree_idx text,
   kdtree_idx text, rtree_probe boolean, quadtree_probe boolean,
   kdtree_probe boolean);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&& ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('~= ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('@> ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<@ ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('-|- ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('&<# ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('<<# ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#>> ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('#&> ttext', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('?&& tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('?&& tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('%&& tstzspan', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t)::text);
+INSERT INTO test_ttext_idx(op, no_idx) VALUES ('%&& tstzspanset', (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('tstzspan && ttext', (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('tstzspan ~= ttext', (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t ~= t1.temp)::text);
 INSERT INTO test_ttext_idx(op, no_idx) VALUES ('tstzspan <@ ttext', (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t <@ t1.temp)::text);
@@ -121,63 +147,96 @@ SET enable_sort = off;
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp')
 WHERE op = '@> ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> ttext';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_ttext_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ttext';
@@ -213,63 +272,96 @@ SET enable_sort = off;
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp')
 WHERE op = '@> ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> ttext';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_ttext_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ttext';
@@ -305,63 +397,96 @@ SET enable_sort = off;
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp @> t2.temp')
 WHERE op = '@> ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> ttext';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_idx t1, tbl_ttext_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_ttext_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ttext_span t2, tbl_ttext_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ttext';
@@ -398,29 +523,39 @@ SELECT COUNT(*) FROM tbl_ttext_idx;
 SELECT COUNT(*) FROM test_ttext_idx;
  count 
 -------
-    27
+    38
 (1 row)
 
 SELECT op, no_idx FROM test_ttext_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
          op         | no_idx 
 --------------------+--------
  #&> tstzspan       | 268446
+ #&> tstzspanset    | 151465
  #&> ttext          | 147272
  #>> tstzspan       | 267773
+ #>> tstzspanset    | 150229
  #>> ttext          | 147185
  %&& tstzspan       | 646
+ %&& tstzspanset    | 563
  && tstzspan        | 763
+ && tstzspanset     | 1283
  && ttext           | 127
  &<# tstzspan       | 204465
+ &<# tstzspanset    | 112123
  &<# ttext          | 115169
  -|- tstzspan       | 15
+ -|- tstzspanset    | 5
  -|- ttext          | 16
  <<# tstzspan       | 203784
+ <<# tstzspanset    | 110888
  <<# ttext          | 115088
  <@ tstzspan        | 646
+ <@ tstzspanset     | 1205
  <@ ttext           | 63
  ?&& tstzspan       | 755
+ ?&& tstzspanset    | 669
  @> tstzspan        | 67
+ @> tstzspanset     | 28
  @> ttext           | 43
  tstzspan #>> ttext | 203784
  tstzspan && ttext  | 763
@@ -430,8 +565,9 @@ SELECT op, no_idx FROM test_ttext_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  tstzspan @> ttext  | 646
  tstzspan ~= ttext  | 12
  ~= tstzspan        | 12
+ ~= tstzspanset     | 10
  ~= ttext           | 19
-(27 rows)
+(38 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_ttext_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -450,6 +586,7 @@ ORDER BY op;
 
 DROP TABLE test_ttext_idx;
 DROP TABLE tbl_ttext_span;
+DROP TABLE tbl_ttext_spanset;
 DROP TABLE tbl_ttext_val;
 DROP TABLE tbl_ttext_src;
 DROP TABLE tbl_ttext_idx;

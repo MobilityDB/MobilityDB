@@ -85,20 +85,6 @@ EAcomp_th3index_h3index(FunctionCallInfo fcinfo,
 }
 
 static Datum
-EAcomp_th3index_th3index(FunctionCallInfo fcinfo,
-  int (*func)(const Temporal *, const Temporal *))
-{
-  Temporal *temp1 = PG_GETARG_TEMPORAL_P(0);
-  Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
-  int result = func(temp1, temp2);
-  PG_FREE_IF_COPY(temp1, 0);
-  PG_FREE_IF_COPY(temp2, 1);
-  if (result < 0)
-    PG_RETURN_NULL();
-  PG_RETURN_BOOL(result);
-}
-
-static Datum
 Tcomp_h3index_th3index(FunctionCallInfo fcinfo,
   Temporal *(*func)(H3Index, const Temporal *))
 {
@@ -163,7 +149,7 @@ PG_FUNCTION_INFO_V1(Ever_eq_th3index_th3index);
  */
 inline Datum
 Ever_eq_th3index_th3index(PG_FUNCTION_ARGS)
-{ return EAcomp_th3index_th3index(fcinfo, &ever_eq_th3index_th3index); }
+{ return EAcomp_temporal_temporal(fcinfo, &ever_eq_th3index_th3index); }
 
 /*****************************************************************************
  * Always equal
@@ -204,7 +190,7 @@ PG_FUNCTION_INFO_V1(Always_eq_th3index_th3index);
  */
 inline Datum
 Always_eq_th3index_th3index(PG_FUNCTION_ARGS)
-{ return EAcomp_th3index_th3index(fcinfo, &always_eq_th3index_th3index); }
+{ return EAcomp_temporal_temporal(fcinfo, &always_eq_th3index_th3index); }
 
 /*****************************************************************************
  * Ever not equal
@@ -245,7 +231,7 @@ PG_FUNCTION_INFO_V1(Ever_ne_th3index_th3index);
  */
 inline Datum
 Ever_ne_th3index_th3index(PG_FUNCTION_ARGS)
-{ return EAcomp_th3index_th3index(fcinfo, &ever_ne_th3index_th3index); }
+{ return EAcomp_temporal_temporal(fcinfo, &ever_ne_th3index_th3index); }
 
 /*****************************************************************************
  * Always not equal
@@ -286,7 +272,7 @@ PG_FUNCTION_INFO_V1(Always_ne_th3index_th3index);
  */
 inline Datum
 Always_ne_th3index_th3index(PG_FUNCTION_ARGS)
-{ return EAcomp_th3index_th3index(fcinfo, &always_ne_th3index_th3index); }
+{ return EAcomp_temporal_temporal(fcinfo, &always_ne_th3index_th3index); }
 
 /*****************************************************************************
  * Temporal equal
