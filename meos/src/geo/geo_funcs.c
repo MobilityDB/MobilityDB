@@ -7361,19 +7361,24 @@ point_motion_gap_free(PointMotionGap *g)
 }
 
 /**
- * @brief Return the sign of the least, over a segment, of the gap between a
- * disc moving linearly and a point, less a distance `d + dlo`, exactly, from
- * the parts of #point_motion_gap_init: with `L = d + dlo` the distance adds
- * `L` to `L0` and nothing to `dL`, so `B = B0 - L dL` and
- * `C = C0 - L (2 r1 + L)`
- * @details As #point_motion_gap_sign
+ * @brief Return the exact sign of the least gap of a moving disc to a point
+ * @details The least over a segment of the gap between a disc moving
+ * linearly and a point, less a distance `L = (d + dlo) / 2^k`, from the parts
+ * of #point_motion_gap_init: the distance adds `L` to `L0` and nothing to
+ * `dL`, so `B = B0 - L dL` and `C = C0 - L (2 r1 + L)`, read as
+ * #point_motion_gap_sign reads them. @p k is 0, or 1 for a midpoint read at
+ * twice its value (#double_upper_midpoint), which the exponent halves
  */
 static int
-point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo)
+point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo,
+  int k)
 {
   DyadicWideArena *ar = g->ar;
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  const DyadicWide *L = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, d), dlo, 1);
+  DyadicWide *L = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, d),
+    dlo, 1);
+  if (k && L->sign != 0)
+    L->exp -= 1;
   const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
   const DyadicWide *B = dyadic_wide_sub(ar, g->B0,
     dyadic_wide_mul(ar, L, g->DR));
@@ -7572,7 +7577,8 @@ typedef struct
  * neighbour, negative where it is certainly within the double itself, the
  * filter answering every step but those next to the answer, and otherwise
  * the sign of the gap at the midpoint, read by
- * #point_motion_gap_sign_filter and else exactly
+ * #point_motion_gap_sign_filter and else exactly. A midpoint whose half gap
+ * no double holds (#double_upper_midpoint) is read exactly alone
  */
 static int
 point_motion_offset_side(uint64 bits, void *arg)
@@ -7587,9 +7593,12 @@ point_motion_offset_side(uint64 bits, void *arg)
   if (point_motion_dwithin_ever_filter(ps->c1, ps->c2, ps->p, ps->ndims,
       ps->r1, ps->r2, cc) == 1)
     return -1;
-  double hh = gg / 2.0;
-  int s = point_motion_gap_sign_filter(ps->c1, ps->c2, ps->p, ps->ndims,
-    ps->r1, ps->r2, cc, hh);
+  /* The midpoint, read at twice its value where half the gap is no double,
+   * which only the exact gap halves */
+  double mid[2];
+  int k = double_upper_midpoint(cc, gg, mid);
+  int s = k ? 2 : point_motion_gap_sign_filter(ps->c1, ps->c2, ps->p,
+    ps->ndims, ps->r1, ps->r2, mid[0], mid[1]);
   if (s == 2)
   {
     if (! ps->gapset)
@@ -7598,7 +7607,7 @@ point_motion_offset_side(uint64 bits, void *arg)
         ps->r1, ps->r2);
       ps->gapset = true;
     }
-    s = point_motion_gap_sign_at(&ps->gap, cc, hh);
+    s = point_motion_gap_sign_at(&ps->gap, mid[0], mid[1], k);
   }
   return s;
 }
