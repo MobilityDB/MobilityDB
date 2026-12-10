@@ -1888,15 +1888,12 @@ point_distance_filter_side(uint64 bits, void *arg)
       return -1;
     return 2;
   }
-  double c;
-  memcpy(&c, &bits, sizeof(c));
+  double gu;
+  double c = double_bits_upper_gap(bits, &gu);
   if (! (c > 0.0 && c < DBL_MAX))
     return 2;
   point_distance_candidate(f, bits);
-  uint64 ubits = bits + 1;
-  double cu;
-  memcpy(&cu, &ubits, sizeof(cu));
-  double gu = (cu - c) * f->f1 * f->f2;
+  gu = gu * f->f1 * f->f2;
   double near = (fabs(f->dm) + f->dmerr) * (1.0 + 0x1p-50);
   if ((f->dm - f->dmerr) * (1.0 - 0x1p-50) > gu * (f->cs + 0.25 * gu) * (1.0 + 0x1p-48))
     return 1;
@@ -1917,11 +1914,10 @@ point_distance_exact_side(uint64 bits, void *arg)
 {
   PointDistanceSide *f = (PointDistanceSide *) arg;
   point_distance_candidate(f, bits);
-  uint64 upbits = bits + 1;
-  double up;
-  memcpy(&up, &upbits, sizeof(up));
-  double hu = isinf(up) ? ldexp(1.0, 970 + f->k) :
-    (up - f->c) * f->f1 * f->f2 / 2.0;
+  double gu;
+  double c = double_bits_upper_gap(bits, &gu);
+  double hu = (c == DBL_MAX) ? ldexp(1.0, 970 + f->k) :
+    gu * f->f1 * f->f2 / 2.0;
   return point_distance_midpoint_sign(f->d, f->e, f->ndims, f->cs, hu, f->dm,
     f->dmerr);
 }
@@ -1959,17 +1955,15 @@ point_distance_first_side(uint64 bits, void *arg)
       return -1;
     return 2;
   }
-  double c, x, y;
-  memcpy(&c, &bits, sizeof(c));
+  double x, y, gu, cd;
+  double c = double_bits_upper_gap(bits, &gu);
   if (! (c > 0.0 && c < DBL_MAX))
     return 2;
   two_square(c, &x, &y);
   double dm = (f->s - x) + (f->lo - y);
-  uint64 ubits = bits + 1, dbits = bits - 1;
-  double cu, cd;
-  memcpy(&cu, &ubits, sizeof(cu));
+  uint64 dbits = bits - 1;
   memcpy(&cd, &dbits, sizeof(cd));
-  double gu = cu - c, gd = c - cd;
+  double gd = c - cd;
   f->cbits = bits;
   f->c = c;
   f->dm = dm;
@@ -2188,8 +2182,7 @@ typedef struct
  * @brief The side of the distance between two points less a radius against
  * the upper midpoint of the double of bit pattern @p bits, decided exactly on
  * the input coordinates (#point_distance_offset_pair_side_sign)
- * @details Past the largest double the gap above it is the gap below it,
- * 2^971
+ * @details The gap above the candidate is that of #double_bits_upper_gap
  * @note @p arg is not const, as #NearestBitsSide declares it for the
  * filter sides, which write their candidate through it
  */
@@ -2198,11 +2191,8 @@ static int
 point_distance_offset_pair_side(uint64 bits, void *arg)
 {
   const OffsetPairSide *f = (const OffsetPairSide *) arg;
-  double c, up;
-  uint64 upbits = bits + 1;
-  memcpy(&c, &bits, sizeof(c));
-  memcpy(&up, &upbits, sizeof(up));
-  double gu = isinf(up) ? ldexp(1.0, 971) : up - c;
+  double gu;
+  double c = double_bits_upper_gap(bits, &gu);
   return point_distance_offset_pair_side_sign(f->p, f->q, f->ndims, f->r,
     f->rlo, c, gu);
 }
@@ -2369,15 +2359,15 @@ point_distance_offset_dd(double s, double lo, double delta, double r,
     return false;
   uint64 bits;
   memcpy(&bits, &c, sizeof(bits));
-  uint64 ubits = bits + 1, dbits = bits - 1;
-  double cu, cd;
-  memcpy(&cu, &ubits, sizeof(cu));
+  uint64 dbits = bits - 1;
+  double gu, cd;
+  double_bits_upper_gap(bits, &gu);
   memcpy(&cd, &dbits, sizeof(cd));
-  if (! isfinite(cu))
+  if (c == DBL_MAX)
     return false;
   /* Each half gap is a power of two, exact for a candidate of at least
    * 2^-900 */
-  if (rem + err < 0.5 * (cu - c) && rem - err > - 0.5 * (c - cd))
+  if (rem + err < 0.5 * gu && rem - err > - 0.5 * (c - cd))
   {
     *result = c;
     return true;
@@ -2412,21 +2402,18 @@ point_distance_offset_filter_side(uint64 bits, void *arg)
   if (bits + 1 == f->cbits)
     return point_distance_offset_filter_sign(f->s, f->lo, f->lomag, f->a,
       f->a1, f->rlo, - 0.5 * (f->c - f->cd));
-  double c, cu, cd;
-  uint64 ubits = bits + 1, dbits = bits - 1;
-  memcpy(&c, &bits, sizeof(c));
-  if (! (c >= 0x1p-900) || ! isfinite(c))
+  double gu, cd;
+  uint64 dbits = bits - 1;
+  double c = double_bits_upper_gap(bits, &gu);
+  if (! (c >= 0x1p-900) || ! (c < DBL_MAX))
     return 2;
-  memcpy(&cu, &ubits, sizeof(cu));
   memcpy(&cd, &dbits, sizeof(cd));
-  if (! isfinite(cu))
-    return 2;
   f->cbits = bits;
   f->c = c;
   f->cd = cd;
   two_sum(f->r, c, &f->a, &f->a1);
   return point_distance_offset_filter_sign(f->s, f->lo, f->lomag, f->a,
-    f->a1, f->rlo, 0.5 * (cu - c));
+    f->a1, f->rlo, 0.5 * gu);
 }
 
 /**
@@ -2514,8 +2501,7 @@ typedef struct
  * @brief The side of the distance between two points less a radius against
  * the upper midpoint of the double of bit pattern @p bits, decided exactly
  * (#point_distance_offset_side)
- * @details Past the largest double the gap above it is the gap below it,
- * 2^971
+ * @details The gap above the candidate is that of #double_bits_upper_gap
  * @note @p arg is not const, as #NearestBitsSide declares it for the
  * filter sides, which write their candidate through it
  */
@@ -2524,11 +2510,8 @@ static int
 point_distance_offset_exact_side(uint64 bits, void *arg)
 {
   const OffsetSide *f = (const OffsetSide *) arg;
-  double c, up;
-  uint64 upbits = bits + 1;
-  memcpy(&c, &bits, sizeof(c));
-  memcpy(&up, &upbits, sizeof(up));
-  double gu = isinf(up) ? ldexp(1.0, 971) : up - c;
+  double gu;
+  double c = double_bits_upper_gap(bits, &gu);
   return point_distance_offset_side(f->p, f->q, f->d, f->e, f->ndims, f->r,
     f->rlo, f->rs, f->rlos, c, gu, f->scaled, f->k, f->f1, f->f2, f->low,
     f->high, f->cmin);
@@ -5125,12 +5108,11 @@ area_half_side(uint64 bits,
   void *arg)
 {
   const AreaHalfSide *a = (const AreaHalfSide *) arg;
-  double c, cu;
-  uint64 ubits = bits + 1;
-  memcpy(&c, &bits, sizeof(c));
-  memcpy(&cu, &ubits, sizeof(cu));
-  if (! (c >= 0.0 && cu < INFINITY))
+  double gu;
+  double c = double_bits_upper_gap(bits, &gu);
+  if (! (c >= 0.0 && c < DBL_MAX))
     return 2;
+  double cu = c + gu;
   double s, se, dh, dl;
   two_sum(c, cu, &s, &se);
   two_sum(a->hi, - s, &dh, &dl);
@@ -7596,17 +7578,16 @@ static int
 point_motion_offset_side(uint64 bits, void *arg)
 {
   PointMotionOffsetSide *ps = (PointMotionOffsetSide *) arg;
-  double cc, nn;
-  uint64 b2 = bits + 1;
-  memcpy(&cc, &bits, sizeof(cc));
-  memcpy(&nn, &b2, sizeof(nn));
-  if (! isinf(nn) && point_motion_dwithin_ever_filter(ps->c1, ps->c2, ps->p,
-      ps->ndims, ps->r1, ps->r2, nn) == 0)
+  double gg;
+  double cc = double_bits_upper_gap(bits, &gg);
+  bool top = (cc == DBL_MAX);
+  if (! top && point_motion_dwithin_ever_filter(ps->c1, ps->c2, ps->p,
+      ps->ndims, ps->r1, ps->r2, cc + gg) == 0)
     return 1;
   if (point_motion_dwithin_ever_filter(ps->c1, ps->c2, ps->p, ps->ndims,
       ps->r1, ps->r2, cc) == 1)
     return -1;
-  double hh = isinf(nn) ? ldexp(1.0, 970) : (nn - cc) / 2.0;
+  double hh = gg / 2.0;
   int s = point_motion_gap_sign_filter(ps->c1, ps->c2, ps->p, ps->ndims,
     ps->r1, ps->r2, cc, hh);
   if (s == 2)
@@ -7679,18 +7660,17 @@ point_motion_point_offset_exact(const double *c1, const double *c2,
  * segment, less a radius, lies beyond the upper midpoint of a double, read on
  * the input coordinates
  * @details The twin of #point_segment_beyond by
- * #point_segment_side_sign_inputs; past the largest double the gap is the one
- * below it, 2^971
+ * #point_segment_side_sign_inputs
  * @param[in] p,a,b The point and the two ends of the segment
  * @param[in] ndims Number of coordinates, 2 or 3
- * @param[in] r,c,n Radius, candidate and its upper neighbour
+ * @param[in] r,c,g Radius, candidate and the gap above it
+ * (#double_bits_upper_gap)
  * @param[in] odd Whether the last bit of the candidate is odd
  */
 static bool
 point_segment_beyond_inputs(const double *p, const double *a, const double *b,
-  int ndims, double r, double c, double n, bool odd)
+  int ndims, double r, double c, double g, bool odd)
 {
-  double g = isinf(n) ? ldexp(1.0, 971) : n - c;
   int sign = point_segment_side_sign_inputs(p, a, b, ndims, r, c, g);
   return sign > 0 || (sign == 0 && odd);
 }
@@ -7812,11 +7792,9 @@ static int
 point_segment_offset_inputs_side(uint64 bits, void *arg)
 {
   const SegmentOffsetInputsSide *f = (const SegmentOffsetInputsSide *) arg;
-  double c, n;
-  uint64 nbits = bits + 1;
-  memcpy(&c, &bits, sizeof(c));
-  memcpy(&n, &nbits, sizeof(n));
-  return point_segment_beyond_inputs(f->p, f->a, f->b, f->ndims, f->r, c, n,
+  double g;
+  double c = double_bits_upper_gap(bits, &g);
+  return point_segment_beyond_inputs(f->p, f->a, f->b, f->ndims, f->r, c, g,
     (bits & 1) != 0) ? 1 : -1;
 }
 
@@ -8134,19 +8112,19 @@ point_segment_offset_filter(const double *dw, const double *ew,
       return false;
     uint64_t bits;
     memcpy(&bits, &c, sizeof(bits));
-    uint64_t ubits = bits + 1, dbits = bits - 1;
-    double cu, cd;
-    memcpy(&cu, &ubits, sizeof(cu));
+    uint64_t dbits = bits - 1;
+    double gu, cd;
+    double_bits_upper_gap(bits, &gu);
     memcpy(&cd, &dbits, sizeof(cd));
-    if (! isfinite(cu))
+    if (c == DBL_MAX)
       return false;
     double m, m1e, v;
     two_sum(r, c, &m, &m1e);
     int su = point_segment_offset_filter_sign(qs, qlo, qmag, eq, ls, llo, el,
-      m, m1e, 0.5 * (cu - c), &v);
+      m, m1e, 0.5 * gu, &v);
     if (su == 1)
     {
-      c = cu;
+      c += gu;
       continue;
     }
     int sd = point_segment_offset_filter_sign(qs, qlo, qmag, eq, ls, llo, el,
@@ -8203,17 +8181,15 @@ static int
 point_segment_offset_exact_side(uint64 bits, void *arg)
 {
   const SegmentOffsetSide *f = (const SegmentOffsetSide *) arg;
-  double cc, nn;
-  uint64 nbits = bits + 1;
-  memcpy(&cc, &bits, sizeof(cc));
-  memcpy(&nn, &nbits, sizeof(nn));
+  double gg;
+  double cc = double_bits_upper_gap(bits, &gg);
   bool odd = (bits & 1) != 0;
+  bool top = (cc == DBL_MAX);
   if ((cc != 0.0 && double_lowest_set_bit(cc) + f->k < -268) ||
-      (! isinf(nn) && double_lowest_set_bit(nn - cc) - 1 + f->k < -268))
+      (! top && double_lowest_set_bit(gg) - 1 + f->k < -268))
     return point_segment_beyond_inputs(f->p, f->a, f->b, f->ndims, f->r, cc,
-      nn, odd) ? 1 : -1;
-  double hh = isinf(nn) ? ldexp(1.0, 970 + f->k) :
-    (nn - cc) * f->f1 * f->f2 / 2.0;
+      gg, odd) ? 1 : -1;
+  double hh = top ? ldexp(1.0, 970 + f->k) : gg * f->f1 * f->f2 / 2.0;
   /* The midpoint r + c + h as a pair, within 2^-104 of it */
   double s1, e1, mh, e2;
   two_sum(f->rs, cc * f->f1 * f->f2, &s1, &e1);
@@ -9394,10 +9370,15 @@ segment_interior_certify(const double *est, double *result)
   if (! segment_interior_bounds(est, &lo, &hi) || ! (lo > 0x1p-960))
     return false;
   double c = lo + (hi - lo) / 2.0;
-  double cd = nextafter(c, 0.0), cu = nextafter(c, INFINITY);
-  if (! isfinite(cu))
+  double cd, gu;
+  uint64 bits;
+  memcpy(&bits, &c, sizeof(bits));
+  uint64 dbits = bits - 1;
+  memcpy(&cd, &dbits, sizeof(cd));
+  double_bits_upper_gap(bits, &gu);
+  if (! (c < DBL_MAX))
     return false;
-  if (lo > c - (c - cd) / 2.0 && hi < c + (cu - c) / 2.0)
+  if (lo > c - (c - cd) / 2.0 && hi < c + gu / 2.0)
   {
     *result = c;
     return true;
@@ -9854,12 +9835,17 @@ segment_interior_certify_pairs(const SegmentPairs *pv, double f, double g,
   double c = fabs(en.hi) / sqrt(nn.hi) * g;
   if (! (c > 0x1p-900) || ! isfinite(c))
     return false;
-  double cd = nextafter(c, 0.0), cu = nextafter(c, INFINITY);
-  if (! isfinite(cu))
+  double cd, gu;
+  uint64 bits;
+  memcpy(&bits, &c, sizeof(bits));
+  uint64 dbits = bits - 1;
+  memcpy(&cd, &dbits, sizeof(cd));
+  double_bits_upper_gap(bits, &gu);
+  if (! (c < DBL_MAX))
     return false;
   double cs = c * f;
   if (segment_interior_mid_sign(en, nn, cs, - (c - cd) / 2.0 * f) > 0 &&
-      segment_interior_mid_sign(en, nn, cs, (cu - c) / 2.0 * f) < 0)
+      segment_interior_mid_sign(en, nn, cs, gu / 2.0 * f) < 0)
   {
     *result = c;
     return true;
@@ -9894,17 +9880,14 @@ static int
 segment_interior_side(uint64 bits, void *arg)
 {
   SegmentInteriorSide *si = (SegmentInteriorSide *) arg;
-  double cc, nx;
-  uint64 b2 = bits + 1;
-  memcpy(&cc, &bits, sizeof(cc));
-  memcpy(&nx, &b2, sizeof(nx));
+  double gg;
+  double cc = double_bits_upper_gap(bits, &gg);
+  bool top = (cc == DBL_MAX);
   if ((cc != 0.0 && double_lowest_set_bit(cc) + si->k < -179) ||
-      (! isinf(nx) && double_lowest_set_bit(nx - cc) - 1 + si->k < -179))
+      (! top && double_lowest_set_bit(gg) - 1 + si->k < -179))
     return 2;
-  double hh = isinf(nx) ? ldexp(1.0, 970 + si->k) :
-    (nx - cc) * si->f1 * si->f2 / 2.0;
-  double hp = isinf(nx) ? ldexp(1.0, 970) * si->pscale :
-    (nx - cc) / 2.0 * si->pscale;
+  double hh = top ? ldexp(1.0, 970 + si->k) : gg * si->f1 * si->f2 / 2.0;
+  double hp = gg / 2.0 * si->pscale;
   int sign = segment_interior_mid_sign(si->pv->en, si->pv->nn,
     cc * si->pscale, hp);
   if (sign == 0)

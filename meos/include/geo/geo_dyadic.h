@@ -518,6 +518,28 @@ typedef int (*NearestBitsSide)(uint64 bits, void *arg);
 /* The bit pattern of infinity, above that of every double */
 #define NEAREST_INF_BITS UINT64CONST(0x7FF0000000000000)
 
+static inline int double_lowest_bit(double a);
+
+/**
+ * @brief Return the double of bit pattern @p bits, setting in @p gap the gap
+ * to the double above it
+ * @details The bits are those of a candidate of #nearest_double_search or
+ * #nearest_double_search_exact or of a computed estimate a certificate
+ * checks, both not negative, so the gap is the unit in the last place of the
+ * double (#double_lowest_bit). At the largest double it is 2^971, the gap
+ * below it, so the upper midpoint of the largest double is where a value
+ * rounds to infinity. Defined here so that every side and certificate
+ * expands it
+ */
+static inline double
+double_bits_upper_gap(uint64 bits, double *gap)
+{
+  double c;
+  memcpy(&c, &bits, sizeof(c));
+  *gap = ldexp(1.0, double_lowest_bit(c));
+  return c;
+}
+
 #define NEAREST_ASK(b, res) \
   do { \
     if (budget > 0 && asked++ >= budget) \
@@ -906,7 +928,6 @@ dyadic_wide_sum(DyadicWideArena *ar, const double *t, int k);
 static inline void two_product(double a, double b, double *x, double *y);
 static inline int grow_expansion(int elen, const double *e, double b,
   double *h);
-static inline int double_lowest_bit(double a);
 static inline int double_lowest_set_bit(double a);
 static inline int double_lowest_set_bit(double a);
 
