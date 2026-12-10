@@ -188,7 +188,8 @@ doubles settling the ties of the exact segment distance, and a cheaper
 large coordinates, the whole microseconds of a step temporal predicate in the generic step lift, ever and
 always contains of a linear circular buffer against a geometry decided exactly, and the dating of
 `tcbuffersegm_dwithin_turnpt`'s roots; outside this plan
-`fix/pointcloud-errors-reach-meos` and `fix/pointcloud-sigbits-wkb-bound`.
+`fix/no-negative-zero` (a value MEOS holds is never -0, written +0 at the guards that refuse a
+NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointcloud-errors-reach-meos` and `fix/pointcloud-sigbits-wkb-bound`.
 
 | PR | Topic | What it changes | Branch, state |
 |---|---|---|---|
