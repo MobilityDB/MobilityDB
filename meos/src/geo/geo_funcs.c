@@ -19671,6 +19671,8 @@ geom_oriented_envelope(const GSERIALIZED *gs)
     return NULL;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *res = meos_oriented_envelope(lwgeom);
   GSERIALIZED *result = geo_serialize(res);
   lwgeom_free(lwgeom); lwgeom_free(res);
@@ -19766,6 +19768,8 @@ geom_convex_hull(const GSERIALIZED *gs)
     return geo_copy(gs);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *res = convex_hull(lwgeom);
   GSERIALIZED *result = geo_serialize(res);
   lwgeom_free(lwgeom); lwgeom_free(res);
@@ -20561,6 +20565,9 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
 static size_t
 geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
 {
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return 0;
   size_t i4 = datum_sortkey_size(T_INT4);
   if (out)
   {
@@ -20570,7 +20577,6 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
     out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
   }
   size_t result = i4 + 3;
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
   result += geo_sortkey_lwgeom(geom, FLAGS_GET_GEODETIC(gs->gflags),
     out ? out + result : NULL);
   lwgeom_free(geom);
@@ -20581,6 +20587,7 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
  * @brief Return the number of bytes of the sort key of a geometry or a
  * geography, which #geo_sortkey_write states
  * @param[in] gs Geometry or geography
+ * @errval 0
  */
 size_t
 geo_sortkey_size(const GSERIALIZED *gs)
@@ -20595,12 +20602,14 @@ geo_sortkey_size(const GSERIALIZED *gs)
  * @param[in] gs Geometry or geography
  * @param[out] out Buffer of #geo_sortkey_size bytes
  * @return The first byte after the key
+ * @errval NULL
  */
 uint8_t *
 geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 {
   assert(gs); assert(out);
-  return out + geo_sortkey_write(gs, out);
+  size_t n = geo_sortkey_write(gs, out);
+  return n ? out + n : NULL;
 }
 
 /**
@@ -20640,6 +20649,7 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * numbers. Two points of one SRID and one set of flags are ordered by their
  * coordinates (#geopoint_cmp), which is the same order
  * @param[in] gs1,gs2 Geometries or geographies
+ * @errval INT_MAX
  */
 int
 geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -20647,7 +20657,9 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
   size_t n1 = geo_sortkey_write(gs1, NULL);
-  size_t n2 = geo_sortkey_write(gs2, NULL);
+  size_t n2 = n1 ? geo_sortkey_write(gs2, NULL) : 0;
+  if (! n2)
+    return INT_MAX;
   uint8_t *k1 = palloc(n1), *k2 = palloc(n2);
   geo_sortkey_write(gs1, k1);
   geo_sortkey_write(gs2, k2);
@@ -20662,6 +20674,7 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @brief Return true if two geometries or geographies are equal by value,
  * which #geo_cmp answers 0 for
  * @param[in] gs1,gs2 Geometries or geographies
+ * @errval false
  */
 bool
 geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -20677,6 +20690,7 @@ geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @details A point read by its coordinates (#geo_point_by_coords) hashes
  * them (#geopoint_hash), and any other value the bytes of its sort key
  * @param[in] gs Geometry or geography
+ * @errval UINT32_MAX
  */
 uint32
 geo_hash(const GSERIALIZED *gs)
@@ -20684,6 +20698,8 @@ geo_hash(const GSERIALIZED *gs)
   if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
   size_t n = geo_sortkey_write(gs, NULL);
+  if (! n)
+    return UINT32_MAX;
   uint8_t *key = palloc(n);
   geo_sortkey_write(gs, key);
   uint32 result = hash_bytes(key, (int) n);
@@ -20699,6 +20715,7 @@ geo_hash(const GSERIALIZED *gs)
  * key
  * @param[in] gs Geometry or geography
  * @param[in] seed Seed
+ * @errval UINT64_MAX
  */
 uint64
 geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
@@ -20706,6 +20723,8 @@ geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
   if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
   size_t n = geo_sortkey_write(gs, NULL);
+  if (! n)
+    return UINT64_MAX;
   uint8_t *key = palloc(n);
   geo_sortkey_write(gs, key);
   uint64 result = hash_bytes_extended(key, (int) n, seed);
@@ -20785,6 +20804,10 @@ geopoint_make(double x, double y, double z, bool hasz, bool geodetic,
 }
 /**
  * @brief Extract the first-level elements of a gemetry collection
+ * @param[in] gs Geometry
+ * @param[out] count Number of elements
+ * @errval NULL
+ * @note @p count is 0 where the geometry cannot be read
  */
 GSERIALIZED **
 geo_extract_elements(const GSERIALIZED *gs, int *count)
@@ -20813,6 +20836,11 @@ geo_extract_elements(const GSERIALIZED *gs, int *count)
   else
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+    {
+      *count = 0;
+      return NULL;
+    }
     coll = lwgeom_as_lwcollection(lwgeom);
     *count = coll->ngeoms;
     result = palloc(sizeof(LWGEOM *) * coll->ngeoms);
@@ -20839,12 +20867,15 @@ geo_serialize(const LWGEOM *geom)
  * @brief Return a geometry or a geography with no Z
  * @details The serialized form of #lwgeom_force_2d, serialized by #geo_serialize
  * @param[in] gs Geometry or geography
+ * @errval NULL
  */
 GSERIALIZED *
 geo_force2d_intl(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWGEOM *flat = lwgeom_force_2d(geom);
   /* The function builds the result from the dimensions alone, so a geodetic
    * value is flagged again; a planar one, which can be of a type such as a
@@ -20862,12 +20893,15 @@ geo_force2d_intl(const GSERIALIZED *gs)
  * @details As #geo_force2d_intl, keeping the geodetic flag. A Z the value has stays.
  * @param[in] gs Geometry/geography
  * @param[in] zvalue Z of a value with none
+ * @errval NULL
  */
 GSERIALIZED *
 geo_force3d_intl(const GSERIALIZED *gs, double zvalue)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWGEOM *lifted = lwgeom_force_3dz(geom, zvalue);
   /* The function builds the result from the dimensions alone, so a geodetic
    * value is flagged again; a planar one, which can be of a type such as a
@@ -21497,6 +21531,8 @@ circle_type(const GSERIALIZED *gs)
   if (gserialized_get_type(gs) != CURVEPOLYTYPE)
     return false;
   LWGEOM *geo = lwgeom_from_gserialized(gs);
+  if (! geo)
+    return false;
   bool result = false;
   if (lwgeom_count_rings(geo) == 1)
   {
@@ -32726,6 +32762,8 @@ geo_scale_pow2(const GSERIALIZED *gs, double scale)
   POINT4D b = {.x = 1.0 / scale, .y = 1.0 / scale, .z = 1.0 / scale,
     .m = 1.0};
   GSERIALIZED *result = geo_scale(gs, f.x, f.y, f.z);
+  if (! result)
+    return NULL;
   GSERIALIZED *back = geo_scale(result, b.x, b.y, b.z);
   LWGEOM *g1 = lwgeom_from_gserialized(gs);
   LWGEOM *g2 = lwgeom_from_gserialized(back);

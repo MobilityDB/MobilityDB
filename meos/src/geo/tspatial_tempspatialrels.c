@@ -475,6 +475,8 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
   const Temporal *t;
   const GSERIALIZED *g;
   void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+  if (! t || ! g)
+    return NULL;
   if (flat)
   {
     Temporal *res = tinterrel_tgeo_geo(t, g, tinter);
@@ -513,6 +515,8 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return NULL;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
@@ -572,14 +576,18 @@ tgeo_tgeo_moving_point(const Temporal *temp1, const Temporal *temp2)
  * whose vertices coincide has no interior and is not one point. GEOS, which
  * PostGIS's ST_Contains reads, answers the same
  * @param[in] gs Geometry
+ * @return 1 if the geometry is one point and 0 otherwise
+ * @errval -1
  */
-bool
+int
 geo_is_one_point(const GSERIALIZED *gs)
 {
   if (gserialized_is_empty(gs))
-    return false;
+    return 0;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool result = relate_is_one_point(geom);
+  if (! geom)
+    return -1;
+  int result = relate_is_one_point(geom) ? 1 : 0;
   lwgeom_free(geom);
   return result;
 }
@@ -596,7 +604,10 @@ geo_is_one_point(const GSERIALIZED *gs)
 static Temporal *
 tpoint_contains_geo(const Temporal *tpoint, const GSERIALIZED *gs)
 {
-  return geo_is_one_point(gs) ? tintersects_tgeo_geo(tpoint, gs) :
+  int one = geo_is_one_point(gs);
+  if (one < 0)
+    return NULL;
+  return one ? tintersects_tgeo_geo(tpoint, gs) :
     tbool_from_base_temp(false, tpoint);
 }
 
@@ -800,6 +811,8 @@ tinterrel_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2,
   {
     const Temporal *t1, *t2;
     Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+    if (! t1 || ! t2)
+      return NULL;
     if (flat)
     {
       Temporal *res = tinterrel_tspatial_tspatial(t1, t2, tinter);
@@ -3200,6 +3213,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   if (sg.sph.a == sg.sph.b)
     sg.sph.f = sg.sph.e_sq = 0.0;
   sg.geom = lwgeom_from_gserialized(gs);
+  if (! sg.geom)
+    return NULL;
   int npoints = (int) lwgeom_count_vertices(sg.geom);
   sg.vert = palloc(sizeof(POINT3D) * npoints);
   sg.pole = palloc(sizeof(POINT3D) * npoints);
@@ -3376,6 +3391,8 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
         ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
     {
       LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+      if (! lwgeom)
+        return NULL;
       bool supported = geom_meos_coverage(lwgeom) == 1;
       lwgeom_free(lwgeom);
       if (supported)

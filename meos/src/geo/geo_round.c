@@ -85,6 +85,11 @@ geo_round_copy(const GSERIALIZED *gs, int maxdd)
   assert(gs); assert(! gserialized_is_empty(gs));
   GSERIALIZED *copy = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(copy);
+  if (! geom)
+  {
+    pfree(copy);
+    return NULL;
+  }
   geom_ptarrays_walk(geom, &round_ptarray, &maxdd);
   GSERIALIZED *result = geo_serialize(geom);
   lwgeom_free(geom);

@@ -3153,6 +3153,8 @@ geomeas_to_tpoint(const GSERIALIZED *gs)
   bool hasz = (bool) FLAGS_GET_Z(gs->gflags);
   bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   Temporal *result = NULL;
   if (geom->type == POINTTYPE)
     result = (Temporal *) geomeas_tpointinst(geom);

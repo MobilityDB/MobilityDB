@@ -85,6 +85,8 @@ static bool
 dist_ref_body(const GSERIALIZED *ref_gs, DistRefPoly **pieces, int *npieces)
 {
   LWGEOM *geom = lwgeom_from_gserialized(ref_gs);
+  if (! geom)
+    return false;
   bool result = distrefpoly_cover(lwgeom_as_lwpoly(geom), pieces, npieces);
   lwgeom_free(geom);
   if (! result)
@@ -1662,6 +1664,11 @@ dist_geo_ops_set(DistOps *ops, const Temporal *temp, const GSERIALIZED *gs,
   if (! dist_ref_body(ops->ref1, &ops->body1, &ops->nbody1))
     return false;
   ops->geom = lwgeom_from_gserialized(gs);
+  if (! ops->geom)
+  {
+    dist_ref_body_free(ops->body1, ops->nbody1);
+    return false;
+  }
   /* The number of parts is at most the number of points, and so is the
    * number of polygons */
   int maxparts = (int) lwgeom_count_vertices(ops->geom) + 1;

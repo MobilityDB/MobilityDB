@@ -900,8 +900,10 @@ geo_traj_relate(const GSERIALIZED *gs, const GSERIALIZED *traj,
 static int
 ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
-  return geo_is_one_point(gs) ? ea_intersects_tgeo_geo_intl(temp, gs, ever) :
-    0;
+  int one = geo_is_one_point(gs);
+  if (one < 0)
+    return -1;
+  return one ? ea_intersects_tgeo_geo_intl(temp, gs, ever) : 0;
 }
 
 /**
@@ -1491,6 +1493,8 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
      * reaches the decomposition only for a value whose box meets the
      * geometry, and answers from the boxes alone for the values that do not */
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return -1;
     if (geom_meos_coverage(lwgeom) == 1)
       ctx = geo_edge_ctx_make(gs);
     lwgeom_free(lwgeom);
@@ -1663,6 +1667,8 @@ ea_disjoint_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return -1;
   if (flat)
   {
     int result = ea_disjoint_tgeo_tgeo_intl(t1, t2, ever);
@@ -1802,6 +1808,8 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       ! FLAGS_GET_Z(gs->gflags))
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return -1;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
@@ -1944,6 +1952,8 @@ ea_intersects_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return -1;
   if (flat)
   {
     int result = ea_intersects_tgeo_tgeo_intl(t1, t2, ever);
@@ -2548,6 +2558,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       gserialized_get_type(gs) != POINTTYPE)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return -1;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
@@ -3412,6 +3424,12 @@ setset_ea_pairs(const Temporal **arr1, int count1, const Temporal **arr2,
   const Temporal **a1, **a2;
   Temporal **flat = tgeoarr_tgeoarr_common_dims(arr1, count1, arr2, count2, &a1,
     &a2);
+  if (! a1 || ! a2)
+  {
+    pfree(bb1); pfree(bb2);
+    *count = 0;
+    return NULL;
+  }
   if (flat)
   {
     pfree(bb1); pfree(bb2);
@@ -3531,6 +3549,12 @@ setset_t_pairs(const Temporal **arr1, int count1, const Temporal **arr2,
   const Temporal **a1, **a2;
   Temporal **flat = tgeoarr_tgeoarr_common_dims(arr1, count1, arr2, count2, &a1,
     &a2);
+  if (! a1 || ! a2)
+  {
+    pfree(bb1); pfree(bb2);
+    *count = 0;
+    return NULL;
+  }
   if (flat)
   {
     pfree(bb1); pfree(bb2);
