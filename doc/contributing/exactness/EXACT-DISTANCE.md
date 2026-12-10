@@ -181,7 +181,9 @@ circular buffers), `fix/plane-sign-underflow` (sign filters whose bound misses a
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
-ED35), and four topics it takes next: the nearest approach of a planar temporal point to an arc at
+ED35), two speed levers of MobilityDB #4039 after ED37 and ED38, as its commits (a tier in
+doubles settling the ties of the exact segment distance, and a cheaper
+`segment_distance_exact_bounded`, which MobilityDB #4046 reads too), and four topics it takes next: the nearest approach of a planar temporal point to an arc at
 large coordinates, the whole microseconds of a step temporal predicate in the generic step lift, ever and
 always contains of a linear circular buffer against a geometry decided exactly, and the dating of
 `tcbuffersegm_dwithin_turnpt`'s roots; outside this plan
