@@ -1729,13 +1729,9 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geo
  {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
--- A segment between antipodal positions moves as the temporal point interpolates it
+-- A segment between antipodal positions states no great circle
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000);
-                                                                                         tdwithin                                                                                          
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:14:32.591062 2001 PST, t@Mon Jan 01 00:17:27.408938 2001 PST], (f@Mon Jan 01 00:17:27.408938 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
-(1 row)
-
+ERROR:  A segment between antipodal positions states no great circle
 -- At a distance of zero the point is where it is equal: on the equator it
 -- reaches Point(1 0) at 2001-01-02 and at no other instant
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0)', 0);

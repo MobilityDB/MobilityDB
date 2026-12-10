@@ -2057,12 +2057,14 @@ typedef struct
 /**
  * @brief Set the great circle on which a geography point segment moves
  * @return False when the ends of the segment are antipodal, which states no
- * great circle
+ * great circle, decided exactly (#lonlat_same_position)
  */
 static bool
 geogsegm_circle(const POINT2D *p1, const POINT2D *p2, POINT3D *A, POINT3D *C,
   double *om)
 {
+  if (lonlat_same_position(p1, p2, true))
+    return false;
   GEOGRAPHIC_POINT g1, g2;
   POINT3D B;
   geographic_point_init(p1->x, p1->y, &g1);
