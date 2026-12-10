@@ -491,7 +491,7 @@ SELECT round(tDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02
 		<para>The coordinates of a temporal geometry (<varname>tgeometry</varname> or <varname>tgeompoint</varname>) are interpreted in the plane of their spatial reference system, and those of a temporal geography (<varname>tgeography</varname> or <varname>tgeogpoint</varname>) as longitudes and latitudes on the WGS 84 ellipsoid. Which operations a temporal geography supports, and how exactly, follows from three rules.</para>
 		<orderedlist>
 			<listitem>
-				<para>An operation is available for geographies when it is defined on the ellipsoid. This is the case of the metric operations, such as the distance, the distance within, the length, the area, the azimuth, or the centroid, which are computed on the WGS 84 spheroid, or on the sphere, faster, when their argument <varname>spheroid</varname> is false. It is also the case of the intersection and the disjointness, since two geographies intersect when their distance is zero, and of a polygonal geography covering a temporal geography point, decided exactly on the degrees. It is not the case of <varname>contains</varname> and <varname>touches</varname>, which are defined by the dimensionally extended nine-intersection model of planar topology, nor of the planar constructions, such as the union or the intersection of two geometries, which PostGIS does not define for geographies either. These functions raise an error for geographies.</para>
+				<para>An operation is available for geographies when it is defined on the ellipsoid. This is the case of the metric operations, such as the distance, the distance within, the length, the area, the azimuth, or the centroid, which are computed on the WGS 84 spheroid, or on the sphere, faster, when their argument <varname>spheroid</varname> is false. It is also the case of the intersection and the disjointness, since two geographies intersect when their distance is zero, and of a polygonal geography covering, containing or touching a temporal geography point, decided exactly on the degrees, its edges the shorter great-circle arcs between its vertices. It is not the case of the planar constructions, such as the union or the intersection of two geometries, which PostGIS does not define for geographies either. These functions raise an error for geographies.</para>
 			</listitem>
 			<listitem>
 				<para>The ever, always, and temporal versions of an operation available for geographies are computed exactly. The value of a temporal geography, and of a temporal geography point with discrete or step interpolation, is constant between two instants, so the operation is evaluated at each instant. A temporal geography point with linear interpolation moves along a great circle between two instants, and the result of a temporal relationship changes at the instants at which its geodetic distance to the other argument crosses the given distance. These instants are computed when the other argument is a geography point or a temporal geography point. Against other geographies, such as lines and polygons, they are computed from the crossings of the great circle of each segment with the vertices and the edges of the geography on the sphere. On the spheroid, each instant at which the distance on the sphere stops increasing or decreasing near the given distance is moved to the extremum of the distance on the spheroid, and every crossing is computed on the distance on the spheroid.</para>
@@ -539,14 +539,16 @@ WHERE i &lt; j;
 					<indexterm significance="normal"><primary><varname>aContains</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>eContainsPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aContainsPairs</varname></primary></indexterm>
-					<para>Ever or always contains</para>
+					<para>Ever or always contains &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 eContains({geometry,tgeom},{geometry,tgeom}) → boolean
+eContains(geography,tgeogpoint) → boolean
 aContains({geometry,tgeom},{geometry,tgeom}) → boolean
+aContains(geography,tgeogpoint) → boolean
 eContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 </programlisting>
-					<para>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. Please refer to the documentation of the <ulink url="https://postgis.net/docs/ST_Contains.html">ST_Contains</ulink> function in PostGIS.</para>
+					<para>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. A polygonal geography contains a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices, where the point lies in it and not on its boundary. Please refer to the documentation of the <ulink url="https://postgis.net/docs/ST_Contains.html">ST_Contains</ulink> function in PostGIS.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT eContains(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
@@ -560,6 +562,12 @@ SELECT eContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
 SELECT eContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
   tgeometry '[Linestring(1 1,4 4)@2001-01-01, Point(3 3)@2001-01-04]');
 -- true
+SELECT eContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- true
+SELECT aContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- false
 </programlisting>
 					<para>The array form returns the pairs whose first element ever or always contains the second. In the following examples, the first point of the second array leaves the square on 2001-01-02, and the third one is never inside it.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -587,7 +595,7 @@ SELECT i, j FROM aContainsPairs(
 					<indexterm significance="normal"><primary><varname>aCovers</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>eCoversPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aCoversPairs</varname></primary></indexterm>
-					<para>Ever or always covers</para>
+					<para>Ever or always covers &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 eCovers({geometry,tgeom},{geometry,tgeom}) → boolean
 eCovers(geography,tgeogpoint) → boolean
@@ -763,16 +771,27 @@ SELECT i, j FROM aIntersectsPairs(
 					<indexterm significance="normal"><primary><varname>aTouches</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>eTouchesPairs</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>aTouchesPairs</varname></primary></indexterm>
-					<para>Ever or always touches</para>
+					<para>Ever or always touches &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 eTouches({geometry,tgeom},{geometry,tgeom}) → boolean
+eTouches(geography,tgeogpoint) → boolean
+eTouches(tgeogpoint,geography) → boolean
 aTouches({geometry,tgeom},{geometry,tgeom}) → boolean
+aTouches(geography,tgeogpoint) → boolean
+aTouches(tgeogpoint,geography) → boolean
 eTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 </programlisting>
+					<para>A polygonal geography and a temporal geography point touch, in either order, where the point lies on the boundary of the geography, decided exactly on the degrees, its edges the shorter great-circle arcs between its vertices.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT eTouches(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-03)');
+-- true
+SELECT eTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- true
+SELECT aTouches(tgeogpoint '[Point(0 2)@2001-01-01, Point(0 8)@2001-01-03]',
+  geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
 -- true
 </programlisting>
 					<para>The array form returns the pairs of temporal geometries that ever or always touch. In the following examples, the first geometry of the second array touches the geometry of the first array until it moves away on 2001-01-02.</para>
@@ -805,12 +824,14 @@ SELECT i, j FROM aTouchesPairs(
 				<listitem xml:id="tgeo_tContains">
 					<indexterm significance="normal"><primary><varname>tContains</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tContainsPairs</varname></primary></indexterm>
-					<para>Temporal contains</para>
+					<para>Temporal contains &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tContains(geometry,tgeom) → tbool
+tContains(geography,tgeogpoint) → tbool
 tContains(tgeometry,{geometry,tgeometry}) → tbool
 tContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
+					<para>A polygonal geography contains a temporal geography point where the point lies in it and not on its boundary, decided exactly on the degrees. An instant at which the point crosses the boundary is dated as the restriction of the point to the geography dates it, and the geography does not contain the point at that instant.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tContains(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
@@ -824,6 +845,9 @@ SELECT tContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
 SELECT tContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
   tgeompoint '[Point(1 4)@2001-01-01, Point(4 1)@2001-01-04]');
 -- {[f@2001-01-01, f@2001-01-02], (t@2001-01-02, f@2001-01-03, f@2001-01-04]}
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- {[f@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03]}
 </programlisting>
 					<para>The array form returns the pairs whose first element contains the second at some instant, with the periods during which it contains it.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -839,7 +863,7 @@ SELECT i, j, periods FROM tContainsPairs(
 				<listitem xml:id="tgeo_tCovers">
 					<indexterm significance="normal"><primary><varname>tCovers</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tCoversPairs</varname></primary></indexterm>
-					<para>Temporal covers</para>
+					<para>Temporal covers &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tCovers(geometry,tgeom) → tbool
 tCovers(geography,tgeogpoint) → tbool
@@ -973,15 +997,24 @@ SELECT i, j, periods FROM tIntersectsPairs(
 				<listitem xml:id="tgeo_tTouches">
 					<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tTouchesPairs</varname></primary></indexterm>
-					<para>Temporal touches</para>
+					<para>Temporal touches &geography_support;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tTouches({geometry,tgeom},{geometry,tgeom}) → tbool
+tTouches(geography,tgeogpoint) → tbool
+tTouches(tgeogpoint,geography) → tbool
 tTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
+					<para>A polygonal geography and a temporal geography point touch, in either order, at the instants the point lies on the boundary of the geography, decided exactly on the degrees, each crossing dated as the restriction of the point to the geography dates it.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tTouches(geometry 'Polygon((1 0,1 2,2 2,2 0,1 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-04)');
 -- {[f@2001-01-01, t@2001-01-02, t@2001-01-03], (f@2001-01-03, f@2001-01-04]}
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03]}
+SELECT tTouches(tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-03]',
+  geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
+-- {[f@2001-01-01, t@2001-01-02, t@2001-01-03]}
 </programlisting>
 					<para>The array form returns the pairs of temporal geometries that touch at some instant, with the periods during which they touch.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
