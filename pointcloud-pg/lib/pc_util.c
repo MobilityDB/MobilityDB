@@ -47,22 +47,36 @@ uint8_t *pc_bytes_from_hexbytes(const char *hexbuf, size_t hexsize)
   int i;
 
   if (hexsize % 2)
+  {
     pcerror("Invalid hex string, length (%d) has to be a multiple of two!",
             hexsize);
+    return NULL; /* MEOS */
+  }
 
   buf = pcalloc(hexsize / 2);
 
   if (!buf)
+  {
     pcerror("Unable to allocate memory buffer.");
+    return NULL; /* MEOS */
+  }
 
   for (i = 0; i < (int) (hexsize / 2); i++)
   {
     h1 = hex2char[(int)hexbuf[2 * i]];
     h2 = hex2char[(int)hexbuf[2 * i + 1]];
     if (h1 > 15)
+    {
       pcerror("Invalid hex character (%c) encountered", hexbuf[2 * i]);
+      pcfree(buf); /* MEOS */
+      return NULL; /* MEOS */
+    }
     if (h2 > 15)
+    {
       pcerror("Invalid hex character (%c) encountered", hexbuf[2 * i + 1]);
+      pcfree(buf); /* MEOS */
+      return NULL; /* MEOS */
+    }
     /* First character is high bits, second is low bits */
     buf[i] = ((h1 & 0x0F) << 4) | (h2 & 0x0F);
   }

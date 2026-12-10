@@ -187,6 +187,8 @@ char *pc_point_to_string(const PCPOINT *pt)
     if (!pc_point_get_double_by_index(pt, i, &d))
     {
       pcerror("pc_point_to_string: unable to read double at position %d", i);
+      stringbuffer_destroy(sb); /* MEOS */
+      return NULL;              /* MEOS */
     }
     if (i)
     {
@@ -254,6 +256,7 @@ PCPOINT *pc_point_from_wkb(const PCSCHEMA *schema, uint8_t *wkb, size_t wkblen)
   if (!wkblen)
   {
     pcerror("pc_point_from_wkb: zero length wkb");
+    return NULL; /* MEOS */
   }
 
   wkb_endian = wkb[0];
@@ -261,6 +264,7 @@ PCPOINT *pc_point_from_wkb(const PCSCHEMA *schema, uint8_t *wkb, size_t wkblen)
   if ((wkblen - hdrsz) != schema->size)
   {
     pcerror("pc_point_from_wkb: wkb size inconsistent with schema size");
+    return NULL; /* MEOS */
   }
 
   if (wkb_endian != machine_endian())
