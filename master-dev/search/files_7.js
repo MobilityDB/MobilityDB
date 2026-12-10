@@ -26,12 +26,13 @@ var searchData=
   ['geodetic_5ffraction_5frows_2einc_23',['geodetic_fraction_rows.inc',['../geodetic__fraction__rows_8inc.html',1,'']]],
   ['geodetic_5ffraction_5funit_2ec_24',['geodetic_fraction_unit.c',['../geodetic__fraction__unit_8c.html',1,'']]],
   ['geodetic_5fmeeting_5ftest_2ec_25',['geodetic_meeting_test.c',['../geodetic__meeting__test_8c.html',1,'']]],
-  ['geom_5fnpoint_2ec_26',['geom_npoint.c',['../geom__npoint_8c.html',1,'']]],
-  ['geonames_5fdbscan_2ec_27',['geonames_dbscan.c',['../geonames__dbscan_8c.html',1,'']]],
-  ['geopose_5ftest_2ec_28',['geopose_test.c',['../geopose__test_8c.html',1,'']]],
-  ['geos_5fc_2eh_29',['geos_c.h',['../geos__c_8h.html',1,'']]],
-  ['geos_5fharvest_2epy_30',['geos_harvest.py',['../geos__harvest_8py.html',1,'']]],
-  ['geoset_2ec_31',['geoset.c',['../geoset_8c.html',1,'']]],
-  ['get_5fsrid_5fways_2ec_32',['get_srid_ways.c',['../get__srid__ways_8c.html',1,'']]],
-  ['grid_5fsizes_5ftest_2ec_33',['grid_sizes_test.c',['../grid__sizes__test_8c.html',1,'']]]
+  ['geog_5fcovers_5ftest_2ec_26',['geog_covers_test.c',['../geog__covers__test_8c.html',1,'']]],
+  ['geom_5fnpoint_2ec_27',['geom_npoint.c',['../geom__npoint_8c.html',1,'']]],
+  ['geonames_5fdbscan_2ec_28',['geonames_dbscan.c',['../geonames__dbscan_8c.html',1,'']]],
+  ['geopose_5ftest_2ec_29',['geopose_test.c',['../geopose__test_8c.html',1,'']]],
+  ['geos_5fc_2eh_30',['geos_c.h',['../geos__c_8h.html',1,'']]],
+  ['geos_5fharvest_2epy_31',['geos_harvest.py',['../geos__harvest_8py.html',1,'']]],
+  ['geoset_2ec_32',['geoset.c',['../geoset_8c.html',1,'']]],
+  ['get_5fsrid_5fways_2ec_33',['get_srid_ways.c',['../get__srid__ways_8c.html',1,'']]],
+  ['grid_5fsizes_5ftest_2ec_34',['grid_sizes_test.c',['../grid__sizes__test_8c.html',1,'']]]
 ];
