@@ -449,6 +449,44 @@ WHERE t1.temp %&& timeSpan(t2.temp) <> (minusTime(t1.temp, timeSpan(t2.temp)) IS
 SELECT COUNT(*) FROM tbl_ttext t1, tbl_ttext t2 WHERE t1.temp ?&& timeSpan(t2.temp);
 SELECT COUNT(*) FROM tbl_ttext t1, tbl_ttext t2 WHERE t1.temp %&& timeSpan(t2.temp);
 
+-- A temporal value is ever (always) defined in a timestamptz span set exactly
+-- when its restriction to the span set is not empty (its restriction to the
+-- complement is empty): the span set is read exactly, never through the span
+-- bounding it, which the last count of each type tells apart
+SELECT COUNT(*) FROM tbl_tbool t1, tbl_tstzspanset t2
+WHERE t1.temp ?&& t2.t <> (atTime(t1.temp, t2.t) IS NOT NULL);
+SELECT COUNT(*) FROM tbl_tbool t1, tbl_tstzspanset t2
+WHERE t1.temp %&& t2.t <> (minusTime(t1.temp, t2.t) IS NULL);
+SELECT COUNT(*) FROM tbl_tbool t1, tbl_tstzspanset t2
+WHERE t2.t ?&& t1.temp <> t1.temp ?&& t2.t OR t2.t %&& t1.temp <> t1.temp %&& t2.t;
+SELECT COUNT(*) FROM tbl_tbool t1, tbl_tstzspanset t2 WHERE t1.temp ?&& t2.t;
+SELECT COUNT(*) FROM tbl_tbool t1, tbl_tstzspanset t2
+WHERE t1.temp && t2.t AND NOT t1.temp ?&& t2.t;
+SELECT COUNT(*) FROM tbl_ttext t1, tbl_tstzspanset t2
+WHERE t1.temp ?&& t2.t <> (atTime(t1.temp, t2.t) IS NOT NULL);
+SELECT COUNT(*) FROM tbl_ttext t1, tbl_tstzspanset t2
+WHERE t1.temp %&& t2.t <> (minusTime(t1.temp, t2.t) IS NULL);
+SELECT COUNT(*) FROM tbl_ttext t1, tbl_tstzspanset t2 WHERE t1.temp ?&& t2.t;
+SELECT COUNT(*) FROM tbl_ttext t1, tbl_tstzspanset t2
+WHERE t1.temp && t2.t AND NOT t1.temp ?&& t2.t;
+-- The span sets above seldom meet a value, so each value is also read
+-- against its own time, which it ever and always overlaps, and against the
+-- holes of its time, which its bounding span overlaps and it never does
+WITH t(temp, own, holes) AS (
+  SELECT temp, getTime(temp), timeSpan(temp) - getTime(temp) FROM tbl_tbool )
+SELECT COUNT(*), COUNT(*) FILTER (WHERE temp ?&& own AND own ?&& temp),
+  COUNT(*) FILTER (WHERE temp %&& own AND own %&& temp),
+  COUNT(*) FILTER (WHERE holes && temp),
+  COUNT(*) FILTER (WHERE temp ?&& holes OR holes ?&& temp OR temp %&& holes)
+FROM t;
+WITH t(temp, own, holes) AS (
+  SELECT temp, getTime(temp), timeSpan(temp) - getTime(temp) FROM tbl_ttext )
+SELECT COUNT(*), COUNT(*) FILTER (WHERE temp ?&& own AND own ?&& temp),
+  COUNT(*) FILTER (WHERE temp %&& own AND own %&& temp),
+  COUNT(*) FILTER (WHERE holes && temp),
+  COUNT(*) FILTER (WHERE temp ?&& holes OR holes ?&& temp OR temp %&& holes)
+FROM t;
+
 -- Two temporal numbers overlap at an instant where they are equal, two other
 -- temporal values at every instant they share
 SELECT COUNT(*) FROM tbl_tfloat t1, tbl_tfloat t2

@@ -442,6 +442,24 @@ boxtypes:
   - box:       tstzspan
     tside:     temporal
     prim:      span
+    # the span set of the box's values: the operators over the box also take it,
+    # through the span bounding it, and the ever and always overlaps read it exactly
+    spanset:   tstzspanset
+    # its wrappers: the span set read by PG_GETARG_SPANSET_P and answered by
+    # boxop_temporal_tstzspanset through the span bounding it, the kernel the
+    # one of two spans (overlaps_span_span), the position ones on the time axis
+    spansetside:
+      box:        tstzspanset
+      boxc:       Span
+      argc:       SpanSet
+      prim:       span
+      getarg:     PG_GETARG_SPANSET_P
+      dispbox:    boxop_temporal_tstzspanset
+      boxdesc:    timestamptz span set
+      boxdescpl:  timestamptz span sets
+      posaxes:    [t]
+      posprimaxes: {t: x}
+      possqlclasses: [span, tbox, stbox, tpcbox]
     boxc:      Span
     getarg:    PG_GETARG_SPAN_P
     dispbox:   boxop_temporal_tstzspan
