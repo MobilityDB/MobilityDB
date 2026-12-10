@@ -1536,23 +1536,13 @@ nearest_exact_side(uint64 bits, void *arg)
 {
   NearestExactSide *e = (NearestExactSide *) arg;
   DyadicWideArena *ar = e->ar;
-  double lo;
-  memcpy(&lo, &bits, sizeof(lo));
+  double gap;
+  double lo = double_bits_upper_gap(bits, &gap);
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  DyadicWide *up;
-  if (bits + 1 == NEAREST_INF_BITS)
-  {
-    up = dyadic_wide_of_int64(ar, 1);
-    up->exp = 1024;
-  }
-  else
-  {
-    double u;
-    uint64 b2 = bits + 1;
-    memcpy(&u, &b2, sizeof(u));
-    up = dyadic_wide_of_double(ar, u);
-  }
-  DyadicWide *mid = dyadic_wide_add(ar, dyadic_wide_of_double(ar, lo), up);
+  const DyadicWide *low = dyadic_wide_of_double(ar, lo);
+  const DyadicWide *up = dyadic_wide_add(ar, low,
+    dyadic_wide_of_double(ar, gap));
+  DyadicWide *mid = dyadic_wide_add(ar, low, up);
   if (mid->sign != 0)
     mid->exp -= 1;
   /* -v beyond mid is v below -mid */
@@ -1886,12 +1876,11 @@ ddb_nearest_root_side(uint64 bits, void *arg)
   }
   else
   {
-    double c, cu, cd;
-    uint64 ubits = bits + 1, dbits = bits - 1;
-    memcpy(&c, &bits, sizeof(c));
+    double gu, cd;
+    uint64 dbits = bits - 1;
+    double c = double_bits_upper_gap(bits, &gu);
     if (! (c > 0.0 && c < DBL_MAX))
       return 2;
-    memcpy(&cu, &ubits, sizeof(cu));
     memcpy(&cd, &dbits, sizeof(cd));
     if (! (cd > 0.0))
       return 2;
@@ -1907,7 +1896,6 @@ ddb_nearest_root_side(uint64 bits, void *arg)
     f->gd = c - cd;
     f->rv = r.hi + r.lo;
     f->rerr = r.e + DBL_EPSILON * fabs(f->rv);
-    double gu = cu - c;
     gap = gu * (c + 0.25 * gu) * f->dv;
   }
   /* The sign of the residual less the gap, its bound the error of the
@@ -2311,14 +2299,13 @@ ddb_degrees_nearest(DDBound a, double sign, double *result)
   double c = a.hi;
   if (! (c > 0.0 && c < 360.0) || ! isfinite(a.lo) || ! isfinite(a.e))
     return false;
-  uint64_t bits, ubits, dbits;
+  uint64_t bits, dbits;
   memcpy(&bits, &c, sizeof(bits));
-  ubits = bits + 1;
   dbits = bits - 1;
-  double cu, cd;
-  memcpy(&cu, &ubits, sizeof(cu));
+  double gu, cd;
+  double_bits_upper_gap(bits, &gu);
   memcpy(&cd, &dbits, sizeof(cd));
-  double half = 0.5 * Min(cu - c, c - cd);
+  double half = 0.5 * Min(gu, c - cd);
   if (! ((fabs(a.lo) + a.e) * DDB_UP < half))
     return false;
   *result = sign * c;
