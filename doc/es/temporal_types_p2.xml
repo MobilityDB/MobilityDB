@@ -466,6 +466,28 @@ SELECT asText(afterTimestamp(tgeompoint '{[Point(1 1 1)@2001-01-01,
 		<para>Finalmente, cabe destacar que los operadores de cuadro delimitador leen las dimensiones que ambos operandos tienen, véase <xref linkend="tgeo_different_dimensions"/>.</para>
 
 		<para>Refiérase a la <xref linkend="box_topo_pos" /> para los operadores de cuadro delimitador.</para>
+
+		<itemizedlist>
+			<listitem xml:id="ttype_time_distance">
+				<indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm>
+				<para>Devolver la distancia entre un intervalo o un conjunto de intervalos de timestamptz y el intervalo de tiempo de un valor temporal o de una caja</para>
+				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+spanDistance(tstzspan,{ttype,tbox,stbox}) → interval
+spanDistance({ttype,tbox,stbox},tstzspan) → interval
+spansetDistance(tstzspanset,{ttype,tbox,stbox}) → interval
+spansetDistance({ttype,tbox,stbox},tstzspanset) → interval
+</programlisting>
+				<para>El intervalo de tiempo de un valor temporal o de una caja con dimensión temporal tiene una distancia a un intervalo o un conjunto de intervalos de timestamptz, la que separa sus intervalos de tiempo delimitadores. Estas funciones no tienen operador, ya que el operador <varname>&lt;-&gt;</varname> con un operando temporal devuelve la distancia temporal (véase <xref linkend="portable_sql_distance"/>).</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT spanDistance(tfloat '[1@2001-01-01, 2@2001-01-03]', tstzspan '[2001-01-05, 2001-01-06]');
+-- 2 days
+SELECT spansetDistance(tstzspanset '{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}',
+  tbox 'TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-02])');
+-- 3 days
+</programlisting>
+			</listitem>
+		</itemizedlist>
 	</sect1>
 
 	<sect1 xml:id="ttype_comparisons">

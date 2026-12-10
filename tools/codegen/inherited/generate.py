@@ -1111,6 +1111,15 @@ def render(behaviour: str, sub: dict) -> str:
     # rendered on (#render_tempopclass), never stated by hand.
     tmpl = apply_conditionals(read_template(f"{behaviour}.sql.tmpl"),
                               {**sub, "knn": "dist" in (sub.get("boxmembers") or [])})
+    # The topological section of a subtype ends with the time distance of its
+    # temporal type to a timestamptz span and span set, as the temporal-by-box
+    # SQL of #render_tempbox_sql ends each temporal type with it
+    if behaviour == "topops":
+        rule = "/*****************************************************************************/\n"
+        assert tmpl.endswith(rule)
+        tmpl = (tmpl[:-len(rule)] + read_template("timedist.sql.tmpl")
+                .replace("{OTHER}", "{TEMP}").replace("{CSIDE}", "temporal")
+                + "\n" + rule)
     # `cellToBoundary` is a slot of the DggsCellOps descriptor, so it is one bare
     # polymorphic name overloaded by argument type across every cell-index family.
     boundary = "cellToBoundary"
@@ -1640,6 +1649,13 @@ def render_boxbox_sql(bt: dict, topops: list, posops: list) -> str:
 
     groups = _boxbox_groups(bt)
     out = [topo_banner] + [block(topops, pairs) for pairs, _ in groups]
+    # A box type with a timestamptz span side has the time distance to it and
+    # to a span set, without an operator, as a temporal type paired with a
+    # timestamptz span has it in #render_tempbox_sql
+    if any(t["box"] == "tstzspan" for pairs, _ in groups for l, r in pairs
+           for t in (l, r)):
+        out.append(read_template("timedist.sql.tmpl").rstrip("\n")
+                   .replace("{OTHER}", bt["box"]).replace("{CSIDE}", bt["box"]))
     out += [pos_banner] + [block([o for o in posops if o["axis"] in axes], pairs)
                            for pairs, axes in groups]
     return "\n\n".join(out) + "\n"
@@ -2414,6 +2430,14 @@ def render_tempbox_sql(bt: dict, stanza: dict, ops: list, pos: bool = False) -> 
         else:
             blocks = [block(names, [(o, pair[:3]) for pair in group])
                       for o in ops for group in stanza["groups"]]
+            # A temporal type the stanza pairs with a timestamptz span has the
+            # time distance to it and to a span set, without an operator: <->
+            # with a temporal operand is the temporal distance (tDistance)
+            if any(pair[0] == "tstzspan" and pair[1] == "{T}"
+                   for group in stanza["groups"] for pair in group):
+                blocks.append(read_template("timedist.sql.tmpl").rstrip("\n")
+                              .replace("{OTHER}", temp["temp"])
+                              .replace("{CSIDE}", "temporal"))
         sections.append(sub(banner, {"DESC": temp["desc"]}) + "\n\n" +
                         f"\n\n{divider}\n\n".join(blocks))
     return "\n\n".join(sections) + "\n"

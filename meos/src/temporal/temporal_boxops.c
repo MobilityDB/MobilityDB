@@ -56,6 +56,7 @@
 #include <meos_internal_geo.h>
 #include "temporal/bbox_index.h"
 #include "temporal/span.h"
+#include "temporal/spanset.h"
 #include "temporal/tbox.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
@@ -4462,6 +4463,50 @@ bbox_merge_each_n(MeosType bboxtype, void *boxes, int count,
     return 0;
   return bbox_merge_n(bboxtype, boxes, count,
     (count + elems_per_box - 1) / elems_per_box, bbox_adjust, bbox_size);
+}
+
+/*****************************************************************************
+ * Distance of the time span of a temporal value and a timestamptz span or
+ * span set
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of
+ * a temporal value, as #distance_tstzspan_tstzspan answers for two spans
+ * @param[in] s Span
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Distance_tstzspan_temporal(), #Distance_temporal_tstzspan()
+ */
+Interval *
+distance_tstzspan_temporal(const Span *s, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(temp, NULL);
+  Span period;
+  temporal_set_tstzspan(temp, &period);
+  return DatumGetIntervalP(distance_span_span(s, &period));
+}
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span
+ * of a temporal value, the distance of the span bounding the span set, as
+ * #distance_tstzspanset_tstzspan answers for a span
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Distance_tstzspanset_temporal(), #Distance_temporal_tstzspanset()
+ */
+Interval *
+distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(temp, NULL);
+  Span period;
+  temporal_set_tstzspan(temp, &period);
+  return DatumGetIntervalP(distance_spanset_span(ss, &period));
 }
 
 /*****************************************************************************/

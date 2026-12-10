@@ -1243,3 +1243,48 @@ ORDER BY op, leftarg, rightarg;
 DROP TABLE test_topops;
 
 -------------------------------------------------------------------------------
+-- The time distance to a timestamptz span or span set is the one to the time
+-- span of the other operand; the second count shows it is not always zero
+
+SELECT COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) IS DISTINCT FROM spanDistance(t2.t, t1.temp::tstzspan)
+  OR spanDistance(t2.t, t1.temp) IS DISTINCT FROM spanDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tbool t1, tbl_tstzspan t2;
+SELECT COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) IS DISTINCT FROM spansetDistance(t2.t, t1.temp::tstzspan)
+  OR spansetDistance(t2.t, t1.temp) IS DISTINCT FROM spansetDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tbool t1, tbl_tstzspanset t2;
+SELECT COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) IS DISTINCT FROM spanDistance(t2.t, t1.temp::tstzspan)
+  OR spanDistance(t2.t, t1.temp) IS DISTINCT FROM spanDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tint t1, tbl_tstzspan t2;
+SELECT COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) IS DISTINCT FROM spansetDistance(t2.t, t1.temp::tstzspan)
+  OR spansetDistance(t2.t, t1.temp) IS DISTINCT FROM spansetDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tint t1, tbl_tstzspanset t2;
+SELECT COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) IS DISTINCT FROM spanDistance(t2.t, t1.temp::tstzspan)
+  OR spanDistance(t2.t, t1.temp) IS DISTINCT FROM spanDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tfloat t1, tbl_tstzspan t2;
+SELECT COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) IS DISTINCT FROM spansetDistance(t2.t, t1.temp::tstzspan)
+  OR spansetDistance(t2.t, t1.temp) IS DISTINCT FROM spansetDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_tfloat t1, tbl_tstzspanset t2;
+SELECT COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) IS DISTINCT FROM spanDistance(t2.t, t1.temp::tstzspan)
+  OR spanDistance(t2.t, t1.temp) IS DISTINCT FROM spanDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spanDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_ttext t1, tbl_tstzspan t2;
+SELECT COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) IS DISTINCT FROM spansetDistance(t2.t, t1.temp::tstzspan)
+  OR spansetDistance(t2.t, t1.temp) IS DISTINCT FROM spansetDistance(t1.temp, t2.t)),
+  COUNT(*) FILTER (WHERE spansetDistance(t1.temp, t2.t) > interval '0')
+FROM tbl_ttext t1, tbl_tstzspanset t2;
+SELECT COUNT(*) FILTER (WHERE spanDistance(t1.b, t2.t) IS DISTINCT FROM spanDistance(t2.t, t1.b::tstzspan)
+  OR spanDistance(t2.t, t1.b) IS DISTINCT FROM spanDistance(t1.b, t2.t)),
+  COUNT(*) FILTER (WHERE spanDistance(t1.b, t2.t) > interval '0')
+FROM tbl_tboxfloat t1, tbl_tstzspan t2;
+SELECT COUNT(*) FILTER (WHERE spansetDistance(t1.b, t2.t) IS DISTINCT FROM spansetDistance(t2.t, t1.b::tstzspan)
+  OR spansetDistance(t2.t, t1.b) IS DISTINCT FROM spansetDistance(t1.b, t2.t)),
+  COUNT(*) FILTER (WHERE spansetDistance(t1.b, t2.t) > interval '0')
+FROM tbl_tboxfloat t1, tbl_tstzspanset t2;
+
+-------------------------------------------------------------------------------

@@ -3274,6 +3274,30 @@ int main(void)
   printf("tdistance_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
   free(tfloat_result); free(char_result);
 
+  /* Interval *distance_tstzspan_temporal(const Span *s, const Temporal *temp); */
+  interv_result = distance_tstzspan_temporal(tstzspan1, tfloat1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspan_temporal(%s, %s): %s\n", tstzspan1_out, tfloat1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  interv_result = distance_tstzspanset_temporal(tstzspanset1, tfloat1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspanset_temporal(%s, %s): %s\n", tstzspanset1_out, tfloat1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspan_tbox(const Span *s, const TBox *box); */
+  interv_result = distance_tstzspan_tbox(tstzspan1, tbox1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspan_tbox(%s, %s): %s\n", tstzspan1_out, tbox1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspanset_tbox(const SpanSet *ss, const TBox *box); */
+  interv_result = distance_tstzspanset_tbox(tstzspanset1, tbox1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspanset_tbox(%s, %s): %s\n", tstzspanset1_out, tbox1_out, char_result);
+  free(interv_result); free(char_result);
+
   /* double nad_tbox_tbox(const TBox *box1, const TBox *box2); */
   float8_result = nad_tbox_tbox(tbox1, tbox2);
   printf("nad_tbox_tbox(%s, %s): %lf\n", tbox1_out, tbox2_out, float8_result);
