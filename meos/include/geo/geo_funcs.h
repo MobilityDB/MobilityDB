@@ -741,9 +741,13 @@ extern int rigid_convex_apart(const double *axy, int na,
 extern double rigid_convex_distance(const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,
   const double *bpose0, const double *bpose1, double t);
-extern int point_motion_contains_disc_sign(const double *a0,
+extern int point_motion_contains_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
-  double ra0, double ra1, double rb0, double rb1, int *asign);
+  double ra0, double ra1, double rb0, double rb1, bool contains, int64 D,
+  int64 *n1, int64 *n2);
+extern bool point_motion_contains_inside_exact(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, bool ever);
 extern bool point_motion_dwithin_never(const double *c1, const double *c2,
   const double *p, int ndims, double r1, double r2, double d);
 extern double point_motion_point_offset_exact(const double *c1,

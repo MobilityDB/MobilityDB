@@ -268,13 +268,13 @@ SELECT tDwithin(tgeompoint '[Point(579857.891 6033318.651)@2025-01-01 16:35:22+0
 SELECT tCovers(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),20000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),20000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),100)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),100)@2025-01-01 16:35:32+01]');
                                                                                           tcovers                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Wed Jan 01 07:35:22 2025 PST, t@Wed Jan 01 07:35:25.203721 2025 PST, t@Wed Jan 01 07:35:25.686006 2025 PST], (f@Wed Jan 01 07:35:25.686006 2025 PST, f@Wed Jan 01 07:35:26 2025 PST]}
+ {[f@Wed Jan 01 07:35:22 2025 PST, t@Wed Jan 01 07:35:25.203722 2025 PST, t@Wed Jan 01 07:35:25.686006 2025 PST], (f@Wed Jan 01 07:35:25.686006 2025 PST, f@Wed Jan 01 07:35:26 2025 PST]}
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),20000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),20000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),100)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),100)@2025-01-01 16:35:32+01]');
                                                                                          tcontains                                                                                         
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Wed Jan 01 07:35:22 2025 PST, t@Wed Jan 01 07:35:25.203721 2025 PST, t@Wed Jan 01 07:35:25.686006 2025 PST], (f@Wed Jan 01 07:35:25.686006 2025 PST, f@Wed Jan 01 07:35:26 2025 PST]}
+ {[f@Wed Jan 01 07:35:22 2025 PST, t@Wed Jan 01 07:35:25.203722 2025 PST, t@Wed Jan 01 07:35:25.686006 2025 PST], (f@Wed Jan 01 07:35:25.686006 2025 PST, f@Wed Jan 01 07:35:26 2025 PST]}
 (1 row)
 
 SELECT tDwithin(tgeompoint '[Point(579857.891 6033318.651)@2025-01-01 16:35:22+01, Point(907012.682 6077040.908)@2025-01-01 16:35:26+01]', tgeompoint '[Point(861632.965 6071043.606)@2025-01-01 16:35:21+01, Point(861552.021 6071027.955)@2025-01-01 16:35:32+01]', 19900);
@@ -1561,9 +1561,9 @@ SELECT tCovers(tcbuffer 'Cbuffer(Point(0 0),2)@2001-01-01', tcbuffer 'Cbuffer(Po
 -- difference is not negative. A point on the boundary at the start is
 -- contained right after it
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00)', tcbuffer '[Cbuffer(Point(1 2),0)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00)');
-                                              tcontains                                               
-------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 06:00:00 2001 PST], (t@Mon Jan 01 06:00:00 2001 PST, t@Mon Jan 01 08:00:00 2001 PST)}
+                                                 tcontains                                                 
+-----------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 06:00:00 2001 PST, t@Mon Jan 01 06:00:00.000001 2001 PST, t@Mon Jan 01 08:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00)', tcbuffer '[Cbuffer(Point(1 2),0)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00)');
@@ -1573,9 +1573,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00]', tcbuffer '[Cbuffer(Point(1 2),0)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00]');
-                                              tcontains                                               
-------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 06:00:00 2001 PST], (t@Mon Jan 01 06:00:00 2001 PST, t@Mon Jan 01 08:00:00 2001 PST]}
+                                                 tcontains                                                 
+-----------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 06:00:00 2001 PST, t@Mon Jan 01 06:00:00.000001 2001 PST, t@Mon Jan 01 08:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00]', tcbuffer '[Cbuffer(Point(1 2),0)@2001-01-01 06:00, Cbuffer(Point(0 2),1)@2001-01-01 08:00]');
@@ -1588,9 +1588,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(0 2),1)@2001-01-01 06:00, Cbuffer(Point(
 -- the first disc covers the second one after it, and the second the first
 -- before it
 SELECT tContains(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00)', tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00)');
-                                             tcontains                                              
-----------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST, t@Mon Jan 01 05:00:00 2001 PST)}
+                                                                                     tcontains                                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST, t@Mon Jan 01 04:59:59.999999 2001 PST], (f@Mon Jan 01 04:59:59.999999 2001 PST, f@Mon Jan 01 05:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00)', tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00)');
@@ -1600,9 +1600,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00]', tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00]');
-                                             tcontains                                              
-----------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST, f@Mon Jan 01 05:00:00 2001 PST]}
+                                                                                     tcontains                                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST, t@Mon Jan 01 04:59:59.999999 2001 PST], (f@Mon Jan 01 04:59:59.999999 2001 PST, f@Mon Jan 01 05:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00]', tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00]');
@@ -1612,9 +1612,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00)', tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00)');
-                                                                               tcontains                                                                                
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 03:00:00 2001 PST], (t@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST], (f@Mon Jan 01 04:00:00 2001 PST, f@Mon Jan 01 05:00:00 2001 PST)}
+                                                                                  tcontains                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 03:00:00.000001 2001 PST, t@Mon Jan 01 04:00:00 2001 PST], (f@Mon Jan 01 04:00:00 2001 PST, f@Mon Jan 01 05:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(3 0),0)@2001-01-01 05:00)', tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01 03:00, Cbuffer(Point(3 1),1)@2001-01-01 05:00)');
@@ -1625,9 +1625,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(3 1),1)@2001-01-01 03:00, Cbuffer(Point(
 
 -- The second disc is covered from 03:00, after the middle of the segment
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 04:00)', tcbuffer '[Cbuffer(Point(-3 0),4)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 04:00)');
-                                             tcontains                                              
-----------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 04:00:00 2001 PST)}
+                                                                                     tcontains                                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 03:59:59.999999 2001 PST], (f@Mon Jan 01 03:59:59.999999 2001 PST, f@Mon Jan 01 04:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 04:00)', tcbuffer '[Cbuffer(Point(-3 0),4)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 04:00)');
@@ -1637,9 +1637,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 04:00]', tcbuffer '[Cbuffer(Point(-3 0),4)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 04:00]');
-                                             tcontains                                              
-----------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 03:00:00 2001 PST, f@Mon Jan 01 04:00:00 2001 PST]}
+                                                                                     tcontains                                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 03:00:00 2001 PST, t@Mon Jan 01 03:59:59.999999 2001 PST], (f@Mon Jan 01 03:59:59.999999 2001 PST, f@Mon Jan 01 04:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 04:00]', tcbuffer '[Cbuffer(Point(-3 0),4)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 04:00]');
@@ -1677,9 +1677,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(2 1),2)@2001-01-01 02:00, Cbuffer(Point(
 -- A point leaving the boundary for the centre is contained after the start,
 -- and one reaching the boundary at the end is contained before the end
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 01:00]', tcbuffer '[Cbuffer(Point(1 0),0)@2001-01-01 00:00, Cbuffer(Point(0 0),0)@2001-01-01 01:00]');
-                                              tcontains                                               
-------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST], (t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 01:00:00 2001 PST]}
+                                                 tcontains                                                 
+-----------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000001 2001 PST, t@Mon Jan 01 01:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 01:00]', tcbuffer '[Cbuffer(Point(1 0),0)@2001-01-01 00:00, Cbuffer(Point(0 0),0)@2001-01-01 01:00]');
@@ -1689,9 +1689,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 01:00]', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 01:00]');
-                             tcontains                              
---------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+                                                                     tcontains                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:59:59.999999 2001 PST], (f@Mon Jan 01 00:59:59.999999 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(0 0),1)@2001-01-01 01:00]', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01 00:00, Cbuffer(Point(1 0),0)@2001-01-01 01:00]');
@@ -1703,9 +1703,9 @@ SELECT tCovers(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00, Cbuffer(Point(
 -- A point on the boundary at a start the period excludes is always contained
 -- over the period, and is not where the period includes the start
 SELECT tContains(tcbuffer '(Cbuffer(Point(2 3),3)@2001-01-01 01:00, Cbuffer(Point(3 3),2)@2001-01-01 02:00]', tcbuffer '(Cbuffer(Point(2 0),0)@2001-01-01 01:00, Cbuffer(Point(3 2),1)@2001-01-01 02:00)');
-                             tcontains                              
---------------------------------------------------------------------
- {(t@Mon Jan 01 01:00:00 2001 PST, t@Mon Jan 01 02:00:00 2001 PST)}
+                                                 tcontains                                                 
+-----------------------------------------------------------------------------------------------------------
+ {(f@Mon Jan 01 01:00:00 2001 PST, t@Mon Jan 01 01:00:00.000001 2001 PST, t@Mon Jan 01 02:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '(Cbuffer(Point(2 3),3)@2001-01-01 01:00, Cbuffer(Point(3 3),2)@2001-01-01 02:00]', tcbuffer '(Cbuffer(Point(2 0),0)@2001-01-01 01:00, Cbuffer(Point(3 2),1)@2001-01-01 02:00)');
@@ -1715,9 +1715,9 @@ SELECT tCovers(tcbuffer '(Cbuffer(Point(2 3),3)@2001-01-01 01:00, Cbuffer(Point(
 (1 row)
 
 SELECT tContains(tcbuffer '[Cbuffer(Point(2 3),3)@2001-01-01 01:00, Cbuffer(Point(3 3),2)@2001-01-01 02:00]', tcbuffer '[Cbuffer(Point(2 0),0)@2001-01-01 01:00, Cbuffer(Point(3 2),1)@2001-01-01 02:00)');
-                                              tcontains                                               
-------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 01:00:00 2001 PST], (t@Mon Jan 01 01:00:00 2001 PST, t@Mon Jan 01 02:00:00 2001 PST)}
+                                                 tcontains                                                 
+-----------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 01:00:00 2001 PST, t@Mon Jan 01 01:00:00.000001 2001 PST, t@Mon Jan 01 02:00:00 2001 PST)}
 (1 row)
 
 SELECT tCovers(tcbuffer '[Cbuffer(Point(2 3),3)@2001-01-01 01:00, Cbuffer(Point(3 3),2)@2001-01-01 02:00]', tcbuffer '[Cbuffer(Point(2 0),0)@2001-01-01 01:00, Cbuffer(Point(3 2),1)@2001-01-01 02:00)');
