@@ -502,6 +502,13 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   rule"), the answer of `076_tpoint_analytics` for a sequence beside another,
   branch `fix/mvtgeom-no-collection` (`e989e78f93`) rewrites 9bed2dd9e3,
   MobilityDB #3980, at speed parity (1.001 over five interleaved rounds), merged as `a4628bfc7d` (2026-11-28).
+  The ever and always contains and covers of two moving circular buffers read the exact
+  `tpfn_inside` where `eafunc_tcontseq_tcontseq_discfn` read a bound in doubles, and
+  `eafunc_tstepseq_tstepseq` bounds its periods at whole microseconds through the shared
+  `tstz_bounds_whole_us` (CGAL agreeing on every row of 9 corpora, master answering 52, 1,011 and
+  682 rows wrongly), by the owner's ruling of 2026-12-10 ("record"), the `tpfn_temp_bound` branch
+  and the inline bound of `lifting.c`,
+  branch `fix/tcbuffer-contains-whole-microseconds` (`602c2d7a05`) rewrites 194c2a47f6.
 - **An operator whose name its class or an ancestor already carries takes the name of its SQL
   function** in the object layers generated from the catalog, as the owner ruled on 2026-11-10
   ("go with your recommendation"): on `tjsonb`, `@>` / `<@` are `tjsonbContains` /
