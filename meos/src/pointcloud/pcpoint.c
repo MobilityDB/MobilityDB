@@ -208,8 +208,8 @@ meos_pc_point_ensure_finite(const PCPOINT *pcpt)
 /**
  * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
  * representation, as pgPointCloud's @c pc_point_from_hexwkb reads it
- * @details The header and the size are tested here, since the library
- * reading the data ends a standalone process on an error
+ * @details The header and the size are tested here, so that an invalid WKB
+ * is reported as a text input error before the library reads it
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
  */

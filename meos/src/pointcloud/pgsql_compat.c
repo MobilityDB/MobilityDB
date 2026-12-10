@@ -346,7 +346,11 @@ meos_pc_patch_serialize(const PCPATCH *patch_in, void *userdata)
   }
   if ((uint32_t) patch->type != patch->schema->compression)
   {
+    /* The library reports a compression it cannot apply, as LazPerf, which
+     * the bundled library does not carry, and answers NULL */
     patch = pc_patch_compress(patch_in, userdata);
+    if (! patch)
+      return NULL;
   }
 
   switch (patch->type)
