@@ -21225,7 +21225,8 @@ gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
       break;
     default:
     {
-      /* A type word is one byte wide, so a wider one names no type */
+      /* A word wider than a byte names no type, and is refused before
+       * #lwtype_is_collection reads the type as a byte */
       if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
       {
         meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,

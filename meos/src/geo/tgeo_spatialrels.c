@@ -534,7 +534,7 @@ spatialrel_tgeo_geo_box(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (op == SREL_COVERS)
   {
-    uint8_t type = gserialized_get_type(gs);
+    uint32_t type = gserialized_get_type(gs);
     bool exact = tpoint_type(temp->temptype) && type != CIRCSTRINGTYPE &&
       type != COMPOUNDTYPE && type != CURVEPOLYTYPE &&
       type != MULTICURVETYPE && type != MULTISURFACETYPE &&
