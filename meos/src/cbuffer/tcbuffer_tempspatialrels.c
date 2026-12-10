@@ -1310,16 +1310,20 @@ tcontains_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb)
 
 /**
  * @brief Return true if a sequence takes the value of an instant in its period
- * @details The instant is the one at @p i. A linear sequence takes the value
- * of an end only where the period includes it; the instants of the other
- * sequences are all read
+ * @details The instant is the one at @p i. A linear or step sequence takes
+ * the value of its last instant only where the period includes it. A linear
+ * sequence takes that of its first instant only where the period includes it,
+ * and a step sequence over the stretch up to the next instant, whichever bound
+ * the period has, as #tcbufferseq_contains_spanset states its periods. The
+ * instants of a single instant and of a discrete sequence are all read
  */
 static inline bool
 tcbufferseq_inst_held(const TSequence *seq, int i)
 {
-  if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
+  if (seq->count == 1 || MEOS_FLAGS_DISCRETE_INTERP(seq->flags))
     return true;
-  return (i > 0 || seq->period.lower_inc) &&
+  return (i > 0 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags) ||
+      seq->period.lower_inc) &&
     (i < seq->count - 1 || seq->period.upper_inc);
 }
 
@@ -1984,26 +1988,24 @@ tcbufferseq_contains_spanset(const TSequence *seq, const void *ctx, bool strict)
   SpanSet *ss = NULL;
   if (MEOS_FLAGS_GET_INTERP(seq->flags) == STEP)
   {
-    bool lower_inc = seq->period.lower_inc;
+    /* The value of an instant holds from it up to the next instant, which
+     * carries its own value, and that of the last one only at it, where the
+     * period includes it (#tcbufferseq_inst_held) */
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      if (! tcbuffer_disc_contains_ctx(
-          DatumGetCbufferP(tinstant_value_p(inst)), ctx, strict))
+      if (! tcbufferseq_inst_held(seq, i) ||
+          ! tcbuffer_disc_contains_ctx(
+            DatumGetCbufferP(tinstant_value_p(inst)), ctx, strict))
         continue;
-      const TInstant *next = (i < seq->count - 1) ?
-        TSEQUENCE_INST_N(seq, i + 1) : inst;
-      bool upper_inc = (i == seq->count - 1) ? false : seq->period.upper_inc;
-      TimestampTz mint = inst->t, maxt = next->t;
-      if (mint == maxt)
+      if (i == seq->count - 1)
       {
-        if (i == 0 ? lower_inc : true)
-          ss = tcbuffer_touch_union_instant(ss, mint);
+        ss = tcbuffer_touch_union_instant(ss, inst->t);
         continue;
       }
-      bool lower_inc1 = (i == 0) ? lower_inc : true;
-      Span *sp = span_make(TimestampTzGetDatum(mint), TimestampTzGetDatum(maxt),
-        lower_inc1, upper_inc, T_TIMESTAMPTZ);
+      Span *sp = span_make(TimestampTzGetDatum(inst->t),
+        TimestampTzGetDatum(TSEQUENCE_INST_N(seq, i + 1)->t),
+        i > 0 || seq->period.lower_inc, false, T_TIMESTAMPTZ);
       if (! ss)
         ss = span_to_spanset(sp);
       else

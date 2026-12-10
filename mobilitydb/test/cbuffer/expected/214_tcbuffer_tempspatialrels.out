@@ -283,6 +283,28 @@ SELECT tDwithin(tgeompoint '[Point(579857.891 6033318.651)@2025-01-01 16:35:22+0
  {[f@Wed Jan 01 07:35:22 2025 PST, t@Wed Jan 01 07:35:25.203722 2025 PST, t@Wed Jan 01 07:35:25.686006 2025 PST], (f@Wed Jan 01 07:35:25.686006 2025 PST, f@Wed Jan 01 07:35:26 2025 PST]}
 (1 row)
 
+-- A step sequence takes the value of its last instant at it: the disc
+-- contains the first value up to that instant and not the last one there
+SELECT tContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;(Cbuffer(Point(-56.5 -8.375),0)@2001-01-01, Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01 00:00:02]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {(t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:02 2001 PST]}
+(1 row)
+
+SELECT aContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;(Cbuffer(Point(-56.5 -8.375),0)@2001-01-01, Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01 00:00:02]');
+ acontains 
+-----------
+ f
+(1 row)
+
+-- A period excluding its last instant does not take its value: the disc
+-- contains the second value up to that instant, which the result excludes
+SELECT tContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;[Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01, Cbuffer(Point(-56.5 -8.375),0)@2001-01-01 00:00:01, Cbuffer(Point(-56.5 -8.375),0)@2001-01-01 00:00:02)');
+                                             tcontains                                              
+----------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:01 2001 PST, t@Mon Jan 01 00:00:02 2001 PST)}
+(1 row)
+
 -------------------------------------------------------------------------------
 -- tDisjoint
 -------------------------------------------------------------------------------
