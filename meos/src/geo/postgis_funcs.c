@@ -5212,8 +5212,20 @@ geo_collect_garray(GSERIALIZED **gsarr, int nelems)
   for (int i = 0; i < nelems; i++)
   {
     GSERIALIZED *geom = gsarr[i];
-    uint8_t intype = gserialized_get_type(geom);
+    uint32_t intype = gserialized_get_type(geom);
     lwgeoms[count] = lwgeom_from_gserialized(geom);
+    /* A geometry the reader refuses, as one whose type word names no type,
+     * or whose SRID is not the one of the first, refuses the collection */
+    if (! lwgeoms[count] ||
+        (count && ! ensure_same_srid(srid, gserialized_get_srid(geom))))
+    {
+      for (int j = 0; j <= count; j++)
+        lwgeom_free(lwgeoms[j]);
+      pfree(lwgeoms);
+      if (box)
+        pfree(box);
+      return NULL;
+    }
     if (! count)
     {
       /* Get first geometry SRID */
@@ -5225,10 +5237,6 @@ geo_collect_garray(GSERIALIZED **gsarr, int nelems)
     }
     else
     {
-      /* Check SRID homogeneity */
-      if (! ensure_same_srid(srid, gserialized_get_srid(geom)))
-        return NULL;
-
       /* COMPUTE_BBOX WHEN_SIMPLE */
       if (box)
       {
@@ -5425,6 +5433,8 @@ geo_num_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, -1);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1;
   int npoints = lwgeom_count_vertices(lwgeom);
   lwgeom_free(lwgeom);
   return(npoints);
@@ -7652,14 +7662,21 @@ geom_array_union_shared(GSERIALIZED **gsarr, int count)
   /* An array holding nothing but empties has an empty union, which is read
    * from the array alone */
   int nonempty = 0;
-  uint8_t largest_empty = 0;
+  uint32_t largest_empty = 0;
   for (int i = 0; i < count; i++)
   {
     if (! gserialized_is_empty(gsarr[i]))
       nonempty++;
     else
     {
-      uint8_t gser_type = (uint8_t) gserialized_get_type(gsarr[i]);
+      /* The type of an empty geometry is read from the geometry the reader
+       * deserializes, which refuses a type word naming no type, the
+       * geometry's own or a member's */
+      LWGEOM *empty = lwgeom_from_gserialized(gsarr[i]);
+      if (! empty)
+        return NULL;
+      uint32_t gser_type = empty->type;
+      lwgeom_free(empty);
       if (gser_type > largest_empty)
         largest_empty = gser_type;
     }
@@ -10983,6 +11000,10 @@ postgis_valid_typmod(GSERIALIZED *gs, int32_t typmod)
   /* No typmod (-1) => no preferences */
   if (typmod < 0) return gs;
 
+  /* MEOS: a type word above the type numbers names no type */
+  if (! gserialized_type_known((uint32_t) geom_type))
+    return NULL;
+
   /*
   * #3031: If a user is handing us a MULTIPOINT EMPTY but trying to fit it into
   * a POINT geometry column, there's a strong chance the reason she has
@@ -12220,10 +12241,12 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
 
   LWGEOM *olwgeom;
   POINTARRAY *opa;
-  uint8_t type = (uint8_t) gserialized_get_type(gs);
+  uint32_t type = gserialized_get_type(gs);
   if (type == LINETYPE)
   {
     LWLINE *iline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
+    if (! iline)
+      return NULL;
     if (lwgeom_is_empty((LWGEOM *) iline))
     {
       /* TODO return empty line */
@@ -12246,6 +12269,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     int homogeneous = LW_TRUE;
     double length = 0.0, sublength = 0.0, maxprop = 0.0;
     LWMLINE *iline = lwgeom_as_lwmline(lwgeom_from_gserialized(gs));
+    if (! iline)
+      return NULL;
     if ( lwgeom_is_empty((LWGEOM*)iline) )
     {
       /* TODO return empty collection */
