@@ -183,6 +183,10 @@ extern text *Datum_as_hexwkb(FunctionCallInfo fcinfo, Datum value,
 
 extern Datum EAcomp_temporal_temporal(FunctionCallInfo fcinfo,
   int (*func)(const Temporal *, const Temporal *));
+extern Datum EAoverlaps_tstzspan_temporal(FunctionCallInfo fcinfo,
+  int (*func)(const Span *, const Temporal *));
+extern Datum EAoverlaps_temporal_tstzspan(FunctionCallInfo fcinfo,
+  int (*func)(const Temporal *, const Span *));
 extern Datum EAoverlaps_tstzspanset_temporal(FunctionCallInfo fcinfo,
   int (*func)(const SpanSet *, const Temporal *));
 extern Datum EAoverlaps_temporal_tstzspanset(FunctionCallInfo fcinfo,

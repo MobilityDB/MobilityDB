@@ -652,7 +652,7 @@ Always_ge_temporal_temporal(PG_FUNCTION_ARGS)
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Specific function for the ever/always overlaps
  */
-static Datum
+Datum
 EAoverlaps_tstzspan_temporal(FunctionCallInfo fcinfo,
   int (*func)(const Span *, const Temporal *))
 {
@@ -671,7 +671,7 @@ EAoverlaps_tstzspan_temporal(FunctionCallInfo fcinfo,
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Specific function for the ever/always overlaps
  */
-static Datum
+Datum
 EAoverlaps_temporal_tstzspan(FunctionCallInfo fcinfo,
   int (*func)(const Temporal *, const Span *))
 {
