@@ -26,20 +26,20 @@ SELECT asEWKT(ARRAY[geometry 'SRID=5676;Point(0 0)', 'SRID=5676;Point(1 1)']);
 </p><pre class="programlisting">
 asMFJSON(tspatial,options integer=0,flags integer=0,maxdecimaldigits integer=15) → text
 </pre><p>The <code class="varname">options</code> argument can be used to add BBOX and/or CRS in MFJSON output:</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: circle; "><li class="listitem"><p>0: means no option (default value)</p></li><li class="listitem"><p>1: MFJSON BBOX</p></li><li class="listitem"><p>2: MFJSON Short CRS (e.g., EPSG:4326)</p></li><li class="listitem"><p>4: MFJSON Long CRS (e.g., urn:ogc:def:crs:EPSG::4326)</p></li></ul></div><p>The <code class="varname">flags</code> argument can be used to customize the JSON output, for example, to produce an easy-to-read (for human readers) JSON output. Refer to the documentation of the <code class="varname">json-c</code> library for the possible values. Typical values are as follows:</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: circle; "><li class="listitem"><p>0: means no option (default value)</p></li><li class="listitem"><p>1: JSON_C_TO_STRING_SPACED</p></li><li class="listitem"><p>2: JSON_C_TO_STRING_PRETTY</p></li></ul></div><p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</p><pre class="programlisting">
-SELECT asMFJSON(tgeompoint 'Point(1 2)@2019-01-01 18:00:00.15+02');
-/* {"type":"MovingPoint","coordinates":[[1,2]],"datetimes":["2019-01-01T17:00:00.15"],
+SELECT asMFJSON(tgeompoint 'Point(1 2)@2001-01-01');
+/* {"type":"MovingPoint","coordinates":[[1,2]],"datetimes":["2001-01-01T00:00:00"],
    "interpolation":"None"} */
-SELECT asMFJSON(tgeometry 'SRID=3812;Linestring(1 1,1 2)@2019-01-01 18:00:00.15+02');
-/* {"type":"MovingGeometry", "crs":{"type":"Name","properties":{"name":"EPSG:3812"}},
+SELECT asMFJSON(tgeometry 'SRID=3812;Linestring(1 1,1 2)@2001-01-01');
+/* {"type":"MovingGeometry","crs":{"type":"Name","properties":{"name":"EPSG:3812"}},
    "values":[{"type":"LineString","coordinates":[[1,1],[1,2]]}],
-   "datetimes":["2019-01-01T17:00:00.15"],"interpolation":"None"} */
-SELECT asMFJSON(tgeompoint 'SRID=4326;
-  Point(50.813810 4.384260)@2019-01-01 18:00:00.15+02', 3, 0, 2);
-/* {"type":"MovingPoint","crs":{"type":"name","properties":{"name":"EPSG:4326"}},
-   "stBoundedBy":{"bbox":[50.81,4.38,50.81,4.38],
-   "period":{"begin":"2019-01-01 17:00:00.15","end":"2019-01-01 17:00:00.15"}},
-   "coordinates":[[50.81,4.38]],"datetimes":["2019-01-01T17:00:00.15"],
-   "interpolations":"None"} */
+   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+SELECT asMFJSON(tgeompoint 'SRID=4326;Point(50.813810 4.384260)@2001-01-01', 3, 0, 2);
+/* {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
+   "bbox":[[50.81,4.38],[50.81,4.38]],
+   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
+   "lower_inc":true,"upper_inc":true},
+   "coordinates":[[50.81,4.38]],"datetimes":["2001-01-01T00:00:00"],
+   "interpolation":"None"} */
 </pre></li><li class="listitem"><a name="tspatial_asBinary"></a><a class="indexterm" name="id6297"></a><a class="indexterm" name="id6300"></a><a class="indexterm" name="id6303"></a><p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
