@@ -717,6 +717,25 @@ typedef struct
   DyadicWide *w;     /**< The value in a wide arena, NULL otherwise */
 } ArcsegExact;
 
+/* The filter value a value of a filter arena holds */
+static inline ArcsegFilter
+arcseg_x_as_filter(ArcsegExact a)
+{
+  ArcsegFilter f;
+  f.v = a.e[0];
+  f.e = a.err;
+  return f;
+}
+
+/* Whether an interval of half width @p half about the double @p c holds it
+ * to a few units in its last place, the width at which a coordinate read in
+ * doubles is written as it reads */
+static inline bool
+coord_few_ulps(double c, double half)
+{
+  return half <= 8.0 * DBL_EPSILON * fabs(c) + DBL_MIN;
+}
+
 /* The arithmetic the numbers of a tower are computed in: expansions in
  * @p arena, or #DyadicWide in @p warena where @p wide is set: the numbers of
  * a tower spread over a number of bits that grows with the squarings of its

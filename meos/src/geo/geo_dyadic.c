@@ -4122,16 +4122,6 @@ arcseg_x_filtered(ArcsegArena *arena, ArcsegFilter f)
   return r;
 }
 
-/* The filter value a value of a filter arena holds */
-static inline ArcsegFilter
-arcseg_x_as_filter(ArcsegExact a)
-{
-  ArcsegFilter f;
-  f.v = a.e[0];
-  f.e = a.err;
-  return f;
-}
-
 /* The value an arena that left its exact range hands for every sum and
  * product after: none of them is computed, as every answer of an unsafe
  * arena is discarded, and an expansion holding a component that overflowed
