@@ -1322,24 +1322,38 @@ dyadic_wide_to_fixed(const DyadicWide *a, int scale, bool up, uint64 *mag,
   /* The weight of the lowest bit of the magnitude in the output */
   int shift = a->exp + scale;
   bool lost = false;
+  /* Each limb moves whole: its bits below the weight 1 are lost, the others
+   * fill one word of the output and the next */
   for (int i = 0; i < a->len; i++)
   {
     uint64 l = a->limb[i];
     if (! l)
       continue;
-    for (int b = 0; b < 64; b++)
+    int pos = 64 * i + shift;
+    if (pos < 0)
     {
-      if (! ((l >> b) & 1))
-        continue;
-      int pos = 64 * i + b + shift;
-      if (pos < 0)
+      int drop = -pos;
+      if (drop >= 64)
       {
         lost = true;
         continue;
       }
-      if (pos >= 64 * nlimbs)
+      if (l & (((uint64) 1 << drop) - 1))
+        lost = true;
+      l >>= drop;
+      pos = 0;
+      if (! l)
+        continue;
+    }
+    int w = pos / 64, r = pos % 64;
+    if (w >= nlimbs)
+      return 2;
+    mag[w] |= l << r;
+    if (r && (l >> (64 - r)))
+    {
+      if (w + 1 >= nlimbs)
         return 2;
-      mag[pos / 64] |= (uint64) 1 << (pos % 64);
+      mag[w + 1] |= l >> (64 - r);
     }
   }
   if (up && lost)
@@ -1956,7 +1970,7 @@ ddb_nearest_root(DDBound n, DDBound d, double *result)
  *****************************************************************************/
 
 /* The least upper bound in doubles of the magnitude of a bounded value */
-static double
+double
 ddb_mag_up(DDBound a)
 {
   return (fabs(a.hi) + fabs(a.lo) + a.e) * DDB_UP;
@@ -2019,7 +2033,7 @@ dd_div(DDBound a, DDBound b)
  * values held, read again, over `b`, plus what the bounds of the operands
  * move the quotient, `|A / B - a / b| <= (e_a + |a / b| e_b) / (b - e_b)`
  */
-static bool
+bool
 ddb_div(DDBound a, DDBound b, DDBound *r)
 {
   double blow = ddb_low(b);
@@ -2089,7 +2103,7 @@ ddb_sqrt(DDBound a, DDBound *r)
  * rest of the quotient within twice its own rounding, below 2^-104 of `q`;
  * the residuals #ddb_div forms for any divisor are not needed
  */
-static DDBound
+DDBound
 ddb_div_int(DDBound a, int k)
 {
   double dk = (double) k;
@@ -2709,7 +2723,7 @@ ddb_of_decimal(const char *s, DDBound *r)
  * decreasing terms, so the rest of each lies within the last term read, and
  * the quadrant k mod 4 turns them back
  */
-static bool
+bool
 ddb_sincos(DDBound x, DDBound *s, DDBound *c)
 {
   if (! isfinite(x.hi) || fabs(x.hi) > 1.0e6)
