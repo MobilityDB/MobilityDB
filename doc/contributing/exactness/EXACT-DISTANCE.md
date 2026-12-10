@@ -187,7 +187,9 @@ doubles settling the ties of the exact segment distance, and a cheaper
 `segment_distance_exact_bounded`, which MobilityDB #4046 reads too), and four topics it takes next: the nearest approach of a planar temporal point to an arc at
 large coordinates, the whole microseconds of a step temporal predicate in the generic step lift, ever and
 always contains of a linear circular buffer against a geometry decided exactly, and the dating of
-`tcbuffersegm_dwithin_turnpt`'s roots; outside this plan
+`tcbuffersegm_dwithin_turnpt`'s roots; the walkers of a serialized geometry read through `gs_part_read` after
+MobilityDB #4069 (`geo_walk_measure`, `disc_walk_geom`, `geom_faces_gs_count`, `geom_faces_gs_read`,
+each with an error arm for an unknown type word); outside this plan
 `fix/no-negative-zero` (a value MEOS holds is never -0, written +0 at the guards that refuse a
 NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointcloud-errors-reach-meos` and `fix/pointcloud-sigbits-wkb-bound`.
 
