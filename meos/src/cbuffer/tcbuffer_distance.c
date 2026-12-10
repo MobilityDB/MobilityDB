@@ -1879,6 +1879,10 @@ nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
  * @param[in] temp Temporal circular buffer
  * @param[in] gs Geometry
  * @csqlfn #NAD_tcbuffer_geo() #NAD_geo_tcbuffer()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -1900,7 +1904,7 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   double result = nad_tcbuffer_geo_analytic(temp, gs);
   /* A distance of finite operands can exceed the largest double
@@ -1917,6 +1921,10 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal circular buffer
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tcbuffer_stbox() #NAD_stbox_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -1934,12 +1942,12 @@ nad_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   GSERIALIZED *trav = tcbuffer_traversed_area(temp1, false);
@@ -2010,6 +2018,10 @@ tcbufferseg_distance_lb(Datum start1, Datum end1, Datum start2, Datum end2)
  * @brief Return the nearest approach distance of two temporal circular buffers
  * @param[in] temp1,temp2 Temporal circular buffers
  * @csqlfn #NAD_tcbuffer_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2035,7 +2047,7 @@ nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2526,7 +2538,11 @@ mindistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
  * stops once no pair left can improve it and no traversed area is built
  * @param[in] arr1,arr2 Arrays of temporal circular buffers
  * @param[in] count1,count2 Array lengths
- * @return Minimum spatial distance, DBL_MAX for an empty array
+ * @return Minimum spatial distance
+ * @note An empty array has no value to measure from, so the arrays have no
+ * distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Mindistance_tcbufferarr_tcbufferarr()
  */
@@ -2537,7 +2553,7 @@ mindistance_tcbufferarr_tcbufferarr(const Temporal **arr1, int count1,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(arr1, -1.0); VALIDATE_NOT_NULL(arr2, -1.0);
   if (count1 <= 0 || count2 <= 0)
-    return DBL_MAX;
+    return -1.0;
   for (int i = 0; i < count1; i++)
     VALIDATE_TCBUFFER(arr1[i], -1.0);
   for (int j = 0; j < count2; j++)

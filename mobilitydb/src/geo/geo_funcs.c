@@ -443,7 +443,7 @@ Geo_area(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_area(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -465,7 +465,7 @@ Geo_perimeter(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_perimeter(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -516,7 +516,7 @@ Geo_distance(PG_FUNCTION_ARGS)
   double result = geo_distance(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -561,7 +561,7 @@ Geom_max_distance(PG_FUNCTION_ARGS)
   double result = geom_max_distance(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

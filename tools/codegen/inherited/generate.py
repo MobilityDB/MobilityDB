@@ -2555,8 +2555,9 @@ def _article(noun: str) -> str:
 def render_nadops_c(bt: dict) -> str:
     """The nearest approach distance wrappers of a box type, the nadops.c.tmpl
     blocks split on blank lines as #_posops_c_blocks splits its template: base by
-    temporal, temporal by base, box by box, box first, temporal first, the span
-    result helper, span by box, box by span, temporal by span, span by temporal,
+    temporal, temporal by base, box by box, the helper telling whether a temporal
+    value and a box share time, box first, temporal first, the span result
+    helper, span by box, box by span, temporal by span, span by temporal,
     temporal by temporal."""
     blocks = read_template("nadops.c.tmpl").rstrip("\n").split("\n\n")
     base, blocks = blocks[:2], blocks[2:]
@@ -2575,10 +2576,10 @@ def render_nadops_c(bt: dict) -> str:
     types = [{"SPAN": t["span"], "TNUM": t["temp"],
               "ASPANDESC": _article(t["spandesc"]),
               "ATNUMDESC": _article(t["tempdesc"])} for t in vs["nadtypes"]]
-    out = [sub(b) for b in base + blocks[0:4]]
-    out += [sub(b, t) for t in types for b in blocks[4:6]]
-    out += [sub(b, t) for t in types for b in blocks[6:8]]
-    out.append(sub(blocks[8]))
+    out = [sub(b) for b in base + blocks[0:5]]
+    out += [sub(b, t) for t in types for b in blocks[5:7]]
+    out += [sub(b, t) for t in types for b in blocks[7:9]]
+    out.append(sub(blocks[9]))
     return "\n\n".join(out) + "\n"
 
 
@@ -7151,6 +7152,10 @@ def _boxgist_markers(box: str):
 
 
 _BOXGIST_BOUND = """
+  /* Boxes with no nearest approach, which the operator answers with NULL,
+   * order after every distance */
+  if (distance < 0.0)
+    distance = DBL_MAX;
   /* An inner entry, and a leaf entry the executor rechecks, carry a bounding
    * box rather than the value, so what they report is lowered to stay under
    * the distance the ordering operator computes. The exact leaf of a column of
@@ -7170,6 +7175,10 @@ _BOXGIST_INDEXDISTANCE = """  /* An inner entry, and a leaf entry the executor r
    * leaf of a column of boxes reports the operator's own answer */
   double distance = (! GIST_LEAF(entry) || *recheck) ?
     {INDEXDISTANCE} : {DISTANCE};
+  /* Boxes with no nearest approach, which the operator answers with NULL,
+   * order after every distance */
+  if (distance < 0.0)
+    distance = DBL_MAX;
 
 """
 

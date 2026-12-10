@@ -437,6 +437,10 @@ eintersects_tpcpoint_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal point cloud point
  * @param[in] gs Geometry
  * @csqlfn #NAD_tpcpoint_geo(), #NAD_geo_tpcpoint()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double

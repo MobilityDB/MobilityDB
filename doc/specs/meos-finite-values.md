@@ -330,30 +330,52 @@ answers of the function where the maximum is one of them:
 | an `int` answering a count | `-1` | `geo_num_points` |
 | a `double` answering a fraction along a line | `-1.0` | `line_locate_point` |
 | a number answering a distance | `-1`, `-1.0` for a `double` | `distance_cbuffer_cbuffer`, `nad_tgeo_tgeo`, `distance_set_int`, `temporal_frechet_distance` |
+| a `double` answering a length, an area, a perimeter, a volume or a radius | `-1.0` | `geo_length`, `stbox_area`, `tgeo_space_time_volume`, `cbuffer_radius` |
 
-The last four rows follow from the domain. A comparator answering -1 takes
+The last five rows follow from the domain. A comparator answering -1 takes
 the maximum, and a relationship answering -1 for unknown takes -1. A count
 of `INT_MAX` is a count, so its error is -1. A fraction lies in [0, 1]. A
-distance answers the maximum where its operands have no distance (section
-6.3), and a distance of finite values can itself be the largest double, so
-its error takes -1, a value no distance has. A distance is a function of a
+distance, a length, an area, a perimeter, a volume and a radius answer every
+value from 0 to the largest double, the largest double included, so their
+error takes -1.0, a value none of them has. A distance is a function of a
 distance group of the reference manual, or one whose note states that a
-distance is never negative.
+distance is never negative; a measure states the same of its own quantity,
+as the note "A length is never negative, so -1.0 states an error" does.
+
+A function whose answers are every double, as `tnumber_integral` and
+`tnumber_twavg` are, has no value outside its answers. It keeps `DBL_MAX`,
+and its note states that its error is read from `meos_errno()`.
 
 ### 6.3 A missing answer is not an error
 
 Where the operands are valid and have no answer, a function answers without
-error, and a `@note` of the function states that answer: the distance to an
-empty geometry, which has no point to measure from, is `DBL_MAX`, as is the
-nearest approach distance of two temporal values that share no time. A
-distance raising an error answers -1.0 instead, so its value alone tells the
-two apart. The PostgreSQL function answers `NULL` there:
+error, and a `@note` of the function states why: an empty geometry has no
+point to measure a distance from, and two temporal values that share no time
+have no nearest approach. A distance answers -1.0 there, the value its error
+takes, since its answers reach the largest double, and leaves `meos_errno()`
+0, while an error sets it:
+
+```c
+meos_initialize_noexit_error_handler();
+meos_errno_reset();
+double d = nad_tgeo_geo(temp, empty, true);
+if (d < 0.0 && meos_errno() == 0)
+{
+  /* The operands have no distance */
+}
+```
+
+In PostgreSQL an error raises, so a negative value can only be a missing
+answer, and the PostgreSQL function answers `NULL` there:
 
 ```sql
 SELECT nearestApproachDistance(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]',
   geometry 'Point empty');
 -- NULL
 ```
+
+A nearest-neighbour search of an index orders the values with no distance
+after every value that has one.
 
 ### 6.4 At the SQL level and in C
 
@@ -365,10 +387,17 @@ SELECT startValue(tfloat '[1.7976931348623157e+308@2001-01-01]');
 -- 1.7976931348623157e+308
 ```
 
+A distance of the largest double is an answer as well:
+
+```sql
+SELECT nearestApproachDistance(tfloat '0@2001-01-01', 1.7976931348623157e+308);
+-- 1.7976931348623157e+308
+```
+
 In C, `tfloat_start_value` of that value answers `DBL_MAX` with
 `meos_errno()` 0. A caller of a function whose answers include its error
-value, or its missing answer, reads `meos_errno()` to tell them apart, as the
-example of section 6.1 does.
+value, or of a distance with a missing answer, reads `meos_errno()` to tell
+them apart, as the examples of sections 6.1 and 6.3 do.
 
 ### 6.5 The class of an error
 
