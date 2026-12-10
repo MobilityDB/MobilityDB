@@ -1524,11 +1524,11 @@ geog_dwithin_grid_set(GeogDWithinGrid *g, const POINT2D *a0,
 
 /**
  * @brief Set the position and the velocity on the unit sphere of the segment
- * @p k of a grid at a fraction
+ * @p k of a grid at a fraction, its sines by #bd_sincospi where @p taylor
  */
 static void
-geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
-  BoundedDouble *P, BoundedDouble *V)
+geog_dwithin_grid_pos_by(const GeogDWithinGrid *g, int k, BoundedDouble f,
+  bool taylor, BoundedDouble *P, BoundedDouble *V)
 {
   if (g->rest[k])
   {
@@ -1540,7 +1540,7 @@ geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
     return;
   }
   BoundedDouble st, ct;
-  bd_sincos_rad_by(bd_mul(g->om[k], f), g->taylor, &st, &ct);
+  bd_sincos_rad_by(bd_mul(g->om[k], f), taylor, &st, &ct);
   for (int i = 0; i < 3; i++)
   {
     P[i] = bd_add(bd_mul(g->A[k][i], ct), bd_mul(g->C[k][i], st));
@@ -1548,6 +1548,15 @@ geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
       bd_mul(g->A[k][i], st)));
   }
   return;
+}
+
+/* The position and the velocity of a segment of a grid at a fraction, its
+ * sines as the walk reading the grid takes them (#geog_dwithin_grid_pos_by) */
+static void
+geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
+  BoundedDouble *P, BoundedDouble *V)
+{
+  geog_dwithin_grid_pos_by(g, k, f, g->taylor, P, V);
 }
 
 /**
@@ -2163,6 +2172,7 @@ spheroid_end(const SpheroidGrid *sg, const BoundedDouble *P,
 typedef struct
 {
   BoundedDouble sb1, cb1, sb2, cb2, lam12;
+  bool taylor;              /**< True for the sines of #bd_sincospi */
 } SpheroidInverse;
 
 /* What #spheroid_inverse_eval states at an azimuth */
@@ -2191,12 +2201,12 @@ typedef struct
  */
 static bool
 spheroid_integrals(const SpheroidGrid *sg, BoundedDouble k2,
-  BoundedDouble sig1, BoundedDouble sig2, BoundedDouble *d1,
+  BoundedDouble sig1, BoundedDouble sig2, bool taylor, BoundedDouble *d1,
   BoundedDouble *d3)
 {
   BoundedDouble s1, c1, s2, c2;
-  bd_sincos_rad_by(sig1, true, &s1, &c1);
-  bd_sincos_rad_by(sig2, true, &s2, &c2);
+  bd_sincos_rad_by(sig1, taylor, &s1, &c1);
+  bd_sincos_rad_by(sig2, taylor, &s2, &c2);
   BoundedDouble q1 = bd_mul(s1, s1), q2 = bd_mul(s2, s2);
   /* p = sin^{2j-1}(s) cos(s) at j = 1 */
   BoundedDouble p1 = bd_mul(s1, c1), p2 = bd_mul(s2, c2);
@@ -2249,7 +2259,7 @@ spheroid_inverse_eval(const SpheroidGrid *sg, const SpheroidInverse *iv,
   BoundedDouble alpha1, bool dist, SpheroidAzimuth *az)
 {
   BoundedDouble sa1, ca1;
-  bd_sincos_rad_by(alpha1, true, &sa1, &ca1);
+  bd_sincos_rad_by(alpha1, iv->taylor, &sa1, &ca1);
   BoundedDouble sa0 = bd_mul(sa1, iv->cb1);
   BoundedDouble t = bd_mul(sa1, iv->sb1);
   BoundedDouble ca0sq = bd_add(bd_mul(ca1, ca1), bd_mul(t, t));
@@ -2261,15 +2271,15 @@ spheroid_inverse_eval(const SpheroidGrid *sg, const SpheroidInverse *iv,
   BoundedDouble r = bd_sqrt_pos(rad);
   BoundedDouble sig1 = bd_atan2(iv->sb1, x1), sig2 = bd_atan2(iv->sb2, r);
   BoundedDouble ss1, cs1, ss2, cs2;
-  bd_sincos_rad_by(sig1, true, &ss1, &cs1);
-  bd_sincos_rad_by(sig2, true, &ss2, &cs2);
+  bd_sincos_rad_by(sig1, iv->taylor, &ss1, &cs1);
+  bd_sincos_rad_by(sig2, iv->taylor, &ss2, &cs2);
   BoundedDouble om1 = bd_atan2(bd_mul(sa0, ss1), cs1);
   BoundedDouble om2 = bd_atan2(bd_mul(sa0, ss2), cs2);
   BoundedDouble k2 = bd_mul(sg->ep2, ca0sq);
   BoundedDouble d1, d3;
   if (! bd_valid(sig1) || ! bd_valid(sig2) || ! bd_valid(om1) ||
       ! bd_valid(om2) ||
-      ! spheroid_integrals(sg, k2, sig1, sig2, &d1, &d3))
+      ! spheroid_integrals(sg, k2, sig1, sig2, iv->taylor, &d1, &d3))
     return false;
   az->F = bd_sub(bd_sub(bd_sub(om2, om1),
     bd_mul(sg->f, bd_mul(sa0, d3))), iv->lam12);
@@ -2421,7 +2431,7 @@ spheroid_inverse_solve(const SpheroidGrid *sg, const SpheroidInverse *iv,
 static bool
 spheroid_distance_bounded(const SpheroidGrid *sg, const BoundedDouble *P0,
   const BoundedDouble *V0, const BoundedDouble *P1, const BoundedDouble *V1,
-  BoundedDouble *s, BoundedDouble *ds, double *alpha)
+  bool taylor, BoundedDouble *s, BoundedDouble *ds, double *alpha)
 {
   if (alpha)
     *alpha = -1.0;
@@ -2480,7 +2490,7 @@ spheroid_distance_bounded(const SpheroidGrid *sg, const BoundedDouble *P0,
   }
   else if (! bd_neg_certain(e[0].sb))
     return false;
-  SpheroidInverse iv = { e[0].sb, e[0].cb, e[1].sb, e[1].cb, lam };
+  SpheroidInverse iv = { e[0].sb, e[0].cb, e[1].sb, e[1].cb, lam, taylor };
   SpheroidAzimuth az;
   if (! spheroid_inverse_solve(sg, &iv, s, alpha, ds ? &az : NULL))
     return false;
@@ -2526,14 +2536,18 @@ static int
 spheroid_grid_sign(const SpheroidGrid *sg, int64 n)
 {
   BoundedDouble f = geog_dwithin_grid_frac(&sg->g, n), P[2][3], V[2][3];
-  geog_dwithin_grid_pos(&sg->g, 0, f, P[0], V[0]);
-  geog_dwithin_grid_pos(&sg->g, 1, f, P[1], V[1]);
+  /* A microsecond is decided at the distance itself, where the width of the
+   * bounds sends it to the pairs of doubles: its sines are the correctly
+   * rounded ones */
+  geog_dwithin_grid_pos_by(&sg->g, 0, f, false, P[0], V[0]);
+  geog_dwithin_grid_pos_by(&sg->g, 1, f, false, P[1], V[1]);
   int side = spheroid_chord_side(sg, P[0], P[1]);
   if (side >= 0)
     return side;
   BoundedDouble s;
   double alpha1;
-  if (spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1], &s, NULL, &alpha1))
+  if (spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1], false, &s, NULL,
+      &alpha1))
   {
     side = spheroid_dist_side(sg, s, 0.0);
     if (side >= 0)
@@ -2604,8 +2618,8 @@ spheroid_grid_refine(const SpheroidGrid *sg, int64 a, int64 b, double est)
     geog_dwithin_grid_pos(&sg->g, 1, f, P[1], V[1]);
     if (sg->st->gdset)
       s.v = spheroid_grid_estimate(sg, P[0], P[1]);
-    else if (! spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1], &s,
-        NULL, NULL))
+    else if (! spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1],
+        sg->g.taylor, &s, NULL, NULL))
       break;
     int i = Min(k, 1);
     if (k > 1)
@@ -2696,8 +2710,8 @@ spheroid_grid_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
   }
   geog_dwithin_grid_pos(&sg->g, 0, fm, Pm[0], Vm[0]);
   geog_dwithin_grid_pos(&sg->g, 1, fm, Pm[1], Vm[1]);
-  bool okm = spheroid_distance_bounded(sg, Pm[0], Vm[0], Pm[1], Vm[1], &sm,
-    NULL, NULL);
+  bool okm = spheroid_distance_bounded(sg, Pm[0], Vm[0], Pm[1], Vm[1],
+    sg->g.taylor, &sm, NULL, NULL);
   if (okm)
   {
     double slope = sg->om * sg->a * (sg->a / sg->b) * (1.0 + 8 * DBL_EPSILON);
@@ -2706,7 +2720,7 @@ spheroid_grid_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
      * bracket leaves the sign of the derivative open, so that the walk splits
      * on the reach alone, never reading it */
     bool okI = slope * hw < 0.05 * sm.v &&
-      spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1],
+      spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1], sg->g.taylor,
         &(BoundedDouble){0.0, 0.0}, &dsI, NULL);
     if (okI)
       slope = Min(slope, (fabs(dsI.v) + dsI.e) * BD_INFLATE);
