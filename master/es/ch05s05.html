@@ -1,20 +1,20 @@
-<html><head><meta charset="UTF-8"><title>Funciones de utilidad</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05s04.html" title="Comparaciones"><link rel="next" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Funciones de utilidad</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_miscellaneous"></a>Funciones de utilidad</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="mobilitydb_version"></a><a class="indexterm" name="id4548"></a><p>Versión de la extensión MobilityDB</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Funciones de utilidad</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05s04.html" title="Comparaciones"><link rel="next" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Funciones de utilidad</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_miscellaneous"></a>Funciones de utilidad</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="mobilitydb_version"></a><a class="indexterm" name="id4551"></a><p>Versión de la extensión MobilityDB</p><pre class="programlisting">
 mobilitydbVersion() → text
 </pre><pre class="programlisting">
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
-</pre></li><li class="listitem"><a name="mobilitydb_full_version"></a><a class="indexterm" name="id4555"></a><p>Versión de la extensión MobilityDB y de sus dependencias</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="mobilitydb_full_version"></a><a class="indexterm" name="id4558"></a><p>Versión de la extensión MobilityDB y de sus dependencias</p><pre class="programlisting">
 mobilitydbFullVersion() → text
 </pre><pre class="programlisting">
 SELECT mobilitydbFullVersion();
 /* MobilityDB 1.4.0, MEOS 1.4.0, PostgreSQL 17.2, PostGIS 3.5.2, PROJ 9.2.0,
    JSON-C 0.13.1 */
-</pre></li><li class="listitem"><a name="meos_version"></a><a class="indexterm" name="id4562"></a><p>Versión de la biblioteca MEOS</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="meos_version"></a><a class="indexterm" name="id4565"></a><p>Versión de la biblioteca MEOS</p><pre class="programlisting">
 meosVersion() → text
 </pre><pre class="programlisting">
 SELECT meosVersion();
 -- MEOS 1.4.0
-</pre></li><li class="listitem"><a name="meos_full_version"></a><a class="indexterm" name="id4569"></a><p>Versión de la biblioteca MEOS y de sus dependencias</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="meos_full_version"></a><a class="indexterm" name="id4572"></a><p>Versión de la biblioteca MEOS y de sus dependencias</p><pre class="programlisting">
 meosFullVersion() → text
 </pre><pre class="programlisting">
 SELECT meosFullVersion();
