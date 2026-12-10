@@ -154,16 +154,22 @@ SELECT relate(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)',
 -- true
 </pre></li><li class="listitem"><a name="geo_spatialrels"></a><a class="indexterm" name="id5775"></a><a class="indexterm" name="id5778"></a><a class="indexterm" name="id5781"></a><a class="indexterm" name="id5784"></a><a class="indexterm" name="id5787"></a><a class="indexterm" name="id5790"></a><p>Return true if two geometries satisfy a spatial relationship</p><pre class="programlisting">
 contains(geometry,geometry) → boolean
-covers(geometry,geometry) → boolean
+covers({geometry,geography},{geometry,geography}) → boolean
 touches(geometry,geometry) → boolean
 geoEquals(geometry,geometry) → boolean
 disjoint({geometry,geography},{geometry,geography}) → boolean
 intersects({geometry,geography},{geometry,geography}) → boolean
-</pre><p>Each answers as the PostGIS function of the same name with the prefix <code class="varname">ST_</code> on the same arguments, without calling GEOS. Over two geometries with Z, <code class="varname">disjoint</code> and <code class="varname">intersects</code> are tested in 3D, as <code class="varname">ST_3DIntersects</code>, and in 2D when one of them has no Z. The containment relationships <code class="varname">contains</code>, <code class="varname">covers</code> and <code class="varname">touches</code> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, as <code class="varname">ST_Intersects</code> decides it. The equality of two sets of points is named <code class="varname">geoEquals</code> in every engine, since PostGIS declares <code class="varname">equals(geometry, geometry)</code> as a deprecated alias of <code class="varname">ST_Equals</code>; it reads the points, where the operator <code class="varname">=</code> compares the vertices.</p><pre class="programlisting">
+</pre><p>Each answers as the PostGIS function of the same name with the prefix <code class="varname">ST_</code> on the same arguments, without calling GEOS. Over two geometries with Z, <code class="varname">disjoint</code> and <code class="varname">intersects</code> are tested in 3D, as <code class="varname">ST_3DIntersects</code>, and in 2D when one of them has no Z. The containment relationships <code class="varname">contains</code>, <code class="varname">covers</code> and <code class="varname">touches</code> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, as <code class="varname">ST_Intersects</code> decides it. A geography covers a point or a multipoint exactly on its degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole, the boundaries of its holes included; whether a geography covers a line or a polygon needs the meeting of two great-circle arcs decided exactly and is not provided. The equality of two sets of points is named <code class="varname">geoEquals</code> in every engine, since PostGIS declares <code class="varname">equals(geometry, geometry)</code> as a deprecated alias of <code class="varname">ST_Equals</code>; it reads the points, where the operator <code class="varname">=</code> compares the vertices.</p><pre class="programlisting">
 SELECT contains(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)');
 -- true
 SELECT touches(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(4 2)');
 -- true
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(5 10.03742304591071)');
+-- true
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(5 10.037423045910714)');
+-- false
 SELECT intersects(geometry 'Point(1 1 1)', geometry 'Point(1 1 2)');
 -- false
 SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 0)');
