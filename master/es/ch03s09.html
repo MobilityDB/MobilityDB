@@ -7,7 +7,7 @@ SELECT tstzspan '[2001-01-01,2001-01-03]' &amp;&amp; stbox 'STBOX XT(((1,1),(5,5
 -- true
 SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}' &amp;&amp; stbox 'STBOX XT(((1,1),(5,5)),[2001-01-03,2001-01-03])';
 -- true
-</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_overlap"></a><a class="indexterm" name="id3122"></a><p>¿Se superponen los cuadros delimitadores?</p><pre class="programlisting">
+</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_overlap"></a><a class="indexterm" name="id3123"></a><p>¿Se superponen los cuadros delimitadores?</p><pre class="programlisting">
 box &amp;&amp; box → boolean
 </pre><pre class="programlisting">
 SELECT tbox 'TBOXFLOAT XT((1,3),[2001-01-01,2001-01-03])' &amp;&amp;
@@ -16,7 +16,7 @@ SELECT tbox 'TBOXFLOAT XT((1,3),[2001-01-01,2001-01-03])' &amp;&amp;
 SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &amp;&amp;
   stbox 'STBOX T([2001-01-02,2001-01-02])';
 -- true
-</pre></li><li class="listitem"><a name="box_contains"></a><a class="indexterm" name="id3129"></a><p>¿Contiene el primer cuadro delimitador el segundo?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="box_contains"></a><a class="indexterm" name="id3130"></a><p>¿Contiene el primer cuadro delimitador el segundo?</p><pre class="programlisting">
 box @&gt; box → boolean
 </pre><pre class="programlisting">
 SELECT tbox 'TBOXFLOAT XT((1,4),[2001-01-01,2001-01-04])' @&gt;
@@ -25,7 +25,7 @@ SELECT tbox 'TBOXFLOAT XT((1,4),[2001-01-01,2001-01-04])' @&gt;
 SELECT stbox 'STBOX Z((1,1,1),(3,3,3))' @&gt;
   stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])';
 -- true
-</pre></li><li class="listitem"><a name="box_containedby"></a><a class="indexterm" name="id3136"></a><p>¿Está el primer cuadro delimitador contenido en el segundo?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="box_containedby"></a><a class="indexterm" name="id3137"></a><p>¿Está el primer cuadro delimitador contenido en el segundo?</p><pre class="programlisting">
 box &lt;@ box → boolean
 </pre><pre class="programlisting">
 SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])' &lt;@ tbox 'TBOXFLOAT XT((1,2),
@@ -34,7 +34,7 @@ SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])' &lt;@ tbox 'TBOXFLOAT 
 SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &lt;@
   stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])';
 -- true
-</pre></li><li class="listitem"><a name="box_same"></a><a class="indexterm" name="id3143"></a><p>¿Son los cuadros delimitadores iguales en sus dimensiónes comunes?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="box_same"></a><a class="indexterm" name="id3144"></a><p>¿Son los cuadros delimitadores iguales en sus dimensiónes comunes?</p><pre class="programlisting">
 box ~= box → boolean
 </pre><p>El operador compara los cuadros delimitadores, no los valores, como <code class="varname">~=</code> de PostGIS compara los cuadros delimitadores de dos geometrías: dos valores con un mismo cuadro delimitador son el mismo sin ser iguales (<code class="varname">=</code>), y la igualdad de dos geometrías vértice por vértice es <a class="link" href="ch07.html#geo_orderingequals"><code class="varname">orderingEquals</code></a>. Las dimensiones comparadas son las que llevan ambos cuadros, como las compara <code class="varname">~~=</code> de PostGIS. Dos cuadros con Z se comparan también en Z, como lo hacen <code class="varname">~~=</code> y <code class="varname">~==</code> de PostGIS, mientras que <code class="varname">~=</code> de PostGIS lee solo los cuadros 2D. El cuadro delimitador de un valor temporal booleano, de texto o JSONB es un <code class="varname">tstzspan</code>, de su sola dimensión temporal, por lo que <code class="varname">~=</code> sobre dos de esos valores, o sobre uno y un <code class="varname">tstzspan</code>, compara sus rangos de tiempo; un <code class="varname">numspan</code> es el cuadro de la sola dimensión de valor frente a un <code class="varname">tbox</code> o un número temporal. Dos cuadros que son rangos son el mismo cuando son iguales, por lo que entre dos rangos el operador es <code class="varname">=</code>, como para los rangos de PostgreSQL, que no tienen <code class="varname">~=</code>. Un índice GiST o SP-GiST responde al operador, como responde a los de PostGIS.</p><pre class="programlisting">
 SELECT tbox 'TBOXFLOAT XT((1,2),
@@ -43,7 +43,7 @@ SELECT tbox 'TBOXFLOAT XT((1,2),
 SELECT stbox 'STBOX XT(((1,1),(3,3)),
   [2001-01-01,2001-01-03])' ~= stbox 'STBOX Z((1,1,1),(3,3,3))';
 -- true
-</pre></li><li class="listitem"><a name="box_adjacent"></a><a class="indexterm" name="id3166"></a><p>¿Son los cuadros delimitadores adyacentes?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="box_adjacent"></a><a class="indexterm" name="id3167"></a><p>¿Son los cuadros delimitadores adyacentes?</p><pre class="programlisting">
 box -|- box → boolean
 </pre><p>Dos cuadros delimitadores son adyacentes si sus extensiones se encuentran en todas las dimensiones que los cuadros comparten y se tocan en un solo valor en al menos una de ellas. Una dimensión en la que los cuadros están separados los separa sea cual sea el comportamiento de las demás dimensiones.</p><pre class="programlisting">
 SELECT tbox 'TBOXINT XT([1,2),[2001-01-01,2001-01-02])' -|- tbox 'TBOXINT XT([2,3),
@@ -64,7 +64,7 @@ SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspa
 -- true
 SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
 -- true
-</pre><p>Los operadores para la dimensión numérica del tipo <code class="varname">tbox</code> se dan a continuación.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_left"></a><a class="indexterm" name="id3209"></a><a class="indexterm" name="id3212"></a><a class="indexterm" name="id3215"></a><a class="indexterm" name="id3218"></a><p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente menores que los del segundo?</p><pre class="programlisting">
+</pre><p>Los operadores para la dimensión numérica del tipo <code class="varname">tbox</code> se dan a continuación.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_left"></a><a class="indexterm" name="id3210"></a><a class="indexterm" name="id3213"></a><a class="indexterm" name="id3216"></a><a class="indexterm" name="id3219"></a><p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente menores que los del segundo?</p><pre class="programlisting">
 tbox {&lt;&lt;, &lt;&lt;#} tbox → boolean
 stbox {&lt;&lt;, &lt;&lt;|, &lt;&lt;/, &lt;&lt;#} stbox → boolean
 </pre><pre class="programlisting">
@@ -81,7 +81,7 @@ SELECT stbox 'STBOX Z((1,1,1),(2,2,2))' &lt;&lt;/ stbox 'STBOX Z((3,3,3),(4,4,4)
 SELECT tbox 'TBOXFLOAT XT((1,2),
   [2001-01-01,2001-01-02])' &lt;&lt;# tbox 'TBOXFLOAT XT((3,4),[2001-01-03,2001-01-04])';
 -- true
-</pre></li><li class="listitem"><a name="tbox_right"></a><a class="indexterm" name="id3225"></a><a class="indexterm" name="id3228"></a><a class="indexterm" name="id3231"></a><a class="indexterm" name="id3234"></a><p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente mayores que los del segundo?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tbox_right"></a><a class="indexterm" name="id3226"></a><a class="indexterm" name="id3229"></a><a class="indexterm" name="id3232"></a><a class="indexterm" name="id3235"></a><p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente mayores que los del segundo?</p><pre class="programlisting">
 tbox {&gt;&gt;, #&gt;&gt;} tbox → boolean
 stbox {&gt;&gt;, |&gt;&gt;, /&gt;&gt;, #&gt;&gt;} stbox → boolean
 </pre><pre class="programlisting">
@@ -95,7 +95,7 @@ SELECT stbox 'STBOX Z((3,3,3),(4,4,4))' /&gt;&gt; stbox 'STBOX Z((1,1,1),(2,2,2)
 SELECT stbox 'STBOX XT(((3,3),(4,4)),[2001-01-03,2001-01-04])' #&gt;&gt;
   stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])';
 -- true
-</pre></li><li class="listitem"><a name="tbox_overleft"></a><a class="indexterm" name="id3241"></a><a class="indexterm" name="id3244"></a><a class="indexterm" name="id3247"></a><a class="indexterm" name="id3250"></a><p>¿No son los valores X/Y/Z/T del primer cuadro delimitador mayores que los del segundo?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tbox_overleft"></a><a class="indexterm" name="id3242"></a><a class="indexterm" name="id3245"></a><a class="indexterm" name="id3248"></a><a class="indexterm" name="id3251"></a><p>¿No son los valores X/Y/Z/T del primer cuadro delimitador mayores que los del segundo?</p><pre class="programlisting">
 tbox {&amp;&lt;, &amp;&lt;#} box → boolean
 stbox {&amp;&lt;, &amp;&lt;|, &amp;&lt;/, &amp;&lt;#} stbox → boolean
 </pre><pre class="programlisting">
@@ -109,7 +109,7 @@ SELECT stbox 'STBOX Z((1,1,1),(4,4,4))' &amp;&lt;/ stbox 'STBOX Z((3,3,3),(4,4,4
 SELECT tbox 'TBOXFLOAT XT((1,4),
   [2001-01-01,2001-01-04])' &amp;&lt;# tbox 'TBOXFLOAT XT((3,4),[2001-01-03,2001-01-04])';
 -- true
-</pre></li><li class="listitem"><a name="tbox_overright"></a><a class="indexterm" name="id3257"></a><a class="indexterm" name="id3260"></a><a class="indexterm" name="id3263"></a><a class="indexterm" name="id3266"></a><p>¿No son los valores X/Y/Z/T del primer cuadro delimitador menores que los del segundo?</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tbox_overright"></a><a class="indexterm" name="id3258"></a><a class="indexterm" name="id3261"></a><a class="indexterm" name="id3264"></a><a class="indexterm" name="id3267"></a><p>¿No son los valores X/Y/Z/T del primer cuadro delimitador menores que los del segundo?</p><pre class="programlisting">
 tbox {&amp;&gt;, #&amp;&gt;} tbox → boolean
 stbox {&amp;&gt;, |&amp;&gt;, /&amp;&gt;, #&amp;&gt;} stbox} → boolean
 </pre><pre class="programlisting">
