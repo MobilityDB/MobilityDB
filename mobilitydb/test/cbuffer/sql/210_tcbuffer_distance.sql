@@ -231,6 +231,16 @@ SELECT round(tcbuffer 'Cbuffer(Point(8 6), 1)@2001-01-01' |=| geometry 'MultiCur
 -- stroking)
 SELECT round(tcbuffer 'Cbuffer(Point(0 0), 1)@2001-01-01' |=| geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))', 6);
 SELECT round(tcbuffer 'Cbuffer(Point(4 4), 0.3)@2001-01-01' |=| geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))', 6);
+-- A disc of constant radius moving against an arc is answered exactly: a
+-- point crossing the whole circle on the diameter from (-2 0) to (2 0), the
+-- disc it bounds, or its upper half meets it, at 0, and a disc of radius 0.1
+-- passing above it is at the double nearest the distance of its path to the
+-- circle less its radius
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CircularString(-2 0, 2 0, -2 0)' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CurvePolygon(CircularString(-2 0, 2 0, -2 0))' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CircularString(-2 0, 0 2, 2 0)' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-5 2.1), 0.1)@2001-01-01, Cbuffer(Point(5 2.2), 0.1)@2001-01-02]' |=| geometry 'CircularString(-2 0, 2 0, -2 0)' = 0.04989250806182831;
+SELECT tcbuffer '[Cbuffer(Point(-5 2.1), 0.1)@2001-01-01, Cbuffer(Point(5 2.2), 0.1)@2001-01-02]' |=| geometry 'CircularString(-2 0, 0 2, 2 0)' = 0.04989250806182831;
 SELECT round(geometry 'Polygon((5 5,5 8,8 8,8 5,5 5))' |=| tcbuffer 'Cbuffer(Point(0 0), 1)@2001-01-01', 6);
 SELECT round(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(10 0), 2)@2001-01-02, Cbuffer(Point(10 10), 1)@2001-01-03]' |=| geometry 'Polygon((20 20,20 24,24 24,24 20,20 20))', 6);
 SELECT round(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(10 0), 2)@2001-01-02, Cbuffer(Point(10 10), 1)@2001-01-03]' |=| geometry 'Linestring(20 -5,20 20)', 6);

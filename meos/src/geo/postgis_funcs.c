@@ -3516,9 +3516,8 @@ geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
   {
     if (e->npoints == 3)
       return arcarc_within_exact(&e->arc, &f->arc, dist);
-    return (e->npoints == 2) ?
-      arcsegm_within_exact(e->a, e->b, &f->arc, dist) :
-      point_arc_within_exact(e->a, &f->arc, dist);
+    return arc_within_exact(e->a, (e->npoints == 2) ? e->b : NULL, &f->arc,
+      dist);
   }
   if (e->npoints == 1)
     return point_segment_offset_sign(e->a, f->a, (f->npoints == 2) ? f->b : f->a,

@@ -747,6 +747,45 @@ typedef union
  * answer, or 2 where it is not told there */
 typedef int (*DyadicPred)(DyadicCtx *ctx, const void *arg);
 
+/* The part of a question asked many times of one witness that the asks share:
+ * it reads what does not change into @p state in the arithmetic of @p ctx,
+ * and answers 2 where that tier cannot read it */
+typedef int (*DyadicPrepFn)(DyadicCtx *ctx, const void *arg, void *state);
+
+/* The rest of the question, read from @p state in the same arithmetic: its
+ * answer, or 2 where it is not told there */
+typedef int (*DyadicAskFn)(DyadicCtx *ctx, const void *arg,
+  const void *state);
+
+/* Number of tiers of #dyadic_pred_run: doubles, pairs of doubles,
+ * expansions and #DyadicWide */
+#define DYADIC_TIERS 4
+
+/** @brief A point the arenas of a #DyadicCtx reached, which a release
+ * returns them to */
+typedef struct
+{
+  int used;               /**< Doubles taken of the buffer of the expansions */
+  int nblocks;            /**< Blocks of the expansions in use */
+  DyadicWideMark wmark;   /**< Point of the wide arena */
+} DyadicCtxMark;
+
+/**
+ * @brief A question asked many times of one witness through the tiers of
+ * #dyadic_pred_run, the part the asks share read once in each tier one of
+ * them reaches and kept there, each ask releasing what it takes
+ */
+typedef struct
+{
+  DyadicPrepFn prep;
+  DyadicAskFn ask;
+  DyadicCtx *ctx[DYADIC_TIERS];  /**< The arithmetic of each tier read */
+  int read[DYADIC_TIERS];        /**< 0 not read, 1 read, 2 declined */
+  DyadicCtxMark mark[DYADIC_TIERS]; /**< Point its arenas reached */
+  char *states;                  /**< The shared parts, @p size bytes each */
+  size_t size;
+} DyadicPrepared;
+
 /* A polynomial in exact sums, the question #polynomial_sign_pred reads */
 typedef struct
 {
@@ -956,6 +995,13 @@ extern ArcsegFilter
 dx_filter(const DyadicCtx *ctx, DyadicX a);
 extern int
 dyadic_pred_run(DyadicPred fn, const void *arg);
+extern void
+dyadic_prepared_init(DyadicPrepared *p, DyadicPrepFn prep, DyadicAskFn ask,
+  void *states, size_t size);
+extern int
+dyadic_prepared_run(DyadicPrepared *p, const void *arg);
+extern void
+dyadic_prepared_free(DyadicPrepared *p);
 extern DyadicWide *
 dyadic_wide_sum(DyadicWideArena *ar, const double *t, int k);
 
