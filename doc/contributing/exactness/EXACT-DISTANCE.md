@@ -177,7 +177,9 @@ A row whose last column reads TAKEN is held by the session it names, on the bran
 row reading `not started` is free. The engine-clones session also holds these branches, which have
 no row of their own: `fix/tcbuffer-distance-large-coordinates` (the distance of circular buffers
 at large coordinates, on ED43), `fix/tcbuffer-contains-whole-microseconds` (contains and covers of
-circular buffers), `fix/tcbuffer-contains-step-bounds` (the bounds of the step periods of
+circular buffers, MobilityDB #4108: CGAL agrees with every answer of its 9 corpora, 25 of 26
+speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions;
+left: ever and always against a geometry decided exactly), `fix/tcbuffer-contains-step-bounds` (the bounds of the step periods of
 temporal contains of circular buffers), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
