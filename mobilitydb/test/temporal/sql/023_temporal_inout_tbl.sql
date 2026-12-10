@@ -45,8 +45,9 @@ SELECT ttextFromMFJSON(asMFJSON(ttext '{[AAA@2001-01-01, BBB@2001-01-02], [CCC@2
 
 SELECT COUNT(*) FROM tbl_tbool WHERE temp IS NOT NULL AND tboolFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_tint WHERE temp IS NOT NULL AND tintFromMFJSON(asMFJSON(temp)) <> temp;
--- We need to add asText to avoid problems due to floating point precision
-SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND asText(tfloatFromMFJSON(asMFJSON(temp))) <> asText(temp);
+-- The values are compared, not their text: a text form writes fewer digits
+-- than a double needs, so it can equal the text of a value that did not read back
+SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND tfloatFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_ttext WHERE temp IS NOT NULL AND ttextFromMFJSON(asMFJSON(temp)) <> temp;
 
 -- Little endian
