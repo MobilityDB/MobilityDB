@@ -147,7 +147,7 @@ int main(void)
   GSERIALIZED *g3d = geom_in("Point(1 1 1)", -1);
   GSERIALIZED *g3857 = geom_in("SRID=3857;Point(1 1)", -1);
   assert(pose2d && pc2d && pc3d && pc3857 && gempty && g3d && g3857);
-  assert(distance_pose_geo(pose2d, gempty) == DBL_MAX && meos_errno() == 0);
+  assert(distance_pose_geo(pose2d, gempty) == -1.0 && meos_errno() == 0);
   GSERIALIZED *g2d = geom_in("Point(1 1)", -1);
   Pose *pose3d = pose_in("Pose(Point(0 0 0), 1, 0, 0, 0)");
   Cbuffer *cb2d = cbuffer_in("Cbuffer(Point(0 0), 0.5)");

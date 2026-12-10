@@ -675,8 +675,9 @@ tpcbox_set_stbox(const TPCBox *src, STBox *dst)
  * @brief Return the nearest-approach distance between two TPCBox values
  * @param[in] box1,box2 Bounding boxes
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpcbox_tpcbox()
  */
@@ -699,8 +700,9 @@ nad_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @param[in] temp Temporal pointcloud value
  * @param[in] bbox Bounding box
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpointcloud_tpcbox() #NAD_tpcbox_tpointcloud()
  */
@@ -720,8 +722,9 @@ nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
  *   pointcloud values
  * @param[in] temp1,temp2 Temporal pointcloud values
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpointcloud_tpointcloud()
  */

@@ -2650,7 +2650,7 @@ tinstarr_hausdorff_distance(TInstant **instants1, int count1,
       if (cmin < cmax)
         break;
     }
-    if (cmax < cmin && cmin < DBL_MAX)
+    if (cmax < cmin)
       cmax = cmin;
   }
   for (j = 0; j < count2; j++)
@@ -2666,7 +2666,7 @@ tinstarr_hausdorff_distance(TInstant **instants1, int count1,
       if (cmin < cmax)
         break;
     }
-    if (cmax < cmin && cmin < DBL_MAX)
+    if (cmax < cmin)
       cmax = cmin;
   }
   return cmax;
@@ -3641,6 +3641,10 @@ tinstarr_lcss_distance(const TInstant **instants1, int count1,
  * @param[in] epsilon Maximum distance for two instants to match
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
+ * @note No two instants match within a negative distance, so the values have
+ * no such distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
  * @csqlfn #Temporal_lcss_distance()
@@ -3656,7 +3660,7 @@ temporal_lcss_distance(const Temporal *temp1, const Temporal *temp2,
   /* No two instants match within a negative distance, so the values have no
    * such distance, which is an answer */
   if (epsilon < 0)
-    return DBL_MAX;
+    return -1.0;
 
   int count1, count2;
   const TInstant **instants1 = temporal_insts_p(temp1, &count1);

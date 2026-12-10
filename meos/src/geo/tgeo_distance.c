@@ -3902,6 +3902,10 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
  * sphere, read for geographies only, as #tdistance_tgeo_geo reads it
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #NAD_tgeo_geo() #NAD_geo_tgeo()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -3926,7 +3930,7 @@ nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   /* Planar 2D temporal point: the analytic engine at radius 0,
    * avoiding the trajectory materialisation */
@@ -3963,6 +3967,10 @@ nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
  * sphere, read for geodetic boxes only, as #stbox_area reads it
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #NAD_stbox_geo() #NAD_geo_stbox()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -3975,7 +3983,7 @@ nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
   /* Operands of different dimensions read the dimensions both have */
   if (MEOS_FLAGS_GET_Z(bbox->flags) != (bool) FLAGS_GET_Z(gs->gflags))
   {
@@ -4044,10 +4052,11 @@ stbox_nad(const STBox *box1, const STBox *box2, bool spheroid)
  * @param[in] box1,box2 Spatiotemporal boxes
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere, read for geodetic boxes only, as #stbox_nad reads it
- * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
  * @note Operands of different dimensions read the dimensions both have
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_stbox_stbox()
  */
@@ -4058,6 +4067,11 @@ nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid)
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
       ! ensure_has_X(T_STBOX, box2->flags))
+    return -1.0;
+  /* Boxes whose time frames do not intersect have no nearest approach, which
+   * #stbox_nad answers with DBL_MAX, the key the index orders them last by */
+  if (MEOS_FLAGS_GET_T(box1->flags) && MEOS_FLAGS_GET_T(box2->flags) &&
+      ! overlaps_span_span(&box1->period, &box2->period))
     return -1.0;
   return stbox_nad(box1, box2, spheroid);
 }
@@ -4070,10 +4084,11 @@ nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid)
  * @param[in] bbox Spatiotemporal box
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere, read for geographies only, as #nad_tgeo_geo reads it
- * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
  * @note Operands of different dimensions read the dimensions both have
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tgeo_stbox() #NAD_stbox_tgeo()
  */
@@ -4108,12 +4123,12 @@ nad_tgeo_stbox(const Temporal *temp, const STBox *bbox, bool spheroid)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value of the temporal geo lies inside the
      * intersection, which a discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   /* Convert the stbox to a geometry */
@@ -4432,7 +4447,7 @@ tpoint_motion_walk(const Temporal *temp1, const Temporal *temp2,
 
 /**
  * @brief Return the nearest approach distance between two temporal points
- * over continuous time, the double nearest its exact value, or DBL_MAX where
+ * over continuous time, the double nearest its exact value, or -1.0 where
  * they share no time (#tpoint_motion_walk)
  */
 double
@@ -4440,7 +4455,7 @@ nad_tpoint_tpoint_exact(const Temporal *temp1, const Temporal *temp2)
 {
   bool shared;
   double result = tpoint_motion_walk(temp1, temp2, MOTION_NAD, 0.0, &shared);
-  return shared ? result : DBL_MAX;
+  return shared ? result : -1.0;
 }
 
 /**
@@ -4467,8 +4482,9 @@ ea_dwithin_tpoint_tpoint_exact(const Temporal *temp1, const Temporal *temp2,
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #NAD_tgeo_tgeo()
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -4518,7 +4534,7 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   Temporal *dist = tdistance_tgeo_tgeo(temp1, temp2, spheroid);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -5191,9 +5207,13 @@ tspatialarr_pairs(const Temporal **arr1, int count1, const Temporal **arr2,
  * @param[in] count1,count2 Array lengths (must be > 0)
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only, as in #stbox_area
- * @return Minimum spatial distance, DBL_MAX for an empty array
+ * @return Minimum spatial distance
  * @note Operands of different dimensions read the dimensions both have
  * @csqlfn #Mindistance_tgeoarr_tgeoarr()
+ * @note An empty array has no value to measure from, so the arrays have no
+ * distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -5203,7 +5223,7 @@ mindistance_tgeoarr_tgeoarr(const Temporal **arr1, int count1,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(arr1, -1.0); VALIDATE_NOT_NULL(arr2, -1.0);
   if (count1 <= 0 || count2 <= 0)
-    return DBL_MAX;
+    return -1.0;
   for (int i = 0; i < count1; i++)
     VALIDATE_TGEO(arr1[i], -1.0);
   for (int j = 0; j < count2; j++)

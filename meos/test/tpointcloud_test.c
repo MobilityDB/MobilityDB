@@ -131,7 +131,7 @@ int main(void)
   double nad = nad_tpcpoint_geo(tpcpoint, line);
   bool inter = eintersects_tpcpoint_geo(tpcpoint, line);
   printf("nad_tpcpoint_geo: %g, eintersects_tpcpoint_geo: %d\n", nad, inter);
-  assert(nad != DBL_MAX && meos_errno() == 0);
+  assert(nad >= 0.0 && meos_errno() == 0);
   Temporal *pcseq_tgp = tpcpoint_to_tgeompoint(pcseq);
   assert(pcseq_tgp != NULL);
   double seqnad = nad_tpcpoint_geo(pcseq, line);
@@ -364,7 +364,7 @@ int main(void)
   assert(nad_boxes == 5.0);
   assert(nad_point_box > 6.9282 && nad_point_box < 6.9283);
   assert(nad_points > 3.4641 && nad_points < 3.4642);
-  assert(nad_tpcbox_tpcbox(near1, later) == DBL_MAX);
+  assert(nad_tpcbox_tpcbox(near1, later) == -1.0 && meos_errno() == 0);
   free(near1); free(near2); free(later); free(cube); free(at1); free(at3);
 
   /* A box built from a pcid takes the SRID the schema of the pcid states;

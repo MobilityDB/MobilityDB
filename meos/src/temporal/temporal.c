@@ -5048,6 +5048,7 @@ temporal_stops(const Temporal *temp, double maxdist,
  * @ingroup meos_temporal_accessor
  * @brief Return the integral (area under the curve) of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_integral()
  */
@@ -5078,6 +5079,7 @@ tnumber_integral(const Temporal *temp)
  * @ingroup meos_temporal_accessor
  * @brief Return the time-weighted average of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_twavg()
  */

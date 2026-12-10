@@ -62,7 +62,7 @@ Distance_posechain_geo(PG_FUNCTION_ARGS)
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
   double result = distance_posechain_geo(pc, gs);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -82,7 +82,7 @@ Distance_geo_posechain(PG_FUNCTION_ARGS)
   PoseChain *pc = PG_GETARG_POSECHAIN_P(1);
   double result = distance_posechain_geo(pc, gs);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -103,7 +103,7 @@ Distance_posechain_posechain(PG_FUNCTION_ARGS)
   PoseChain *pc1 = PG_GETARG_POSECHAIN_P(0);
   PoseChain *pc2 = PG_GETARG_POSECHAIN_P(1);
   double result = distance_posechain_posechain(pc1, pc2);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -358,7 +358,7 @@ NAD_posechain_stbox(PG_FUNCTION_ARGS)
   PoseChain *pc = PG_GETARG_POSECHAIN_P(0);
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = distance_posechain_stbox(pc, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -378,7 +378,7 @@ NAD_stbox_posechain(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   PoseChain *pc = PG_GETARG_POSECHAIN_P(1);
   double result = distance_posechain_stbox(pc, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -402,7 +402,7 @@ NAD_geo_tposechain(PG_FUNCTION_ARGS)
   double result = nad_tposechain_geo(temp, gs);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -424,7 +424,7 @@ NAD_tposechain_geo(PG_FUNCTION_ARGS)
   double result = nad_tposechain_geo(temp, gs);
   PG_FREE_IF_COPY(temp, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -447,7 +447,7 @@ NAD_tposechain_stbox(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = nad_tposechain_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -468,7 +468,7 @@ NAD_stbox_tposechain(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tposechain_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -491,7 +491,7 @@ NAD_posechain_tposechain(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tposechain_posechain(temp, pc);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -512,7 +512,7 @@ NAD_tposechain_posechain(PG_FUNCTION_ARGS)
   PoseChain *pc = PG_GETARG_POSECHAIN_P(1);
   double result = nad_tposechain_posechain(temp, pc);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -538,7 +538,7 @@ NAD_tposechain_tposechain(PG_FUNCTION_ARGS)
   double result = nad_tposechain_tposechain(temp1, temp2);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

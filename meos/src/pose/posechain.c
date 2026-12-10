@@ -1280,6 +1280,10 @@ posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr,
  * gives, as #distance_pose_geo answers it for that pose
  * @param[in] pc Pose chain
  * @param[in] gs Geometry
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_posechain_geo() #Distance_geo_posechain()
  */

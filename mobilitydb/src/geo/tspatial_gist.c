@@ -419,6 +419,10 @@ stbox_gist_distance(FunctionCallInfo fcinfo, bool boxcolumn)
    * leaf of a column of boxes reports the operator's own answer */
   double distance = (! GIST_LEAF(entry) || *recheck) ?
     stbox_index_distance(key, &query) : nad_stbox_stbox(key, &query, true);
+  /* Boxes with no nearest approach, which the operator answers with NULL,
+   * order after every distance */
+  if (distance < 0.0)
+    distance = DBL_MAX;
 
   PG_RETURN_FLOAT8(distance);
 }

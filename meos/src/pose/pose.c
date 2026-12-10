@@ -3331,6 +3331,10 @@ datum_pose_distance(Datum pose1, Datum pose2)
  * @ingroup meos_pose_base_dist
  * @brief Return the distance between a pose and a geometry
  * @note Operands of different dimensions read the dimensions both have
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_pose_geo() #Distance_geo_pose()
  */
@@ -3343,7 +3347,7 @@ distance_pose_geo(const Pose *pose, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
   if (MEOS_FLAGS_GET_GEODETIC(pose->flags) != FLAGS_GET_GEODETIC(gs->gflags))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,

@@ -2566,8 +2566,8 @@ tgeoseq_space_time_volume(const TSequence *seq, bool spheroid)
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i + 1);
     double area = geo_area(DatumGetGserializedP(tinstant_value_p(inst1)),
       spheroid);
-    if (area == DBL_MAX)
-      return DBL_MAX;
+    if (area < 0.0)
+      return -1.0;
     result += area * (double) (inst2->t - inst1->t);
   }
   return result;
@@ -2591,23 +2591,24 @@ tgeoseq_space_time_volume(const TSequence *seq, bool spheroid)
  * @param[in] temp Temporal geo
  * @param[in] spheroid True when measuring a geography on the spheroid, false
  * on the sphere, as #geo_area reads it
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tgeo_space_time_volume()
  */
 double
 tgeo_space_time_volume(const Temporal *temp, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TGEO(temp, DBL_MAX);
+  VALIDATE_TGEO(temp, -1.0);
   if (tpoint_type(temp->temptype))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
       "The temporal value must be a temporal geometry or geography");
-    return DBL_MAX;
+    return -1.0;
   }
   if (! ensure_nonlinear_interp(temp->flags) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
-    return DBL_MAX;
+    return -1.0;
 
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
@@ -2624,8 +2625,8 @@ tgeo_space_time_volume(const Temporal *temp, bool spheroid)
       {
         double vol = tgeoseq_space_time_volume(TSEQUENCESET_SEQ_N(ss, i),
           spheroid);
-        if (vol == DBL_MAX)
-          return DBL_MAX;
+        if (vol < 0.0)
+          return -1.0;
         result += vol;
       }
       return result;

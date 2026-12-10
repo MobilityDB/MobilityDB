@@ -143,8 +143,8 @@ NAD_number_tnumber(PG_FUNCTION_ARGS)
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_tnumber_number(temp, value);
   PG_FREE_IF_COPY(temp, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
+  /* A number has no time, so the operands share the time of the temporal
+   * value and always have a nearest approach */
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -165,8 +165,8 @@ NAD_tnumber_number(PG_FUNCTION_ARGS)
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_tnumber_number(temp, value);
   PG_FREE_IF_COPY(temp, 0);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
+  /* A number has no time, so the operands share the time of the temporal
+   * value and always have a nearest approach */
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -184,9 +184,26 @@ NAD_tbox_tbox(PG_FUNCTION_ARGS)
   TBox *box1 = PG_GETARG_TBOX_P(0);
   TBox *box2 = PG_GETARG_TBOX_P(1);
   double result = nad_tbox_tbox(box1, box2);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
+}
+
+/**
+ * @brief Return true when a temporal number and a temporal box share time, the
+ * condition on which #nad_tnumber_tbox answers a distance rather than the
+ * sentinel of the base type, a value a distance also reaches
+ */
+static bool
+NAD_tnumber_tbox_share_time(const Temporal *temp, const TBox *box)
+{
+  if (! MEOS_FLAGS_GET_T(box->flags))
+    return true;
+  Temporal *at = temporal_restrict_tstzspan(temp, &box->period, REST_AT);
+  if (! at)
+    return false;
+  pfree(at);
+  return true;
 }
 
 PGDLLEXPORT Datum NAD_tbox_tnumber(PG_FUNCTION_ARGS);
@@ -214,8 +231,12 @@ NAD_tbox_tnumber(PG_FUNCTION_ARGS)
   }
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_tnumber_tbox(temp, box);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time */
+  bool none = datum_eq(result, distance_sentinel(basetype), basetype) &&
+    ! NAD_tnumber_tbox_share_time(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
@@ -245,22 +266,24 @@ NAD_tnumber_tbox(PG_FUNCTION_ARGS)
   }
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_tnumber_tbox(temp, box);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time */
+  bool none = datum_eq(result, distance_sentinel(basetype), basetype) &&
+    ! NAD_tnumber_tbox_share_time(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
 /**
- * @brief Return the SQL answer of a nearest approach distance of a number span:
- * NULL for the sentinel of the base type, else the distance as a float, as
- * #NAD_tbox_tbox answers
+ * @brief Return the SQL answer of a nearest approach distance of a number span,
+ * the distance as a float: the box of a span has no period, so the operands
+ * share their time and always have a nearest approach
  */
 static Datum
-NAD_numspan_result(FunctionCallInfo fcinfo, Datum result, MeosType basetype)
+NAD_numspan_result(Datum result, MeosType basetype)
 {
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -285,7 +308,7 @@ NAD_intspan_tbox(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tbox_intspan(PG_FUNCTION_ARGS);
@@ -309,7 +332,7 @@ NAD_tbox_intspan(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_bigintspan_tbox(PG_FUNCTION_ARGS);
@@ -333,7 +356,7 @@ NAD_bigintspan_tbox(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tbox_bigintspan(PG_FUNCTION_ARGS);
@@ -357,7 +380,7 @@ NAD_tbox_bigintspan(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_floatspan_tbox(PG_FUNCTION_ARGS);
@@ -381,7 +404,7 @@ NAD_floatspan_tbox(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tbox_floatspan(PG_FUNCTION_ARGS);
@@ -405,7 +428,7 @@ NAD_tbox_floatspan(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_numspan_tbox(s, box);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tint_intspan(PG_FUNCTION_ARGS);
@@ -426,7 +449,7 @@ NAD_tint_intspan(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 0);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_intspan_tint(PG_FUNCTION_ARGS);
@@ -447,7 +470,7 @@ NAD_intspan_tint(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 1);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tbigint_bigintspan(PG_FUNCTION_ARGS);
@@ -468,7 +491,7 @@ NAD_tbigint_bigintspan(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 0);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_bigintspan_tbigint(PG_FUNCTION_ARGS);
@@ -489,7 +512,7 @@ NAD_bigintspan_tbigint(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 1);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tfloat_floatspan(PG_FUNCTION_ARGS);
@@ -510,7 +533,7 @@ NAD_tfloat_floatspan(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 0);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_floatspan_tfloat(PG_FUNCTION_ARGS);
@@ -531,7 +554,7 @@ NAD_floatspan_tfloat(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_tnumber_numspan(temp, s);
   PG_FREE_IF_COPY(temp, 1);
-  return NAD_numspan_result(fcinfo, result, s->basetype);
+  return NAD_numspan_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_tnumber_tnumber(PG_FUNCTION_ARGS);
@@ -552,9 +575,20 @@ NAD_tnumber_tnumber(PG_FUNCTION_ARGS)
   Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
   MeosType basetype = temptype_basetype(temp1->temptype);
   Datum result = nad_tnumber_tnumber(temp1, temp2);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time, where their temporal
+   * distance is NULL */
+  bool none = false;
+  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  {
+    Temporal *dist = tdistance_tnumber_tnumber(temp1, temp2);
+    none = (dist == NULL);
+    if (dist)
+      pfree(dist);
+  }
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }

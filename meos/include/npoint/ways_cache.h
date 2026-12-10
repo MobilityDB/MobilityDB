@@ -58,7 +58,7 @@ typedef struct
   const double *the_fracs; /**< Fractions of the segments of the route
                                (#route_segment_fractions), set by the cache
                                and not by a fetch function */
-  double length;          /**< Length of the route, DBL_MAX when it states
+  double length;          /**< Length of the route, -1.0 when it states
                                none */
   double bound;           /**< Bound of the construction of a point on the
                                route (#route_construction_bound), set by the

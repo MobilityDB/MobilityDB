@@ -3852,7 +3852,13 @@ tpointseqset_length(const TSequenceSet *ss, bool spheroid)
   assert(MEOS_FLAGS_LINEAR_INTERP(ss->flags));
   double result = 0.0;
   for (int i = 0; i < ss->count; i++)
-    result += tpointseq_length(TSEQUENCESET_SEQ_N(ss, i), spheroid);
+  {
+    /* The length of a geography is -1.0 where it raises an error */
+    double length = tpointseq_length(TSEQUENCESET_SEQ_N(ss, i), spheroid);
+    if (length < 0.0)
+      return -1.0;
+    result += length;
+  }
   return result;
 }
 
@@ -3862,14 +3868,15 @@ tpointseqset_length(const TSequenceSet *ss, bool spheroid)
  * @param[in] temp Temporal point
  * @param[in] spheroid True when measuring a temporal geography point on the
  * spheroid, false on the sphere, as #geog_length reads it
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tpoint_length()
  */
 double
 tpoint_length(const Temporal *temp, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPOINT(temp, DBL_MAX);
+  VALIDATE_TPOINT(temp, -1.0);
 
   assert(temptype_subtype(temp->subtype));
   if (! MEOS_FLAGS_LINEAR_INTERP(temp->flags))

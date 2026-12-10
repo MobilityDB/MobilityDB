@@ -114,7 +114,7 @@ the error return of the function.
 |---|---|---|
 | a relationship, ever or always | `eintersects_tgeo_geo`, `adisjoint_tgeo_geo`, ... | `0` or `1` |
 | a temporal relationship | `tintersects_tgeo_geo`, `tdisjoint_tgeo_geo`, ... | the constant temporal Boolean over the time of the value |
-| a distance to the nearest approach | `nad_tgeo_geo` | `DBL_MAX` |
+| a distance, a distance to the nearest approach | `geo_distance`, `nad_tgeo_geo` | `-1.0` |
 | a temporal distance, a nearest instant, a shortest line | `tdistance_tgeo_geo`, `nai_tgeo_geo`, `shortestline_tgeo_geo` | `NULL` |
 | a bearing | `bearing_point_point` | `false`, no result written |
 | a box | `geo_to_stbox` | `NULL` |
@@ -150,8 +150,8 @@ input; an empty geometry holds no coordinate and is not concerned.
 Every binding generated from MEOS reads the answers of section 4: the
 PostgreSQL extension MobilityDB, MobilityDuck, the JVM bindings and the
 others. A binding that turns a C answer into a host value maps the value and
-`meos_errno()` together, so that `DBL_MAX` with no error becomes the host's
-missing value and `DBL_MAX` with an error raises.
+`meos_errno()` together, so that `-1.0` from a distance with no error becomes
+the host's missing value and `-1.0` with an error raises.
 
 ## 9. References to the implementation
 

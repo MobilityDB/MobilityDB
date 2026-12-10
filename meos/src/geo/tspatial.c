@@ -716,8 +716,9 @@ distance_spatialset_value(const Set *s, Datum value, bool spheroid)
   assert(s); assert(type_bboxtype(s->settype) == T_STBOX);
   STBox box1, box2;
   spatialset_set_stbox(s, &box1);
+  /* A value with no box, an empty geometry, has no distance */
   if (! spatial_set_stbox(value, s->basetype, &box2))
-    return Float8GetDatum(DBL_MAX);
+    return Float8GetDatum(-1.0);
   return Float8GetDatum(nad_stbox_stbox(&box1, &box2, spheroid));
 }
 

@@ -298,7 +298,7 @@ NAD_geo_tgeo(PG_FUNCTION_ARGS)
   double result = nad_tgeo_geo(temp, gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -342,7 +342,7 @@ NAD_tgeo_geo(PG_FUNCTION_ARGS)
   double result = nad_tgeo_geo(temp, gs, spheroid);
   PG_FREE_IF_COPY(temp, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -385,7 +385,7 @@ NAD_geo_stbox(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(2);
   double result = nad_stbox_geo(box, gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -428,7 +428,7 @@ NAD_stbox_geo(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(2);
   double result = nad_stbox_geo(box, gs, spheroid);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -469,7 +469,7 @@ NAD_stbox_stbox(PG_FUNCTION_ARGS)
   if (PG_NARGS() > 2)
     spheroid = PG_GETARG_BOOL(2);
   double result = nad_stbox_stbox(box1, box2, spheroid);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -511,7 +511,7 @@ NAD_stbox_tgeo(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(2);
   double result = nad_tgeo_stbox(temp, box, spheroid);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -554,7 +554,7 @@ NAD_tgeo_stbox(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(2);
   double result = nad_tgeo_stbox(temp, box, spheroid);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -600,7 +600,7 @@ NAD_tgeo_tgeo(PG_FUNCTION_ARGS)
   double result = nad_tgeo_tgeo(temp1, temp2, spheroid);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -736,7 +736,7 @@ Mindistance_tgeoarr_tgeoarr(PG_FUNCTION_ARGS)
   pfree(arr1); pfree(arr2);
   PG_FREE_IF_COPY(array1, 0);
   PG_FREE_IF_COPY(array2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
