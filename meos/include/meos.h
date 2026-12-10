@@ -1389,6 +1389,7 @@ extern TBox *spanset_to_tbox(const SpanSet *ss);
 extern Span *tbox_to_intspan(const TBox *bbox);
 extern Span *tbox_to_bigintspan(const TBox *bbox);
 extern Span *tbox_to_floatspan(const TBox *bbox);
+extern Span *tbox_to_span(const TBox *bbox);
 extern Span *tbox_to_tstzspan(const TBox *bbox);
 extern TBox *timestamptz_to_tbox(TimestampTz t);
 
