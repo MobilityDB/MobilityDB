@@ -6967,30 +6967,39 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
 /**
  * @brief Return true where the doubles prove a point nearer than @p R to the
  * segment from (x1, y1) to (x2, y2), false where they leave it
- * @details Each difference of two coordinates is rounded once, so it lies
- * within 2^-53 of the exact one relatively, and each product or sum of them
- * within 2^-50 of the magnitudes it combines, which the margins of 2^-44 on
- * the squares cover. The point is nearer than @p R to an end, or to the line
- * where its projection lies strictly inside the segment
+ * @details The point is nearer than @p R to an end, or to the line where its
+ * projection lies strictly inside the segment. Each difference of two
+ * coordinates is rounded once, within 2^-53 of the exact one, and each dot or
+ * cross product of them is read with its bound (#dbl_dot2, #dbl_cross2), the
+ * sum of the magnitudes of its products plus DBL_MIN, so 2^-48 of that bound
+ * covers the roundings of the differences and of the products, a product that
+ * underflows included. The squares of @p R and of the length of the segment
+ * are taken below their values, by 2^-44 of them and by 2^-1070 for a
+ * product that underflows, and the square of the cross product above it
  */
 static bool
 point_segm_within_approx(const double *c, double R, double x1, double y1,
   double x2, double y2)
 {
-  double R2 = R * R * (1.0 - 0x1p-44);
-  if (! isfinite(R2))
+  double R2 = R * R * (1.0 - 0x1p-44) - 0x1p-1070;
+  if (! isfinite(R2) || ! (R2 > 0.0))
     return false;
   double ax = x1 - c[0], ay = y1 - c[1], bx = x2 - c[0], by = y2 - c[1];
-  if (ax * ax + ay * ay < R2 || bx * bx + by * by < R2)
+  double ma, mb;
+  double a2 = dbl_dot2(ax, ay, ax, ay, &ma), b2 = dbl_dot2(bx, by, bx, by, &mb);
+  if (a2 + 0x1p-48 * ma < R2 || b2 + 0x1p-48 * mb < R2)
     return true;
   double ux = x2 - x1, uy = y2 - y1;
-  double uu = ux * ux + uy * uy;
-  double dot = - (ax * ux + ay * uy);
-  double edot = 0x1p-48 * (fabs(ax * ux) + fabs(ay * uy) + uu);
+  double muu, mdot, mcr;
+  double uu = dbl_dot2(ux, uy, ux, uy, &muu);
+  double dot = - dbl_dot2(ax, ay, ux, uy, &mdot);
+  double edot = 0x1p-48 * (mdot + muu);
   if (! (dot > edot && dot + edot < uu))
     return false;
-  double cr = fabs(ax * uy - ay * ux) + 0x1p-48 * (fabs(ax * uy) + fabs(ay * ux));
-  return isfinite(cr) && cr * cr < R2 * uu * (1.0 - 0x1p-44);
+  double cr = fabs(dbl_cross2(ax, ay, ux, uy, &mcr)) + 0x1p-48 * mcr;
+  double ul = uu - 0x1p-48 * muu;
+  return isfinite(cr) && ul > 0.0 &&
+    cr * cr + 0x1p-1070 < R2 * ul * (1.0 - 0x1p-44) - 0x1p-1070;
 }
 
 static int point_motion_arc_dwithin_periods(const double *c0,
@@ -8041,9 +8050,9 @@ point_segment_offset_filter(const double *dw, const double *ew,
       maxu <= 0x1p120 && r < 0x1p122))
     return false;
   /* The nearest point of the segment: the start, the end or the foot */
-  double dmag = fabs(dw[0] * du[0]) + fabs(dw[1] * du[1]);
+  double dmag;
+  double dot = dbl_dot2(dw[0], dw[1], du[0], du[1], &dmag);
   double l = du[0] * du[0] + du[1] * du[1];
-  double dot = dw[0] * du[0] + dw[1] * du[1];
   if (ndims == 3)
   {
     dmag += fabs(dw[2] * du[2]);
@@ -9295,19 +9304,16 @@ segment_interior_signs(const double *a, const double *b, const double *c,
   const double u[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
   const double v[3] = {d[0] - c[0], d[1] - c[1], d[2] - c[2]};
   const double e[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+  /* The three cross products with their bounds (#dbl_cross3_of) */
   double n[3], en[3], ev[3], eev[3], eu[3], eeu[3];
+  dbl_cross3_of(u, v, n, en);
+  dbl_cross3_of(e, v, ev, eev);
+  dbl_cross3_of(e, u, eu, eeu);
   for (int k = 0; k < 3; k++)
   {
-    int i = (k + 1) % 3, j = (k + 2) % 3;
-    double l = u[i] * v[j], r = u[j] * v[i];
-    n[k] = l - r;
-    en[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * v[j]; r = e[j] * v[i];
-    ev[k] = l - r;
-    eev[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * u[j]; r = e[j] * u[i];
-    eu[k] = l - r;
-    eeu[k] = eps * (fabs(l) + fabs(r)) + tiny;
+    en[k] = eps * en[k] + tiny;
+    eev[k] = eps * eev[k] + tiny;
+    eeu[k] = eps * eeu[k] + tiny;
   }
   double nn = 0.0, ns = 0.0, nt = 0.0, enn = tiny, ens = tiny, ent = tiny;
   double dot = 0.0, edot = tiny;
@@ -9516,9 +9522,9 @@ axis_offset_sign(double p, double a, double d)
  * `(b - a) x (c - a)`, and return true where every difference, every product
  * and every component is a double held exactly; return false otherwise
  * @details Each difference and each component is exact where #two_diff
- * leaves no error, and each product where #two_product leaves none and it
- * lies within the normal doubles, not below #DDB_EXACT_PRODUCT, under which
- * the error of the product is not exact
+ * leaves no error, and each product where #two_product leaves none and splits
+ * it exactly (#two_product_exact): a product that underflows, to zero
+ * included, is not exact
  * @param[in] a,b,c Points, three coordinates each
  * @param[out] n The normal, three coordinates
  */
@@ -9543,8 +9549,7 @@ plane_normal_exact(const double *a, const double *b, const double *c,
     two_product(u[i], w[j], &p, &pe);
     two_product(u[j], w[i], &q, &qe);
     if (pe != 0.0 || qe != 0.0 || ! isfinite(p) || ! isfinite(q) ||
-        (p != 0.0 && fabs(p) < DDB_EXACT_PRODUCT) ||
-        (q != 0.0 && fabs(q) < DDB_EXACT_PRODUCT))
+        ! two_product_exact(u[i], w[j]) || ! two_product_exact(u[j], w[i]))
       return false;
     two_diff(p, q, &n[k], &e);
     if (e != 0.0 || ! isfinite(n[k]))
@@ -9561,8 +9566,8 @@ plane_normal_exact(const double *a, const double *b, const double *c,
  * `n` of `a`, `b` and `c`, as `u . (w x x) = (u x w) . x`, with the cross
  * product formed once for every vertex of a face. The differences `v - a`
  * are exact where #two_diff leaves no error, and the three products then split
- * exactly into six doubles (#two_product) where each lies within the normal
- * doubles. Their sum is read first in doubles: rounded three times and each
+ * exactly into six doubles (#two_product) where #two_product_exact says each
+ * does. Their sum is read first in doubles: rounded three times and each
  * product once, it lies within `4 * 2^-53` of the sum of the magnitudes of the
  * products, read within 2^-50 of it where that sum lies inside 2^-900 and
  * 2^900; otherwise exactly, as an expansion of the six doubles
@@ -9594,8 +9599,7 @@ plane_normal_offset_sign(const double *n, const double *a, const double *v)
     if (e != 0.0)
       return 2;
     two_product(n[k], d, &x[2 * k], &x[2 * k + 1]);
-    if (! isfinite(x[2 * k]) ||
-        (x[2 * k] != 0.0 && fabs(x[2 * k]) < DDB_EXACT_PRODUCT))
+    if (! isfinite(x[2 * k]) || ! two_product_exact(n[k], d))
       return 2;
   }
   double s = x[0] + x[2] + x[4];
@@ -9635,18 +9639,18 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
   static const double origin[3] = {0.0, 0.0, 0.0};
   static const double axis[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0},
     {0.0, 0.0, 1.0}};
-  /* In doubles first, as #triple_product_sign filters its determinant: each
-   * component is the difference of two products of differences each rounded
-   * once, within four units of rounding of the sum of the magnitudes of the
-   * products, read within 2^-50 of it where they lie inside 2^-900 and 2^900 */
+  /* In doubles first: each component lies within 2^-50 of its bound
+   * (#dbl_cross3_of), so a component exceeding 2^-50 of its bound has the
+   * sign of its exact value, which is final, where the bound lies inside
+   * 2^-900 and 2^900 */
   const double vs[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
   const double ws[3] = {c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]};
   double xs[3], ms[3];
   dbl_cross3_of(vs, ws, xs, ms);
   /* A component the bound does not tell is an exact zero where its two
-   * differences and its two products are exact, the products not below the
-   * least magnitude #two_product splits exactly, and the products are equal,
-   * as a face whose plane holds an axis has */
+   * differences and its two products are exact, each product split exactly
+   * (#two_product_exact), a product that underflows to zero included, and the
+   * products are equal, as a face whose plane holds an axis has */
   int exact = -1;     /* Read at the first component the bound leaves open */
   static const int ia[3][2] = {{1, 2}, {2, 0}, {0, 1}};
   bool told = true;
@@ -9675,8 +9679,8 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
       double pp, pe, qq, qe;
       two_product(vs[i], ws[j], &pp, &pe);
       two_product(vs[j], ws[i], &qq, &qe);
-      if (pe == 0.0 && qe == 0.0 && pp == qq &&
-          (pp == 0.0 || fabs(pp) >= DDB_EXACT_PRODUCT))
+      if (two_product_exact(vs[i], ws[j]) && two_product_exact(vs[j], ws[i]) &&
+          pe == 0.0 && qe == 0.0 && pp == qq)
       {
         sn[k] = 0;
         continue;
@@ -13347,6 +13351,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
 #define ARC_FILTER_MIN 0x1p-400
 #define ARC_FILTER_MAX 0x1p400
 
+/* The least square of a chord from the middle point of an arc that its circle
+ * is read on in doubles: a product of the centre that underflows then moves
+ * the centre by less than the error the circle is read with */
+#define ARC_CHORD2_MIN 0x1p-600
+
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
@@ -13355,7 +13364,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
  * rounds by a few epsilon of its size, so that D holds to 8 epsilon of |a| |b| and
  * N / D to 16 epsilon of |a| times |a| |b| / |D|. Where |a| |b| / |D| is at most
  * 2^20 the centre so lies within 2^-27 of the radius, with what the sums add;
- * otherwise, as outside #ARC_FILTER_MAX, nothing is read in doubles. The box
+ * otherwise, as outside #ARC_FILTER_MAX or where the square of a chord lies
+ * below #ARC_CHORD2_MIN, nothing is read in doubles. The squares and the cross
+ * product of the chords are read with their bounds (#dbl_dot2, #dbl_cross2),
+ * which carry DBL_MIN, so a square that underflows to 0 declines, and the side
+ * of the chord the arc lies on is the sign of `a x b`, which `D` holds. The box
  * holds the three points, and each extreme of the circle along an axis that
  * lies, or may lie, on the side of the chord the arc lies on
  * @param[in,out] arc Arc, its points set
@@ -13388,18 +13401,19 @@ exact_arc_bound(ExactArc *arc, double box[4])
     big = fmax(big, fmax(fabs(arc->m[0]), fabs(arc->m[1])));
     double ax = arc->s[0] - arc->m[0], ay = arc->s[1] - arc->m[1];
     double bx = arc->e[0] - arc->m[0], by = arc->e[1] - arc->m[1];
-    double a2 = ax * ax + ay * ay, b2 = bx * bx + by * by;
-    double d = 2.0 * (ax * by - ay * bx);
-    if (big <= ARC_FILTER_MAX && fabs(d) * 0x1p20 >= sqrt(a2) * sqrt(b2) &&
-        d != 0.0)
+    double ma, mb, md;
+    double a2 = dbl_dot2(ax, ay, ax, ay, &ma);
+    double b2 = dbl_dot2(bx, by, bx, by, &mb);
+    double d = 2.0 * dbl_cross2(ax, ay, bx, by, &md);
+    if (big <= ARC_FILTER_MAX && a2 >= ARC_CHORD2_MIN &&
+        b2 >= ARC_CHORD2_MIN && fabs(d) * 0x1p20 >= sqrt(ma) * sqrt(mb))
     {
       arc->cx = arc->m[0] + (a2 * by - b2 * ay) / d;
       arc->cy = arc->m[1] + (b2 * ax - a2 * bx) / d;
       arc->r = sqrt((arc->s[0] - arc->cx) * (arc->s[0] - arc->cx) +
         (arc->s[1] - arc->cy) * (arc->s[1] - arc->cy));
       err = 0x1p-27 * arc->r + 0x1p-50 * (big + arc->r);
-      side = ((arc->e[0] - arc->s[0]) * (arc->m[1] - arc->s[1]) -
-        (arc->e[1] - arc->s[1]) * (arc->m[0] - arc->s[0]) > 0.0) ? 1.0 : -1.0;
+      side = (d > 0.0) ? 1.0 : -1.0;
     }
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
@@ -24985,25 +24999,18 @@ relate_area_boundary_edge(const Edge *e)
  * band. The bound is computed FROM THE OPERANDS and decides only whether the
  * double is trustworthy, never what the answer is -- a wrong tolerance returns
  * a WRONG answer where a wrong filter returns NO answer, and it is that
- * asymmetry that makes the filter safe where a band is not. It is Shewchuk's
- * bound, written in terms of @p DBL_EPSILON so that it is arithmetic rather
- * than a constant anyone is invited to tune
+ * asymmetry that makes the filter safe where a band is not. It is the first
+ * stage of #cross_product_sign (#dbl_cross2_sign): Shewchuk's bound, written
+ * in terms of @p DBL_EPSILON so that it is arithmetic rather than a constant
+ * anyone is invited to tune, on the magnitude of the products plus DBL_MIN,
+ * which covers a product that underflows
  * @return 1 or -1 for the two sides, 0 for collinear or unable to tell
  */
 static int
 relate_orientation(double ax, double ay, double bx, double by, double cx,
   double cy)
 {
-  double left = (bx - ax) * (cy - ay);
-  double right = (by - ay) * (cx - ax);
-  double det = left - right;
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON *
-    (fabs(left) + fabs(right));
-  if (det > bound)
-    return 1;
-  if (det < - bound)
-    return -1;
-  return 0;
+  return dbl_cross2_sign(bx - ax, by - ay, cx - ax, cy - ay);
 }
 
 /**
@@ -26810,10 +26817,10 @@ typedef struct
  * and 0 where the sum of doubles cannot be trusted to carry the sign
  * @details The sign of the shoelace sum over the input vertices, each term
  * read relative to the first vertex. A term carries a rounding error of at
- * most 4 DBL_EPSILON times the magnitudes of its two products, and each
- * addition at most DBL_EPSILON times the partial sum, so the sign holds
- * wherever the sum exceeds (n + 8) DBL_EPSILON times the magnitudes of all
- * the products
+ * most 4 DBL_EPSILON times the magnitudes of its two products plus DBL_MIN,
+ * which covers a product that underflows (#dbl_cross2), and each addition at
+ * most DBL_EPSILON times the partial sum, so the sign holds wherever the sum
+ * exceeds (n + 8) DBL_EPSILON times the sum of those magnitudes
  */
 static int
 ring_orientation_sign(const POINTARRAY *pa)
@@ -26826,10 +26833,10 @@ ring_orientation_sign(const POINTARRAY *pa)
   {
     const POINT2D *p = getPoint2d_cp(pa, i);
     const POINT2D *q = getPoint2d_cp(pa, i + 1);
-    double left = (p->x - p0->x) * (q->y - p0->y);
-    double right = (p->y - p0->y) * (q->x - p0->x);
-    sum += left - right;
-    mag += fabs(left) + fabs(right);
+    double m;
+    sum += dbl_cross2(p->x - p0->x, p->y - p0->y, q->x - p0->x, q->y - p0->y,
+      &m);
+    mag += m;
   }
   double bound = ((double) pa->npoints + 8.0) * DBL_EPSILON * mag;
   return (sum > bound) - (sum < - bound);
@@ -29972,7 +29979,8 @@ meos_relate_pattern(const LWGEOM *g1, const LWGEOM *g2, const char *pattern,
   /* A pattern reads the cells it does not mark `*`, and those are the cells
    * the matrix is computed for */
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   char matrix[10];
   if (! relate_matrix(g1, g2, NULL, &q, false, matrix))
     return false;
@@ -30076,7 +30084,8 @@ meos_relate_pattern_ctx(const void *ctx1, const void *ctx2,
     return false;
 
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   RelateOperands ops;
   ops.op[0] = c1->op;
   ops.op[1] = c2->op;
@@ -31279,9 +31288,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
 {
   /* The value in doubles first, the tier 0 #cross_product_sign reads ahead of
    * its exact stage: each rounded difference, product and sum is within a
-   * unit in the last place of the magnitude of its terms, so the value is
-   * within 16 epsilon of that magnitude where every term stays between 2^-300
-   * and 2^300 */
+   * unit in the last place of the magnitude of its terms, the magnitude of a
+   * dot product carrying DBL_MIN for a product that underflows before the
+   * ordinate scales it (#dbl_dot2), so the value is within 16 epsilon of that
+   * magnitude where it stays between 2^-300 and 2^300 */
   {
     double rx = b->x - a->x, ry = b->y - a->y, wx = p->x - a->x,
       wy = p->y - a->y, dob = lift_ord(b, o) - lift_ord(a, o),
@@ -31291,8 +31301,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
      * everywhere */
     if (dp == 0.0 && dob == 0.0)
       return 0;
-    double rr = rx * rx + ry * ry, wr = wx * rx + wy * ry;
-    double mag = fabs(dp) * rr + fabs(dob) * (fabs(wx * rx) + fabs(wy * ry));
+    double mrr, mwr;
+    double rr = dbl_dot2(rx, ry, rx, ry, &mrr),
+      wr = dbl_dot2(wx, wy, rx, ry, &mwr);
+    double mag = fabs(dp) * mrr + fabs(dob) * mwr;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = dp * rr - dob * wr;
@@ -31340,8 +31352,9 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
 {
   /* Two segments whose lines cross, the sign of D decided exactly
    * (#cross_product_sign): the numerator in doubles first, within 16 epsilon
-   * of the magnitude of its terms, as #lift_cmp_vertex_segment bounds its
-   * value */
+   * of the magnitude of its terms, each cross product's carrying DBL_MIN for
+   * a product that underflows before the ordinate scales it (#dbl_cross2), as
+   * #lift_cmp_vertex_segment bounds its value */
   /* Two segments holding one ordinate at all four ends hold it everywhere, a
    * difference of two doubles being zero exactly where they are equal */
   if (lift_ord(a, o) == lift_ord(b, o) && lift_ord(a, o) == lift_ord(c, o) &&
@@ -31355,11 +31368,11 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
     double doac = lift_ord(a, o) - lift_ord(c, o),
       dob = lift_ord(b, o) - lift_ord(a, o),
       dod = lift_ord(d, o) - lift_ord(c, o);
-    double den = rx * sy - ry * sx, n1 = wx * sy - wy * sx,
-      n2 = wx * ry - wy * rx;
-    double mag = fabs(doac) * (fabs(rx * sy) + fabs(ry * sx)) +
-      fabs(dob) * (fabs(wx * sy) + fabs(wy * sx)) +
-      fabs(dod) * (fabs(wx * ry) + fabs(wy * rx));
+    double mden, mn1, mn2;
+    double den = dbl_cross2(rx, ry, sx, sy, &mden),
+      n1 = dbl_cross2(wx, wy, sx, sy, &mn1),
+      n2 = dbl_cross2(wx, wy, rx, ry, &mn2);
+    double mag = fabs(doac) * mden + fabs(dob) * mn1 + fabs(dod) * mn2;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = doac * den + dob * n1 - dod * n2;
