@@ -8443,7 +8443,7 @@ SELECT ttextFromMFJSON(asMFJSON(ttext '[AAA@2001-01-01, BBB@2001-01-02]', 1, 5))
 SELECT ttextFromMFJSON(asMFJSON(ttext '{[AAA@2001-01-01, BBB@2001-01-02], [CCC@2001-01-03, CCC@2001-01-04]}', 1, 5));
 SELECT COUNT(*) FROM tbl_tbool WHERE temp IS NOT NULL AND tboolFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_tint WHERE temp IS NOT NULL AND tintFromMFJSON(asMFJSON(temp)) <> temp;
-SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND asText(tfloatFromMFJSON(asMFJSON(temp))) <> asText(temp);
+SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND tfloatFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_ttext WHERE temp IS NOT NULL AND ttextFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_tbool WHERE temp IS NOT NULL AND tboolFromBinary(asBinary(temp, 'NDR')) <> temp;
 SELECT COUNT(*) FROM tbl_tint WHERE temp IS NOT NULL AND tintFromBinary(asBinary(temp, 'NDR')) <> temp;
