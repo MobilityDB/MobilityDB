@@ -385,4 +385,21 @@ CREATE OPERATOR -|- (
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
+CREATE FUNCTION spanDistance(tstzspan, trgeometry)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(trgeometry, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, trgeometry)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(trgeometry, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************/

@@ -3681,4 +3681,48 @@ tbox_hash_extended(const TBox *bbox, uint64 seed)
   return result;
 }
 
+/*****************************************************************************
+ * Distance of a timestamptz span or span set and the time span of a
+ * temporal box
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of
+ * a temporal box, as #distance_tstzspan_tstzspan answers for two spans
+ * @param[in] s Span
+ * @param[in] bbox Temporal box
+ * @errval NULL
+ * @csqlfn #Distance_tstzspan_tbox(), #Distance_tbox_tstzspan()
+ */
+Interval *
+distance_tstzspan_tbox(const Span *s, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_T(T_TBOX, bbox->flags))
+    return NULL;
+  return DatumGetIntervalP(distance_span_span(s, &bbox->period));
+}
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span
+ * of a temporal box, the distance of the span bounding the span set, as
+ * #distance_tstzspanset_tstzspan answers for a span
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @errval NULL
+ * @csqlfn #Distance_tstzspanset_tbox(), #Distance_tbox_tstzspanset()
+ */
+Interval *
+distance_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_T(T_TBOX, bbox->flags))
+    return NULL;
+  return DatumGetIntervalP(distance_spanset_span(ss, &bbox->period));
+}
+
 /*****************************************************************************/

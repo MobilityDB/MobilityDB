@@ -1,0 +1,16 @@
+CREATE FUNCTION spanDistance(tstzspan, {OTHER})
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_{CSIDE}'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance({OTHER}, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_{CSIDE}_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, {OTHER})
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_{CSIDE}'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance({OTHER}, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_{CSIDE}_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

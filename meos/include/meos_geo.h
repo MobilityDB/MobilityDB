@@ -1028,6 +1028,8 @@ extern int *tdisjoint_tgeoarr_tgeoarr(const Temporal **arr1, int count1, const T
 
 extern Temporal *tdistance_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid);
 extern Temporal *tdistance_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid);
+extern Interval *distance_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern Interval *distance_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
 extern double nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid);
 extern double nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid);
 extern double stbox_spatial_distance(const STBox *box1, const STBox *box2);

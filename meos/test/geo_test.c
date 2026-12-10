@@ -4620,6 +4620,26 @@ int main(void)
   assert(nad_tgeo_stbox(c2, b3, true) == 3.0);
   assert(nad_stbox_geo(b3, r2, true) == 4.0);
   assert(nad_stbox_geo(b2, r3, true) == 4.0);
+  /* The time distance of a timestamptz span or span set and a box is the one
+   * to the time span of the box, and a box without time has none */
+  Span *ts = tstzspan_in("[2001-01-05, 2001-01-06]");
+  SpanSet *tss = tstzspanset_in("{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}");
+  STBox *bt = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
+  Span *bp = stbox_to_tstzspan(bt);
+  Interval *di1 = distance_tstzspan_stbox(ts, bt);
+  Interval *di2 = distance_tstzspanset_stbox(tss, bt);
+  Interval *di0 = distance_tstzspan_tstzspan(ts, bp);
+  assert(di1 && di2 && di0 && memcmp(di1, di0, sizeof(Interval)) == 0 &&
+    memcmp(di2, di0, sizeof(Interval)) == 0 &&
+    (di0->time != 0 || di0->day != 0));
+  free(di1); free(di2); free(di0); free(bp); free(bt);
+  STBox *bx = stbox_in("STBOX X((1,1),(2,2))");
+  meos_errno_reset();
+  assert(distance_tstzspan_stbox(ts, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  assert(distance_tstzspanset_stbox(tss, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  free(bx); free(ts); free(tss);
   /* The geometries, and the greatest distance */
   GSERIALIZED *o2 = geom_in("Point(0 0)", -1);
   assert(geom_max_distance(r3, o2) == sqrt(2.0));

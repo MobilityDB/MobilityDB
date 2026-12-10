@@ -466,6 +466,28 @@ SELECT asText(afterTimestamp(tgeompoint '{[Point(1 1 1)@2001-01-01,
 		<para>Finally, it is worth noting that the bounding box operators read the dimensions both operands have, see <xref linkend="tgeo_different_dimensions"/>.</para>
 
 		<para>We refer to <xref linkend="box_topo_pos"/> for the bounding box operators.</para>
+
+		<itemizedlist>
+			<listitem xml:id="ttype_time_distance">
+				<indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm>
+				<para>Return the distance between a timestamptz span or span set and the time span of a temporal value or a box</para>
+				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+spanDistance(tstzspan,{ttype,tbox,stbox}) → interval
+spanDistance({ttype,tbox,stbox},tstzspan) → interval
+spansetDistance(tstzspanset,{ttype,tbox,stbox}) → interval
+spansetDistance({ttype,tbox,stbox},tstzspanset) → interval
+</programlisting>
+				<para>The time span of a temporal value or of a box with a time dimension has a distance to a timestamptz span or span set, the one between their bounding time spans. These functions have no operator, since the operator <varname>&lt;-&gt;</varname> with a temporal operand returns the temporal distance (see <xref linkend="portable_sql_distance"/>).</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT spanDistance(tfloat '[1@2001-01-01, 2@2001-01-03]', tstzspan '[2001-01-05, 2001-01-06]');
+-- 2 days
+SELECT spansetDistance(tstzspanset '{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}',
+  tbox 'TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-02])');
+-- 3 days
+</programlisting>
+			</listitem>
+		</itemizedlist>
 	</sect1>
 
 	<sect1 xml:id="ttype_comparisons">

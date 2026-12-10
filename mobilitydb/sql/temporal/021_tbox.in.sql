@@ -974,6 +974,23 @@ CREATE OPERATOR -|- (
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 
+CREATE FUNCTION spanDistance(tstzspan, tbox)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tbox, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tbox_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tbox)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tbox, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************
  * Position operators
  *****************************************************************************/

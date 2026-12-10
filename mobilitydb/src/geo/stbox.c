@@ -2483,3 +2483,83 @@ Stbox_hash_extended(PG_FUNCTION_ARGS)
 }
 
 /*****************************************************************************/
+
+/*****************************************************************************
+ * Distance of a timestamptz span or span set and the time span of a value
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Distance_tstzspan_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_tstzspan_stbox);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of a spatiotemporal box
+ * @sqlfn spanDistance()
+ */
+Datum
+Distance_tstzspan_stbox(PG_FUNCTION_ARGS)
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  Interval *result = distance_tstzspan_stbox(s, box);
+  PG_FREE_IF_COPY(s, 0);
+  PG_FREE_IF_COPY(box, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_stbox_tstzspan(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_stbox_tstzspan);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between the time span of a spatiotemporal box and a timestamptz span, the twin of
+ * #Distance_tstzspan_stbox
+ * @sqlfn spanDistance()
+ */
+Datum
+Distance_stbox_tstzspan(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  Span *s = PG_GETARG_SPAN_P(1);
+  Interval *result = distance_tstzspan_stbox(s, box);
+  PG_FREE_IF_COPY(box, 0);
+  PG_FREE_IF_COPY(s, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_tstzspanset_stbox(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_tstzspanset_stbox);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span of a spatiotemporal box
+ * @sqlfn spansetDistance()
+ */
+Datum
+Distance_tstzspanset_stbox(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  STBox *box = PG_GETARG_STBOX_P(1);
+  Interval *result = distance_tstzspanset_stbox(ss, box);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(box, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_stbox_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_stbox_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between the time span of a spatiotemporal box and a timestamptz span set, the twin of
+ * #Distance_tstzspanset_stbox
+ * @sqlfn spansetDistance()
+ */
+Datum
+Distance_stbox_tstzspanset(PG_FUNCTION_ARGS)
+{
+  STBox *box = PG_GETARG_STBOX_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  Interval *result = distance_tstzspanset_stbox(ss, box);
+  PG_FREE_IF_COPY(box, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+/*****************************************************************************/
