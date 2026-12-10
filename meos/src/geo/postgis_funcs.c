@@ -9858,13 +9858,14 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
 
 static int geog_cover_result(int result);
 
-/* The answer of the arc to the pole: 1 on an edge, the parity of the edges
- * it crosses otherwise, and an error where an exact sign is undecided
- * (#geog_cover_result) */
+/* The answer of the arc to the pole: the boundary on an edge, inside or
+ * outside by the parity of the edges it crosses otherwise, and an error where
+ * an exact sign is undecided (#geog_cover_result) */
 static inline int
 geog_meridian_answer(int on, int count)
 {
-  return geog_cover_result(on == 0 ? count % 2 : (on == 1 ? 1 : -1));
+  return geog_cover_result(on == 0 ? count % 2 :
+    (on == 1 ? GEOG_LOCATE_BOUNDARY : -1));
 }
 
 /**
@@ -10029,10 +10030,11 @@ geog_poly_cover_free(GeogPolyCover *pc)
     pfree(pc);
 }
 
-static int geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q);
+static int geog_poly_locate_at(const GeogPolyCover *pc, GeogPosition *q);
 
-/* Return a cover, 1 or 0, and an error where it is undecided (negative): the
- * answer of each path of #geog_poly_cover_at
+/* Return a location, #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or
+ * #GEOG_LOCATE_BOUNDARY, and an error where it is undecided (negative): the
+ * answer of each path of #geog_poly_locate_at
  * @errval INT_MAX
  */
 static int
@@ -10045,6 +10047,14 @@ geog_cover_result(int result)
     return INT_MAX;
   }
   return result;
+}
+
+/* Return 1 where a location (#geog_cover_result) is covered, inside the
+ * polygon or on its boundary, 0 where it is outside, and the error it holds */
+static inline int
+geog_locate_covers(int loc)
+{
+  return (loc == INT_MAX) ? INT_MAX : (loc != GEOG_LOCATE_OUTSIDE);
 }
 
 /* Return true where the sine of the latitude of a position lies within the
@@ -10082,18 +10092,22 @@ geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon, double lat)
 {
   GeogPosition q;
   return geog_cover_position(&pc->box, lon, lat, &q) ?
-    geog_poly_cover_at(pc, &q) : 0;
+    geog_locate_covers(geog_poly_locate_at(pc, &q)) : 0;
 }
 
 /**
- * @brief Return 1 where a polygon covers a position inside its box and 0
- * where it does not (#geog_poly_cover_lonlat)
+ * @brief Return where a polygon places a position inside its box,
+ * #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or #GEOG_LOCATE_BOUNDARY
+ * (#geog_poly_cover_lonlat)
+ * @details A position on an edge or at a vertex, those of the holes included,
+ * is on the boundary; any other is inside where the arc to a position outside
+ * crosses the edges an odd number of times
  * @param[in] pc Polygon read by #geog_poly_cover_make
  * @param[in,out] q Position (#geog_position_init)
  * @errval INT_MAX
  */
 static int
-geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
+geog_poly_locate_at(const GeogPolyCover *pc, GeogPosition *q)
 {
   POINT2D p = q->p;
   int n = pc->start[pc->nrings];
@@ -10135,7 +10149,7 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
         geog_store_reading(&all, i).vec, geog_store_reading(&all, j).vec, &p,
         vp, &side[i]);
       if (on == 1)
-        result = 1;
+        result = GEOG_LOCATE_BOUNDARY;
       else if (on == 2)
         result = -1;
     }
@@ -10183,8 +10197,8 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
 }
 
 /**
- * @brief Return 1 where a geography polygon covers a position inside its
- * grown box, read once for it, 0 where it does not
+ * @brief Return where a geography polygon places a position inside its grown
+ * box, read once for it (#geog_poly_locate_at)
  * @param[in] poly Geography polygon
  * @param[in] box,grown Its geodetic box and that box grown
  * (#geog_cover_box)
@@ -10192,7 +10206,7 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
  * @errval INT_MAX
  */
 static int
-geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
+geog_poly_locate_in(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
   GeogPosition *q)
 {
   const POINT2D *p = &q->p;
@@ -10229,7 +10243,7 @@ geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
   GeogPolyCover *pc = geog_poly_cover_make_box(poly, box, grown);
   if (! pc)
     return INT_MAX;
-  int result = geog_poly_cover_at(pc, q);
+  int result = geog_poly_locate_at(pc, q);
   geog_poly_cover_free(pc);
   return result;
 }
@@ -10252,7 +10266,7 @@ geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
   GeogPosition q;
   if (! geog_cover_position(&grown, lon, lat, &q))
     return false;
-  return geog_poly_covers_at(poly, &box, &grown, &q) == 1;
+  return geog_locate_covers(geog_poly_locate_in(poly, &box, &grown, &q)) == 1;
 }
 
 /* The release of a cover an entry of the relate cache keeps */
@@ -10334,8 +10348,10 @@ geog_gs_poly_view_free(LWPOLY *poly)
 }
 
 /**
- * @brief Return 1 where a serialized geography polygon covers a position,
- * exactly on its degrees, and 0 where it does not
+ * @brief Return where a serialized geography polygon places a position,
+ * exactly on its degrees: #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or
+ * #GEOG_LOCATE_BOUNDARY, the boundary being its edges and vertices, those of
+ * its holes included
  * @details A position whose latitude lies outside the box the value carries
  * is answered before the value is read, and a kept cover answers a position
  * of a longitude outside the spans of its edges before it reads any. The value is read as a distance reads it
@@ -10351,7 +10367,7 @@ geog_gs_poly_view_free(LWPOLY *poly)
  * @errval INT_MAX
  */
 int
-geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
+geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
 {
   GBOX box, grown;
   if (gserialized_get_gbox_p(gs, &box) != LW_SUCCESS)
@@ -10368,7 +10384,7 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
   const GeogPolyCover *kept = held ? relate_ctx_cover(held) : NULL;
   if (kept)
   {
-    int answer = geog_poly_cover_at(kept, &q);
+    int answer = geog_poly_locate_at(kept, &q);
     relate_ctx_return_geom(held);
     return answer;
   }
@@ -10387,7 +10403,7 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
     POINTARRAY stack[GEOG_VIEW_RINGS], *rstack[GEOG_VIEW_RINGS];
     LWPOLY view;
     geog_gs_poly_view(gs, &view, stack, rstack);
-    int result = geog_poly_covers_at(&view, &box, &grown, &q);
+    int result = geog_poly_locate_in(&view, &box, &grown, &q);
     geog_gs_poly_view_free(&view);
     return result;
   }
@@ -10409,10 +10425,24 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
         relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
     }
     if (pc)
-      result = geog_poly_cover_at(pc, &q);
+      result = geog_poly_locate_at(pc, &q);
   }
   relate_ctx_return_geom(ent);
   return result;
+}
+
+/**
+ * @brief Return 1 where a serialized geography polygon covers a position,
+ * on its boundary or inside it, exactly on its degrees, and 0 where it does
+ * not (#geog_gs_locate_lonlat)
+ * @param[in] gs Serialized geography polygon, not empty
+ * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
+ */
+int
+geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
+{
+  return geog_locate_covers(geog_gs_locate_lonlat(gs, lon, lat));
 }
 
 /**
