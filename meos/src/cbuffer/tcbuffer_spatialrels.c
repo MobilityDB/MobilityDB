@@ -150,7 +150,14 @@ spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   /* Extract the elements of the arguments, if they are collections */
   int count1, count2;
   GSERIALIZED **elems1 = geo_extract_elements(gs1, &count1);
+  if (! elems1)
+    return -1;
   GSERIALIZED **elems2 = geo_extract_elements(gs2, &count2);
+  if (! elems2)
+  {
+    pfree_array((void *) elems1, count1);
+    return -1;
+  }
   /* The quantifiers apply to the arguments of the relationship, which are the
    * two geometries in the order they are passed to it */
   bool allarg1, allarg2;
@@ -372,6 +379,8 @@ ea_spatialrel_tcbufferinst_geo(const TInstant *inst, const GSERIALIZED *gs,
   GSERIALIZED *trav = cbuffer_to_geom(cb);
   int result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
   pfree(trav);
+  if (result < 0)
+    return -1;
   return result ? 1 : 0;
 }
 
@@ -412,9 +421,11 @@ ea_spatialrel_tcbufferseq_discstep_geo(const TSequence *seq,
     {
       const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p(inst));
       GSERIALIZED *trav = cbuffer_to_geom(cb);
-      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert) ?
-        1 : 0;
+      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
+      result = result ? 1 : 0;
     }
     if (result == 1 && ever)
       return 1;
@@ -476,6 +487,8 @@ ea_spatialrel_tcbufferseq_linear_geo(const TSequence *seq,
       GSERIALIZED *trav = tcbuffersegm_traversed_area(inst1, inst2);
       result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
     }
     if (result == 1 && ever)
       return 1;

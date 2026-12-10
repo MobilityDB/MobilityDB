@@ -676,6 +676,11 @@ Datum
        * #geo_transform */
       GSERIALIZED *gs = geo_copy(DatumGetGserializedP(d));
       LWGEOM *geo = lwgeom_from_gserialized(gs);
+      if (! geo)
+      {
+        pfree(gs);
+        return PointerGetDatum(NULL);
+      }
       if (! lwgeom_transform(geo, (LWPROJ *) pj))
       {
         lwgeom_free(geo);

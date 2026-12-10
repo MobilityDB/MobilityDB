@@ -543,6 +543,8 @@ tdistance_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     Temporal * result = tdistance_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -672,6 +674,8 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     TInstant * result = nai_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -1898,6 +1902,8 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return -1.0;
     double result = nad_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -2614,6 +2620,8 @@ shortestline_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     GSERIALIZED * result = shortestline_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;

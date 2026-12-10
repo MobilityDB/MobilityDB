@@ -1161,10 +1161,19 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
     return NULL;
 
   GeoEdgeCtx *ctx = palloc0(sizeof(GeoEdgeCtx));
-  geo_set_stbox(gs, &ctx->box);
+  if (! geo_set_stbox(gs, &ctx->box))
+  {
+    pfree(ctx);
+    return NULL;
+  }
   ctx->srid = gserialized_get_srid(gs);
   /* Extract the edges */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+  {
+    pfree(ctx);
+    return NULL;
+  }
   ctx->edges = geom_extract_edges(geom);
   lwgeom_free(geom);
   ctx->nedges = (int) ctx->edges->count;
@@ -1202,12 +1211,15 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
  * caller holding only the serialized one would otherwise deserialize twice
  * @return As #geom_meos_coverage reports it: 1 covered, 0 a known type left
  * uncovered, -1 a type this build does not enumerate
+ * @errval INT_MAX
  */
 int
 geo_meos_coverage(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return INT_MAX;
   int result = geom_meos_coverage(geom);
   lwgeom_free(geom);
   return result;
@@ -1260,6 +1272,8 @@ geo_every_part_bounds_area(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result = geom_every_part_bounds_area(geom);
   lwgeom_free(geom);
   return result;
@@ -1296,6 +1310,8 @@ geo_points_covered(const GSERIALIZED *pts, const GSERIALIZED *gs, bool covered)
   bool hasz = (bool) FLAGS_GET_Z(pts->gflags);
   int count;
   GSERIALIZED **elems = geo_extract_elements(pts, &count);
+  if (! elems)
+    return NULL;
   LWGEOM **kept = palloc(sizeof(LWGEOM *) * Max(count, 1));
   int nkept = 0;
   for (int i = 0; i < count; i++)
@@ -1908,6 +1924,11 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
     return NULL;
 
   LWGEOM *lw = lwgeom_from_gserialized(line);
+  if (! lw)
+  {
+    geo_edge_ctx_free(ctx);
+    return NULL;
+  }
   int32_t srid = gserialized_get_srid(line);
   MeosArray *pieces = meos_array_create(sizeof(POINT2D));
   MeosArray *touches = meos_array_create(sizeof(POINT2D));
@@ -2175,13 +2196,16 @@ geo_intersects2d_ctx(const GSERIALIZED *gs, const void *ctxv)
     return false;
   /* Bounding box test */
   STBox box;
-  geo_set_stbox(gs, &box);
+  if (! geo_set_stbox(gs, &box))
+    return false;
   if (! overlaps_stbox_stbox(&box, &ctx->box))
     return false;
 
   /* Extract the edges of the geometry given, those of the context geometry
    * being already extracted and indexed */
   LWGEOM *lw = lwgeom_from_gserialized(gs);
+  if (! lw)
+    return false;
   MeosArray *edges = geom_extract_edges(lw);
   lwgeom_free(lw);
   int n = (int) edges->count;
@@ -2431,7 +2455,14 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
   /* Extract the edges of both geometries */
   LWGEOM *lw1 = lwgeom_from_gserialized(gs1);
+  if (! lw1)
+    return false;
   LWGEOM *lw2 = lwgeom_from_gserialized(gs2);
+  if (! lw2)
+  {
+    lwgeom_free(lw1);
+    return false;
+  }
   MeosArray *edges1 = geom_extract_edges(lw1);
   MeosArray *edges2 = geom_extract_edges(lw2);
   lwgeom_free(lw1); lwgeom_free(lw2);
@@ -3539,6 +3570,8 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
 
   /* Extract the edges */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   MeosArray *edges = geom_extract_edges(geom);
   lwgeom_free(geom);
   Edge **edge_ptrs = palloc(sizeof(Edge *) * edges->count);

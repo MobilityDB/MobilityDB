@@ -2399,6 +2399,8 @@ pose_apply_geo(const Pose *pose, const GSERIALIZED *body)
    * transform writes the coordinates in place, so the copy is what keeps the
    * body geometry unchanged */
   LWGEOM *lw = lwgeom_from_gserialized(body);
+  if (! lw)
+    return NULL;
   LWGEOM *world = lwgeom_clone_deep(lw);
   lwgeom_apply_pose(pose, world);
   if (world->bbox)
