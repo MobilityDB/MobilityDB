@@ -388,6 +388,25 @@ CREATE OPERATOR -|- (
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
+/*****************************************************************************/
+
+CREATE FUNCTION spanDistance(tstzspan, tpcpoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tpcpoint, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tpcpoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tpcpoint, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************
  * Temporal point cloud patch
  *****************************************************************************/
@@ -729,6 +748,25 @@ CREATE OPERATOR -|- (
   COMMUTATOR = -|-,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+
+/*****************************************************************************/
+
+CREATE FUNCTION spanDistance(tstzspan, tpcpatch)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tpcpatch, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tpcpatch)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tpcpatch, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 -- GENERATED-TEMPBOX-END tpcbox
 
 /*****************************************************************************/

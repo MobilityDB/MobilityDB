@@ -849,11 +849,15 @@ SELECT stbox 'STBOX ZT(((1,1,1),(3,3,3)),
 		<sect2>
 			<title>Operaciones topológicas</title>
 			<para>Hay cinco operadores topológicos: superposición (<varname>&amp;&amp;</varname>), contiene (<varname>@&gt;</varname>), es contenido (<varname>&lt;@</varname>), mismo (<varname>~=</varname>) y adyacente (<varname>-|-</varname>). Los operadores verifican la relación topológica entre los cuadros delimitadores teniendo en cuenta la dimensión de valor y/o de tiempo para todas las dimensiónes que estén presentes en ambos argumentos.</para>
-			<para>Un <varname>numspan</varname> o un <varname>tstzspan</varname> es operando de estos operadores frente a un <varname>tbox</varname>, en cualquier orden: el operador responde sobre el cuadro del span, que tiene solo la dimensión de valor o solo la de tiempo.</para>
+			<para>Un <varname>numspan</varname> o un <varname>tstzspan</varname> es operando de estos operadores frente a un <varname>tbox</varname>, y un <varname>tstzspan</varname> frente a un <varname>stbox</varname>, en cualquier orden: el operador responde sobre el cuadro del span, que tiene solo la dimensión de valor o solo la de tiempo. Un <varname>tstzspanset</varname> es operando de estos operadores frente a un <varname>tbox</varname> o un <varname>stbox</varname>, en cualquier orden, respondidos sobre el cuadro del span que lo delimita.</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT intspan '[1,5)' &amp;&amp; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
 -- true
 SELECT tstzspan '[2001-01-01,2001-01-03]' @&gt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+-- true
+SELECT tstzspan '[2001-01-01,2001-01-03]' &amp;&amp; stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+-- true
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}' &amp;&amp; stbox 'STBOX XT(((1,1),(5,5)),[2001-01-03,2001-01-03])';
 -- true
 </programlisting>
 
@@ -912,6 +916,7 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &lt;@
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 box ~= box → boolean
 </programlisting>
+					<para>El operador compara los cuadros delimitadores, no los valores, como <varname>~=</varname> de PostGIS compara los cuadros delimitadores de dos geometrías: dos valores con un mismo cuadro delimitador son el mismo sin ser iguales (<varname>=</varname>), y la igualdad de dos geometrías vértice por vértice es <link linkend="geo_orderingequals"><varname>orderingEquals</varname></link>. Las dimensiones comparadas son las que llevan ambos cuadros, como las compara <varname>~~=</varname> de PostGIS. Dos cuadros con Z se comparan también en Z, como lo hacen <varname>~~=</varname> y <varname>~==</varname> de PostGIS, mientras que <varname>~=</varname> de PostGIS lee solo los cuadros 2D. El cuadro delimitador de un valor temporal booleano, de texto o JSONB es un <varname>tstzspan</varname>, de su sola dimensión temporal, por lo que <varname>~=</varname> sobre dos de esos valores, o sobre uno y un <varname>tstzspan</varname>, compara sus rangos de tiempo; un <varname>numspan</varname> es el cuadro de la sola dimensión de valor frente a un <varname>tbox</varname> o un número temporal. Dos cuadros que son rangos son el mismo cuando son iguales, por lo que entre dos rangos el operador es <varname>=</varname>, como para los rangos de PostgreSQL, que no tienen <varname>~=</varname>. Un índice GiST o SP-GiST responde al operador, como responde a los de PostGIS.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tbox 'TBOXFLOAT XT((1,2),
   [2001-01-01,2001-01-02])' ~= tbox 'TBOXFLOAT T([2001-01-01,2001-01-02])';
@@ -947,11 +952,15 @@ SELECT stbox 'STBOX XT(((1,1),(3,3)),
 		<sect2>
 			<title>Operaciones de posición</title>
 			<para>Los operadores de posición consideran la posición relativa de los cuadros delimitadores. Los operadores <varname>&lt;&lt;</varname>, <varname>&gt;&gt;</varname>, <varname>&amp;&lt;</varname> y <varname>&amp;&gt;</varname> consideran el valor X para el tipo <varname>tbox</varname> y las coordenadas X para el tipo <varname>stbox</varname>, los operadores <varname>&lt;&lt;|</varname>, <varname>|&gt;&gt;</varname>, <varname>&amp;&lt;|</varname> y <varname>|&amp;&gt;</varname> consideran las coordenadas Y para el tipo <varname>stbox</varname>, los operadores <varname>&lt;&lt;/</varname>, <varname>/&gt;&gt;</varname>, <varname>&amp;&lt;/</varname> y <varname>/&amp;&gt;</varname> consideran las coordenadas Z para el tipo <varname>stbox</varname> y los operadores <varname>&lt;&lt;#</varname>, <varname>#&gt;&gt;</varname>, <varname>#&amp;&lt;</varname> y <varname>#&amp;&gt;</varname> consideran la dimensión de tiempo para los tipos <varname>tbox</varname> y <varname>stbox</varname>. Los operadores generan un error si ambos cuadros delimitadores no tienen la dimensión requerida.</para>
-			<para>Un <varname>numspan</varname> es operando de los operadores de la dimensión de valor frente a un <varname>tbox</varname>, y un <varname>tstzspan</varname> de los de la dimensión de tiempo, en cualquier orden, respondidos sobre el cuadro del span.</para>
+			<para>Un <varname>numspan</varname> es operando de los operadores de la dimensión de valor frente a un <varname>tbox</varname>, y un <varname>tstzspan</varname> de los de la dimensión de tiempo frente a un <varname>tbox</varname> o un <varname>stbox</varname>, en cualquier orden, respondidos sobre el cuadro del span, y también un <varname>tstzspanset</varname>, respondidos sobre el cuadro del span que lo delimita.</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT intspan '[1,5)' &amp;&lt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
 -- true
 SELECT tstzspan '[2001-01-05,2001-01-06]' #&gt;&gt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+-- true
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspan '[2001-01-05,2001-01-06]';
+-- true
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
 -- true
 </programlisting>
 

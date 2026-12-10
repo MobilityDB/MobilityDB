@@ -810,6 +810,14 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Bounding Box Operators</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="ttype_time_distance"><varname>spanDistance</varname>, <varname>spansetDistance</varname></link>: Return the distance between a timestamptz span or span set and the time span of a temporal value or a box</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Comparisons</title>
 			<sect3>
 				<title>Traditional Comparisons</title>

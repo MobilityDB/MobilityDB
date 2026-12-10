@@ -42,6 +42,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/spanset.h"
 #include "temporal/temporal.h"
@@ -2318,6 +2319,228 @@ minus_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
   return spanset_make_free(spans, nspans, NORMALIZE_NO, ORDER_NO);
 }
 
+/*****************************************************************************
+ * Set operators of a set and a span or a span set
+ *
+ * The family has no routine of its own for a set against a span: each
+ * function reads the set as its span set with #set_to_spanset and calls its
+ * span set sibling (#union_spanset_span, #union_spanset_spanset,
+ * #intersection_spanset_span, #minus_span_spanset, ...), as the operators of a
+ * value read the value as its span (#union_span_timestamptz).
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Union_set_span()
+ */
+SpanSet *
+union_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = union_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Union_span_set()
+ */
+SpanSet *
+union_span_set(const Span *s, const Set *set)
+{
+  return union_set_span(set, s);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Union_set_spanset()
+ */
+SpanSet *
+union_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = union_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the union of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Union_spanset_set()
+ */
+SpanSet *
+union_spanset_set(const SpanSet *ss, const Set *set)
+{
+  return union_set_spanset(set, ss);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Intersection_set_span()
+ */
+SpanSet *
+intersection_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = intersection_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Intersection_span_set()
+ */
+SpanSet *
+intersection_span_set(const Span *s, const Set *set)
+{
+  return intersection_set_span(set, s);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Intersection_set_spanset()
+ */
+SpanSet *
+intersection_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = intersection_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the intersection of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Intersection_spanset_set()
+ */
+SpanSet *
+intersection_spanset_set(const SpanSet *ss, const Set *set)
+{
+  return intersection_set_spanset(set, ss);
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Minus_set_span()
+ */
+SpanSet *
+minus_set_span(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(s, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = minus_spanset_span(ss, s);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a span and a set
+ * @param[in] s Span
+ * @param[in] set Set
+ * @csqlfn #Minus_span_set()
+ */
+SpanSet *
+minus_span_set(const Span *s, const Set *set)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(set, NULL);
+  SpanSet *ss = set_to_spanset(set);
+  if (! ss)
+    return NULL;
+  SpanSet *result = minus_span_spanset(s, ss);
+  pfree(ss);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Minus_set_spanset()
+ */
+SpanSet *
+minus_set_spanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(set, NULL); VALIDATE_NOT_NULL(ss, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = minus_spanset_spanset(ss1, ss);
+  pfree(ss1);
+  return result;
+}
+
+/**
+ * @ingroup meos_setspan_set
+ * @brief Return the difference of a span set and a set
+ * @param[in] ss Span set
+ * @param[in] set Set
+ * @csqlfn #Minus_spanset_set()
+ */
+SpanSet *
+minus_spanset_set(const SpanSet *ss, const Set *set)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(set, NULL);
+  SpanSet *ss1 = set_to_spanset(set);
+  if (! ss1)
+    return NULL;
+  SpanSet *result = minus_spanset_spanset(ss, ss1);
+  pfree(ss1);
+  return result;
+}
+
 /**
  * @ingroup meos_setspan_set
  * @brief Return the intersection of a span set and an integer
@@ -2915,5 +3138,205 @@ distance_tstzspanset_tstzspanset(const SpanSet *ss1, const SpanSet *ss2)
 {
   VALIDATE_TSTZSPANSET(ss1, NULL); VALIDATE_TSTZSPANSET(ss2, NULL);
   return DatumGetIntervalP(distance_spanset_spanset(ss1, ss2));
+}
+
+/*****************************************************************************
+ * Distance of a set and a span or a span set
+ *
+ * A set answers on its bounding span, as #distance_set_set and
+ * #distance_set_value do, and a span set on its own, as
+ * #distance_spanset_span does
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_internal_setspan_dist
+ * @brief Return the distance between a set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+Datum
+distance_set_span(const Set *set, const Span *s)
+{
+  assert(set); assert(s); assert(set->basetype == s->basetype);
+  Span s1;
+  set_set_span(set, &s1);
+  return distance_span_span(&s1, s);
+}
+
+/**
+ * @ingroup meos_internal_setspan_dist
+ * @brief Return the distance between a set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+Datum
+distance_set_spanset(const Set *set, const SpanSet *ss)
+{
+  assert(set); assert(ss); assert(set->basetype == ss->basetype);
+  Span s1;
+  set_set_span(set, &s1);
+  return distance_span_span(&s1, &ss->span);
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between an integer set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @errval -1
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+int
+distance_intset_intspan(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_INTSET(set, -1); VALIDATE_INTSPAN(s, -1);
+  return DatumGetInt32(distance_set_span(set, s));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a big integer set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @errval -1
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+int64
+distance_bigintset_bigintspan(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_BIGINTSET(set, -1); VALIDATE_BIGINTSPAN(s, -1);
+  return DatumGetInt64(distance_set_span(set, s));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a float set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @errval -1.0
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+double
+distance_floatset_floatspan(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_FLOATSET(set, -1.0); VALIDATE_FLOATSPAN(s, -1.0);
+  return DatumGetFloat8(distance_set_span(set, s));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance in days between a date set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @errval -1
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+int
+distance_dateset_datespan(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_DATESET(set, -1); VALIDATE_DATESPAN(s, -1);
+  return DatumGetInt32(distance_set_span(set, s));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a timestamptz set and a span
+ * @param[in] set Set
+ * @param[in] s Span
+ * @errval NULL
+ * @csqlfn #Distance_set_span() #Distance_span_set()
+ */
+Interval *
+distance_tstzset_tstzspan(const Set *set, const Span *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSET(set, NULL); VALIDATE_TSTZSPAN(s, NULL);
+  return DatumGetIntervalP(distance_set_span(set, s));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between an integer set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @errval -1
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+int
+distance_intset_intspanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_INTSET(set, -1); VALIDATE_INTSPANSET(ss, -1);
+  return DatumGetInt32(distance_set_spanset(set, ss));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a big integer set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @errval -1
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+int64
+distance_bigintset_bigintspanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_BIGINTSET(set, -1); VALIDATE_BIGINTSPANSET(ss, -1);
+  return DatumGetInt64(distance_set_spanset(set, ss));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a float set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @errval -1.0
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+double
+distance_floatset_floatspanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_FLOATSET(set, -1.0); VALIDATE_FLOATSPANSET(ss, -1.0);
+  return DatumGetFloat8(distance_set_spanset(set, ss));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance in days between a date set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @errval -1
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+int
+distance_dateset_datespanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_DATESET(set, -1); VALIDATE_DATESPANSET(ss, -1);
+  return DatumGetInt32(distance_set_spanset(set, ss));
+}
+
+/**
+ * @ingroup meos_setspan_dist
+ * @brief Return the distance between a timestamptz set and a span set
+ * @param[in] set Set
+ * @param[in] ss Span set
+ * @errval NULL
+ * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
+ */
+Interval *
+distance_tstzset_tstzspanset(const Set *set, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSET(set, NULL); VALIDATE_TSTZSPANSET(ss, NULL);
+  return DatumGetIntervalP(distance_set_spanset(set, ss));
 }
 

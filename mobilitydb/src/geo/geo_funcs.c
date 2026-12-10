@@ -259,6 +259,25 @@ Geo_same(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(result);
 }
 
+PGDLLEXPORT Datum Geog_covers(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_covers);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if the first geography covers the second one
+ * @sqlfn covers()
+ * @altsqlfn geoCovers()
+ */
+Datum
+Geog_covers(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_covers(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
 PGDLLEXPORT Datum Geog_intersects(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Geog_intersects);
 /**

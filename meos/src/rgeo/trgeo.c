@@ -106,23 +106,148 @@ ensure_valid_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 }
 
 /**
- * @brief Return the copy with no Z of a geometry with Z related to a temporal
- * rigid geometry without Z, and NULL otherwise, as #tgeo_geo_common_dims
- * gives it for a temporal geo
- * @details A temporal rigid geometry in two dimensions reads a geometry in
- * three dimensions in two, as its distances do. A NULL argument answers NULL,
- * so the validity function the caller runs next reports it
- * (#ensure_valid_trgeometry_geo)
- * @param[in] temp Temporal rigid geometry
- * @param[in] gs Geometry
+ * @brief Return true if the shadow on the ground of a temporal rigid geometry
+ * with Z moving in linear interpolation is its reference polygon moved by the
+ * x, the y and the yaw of each pose: the reference geometry is a polygon in a
+ * plane of constant z (#trgeometry_ref_is_flat) and every pose turns only
+ * about the vertical (#tpose_turns_about_vertical)
+ * @param[in] temp Temporal rigid geometry with Z
  */
-GSERIALIZED *
-trgeometry_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs)
+bool
+trgeometry_shadow_rigid(const Temporal *temp)
 {
-  if (! temp || ! gs || MEOS_FLAGS_GET_Z(temp->flags) ||
-      ! FLAGS_GET_Z(gs->gflags))
-    return NULL;
-  return geo_force2d_intl(gs);
+  return trgeometry_ref_is_flat(trgeometry_geom_p(temp)) &&
+    tpose_turns_about_vertical(temp);
+}
+
+/**
+ * @brief Return the shadow on the ground of a temporal rigid geometry in three
+ * dimensions, the exact projection of the body at every instant, or NULL with
+ * an error where no value states it
+ * @details A body in step or discrete interpolation casts at each instant
+ * the projection of the body placed at its pose, whatever its shape and its
+ * rotation: the temporal geometry of its placed bodies with no Z
+ * (#trgeometry_to_tgeometry, #tgeo_force2d_intl), whose faces the exact
+ * distance reads as polygons. A flat body moving in linear interpolation whose
+ * every pose turns only about the vertical (#trgeometry_shadow_rigid) casts
+ * its reference polygon moved by the x, the y and the yaw of each pose
+ * (#trgeometry_force2d). The shadow of a flat body that tilts in linear
+ * interpolation changes its shape between its instants, so it is no rigid
+ * body, and a body with a height has no reference polygon on the ground: no
+ * value states either
+ * @param[in] temp Temporal rigid geometry with Z
+ */
+Temporal *
+trgeometry_shadow(const Temporal *temp)
+{
+  if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+  {
+    Temporal *placed = trgeometry_to_tgeometry(temp);
+    if (! placed)
+      return NULL;
+    Temporal *result = tgeo_force2d_intl(placed);
+    pfree(placed);
+    return result;
+  }
+  if (trgeometry_shadow_rigid(temp))
+    return trgeometry_force2d(temp);
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED, "%s",
+    trgeometry_ref_is_flat(trgeometry_geom_p(temp)) ?
+    "The shadow on the ground of a temporal rigid geometry that tilts in "
+    "linear interpolation is not a rigid body" :
+    "The projection of a temporal rigid geometry to the ground needs a "
+    "reference geometry that is a polygon in a plane");
+  return NULL;
+}
+
+/**
+ * @brief Return 1 where a temporal rigid geometry and a geometry have
+ * different dimensions, setting the operands to read on the dimensions both
+ * have, 0 where they have the same, and -1 with an error where they cannot be
+ * read
+ * @details A geometry with Z facing a value with none is read with no Z, as
+ * #tgeo_geo_common_dims reads it for a temporal geo, and a temporal rigid
+ * geometry with Z by its shadow on the ground (#trgeometry_shadow), a
+ * temporal rigid geometry or a temporal geometry. An operand set differs from
+ * the argument where it is a new value, which the caller frees
+ * (#trgeometry_operand_free)
+ * @param[in] temp Temporal rigid geometry, not NULL
+ * @param[in] gs Geometry, not NULL
+ * @param[out] outt,outg Operands to read
+ */
+int
+trgeometry_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs,
+  const Temporal **outt, const GSERIALIZED **outg)
+{
+  *outt = temp; *outg = gs;
+  if (! MEOS_FLAGS_GET_Z(temp->flags))
+    return tgeo_geo_common_dims(temp, gs, outt, outg) ? 1 : 0;
+  if (FLAGS_GET_Z(gs->gflags))
+    return 0;
+  const Temporal *shadow = trgeometry_shadow(temp);
+  if (! shadow)
+    return -1;
+  *outt = shadow;
+  return 1;
+}
+
+/**
+ * @brief Return 1 where a temporal rigid geometry and a temporal point or
+ * another temporal rigid geometry have different dimensions, setting the
+ * operands to read on the dimensions both have, 0 where they have the same,
+ * and -1 with an error where they cannot be read
+ * @details A temporal point with Z facing a value with none is read with no
+ * Z, as #tgeo_tgeo_common_dims reads it, and a temporal rigid geometry with Z
+ * by its shadow on the ground (#trgeometry_shadow). A shadow that is a
+ * temporal geometry is read against a temporal geometry, so a temporal rigid
+ * geometry with no Z facing it is read as the body placed at each instant
+ * (#trgeometry_to_tgeometry). An operand set differs from the argument where
+ * it is a new value, which the caller frees (#trgeometry_operand_free)
+ * @param[in] temp1 Temporal rigid geometry, not NULL
+ * @param[in] temp2 Temporal point or temporal rigid geometry, not NULL
+ * @param[out] out1,out2 Operands to read
+ */
+int
+trgeometry_temporal_common_dims(const Temporal *temp1, const Temporal *temp2,
+  const Temporal **out1, const Temporal **out2)
+{
+  *out1 = temp1; *out2 = temp2;
+  bool hasz1 = MEOS_FLAGS_GET_Z(temp1->flags);
+  if (hasz1 == MEOS_FLAGS_GET_Z(temp2->flags))
+    return 0;
+  const Temporal *high = hasz1 ? temp1 : temp2;
+  const Temporal *low = hasz1 ? temp2 : temp1;
+  if (high->temptype != T_TRGEOMETRY)
+    return tgeo_tgeo_common_dims(temp1, temp2, out1, out2) ? 1 : 0;
+  Temporal *shadow = trgeometry_shadow(high);
+  if (! shadow)
+    return -1;
+  Temporal *other = NULL;
+  if (shadow->temptype == T_TGEOMETRY && low->temptype == T_TRGEOMETRY)
+  {
+    other = trgeometry_to_tgeometry(low);
+    if (! other)
+    {
+      pfree(shadow);
+      return -1;
+    }
+  }
+  *out1 = hasz1 ? shadow : (other ? other : temp1);
+  *out2 = hasz1 ? (other ? other : temp2) : shadow;
+  return 1;
+}
+
+/**
+ * @brief Free an operand that #trgeometry_geo_common_dims or
+ * #trgeometry_temporal_common_dims set where it differs from the argument
+ * @param[in] arg Argument
+ * @param[in] operand Operand read in its place
+ */
+void
+trgeometry_operand_free(const void *arg, const void *operand)
+{
+  if (operand != arg)
+    pfree((void *) operand);
 }
 
 /**

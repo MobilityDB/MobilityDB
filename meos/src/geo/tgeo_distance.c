@@ -81,11 +81,90 @@ extern double circ_tree_distance_tree_internal(const CIRC_NODE* n1,
  *****************************************************************************/
 
 /**
+ * @brief Set the real roots of the quadratic a t^2 + b t + c and return their
+ * number
+ * @details By the quadratic formula, the root with the plus sign first, a
+ * coefficient of magnitude at most 1e-18 being taken as zero: where a is, the
+ * root of the linear equation b t + c = 0, and none where b is too
+ * @param[in] a,b,c Coefficients of the quadratic
+ * @param[out] roots Instants, at most two
+ */
+static int
+dist_quadratic_roots(double a, double b, double c, double roots[2])
+{
+  int n = 0;
+  if (fabs(a) > 1e-18)
+  {
+    double disc = b * b - 4.0 * a * c;
+    if (disc >= 0.0)
+    {
+      double sd = sqrt(disc);
+      roots[n++] = (-b + sd) / (2.0 * a);
+      roots[n++] = (-b - sd) / (2.0 * a);
+    }
+  }
+  else if (fabs(b) > 1e-18)
+    roots[n++] = -c / b;
+  return n;
+}
+
+/**
+ * @brief Set the vertex -B/(2A) of the quadratic A t^2 + B t + C where
+ * |A| > 1e-18 and return the number of instants set, 1 or 0
+ * @param[in] A,B Coefficients of the quadratic
+ * @param[out] roots Instant
+ */
+static int
+dist_stationary_vertex(double A, double B, double roots[1])
+{
+  if (fabs(A) <= 1e-18)
+    return 0;
+  roots[0] = -B / (2.0 * A);
+  return 1;
+}
+
+/**
+ * @brief Set the instants at which sqrt(A t^2 + B t + C) - (R0 + DR t) may be
+ * stationary and return their number
+ * @details They are the real roots of the stationarity equation squared,
+ * (A^2 - A DR^2) t^2 + (A B - B DR^2) t + (B^2/4 - C DR^2) = 0
+ * (#dist_quadratic_roots), and the vertex -B/(2A) of the quadratic under the
+ * root (#dist_stationary_vertex), set only where |A| > 1e-18. A constant
+ * radius (DR zero) makes that equation (A t + B/2)^2 = 0, whose double root is
+ * the vertex, and the vertex alone is set: the quadratic formula loses half
+ * the digits of a double root. Otherwise the vertex is set after the roots
+ * where @p vertex is true. #tcbuffer_add_dist_turnpts passes false for a
+ * distance clamped at zero, whose stationary breakpoints are only the instants
+ * at which the length grows with DR, and #dist_segm_arc_dt passes false since
+ * it sets the vertex itself before the roots.
+ * @param[in] A,B,C Coefficients of the squared length
+ * @param[in] DR Rate of the subtracted value
+ * @param[in] vertex True to set the vertex where DR is not zero
+ * @param[out] roots Instants, at most three, the roots of the equation first
+ */
+int
+dist_stationary_roots(double A, double B, double C, double DR, bool vertex,
+  double roots[3])
+{
+  int n = 0;
+  if (DR != 0.0)
+  {
+    double DR_2 = DR * DR;
+    double a2 = A * (A - DR_2);
+    double a1 = B * (A - DR_2);
+    double a0 = 0.25 * B * B - C * DR_2;
+    n = dist_quadratic_roots(a2, a1, a0, roots);
+  }
+  if (vertex || DR == 0.0)
+    n += dist_stationary_vertex(A, B, &roots[n]);
+  return n;
+}
+
+/**
  * @brief Minimise f(t) = sqrt(A t^2 + B t + C) - (R0 + DR t) over [lo,hi],
  * setting @p argt, when given, to the argument of the minimum
- * @details Candidates are the interval endpoints and the real roots of the
- * stationarity equation squared, (A^2 - A DR^2) t^2 + (A B - B DR^2) t +
- * (B^2/4 - C DR^2) = 0. Spurious roots introduced by squaring only add
+ * @details Candidates are the interval endpoints and the instants of
+ * #dist_stationary_roots. Spurious roots introduced by squaring only add
  * larger values, so the minimum over the candidates is exact.
  */
 static double
@@ -96,31 +175,7 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
   int nc = 0;
   cand[nc++] = lo;
   cand[nc++] = hi;
-  double DR_2 = DR * DR;
-  double a2 = A * (A - DR_2);
-  double a1 = B * (A - DR_2);
-  double a0 = 0.25 * B * B - C * DR_2;
-  if (fabs(a2) > 1e-18)
-  {
-    double disc = a1 * a1 - 4.0 * a2 * a0;
-    if (disc >= 0.0)
-    {
-      double sd = sqrt(disc);
-      double two_a2 = 2.0 * a2;
-      cand[nc++] = (-a1 + sd) / two_a2;
-      cand[nc++] = (-a1 - sd) / two_a2;
-    }
-  }
-  else if (fabs(a1) > 1e-18)
-    cand[nc++] = -a0 / a1;
-  /* Vertex of the quadratic under the root. In the perpendicular regime that
-   * quadratic is a perfect square, so the stationarity discriminant above is a
-   * rounding-noise negative and its double root -B/(2A) is dropped; that root
-   * is the instant the moving centre crosses the edge's supporting line (an
-   * exact zero distance, i.e. an overlap), so add it explicitly to never miss
-   * it. */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
+  nc += dist_stationary_roots(A, B, C, DR, true, &cand[nc]);
   double best = DBL_MAX, bt = lo;
   for (int i = 0; i < nc; i++)
   {
@@ -344,8 +399,9 @@ dist_rest_point(double cx, double cy, double r1, double r2, double px,
  * edge, the value is the distance less that radius as
  * #point_segment_distance_offset_exact answers it, the double nearest the
  * exact one. Where the disc reaches the edge, the value is the rounded
- * distance less the radius, not positive, which the callers read to rank
- * overlaps.
+ * distance to the nearest point of the edge, that of
+ * #point_segment_param_exact, less the radius, not positive, which the
+ * callers read to rank overlaps.
  */
 static double
 dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
@@ -359,11 +415,11 @@ dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
   double clear = point_segment_distance_offset_exact(c, a, b, 2, r);
   if (clear > 0.0)
     return clear;
-  /* The rounded distance to the nearest point of the edge, less the radius */
-  double ux = e->x2 - e->x1, uy = e->y2 - e->y1, l2 = ux * ux + uy * uy;
-  double t = (l2 > 0.0) ? ((cx - e->x1) * ux + (cy - e->y1) * uy) / l2 : 0.0;
-  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-  double d = hypot(cx - (e->x1 + t * ux), cy - (e->y1 + t * uy)) - r;
+  /* The rounded distance to the nearest point of the edge
+   * (#point_segment_param_exact), less the radius */
+  double q[2];
+  (void) point_segment_param_exact(c, a, b, 2, q);
+  double d = hypot(cx - q[0], cy - q[1]) - r;
   return (d < 0.0) ? d : 0.0;
 }
 
@@ -451,7 +507,8 @@ dist_rest_bounds(double cx, double cy, double r1, double r2, const Edge *e,
  * (#segment_distance_square), and the distance rounded once to the double
  * nearest it (#point_segment_distance_offset_exact). The instant is the
  * earliest at which the least is reached: an end of the path, or the
- * parameter of the foot of an edge end on it. Where the squares are not
+ * position of an edge end along it (#point_segment_param_exact), read for
+ * the end that reaches it. Where the squares are not
  * compared, each of the four is rounded, and rounding is monotone, so the
  * least of them is the double nearest the least distance
  */
@@ -470,21 +527,11 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
   const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
   const double *pt[4][3] = {{c1, a, b}, {c2, a, b}, {a, c1, c2}, {b, c1, c2}};
-  /* The path moves where its ends differ, whatever its squared length rounds
-   * to, and the position of an edge end along it is read on that squared
-   * length where it is a normal double, exactly otherwise */
+  /* The path moves where its ends differ, and an edge end then stands at its
+   * position along it, read once the end that reaches the least is known;
+   * on a path of no length the edge ends stand at its start */
   const bool moves = (cx1 != cx2 || cy1 != cy2);
-  double dcx = cx2 - cx1, dcy = cy2 - cy1, l2 = dcx * dcx + dcy * dcy;
-  const bool normal = l2 >= DBL_MIN && l2 <= DBL_MAX;
-  double cand[4], t[4];
-  t[0] = 0.0;
-  t[1] = 1.0;
-  t[2] = ! moves ? 0.0 : (normal ?
-    linesegm_param(cx1, cy1, cx2, cy2, l2, a[0], a[1]) :
-    linesegm_param_wide(c1, c2, a));
-  t[3] = ! moves ? 0.0 : (normal ?
-    linesegm_param(cx1, cy1, cx2, cy2, l2, b[0], b[1]) :
-    linesegm_param_wide(c1, c2, b));
+  double cand[4], t[4] = {0.0, 1.0, 0.0, 0.0};
   int mask = segment_distance_square(c1, c2, a, b, 2);
   if (mask > 0)
   {
@@ -503,7 +550,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
         w = i;
     }
     if (argt)
-      *argt = t[w];
+      *argt = (moves && w >= 2) ?
+        point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
     return point_segment_distance_offset_exact(pt[w][0], pt[w][1], pt[w][2],
       2, 0.0);
   }
@@ -520,7 +568,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
       w = i;
   }
   if (argt)
-    *argt = t[w];
+    *argt = (moves && w >= 2) ?
+      point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
   return cand[w];
 }
 
@@ -1024,6 +1073,27 @@ dist_arc_power_coefs(double cx1, double cy1, double dcx, double dcy,
 }
 
 /**
+ * @brief Set the instants at which a moving point crosses the circle of an
+ * arc edge and return their number
+ * @details They are the roots of its power with respect to the circle
+ * (#dist_arc_power_coefs), a t^2 + b t + c with a = dcx^2 + dcy^2
+ * (#dist_quadratic_roots)
+ * @param[in] cx1,cy1 Point at t = 0
+ * @param[in] dcx,dcy Displacement of the point from t = 0 to t = 1
+ * @param[in] e Edge
+ * @param[out] roots Instants, at most two
+ */
+int
+dist_arc_crossings(double cx1, double cy1, double dcx, double dcy,
+  const Edge *e, double roots[2])
+{
+  const double a = dcx * dcx + dcy * dcy;
+  double b, c;
+  dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b, &c);
+  return dist_quadratic_roots(a, b, c, roots);
+}
+
+/**
  * @brief Minimum of [ dist(c(t), arc) - r(t) ] for t in [0,1], setting
  * @p out_t, when given, to the argument of the minimum (#dist_segm_arc_mindist
  * states how it is found)
@@ -1046,44 +1116,14 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   /* Circle crossings: the roots of the power of the moving centre */
   DistArc arc;
   dist_arc_init(e, &arc);
-  {
-    double b0, c0;
-    dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b0, &c0);
-    if (fabs(A) > 1e-18)
-    {
-      double disc = b0 * b0 - 4.0 * A * c0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-b0 + sd) / (2.0 * A);
-        cand[nc++] = (-b0 - sd) / (2.0 * A);
-      }
-    }
-    else if (fabs(b0) > 1e-18)
-      cand[nc++] = -c0 / b0;
-  }
-  /* Vertex of Q (closest approach to the centre) */
-  if (fabs(A) > 1e-18)
-    cand[nc++] = -B / (2.0 * A);
-  /* Stationary points of | sqrt(Q) - R | - r(t): (Q')^2 = 4 dr^2 Q */
-  {
-    const double dr_2 = dr * dr;
-    double a2 = A * (A - dr_2);
-    double a1 = B * (A - dr_2);
-    double a0 = 0.25 * B * B - C * dr_2;
-    if (fabs(a2) > 1e-18)
-    {
-      double disc = a1 * a1 - 4.0 * a2 * a0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        cand[nc++] = (-a1 + sd) / (2.0 * a2);
-        cand[nc++] = (-a1 - sd) / (2.0 * a2);
-      }
-    }
-    else if (fabs(a1) > 1e-18)
-      cand[nc++] = -a0 / a1;
-  }
+  nc += dist_arc_crossings(cx1, cy1, dcx, dcy, e, &cand[nc]);
+  /* Vertex of Q, the closest approach to the centre, and the stationary
+   * points of | sqrt(Q) - R | - r(t), whose squared equation
+   * (Q')^2 = 4 dr^2 Q does not depend on R; at a constant radius the vertex
+   * is their only instant */
+  if (dr != 0.0)
+    nc += dist_stationary_vertex(A, B, &cand[nc]);
+  nc += dist_stationary_roots(A, B, C, dr, false, &cand[nc]);
 
   double best = DBL_MAX, bt = 0.0;
   /* On-span candidates: exact distance to the arc's circle, angle-gated */
@@ -1158,54 +1198,6 @@ dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
   if (r1 == 0.0 && r2 == 0.0)
     return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t);
   return dist_segm_edge_walk(cx1, cy1, cx2, cy2, r1, r2, e, out_t);
-}
-
-/**
- * @brief Closest point on edge @p e to (px,py)
- * @details The closest point is the foot of the perpendicular at the
- * parameter `((p - a) . u) / (u . u)` of the edge `u = b - a`, clamped to
- * [0, 1], a point the function constructs. A degenerate edge is a point,
- * exactly. The parameter is a ratio, so the differences are first scaled by a
- * quarter where one of them overflows, and then `u` and `w` each by the power
- * of two that brings its largest component near one, all exact, so neither
- * the dot product nor the squared length overflows or underflows however far
- * apart the magnitudes of `u` and `w` are; the quotient is scaled back by the
- * ratio of the two powers, which leaves it the same double wherever the
- * unscaled products are in range. The point is `(1 - s) a + s b` where the
- * edge itself overflows
- */
-static void
-dist_geom_closest_on_edge(double px, double py, const Edge *e,
-  double *qx, double *qy)
-{
-  double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  if (ax == bx && ay == by) { *qx = ax; *qy = ay; return; }
-  double ux = bx - ax, uy = by - ay, wx = px - ax, wy = py - ay;
-  bool overflow = ! isfinite(ux) || ! isfinite(uy) || ! isfinite(wx) ||
-    ! isfinite(wy);
-  if (overflow)
-  {
-    ux = bx / 4.0 - ax / 4.0; uy = by / 4.0 - ay / 4.0;
-    wx = px / 4.0 - ax / 4.0; wy = py / 4.0 - ay / 4.0;
-  }
-  int ku, kw;
-  (void) frexp(fmax(fabs(ux), fabs(uy)), &ku);
-  (void) frexp(fmax(fabs(wx), fabs(wy)), &kw);
-  ux = ldexp(ux, - ku); uy = ldexp(uy, - ku);
-  wx = ldexp(wx, - kw); wy = ldexp(wy, - kw);
-  double s = ldexp((wx * ux + wy * uy) / (ux * ux + uy * uy), kw - ku);
-  if (s < 0.0) s = 0.0;
-  if (s > 1.0) s = 1.0;
-  if (overflow)
-  {
-    *qx = (1.0 - s) * ax + s * bx;
-    *qy = (1.0 - s) * ay + s * by;
-  }
-  else
-  {
-    *qx = ax + s * (bx - ax);
-    *qy = ay + s * (by - ay);
-  }
 }
 
 /**
@@ -1862,7 +1854,16 @@ dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
   if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
     dist_geom_closest_on_arc(ccx, ccy, e, &qx, &qy);
   else
-    dist_geom_closest_on_edge(ccx, ccy, e, &qx, &qy);
+  {
+    /* The nearest point of the edge, each coordinate the double nearest its
+     * exact value (#point_segment_param_exact) */
+    const double cc[2] = {ccx, ccy}, ea[2] = {e->x1, e->y1},
+      eb[2] = {e->x2, e->y2};
+    double q[2];
+    (void) point_segment_param_exact(cc, ea, eb, 2, q);
+    qx = q[0];
+    qy = q[1];
+  }
   double vx = qx - ccx, vy = qy - ccy;
   /* The distance of the centre to its closest point, as
    * #dist_geom_closest_on_arc reads it, defined wherever the coordinates
@@ -2231,10 +2232,12 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
       {
         assert(geom1->type == LINETYPE);
         LWLINE *lwline = lwgeom_as_lwline(geom1);
-        POINT3DZ a, b, closest;
+        POINT3DZ a, b;
         getPoint3dz_p(lwline->points, 0, &a);
         getPoint3dz_p(lwline->points, 1, &b);
-        *fraction = closest_point3dz_on_segment_ratio(&dl.p1, &a, &b, &closest);
+        const double p[3] = { dl.p1.x, dl.p1.y, dl.p1.z },
+          ca[3] = { a.x, a.y, a.z }, cb[3] = { b.x, b.y, b.z };
+        *fraction = point_segment_param_exact(p, ca, cb, 3, NULL);
       }
     }
     else
@@ -2249,10 +2252,11 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
       {
         assert(geom1->type == LINETYPE);
         LWLINE *lwline = lwgeom_as_lwline(geom1);
-        POINT2D closest;
-        *fraction = closest_point2d_on_segment_ratio(&dl.p1,
-          getPoint2d_cp(lwline->points, 0), getPoint2d_cp(lwline->points, 1),
-          &closest);
+        const POINT2D *a = getPoint2d_cp(lwline->points, 0);
+        const POINT2D *b = getPoint2d_cp(lwline->points, 1);
+        const double p[2] = { dl.p1.x, dl.p1.y }, ca[2] = { a->x, a->y },
+          cb[2] = { b->x, b->y };
+        *fraction = point_segment_param_exact(p, ca, cb, 2, NULL);
       }
     }
   }

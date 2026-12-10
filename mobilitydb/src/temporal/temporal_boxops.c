@@ -1132,3 +1132,83 @@ Adjacent_tnumber_tnumber(PG_FUNCTION_ARGS)
 
 /*****************************************************************************/
 /* GENERATED-BOXOPS-END tbox */
+
+/*****************************************************************************
+ * Distance of a timestamptz span or span set and the time span of a value
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Distance_tstzspan_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_tstzspan_temporal);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of a temporal value
+ * @sqlfn spanDistance()
+ */
+Datum
+Distance_tstzspan_temporal(PG_FUNCTION_ARGS)
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(1);
+  Interval *result = distance_tstzspan_temporal(s, temp);
+  PG_FREE_IF_COPY(s, 0);
+  PG_FREE_IF_COPY(temp, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_temporal_tstzspan(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_temporal_tstzspan);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between the time span of a temporal value and a timestamptz span, the twin of
+ * #Distance_tstzspan_temporal
+ * @sqlfn spanDistance()
+ */
+Datum
+Distance_temporal_tstzspan(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Span *s = PG_GETARG_SPAN_P(1);
+  Interval *result = distance_tstzspan_temporal(s, temp);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(s, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span of a temporal value
+ * @sqlfn spansetDistance()
+ */
+Datum
+Distance_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(1);
+  Interval *result = distance_tstzspanset_temporal(ss, temp);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(temp, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+PGDLLEXPORT Datum Distance_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_dist
+ * @brief Return the distance between the time span of a temporal value and a timestamptz span set, the twin of
+ * #Distance_tstzspanset_temporal
+ * @sqlfn spansetDistance()
+ */
+Datum
+Distance_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  Interval *result = distance_tstzspanset_temporal(ss, temp);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  PG_RETURN_INTERVAL_P(result);
+}
+
+/*****************************************************************************/

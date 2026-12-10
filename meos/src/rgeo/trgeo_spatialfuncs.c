@@ -584,16 +584,16 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
    * is zero, which the walk of the distance answers exactly, turning
    * included (#tdwithin_trgeometry_geo); the clip below reads the bodies and
    * targets the walk does not, and the upper borders a tile leaves out.  A
-   * body with Z in a plane of constant z that translates, against a target
-   * without Z, is read on the dimensions they share, its projection to the
-   * ground (#trgeometry_force2d), which moves rigidly with it */
+   * body with Z against a target without Z is read on the dimensions they
+   * share, its shadow on the ground (#trgeometry_shadow), where that shadow
+   * is a rigid body (#trgeometry_shadow_rigid); any other body is clipped
+   * placement by placement below */
   bool linear = MEOS_FLAGS_LINEAR_INTERP(temp->flags);
   Temporal *ground = NULL;
   if (linear && ! excl && MEOS_FLAGS_GET_Z(temp->flags) &&
-      ! FLAGS_GET_Z(gs->gflags) && trgeometry_ref_is_flat(ref) &&
-      trgeometry_translates(temp))
+      ! FLAGS_GET_Z(gs->gflags) && trgeometry_shadow_rigid(temp))
   {
-    ground = trgeometry_force2d(temp);
+    ground = trgeometry_shadow(temp);
     if (! ground)
     {
       *err = true;
@@ -797,22 +797,26 @@ trgeometry_restrict_overlap(const Temporal *temp, const SpanSet *ss, bool atfunc
 Temporal *
 trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfunc)
 {
+  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D, as
-   * #ea_spatialrel_trgeometry_geo does */
-  GSERIALIZED *flat = trgeometry_geo_common_dims(temp, gs);
+   * #tgeo_geo_common_dims reads it. A value with Z keeps its Z, since the
+   * restriction answers the value itself, and reads a geometry with no Z by
+   * its projection to the ground below */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  void *flat = MEOS_FLAGS_GET_Z(temp->flags) ? NULL :
+    tgeo_geo_common_dims(temp, gs, &t, &g);
   if (flat)
   {
-    Temporal *result = trgeometry_restrict_geom(temp, flat, atfunc);
+    Temporal *result = trgeometry_restrict_geom(t, g, atfunc);
     pfree(flat);
     return result;
   }
-  /* Ensure the validity of the arguments. The geometry is read on the
-   * dimensions the value and the geometry both have, as
-   * #trgeometry_restrict_stbox reads a box: a body with Z against a geometry
-   * without Z by its projection to the ground, which the overlap reads
-   * placement by placement and segment by segment
+  /* The geometry is read on the dimensions the value and the geometry both
+   * have, as #trgeometry_restrict_stbox reads a box: a body with Z against a
+   * geometry without Z by its projection to the ground, which the overlap
+   * reads placement by placement and segment by segment
    * (#trgeometry_overlap_spanset) */
-  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   if (! ensure_same_srid(tspatial_srid(temp), gserialized_get_srid(gs)))
     return NULL;
   /* An empty geometry, which no body meets in any dimension */

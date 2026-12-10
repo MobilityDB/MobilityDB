@@ -69,6 +69,7 @@
 #include "temporal/span.h"
 #include "temporal/meos_catalog.h"
 #include "pose/pose.h"
+#include "geo/tgeo_spatialfuncs.h"
 
 /*****************************************************************************
  * Tunables
@@ -847,17 +848,41 @@ push_event_grow(double t, double **events, int *nevents, int *cap)
 }
 
 /**
+ * @brief Append the fraction of a translation at which a vertex moving from
+ * @p v1 to @p v2 passes through the point @p p strictly inside it
+ * @details The meeting of a moving point and a point at rest is decided
+ * exactly (#pointsegm_meet_coord, as #pose_position_locate reads it), and
+ * dated on a coordinate of the vertex that changes sign about the point, as
+ * #tgeompointsegm_crossing dates a meeting. A vertex travelling along the
+ * line of its edge meets a point on that line at no crossing of the edge,
+ * only where one of its vertices passes through it
+ */
+static void
+push_vertex_through_point(const POINT2D *v1, const POINT2D *v2,
+  const POINT2D *p, double **events, int *nevents, int *cap)
+{
+  const double s[2] = {v1->x, v1->y}, e[2] = {v2->x, v2->y},
+    q[2] = {p->x, p->y};
+  int k = pointsegm_meet_coord(s, e, q, q, 2);
+  if (k >= 0)
+    push_event_grow((q[k] - s[k]) / (e[k] - s[k]), events, nevents, cap);
+  return;
+}
+
+/**
  * @brief Append the fractions of a translation at which a vertex of a moving
- * edge crosses a segment of a point array, or a vertex of the point array
- * crosses the moving edge
+ * edge crosses a segment of a point array or passes through one of its
+ * vertices, or a vertex of the point array crosses the moving edge
  * @details The events of #trgeometry_geom_clip_polygon, read on a point array
  * that need not close: a point has its vertex alone, a line the segments
  * between its consecutive vertices
  */
 static void
-clip_pa_m1_events(const POINT2D *a1, const POINT2D *b1, double dxd,
-  double dyd, const POINTARRAY *pa, double **events, int *nevents, int *cap)
+clip_pa_m1_events(const POINT2D *a1, const POINT2D *b1, const POINT2D *a2,
+  const POINT2D *b2, const POINTARRAY *pa, double **events, int *nevents,
+  int *cap)
 {
+  double dxd = a2->x - a1->x, dyd = a2->y - a1->y;
   double t;
   for (uint32_t i = 0; i < pa->npoints; i++)
   {
@@ -865,6 +890,8 @@ clip_pa_m1_events(const POINT2D *a1, const POINT2D *b1, double dxd,
     if (solve_m1_p_on_movingedge(pi->x, pi->y, a1->x, a1->y, b1->x, b1->y,
         dxd, dyd, &t))
       push_event_grow(t, events, nevents, cap);
+    push_vertex_through_point(a1, a2, pi, events, nevents, cap);
+    push_vertex_through_point(b1, b2, pi, events, nevents, cap);
     if (i == 0)
       continue;
     const POINT2D *pj = getPoint2d_cp(pa, i - 1);
@@ -885,22 +912,21 @@ trgeometry_geom_clip_events(const POINT2D *a1, const POINT2D *b1,
 {
   if (! geom || lwgeom_is_empty(geom))
     return;
-  double dxd = a2->x - a1->x, dyd = a2->y - a1->y;
   switch (geom->type)
   {
     case POINTTYPE:
-      clip_pa_m1_events(a1, b1, dxd, dyd, ((const LWPOINT *) geom)->point,
+      clip_pa_m1_events(a1, b1, a2, b2, ((const LWPOINT *) geom)->point,
         events, nevents, cap);
       break;
     case LINETYPE:
-      clip_pa_m1_events(a1, b1, dxd, dyd, ((const LWLINE *) geom)->points,
+      clip_pa_m1_events(a1, b1, a2, b2, ((const LWLINE *) geom)->points,
         events, nevents, cap);
       break;
     case POLYGONTYPE:
     {
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t r = 0; r < poly->nrings; r++)
-        clip_pa_m1_events(a1, b1, dxd, dyd, poly->rings[r], events, nevents,
+        clip_pa_m1_events(a1, b1, a2, b2, poly->rings[r], events, nevents,
           cap);
       break;
     }

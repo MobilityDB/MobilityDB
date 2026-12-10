@@ -38,6 +38,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/temporal.h"
 /* MobilityDB */
@@ -990,6 +991,256 @@ Minus_spanset_spanset(PG_FUNCTION_ARGS)
   return Setop_spanset_spanset(fcinfo, &minus_spanset_spanset);
 }
 
+/*****************************************************************************
+ * Set operators of a set and a span or a span set
+ *****************************************************************************/
+
+/**
+ * @brief Generic function for set operators on a set and a span, the twin of
+ * #Setop_spanset_span
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the operator
+ */
+static Datum
+Setop_set_span(FunctionCallInfo fcinfo,
+  SpanSet * (*func)(const Set *, const Span *))
+{
+  Set *set = PG_GETARG_SET_P(0);
+  Span *s = PG_GETARG_SPAN_P(1);
+  SpanSet *result = func(set, s);
+  PG_FREE_IF_COPY(set, 0);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_SPANSET_P(result);
+}
+
+/**
+ * @brief Generic function for set operators on a span and a set, the twin of
+ * #Setop_span_spanset
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the operator
+ */
+static Datum
+Setop_span_set(FunctionCallInfo fcinfo,
+  SpanSet * (*func)(const Span *, const Set *))
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  SpanSet *result = func(s, set);
+  PG_FREE_IF_COPY(set, 1);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_SPANSET_P(result);
+}
+
+/**
+ * @brief Generic function for set operators on a set and a span set, the twin
+ * of #Setop_spanset_spanset
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the operator
+ */
+static Datum
+Setop_set_spanset(FunctionCallInfo fcinfo,
+  SpanSet * (*func)(const Set *, const SpanSet *))
+{
+  Set *set = PG_GETARG_SET_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  SpanSet *result = func(set, ss);
+  PG_FREE_IF_COPY(set, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_SPANSET_P(result);
+}
+
+/**
+ * @brief Generic function for set operators on a span set and a set, the twin
+ * of #Setop_spanset_spanset
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the operator
+ */
+static Datum
+Setop_spanset_set(FunctionCallInfo fcinfo,
+  SpanSet * (*func)(const SpanSet *, const Set *))
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  SpanSet *result = func(ss, set);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(set, 1);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_SPANSET_P(result);
+}
+
+PGDLLEXPORT Datum Union_set_span(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Union_set_span);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the union of a set and a span
+ * @sqlfn setUnion()
+ * @sqlop @p +
+ */
+inline Datum
+Union_set_span(PG_FUNCTION_ARGS)
+{
+  return Setop_set_span(fcinfo, &union_set_span);
+}
+
+PGDLLEXPORT Datum Union_span_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Union_span_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the union of a span and a set
+ * @sqlfn spanUnion()
+ * @sqlop @p +
+ */
+inline Datum
+Union_span_set(PG_FUNCTION_ARGS)
+{
+  return Setop_span_set(fcinfo, &union_span_set);
+}
+
+PGDLLEXPORT Datum Union_set_spanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Union_set_spanset);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the union of a set and a span set
+ * @sqlfn setUnion()
+ * @sqlop @p +
+ */
+inline Datum
+Union_set_spanset(PG_FUNCTION_ARGS)
+{
+  return Setop_set_spanset(fcinfo, &union_set_spanset);
+}
+
+PGDLLEXPORT Datum Union_spanset_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Union_spanset_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the union of a span set and a set
+ * @sqlfn spansetUnion()
+ * @sqlop @p +
+ */
+inline Datum
+Union_spanset_set(PG_FUNCTION_ARGS)
+{
+  return Setop_spanset_set(fcinfo, &union_spanset_set);
+}
+
+PGDLLEXPORT Datum Intersection_set_span(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Intersection_set_span);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the intersection of a set and a span
+ * @sqlfn setIntersection()
+ * @sqlop @p *
+ */
+inline Datum
+Intersection_set_span(PG_FUNCTION_ARGS)
+{
+  return Setop_set_span(fcinfo, &intersection_set_span);
+}
+
+PGDLLEXPORT Datum Intersection_span_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Intersection_span_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the intersection of a span and a set
+ * @sqlfn spanIntersection()
+ * @sqlop @p *
+ */
+inline Datum
+Intersection_span_set(PG_FUNCTION_ARGS)
+{
+  return Setop_span_set(fcinfo, &intersection_span_set);
+}
+
+PGDLLEXPORT Datum Intersection_set_spanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Intersection_set_spanset);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the intersection of a set and a span set
+ * @sqlfn setIntersection()
+ * @sqlop @p *
+ */
+inline Datum
+Intersection_set_spanset(PG_FUNCTION_ARGS)
+{
+  return Setop_set_spanset(fcinfo, &intersection_set_spanset);
+}
+
+PGDLLEXPORT Datum Intersection_spanset_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Intersection_spanset_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the intersection of a span set and a set
+ * @sqlfn spansetIntersection()
+ * @sqlop @p *
+ */
+inline Datum
+Intersection_spanset_set(PG_FUNCTION_ARGS)
+{
+  return Setop_spanset_set(fcinfo, &intersection_spanset_set);
+}
+
+PGDLLEXPORT Datum Minus_set_span(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Minus_set_span);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the difference of a set and a span
+ * @sqlfn setMinus()
+ * @sqlop @p -
+ */
+inline Datum
+Minus_set_span(PG_FUNCTION_ARGS)
+{
+  return Setop_set_span(fcinfo, &minus_set_span);
+}
+
+PGDLLEXPORT Datum Minus_span_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Minus_span_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the difference of a span and a set
+ * @sqlfn spanMinus()
+ * @sqlop @p -
+ */
+inline Datum
+Minus_span_set(PG_FUNCTION_ARGS)
+{
+  return Setop_span_set(fcinfo, &minus_span_set);
+}
+
+PGDLLEXPORT Datum Minus_set_spanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Minus_set_spanset);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the difference of a set and a span set
+ * @sqlfn setMinus()
+ * @sqlop @p -
+ */
+inline Datum
+Minus_set_spanset(PG_FUNCTION_ARGS)
+{
+  return Setop_set_spanset(fcinfo, &minus_set_spanset);
+}
+
+PGDLLEXPORT Datum Minus_spanset_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Minus_spanset_set);
+/**
+ * @ingroup mobilitydb_setspan_set
+ * @brief Return the difference of a span set and a set
+ * @sqlfn spansetMinus()
+ * @sqlop @p -
+ */
+inline Datum
+Minus_spanset_set(PG_FUNCTION_ARGS)
+{
+  return Setop_spanset_set(fcinfo, &minus_spanset_set);
+}
+
 /******************************************************************************
  * Distance functions
  ******************************************************************************/
@@ -1082,6 +1333,84 @@ Distance_spanset_spanset(PG_FUNCTION_ARGS)
   Datum result = distance_spanset_spanset(ss1, ss2);
   PG_FREE_IF_COPY(ss1, 0);
   PG_FREE_IF_COPY(ss2, 1);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_set_span(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_set_span);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a set and a span, the twin of
+ * #Distance_spanset_span
+ * @sqlfn setDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_set_span(PG_FUNCTION_ARGS)
+{
+  Set *set = PG_GETARG_SET_P(0);
+  Span *s = PG_GETARG_SPAN_P(1);
+  Datum result = distance_set_span(set, s);
+  PG_FREE_IF_COPY(set, 0);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_span_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_span_set);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a span and a set, the twin of
+ * #Distance_span_spanset
+ * @sqlfn spanDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_span_set(PG_FUNCTION_ARGS)
+{
+  Span *s = PG_GETARG_SPAN_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  Datum result = distance_set_span(set, s);
+  PG_FREE_IF_COPY(set, 1);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_set_spanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_set_spanset);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a set and a span set, the twin of
+ * #Distance_spanset_spanset
+ * @sqlfn setDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_set_spanset(PG_FUNCTION_ARGS)
+{
+  Set *set = PG_GETARG_SET_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  Datum result = distance_set_spanset(set, ss);
+  PG_FREE_IF_COPY(set, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  PG_RETURN_DATUM(result);
+}
+
+PGDLLEXPORT Datum Distance_spanset_set(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Distance_spanset_set);
+/**
+ * @ingroup mobilitydb_setspan_dist
+ * @brief Return the distance between a span set and a set, the twin of
+ * #Distance_spanset_spanset
+ * @sqlfn spansetDistance()
+ * @sqlop @p <->
+ */
+Datum
+Distance_spanset_set(PG_FUNCTION_ARGS)
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  Set *set = PG_GETARG_SET_P(1);
+  Datum result = distance_set_spanset(set, ss);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(set, 1);
   PG_RETURN_DATUM(result);
 }
 

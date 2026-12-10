@@ -810,6 +810,14 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Operadores de cuadro delimitador</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="ttype_time_distance"><varname>spanDistance</varname>, <varname>spansetDistance</varname></link>: Devolver la distancia entre un intervalo o un conjunto de intervalos de timestamptz y el intervalo de tiempo de un valor temporal o de una caja</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Comparaciones</title>
 			<sect3>
 				<title>Comparaciones tradicionales</title>

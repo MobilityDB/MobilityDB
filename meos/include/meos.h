@@ -1134,12 +1134,15 @@ extern Set *intersection_set_date(const Set *s, DateADT d);
 extern Set *intersection_set_float(const Set *s, double d);
 extern Set *intersection_set_int(const Set *s, int i);
 extern Set *intersection_set_set(const Set *s1, const Set *s2);
+extern SpanSet *intersection_set_span(const Set *set, const Span *s);
+extern SpanSet *intersection_set_spanset(const Set *set, const SpanSet *ss);
 extern Set *intersection_set_text(const Set *s, const text *txt);
 extern Set *intersection_set_timestamptz(const Set *s, TimestampTz t);
 extern Span *intersection_span_bigint(const Span *s, int64 i);
 extern Span *intersection_span_date(const Span *s, DateADT d);
 extern Span *intersection_span_float(const Span *s, double d);
 extern Span *intersection_span_int(const Span *s, int i);
+extern SpanSet *intersection_span_set(const Span *s, const Set *set);
 extern Span *intersection_span_span(const Span *s1, const Span *s2);
 extern SpanSet *intersection_span_spanset(const Span *s, const SpanSet *ss);
 extern Span *intersection_span_timestamptz(const Span *s, TimestampTz t);
@@ -1147,6 +1150,7 @@ extern SpanSet *intersection_spanset_bigint(const SpanSet *ss, int64 i);
 extern SpanSet *intersection_spanset_date(const SpanSet *ss, DateADT d);
 extern SpanSet *intersection_spanset_float(const SpanSet *ss, double d);
 extern SpanSet *intersection_spanset_int(const SpanSet *ss, int i);
+extern SpanSet *intersection_spanset_set(const SpanSet *ss, const Set *set);
 extern SpanSet *intersection_spanset_span(const SpanSet *ss, const Span *s);
 extern SpanSet *intersection_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2);
 extern SpanSet *intersection_spanset_timestamptz(const SpanSet *ss, TimestampTz t);
@@ -1171,12 +1175,15 @@ extern Set *minus_set_date(const Set *s, DateADT d);
 extern Set *minus_set_float(const Set *s, double d);
 extern Set *minus_set_int(const Set *s, int i);
 extern Set *minus_set_set(const Set *s1, const Set *s2);
+extern SpanSet *minus_set_span(const Set *set, const Span *s);
+extern SpanSet *minus_set_spanset(const Set *set, const SpanSet *ss);
 extern Set *minus_set_text(const Set *s, const text *txt);
 extern Set *minus_set_timestamptz(const Set *s, TimestampTz t);
 extern SpanSet *minus_span_bigint(const Span *s, int64 i);
 extern SpanSet *minus_span_date(const Span *s, DateADT d);
 extern SpanSet *minus_span_float(const Span *s, double d);
 extern SpanSet *minus_span_int(const Span *s, int i);
+extern SpanSet *minus_span_set(const Span *s, const Set *set);
 extern SpanSet *minus_span_span(const Span *s1, const Span *s2);
 extern SpanSet *minus_span_spanset(const Span *s, const SpanSet *ss);
 extern SpanSet *minus_span_timestamptz(const Span *s, TimestampTz t);
@@ -1184,6 +1191,7 @@ extern SpanSet *minus_spanset_bigint(const SpanSet *ss, int64 i);
 extern SpanSet *minus_spanset_date(const SpanSet *ss, DateADT d);
 extern SpanSet *minus_spanset_float(const SpanSet *ss, double d);
 extern SpanSet *minus_spanset_int(const SpanSet *ss, int i);
+extern SpanSet *minus_spanset_set(const SpanSet *ss, const Set *set);
 extern SpanSet *minus_spanset_span(const SpanSet *ss, const Span *s);
 extern SpanSet *minus_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2);
 extern SpanSet *minus_spanset_timestamptz(const SpanSet *ss, TimestampTz t);
@@ -1208,12 +1216,15 @@ extern Set *union_set_date(const Set *s, DateADT d);
 extern Set *union_set_float(const Set *s, double d);
 extern Set *union_set_int(const Set *s, int i);
 extern Set *union_set_set(const Set *s1, const Set *s2);
+extern SpanSet *union_set_span(const Set *set, const Span *s);
+extern SpanSet *union_set_spanset(const Set *set, const SpanSet *ss);
 extern Set *union_set_text(const Set *s, const text *txt);
 extern Set *union_set_timestamptz(const Set *s, TimestampTz t);
 extern SpanSet *union_span_bigint(const Span *s, int64 i);
 extern SpanSet *union_span_date(const Span *s, DateADT d);
 extern SpanSet *union_span_float(const Span *s, double d);
 extern SpanSet *union_span_int(const Span *s, int i);
+extern SpanSet *union_span_set(const Span *s, const Set *set);
 extern SpanSet *union_span_span(const Span *s1, const Span *s2);
 extern SpanSet *union_span_spanset(const Span *s, const SpanSet *ss);
 extern SpanSet *union_span_timestamptz(const Span *s, TimestampTz t);
@@ -1221,6 +1232,7 @@ extern SpanSet *union_spanset_bigint(const SpanSet *ss, int64 i);
 extern SpanSet *union_spanset_date(const SpanSet *ss, DateADT d);
 extern SpanSet *union_spanset_float(const SpanSet *ss, double d);
 extern SpanSet *union_spanset_int(const SpanSet *ss, int i);
+extern SpanSet *union_spanset_set(const SpanSet *ss, const Set *set);
 extern SpanSet *union_spanset_span(const SpanSet *ss, const Span *s);
 extern SpanSet *union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2);
 extern SpanSet *union_spanset_timestamptz(const SpanSet *ss, TimestampTz t);
@@ -1234,18 +1246,26 @@ extern SpanSet *union_timestamptz_spanset(TimestampTz t, SpanSet *ss);
  *****************************************************************************/
 
 extern int64 distance_bigintset_bigintset(const Set *s1, const Set *s2);
+extern int64 distance_bigintset_bigintspan(const Set *set, const Span *s);
+extern int64 distance_bigintset_bigintspanset(const Set *set, const SpanSet *ss);
 extern int64 distance_bigintspan_bigintspan(const Span *s1, const Span *s2);
 extern int64 distance_bigintspanset_bigintspan(const SpanSet *ss, const Span *s);
 extern int64 distance_bigintspanset_bigintspanset(const SpanSet *ss1, const SpanSet *ss2);
 extern int distance_dateset_dateset(const Set *s1, const Set *s2);
+extern int distance_dateset_datespan(const Set *set, const Span *s);
+extern int distance_dateset_datespanset(const Set *set, const SpanSet *ss);
 extern int distance_datespan_datespan(const Span *s1, const Span *s2);
 extern int distance_datespanset_datespan(const SpanSet *ss, const Span *s);
 extern int distance_datespanset_datespanset(const SpanSet *ss1, const SpanSet *ss2);
 extern double distance_floatset_floatset(const Set *s1, const Set *s2);
+extern double distance_floatset_floatspan(const Set *set, const Span *s);
+extern double distance_floatset_floatspanset(const Set *set, const SpanSet *ss);
 extern double distance_floatspan_floatspan(const Span *s1, const Span *s2);
 extern double distance_floatspanset_floatspan(const SpanSet *ss, const Span *s);
 extern double distance_floatspanset_floatspanset(const SpanSet *ss1, const SpanSet *ss2);
 extern int distance_intset_intset(const Set *s1, const Set *s2);
+extern int distance_intset_intspan(const Set *set, const Span *s);
+extern int distance_intset_intspanset(const Set *set, const SpanSet *ss);
 extern int distance_intspan_intspan(const Span *s1, const Span *s2);
 extern int distance_intspanset_intspan(const SpanSet *ss, const Span *s);
 extern int distance_intspanset_intspanset(const SpanSet *ss1, const SpanSet *ss2);
@@ -1265,6 +1285,8 @@ extern double distance_spanset_float(const SpanSet *ss, double d);
 extern int distance_spanset_int(const SpanSet *ss, int i);
 extern Interval *distance_spanset_timestamptz(const SpanSet *ss, TimestampTz t);
 extern Interval *distance_tstzset_tstzset(const Set *s1, const Set *s2);
+extern Interval *distance_tstzset_tstzspan(const Set *set, const Span *s);
+extern Interval *distance_tstzset_tstzspanset(const Set *set, const SpanSet *ss);
 extern Interval *distance_tstzspan_tstzspan(const Span *s1, const Span *s2);
 extern Interval *distance_tstzspanset_tstzspan(const SpanSet *ss, const Span *s);
 extern Interval *distance_tstzspanset_tstzspanset(const SpanSet *ss1, const SpanSet *ss2);
@@ -1492,6 +1514,34 @@ extern bool overright_numspan_tbox(const Span *s, const TBox *bbox);
 extern bool overright_tbox_numspan(const TBox *bbox, const Span *s);
 extern bool right_numspan_tbox(const Span *s, const TBox *bbox);
 extern bool right_tbox_numspan(const TBox *bbox, const Span *s);
+
+/*****************************************************************************/
+
+/* Topological functions for a span set and a temporal box */
+
+extern bool adjacent_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool adjacent_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool contained_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool contained_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool contains_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool contains_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overlaps_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overlaps_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool same_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool same_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+
+/*****************************************************************************/
+
+/* Position functions for a span set and a temporal box */
+
+extern bool after_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool after_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool before_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool before_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overafter_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overafter_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
+extern bool overbefore_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss);
+extern bool overbefore_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
 
 /*****************************************************************************
  * Comparison functions for box types
@@ -2151,6 +2201,10 @@ extern Temporal *ttext_lower(const Temporal *temp);
 extern Temporal *tdistance_tfloat_float(const Temporal *temp, double d);
 extern Temporal *tdistance_tint_int(const Temporal *temp, int i);
 extern Temporal *tdistance_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);
+extern Interval *distance_tstzspan_temporal(const Span *s, const Temporal *temp);
+extern Interval *distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp);
+extern Interval *distance_tstzspan_tbox(const Span *s, const TBox *bbox);
+extern Interval *distance_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox);
 extern int64 nad_bigintspan_tbox(const Span *s, const TBox *bbox);
 extern double nad_tbox_tbox(const TBox *box1, const TBox *box2);
 extern double nad_floatspan_tbox(const Span *s, const TBox *bbox);

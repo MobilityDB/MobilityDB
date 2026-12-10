@@ -396,7 +396,9 @@ SELECT nearestApproachDistance(
 -------------------------------------------------------------------------------
 
 /* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
-/* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1)');
+-- A value with Z and an operand with no Z are read on the dimensions both
+-- have: the flat body is projected to the ground
+SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1)');
 /* Errors */ SELECT nearestApproachDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
 /* Errors */ SELECT nearestApproachInstant(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
 /* Errors */ SELECT shortestLine(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
@@ -406,7 +408,14 @@ SELECT nearestApproachDistance(
 -- in two dimensions, and two temporal rigid geometries of different
 -- dimensions raise an error
 SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', tgeompoint '[Point(5 0 7)@2001-01-01, Point(5 0 7)@2001-01-02]'));
-/* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01', trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));Pose(Point(1 1 5),1,0,0,0)@2001-01-01');
-/* Errors */ SELECT tDistance(trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));Pose(Point(1 1 5),1,0,0,0)@2001-01-01', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01');
+-- A square stood upright by a quarter turn about x casts the segment from
+-- (0 0) to (2 0) on the ground: in step interpolation its shadow at each
+-- instant answers, and in linear interpolation it is no rigid body
+SELECT round(tDistance(trgeometry 'Interp=Step;Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01,Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]', geometry 'Point(1 1)'), 6);
+/* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01,Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]', geometry 'Point(1 1)');
+-- A body with a height against a body with no Z is read by its shadow on
+-- the ground at each instant, which meets the square at the point (1 1)
+SELECT tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01', trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));Pose(Point(1 1 5),1,0,0,0)@2001-01-01');
+SELECT tDistance(trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));Pose(Point(1 1 5),1,0,0,0)@2001-01-01', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01');
 
 -------------------------------------------------------------------------------

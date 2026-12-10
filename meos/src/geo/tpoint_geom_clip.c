@@ -49,6 +49,7 @@
 #include "meos.h"
 #include "meos_internal_geo.h"
 #include "temporal/span.h"
+#include "temporal/tbool_ops.h"
 #include "temporal/temporal.h"
 #include "temporal/temporal_restrict.h"
 #include "temporal/temporal_rtree.h"
@@ -469,10 +470,10 @@ point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
  * (#point_on_segment_exact), as #linesegm_intersect_at decides the meeting of
  * the segment and a linear edge. A segment that does not move holds the point
  * for the whole of its extent where it stands exactly at it. A moving segment
- * holds it at the position #linesegm_param_wide reads, exactly 0 or 1 where
- * the point is one of its ends, at any magnitude of the coordinates. The
- * caller passes the per-thread array #intervals in @p ivs, read once for all
- * its segments
+ * holds it at the position #point_segment_param_exact reads, the double
+ * nearest it, exactly 0 or 1 where the point is one of its ends, at any
+ * magnitude of the coordinates. The caller passes the per-thread array
+ * #intervals in @p ivs, read once for all its segments
  */
 static void
 intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
@@ -514,7 +515,7 @@ intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
     /* The position of a point the segment holds, exactly 0 or 1 at its ends,
      * at any magnitude of the coordinates */
     const double pc[2] = {px, py};
-    double t = linesegm_param_wide(ac, bc, pc);
+    double t = point_segment_param_exact(pc, ac, bc, 2, NULL);
     span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
       T_FLOAT8, T_FLOATSPAN, &in);
     meos_array_add_intl(ivs, &in);
@@ -1564,21 +1565,20 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
 
 /**
  * @brief Return true if a point lies on the segment two points draw
+ * @details The point is a constructed one, so it lies on the segment where
+ * it is within the tolerance of the nearest point of the segment
+ * (#point_segment_param_exact) in each coordinate; a segment of equal ends
+ * is its first end
  */
 static bool
 point_on_segment_pts(const POINT2D *p, const POINT2D *a, const POINT2D *b)
 {
-  double dx = b->x - a->x, dy = b->y - a->y;
-  double len2 = dx * dx + dy * dy;
-  if (len2 <= MEOS_GEOM_TOLERANCE * MEOS_GEOM_TOLERANCE)
-    return fabs(p->x - a->x) <= MEOS_GEOM_TOLERANCE &&
-      fabs(p->y - a->y) <= MEOS_GEOM_TOLERANCE;
-  double t = ((p->x - a->x) * dx + (p->y - a->y) * dy) / len2;
-  if (t < 0.0) t = 0.0;
-  if (t > 1.0) t = 1.0;
-  double qx = a->x + t * dx, qy = a->y + t * dy;
-  return fabs(p->x - qx) <= MEOS_GEOM_TOLERANCE &&
-    fabs(p->y - qy) <= MEOS_GEOM_TOLERANCE;
+  const double cp[2] = {p->x, p->y}, ca[2] = {a->x, a->y},
+    cb[2] = {b->x, b->y};
+  double q[2];
+  (void) point_segment_param_exact(cp, ca, cb, 2, q);
+  return fabs(p->x - q[0]) <= MEOS_GEOM_TOLERANCE &&
+    fabs(p->y - q[1]) <= MEOS_GEOM_TOLERANCE;
 }
 
 /**
@@ -2574,42 +2574,15 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   }
 
   SpanSet *ss;
-  if (periods->count == 0)
-  {
-    if (clip)
-      goto cleanup_return;
-    ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  if (periods->count == 0 && clip)
+    goto cleanup_return;
+  ss = periods->count ? spanset_make_exp(periods->elems, periods->count,
+    periods->count, NORMALIZE, ORDER) : NULL;
+  result = clip ? temporal_restrict_tstzspanset(temp, ss, REST_AT) :
+    tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    if (clip)
-      result = temporal_restrict_tstzspanset(temp, ss, REST_AT);
-    else
-    {
-      SpanSet *ss1 = temporal_time(temp);
-      Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(false), T_TBOOL, ss1, STEP);
-      Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-      if (temp2)
-      {
-        Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss, STEP);
-        result = temporal_merge(temp2, temp3);
-        pfree(temp2); pfree(temp3);
-      }
-      else
-        result = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss1, STEP);
-      pfree(ss1); pfree(temp1);
-    }
-    pfree(ss);
-  }
-  
+
   /* Clean up and return */
 cleanup_return:
   meos_array_destroy(events);
@@ -3172,34 +3145,11 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   }
 
   /* Assemble the temporal Boolean over the whole time of the temporal point */
-  Temporal *result;
-  if (periods->count == 0)
-  {
-    SpanSet *ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  SpanSet *ss = periods->count ? spanset_make_exp(periods->elems,
+    periods->count, periods->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    SpanSet *ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    SpanSet *ss1 = temporal_time(temp);
-    Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss1, STEP);
-    Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-    if (temp2)
-    {
-      Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss, STEP);
-      result = temporal_merge(temp2, temp3);
-      pfree(temp2); pfree(temp3);
-    }
-    else
-      result = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss1, STEP);
-    pfree(ss1); pfree(temp1); pfree(ss);
-  }
 
   /* Clean up and return */
   meos_array_destroy(events);
