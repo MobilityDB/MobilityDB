@@ -104,6 +104,7 @@ tempspatialrel_families:
       - name: tContains
         directions:
           - {l: geometry, r: tgeompoint}
+          - {l: geography, r: tgeogpoint}
       - name: tCovers
         directions:
           - {l: geometry, r: tgeompoint}
@@ -130,6 +131,8 @@ tempspatialrel_families:
         directions:
           - {l: geometry,   r: tgeompoint}
           - {l: tgeompoint, r: geometry}
+          - {l: geography,  r: tgeogpoint}
+          - {l: tgeogpoint, r: geography}
       - name: tDwithin
         directions:
           - {l: geometry,   r: tgeompoint}

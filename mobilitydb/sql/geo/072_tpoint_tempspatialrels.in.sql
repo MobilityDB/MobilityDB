@@ -43,6 +43,10 @@ CREATE FUNCTION tContains(geometry, tgeompoint)
   RETURNS tbool
   AS 'MODULE_PATHNAME', 'Tcontains_geo_tgeo'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tContains(geography, tgeogpoint)
+  RETURNS tbool
+  AS 'MODULE_PATHNAME', 'Tcontains_geo_tgeo'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************
  * tCovers
@@ -126,6 +130,14 @@ CREATE FUNCTION tTouches(geometry, tgeompoint)
   AS 'MODULE_PATHNAME', 'Ttouches_geo_tgeo'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tTouches(tgeompoint, geometry)
+  RETURNS tbool
+  AS 'MODULE_PATHNAME', 'Ttouches_tgeo_geo'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tTouches(geography, tgeogpoint)
+  RETURNS tbool
+  AS 'MODULE_PATHNAME', 'Ttouches_geo_tgeo'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tTouches(tgeogpoint, geography)
   RETURNS tbool
   AS 'MODULE_PATHNAME', 'Ttouches_tgeo_geo'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
