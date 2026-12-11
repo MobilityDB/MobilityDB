@@ -528,7 +528,7 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
 
   /* 3D only if both arguments are 3D */
   datum_func2 func = MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags) ?
-      &datum_geom_intersects3d : &datum_geo_intersects2d;
+      &datum_geom_intersects3d : &datum_geom_intersects2d;
   return tinterrel_tspatial_base(temp, PointerGetDatum(gs), tinter, func);
 }
 
@@ -829,7 +829,7 @@ tinterrel_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2,
   {
     varfunc func = (MEOS_FLAGS_GET_Z(temp1->flags) &&
       MEOS_FLAGS_GET_Z(temp2->flags)) ?
-      (varfunc) &datum_geom_intersects3d : (varfunc) &datum_geo_intersects2d;
+      (varfunc) &datum_geom_intersects3d : (varfunc) &datum_geom_intersects2d;
     res = tspatialrel_tspatial_tspatial(temp1, temp2, NULL, func, 0,
       INVERT_NO);
   }

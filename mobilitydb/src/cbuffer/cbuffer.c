@@ -471,7 +471,7 @@ Cbuffer_radius(PG_FUNCTION_ARGS)
 {
   Cbuffer *cb = PG_GETARG_CBUFFER_P(0);
   double result = cbuffer_radius(cb);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

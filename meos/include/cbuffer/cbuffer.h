@@ -83,6 +83,8 @@ extern char *cbuffer_wkt_out(Datum value, int maxdd, bool extended,
 /* Accessor functions */
 
 extern const POINT2D *cbuffer_point2d_p(const Cbuffer *cb);
+extern void cbuffer_disc(const Cbuffer *cb, double *x, double *y,
+  double *r);
 extern Cbuffer *cbuffer_make_coords(int32_t srid, double x, double y,
   double radius);
 

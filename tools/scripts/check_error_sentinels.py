@@ -90,19 +90,21 @@ LOCATOR = re.compile(r"locate")
 # for an accessor and in the return line for a search, which collects into an
 # out-parameter and answers how many it collected.
 COUNT_DOC = re.compile(r"@(?:brief|return)\s+[^\n]*\bnumber of\b", re.I)
-# A distance answers with the maximum where its operands have no distance, an
-# empty geometry or values that share no time, and a distance of finite
-# operands can itself be the largest value of its type. The maximum is
-# therefore inside the domain of a distance and cannot also mean error, so the
-# error takes -1 -- outside the domain of a distance, which is never negative.
-# That is what the rule actually asks for, exactly as it asks it of the
-# predicates and the locators above. A distance is read from the group that
+# A distance of finite operands can itself be the largest value of its type.
+# The maximum is therefore inside the domain of a distance and cannot mean
+# error, so the error takes -1 -- outside the domain of a distance, which is
+# never negative. Operands with no distance, an empty geometry or values that
+# share no time, take the same -1 without raising, and meos_errno() tells the
+# two apart. That is what the rule actually asks for, exactly as it asks it of
+# the predicates and the locators above. A distance is read from the group that
 # documents it, every distance group being named after _dist,
 DISTANCE_GROUP = re.compile(r"@ingroup\s+meos_\w*_dist\b")
 # or, for a distance documented in another group, from its note stating the
 # domain the -1 lies outside, read as the predicates and the counts are read
-# from their doc
-DISTANCE_DOC = re.compile(r"A distance is never negative")
+# from their doc. A length, an area, a perimeter, a volume and a radius answer
+# every value from 0 to the largest double as a distance does, so their note
+# states the same domain and their error takes -1.0 the same way
+DISTANCE_DOC = re.compile(r"\bAn? \w+ is never negative")
 # A comparator answers -1, 0 or 1, so its domain is those three values and the
 # maximum lies outside it. That is the same domain rule the counts, the
 # predicates and the box distance follow, landing on INT_MAX here precisely

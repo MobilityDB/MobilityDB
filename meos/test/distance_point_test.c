@@ -739,7 +739,7 @@ int main(void)
   /* Two sequences touching only at an exclusive bound share no time */
   pairs++;
   pair_entry("[POINT(0 0)@2001-01-01, POINT(1 0)@2001-01-02)",
-    "[POINT(5 0)@2001-01-02, POINT(6 0)@2001-01-03]", DBL_MAX, 10.0, -1, -1);
+    "[POINT(5 0)@2001-01-02, POINT(6 0)@2001-01-03]", -1.0, 10.0, -1, -1);
   printf("%d pairs of moving points answered over continuous time\n", pairs);
 
   /* Two static geometries of straight edges: two points beyond the range of a

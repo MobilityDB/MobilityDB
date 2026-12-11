@@ -843,6 +843,22 @@ cbuffer_point2d_p(const Cbuffer *cb)
 }
 
 /**
+ * @brief Return in the last arguments the centre and the radius of a
+ * circular buffer, its disc
+ * @details The disc form of #cbuffer_point2d_p, in the shape in which the
+ * distance engine reads the disc of an instant (#DistInstDisc)
+ * @param[in] cb Circular buffer
+ * @param[out] x,y Centre
+ * @param[out] r Radius
+ */
+void
+cbuffer_disc(const Cbuffer *cb, double *x, double *y, double *r)
+{
+  assert(cb); assert(x); assert(y); assert(r);
+  *x = cb->x; *y = cb->y; *r = cb->radius;
+}
+
+/**
  * @ingroup meos_cbuffer_base_accessor
  * @brief Return a copy of the point of a circular buffer
  * @param[in] cb Circular buffer
@@ -861,13 +877,14 @@ cbuffer_point(const Cbuffer *cb)
  * @brief Return the radius of a circular buffer
  * @param[in] cb Circular buffer
  * @csqlfn #Cbuffer_radius()
- * @errval DBL_MAX
+ * @note A radius is never negative, so -1.0 states an error
+ * @errval -1.0
  */
 double
 cbuffer_radius(const Cbuffer *cb)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(cb, DBL_MAX);
+  VALIDATE_NOT_NULL(cb, -1.0);
   return cb->radius;
 }
 
@@ -1273,6 +1290,10 @@ cbuffer_geo_distance(const Cbuffer *cb, const GSERIALIZED *gs)
  * circular buffer at rest reads (#dist_segm_nad, as #nad_tcbuffer_geo answers
  * an instant). A geometry with no edge decomposition is measured against the
  * geometry of the disc.
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_cbuffer_geo() #Distance_geo_cbuffer()
  */
@@ -1295,7 +1316,7 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   double result = cbuffer_geo_distance(cb, gs);
   /* A distance of finite operands can exceed the largest double

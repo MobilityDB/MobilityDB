@@ -383,18 +383,6 @@ tcbufferdist_seq_make(const double *vals, const TimestampTz *ts, int n,
 }
 
 /**
- * @brief Read an instant of a temporal circular buffer as its disc, as
- * #tgeoinst_point2d reads an instant of a temporal point
- */
-static void
-tcbufferinst_disc(const TInstant *inst, double *x, double *y, double *r)
-{
-  const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-  const POINT2D *p = cbuffer_point2d_p(c);
-  *x = p->x; *y = p->y; *r = c->radius;
-}
-
-/**
  * @brief Return the temporal distance of one temporal circular buffer
  * sequence to a geometry given as its edge decomposition
  */
@@ -1328,10 +1316,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   const void *ctxv, double *outlo, double *outhi, int maxout)
 {
   const TcbufferGeoCtx *ctx = (const TcbufferGeoCtx *) ctxv;
-  const POINT2D *p1 = cbuffer_point2d_p(cb1);
-  const POINT2D *p2 = cbuffer_point2d_p(cb2);
-  double cx1 = p1->x, cy1 = p1->y, r1 = cb1->radius;
-  double cx2 = p2->x, cy2 = p2->y, r2 = cb2->radius;
+  double cx1, cy1, r1, cx2, cy2, r2;
+  cbuffer_disc(cb1, &cx1, &cy1, &r1);
+  cbuffer_disc(cb2, &cx2, &cy2, &r2);
   int ncap = 2 + 8 * ctx->g.n;
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
@@ -1618,6 +1605,29 @@ tcbuffer_disc_touch_ctx(const Cbuffer *cb, const void *ctxv)
 }
 
 /**
+ * @brief Return in the last arguments the container and the contained disk
+ * of a disc context at the start and at the end of a segment of the moving
+ * disk
+ * @details The disc twin of #tcbuffersegm_discs: the moving disk is
+ * @p cb1 to @p cb2 and the static disk is that of the context, which states
+ * which of the two contains the other. An instant is the segment of @p cb1
+ * to itself
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] d Disc context
+ * @param[out] outer Container at the start and at the end of the segment
+ * @param[out] inner Contained disk at the start and at the end of the segment
+ */
+static void
+tcbuffer_disc_order(const Cbuffer *cb1, const Cbuffer *cb2,
+  const TcbufferDiscCtx *d, const Cbuffer **outer, const Cbuffer **inner)
+{
+  const Cbuffer **moving = d->container_is_temporal ? outer : inner;
+  const Cbuffer **fixed = d->container_is_temporal ? inner : outer;
+  moving[0] = cb1; moving[1] = cb2;
+  fixed[0] = fixed[1] = &d->cb;
+}
+
+/**
  * @brief Return true if the geometry contains (@p strict) or covers
  * (not @p strict) a stationary circular buffer
  * @details A geometry covers a disk when the disk lies in its closed region,
@@ -1645,11 +1655,10 @@ tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctxv, bool strict)
     /* Two disks: the static relationships, decided exactly. The moving disk
      * is @p cb; the static disk and the containment direction come from the
      * context */
-    const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
-    const Cbuffer *outer = d->container_is_temporal ? cb : &d->cb;
-    const Cbuffer *inner = d->container_is_temporal ? &d->cb : cb;
-    return (strict ? cbuffer_contains(outer, inner) :
-      cbuffer_covers(outer, inner)) == 1;
+    const Cbuffer *outer[2], *inner[2];
+    tcbuffer_disc_order(cb, cb, (const TcbufferDiscCtx *) ctxv, outer, inner);
+    return (strict ? cbuffer_contains(outer[0], inner[0]) :
+      cbuffer_covers(outer[0], inner[0])) == 1;
   }
   /* A disk clear of the box of the geometry does not lie in it */
   if (tcbufferseg_clear_of_box_ctx(cb, cb, ctxv))
@@ -1687,10 +1696,9 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   if (tcbufferseg_clear_of_box_ctx(cb1, cb2, ctxv))
     return 0;
   const TcbufferGeoCtx *ctx = (const TcbufferGeoCtx *) ctxv;
-  const POINT2D *p1 = cbuffer_point2d_p(cb1);
-  const POINT2D *p2 = cbuffer_point2d_p(cb2);
-  double cx1 = p1->x, cy1 = p1->y, r1 = cb1->radius;
-  double cx2 = p2->x, cy2 = p2->y, r2 = cb2->radius;
+  double cx1, cy1, r1, cx2, cy2, r2;
+  cbuffer_disc(cb1, &cx1, &cy1, &r1);
+  cbuffer_disc(cb2, &cx2, &cy2, &r2);
   int ncap = 8 * ctx->g.n + 2;
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
@@ -1804,14 +1812,12 @@ tcbuffer_disc_seg_period(const Cbuffer *cb1, const Cbuffer *cb2,
 {
   if (*(const int *) ctxv != TCBUF_CTX_DISC)
     return -1;
-  const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
-  const double m0[2] = {cb1->x, cb1->y}, m1[2] = {cb2->x, cb2->y};
-  const double s[2] = {d->cb.x, d->cb.y};
-  if (d->container_is_temporal)
-    return point_motion_contains_period_exact(m0, m1, s, s, 2, cb1->radius,
-      cb2->radius, d->cb.radius, d->cb.radius, strict, D, n1, n2);
-  return point_motion_contains_period_exact(s, s, m0, m1, 2, d->cb.radius,
-    d->cb.radius, cb1->radius, cb2->radius, strict, D, n1, n2);
+  const Cbuffer *outer[2], *inner[2];
+  tcbuffer_disc_order(cb1, cb2, (const TcbufferDiscCtx *) ctxv, outer, inner);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(outer[0], outer[1], inner[0], inner[1], seg, rad);
+  return point_motion_contains_period_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], strict, D, n1, n2);
 }
 
 /**
@@ -1833,14 +1839,12 @@ tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctxv, bool strict, bool ever)
 {
   assert(*(const int *) ctxv == TCBUF_CTX_DISC);
-  const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
-  const double m0[2] = {cb1->x, cb1->y}, m1[2] = {cb2->x, cb2->y};
-  const double s[2] = {d->cb.x, d->cb.y};
-  if (d->container_is_temporal)
-    return point_motion_contains_inside_exact(m0, m1, s, s, 2, cb1->radius,
-      cb2->radius, d->cb.radius, d->cb.radius, strict, ever);
-  return point_motion_contains_inside_exact(s, s, m0, m1, 2, d->cb.radius,
-    d->cb.radius, cb1->radius, cb2->radius, strict, ever);
+  const Cbuffer *outer[2], *inner[2];
+  tcbuffer_disc_order(cb1, cb2, (const TcbufferDiscCtx *) ctxv, outer, inner);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(outer[0], outer[1], inner[0], inner[1], seg, rad);
+  return point_motion_contains_inside_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], strict, ever);
 }
 
 /*****************************************************************************
@@ -1879,6 +1883,10 @@ nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
  * @param[in] temp Temporal circular buffer
  * @param[in] gs Geometry
  * @csqlfn #NAD_tcbuffer_geo() #NAD_geo_tcbuffer()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -1900,7 +1908,7 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   double result = nad_tcbuffer_geo_analytic(temp, gs);
   /* A distance of finite operands can exceed the largest double
@@ -1917,6 +1925,10 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal circular buffer
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tcbuffer_stbox() #NAD_stbox_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -1934,12 +1946,12 @@ nad_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   GSERIALIZED *trav = tcbuffer_traversed_area(temp1, false);
@@ -2010,6 +2022,10 @@ tcbufferseg_distance_lb(Datum start1, Datum end1, Datum start2, Datum end2)
  * @brief Return the nearest approach distance of two temporal circular buffers
  * @param[in] temp1,temp2 Temporal circular buffers
  * @csqlfn #NAD_tcbuffer_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2035,7 +2051,7 @@ nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2526,7 +2542,11 @@ mindistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
  * stops once no pair left can improve it and no traversed area is built
  * @param[in] arr1,arr2 Arrays of temporal circular buffers
  * @param[in] count1,count2 Array lengths
- * @return Minimum spatial distance, DBL_MAX for an empty array
+ * @return Minimum spatial distance
+ * @note An empty array has no value to measure from, so the arrays have no
+ * distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Mindistance_tcbufferarr_tcbufferarr()
  */
@@ -2537,7 +2557,7 @@ mindistance_tcbufferarr_tcbufferarr(const Temporal **arr1, int count1,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(arr1, -1.0); VALIDATE_NOT_NULL(arr2, -1.0);
   if (count1 <= 0 || count2 <= 0)
-    return DBL_MAX;
+    return -1.0;
   for (int i = 0; i < count1; i++)
     VALIDATE_TCBUFFER(arr1[i], -1.0);
   for (int j = 0; j < count2; j++)

@@ -50,12 +50,12 @@
 #include <stdlib.h>
 #include <meos.h>
 
-/* A typed distance read as #nad_tbox_tbox answers it: in doubles, with DBL_MAX
+/* A typed distance read as #nad_tbox_tbox answers it: in doubles, with -1.0
  * where the operands share no time */
 static double
 as_box_distance(double d, double sentinel)
 {
-  return d == sentinel ? DBL_MAX : d;
+  return d == sentinel ? -1.0 : d;
 }
 
 /* The temporal number restricted to the period of the box, if it has one */

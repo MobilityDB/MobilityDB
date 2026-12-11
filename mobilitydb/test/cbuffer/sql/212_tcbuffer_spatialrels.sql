@@ -358,6 +358,12 @@ SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-02]', tcbuffer '{Cbuf
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-02, Cbuffer(Point(2 2),0.5)@2001-01-03, Cbuffer(Point(1 1),0.5)@2001-01-05]', tcbuffer '{Cbuffer(Point(1 1),0.5)@2001-01-04, Cbuffer(Point(2 2),0.5)@2001-01-06}', 10);
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(1 1),0.5)@2001-01-02]', tcbuffer '[Cbuffer(Point(2 2),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 2);
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(0 0),0.5)@2001-01-02]', tcbuffer '[Cbuffer(Point(0 2),0.5)@2001-01-01, Cbuffer(Point(1 1),0.5)@2001-01-02]', 2);
+-- A centre whose coordinates differ by more than the largest double, read at
+-- an instant of the other buffer inside its segment: the two buffers meet there
+SELECT eDwithin(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-02 00:00:01]', 1);
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-02', 1);
+SELECT eDwithin(atTime(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', timestamptz '2001-01-02'), tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-02', 1);
+
 -- Two buffers apart at both ends of a segment and meeting only inside it, at
 -- projected coordinates: the first centre jumps 330 km in 4 seconds and passes
 -- 64.9 m from the second, so the discs of radius 10 km overlap mid-segment

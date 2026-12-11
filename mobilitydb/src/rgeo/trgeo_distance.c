@@ -353,7 +353,7 @@ NAD_trgeometry_geo(PG_FUNCTION_ARGS)
   double result = nad_trgeometry_geo(temp, gs);
   PG_FREE_IF_COPY(temp, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -377,7 +377,7 @@ NAD_geo_trgeometry(PG_FUNCTION_ARGS)
   double result = nad_trgeometry_geo(temp, gs);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -400,7 +400,7 @@ NAD_trgeometry_stbox(PG_FUNCTION_ARGS)
   store_fcinfo(fcinfo);
   double result = nad_trgeometry_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -423,7 +423,7 @@ NAD_stbox_trgeometry(PG_FUNCTION_ARGS)
   store_fcinfo(fcinfo);
   double result = nad_trgeometry_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -450,7 +450,7 @@ NAD_trgeometry_tpoint(PG_FUNCTION_ARGS)
   double result = nad_trgeometry_tpoint(temp1, temp2);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -477,7 +477,7 @@ NAD_tpoint_trgeometry(PG_FUNCTION_ARGS)
   double result = nad_trgeometry_tpoint(temp2, temp1);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -504,7 +504,7 @@ NAD_trgeometry_trgeometry(PG_FUNCTION_ARGS)
   double result = nad_trgeometry_trgeometry(temp1, temp2);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

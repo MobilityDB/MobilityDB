@@ -1157,8 +1157,8 @@ lwgeom_length_lines(const LWGEOM *geom)
       for (uint32_t i = 0; i < col->ngeoms; i++)
       {
         double sub = lwgeom_length_lines(col->geoms[i]);
-        if (sub == DBL_MAX)
-          return DBL_MAX;
+        if (sub < 0.0)
+          return -1.0;
         length += sub;
       }
       return length;
@@ -1166,7 +1166,7 @@ lwgeom_length_lines(const LWGEOM *geom)
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
         "Unknown geometry type: %d", geom->type);
-      return DBL_MAX;
+      return -1.0;
   }
 }
 
@@ -1175,7 +1175,7 @@ lwgeom_length_lines(const LWGEOM *geom)
  * polygon, read on its serialized form by #geo_walk_measure, or on its
  * deserialized form when it holds a curve, as #lwgeom_length_lines and
  * #lwgeom_perimeter_2d measure it
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
@@ -1186,7 +1186,7 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
   WalkStatus status = geo_walk_measure(p, flags, measure, NULL, &result,
     &size);
   if (status == WALK_ERROR)
-    return DBL_MAX;
+    return -1.0;
   if (status == WALK_DONE)
     return result;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
@@ -1200,7 +1200,7 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
  * @brief Return the length or the perimeter of a geometry read on its
  * serialized form, a polygon by #poly_walk_measure and any other geometry by
  * #geom_walk_measure_any
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static pg_attribute_always_inline double
 geom_walk_measure(const GSERIALIZED *gs, WalkMeasure measure)
@@ -1232,7 +1232,7 @@ geom_walk_measure(const GSERIALIZED *gs, WalkMeasure measure)
  * inverse is a normal double, which brings a denormal largest coordinate
  * above 2^-52. The area scales back by the square of that power and raises
  * an error where it exceeds the largest double
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_area_curve(const GSERIALIZED *gs)
@@ -1245,14 +1245,14 @@ geom_area_curve(const GSERIALIZED *gs)
     shift = Min(500 - ilogb(mag), DBL_MAX_EXP - 2);
     scaled = geo_scale_pow2(gs, ldexp(1.0, shift));
     if (! scaled)
-      return DBL_MAX;
+      return -1.0;
   }
   LWGEOM *lwgeom = lwgeom_from_gserialized(scaled ? scaled : gs);
   double result = ldexp(meos_area(lwgeom), -2 * shift);
   lwgeom_free(lwgeom);
   if (scaled)
     pfree(scaled);
-  return ensure_finite_result(result) ? result : DBL_MAX;
+  return ensure_finite_result(result) ? result : -1.0;
 }
 
 /**
@@ -1269,7 +1269,7 @@ geom_area_curve(const GSERIALIZED *gs)
  * the deserialized form (#geom_area_exact). An area beyond the largest double
  * raises an error (#ensure_finite_result). A geometry holding a curve is
  * measured by #geom_area_curve
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_area_walk(const GSERIALIZED *gs)
@@ -1291,7 +1291,7 @@ geom_area_walk(const GSERIALIZED *gs)
     WalkStatus status = geo_walk_measure(p, gs_walk_flags(gs), WALK_AREA,
       &acc, &result, &size);
     if (status == WALK_ERROR)
-      return DBL_MAX;
+      return -1.0;
     if (status == WALK_CURVE)
       return geom_area_curve(gs);
   }
@@ -1300,7 +1300,7 @@ geom_area_walk(const GSERIALIZED *gs)
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
   bool ok = geom_area_exact(lwgeom, &result);
   lwgeom_free(lwgeom);
-  return (ok && ensure_finite_result(result)) ? result : DBL_MAX;
+  return (ok && ensure_finite_result(result)) ? result : -1.0;
 }
 
 /**
@@ -1308,15 +1308,15 @@ geom_area_walk(const GSERIALIZED *gs)
  * @details It is walked as it is, each segment measured scaled where its
  * squares would overflow or underflow (#ring_length_2d), and raises an error
  * where it exceeds the largest double (#ensure_finite_result)
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_measure(const GSERIALIZED *gs, WalkMeasure measure)
 {
   double length = geom_walk_measure(gs, measure);
-  if (length == DBL_MAX)
-    return DBL_MAX;
-  return ensure_finite_result(length) ? length : DBL_MAX;
+  if (length < 0.0)
+    return -1.0;
+  return ensure_finite_result(length) ? length : -1.0;
 }
 
 /**
@@ -1332,7 +1332,8 @@ geom_measure(const GSERIALIZED *gs, WalkMeasure measure)
  * of straight edges is the double nearest its exact value at every magnitude
  * of its coordinates, a tie going to the even one (#geom_area_walk).
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry encloses nothing, so its area is 0. The question has
  * an answer, and #lwgeom_area gives it
  * @note PostGIS function: @p ST_Area(PG_FUNCTION_ARGS)
@@ -1341,9 +1342,9 @@ double
 geom_area(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_area_walk(gs);
 }
@@ -1358,7 +1359,8 @@ geom_area(const GSERIALIZED *gs)
  *
  *  Uses Euclidean 3D/2D length depending on input dimensions.
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry draws no line, so its length is 0. The question has
  * an answer, and #lwgeom_length gives it
  * @note PostGIS function: @p LWGEOM_length_linestring(PG_FUNCTION_ARGS)
@@ -1367,9 +1369,9 @@ double
 geom_length(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_measure(gs, WALK_LENGTH);
 }
@@ -1383,7 +1385,8 @@ geom_length(const GSERIALIZED *gs)
  *   - perimeter(polygon) = sum of ring perimeters
  * Uses Euclidian 2D computation even if input is 3D
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry bounds no area, so its perimeter is 0. The question
  * has an answer, and #lwgeom_perimeter_2d gives it
  * @note PostGIS function: @p LWGEOM_perimeter2d_poly(PG_FUNCTION_ARGS)
@@ -1392,9 +1395,9 @@ double
 geom_perimeter(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_measure(gs, WALK_PERIMETER);
 }
@@ -2839,9 +2842,11 @@ static bool geom_distance2d_faces(const GSERIALIZED *gs1,
  * @brief Return the distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Distance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note The answer is the double nearest the exact distance
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2855,7 +2860,7 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
   /* Two geometries of straight edges: the double nearest their distance, read
    * in place on the serialized form. A geometry collection is one where its
@@ -2934,8 +2939,11 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS function: @p ST_MaxDistance(PG_FUNCTION_ARGS)
  * @note A geometry carrying a circular arc is not supported, since the
  * underlying computation implements the maximum only for straight edges, so
- * the answer is DBL_MAX
- * @note An empty geometry has no farthest point, so the answer is DBL_MAX
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2947,12 +2955,12 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
-    DBL_MAX : lwgeom_maxdistance2d(geom1, geom2);
+    -1.0 : lwgeom_maxdistance2d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
   return maxdist;
@@ -2967,8 +2975,11 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS function: @p ST_3DMaxDistance(PG_FUNCTION_ARGS)
  * @note A geometry carrying a circular arc is not supported, since the
  * underlying computation implements the maximum only for straight edges, so
- * the answer is DBL_MAX
- * @note An empty geometry has no farthest point, so the answer is DBL_MAX
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2980,12 +2991,12 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
-    DBL_MAX : lwgeom_maxdistance3d(geom1, geom2);
+    -1.0 : lwgeom_maxdistance3d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
   return maxdist;
@@ -3002,6 +3013,13 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS functions: @p ST_MaxDistance(PG_FUNCTION_ARGS),
  * @p ST_3DMaxDistance(PG_FUNCTION_ARGS)
  * @note Operands of different dimensions read the dimensions both have
+ * @note A geometry carrying a circular arc is not supported, since the
+ * underlying computation implements the maximum only for straight edges, so
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Geom_max_distance()
  */
@@ -3019,11 +3037,13 @@ geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @brief Return the 3D distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_3DDistance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note The answer is the double nearest the exact distance
  * @note A geometry with no Z has any Z, so the answer is the distance in 2D, as
  * in PostGIS
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -3038,7 +3058,7 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
   if (! FLAGS_GET_Z(gs1->gflags) || ! FLAGS_GET_Z(gs2->gflags))
     return geom_distance2d(gs1, gs2);
 
@@ -3095,9 +3115,11 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS functions: @p ST_Distance(PG_FUNCTION_ARGS),
  * @p ST_3DDistance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note Operands of different dimensions read the dimensions both have
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -8749,16 +8771,17 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return the area of a geography in square meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_area(PG_FUNCTION_ARGS)
  */
 double
 geog_area(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *lwgeom = NULL;
   GBOX gbox;
@@ -8816,7 +8839,7 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_area_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return area;
@@ -8827,16 +8850,17 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return the perimeter of a geography in meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_perimeter(PG_FUNCTION_ARGS)
  */
 double
 geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *lwgeom = NULL;
   double length;
@@ -8876,7 +8900,7 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_perimeter_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return length;
@@ -8887,16 +8911,17 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return double length in meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_length(PG_FUNCTION_ARGS)
  */
 double
 geog_length(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   /* EMPTY things have no length */
   int32 geo_type = gserialized_get_type(gs);
@@ -8926,7 +8951,7 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_length_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return length;
@@ -8943,14 +8968,15 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_length()
  */
 double
 geo_length(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_length(gs, spheroid) :
     geom_length(gs);
 }
@@ -8965,14 +8991,15 @@ geo_length(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_area()
  */
 double
 geo_area(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_area(gs, spheroid) :
     geom_area(gs);
 }
@@ -8987,14 +9014,15 @@ geo_area(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_perimeter()
  */
 double
 geo_perimeter(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_perimeter(gs, spheroid) :
     geom_perimeter(gs);
 }
@@ -9031,6 +9059,10 @@ geo_centroid(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs1,gs2 Geometries or geographies
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Geo_distance()
  */
@@ -10903,8 +10935,10 @@ geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS function: @p geography_distance_uncached(PG_FUNCTION_ARGS).
  * We set by default the @p tolerance and initialize the spheroid to the one
  * of the SRID, as #geog_dwithin does
- * @note An empty geography has no point to measure from, so the answer is
- * DBL_MAX
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -10917,7 +10951,7 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Return NULL on empty arguments. */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2) )
-    return DBL_MAX;
+    return -1.0;
 
   double tolerance = FP_TOLERANCE;
 
