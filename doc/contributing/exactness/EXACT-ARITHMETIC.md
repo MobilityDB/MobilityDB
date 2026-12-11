@@ -567,6 +567,13 @@ layer holds it for every question. The phases, each a series of pull requests:
    as its own change, #3990, merged as `3d90ce59b9`: `tfloatsegm_crossing` on the positions,
    `npointsegm_locate` and its 1e-6 band gone, CGAL 3000 of 3000. The 3D pose follows (EXACT-POSE.md P6), and
    `tposesegm_intersection_value` is declared and never called.
+   C12, the division of a temporal number or a raster by a number, refused a divisor where
+   `fabs(d) < MEOS_EPSILON` in `arithop_tnumber_number` and `raster_arithop`, and refuses it where
+   `d == 0.0`, as the division by a temporal number, that of a pixel by a pixel and `float8_div`
+   already did, a quotient past the largest double raising its overflow in `float8_div`: branch
+   `fix/tnumber-division-exact-zero`, MobilityDB #4127, rewriting `7f8831d8e6` by the owner's leave
+   (2026-12-11), its witnesses `tfloat / 1e-10`, `tfloat / 2^-20` and a raster divided by 0.5e-6,
+   each refused before.
 4. **One arithmetic (EA1, EA4 to EA8, EA10, EA11).** One ladder, one pair type, one wide number, one
    search, every sign with every tier; then one arc model and one time model, each merge after a
    differential (Section 4.8, rows AM1 to AM4 and TM1 to TM5; TM2 dates a within period by the region
