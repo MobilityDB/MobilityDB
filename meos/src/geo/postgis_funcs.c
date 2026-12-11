@@ -2501,7 +2501,7 @@ static void
 disc_walk_narrow(DiscWalk *w, double reach)
 {
   if (w->filter)
-    w->thr2 = (reach + w->margin) * (reach + w->margin) * (1.0 + 0x1p-48);
+    w->thr2 = geom_distance_bound_sqr(reach + w->margin);
   double h = reach + 4.0 * DBL_EPSILON * (fabs(w->c[0]) + fabs(w->c[1]) +
     reach) + DBL_MIN;
   w->xl = w->c[0] - h; w->xr = w->c[0] + h;
