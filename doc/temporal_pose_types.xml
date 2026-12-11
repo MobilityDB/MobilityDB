@@ -2302,7 +2302,7 @@ SELECT count(*) FROM geoPoseFrames();
 			<itemizedlist>
 				<listitem xml:id="pose_geopose_frame_srid">
 					<indexterm significance="normal"><primary><varname>geoPoseFrameSRID</varname></primary></indexterm>
-					<para>Return the SRID of a frame MEOS registers, or <varname>NULL</varname> if the frame is parametric (LTP, BODY)</para>
+					<para>Return the SRID of a frame MEOS registers, or 0 if the frame is parametric (LTP, BODY)</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 geoPoseFrameSRID(integer) → integer
 </programlisting>
@@ -2310,7 +2310,7 @@ geoPoseFrameSRID(integer) → integer
 SELECT geoPoseFrameSRID(1), geoPoseFrameSRID(2);
 -- 4326 | 4978
 SELECT geoPoseFrameSRID(3);
--- NULL
+-- 0
 </programlisting>
 				</listitem>
 				<listitem xml:id="pose_geopose_frame_name">
