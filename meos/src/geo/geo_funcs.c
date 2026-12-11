@@ -6873,19 +6873,25 @@ static bool motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
 
 /**
  * @brief Return true if the centre of a disc moving linearly over a segment
- * of @p D microseconds lies inside the area some segments and arcs bound at
- * the microsecond @p n of it, the centre lying on none of them, decided
- * exactly
+ * of @p D microseconds lies inside a face the region edges of a geometry
+ * bound at the microsecond @p n of it, the centre lying on none of them,
+ * decided exactly
  * @details The centre is `P / D` with `P = D c0 + n (c1 - c0)`, a rational
  * point. A ray cast to its right crosses a segment by the half-open rule of
  * #point_in_rings_exact (#motion_segm_ray_crosses) and an arc as
  * #point_arc_ray_parity reads it (#motion_arc_ray_crosses), every sign held
- * exactly
+ * exactly. The crossings of each face are counted apart and the centre is
+ * inside where those of some face are odd, so faces that overlap read as
+ * their union, as #dist_geom_point_inside reads them
  */
 static bool
 motion_point_inside_segms(const double *c0, const double *c1, int64 D,
-  int64 n, const Edge *const *edges, int nedges)
+  int64 n, const MotionEdges *me)
 {
+  const Edge *const *edges = me->edges;
+  int nedges = me->nedges;
+  /* The parity of each face, where the region edges bound more than one */
+  uint8 *par = me->face ? palloc0(Max(me->nfaces, 1)) : NULL;
   DyadicWideArena arena, *ar = &arena;
   /* The exact centre, built at the first edge the doubles leave */
   bool exact = false;
@@ -6928,7 +6934,12 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       {
         /* The ends on either side of `P_y`, the edge goes up or down */
         if ((ya < 0) != (yb < 0))
-          inside = ! inside;
+        {
+          if (par)
+            par[me->face[k]] ^= 1;
+          else
+            inside = ! inside;
+        }
         continue;
       }
     }
@@ -6957,10 +6968,21 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       motion_arc_ray_crosses(ar, wD, P, negPy, e) :
       motion_segm_ray_crosses(ar, wD, P, negPy, e->x1, e->y1, e->x2, e->y2);
     if (cross)
-      inside = ! inside;
+    {
+      if (par)
+        par[me->face[k]] ^= 1;
+      else
+        inside = ! inside;
+    }
   }
   if (exact)
     dyadic_wide_arena_free(ar);
+  if (par)
+  {
+    for (int f = 0; f < me->nfaces && ! inside; f++)
+      inside = par[f] != 0;
+    pfree(par);
+  }
   return inside;
 }
 
@@ -7019,12 +7041,18 @@ period_cmp(const void *a, const void *b)
  * @param[out] me Description
  * @param[in] edges,nedges Edges of the geometry (#geom_extract_edges), which
  * the description points to
+ * @param[in] face,nfaces Face each edge bounds, in the order of @p edges, or
+ * -1 for an edge bounding no area, which the description points to, and the
+ * number of faces; NULL and 0 where the region edges bound one face
  */
 void
-motion_edges_init(MotionEdges *me, const Edge *const *edges, int nedges)
+motion_edges_init(MotionEdges *me, const Edge *const *edges, int nedges,
+  const int *face, int nfaces)
 {
   me->edges = edges;
   me->nedges = nedges;
+  me->face = face;
+  me->nfaces = nfaces;
   me->region = false;
   /* The box of the region edges, the ones the ray casts read */
   me->rx0 = me->ry0 = DBL_MAX;
@@ -7079,8 +7107,9 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
  * reach of the swept box contributing none. Periods no whole microsecond
  * separates are merged, which holds the same microseconds. Every other gap,
  * before the first period, between two, after the last, or the whole segment
- * where there is none, is wholly inside or wholly outside the area the region
- * edges bound, the centre crossing no edge where the disc is within of none,
+ * where there is none, is wholly inside or wholly outside the union of the
+ * faces the region edges bound, the centre crossing no edge, the edges inside
+ * another face included, where the disc is within of none,
  * and is read at a whole microsecond of it (#motion_point_inside_segms),
  * where the centre lies on no edge: inside, the gap is within too. The bounds
  * are microseconds from the start of the segment, dated as
@@ -7096,8 +7125,7 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
  * @param[out] lo,hi Bounds of the periods, room for #MOTION_EDGE_PERIODS
  * times the number of candidates plus one each
  * @return The number of periods
- * @pre The radii and the distance are finite and not negative, `D > 0`, and
- * the region edges bound areas that do not overlap
+ * @pre The radii and the distance are finite and not negative and `D > 0`
  */
 int
 motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
@@ -7117,8 +7145,6 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   bool region = me->region &&
     ! (Max(c0[0], c1[0]) < me->rx0 || Min(c0[0], c1[0]) > me->rx1 ||
        Max(c0[1], c1[1]) < me->ry0 || Min(c0[1], c1[1]) > me->ry1);
-  const Edge *const *edges = me->edges;
-  int nedges = me->nedges;
   int64 *per = palloc(sizeof(int64) * 2 * (MOTION_EDGE_PERIODS * ncand + 1));
   int np = 0;
   for (int k = 0; k < ncand; k++)
@@ -7157,7 +7183,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   if (np == 0)
   {
     pfree(per);
-    if (region && motion_point_inside_segms(c0, c1, D, 0, edges, nedges))
+    if (region && motion_point_inside_segms(c0, c1, D, 0, me))
     {
       lo[0] = 0;
       hi[0] = D;
@@ -7171,14 +7197,14 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   int64 cur_lo = per[0], cur_hi = per[1];
   /* The microsecond 0 lies in the gap before the first period */
   if (cur_lo > 0 && region &&
-      motion_point_inside_segms(c0, c1, D, 0, edges, nedges))
+      motion_point_inside_segms(c0, c1, D, 0, me))
     cur_lo = 0;
   for (int i = 1; i < np; i++)
   {
     int64 nlo = per[2 * i], nhi = per[2 * i + 1];
     /* The microsecond after the current period lies in the gap, if any */
     if (nlo <= cur_hi + 1 || (region &&
-        motion_point_inside_segms(c0, c1, D, cur_hi + 1, edges, nedges)))
+        motion_point_inside_segms(c0, c1, D, cur_hi + 1, me)))
     {
       cur_hi = Max(cur_hi, nhi);
       continue;
@@ -7190,7 +7216,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     cur_hi = nhi;
   }
   if (cur_hi < D && region &&
-      motion_point_inside_segms(c0, c1, D, cur_hi + 1, edges, nedges))
+      motion_point_inside_segms(c0, c1, D, cur_hi + 1, me))
     cur_hi = D;
   lo[count] = cur_lo;
   hi[count] = cur_hi;

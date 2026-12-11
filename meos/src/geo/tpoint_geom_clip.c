@@ -2816,7 +2816,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   int64 *exact_lo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   MotionEdges me;
-  motion_edges_init(&me, (const Edge *const *) edges, nedges);
+  motion_edges_init(&me, (const Edge *const *) edges, nedges, NULL, 0);
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
