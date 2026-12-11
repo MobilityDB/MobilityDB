@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: ea_disjoint_inst</title>
+<title>MobilityDB: ea_disjoint_seq</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -129,8 +129,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__spatialrels_8c_a9d826ed57cd1161807b9d8d561350c3e.html#a9d826ed57cd1161807b9d8d561350c3e">ea_covers_tgeo_geo_common</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_ga3a7173d64adf3717ee2e8182d91fc6b2.html#ga3a7173d64adf3717ee2e8182d91fc6b2">ea_covers_tgeo_tgeo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_gababf167d7a6eabfa5ec85a28499659c5.html#gababf167d7a6eabfa5ec85a28499659c5">ea_disjoint_geo_tgeo</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__spatialrels_8c_a72fc1a4282db50fbda5b7cf85e2da93c.html#a72fc1a4282db50fbda5b7cf85e2da93c">ea_disjoint_inst</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__spatialrels_8c_a14bd6c8502fbba32fd4eba0f1b464390.html#a14bd6c8502fbba32fd4eba0f1b464390">ea_disjoint_seq</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__spatialrels_8c_a9032220cf968e82da734c0021a37b8d9.html#a9032220cf968e82da734c0021a37b8d9">ea_disjoint_inst</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__spatialrels_8c_afb03787ecaac10522b0b319bb0e73265.html#afb03787ecaac10522b0b319bb0e73265">ea_disjoint_seq</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_ga718dc060e6f6bb7e5638ede36eab0b84.html#ga718dc060e6f6bb7e5638ede36eab0b84">ea_disjoint_tgeo_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_gac6693e551f770baadd481b895f611026.html#gac6693e551f770baadd481b895f611026">ea_disjoint_tgeo_geo_intl</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_ga5400722c71a1d3330fd4d026cafbd783.html#ga5400722c71a1d3330fd4d026cafbd783">ea_disjoint_tgeo_tgeo</a></td></tr>
@@ -228,8 +228,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a72fc1a4282db50fbda5b7cf85e2da93c" name="a72fc1a4282db50fbda5b7cf85e2da93c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a72fc1a4282db50fbda5b7cf85e2da93c">&#9670;&#160;</a></span>ea_disjoint_inst()</h2>
+<a id="afb03787ecaac10522b0b319bb0e73265" name="afb03787ecaac10522b0b319bb0e73265"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb03787ecaac10522b0b319bb0e73265">&#9670;&#160;</a></span>ea_disjoint_seq()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -238,10 +238,10 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static bool ea_disjoint_inst </td>
+          <td class="memname">static bool ea_disjoint_seq </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structTInstant.html">TInstant</a> *&#160;</td>
-          <td class="paramname"><em>inst</em>, </td>
+          <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
+          <td class="paramname"><em>seq</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -253,13 +253,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype"><a class="el" href="meos__internal_8h_ab1980f05b1867926cafa7e8f5eb87769.html#ab1980f05b1867926cafa7e8f5eb87769">datum_func2</a>&#160;</td>
-          <td class="paramname"><em>func</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const void *&#160;</td>
-          <td class="paramname"><em>ctx</em>&#160;</td>
+          <td class="paramname"><em>func</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -274,7 +268,7 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Return true if one composing value is disjoint from the geometry. </p>
+<p>Walk a sequence, stopping at the first instant disjoint from the geometry; return true when one was found. </p>
 
 </div>
 </div>
