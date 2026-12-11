@@ -2791,8 +2791,8 @@ tcbufferseq_disc_at(const TSequence *seq, int k, TimestampTz t, double *c,
   const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
   long double ratio = (long double) (t - inst0->t) /
     (long double) (inst1->t - inst0->t);
-  c[0] = cb0->x + (double) ((long double) (cb1->x - cb0->x) * ratio);
-  c[1] = cb0->y + (double) ((long double) (cb1->y - cb0->y) * ratio);
+  c[0] = floatsegm_interpolate(cb0->x, cb1->x, ratio);
+  c[1] = floatsegm_interpolate(cb0->y, cb1->y, ratio);
   *r = floatsegm_interpolate(cb0->radius, cb1->radius, ratio);
   return;
 }
