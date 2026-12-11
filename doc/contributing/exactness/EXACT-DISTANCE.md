@@ -213,7 +213,16 @@ the intersects engine, are removed; CGAL's exact circular kernel agrees on all 1
 eDisjoint, the eDisjoint walk at 0.700 times `GEOSPreparedIntersects`; left: the arc span read in doubles
 by `relate_point_on_edge`, `relate_point_on_boundary_scan` and `point_in_polygon_impl`, which
 `point_on_arc_edge_exact` answers exactly, and `buffer_edges_intersect`, still in doubles), `fix/mec-beyond-overflow`,
-`fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
+`fix/exact-event-dating`, `fix/gs-point-ptr-extended` (MobilityDB #4121, merged as `57b8449348`: `GS_POINT_PTR`
+reads a serialized point past its extended flags by `gs_geometry_ptr`; CGAL agrees on the 3200 points of the 32 flag
+combinations, of which the reserved bit misread 1600; the read of a point at 0.246 times `GEOSGeomGetX` and
+`GEOSGeomGetY`), `perf/seq-point-reader` (MobilityDB #4130, merged as `dc7c7e0572`: the points of a temporal point
+sequence read in place for its length, at 0.973 times `GEOSLength`), `perf/geo-cmp-in-place` (MobilityDB #4069: the
+equality of two geometries on their serialized form, at 0.708, 0.640 and 0.960 times `GEOSEqualsIdentical` on points,
+empty geometries and lines), `perf/tpnad-point-step` (MobilityDB #4142: the nearest approach of a temporal point and a point by the
+running minimum of the geometry distance, at 0.997 times `GEOSDistance` against 7.40 through the general engine; its
+closed-form path ruled a specialisation by the owner, and the folding of the remaining siblings of
+`tpointinst_point2d`, `dist_cands_exact` and the box gap left to a PR of its own),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
 ED35), two speed levers of MobilityDB #4039 after ED37 and ED38, as its commits (a tier in
 doubles settling the ties of the exact segment distance, and a cheaper
