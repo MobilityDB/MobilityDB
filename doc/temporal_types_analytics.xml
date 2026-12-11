@@ -918,12 +918,12 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 </para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
-bins(datespans,duration interval,torigin date='2000-01-01',
+bins(datespans,duration interval,torigin date='2000-01-03',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='2000-01-03',
   borderInc boolean=true) → span[]
 </programlisting>
-					<para>If the origin is not specified, it is set by default to 0 for value spans, to Saturday, January 1, 2000 for date spans and to Monday, January 3, 2000 for timestamp spans. The optional argument <varname>borderInc</varname> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</para>
+					<para>If the origin is not specified, it is set by default to 0 for value spans and to Monday, January 3, 2000 for date and timestamp spans. The optional argument <varname>borderInc</varname> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}

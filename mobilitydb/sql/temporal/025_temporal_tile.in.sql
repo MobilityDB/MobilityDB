@@ -55,7 +55,7 @@ CREATE FUNCTION bins(floatspan, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION bins(datespan, duration interval,
-    torigin date DEFAULT '2000-01-01',
+    torigin date DEFAULT '2000-01-03',
     borderInc boolean DEFAULT TRUE)
   RETURNS datespan[]
   AS 'MODULE_PATHNAME', 'Span_bins'
@@ -86,7 +86,7 @@ CREATE FUNCTION bins(floatspanset, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION bins(datespanset, duration interval,
-    torigin date DEFAULT '2000-01-01',
+    torigin date DEFAULT '2000-01-03',
     borderInc boolean DEFAULT TRUE)
   RETURNS datespan[]
   AS 'MODULE_PATHNAME', 'Spanset_bins'
