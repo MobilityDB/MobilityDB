@@ -180,7 +180,7 @@ at large coordinates, on ED43), `fix/tcbuffer-contains-whole-microseconds` (cont
 circular buffers, MobilityDB #4108, merged as `cf9c69a631`: CGAL agrees with every answer of its 9 corpora, 25 of 26
 speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions;
 left: ever and always against a geometry decided exactly), `fix/tcbuffer-contains-step-bounds` (the bounds of the step periods of
-temporal contains of circular buffers, MobilityDB #4113: CGAL agrees with every answer of its step and linear corpora, 25 of 26
+temporal contains of circular buffers, MobilityDB #4113, merged as `0b8840ba5b`: CGAL agrees with every answer of its step and linear corpora, 25 of 26
 speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
