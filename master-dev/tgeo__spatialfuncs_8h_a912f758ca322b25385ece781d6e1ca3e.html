@@ -207,7 +207,12 @@ $(function() {
 <p>Return the copies with no Z of the array that has one, where two arrays of temporal geos, each of one dimension, have different dimensions, and NULL otherwise, as <a class="el" href="meos_2src_2geo_2tgeo__spatialfuncs_8c_abc2a273a6b3ca36e4e911ab91a383928.html#abc2a273a6b3ca36e4e911ab91a383928" title="Return the copy with no Z of the operand that has one, where two temporal geos have different dimensi...">tgeo_tgeo_common_dims</a> does for two temporal geos. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">arr1,arr2</td><td>Arrays of temporal geos </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">arr1,arr2</td><td>Arrays of temporal geos</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Where the copies cannot be made, the error is set, the array they copy is read as NULL and the result is NULL </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">count1,count2</td><td>Number of elements of the arrays </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">out1,out2</td><td>Arrays to read </td></tr>
   </table>

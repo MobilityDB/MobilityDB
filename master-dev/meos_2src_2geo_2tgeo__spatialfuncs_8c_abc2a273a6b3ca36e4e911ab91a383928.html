@@ -238,7 +238,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the copy with no Z of the operand that has one, where two temporal geos have different dimensions, and NULL otherwise, as <a class="el" href="meos_2src_2geo_2tgeo__spatialfuncs_8c_ae8b409bb7fb0cef738386c572744ce2e.html#ae8b409bb7fb0cef738386c572744ce2e" title="Return a temporal geo with no Z, a linear motion staying linear since dropping a coordinate is affine...">tgeo_force2d_intl</a> gives it. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p >Where the copy cannot be made, the error is set, the operand it copies is read as NULL and the result is NULL </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp1,temp2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> geos </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">out1,out2</td><td>Operands to read </td></tr>

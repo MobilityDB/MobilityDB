@@ -240,7 +240,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ade691ddd1920609e08cbcd1657a2fa75.html#ade691ddd1920609e08cbcd1657a2fa75">geom_array_linear_union</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_abc68fa34e1f1115500a254ed714005b0.html#abc68fa34e1f1115500a254ed714005b0">geom_array_mixed_union</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a6b9fcd1ef55c79b79b25d07ded9bf31c.html#a6b9fcd1ef55c79b79b25d07ded9bf31c">geom_array_point_only</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_a80f9d74281fe38391af9f4e005273456.html#a80f9d74281fe38391af9f4e005273456">geom_array_shared_dims</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_aad3372ea8da962eef19408ae7d3f923e.html#aad3372ea8da962eef19408ae7d3f923e">geom_array_shared_dims</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_ga5c6b62f78eb896585e14a37b0a67c062.html#ga5c6b62f78eb896585e14a37b0a67c062">geom_array_union</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_adc4ea18545a13e8101c53129daed895d.html#adc4ea18545a13e8101c53129daed895d">geom_array_union_shared</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__accessor_ga28dca3f4d5f757de8c4d247ce8f25b82.html#ga28dca3f4d5f757de8c4d247ce8f25b82">geom_azimuth</a></td></tr>
@@ -446,8 +446,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a80f9d74281fe38391af9f4e005273456" name="a80f9d74281fe38391af9f4e005273456"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a80f9d74281fe38391af9f4e005273456">&#9670;&#160;</a></span>geom_array_shared_dims()</h2>
+<a id="aad3372ea8da962eef19408ae7d3f923e" name="aad3372ea8da962eef19408ae7d3f923e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad3372ea8da962eef19408ae7d3f923e">&#9670;&#160;</a></span>geom_array_shared_dims()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -465,7 +465,13 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>count</em>&#160;</td>
+          <td class="paramname"><em>count</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *&#160;</td>
+          <td class="paramname"><em>ok</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -485,10 +491,11 @@ $(function() {
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">gsarr</td><td>Array of geometries </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">count</td><td>Number of elements in the array </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">ok</td><td>False where a member cannot be read, the error being raised </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>A new array holding the members read on their shared dimensions, or <code>NULL</code> where they already share them and the array itself is what the arms read. The caller releases the array and its members </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>A new array holding the members read on their shared dimensions, or <code>NULL</code> where they already share them and the array itself is what the arms read, or where a member cannot be read. The caller releases the array and its members </dd></dl>
 
 </div>
 </div>

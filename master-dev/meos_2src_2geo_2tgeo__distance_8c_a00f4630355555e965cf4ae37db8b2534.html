@@ -281,10 +281,13 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">geo</td><td>Geometry/geography </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">earth</td><td>Model of the earth and circle tree of a geography, NULL for a geometry (accepts <code>NULL</code>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">mindist</td><td>Minimum distance found so far, or DBL_MAX at the beginning </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t</td><td>Timestamp </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t</td><td>Timestamp, DT_NOEND when a geometry cannot be read </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>Minimum distance </dd>
+<dd>
+On error return -1.0 </dd></dl>
 
 </div>
 </div>

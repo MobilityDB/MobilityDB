@@ -281,11 +281,13 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">geo</td><td>Geometry/geography </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">earth</td><td>Model of the earth and circle tree of a geography, NULL for a geometry (accepts <code>NULL</code>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">mindist</td><td>Current minimum distance, it is set at DBL_MAX at the begining but contains the minimum distance found in the previous sequences of a temporal sequence set </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">result</td><td>Instant with the minimum distance </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">result</td><td>Instant with the minimum distance, NULL when a geometry cannot be read </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Minimum distance </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Minimum distance </dd>
+<dd>
+On error return -1.0 </dd></dl>
 
 </div>
 </div>
