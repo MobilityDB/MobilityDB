@@ -20365,7 +20365,7 @@ vertex_canon(double *coords, int n, bool geodetic)
  * @param[in] gs Point
  * @param[out] coords Its coordinates, the Z coordinate last where it has one
  */
-static int
+static inline int
 geopoint_coords(const GSERIALIZED *gs, double *coords)
 {
   assert(! gserialized_is_empty(gs));
@@ -20475,8 +20475,7 @@ gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
   GsPartKind *kind)
 {
   assert(p); assert(type); assert(num); assert(kind);
-  memcpy(type, p, 4);
-  memcpy(num, p + 4, 4);
+  gs_part_head(p, type, num);
   switch (*type)
   {
     case POINTTYPE:
@@ -21028,6 +21027,21 @@ gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
+ * @brief Return true if a geometry is a point, setting its number of points,
+ * 0 where it is empty, read where the geometry starts (#gs_part_head)
+ * @details A point holds one point or none: a point stating more is read by
+ * its sort key, which reads its count against the end of its value and
+ * raises the error of a value that cannot be read
+ */
+static inline bool
+geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
+{
+  uint32_t type;
+  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
+  return type == POINTTYPE && *npoints <= 1;
+}
+
+/**
  * @brief Return true if a geometry is a point read by its coordinates: a
  * point that is not empty and has no M coordinate, which #geopoint_cmp,
  * #geopoint_eq and #geopoint_hash read as #geo_sortkey_write orders it
@@ -21037,8 +21051,9 @@ gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 static bool
 geo_point_by_coords(const GSERIALIZED *gs)
 {
-  return gserialized_get_type(gs) == POINTTYPE &&
-    ! FLAGS_GET_M(gs->gflags) && ! gserialized_is_empty(gs);
+  uint32_t npoints;
+  return ! FLAGS_GET_M(gs->gflags) && geo_point_npoints(gs, &npoints) &&
+    npoints > 0;
 }
 
 /**
@@ -21136,14 +21151,25 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 /**
  * @brief Return true if two geometries or geographies are equal by value,
  * which #geo_cmp answers 0 for
+ * @details Two points of one SRID and one set of flags, as #geo_point_pair
+ * reads them, are answered on their number of points and their coordinates
  * @param[in] gs1,gs2 Geometries or geographies
  * @errval false
  */
 bool
 geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  if (geo_point_pair(gs1, gs2))
-    return geopoint_eq(gs1, gs2);
+  uint32_t n1, n2;
+  if (gs_same_srid_flags(gs1, gs2) &&
+      geo_point_npoints(gs1, &n1) && geo_point_npoints(gs2, &n2))
+  {
+    /* Two such points have the same sort key where both are empty, and
+     * different ones where one alone is, their counts of points differing */
+    if (n1 == 0 || n2 == 0)
+      return n1 == n2;
+    if (! FLAGS_GET_M(gs1->gflags))
+      return geopoint_eq(gs1, gs2);
+  }
   return geo_cmp(gs1, gs2) == 0;
 }
 
@@ -21196,6 +21222,24 @@ geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 }
 
 /**
+ * @brief Return true if two geography points are equal on their coordinates
+ * as #geopoint_coords reads them, in 2D unless both have a Z coordinate
+ */
+static pg_noinline bool
+geogpoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  double c1[3], c2[3];
+  int n1 = geopoint_coords(gs1, c1), n2 = geopoint_coords(gs2, c2);
+  int n = Min(n1, n2);
+  for (int i = 0; i < n; i++)
+  {
+    if (! float8_eq(c1[i], c2[i]))
+      return false;
+  }
+  return true;
+}
+
+/**
  * @brief Return true if the points are equal
  * @note This function is called in the iterations over sequences where we
  * are sure that their SRID and GEODETIC are equal. The function accepts
@@ -21206,16 +21250,19 @@ geopoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   assert(gserialized_get_srid(gs1) == gserialized_get_srid(gs2));
   assert(FLAGS_GET_GEODETIC(gs1->gflags) == FLAGS_GET_GEODETIC(gs2->gflags));
-  /* The coordinates as #geopoint_coords reads them, in 2D unless both points
-   * have a Z coordinate */
-  double c1[3], c2[3];
-  int n = Min(geopoint_coords(gs1, c1), geopoint_coords(gs2, c2));
-  for (int i = 0; i < n; i++)
+  /* A geometry point is compared on its coordinates as they are stored, in 2D
+   * unless both points have a Z coordinate: #vertex_canon only reads a zero
+   * of negative sign as 0, which #float8_eq already holds equal */
+  if (! FLAGS_GET_GEODETIC(gs1->gflags))
   {
-    if (! float8_eq(c1[i], c2[i]))
-      return false;
+    const POINT2D *p1 = GSERIALIZED_POINT2D_P(gs1);
+    const POINT2D *p2 = GSERIALIZED_POINT2D_P(gs2);
+    return float8_eq(p1->x, p2->x) && float8_eq(p1->y, p2->y) &&
+      (! FLAGS_GET_Z(gs1->gflags) || ! FLAGS_GET_Z(gs2->gflags) ||
+       float8_eq(GSERIALIZED_POINT3DZ_P(gs1)->z,
+         GSERIALIZED_POINT3DZ_P(gs2)->z));
   }
-  return true;
+  return geogpoint_eq(gs1, gs2);
 }
 /**
  * @brief Return true if the two temporal points have the same spatial
