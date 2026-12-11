@@ -233,17 +233,24 @@ point-cloud programs) and on it `fix/pointcloud-errors-reach-meos` (MobilityDB #
 `c631146465`: the library's
 errors and warnings reported through `meos_lwerror_handler` and `meos_lwnotice_handler`, the
 liblwgeom handlers of `meos.c`, and its information at INFO; `pointcloud_error_test` 14 of 14,
-valgrind clean on the 202 programs), then `fix/raster-shares-lw-handlers` (the raster core's
-errors and warnings through the same two handlers, the 83 messages of a printing handler identical
-in level, code and text), and `fix/pointcloud-sigbits-wkb-bound` (every dimension of
+valgrind clean on the 202 programs), then `fix/raster-shares-lw-handlers` (MobilityDB #4137: the
+raster core's errors and warnings through the same two handlers, the 83 messages of a printing
+handler identical in level, code and text, valgrind clean on the 203 programs), and `fix/pointcloud-sigbits-wkb-bound` (every dimension of
 a pcpatch WKB bounded by the bytes its compression reads, MobilityDB #4110, merged as `c0b983c96a`:
 3,060 WKBs over every compression and both byte orders answer the bound exactly, valgrind memcheck
-clean on its 13 point-cloud programs; then `fix/pointcloud-zlib-check-bound`, MobilityDB #4134: the
-zlib check inflating in chunks of 16384 bytes while counting, 3,580 WKBs answering the same
-verdicts and the largest allocation falling from 34359738361 bytes to 262144; left: the WKB path
-raising 22P02 where 22P03 is meant, the vendored significant-bits decoders
-shifting by 32 when the unique bits are 0, and whether the symbols shared by the point cloud
-library and MobilityDB interpose when both are loaded) and
+clean on its 13 point-cloud programs; then `fix/pointcloud-zlib-check-bound`, MobilityDB #4134,
+merged as `8840d7f309`: the zlib check inflating in chunks of 16384 bytes while counting, 3,580
+WKBs answering the same verdicts and the largest allocation falling from 34359738361 bytes to
+262144; `fix/pointcloud-wkb-binary-errcode`: the WKB and HexWKB constructors of pcpoint and
+pcpatch refusing an invalid WKB with MEOS_ERR_WKB_INPUT (22P03) and the text input with
+MEOS_ERR_TEXT_INPUT (22P02), 3,100 WKBs and 15 hex strings accepted and refused as before;
+`fix/pointcloud-sigbits-full-width-shift`: the vendored significant-bits codec stating the common
+value where it shifted a word by its width, 12 sites under -fsanitize=shift falling to 0, a patch
+holding no unique bit read as its common values 8 and 16 where libmeos read 9 and 17, the encoder
+writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`: the reader of
+one point holding its offset in bits in a size_t, pcpatch_point_n reading every X of a uint8
+dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong; left: whether the
+symbols shared by the point cloud library and MobilityDB interpose when both are loaded) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
 the error set, where geo_as_ewkb, geo_num_geometries, geo_points, geo_reverse, geo_cmp, geo_hash and
