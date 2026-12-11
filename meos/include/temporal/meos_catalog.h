@@ -229,8 +229,7 @@ typedef struct
 
 extern bool temptype_subtype(tempSubtype subtype);
 extern bool temptype_subtype_all(tempSubtype subtype);
-extern const char *tempsubtype_name(tempSubtype subtype);
-extern bool tempsubtype_from_string(const char *str, int16 *subtype);
+extern bool tempsubtype_parse(const char *str, int16 *subtype);
 extern const char *meosoper_name(MeosOper oper);
 extern MeosOper meosoper_from_string(const char *name);
 
