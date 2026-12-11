@@ -196,10 +196,10 @@ answers at its bounds alone), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the w
 faces of `tcbufferseg_within_ctx` loses a period narrower than its candidate merge, so a disc within the
 distance of two overlapping polygons for less than a microsecond reads false where the single polygon they
 cover reads true), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
-product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (whether an edge meets an arc, decided exactly in the edge intersects behind
-eTouches and eIntersects by `arcsegm_meets` and `arcarc_meets`, MobilityDB #4117, a draft: CGAL's exact circular kernel
-agrees on all 600 pairs at 2^0 and at 2^140 and on 590 of 600 at 2^300; `geo_intersects2d` at 4.570 times
-`GEOSIntersects` on the 12880 pairs, accepted below parity for a draft only; left: the arc span read in doubles
+product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
+the negation of the relate engine's intersects, and `geo_intersects2d_ctx` and `edge_intersect`, the last copy of
+the intersects engine, are removed; CGAL's exact circular kernel agrees on all 1200 curve pairs read through
+eDisjoint, the eDisjoint walk at 0.700 times `GEOSPreparedIntersects`; left: the arc span read in doubles
 by `relate_point_on_edge`, `relate_point_on_boundary_scan` and `point_in_polygon_impl`, which
 `point_on_arc_edge_exact` answers exactly, and `buffer_edges_intersect`, still in doubles), `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
@@ -215,7 +215,7 @@ each with an error arm for an unknown type word), the cost of `geo_intersects2d`
 geometries against `GEOSIntersects` (MobilityDB #4122, merged as `406fe5d7af`: the planar predicates read `geom_spatialrel`, and
 `geo_intersects2d`, `datum_geo_intersects2d` and `datum_geo_disjoint2d` are removed; CGAL agrees on every
 row of #4117's seven corpora, intersects at 0.505 times `GEOSIntersects`, 25 of 26 speed cells at parity;
-left: #4117 re-read against it, its `edge_intersect` serving only `geo_intersects2d_ctx`), the overflow of `arcsegm_intersect` behind eIntersects, the
+its last route, eDisjoint of a temporal geometry, sent to the relate engine by #4117), the overflow of `arcsegm_intersect` behind eIntersects, the
 tolerances of `arcarc_intersect`, the curve polygon path of the circular buffer read without
 `hypot`, and the edwithin rows of a buffer on a half arc; outside this plan the error value of a
 function answering up to DBL_MAX moved outside its answers (`cbuffer_radius` and the distance
