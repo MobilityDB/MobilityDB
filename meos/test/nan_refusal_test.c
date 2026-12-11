@@ -71,6 +71,7 @@
 #include <meos.h>
 #include <meos_cbuffer.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 #include <meos_pose.h>
 #include <meos_rgeo.h>
 #include <pg_interval.h>
