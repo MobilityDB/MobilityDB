@@ -2222,6 +2222,19 @@ gs_walk_flags(const GSERIALIZED *gs)
   return flags;
 }
 
+/** What a part of a serialized geometry holds (#gs_part_read) */
+typedef enum
+{
+  GS_PART_POINTS,  /**< The points of a point, a line, a circular string, a
+                        triangle or a ring */
+  GS_PART_RINGS,   /**< The rings of a polygon */
+  GS_PART_GEOMS,   /**< The geometries of a collection, or the one geometry of
+                        a value */
+} GsPartKind;
+
+extern bool gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind);
+
 /**
  * @brief Set a point to a view of the non-empty point serialized in a
  * geometry, reading its coordinates in place through a point array, as

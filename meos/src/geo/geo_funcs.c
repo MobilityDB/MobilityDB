@@ -20455,184 +20455,442 @@ geopoint_hash_extended(const GSERIALIZED *gs, uint64 seed)
  *****************************************************************************/
 
 /**
- * @brief Write a count as four bytes most significant first, or count them
- * when the buffer is NULL
+ * @brief Read the type and the count of the geometry serialized at a
+ * position, and what it holds
+ * @details The one reading of a part that the walk of a serialized geometry
+ * (#gs_walk_coords) and the reader of its sort key (#geo_key_next) share: a
+ * point, a line, a circular string and a triangle hold their points after
+ * their type and number of points, a polygon holds its rings as
+ * #gs_poly_coords places them, and a type #lwtype_is_collection names holds
+ * its geometries one after the other. A type word is one byte wide, so a
+ * wider one names no type
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type
+ * @param[out] num Its number of points, rings or geometries
+ * @param[out] kind What it holds
+ * @return false with an error for a type word naming no geometry type
  */
-static size_t
-geo_sortkey_count(uint32_t count, uint8_t *out)
+bool
+gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind)
 {
-  if (out)
+  assert(p); assert(type); assert(num); assert(kind);
+  memcpy(type, p, 4);
+  memcpy(num, p + 4, 4);
+  switch (*type)
   {
-    for (int i = 0; i < 4; i++)
-      out[i] = (uint8_t) (count >> (8 * (3 - i)));
+    case POINTTYPE:
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+    case TRIANGLETYPE:
+      *kind = GS_PART_POINTS;
+      return true;
+    case POLYGONTYPE:
+      *kind = GS_PART_RINGS;
+      return true;
+    default:
+      if (*type <= UINT8_MAX && lwtype_is_collection((uint8_t) *type))
+      {
+        *kind = GS_PART_GEOMS;
+        return true;
+      }
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown geometry type: %d", *type);
+      return false;
   }
-  return 4;
 }
 
 /**
- * @brief Write the key of the points serialized at a position, or count its
- * bytes when the buffer is NULL
- * @details The key is the number of points, then each point as its
- * coordinates in the order x, y, z, m, each read by #vertex_canon and
- * written as #datum_sortkey_put writes a float
- * @param[in] pts Position of the coordinates in the serialized form
- * @param[in] npoints Number of points
- * @param[in] ndims Number of coordinates of a point
- * @param[in] geodetic True for a geography
- * @param[out] out Buffer, or NULL, where the points are counted without
- * reading their coordinates
+ * @brief Frame of a #GeoKeyIter: the elements left of one part of a
+ * serialized geometry
  */
-static size_t
-geo_sortkey_points(const uint8_t *pts, uint32_t npoints, int ndims,
-  bool geodetic, uint8_t *out)
+typedef struct
 {
-  size_t result = geo_sortkey_count(npoints, out);
-  size_t d = datum_sortkey_size(T_FLOAT8);
-  if (! out)
-    return result + (size_t) npoints * (size_t) ndims * d;
-  /* The serialized form stores the coordinates as doubles aligned on 8 bytes,
-   * in the order x, y, z, m, as the point arrays of PostGIS read them */
-  const void *start = pts;
-  const double *c = start;
-  for (uint32_t i = 0; i < npoints; i++, c += ndims)
+  GsPartKind kind;
+  const uint8_t *p;     /**< Next point, the points of the next ring, or the
+                             next geometry; past the last one at the end */
+  const uint8_t *poly;  /**< Polygon whose rings a #GS_PART_RINGS frame reads */
+  uint32_t ring;        /**< Next ring of a #GS_PART_RINGS frame */
+  uint32_t left;        /**< Points, rings or geometries left */
+  uint32_t type;        /**< Type of the collection whose geometries a
+                             #GS_PART_GEOMS frame reads, 0 at the top */
+} GeoKeyFrame;
+
+/** Number of bytes of the piece of a geometry: its type as a byte and its
+ * count */
+#define GEOKEY_PART 5
+
+/** Number of frames of a #GeoKeyIter held in place */
+#define GEOKEY_FRAMES 8
+
+/** Number of bytes of the largest piece of a sort key, a point of four
+ * coordinates */
+#define GEOKEY_PIECE 32
+
+/**
+ * @brief Reader of the sort key of a serialized geometry, one piece at a time
+ * @details The pieces, in the order of the key, are: for each geometry, its
+ * type as a byte and the count of its points, rings or geometries; for each
+ * ring of a polygon, the count of its points; and for each point, its
+ * coordinates in the order x, y, z, m, each read by #vertex_canon and written
+ * as #datum_sortkey_put writes a float. The geometry is read in place, as
+ * #geo_walk_points reads it: a point, a line, a circular string and a
+ * triangle hold their points after their type and number of points, a
+ * polygon holds its rings as #gs_poly_coords places them, and every other
+ * type holds its geometries one after the other
+ */
+typedef struct
+{
+  int ndims;
+  bool geodetic;
+  size_t ptsize;
+  int depth;
+  const uint8_t *end;                  /**< End of the serialized form */
+  bool failed;                         /**< A type word named no type, or a
+                                            count ran past the end */
+  GeoKeyFrame inplace[GEOKEY_FRAMES];  /**< The first frames */
+  MeosArray *more;                     /**< The frames past them, or NULL */
+} GeoKeyIter;
+
+/**
+ * @brief Return true if a number of points of a size fit in the serialized
+ * form between a position and its end
+ * @details The test every count of points of a sort key is read against, so
+ * that its key, which takes no more bytes than what it reads
+ * (#geo_sortkey_buf), is read and written within its value and its buffer
+ */
+static inline bool
+gs_points_fit(const uint8_t *pts, const uint8_t *end, uint32_t npoints,
+  size_t ptsize)
+{
+  return pts <= end && (size_t) (end - pts) / ptsize >= npoints;
+}
+
+/**
+ * @brief Return the frame of a reader of a sort key at a depth
+ */
+static GeoKeyFrame *
+geo_key_frame(GeoKeyIter *it, int i)
+{
+  return (i < GEOKEY_FRAMES) ? &it->inplace[i] :
+    (GeoKeyFrame *) meos_array_get_intl(it->more, i - GEOKEY_FRAMES);
+}
+
+/**
+ * @brief Start reading the sort key of a geometry or a geography below its
+ * SRID and flags
+ */
+static void
+geo_key_init(GeoKeyIter *it, const GSERIALIZED *gs)
+{
+  it->ndims = (int) G2FLAGS_NDIMS(gs->gflags);
+  it->geodetic = FLAGS_GET_GEODETIC(gs->gflags);
+  it->ptsize = (size_t) it->ndims * sizeof(double);
+  it->more = NULL;
+  it->depth = 1;
+  it->end = (const uint8_t *) gs + VARSIZE(gs);
+  it->failed = false;
+  GeoKeyFrame *f = &it->inplace[0];
+  f->kind = GS_PART_GEOMS;
+  f->p = gs_geometry_ptr(gs);
+  f->poly = NULL;
+  f->ring = 0;
+  f->left = 1;
+  f->type = 0;
+}
+
+/**
+ * @brief Free the frames past the first ones of a reader of a sort key
+ */
+static void
+geo_key_free(GeoKeyIter *it)
+{
+  meos_array_destroy(it->more);
+}
+
+/**
+ * @brief Add a frame on top of a reader of a sort key and return it
+ * @details A geometry nested deeper than #GEOKEY_FRAMES keeps its further
+ * frames in a #MeosArray, which grows as #meos_array_add_intl grows it
+ */
+static GeoKeyFrame *
+geo_key_push(GeoKeyIter *it)
+{
+  int i = it->depth++;
+  if (i >= GEOKEY_FRAMES)
   {
-    double coords[4];
-    memcpy(coords, c, (size_t) ndims * sizeof(double));
-    vertex_canon(coords, ndims, geodetic);
-    for (int j = 0; j < ndims; j++)
+    if (! it->more)
+      it->more = meos_array_create(sizeof(GeoKeyFrame));
+    if (meos_array_count_intl(it->more) == i - GEOKEY_FRAMES)
     {
-      datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
-      result += d;
+      GeoKeyFrame blank = { 0 };
+      meos_array_add_intl(it->more, &blank);
     }
   }
-  return result;
+  return geo_key_frame(it, i);
+}
+
+/**
+ * @brief End a reader of a sort key on a geometry that cannot be read,
+ * stating the failure apart from the end of the key
+ */
+static void
+geo_key_stop(GeoKeyIter *it)
+{
+  it->failed = true;
+  it->depth = 0;
 }
 
 /**
  * @brief Raise the error of a geometry whose points, rings or geometries run
- * past the end of its serialized form and return 0, the number of bytes of
- * the key of a geometry that cannot be read
+ * past the end of its serialized form, end a reader of its sort key and
+ * return 0
  */
 static size_t
-geo_sortkey_past_end(void)
+geo_key_past_end(GeoKeyIter *it)
 {
+  geo_key_stop(it);
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The serialized geometry ends before its points, rings or geometries");
   return 0;
 }
 
 /**
- * @brief Write the key of the geometry serialized at a position below its
- * SRID and flags, or count its bytes when the buffer is NULL
- * @details The key is the geometry type as a byte, then the counts of its
- * parts, rings or points, each before the elements it governs, down to the
- * points, which #geo_sortkey_points writes. The geometry is read in place, as
- * #geo_walk_points reads it: a point, a line, a circular string and a
- * triangle hold their points after their type and number of points, a
- * polygon holds its rings as #gs_poly_coords places them, and every other
- * type holds its geometries one after the other
- * @param[in] p Position of the geometry in the serialized form
- * @param[in] end End of the serialized form
- * @param[in] coltype Type of the collection holding the geometry, 0 for the
- * geometry of the value
- * @param[in] ndims Number of coordinates of a point
- * @param[in] geodetic True for a geography
- * @param[out] out Buffer, or NULL
- * @param[out] size Number of bytes the geometry takes in the serialized form
- * @return Number of bytes of the key, 0 with the error raised for a geometry
- * whose type word, or that of one of its members, names no type, a member of
- * a type its collection may not hold, as #lwcollection_from_gserialized
- * refuses it, or whose points, rings or geometries run past the end of the
- * serialized form
+ * @brief Raise the error of a collection holding a geometry of a type it may
+ * not hold, as #lwcollection_from_gserialized raises it, end a reader of its
+ * sort key and return 0
  */
 static size_t
-geo_sortkey_geom(const uint8_t *p, const uint8_t *end, uint32_t coltype,
-  int ndims, bool geodetic, uint8_t *out, size_t *size)
+geo_key_bad_subtype(GeoKeyIter *it, uint32_t coltype, uint32_t type)
 {
-  /* A count is read against the bytes left, so that the key, which takes no
-   * more bytes than what it reads (#geo_sortkey_buf), is read and written
-   * within its value and its buffer */
-  *size = 8;
-  if (p > end || (size_t) (end - p) < 8)
-    return geo_sortkey_past_end();
-  uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
-  if (coltype && type < NUMTYPES &&
-      ! lwcollection_allows_subtype((int) coltype, (int) type))
+  geo_key_stop(it);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    "Invalid subtype (%s) for collection type (%s)",
+    lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
+  return 0;
+}
+
+/**
+ * @brief Return the number of bytes of the pieces of a number of points of a
+ * number of coordinates, each written as #datum_sortkey_put writes a float
+ */
+static inline size_t
+geo_key_points_size(int ndims, size_t npoints)
+{
+  return npoints * (size_t) ndims * datum_sortkey_size(T_FLOAT8);
+}
+
+/**
+ * @brief Write the next piece of a sort key and return its number of bytes,
+ * 0 at the end of the key and, with @p it->failed set, where a type word
+ * names no type
+ * @param[in,out] it Reader
+ * @param[out] out Buffer of #GEOKEY_PIECE bytes
+ */
+static size_t
+geo_key_next(GeoKeyIter *it, uint8_t *out)
+{
+  while (it->depth > 0)
   {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-      "Invalid subtype (%s) for collection type (%s)",
-      lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
-    return 0;
-  }
-  size_t result = 1;
-  if (out)
-    out[0] = (uint8_t) type;
-  size_t ptsize = (size_t) ndims * sizeof(double);
-  switch (type)
-  {
-    case POINTTYPE:
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case TRIANGLETYPE:
-      if ((size_t) (end - p - 8) / ptsize < num)
-        return geo_sortkey_past_end();
-      result += geo_sortkey_points(p + 8, num, ndims, geodetic,
-        out ? out + result : NULL);
-      *size = 8 + num * ptsize;
-      return result;
-    case POLYGONTYPE:
+    GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+    if (f->left == 0)
     {
-      if (((size_t) (end - p) - 8) / 4 < num)
-        return geo_sortkey_past_end();
-      const uint8_t *pts = gs_poly_coords(p, num);
-      if (pts > end)
-        return geo_sortkey_past_end();
-      result += geo_sortkey_count(num, out ? out + result : NULL);
-      for (uint32_t r = 0; r < num; r++)
+      /* The next geometry of a collection starts where this part ends */
+      const uint8_t *end = f->p;
+      it->depth--;
+      if (it->depth > 0)
       {
-        uint32_t npoints = gs_poly_ring_npoints(p, r);
-        if ((size_t) (end - pts) / ptsize < npoints)
-          return geo_sortkey_past_end();
-        result += geo_sortkey_points(pts, npoints, ndims, geodetic,
-          out ? out + result : NULL);
-        pts += npoints * ptsize;
+        GeoKeyFrame *parent = geo_key_frame(it, it->depth - 1);
+        if (parent->kind == GS_PART_GEOMS)
+          parent->p = end;
       }
-      *size = (size_t) (pts - p);
-      return result;
+      continue;
     }
-    case MULTIPOINTTYPE:
-    case MULTILINETYPE:
-    case MULTIPOLYGONTYPE:
-    case COLLECTIONTYPE:
-    case COMPOUNDTYPE:
-    case CURVEPOLYTYPE:
-    case MULTICURVETYPE:
-    case MULTISURFACETYPE:
-    case POLYHEDRALSURFACETYPE:
-    case TINTYPE:
+    f->left--;
+    if (f->kind == GS_PART_POINTS)
     {
-      result += geo_sortkey_count(num, out ? out + result : NULL);
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        size_t key = geo_sortkey_geom(p + off, end, type, ndims, geodetic,
-          out ? out + result : NULL, &subsize);
-        if (! key)
-          return 0;
-        result += key;
-        off += subsize;
-      }
-      *size = off;
-      return result;
+      /* The serialized form stores the coordinates as doubles aligned on 8
+       * bytes, in the order x, y, z, m, as the point arrays of PostGIS read
+       * them */
+      double coords[4];
+      memcpy(coords, f->p, it->ptsize);
+      f->p += it->ptsize;
+      vertex_canon(coords, it->ndims, it->geodetic);
+      size_t d = datum_sortkey_size(T_FLOAT8);
+      for (int j = 0; j < it->ndims; j++)
+        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8,
+          out + (size_t) j * d);
+      return geo_key_points_size(it->ndims, 1);
     }
-    default:
-      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-        "Unknown geometry type: %d", type);
+    if (f->kind == GS_PART_RINGS)
+    {
+      uint32_t npoints = gs_poly_ring_npoints(f->poly, f->ring++);
+      if (! gs_points_fit(f->p, it->end, npoints, it->ptsize))
+        return geo_key_past_end(it);
+      const uint8_t *pts = f->p;
+      f->p += npoints * it->ptsize;
+      /* The push may move the frames, so that f is not read after it */
+      GeoKeyFrame *c = geo_key_push(it);
+      c->kind = GS_PART_POINTS;
+      c->p = pts;
+      c->poly = NULL;
+      c->ring = 0;
+      c->left = npoints;
+      sortkey_put_uint64(npoints, 4, out);
+      return 4;
+    }
+    /* A frame of geometries: the type and the count of the next one */
+    const uint8_t *p = f->p;
+    /* The type and the count, then each count, are read against the bytes
+     * left (#gs_points_fit): those of a polygon are 4 bytes each, before the
+     * padding #gs_poly_coords passes over */
+    if (! gs_points_fit(p, it->end, 1, 8))
+      return geo_key_past_end(it);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (! gs_part_read(p, &type, &num, &kind))
+    {
+      /* The error is raised */
+      geo_key_stop(it);
       return 0;
+    }
+    if (f->type && ! lwcollection_allows_subtype((int) f->type, (int) type))
+      return geo_key_bad_subtype(it, f->type, type);
+    if ((kind == GS_PART_POINTS &&
+         ! gs_points_fit(p + 8, it->end, num, it->ptsize)) ||
+        (kind == GS_PART_RINGS &&
+         (! gs_points_fit(p + 8, it->end, num, 4) ||
+          gs_poly_coords(p, num) > it->end)))
+      return geo_key_past_end(it);
+    out[0] = (uint8_t) type;
+    sortkey_put_uint64(num, 4, out + 1);
+    GeoKeyFrame *c = geo_key_push(it);
+    c->kind = kind;
+    c->p = (kind == GS_PART_RINGS) ? gs_poly_coords(p, num) : p + 8;
+    c->poly = (kind == GS_PART_RINGS) ? p : NULL;
+    c->ring = 0;
+    c->left = num;
+    c->type = type;
+    return GEOKEY_PART;
   }
+  return 0;
+}
+
+/**
+ * @brief Pass over the points a reader of a sort key is at without reading
+ * their coordinates and return the number of bytes of their pieces
+ * @details The pieces of the points of a part have one size, and the reader
+ * read their count against the end of the value when it reached the part
+ */
+static size_t
+geo_key_skip_points(GeoKeyIter *it)
+{
+  if (it->depth == 0)
+    return 0;
+  GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+  if (f->kind != GS_PART_POINTS)
+    return 0;
+  size_t n = f->left;
+  f->p += n * it->ptsize;
+  f->left = 0;
+  return geo_key_points_size(it->ndims, n);
+}
+
+/**
+ * @brief Pass over the rest of the key of a reader, its types and its counts
+ * read and its coordinates not, and return its number of bytes, the reader
+ * stating a value that cannot be read to its end (@p it->failed)
+ */
+static size_t
+geo_key_count(GeoKeyIter *it)
+{
+  uint8_t scratch[GEOKEY_PIECE];
+  size_t result = 0;
+  while (true)
+  {
+    result += geo_key_skip_points(it);
+    size_t n = geo_key_next(it, scratch);
+    if (n == 0)
+      return result;
+    result += n;
+  }
+}
+
+/**
+ * @brief Return true if a reader of a sort key has geometries or rings left
+ * whose counts it has not read
+ * @details The count of the points of a part is read when the reader reaches
+ * the part, so that the points left are read against the end of the value
+ */
+static bool
+geo_key_unread(GeoKeyIter *it)
+{
+  for (int i = 0; i < it->depth; i++)
+  {
+    const GeoKeyFrame *f = geo_key_frame(it, i);
+    if (f->kind != GS_PART_POINTS && f->left > 0)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Pass over the points that two readers of sort keys at the same place
+ * of their keys hold in the same bytes, whose pieces are the same
+ * @details The piece of a point is written from its bytes alone, so that two
+ * points stored in the same bytes have the same piece; the bytes are compared
+ * a word at a time, a coordinate taking one
+ */
+static void
+geo_key_skip_same(GeoKeyIter *it1, GeoKeyIter *it2)
+{
+  if (it1->depth == 0 || it2->depth == 0)
+    return;
+  GeoKeyFrame *f1 = geo_key_frame(it1, it1->depth - 1);
+  GeoKeyFrame *f2 = geo_key_frame(it2, it2->depth - 1);
+  if (f1->kind != GS_PART_POINTS || f2->kind != GS_PART_POINTS)
+    return;
+  size_t nwords = (size_t) Min(f1->left, f2->left) * (size_t) it1->ndims;
+  size_t w = 0;
+  /* The words are compared sixteen at a time, then one at a time from the
+   * run holding the first that differs */
+  while (w + 16 <= nwords && memcmp(f1->p + w * 8, f2->p + w * 8, 128) == 0)
+    w += 16;
+  for (; w < nwords; w++)
+  {
+    uint64_t a, b;
+    memcpy(&a, f1->p + w * 8, 8);
+    memcpy(&b, f2->p + w * 8, 8);
+    if (a != b)
+      break;
+  }
+  uint32_t same = (uint32_t) (w / (size_t) it1->ndims);
+  f1->p += same * it1->ptsize;
+  f1->left -= same;
+  f2->p += same * it2->ptsize;
+  f2->left -= same;
+}
+
+/** Number of bytes of the head of the sort key of a geometry
+ * (#geo_sortkey_head): its SRID, written as an integer, and three flags */
+#define GEO_SORTKEY_HEAD (datum_sortkey_size(T_INT4) + 3)
+
+/**
+ * @brief Write the SRID and the flags that open the sort key of a geometry or
+ * a geography and return their number of bytes
+ * @details The head of the key #geo_sortkey_write writes: the SRID, written
+ * as #datum_sortkey_put writes an integer, then whether the value has a Z
+ * coordinate, an M coordinate and whether it is geodetic, one byte each
+ */
+static size_t
+geo_sortkey_head(const GSERIALIZED *gs, uint8_t *out)
+{
+  size_t i4 = datum_sortkey_size(T_INT4);
+  datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
+  out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
+  out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
+  out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+  return GEO_SORTKEY_HEAD;
 }
 
 /**
@@ -20640,37 +20898,53 @@ geo_sortkey_geom(const uint8_t *p, const uint8_t *end, uint32_t coltype,
  * when the buffer is NULL
  * @details The key holds the fields in the order #geo_cmp compares them: the
  * SRID, written as an integer, whether the value has a Z coordinate, an M
- * coordinate and whether it is geodetic, one byte each, then the geometry as
- * #geo_sortkey_geom writes it, read in place: its type, the counts of its
- * parts, rings and vertices each before what it governs, and its coordinates
- * as numbers, a
- * zero of either sign being 0 and a geography read on the sphere
- * (#vertex_canon). Every field ends where its bytes say it does, so two keys
- * compared byte by byte order the values as #geo_cmp does and two values have
- * the same key exactly when #geo_eq holds
+ * coordinate and whether it is geodetic, one byte each (#geo_sortkey_head),
+ * then the pieces a #GeoKeyIter reads in place: the type of each geometry,
+ * the counts of its parts, rings and vertices each before what it governs,
+ * and its coordinates as numbers, a zero of either sign being 0 and a
+ * geography read on the sphere (#vertex_canon). Every field ends where its
+ * bytes say it does, so two keys compared byte by byte order the values as
+ * #geo_cmp does and two values have the same key exactly when #geo_eq holds
  */
 static size_t
 geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
 {
-  size_t i4 = datum_sortkey_size(T_INT4);
+  if (! out)
+  {
+    /* A geometry holding points alone is counted from its type and its count
+     * of points, read against the end of the value (#gs_points_fit) */
+    const uint8_t *p = gs_geometry_ptr(gs);
+    const uint8_t *end = (const uint8_t *) gs + VARSIZE(gs);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (gs_points_fit(p, end, 1, 8))
+    {
+      if (! gs_part_read(p, &type, &num, &kind))
+        return 0;
+      size_t ndims = (size_t) G2FLAGS_NDIMS(gs->gflags);
+      if (kind == GS_PART_POINTS &&
+          gs_points_fit(p + 8, end, num, ndims * sizeof(double)))
+        return GEO_SORTKEY_HEAD + GEOKEY_PART +
+          geo_key_points_size((int) ndims, num);
+    }
+  }
+  GeoKeyIter it;
+  geo_key_init(&it, gs);
+  size_t result;
   if (out)
   {
-    datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
-    out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
-    out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
-    out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+    result = geo_sortkey_head(gs, out);
+    size_t n;
+    while ((n = geo_key_next(&it, out + result)) > 0)
+      result += n;
   }
-  size_t result = i4 + 3;
-  size_t size;
-  size_t key = geo_sortkey_geom(gs_geometry_ptr(gs),
-    (const uint8_t *) gs + VARSIZE(gs), 0, (int) G2FLAGS_NDIMS(gs->gflags),
-    FLAGS_GET_GEODETIC(gs->gflags), out ? out + result : NULL, &size);
+  else
+    /* Counted without a buffer, the points are passed over unread */
+    result = GEO_SORTKEY_HEAD + geo_key_count(&it);
+  geo_key_free(&it);
   /* A geometry that cannot be read raises the error and answers 0, as
    * #lwgeom_from_gserialized answers NULL for it */
-  if (! key)
-    return 0;
-  result += key;
-  return result;
+  return it.failed ? 0 : result;
 }
 
 /** Number of bytes of a sort key held on the stack */
@@ -20696,8 +20970,7 @@ geo_sortkey_buf(const GSERIALIZED *gs, uint8_t *stack, uint8_t **key)
   size_t size = VARSIZE(gs);
   size_t offset = (size_t) (gs_geometry_ptr(gs) - (const uint8_t *) gs);
   /* A value too short for its geometry is refused by the reader at once */
-  size_t bound = datum_sortkey_size(T_INT4) + 3 +
-    (offset < size ? size - offset : 0);
+  size_t bound = GEO_SORTKEY_HEAD + (offset < size ? size - offset : 0);
   *key = (bound <= GEO_SORTKEY_STACK) ? stack : palloc(bound);
   size_t result = geo_sortkey_write(gs, *key);
   assert(result <= bound);
@@ -20739,6 +21012,22 @@ geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 }
 
 /**
+ * @brief Return true if two geometries or geographies have one SRID and one
+ * set of flags
+ * @details The SRID and the flags are stored in the four bytes after the size
+ * word (#GSERIALIZED), so that the same bytes state the same SRID and flags
+ * without the SRID being read
+ */
+static inline bool
+gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  uint32_t a, b;
+  memcpy(&a, (const uint8_t *) gs1 + offsetof(GSERIALIZED, srid), 4);
+  memcpy(&b, (const uint8_t *) gs2 + offsetof(GSERIALIZED, srid), 4);
+  return a == b;
+}
+
+/**
  * @brief Return true if a geometry is a point read by its coordinates: a
  * point that is not empty and has no M coordinate, which #geopoint_cmp,
  * #geopoint_eq and #geopoint_hash read as #geo_sortkey_write orders it
@@ -20759,8 +21048,7 @@ geo_point_by_coords(const GSERIALIZED *gs)
 static bool
 geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  return gs1->gflags == gs2->gflags &&
-    gserialized_get_srid(gs1) == gserialized_get_srid(gs2) &&
+  return gs_same_srid_flags(gs1, gs2) &&
     geo_point_by_coords(gs1) && geo_point_by_coords(gs2);
 }
 
@@ -20773,7 +21061,13 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * the parts, rings and vertices before what they govern, so that an empty
  * geometry precedes a non-empty one of its type, and the coordinates as
  * numbers. Two points of one SRID and one set of flags are ordered by their
- * coordinates (#geopoint_cmp), which is the same order
+ * coordinates (#geopoint_cmp), which is the same order. Any other two values
+ * are compared by their sort keys, read a piece at a time by two
+ * #GeoKeyIter: the first piece that differs orders them, and the points both
+ * hold in the same bytes are passed over, their pieces being the same. Two
+ * keys whose pieces before a place are the same describe the same types and
+ * counts up to it, so that their pieces at that place are of one kind and one
+ * size
  * @param[in] gs1,gs2 Geometries or geographies
  * @errval INT_MAX
  */
@@ -20789,24 +21083,54 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   size_t size = VARSIZE(gs1);
   if (size == VARSIZE(gs2) && memcmp(gs1, gs2, size) == 0)
     return geo_sortkey_write(gs1, NULL) ? 0 : INT_MAX;
-  uint8_t stack1[GEO_SORTKEY_STACK], stack2[GEO_SORTKEY_STACK];
-  uint8_t *k1, *k2;
-  size_t n1 = geo_sortkey_buf(gs1, stack1, &k1);
-  size_t n2 = n1 ? geo_sortkey_buf(gs2, stack2, &k2) : 0;
-  if (! n2)
+  uint8_t piece1[GEOKEY_PIECE], piece2[GEOKEY_PIECE];
+  size_t n1;
+  int c;
+  /* The head of a key is written from the SRID and the flags alone */
+  if (! gs_same_srid_flags(gs1, gs2))
   {
-    if (n1 && k1 != stack1)
-      pfree(k1);
-    return INT_MAX;
+    n1 = geo_sortkey_head(gs1, piece1);
+    geo_sortkey_head(gs2, piece2);
+    c = memcmp(piece1, piece2, n1);
+    /* The heads order the values before either is read: counting both raises
+     * the error of a value that cannot be read */
+    if (c)
+      return (geo_sortkey_write(gs1, NULL) && geo_sortkey_write(gs2, NULL)) ?
+        (c < 0 ? -1 : 1) : INT_MAX;
   }
-  int c = memcmp(k1, k2, Min(n1, n2));
-  if (k1 != stack1)
-    pfree(k1);
-  if (k2 != stack2)
-    pfree(k2);
-  if (c)
-    return c < 0 ? -1 : 1;
-  return (n1 > n2) - (n1 < n2);
+  GeoKeyIter it1, it2;
+  geo_key_init(&it1, gs1);
+  geo_key_init(&it2, gs2);
+  int result = 0;
+  while (true)
+  {
+    geo_key_skip_same(&it1, &it2);
+    n1 = geo_key_next(&it1, piece1);
+    size_t n2 = geo_key_next(&it2, piece2);
+    if (n1 == 0 || n2 == 0)
+    {
+      result = (n1 > 0) - (n2 > 0);
+      break;
+    }
+    assert(n1 == n2);
+    c = memcmp(piece1, piece2, Min(n1, n2));
+    if (c)
+    {
+      result = c < 0 ? -1 : 1;
+      break;
+    }
+  }
+  /* The first difference may come before a part that cannot be read: each
+   * reader passes over the rest of its value as the count of its key reads
+   * it, so that a geometry that cannot be read anywhere raises the error and
+   * the comparison answers its error value */
+  if (geo_key_unread(&it1))
+    geo_key_count(&it1);
+  if (geo_key_unread(&it2))
+    geo_key_count(&it2);
+  geo_key_free(&it1);
+  geo_key_free(&it2);
+  return (it1.failed || it2.failed) ? INT_MAX : result;
 }
 
 /**
@@ -21377,50 +21701,39 @@ gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
 {
   assert(p); assert(fn); assert(size);
   uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
+  GsPartKind kind;
+  if (! gs_part_read(p, &type, &num, &kind))
+    return -1;
   const uint8_t *coords;
   size_t npoints;
-  switch (type)
+  if (kind == GS_PART_POINTS)
   {
-    case POINTTYPE:
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case TRIANGLETYPE:
-      coords = p + 8;
-      npoints = num;
-      break;
-    case POLYGONTYPE:
-      coords = gs_poly_coords(p, num);
-      npoints = 0;
-      for (uint32_t r = 0; r < num; r++)
-        npoints += gs_poly_ring_npoints(p, r);
-      break;
-    default:
+    coords = p + 8;
+    npoints = num;
+  }
+  else if (kind == GS_PART_RINGS)
+  {
+    coords = gs_poly_coords(p, num);
+    npoints = 0;
+    for (uint32_t r = 0; r < num; r++)
+      npoints += gs_poly_ring_npoints(p, r);
+  }
+  else
+  {
+    int result = fn(type, NULL, 0, ndims, arg);
+    if (result != 0)
+      return result;
+    size_t off = 8;
+    for (uint32_t i = 0; i < num; i++)
     {
-      /* A word wider than a byte names no type, and is refused before
-       * #lwtype_is_collection reads the type as a byte */
-      if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
-      {
-        meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-          "Unknown geometry type: %d", type);
-        return -1;
-      }
-      int result = fn(type, NULL, 0, ndims, arg);
+      size_t subsize;
+      result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
       if (result != 0)
         return result;
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
-        if (result != 0)
-          return result;
-        off += subsize;
-      }
-      *size = off;
-      return 0;
+      off += subsize;
     }
+    *size = off;
+    return 0;
   }
   /* The serialized form stores the coordinates as doubles aligned on 8
    * bytes, as the point arrays of PostGIS read them */
