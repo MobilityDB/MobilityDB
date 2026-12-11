@@ -99,6 +99,7 @@ extern void *tcbuffer_disc_ctx_make(const Cbuffer *cb,
   bool container_is_temporal);
 extern void tcbuffer_disc_ctx_free(void *ctx);
 extern int tcbuffer_geo_ctx_nsegs(const void *ctx);
+extern int tcbufferseg_roots_max(const void *ctx);
 extern bool tcbuffer_disc_within_ctx(const Cbuffer *cb, double dist,
   const void *ctx);
 extern int tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2,

@@ -823,7 +823,7 @@ static SpanSet *
 tcbufferseq_linear_within_spanset(const TSequence *seq, double dist,
   const void *ctx)
 {
-  int maxo = tcbuffer_geo_ctx_nsegs(ctx) + 2;
+  int maxo = tcbufferseg_roots_max(ctx);
   double *rlo = palloc(sizeof(double) * maxo);
   double *rhi = palloc(sizeof(double) * maxo);
   int64 *nlo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * maxo);
@@ -1727,6 +1727,100 @@ tcbuffer_touch_union_instant(SpanSet *ss, TimestampTz t)
 }
 
 /**
+ * @brief Return true if a relationship with the geometry of a context holds
+ * for the disc of a segment of a linear temporal circular buffer at a
+ * normalized time (#cbuffersegm_interpolate)
+ * @param[in] cb1,cb2 Discs at the start and at the end of the segment
+ * @param[in] f Normalized time in [0, 1]
+ * @param[in] held Relationship of a disc and the geometry of a context
+ * @param[in] ctx Geometry context (#tcbuffer_geo_ctx_make)
+ * @param[in] strict Argument of @p held
+ */
+static bool
+tcbufferseg_held_at(const Cbuffer *cb1, const Cbuffer *cb2, double f,
+  bool (*held)(const Cbuffer *, const void *, bool), const void *ctx,
+  bool strict)
+{
+  Cbuffer *cb = cbuffersegm_interpolate(cb1, cb2, (long double) f);
+  bool result = held(cb, ctx, strict);
+  pfree(cb);
+  return result;
+}
+
+/**
+ * @brief Union into a spanset the parts of a segment of a linear temporal
+ * circular buffer at which a relationship with the geometry of a context holds
+ * @details The relationship is constant strictly between two consecutive of
+ * the roots @p rt, normalized times in [0, 1] in ascending order, so
+ * each open sub-interval is read at its midpoint (#cbuffersegm_interpolate)
+ * and unioned where the disc there satisfies @p held. A relationship that is
+ * @p closed, as touches is, holds at the limit of the discs that satisfy it,
+ * so a sub-interval where it holds is unioned with its bounds strictly inside
+ * the segment, which joins two such sub-intervals across a root; otherwise
+ * each root strictly inside the segment is read and unioned where it holds,
+ * as contains is, which a disc of radius zero satisfies only inside a polygon.
+ * The ends of the segment are left to the caller
+ * @param[in] ss Spanset, NULL for an empty one
+ * @param[in] cb1,cb2 Discs at the start and at the end of the segment
+ * @param[in] t1,t2 Timestamps of the start and of the end of the segment
+ * @param[in] rt Roots in ascending order (#tcbufferseg_boundary_roots)
+ * @param[in] nr Number of roots
+ * @param[in] held Relationship of a disc and the geometry of a context
+ * @param[in] ctx Geometry context (#tcbuffer_geo_ctx_make)
+ * @param[in] strict Argument of @p held
+ * @param[in] closed True when the relationship holds at the limit of the
+ * discs that satisfy it
+ */
+static SpanSet *
+tcbufferseg_union_held(SpanSet *ss, const Cbuffer *cb1, const Cbuffer *cb2,
+  TimestampTz t1, TimestampTz t2, const double *rt, int nr,
+  bool (*held)(const Cbuffer *, const void *, bool), const void *ctx,
+  bool strict, bool closed)
+{
+  double dur = (double) (t2 - t1);
+  double prev = 0.0;
+  for (int j = 0; j <= nr; j++)
+  {
+    double hi = (j < nr) ? rt[j] : 1.0;
+    if (hi < prev)
+      hi = prev;
+    if (hi > prev)
+    {
+      if (tcbufferseg_held_at(cb1, cb2, 0.5 * (prev + hi), held, ctx, strict))
+      {
+        TimestampTz mint = t1 + (TimestampTz) llround(prev * dur);
+        TimestampTz maxt = t1 + (TimestampTz) llround(hi * dur);
+        if (mint < t1) mint = t1;
+        if (maxt > t2) maxt = t2;
+        if (maxt > mint)
+          ss = tcbuffer_union_span(ss, mint, maxt, closed && mint > t1,
+            closed && maxt < t2);
+      }
+    }
+    if (! closed && j < nr && rt[j] > 0.0 && rt[j] < 1.0)
+    {
+      TimestampTz t = t1 + (TimestampTz) llround(rt[j] * dur);
+      if (t > t1 && t < t2 &&
+          tcbufferseg_held_at(cb1, cb2, rt[j], held, ctx, strict))
+        ss = tcbuffer_touch_union_instant(ss, t);
+    }
+    prev = hi;
+  }
+  return ss;
+}
+
+/**
+ * @brief Return true if a disc touches the geometry of a context, in the form
+ * of #tcbufferseg_union_held
+ */
+static bool
+tcbuffer_disc_touch_held(const Cbuffer *cb, const void *ctx,
+  bool strict UNUSED)
+{
+  return tcbuffer_disc_touch_ctx(cb, ctx);
+}
+
+/**
  * @brief Native temporal touches Boolean for a temporal circular buffer instant
  */
 static Temporal *
@@ -1792,8 +1886,8 @@ ttouches_tcbufferseq_disc_geo_native(const TSequence *seq, const void *ctx)
  * buffer sequence touches the geometry
  * @details The sequence has step or linear interpolation. The result is NULL
  * if the sequence never touches the geometry. It holds the touching
- * sub-periods for step interpolation, the isolated contact instants for
- * linear.
+ * sub-periods for step interpolation; for linear, the contact instants and
+ * the stretches over which the disc slides tangent to the boundary.
  */
 static SpanSet *
 tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
@@ -1842,15 +1936,16 @@ tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
     if (tcbuffer_disc_touch_ctx(DatumGetCbufferP(tinstant_value_p(inst)), ctx))
       ss = tcbuffer_touch_union_instant(ss, inst->t);
   }
-  int maxo = tcbuffer_geo_ctx_nsegs(ctx) + 2;
+  int maxo = tcbufferseg_roots_max(ctx);
   double *rt = palloc(sizeof(double) * maxo);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
+    const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
+    const Cbuffer *cb2 = DatumGetCbufferP(tinstant_value_p(inst2));
     double dur = (double) (inst2->t - inst1->t);
-    int nr = tcbufferseg_touch_roots(DatumGetCbufferP(tinstant_value_p(inst1)),
-      DatumGetCbufferP(tinstant_value_p(inst2)), ctx, rt, maxo);
+    int nr = tcbufferseg_touch_roots(cb1, cb2, ctx, rt, maxo);
     for (int j = 0; j < nr; j++)
     {
       TimestampTz t = inst1->t + (TimestampTz) llround(rt[j] * dur);
@@ -1858,6 +1953,11 @@ tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
         continue;
       ss = tcbuffer_touch_union_instant(ss, t);
     }
+    /* A disc sliding tangent to the boundary touches it over the stretch
+     * between two roots of either side */
+    nr = tcbufferseg_boundary_roots(cb1, cb2, ctx, rt, maxo);
+    ss = tcbufferseg_union_held(ss, cb1, cb2, inst1->t, inst2->t, rt, nr,
+      &tcbuffer_disc_touch_held, ctx, false, true);
     inst1 = inst2;
   }
   pfree(rt);
@@ -2051,7 +2151,7 @@ tcbufferseq_contains_spanset(const TSequence *seq, const void *ctx, bool strict)
    * interpolated midpoint satisfies it; the spanset union normalizes the
    * endpoint inclusivity, preserving an isolated tangency (covers) or a grazing
    * hole (contains). */
-  int maxo = tcbuffer_geo_ctx_nsegs(ctx) + 2;
+  int maxo = tcbufferseg_roots_max(ctx);
   double *rt = palloc(sizeof(double) * maxo);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   if (seq->period.lower_inc && tcbuffer_disc_contains_ctx(
@@ -2084,64 +2184,9 @@ tcbufferseq_contains_spanset(const TSequence *seq, const void *ctx, bool strict)
       inst1 = inst2;
       continue;
     }
-    double dur = (double) (inst2->t - inst1->t);
     int nr = tcbufferseg_boundary_roots(cb1, cb2, ctx, rt, maxo);
-    /* Sort the roots ascending (insertion sort; nr is small) */
-    for (int a = 1; a < nr; a++)
-    {
-      double v = rt[a];
-      int b = a - 1;
-      while (b >= 0 && rt[b] > v) { rt[b + 1] = rt[b]; b--; }
-      rt[b + 1] = v;
-    }
-    double prev = 0.0;
-    for (int j = 0; j <= nr; j++)
-    {
-      double hi = (j < nr) ? rt[j] : 1.0;
-      if (hi < prev)
-        hi = prev;
-      if (hi > prev)
-      {
-        Cbuffer *cbm = cbuffersegm_interpolate(cb1, cb2,
-          (long double) (0.5 * (prev + hi)));
-        bool in = tcbuffer_disc_contains_ctx(cbm, ctx, strict);
-        pfree(cbm);
-        if (in)
-        {
-          TimestampTz mint = inst1->t + (TimestampTz) llround(prev * dur);
-          TimestampTz maxt = inst1->t + (TimestampTz) llround(hi * dur);
-          if (mint < inst1->t) mint = inst1->t;
-          if (maxt > inst2->t) maxt = inst2->t;
-          if (maxt > mint)
-          {
-            Span *sp = span_make(TimestampTzGetDatum(mint),
-              TimestampTzGetDatum(maxt), false, false, T_TIMESTAMPTZ);
-            if (! ss)
-              ss = span_to_spanset(sp);
-            else
-            {
-              SpanSet *s1 = union_spanset_span(ss, sp);
-              pfree(ss);
-              ss = s1;
-            }
-            pfree(sp);
-          }
-        }
-      }
-      if (j < nr && rt[j] > 0.0 && rt[j] < 1.0)
-      {
-        TimestampTz t = inst1->t + (TimestampTz) llround(rt[j] * dur);
-        if (t > inst1->t && t < inst2->t)
-        {
-          Cbuffer *cbr = cbuffersegm_interpolate(cb1, cb2, (long double) rt[j]);
-          bool inr = tcbuffer_disc_contains_ctx(cbr, ctx, strict);
-          pfree(cbr);
-          if (inr)
-            ss = tcbuffer_touch_union_instant(ss, t);
-        }
-      }
-      prev = hi;
-    }
+    ss = tcbufferseg_union_held(ss, cb1, cb2, inst1->t, inst2->t, rt, nr,
+      &tcbuffer_disc_contains_ctx, ctx, strict, false);
     bool inc2 = (i < seq->count - 1) ? true : seq->period.upper_inc;
     if (inc2 && tcbuffer_disc_contains_ctx(cb2, ctx, strict))
       ss = tcbuffer_touch_union_instant(ss, inst2->t);
@@ -2287,7 +2332,7 @@ tcbufferseq_ever_touches_native(const TSequence *seq, const void *ctx)
    * (the disk is constant over each step), already covered above */
   if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
     return false;
-  int maxo = tcbuffer_geo_ctx_nsegs(ctx) + 2;
+  int maxo = tcbufferseg_roots_max(ctx);
   double *rt = palloc(sizeof(double) * maxo);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   bool found = false;
@@ -2419,8 +2464,10 @@ tcbufferseq_ever_contains_native(const TSequence *seq, const void *ctx,
   }
   /* Against a geometry the relationship is constant between the roots of the
    * boundary, so it is read at the middle of each piece of a segment between
-   * them and at each root strictly inside */
-  int maxo = tcbuffer_geo_ctx_nsegs(ctx) + 2;
+   * them and at each root strictly inside, up to the first piece or root at
+   * which it holds, however short: over continuous time, where
+   * #tcbufferseg_union_held keeps the whole microseconds */
+  int maxo = tcbufferseg_roots_max(ctx);
   double *rt = palloc(sizeof(double) * maxo);
   bool found = false;
   for (int i = 1; i < seq->count && ! found; i++)
@@ -2433,13 +2480,6 @@ tcbufferseq_ever_contains_native(const TSequence *seq, const void *ctx,
     if (tcbufferseg_clear_of_box_ctx(cb1, cb2, ctx))
       continue;
     int nr = tcbufferseg_boundary_roots(cb1, cb2, ctx, rt, maxo);
-    for (int a = 1; a < nr; a++)
-    {
-      double v = rt[a];
-      int b = a - 1;
-      while (b >= 0 && rt[b] > v) { rt[b + 1] = rt[b]; b--; }
-      rt[b + 1] = v;
-    }
     double prev = 0.0;
     for (int j = 0; j <= nr && ! found; j++)
     {
@@ -2447,18 +2487,11 @@ tcbufferseq_ever_contains_native(const TSequence *seq, const void *ctx,
       if (hi < prev)
         hi = prev;
       if (hi > prev)
-      {
-        Cbuffer *cbm = cbuffersegm_interpolate(cb1, cb2,
-          (long double) (0.5 * (prev + hi)));
-        found = tcbuffer_disc_contains_ctx(cbm, ctx, strict);
-        pfree(cbm);
-      }
+        found = tcbufferseg_held_at(cb1, cb2, 0.5 * (prev + hi),
+          &tcbuffer_disc_contains_ctx, ctx, strict);
       if (! found && j < nr && rt[j] > 0.0 && rt[j] < 1.0)
-      {
-        Cbuffer *cbr = cbuffersegm_interpolate(cb1, cb2, (long double) rt[j]);
-        found = tcbuffer_disc_contains_ctx(cbr, ctx, strict);
-        pfree(cbr);
-      }
+        found = tcbufferseg_held_at(cb1, cb2, rt[j],
+          &tcbuffer_disc_contains_ctx, ctx, strict);
       prev = hi;
     }
   }
