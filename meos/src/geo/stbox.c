@@ -1693,16 +1693,17 @@ geodstbox_perimeter(const STBox *box, const SPHEROID *sph, bool spheroid)
  * ellipsoid of its SRID or the sphere of its mean radius (#geodstbox_area)
  * @param[in] spheroid True for the ellipsoid of the SRID of a geodetic box,
  * false for its sphere, read for geodetic boxes only
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_area()
  */
 double
 stbox_area(const STBox *bbox, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags))
-    return DBL_MAX;
+    return -1.0;
 
   if (! MEOS_FLAGS_GET_GEODETIC(bbox->flags))
   {
@@ -1714,12 +1715,12 @@ stbox_area(const STBox *bbox, bool spheroid)
     double result = (isfinite(dx) && isfinite(dy)) ? dx * dy :
       4.0 * ((bbox->xmax / 2.0 - bbox->xmin / 2.0) *
         (bbox->ymax / 2.0 - bbox->ymin / 2.0));
-    return ensure_finite_result(result) ? result : DBL_MAX;
+    return ensure_finite_result(result) ? result : -1.0;
   }
 
   SPHEROID s;
   if (! geodstbox_spheroid(bbox, &s))
-    return DBL_MAX;
+    return -1.0;
   return geodstbox_area(bbox->xmin, bbox->xmax, bbox->ymin, bbox->ymax, &s,
     spheroid);
 }
@@ -1728,17 +1729,18 @@ stbox_area(const STBox *bbox, bool spheroid)
  * @ingroup meos_geo_box_accessor
  * @brief Return the volume of a 3D spatiotemporal box
  * @param[in] bbox Spatiotemporal box
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_volume()
  */
 double
 stbox_volume(const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags) ||
       ! ensure_has_Z(T_STBOX, bbox->flags) || ! ensure_not_geodetic(bbox->flags))
-    return DBL_MAX;
+    return -1.0;
   /* The halves of the bounds where an extent exceeds the largest double, as
    * #stbox_area reads them */
   double dx = bbox->xmax - bbox->xmin, dy = bbox->ymax - bbox->ymin,
@@ -1748,7 +1750,7 @@ stbox_volume(const STBox *bbox)
     8.0 * ((bbox->xmax / 2.0 - bbox->xmin / 2.0) *
       (bbox->ymax / 2.0 - bbox->ymin / 2.0) *
       (bbox->zmax / 2.0 - bbox->zmin / 2.0));
-  return ensure_finite_result(result) ? result : DBL_MAX;
+  return ensure_finite_result(result) ? result : -1.0;
 }
 
 /**
@@ -1757,22 +1759,23 @@ stbox_volume(const STBox *bbox)
  * @param[in] bbox Spatiotemporal box
  * @param[in] spheroid When true, the calculation uses the WGS 84 spheroid,
  * otherwise it uses a faster spherical calculation
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_perimeter()
  */
 double
 stbox_perimeter(const STBox *bbox, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags))
-    return DBL_MAX;
+    return -1.0;
 
   if (MEOS_FLAGS_GET_GEODETIC(bbox->flags))
   {
     SPHEROID s;
     if (! geodstbox_spheroid(bbox, &s))
-      return DBL_MAX;
+      return -1.0;
     return geodstbox_perimeter(bbox, &s, spheroid);
   }
   GSERIALIZED *geo = stbox_geo(bbox);

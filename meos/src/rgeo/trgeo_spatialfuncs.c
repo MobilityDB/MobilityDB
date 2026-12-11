@@ -1150,14 +1150,15 @@ trgeometry_body_point_trajectory(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the length traversed by the position of the pose of a
  * temporal rigid geometry
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_length()
  */
 double
 trgeometry_length(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
 
   Temporal *tpoint = trgeometry_to_tgeompoint(temp);
   double result = tpoint_length(tpoint, true);
@@ -2122,21 +2123,22 @@ trgeometry_traversed_area(const Temporal *temp, bool unary_union)
  * geometry of instants holds no body over an interval and has no volume; a
  * body with Z has a body of four dimensions in space and time and is refused
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_space_time_volume()
  */
 double
 trgeometry_space_time_volume(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
   if (! ensure_has_not_Z(temp->temptype, temp->flags))
-    return DBL_MAX;
+    return -1.0;
   if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
     return 0.0;
   double area = geo_area(trgeometry_geom_p(temp), false);
-  if (area == DBL_MAX)
-    return DBL_MAX;
+  if (area < 0.0)
+    return -1.0;
   /* The time the value holds, the sum of the durations of its sequences */
   double duration = 0.0;
   if (temp->subtype == TSEQUENCE)

@@ -349,9 +349,9 @@ lifting_result_int(int result, int last_errno)
  * @brief Return a distance read from a temporal distance, or -1.0 when the
  * temporal distance raised an error
  * @details A temporal distance is NULL both where the operands share no time,
- * which the caller answers with @p DBL_MAX, and where it raises an error,
- * which the error number set since #meos_errno_reset tells apart
- * @param[in] result Distance, @p DBL_MAX where the temporal distance is NULL
+ * which the caller answers with -1.0, and where it raises an error, which
+ * the error number set since #meos_errno_reset tells apart
+ * @param[in] result Distance, -1.0 where the temporal distance is NULL
  * @param[in] last_errno Error number found on entry, returned by
  * #meos_errno_reset
  */

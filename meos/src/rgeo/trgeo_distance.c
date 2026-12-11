@@ -2790,6 +2790,10 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a geometry
  * @csqlfn #NAD_trgeometry_geo() #NAD_geo_trgeometry()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2818,7 +2822,7 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   /* A geometry is defined at every instant of the temporal value, so the
    * temporal distance is NULL only where it raises an error */
@@ -2835,6 +2839,10 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a spatiotemporal box
  * @csqlfn #NAD_trgeometry_stbox() #NAD_stbox_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2853,14 +2861,14 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     /* The restriction keeps the reference geometry, which it strips before
      * restricting the poses and gives back to the result */
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
   /* Convert the stbox to a geometry */
   GSERIALIZED *geo = stbox_geo(bbox);
@@ -2896,6 +2904,10 @@ nad_stbox_trgeometry(const STBox *bbox, const Temporal *temp)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a temporal point
  * @csqlfn #NAD_trgeometry_tpoint() #NAD_tpoint_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2926,7 +2938,7 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2940,6 +2952,10 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
  * @brief Return the nearest approach distance between two temporal rigid
  * geometries
  * @csqlfn #NAD_trgeometry_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2970,7 +2986,7 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));

@@ -408,6 +408,10 @@ tpcbox_gist_distance(FunctionCallInfo fcinfo, bool boxcolumn)
 
   double distance = nad_tpcbox_tpcbox(key, &query);
 
+  /* Boxes with no nearest approach, which the operator answers with NULL,
+   * order after every distance */
+  if (distance < 0.0)
+    distance = DBL_MAX;
   /* An inner entry, and a leaf entry the executor rechecks, carry a bounding
    * box rather than the value, so what they report is lowered to stay under
    * the distance the ordering operator computes. The exact leaf of a column of

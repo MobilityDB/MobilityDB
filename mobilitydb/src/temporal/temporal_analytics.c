@@ -205,7 +205,7 @@ Temporal_similarity(FunctionCallInfo fcinfo, SimFunc simfunc, bool spheroid)
   }
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

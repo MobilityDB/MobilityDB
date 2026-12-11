@@ -977,7 +977,7 @@ Stbox_area(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   bool spheroid = PG_GETARG_BOOL(1);
   double result = stbox_area(box, spheroid);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -994,7 +994,7 @@ Stbox_volume(PG_FUNCTION_ARGS)
 {
   STBox *box = PG_GETARG_STBOX_P(0);
   double result = stbox_volume(box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -1012,7 +1012,7 @@ Stbox_perimeter(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   bool spheroid = PG_GETARG_BOOL(1);
   double result = stbox_perimeter(box, spheroid);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
