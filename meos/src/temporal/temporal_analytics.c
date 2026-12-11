@@ -236,7 +236,7 @@ tsequence_extended_kalman_filter(const TSequence *seq,
     }
     else
     {
-      const POINT2D *p0 = DATUM_POINT2D_P(tinstant_value_p(inst0));
+      const POINT2D *p0 = tpointinst_point2d(inst0);
       x0 = p0->x;
       y0 = p0->y;
     }
@@ -314,7 +314,7 @@ tsequence_extended_kalman_filter(const TSequence *seq,
       }
       else
       {
-        const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(inst));
+        const POINT2D *p = tpointinst_point2d(inst);
         z[0] = (_float_t) p->x;
         if (dims >= 2) z[1] = (_float_t) p->y;
       }
@@ -3187,8 +3187,8 @@ tpointseq_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
   }
   else
   {
-    p2a = (const POINT2D *) DATUM_POINT2D_P(tinstant_value_p(start));
-    p2b = (const POINT2D *) DATUM_POINT2D_P(tinstant_value_p(end));
+    p2a = (const POINT2D *) tpointinst_point2d(start);
+    p2b = (const POINT2D *) tpointinst_point2d(end);
   }
 
   /* Loop for every instant between i1 and i2 */
@@ -3213,7 +3213,7 @@ tpointseq_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
     }
     else
     {
-      p2k = (const POINT2D *) DATUM_POINT2D_P(tinstant_value_p(inst));
+      p2k = (const POINT2D *) tpointinst_point2d(inst);
       if (syncdist)
       {
         // TODO Should we take into account the interpolation ?
