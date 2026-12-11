@@ -202,7 +202,7 @@ cover reads true), the far arc distance, carried by `fix/tcbuffer-distance-large
 past 2^510 reads DBL_MAX at the segment bounds, the arc kernels squaring distances that overflow; the arc
 distances are read on the difference to the circle centre, scaled per pair by a power of two, in both engines,
 the 2^510 arc refusal of `tpoint_geom_clip.c` is lifted and the DBL_MAX of `dist_nad_exact` for a geometry
-that is not empty becomes an error), `fix/plane-sign-underflow` (MobilityDB #4138: sign filters whose bound misses an underflowed
+that is not empty becomes an error), `fix/plane-sign-underflow` (MobilityDB #4138, merged as `fa099fb800`: sign filters whose bound misses an underflowed
 product; the filters take their bounds from `dbl_cross2`, `dbl_dot2`, `dbl_cross3_of` and `dbl_cross3`, whose
 magnitudes carry DBL_MIN; CGAL agrees on every row of its corpora, where master's `point_segm_within_approx`
 answers within wrongly on 7,227 of 300,000 cases and `arr_segment_position` misses the exact parameter on
