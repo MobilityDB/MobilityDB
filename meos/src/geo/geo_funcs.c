@@ -13184,6 +13184,8 @@ tower_of_roots(DyadicCtx *ctx, Tower *t, const DyadicX *h, int n)
   t->depth = n;
   for (int i = 0; i < n; i++)
   {
+    /* h holds n values: a caller passing the address of one value passes 1 */
+    /* cppcheck-suppress objectIndex */
     tower_set(ctx, h[i], i, t->h[i].c);
     t->key[i] = NULL;
   }
@@ -33222,6 +33224,11 @@ double
 geo_magnitude(const GSERIALIZED *gs)
 {
   assert(gs);
+  /* A point is told in place (#geo_point_npoints), its emptiness with it,
+   * and walked at once */
+  uint32_t npoints;
+  if (geo_point_npoints(gs, &npoints))
+    return geo_walk_magnitude(gs);
   if (gserialized_is_empty(gs))
     return 0.0;
   switch (gserialized_get_type(gs))
