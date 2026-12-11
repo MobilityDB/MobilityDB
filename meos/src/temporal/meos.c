@@ -227,7 +227,8 @@ meos_proj_get_context(void)
  * default does. A host that installed the no-exit handler regains control with
  * @c meos_errno() set, which is what that handler exists to promise — a foreign
  * thread in a JVM (JNR-FFI on Spark or JMEOS) keeps its process.
- * #meos_initialize_pointcloud installs it for the point cloud library too.
+ * #meos_initialize_pointcloud and #meos_initialize_raster install it for the
+ * point cloud library and the raster core too.
  */
 void
 meos_lwerror_handler(const char *fmt, va_list ap)
@@ -244,8 +245,8 @@ meos_lwerror_handler(const char *fmt, va_list ap)
  * reports it at level @p NOTICE with no error code, as the backend's #pg_notice
  * (mobilitydb/src/geo/tgeo.c) and PostGIS's own report it, and returns as
  * liblwgeom expects. The error number is left as it is.
- * #meos_initialize_pointcloud installs it for the warnings of the point cloud
- * library too.
+ * #meos_initialize_pointcloud and #meos_initialize_raster install it for the
+ * warnings of the point cloud library and the raster core too.
  */
 void
 meos_lwnotice_handler(const char *fmt, va_list ap)
