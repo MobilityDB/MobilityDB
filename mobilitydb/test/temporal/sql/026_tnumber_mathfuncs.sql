@@ -421,6 +421,9 @@ SELECT round(tfloat '[-1@2001-01-04, 1@2001-01-05]' / tfloat '[-1@2001-01-01, 1@
 /* Errors */
 SELECT tint '1@2001-01-01' / 0;
 SELECT tfloat '1@2001-01-01' / 0;
+-- A divisor of a magnitude below 1e-6 is not zero
+SELECT tfloat '[1@2001-01-01, 2@2001-01-02]' / 1e-10;
+SELECT tfloat '3@2001-01-01' / 9.5367431640625e-07;
 SELECT 1 / tfloat '[-1@2001-01-01, 1@2001-01-02]';
 SELECT 1.5 / tfloat '[-1@2001-01-01, 1@2001-01-02]';
 SELECT tint '[-1@2001-01-01, 1@2001-01-02]' / tint '[0@2001-01-01, 1@2001-01-02]';
