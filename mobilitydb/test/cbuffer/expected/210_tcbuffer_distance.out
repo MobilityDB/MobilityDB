@@ -1257,4 +1257,21 @@ SELECT getTimestamp(nearestApproachInstant(tcbuffer '[Cbuffer(Point(-1e308 0),1.
  Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+-- Centres whose coordinates differ by more than the largest double: the
+-- distance turns at the closest approach, at the middle of the segment
+SELECT tDistance(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Point(0 5)');
+                                                 tdistance                                                  
+------------------------------------------------------------------------------------------------------------
+ [1e+308@Mon Jan 01 00:00:00 2001 PST, 4@Tue Jan 02 00:00:00 2001 PST, 1e+308@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
+-- Coordinates near 2^-66, read back by 2^66: the distance turns where the
+-- growing radius outpaces the approach of the centre, at 01:12:21.763361
+-- as at magnitude 1
+SELECT round(tDistance(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),4.0657581468206416e-20)@2001-01-03]', geometry 'Point(0 6.776263578034403e-20)') * 7.378697629483821e19, 6);
+                                                            round                                                            
+-----------------------------------------------------------------------------------------------------------------------------
+ [10.18034@Mon Jan 01 00:00:00 2001 PST, 2.974937@Tue Jan 02 01:12:21.763361 2001 PST, 8.18034@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------

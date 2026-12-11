@@ -512,3 +512,16 @@ SELECT tCovers(tcbuffer '{[Cbuffer(Point(0 0),3.2)@2001-01-01, Cbuffer(Point(0 0
 SELECT tTouches(tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-01', geometry 'Linestring(1 -5,1 5)');
 
 -------------------------------------------------------------------------------
+-- Coordinates far from magnitude 1 are dated as at magnitude 1
+-------------------------------------------------------------------------------
+
+-- Coordinates near 2^-66: the disc comes within the distance of two
+-- overlapping polygons from 21:36 to 04:48, and touches a polygon at 21:36
+-- and 02:24
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1.3552527156068805e-20 4.0657581468206416e-20,1.3552527156068805e-20 4.0657581468206416e-20,1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 4.0657581468206416e-20)),Polygon((0 4.0657581468206416e-20,2.710505431213761e-20 4.0657581468206416e-20,2.710505431213761e-20 5.421010862427522e-20,0 5.421010862427522e-20,0 4.0657581468206416e-20)))', 2.710505431213761e-20);
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-03]', geometry 'Polygon((-1.3552527156068805e-20 1.3552527156068805e-20,1.3552527156068805e-20 1.3552527156068805e-20,1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 1.3552527156068805e-20))');
+-- Centres whose coordinates differ by more than the largest double: the disc
+-- touches the polygon at the middle of the segment
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+
+-------------------------------------------------------------------------------
