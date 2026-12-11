@@ -110,8 +110,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__setup_ga5b5dcc664b142538df7db4872954c898.html#ga5b5dcc664b142538df7db4872954c898">meos_get_intervalstyle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setup_gafc68cec9996f8934343c9d9a2174e14b.html#gafc68cec9996f8934343c9d9a2174e14b">meos_initialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_8c_a320821924d47f491453383968a806faa.html#a320821924d47f491453383968a806faa">MEOS_LW_MSG_MAXLEN</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_8c_a12f1e57c0013148af6f8107fc1ac6e51.html#a12f1e57c0013148af6f8107fc1ac6e51">meos_lwerror_handler</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_8c_ab62cca957071ce80eb5312573383b741.html#ab62cca957071ce80eb5312573383b741">meos_lwnotice_handler</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_8c_abcd6c9935506848a063ac9fc6d18854c.html#abcd6c9935506848a063ac9fc6d18854c">meos_lwerror_handler</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_8c_ab7f85368529c600403ea08ef2761d97e.html#ab7f85368529c600403ea08ef2761d97e">meos_lwnotice_handler</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_8c_ae1854fb656fd11bc29e3305ce5868f71.html#ae1854fb656fd11bc29e3305ce5868f71">MEOS_PJ_CONTEXT</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_8c_af52c3a11f705f29e015b1c032dcb99e2.html#af52c3a11f705f29e015b1c032dcb99e2">MEOS_PRNG_INITIALIZED</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_8c_ab8793584818fa28f9e6bae6d724deb67.html#ab8793584818fa28f9e6bae6d724deb67">meos_proj_get_context</a></td></tr>
@@ -136,17 +136,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a12f1e57c0013148af6f8107fc1ac6e51" name="a12f1e57c0013148af6f8107fc1ac6e51"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a12f1e57c0013148af6f8107fc1ac6e51">&#9670;&#160;</a></span>meos_lwerror_handler()</h2>
+<a id="abcd6c9935506848a063ac9fc6d18854c" name="abcd6c9935506848a063ac9fc6d18854c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abcd6c9935506848a063ac9fc6d18854c">&#9670;&#160;</a></span>meos_lwerror_handler()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void meos_lwerror_handler </td>
+          <td class="memname">void meos_lwerror_handler </td>
           <td>(</td>
           <td class="paramtype">const char *&#160;</td>
           <td class="paramname"><em>fmt</em>, </td>
@@ -163,15 +160,10 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>Report a liblwgeom error through the MEOS error channel. </p>
-<p >liblwgeom reports through a handler the embedder installs, and a PostgreSQL backend installs one in <code>mobilitydb_init</code> that raises. A standalone MEOS program installs none, so liblwgeom keeps its own default, which writes the message to <code>stderr</code> and ends the process — the message reaches the caller with no error code, and a host that meant to catch it never gets the chance. </p><dl class="section note"><dt>Note</dt><dd>The error reaches the caller the way every other MEOS error does: the installed error handler decides what follows. The default one ends the process on <code>ERROR</code>, so a standalone program behaves as liblwgeom's own default does. A host that installed the no-exit handler regains control with <code><a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno()</a></code> set, which is what that handler exists to promise — a foreign thread in a JVM (JNR-FFI on Spark or JMEOS) keeps its process. </dd></dl>
+<p >liblwgeom reports through a handler the embedder installs, and a PostgreSQL backend installs one in <code>mobilitydb_init</code> that raises. A standalone MEOS program installs none, so liblwgeom keeps its own default, which writes the message to <code>stderr</code> and ends the process — the message reaches the caller with no error code, and a host that meant to catch it never gets the chance. </p><dl class="section note"><dt>Note</dt><dd>The error reaches the caller the way every other MEOS error does: the installed error handler decides what follows. The default one ends the process on <code>ERROR</code>, so a standalone program behaves as liblwgeom's own default does. A host that installed the no-exit handler regains control with <code><a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno()</a></code> set, which is what that handler exists to promise — a foreign thread in a JVM (JNR-FFI on Spark or JMEOS) keeps its process. <a class="el" href="group__meos__pointcloud__schema__cache_gad830b0cfc84d3a74293b26bca97f7083.html#gad830b0cfc84d3a74293b26bca97f7083" title="Install the pgPointCloud library handlers for standalone MEOS.">meos_initialize_pointcloud</a> installs it for the point cloud library too. </dd></dl>
 
 </div>
 </div>
