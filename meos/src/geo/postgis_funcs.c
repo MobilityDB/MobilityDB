@@ -5212,8 +5212,20 @@ geo_collect_garray(GSERIALIZED **gsarr, int nelems)
   for (int i = 0; i < nelems; i++)
   {
     GSERIALIZED *geom = gsarr[i];
-    uint8_t intype = gserialized_get_type(geom);
+    uint32_t intype = gserialized_get_type(geom);
     lwgeoms[count] = lwgeom_from_gserialized(geom);
+    /* A geometry the reader refuses, as one whose type word names no type,
+     * or whose SRID is not the one of the first, refuses the collection */
+    if (! lwgeoms[count] ||
+        (count && ! ensure_same_srid(srid, gserialized_get_srid(geom))))
+    {
+      for (int j = 0; j <= count; j++)
+        lwgeom_free(lwgeoms[j]);
+      pfree(lwgeoms);
+      if (box)
+        pfree(box);
+      return NULL;
+    }
     if (! count)
     {
       /* Get first geometry SRID */
@@ -5225,10 +5237,6 @@ geo_collect_garray(GSERIALIZED **gsarr, int nelems)
     }
     else
     {
-      /* Check SRID homogeneity */
-      if (! ensure_same_srid(srid, gserialized_get_srid(geom)))
-        return NULL;
-
       /* COMPUTE_BBOX WHEN_SIMPLE */
       if (box)
       {
@@ -5425,6 +5433,8 @@ geo_num_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, -1);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1;
   int npoints = lwgeom_count_vertices(lwgeom);
   lwgeom_free(lwgeom);
   return(npoints);
@@ -7652,14 +7662,21 @@ geom_array_union_shared(GSERIALIZED **gsarr, int count)
   /* An array holding nothing but empties has an empty union, which is read
    * from the array alone */
   int nonempty = 0;
-  uint8_t largest_empty = 0;
+  uint32_t largest_empty = 0;
   for (int i = 0; i < count; i++)
   {
     if (! gserialized_is_empty(gsarr[i]))
       nonempty++;
     else
     {
-      uint8_t gser_type = (uint8_t) gserialized_get_type(gsarr[i]);
+      /* The type of an empty geometry is read from the geometry the reader
+       * deserializes, which refuses a type word naming no type, the
+       * geometry's own or a member's */
+      LWGEOM *empty = lwgeom_from_gserialized(gsarr[i]);
+      if (! empty)
+        return NULL;
+      uint32_t gser_type = empty->type;
+      lwgeom_free(empty);
       if (gser_type > largest_empty)
         largest_empty = gser_type;
     }
@@ -9240,6 +9257,25 @@ geog_edge_holds(const POINT2D *a, const POINT2D *b, const double *va,
 }
 
 /**
+ * @brief Return 1 where a position lies on the edge from A to B, the shorter
+ * great-circle arc between them, ends included, 0 where it does not, and 2
+ * where an exact sign is undecided at the greatest precision
+ * (#geog_edge_holds), the unit vectors read from the degrees
+ * @param[in] a,b Ends of the edge
+ * @param[in] p Position
+ */
+int
+geog_edge_holds_lonlat(const POINT2D *a, const POINT2D *b, const POINT2D *p)
+{
+  double va[4], vb[4], vp[4];
+  lonlat_vector_bounded(a->x, a->y, va);
+  lonlat_vector_bounded(b->x, b->y, vb);
+  lonlat_vector_bounded(p->x, p->y, vp);
+  int side;
+  return geog_edge_holds(a, b, va, vb, p, vp, &side);
+}
+
+/**
  * @brief Return false where two consecutive vertices of a point array are
  * antipodal: such an edge has no one great circle
  * @errval false
@@ -9858,13 +9894,14 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
 
 static int geog_cover_result(int result);
 
-/* The answer of the arc to the pole: 1 on an edge, the parity of the edges
- * it crosses otherwise, and an error where an exact sign is undecided
- * (#geog_cover_result) */
+/* The answer of the arc to the pole: the boundary on an edge, inside or
+ * outside by the parity of the edges it crosses otherwise, and an error where
+ * an exact sign is undecided (#geog_cover_result) */
 static inline int
 geog_meridian_answer(int on, int count)
 {
-  return geog_cover_result(on == 0 ? count % 2 : (on == 1 ? 1 : -1));
+  return geog_cover_result(on == 0 ? count % 2 :
+    (on == 1 ? GEOG_LOCATE_BOUNDARY : -1));
 }
 
 /**
@@ -10029,10 +10066,11 @@ geog_poly_cover_free(GeogPolyCover *pc)
     pfree(pc);
 }
 
-static int geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q);
+static int geog_poly_locate_at(const GeogPolyCover *pc, GeogPosition *q);
 
-/* Return a cover, 1 or 0, and an error where it is undecided (negative): the
- * answer of each path of #geog_poly_cover_at
+/* Return a location, #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or
+ * #GEOG_LOCATE_BOUNDARY, and an error where it is undecided (negative): the
+ * answer of each path of #geog_poly_locate_at
  * @errval INT_MAX
  */
 static int
@@ -10045,6 +10083,14 @@ geog_cover_result(int result)
     return INT_MAX;
   }
   return result;
+}
+
+/* Return 1 where a location (#geog_cover_result) is covered, inside the
+ * polygon or on its boundary, 0 where it is outside, and the error it holds */
+static inline int
+geog_locate_covers(int loc)
+{
+  return (loc == INT_MAX) ? INT_MAX : (loc != GEOG_LOCATE_OUTSIDE);
 }
 
 /* Return true where the sine of the latitude of a position lies within the
@@ -10071,6 +10117,22 @@ geog_cover_position(const GBOX *grown, double lon, double lat,
 }
 
 /**
+ * @brief Return where a polygon places a position, #GEOG_LOCATE_OUTSIDE,
+ * #GEOG_LOCATE_INTERIOR or #GEOG_LOCATE_BOUNDARY
+ * @details An exact sign undecided at the greatest precision is an error
+ * @param[in] pc Polygon read by #geog_poly_cover_make
+ * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
+ */
+int
+geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon, double lat)
+{
+  GeogPosition q;
+  return geog_cover_position(&pc->box, lon, lat, &q) ?
+    geog_poly_locate_at(pc, &q) : GEOG_LOCATE_OUTSIDE;
+}
+
+/**
  * @brief Return 1 where a polygon covers a position and 0 where it does not
  * @details An exact sign undecided at the greatest precision is an error
  * @param[in] pc Polygon read by #geog_poly_cover_make
@@ -10080,20 +10142,22 @@ geog_cover_position(const GBOX *grown, double lon, double lat,
 int
 geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon, double lat)
 {
-  GeogPosition q;
-  return geog_cover_position(&pc->box, lon, lat, &q) ?
-    geog_poly_cover_at(pc, &q) : 0;
+  return geog_locate_covers(geog_poly_locate_lonlat(pc, lon, lat));
 }
 
 /**
- * @brief Return 1 where a polygon covers a position inside its box and 0
- * where it does not (#geog_poly_cover_lonlat)
+ * @brief Return where a polygon places a position inside its box,
+ * #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or #GEOG_LOCATE_BOUNDARY
+ * (#geog_poly_cover_lonlat)
+ * @details A position on an edge or at a vertex, those of the holes included,
+ * is on the boundary; any other is inside where the arc to a position outside
+ * crosses the edges an odd number of times
  * @param[in] pc Polygon read by #geog_poly_cover_make
  * @param[in,out] q Position (#geog_position_init)
  * @errval INT_MAX
  */
 static int
-geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
+geog_poly_locate_at(const GeogPolyCover *pc, GeogPosition *q)
 {
   POINT2D p = q->p;
   int n = pc->start[pc->nrings];
@@ -10135,7 +10199,7 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
         geog_store_reading(&all, i).vec, geog_store_reading(&all, j).vec, &p,
         vp, &side[i]);
       if (on == 1)
-        result = 1;
+        result = GEOG_LOCATE_BOUNDARY;
       else if (on == 2)
         result = -1;
     }
@@ -10183,8 +10247,8 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
 }
 
 /**
- * @brief Return 1 where a geography polygon covers a position inside its
- * grown box, read once for it, 0 where it does not
+ * @brief Return where a geography polygon places a position inside its grown
+ * box, read once for it (#geog_poly_locate_at)
  * @param[in] poly Geography polygon
  * @param[in] box,grown Its geodetic box and that box grown
  * (#geog_cover_box)
@@ -10192,7 +10256,7 @@ geog_poly_cover_at(const GeogPolyCover *pc, GeogPosition *q)
  * @errval INT_MAX
  */
 static int
-geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
+geog_poly_locate_in(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
   GeogPosition *q)
 {
   const POINT2D *p = &q->p;
@@ -10229,7 +10293,7 @@ geog_poly_covers_at(const LWPOLY *poly, const GBOX *box, const GBOX *grown,
   GeogPolyCover *pc = geog_poly_cover_make_box(poly, box, grown);
   if (! pc)
     return INT_MAX;
-  int result = geog_poly_cover_at(pc, q);
+  int result = geog_poly_locate_at(pc, q);
   geog_poly_cover_free(pc);
   return result;
 }
@@ -10252,7 +10316,7 @@ geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
   GeogPosition q;
   if (! geog_cover_position(&grown, lon, lat, &q))
     return false;
-  return geog_poly_covers_at(poly, &box, &grown, &q) == 1;
+  return geog_locate_covers(geog_poly_locate_in(poly, &box, &grown, &q)) == 1;
 }
 
 /* The release of a cover an entry of the relate cache keeps */
@@ -10334,8 +10398,10 @@ geog_gs_poly_view_free(LWPOLY *poly)
 }
 
 /**
- * @brief Return 1 where a serialized geography polygon covers a position,
- * exactly on its degrees, and 0 where it does not
+ * @brief Return where a serialized geography polygon places a position,
+ * exactly on its degrees: #GEOG_LOCATE_OUTSIDE, #GEOG_LOCATE_INTERIOR or
+ * #GEOG_LOCATE_BOUNDARY, the boundary being its edges and vertices, those of
+ * its holes included
  * @details A position whose latitude lies outside the box the value carries
  * is answered before the value is read, and a kept cover answers a position
  * of a longitude outside the spans of its edges before it reads any. The value is read as a distance reads it
@@ -10351,7 +10417,7 @@ geog_gs_poly_view_free(LWPOLY *poly)
  * @errval INT_MAX
  */
 int
-geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
+geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
 {
   GBOX box, grown;
   if (gserialized_get_gbox_p(gs, &box) != LW_SUCCESS)
@@ -10368,7 +10434,7 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
   const GeogPolyCover *kept = held ? relate_ctx_cover(held) : NULL;
   if (kept)
   {
-    int answer = geog_poly_cover_at(kept, &q);
+    int answer = geog_poly_locate_at(kept, &q);
     relate_ctx_return_geom(held);
     return answer;
   }
@@ -10387,7 +10453,7 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
     POINTARRAY stack[GEOG_VIEW_RINGS], *rstack[GEOG_VIEW_RINGS];
     LWPOLY view;
     geog_gs_poly_view(gs, &view, stack, rstack);
-    int result = geog_poly_covers_at(&view, &box, &grown, &q);
+    int result = geog_poly_locate_in(&view, &box, &grown, &q);
     geog_gs_poly_view_free(&view);
     return result;
   }
@@ -10409,10 +10475,24 @@ geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
         relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
     }
     if (pc)
-      result = geog_poly_cover_at(pc, &q);
+      result = geog_poly_locate_at(pc, &q);
   }
   relate_ctx_return_geom(ent);
   return result;
+}
+
+/**
+ * @brief Return 1 where a serialized geography polygon covers a position,
+ * on its boundary or inside it, exactly on its degrees, and 0 where it does
+ * not (#geog_gs_locate_lonlat)
+ * @param[in] gs Serialized geography polygon, not empty
+ * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
+ */
+int
+geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon, double lat)
+{
+  return geog_locate_covers(geog_gs_locate_lonlat(gs, lon, lat));
 }
 
 /**
@@ -10454,17 +10534,29 @@ geog_ptarray_holds(const POINTARRAY *pa, const POINT2D *pts,
   return ok;
 }
 
+/* What the members of a geography make of a position: inside a polygon or
+ * at a point, on the boundary of a polygon, on a line, and the number of the
+ * ends of its lines at the position (#geog_lwgeom_place_points) */
+typedef struct
+{
+  bool interior;
+  bool boundary;
+  bool online;
+  int ends;
+} GeogPlace;
+
 /**
- * @brief Set in @p covered which of the positions a geography covers, exactly
- * on their degrees
- * @details A point covers its own position, a line the positions on its
- * edges, a polygon those on its boundary and inside it (#geog_poly_cover_make,
- * read once for every position), and a collection those its members cover
+ * @brief Read in @p place what the members of a geography make of each
+ * position, exactly on their degrees
+ * @details A point holds its own position in its interior, a line the
+ * positions on its edges, its two ends counted apart, and a polygon those
+ * inside it and on its boundary (#geog_poly_locate_lonlat), the polygon read
+ * once for every position, and a collection what its members make of it
  * @errval false
  */
 static bool
-geog_lwgeom_covers_points(const LWGEOM *geom, const POINT2D *pts,
-  const double *vec, int n, bool *covered)
+geog_lwgeom_place_points(const LWGEOM *geom, const POINT2D *pts,
+  const double *vec, int n, GeogPlace *place)
 {
   switch (geom->type)
   {
@@ -10473,7 +10565,28 @@ geog_lwgeom_covers_points(const LWGEOM *geom, const POINT2D *pts,
     {
       const POINTARRAY *pa = (geom->type == POINTTYPE) ?
         ((const LWPOINT *) geom)->point : ((const LWLINE *) geom)->points;
-      return geog_ptarray_holds(pa, pts, vec, n, covered);
+      if (pa->npoints == 0)
+        return true;
+      bool *held = palloc0(sizeof(bool) * n);
+      bool ok = geog_ptarray_holds(pa, pts, vec, n, held);
+      POINT2D first, last;
+      getPoint2d_p(pa, 0, &first);
+      getPoint2d_p(pa, pa->npoints - 1, &last);
+      for (int i = 0; i < n && ok; i++)
+      {
+        if (! held[i])
+          continue;
+        if (geom->type == POINTTYPE)
+        {
+          place[i].interior = true;
+          continue;
+        }
+        place[i].online = true;
+        place[i].ends += (int) lonlat_same_position(&first, &pts[i], false) +
+          (int) lonlat_same_position(&last, &pts[i], false);
+      }
+      pfree(held);
+      return ok;
     }
     case POLYGONTYPE:
     {
@@ -10485,26 +10598,162 @@ geog_lwgeom_covers_points(const LWGEOM *geom, const POINT2D *pts,
       bool ok = true;
       for (int i = 0; i < n && ok; i++)
       {
-        if (covered[i])
-          continue;
-        int on = geog_poly_cover_lonlat(pc, pts[i].x, pts[i].y);
-        ok = (on != INT_MAX);
-        covered[i] = (on == 1);
+        int loc = geog_poly_locate_lonlat(pc, pts[i].x, pts[i].y);
+        ok = (loc != INT_MAX);
+        if (loc == GEOG_LOCATE_INTERIOR)
+          place[i].interior = true;
+        else if (loc == GEOG_LOCATE_BOUNDARY)
+          place[i].boundary = true;
       }
       geog_poly_cover_free(pc);
       return ok;
     }
     default:
     {
-      /* A geography is a point, a line, a polygon or a collection of them */
       assert(lwgeom_is_collection(geom));
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t k = 0; k < coll->ngeoms; k++)
-        if (! geog_lwgeom_covers_points(coll->geoms[k], pts, vec, n, covered))
+        if (! geog_lwgeom_place_points(coll->geoms[k], pts, vec, n, place))
           return false;
       return true;
     }
   }
+}
+
+/**
+ * @brief Return whether a geography satisfies a spatial relationship with a
+ * point set from the numbers of its points it places outside it, inside it
+ * and on its boundary, indexed by #GEOG_LOCATE_OUTSIDE,
+ * #GEOG_LOCATE_INTERIOR and #GEOG_LOCATE_BOUNDARY
+ * @details The geography covers the point set where no point lies outside
+ * it, contains it where besides one lies inside it, and touches it where none
+ * lies inside it and one on its boundary
+ */
+static bool
+geog_relate_counts(const int count[3], spatialRel rel)
+{
+  if (rel == TOUCHES)
+    return count[GEOG_LOCATE_INTERIOR] == 0 &&
+      count[GEOG_LOCATE_BOUNDARY] > 0;
+  return count[GEOG_LOCATE_OUTSIDE] == 0 &&
+    (rel == COVERS || count[GEOG_LOCATE_INTERIOR] > 0);
+}
+
+/**
+ * @brief Set in @p result whether the first geography satisfies a spatial
+ * relationship with a point or a multipoint, exactly on their degrees
+ * @details Each point of the second geography is placed by the members of
+ * the first one (#geog_lwgeom_place_points). A position inside a member is
+ * inside the geography. Any other is on its boundary where it is on the
+ * boundary of one of its polygons, or at the ends of an odd number of its
+ * lines, a closed line having no end, as the mod-2 rule of the DE-9IM states
+ * the boundary of a multiline; a position on a line at the ends of an even
+ * number of its lines is inside it. The relationship is read from the
+ * numbers of points so placed (#geog_relate_counts), as the planar
+ * relationships of #geom_spatialrel read the DE-9IM. A polygon and a point
+ * are read in place (#geog_gs_locate_lonlat), as a temporal geography point
+ * reads its polygon
+ * @param[in] gs1 Geography, not empty, and not a collection of members of
+ * several types for contains and touches
+ * @param[in] gs2 Point or multipoint geography, not empty
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @param[out] result Answer
+ * @errval false
+ * @errval false
+ */
+static bool
+geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  spatialRel rel, bool *result)
+{
+  int count[3] = { 0, 0, 0 };
+  if (gserialized_get_type(gs1) == POLYGONTYPE &&
+      gserialized_get_type(gs2) == POINTTYPE)
+  {
+    const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
+    int loc = geog_gs_locate_lonlat(gs1, p->x, p->y);
+    if (loc == INT_MAX)
+      return false;
+    count[loc]++;
+    *result = geog_relate_counts(count, rel);
+    return true;
+  }
+  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWPOINTITERATOR *it = lwpointiterator_create(geom2);
+  int n = (int) lwgeom_count_vertices(geom2);
+  POINT2D *pts = palloc(sizeof(POINT2D) * Max(n, 1));
+  double *vec = palloc(sizeof(double) * 4 * Max(n, 1));
+  GeogPlace *place = palloc0(sizeof(GeogPlace) * Max(n, 1));
+  POINT4D p4;
+  int k = 0;
+  while (k < n && lwpointiterator_next(it, &p4))
+  {
+    pts[k].x = p4.x;
+    pts[k].y = p4.y;
+    lonlat_vector_bounded(p4.x, p4.y, &vec[4 * k]);
+    k++;
+  }
+  lwpointiterator_destroy(it);
+  bool ok = geog_lwgeom_place_points(geom1, pts, vec, k, place);
+  for (int i = 0; i < k && ok; i++)
+  {
+    const GeogPlace *p = &place[i];
+    if (p->interior)
+      count[GEOG_LOCATE_INTERIOR]++;
+    else if (p->boundary || p->ends % 2 == 1)
+      count[GEOG_LOCATE_BOUNDARY]++;
+    else if (p->online)
+      count[GEOG_LOCATE_INTERIOR]++;
+    else
+      count[GEOG_LOCATE_OUTSIDE]++;
+  }
+  pfree(pts); pfree(vec); pfree(place);
+  lwgeom_free(geom1); lwgeom_free(geom2);
+  if (! ok)
+    return false;
+  *result = geog_relate_counts(count, rel);
+  return true;
+}
+
+/**
+ * @brief Return true where a geography and a point set are valid arguments
+ * of a spatial relationship over geography, and set in @p empty whether one
+ * of them is empty
+ * @details The boundary that contains and touches read is not one the DE-9IM
+ * states for a collection of members of several dimensions, which covers does
+ * not read
+ * @param[in] gs1 Geography
+ * @param[in] gs2 Point or multipoint geography
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @param[out] empty True where one of the geographies is empty
+ */
+static bool
+ensure_geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  spatialRel rel, bool *empty)
+{
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_geodetic_geo(gs1) ||
+      ! ensure_has_not_Z_geo(gs1) || ! ensure_has_not_Z_geo(gs2))
+    return false;
+  const char *relname = (rel == COVERS) ? "covers" :
+    ((rel == CONTAINS) ? "contains" : "touches");
+  if (! gserialized_is_point(gs2))
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Whether a geography %s a geography of type %s is not provided: it "
+      "needs the meeting of two great-circle arcs decided exactly", relname,
+      geo_typename((int) gserialized_get_type(gs2)));
+    return false;
+  }
+  if (rel != COVERS && gserialized_get_type(gs1) == COLLECTIONTYPE)
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Whether a geography collection %s a geography is not provided: the "
+      "boundary of a collection of members of several dimensions is not one "
+      "the DE-9IM states", relname);
+    return false;
+  }
+  *empty = gserialized_is_empty(gs1) || gserialized_is_empty(gs2);
+  return true;
 }
 
 /* What a walk of the members of a multipoint answers: a member the polygon
@@ -10550,33 +10799,18 @@ bool
 geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_geodetic_geo(gs1) ||
-      ! ensure_has_not_Z_geo(gs1) || ! ensure_has_not_Z_geo(gs2))
+  bool empty;
+  if (! ensure_geog_relate_points(gs1, gs2, COVERS, &empty))
     return false;
-  uint32_t type = gserialized_get_type(gs2);
-  if (type != POINTTYPE && type != MULTIPOINTTYPE)
-  {
-    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Whether a geography covers a geography of type %s is not provided: "
-      "it needs the meeting of two great-circle arcs decided exactly",
-      geo_typename((int) type));
-    return false;
-  }
   /* An empty geography covers nothing, and nothing is covered by none */
-  if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
+  if (empty)
     return false;
-  /* A polygon and a point are read in place, as a temporal geography point
-   * reads its polygon (#geog_gs_cover_lonlat), and so are the points of a
-   * multipoint, the polygon read once kept for the positions after the first */
-  if (gserialized_get_type(gs1) == POLYGONTYPE)
+  /* The points of a multipoint are read in place, as a polygon and a point
+   * are (#geog_relate_points), the polygon read once kept for the positions
+   * after the first, one after the other until one is not covered */
+  if (gserialized_get_type(gs1) == POLYGONTYPE &&
+      gserialized_get_type(gs2) == MULTIPOINTTYPE)
   {
-    if (type == POINTTYPE)
-    {
-      const POINT2D *p = GSERIALIZED_POINT2D_P(gs2);
-      return geog_gs_cover_lonlat(gs1, p->x, p->y) == 1;
-    }
-    /* The members of the multipoint, read in place one after the other until
-     * one is not covered */
     size_t size;
     int walk = gs_walk_coords(gs_geometry_ptr(gs2),
       (uint32_t) G2FLAGS_NDIMS(gs2->gflags), &geog_cover_member_fn,
@@ -10588,30 +10822,77 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     /* A multipoint holding an empty point before any point the polygon does
      * not cover is read on its deserialized form */
   }
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  LWPOINTITERATOR *it = lwpointiterator_create(geom2);
-  int n = (int) lwgeom_count_vertices(geom2);
-  POINT2D *pts = palloc(sizeof(POINT2D) * n);
-  double *vec = palloc(sizeof(double) * 4 * n);
-  bool *covered = palloc0(sizeof(bool) * n);
-  POINT4D p4;
-  int k = 0;
-  while (k < n && lwpointiterator_next(it, &p4))
+  bool result;
+  return geog_relate_points(gs1, gs2, COVERS, &result) && result;
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geography contains the second one
+ * @details The geography contains a point or a multipoint where none of its
+ * points lies outside the geography and one lies inside it, decided exactly
+ * on the degrees, the edges of the geography being the shorter great-circle
+ * arcs between their vertices. The boundary of a polygon is its edges and
+ * vertices, those of its holes included; that of a line its two ends, a
+ * closed line having none, and that of a multiline the ends of an odd number
+ * of its lines; a point has none. Whether a geography contains a line or a
+ * polygon needs the meeting of two great-circle arcs decided exactly, which
+ * MEOS does not compute, so it is refused, and so is a collection of members
+ * of several types
+ * @param[in] gs1,gs2 Geographies
+ * @errval false
+ * @note PostGIS function: @p ST_Contains(geometry, geometry)
+ * @csqlfn #Geog_contains()
+ */
+bool
+geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  bool empty;
+  if (! ensure_geog_relate_points(gs1, gs2, CONTAINS, &empty))
+    return false;
+  /* An empty geography contains nothing, and nothing contains it */
+  if (empty)
+    return false;
+  bool result;
+  return geog_relate_points(gs1, gs2, CONTAINS, &result) && result;
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geographies touch, meeting on a boundary with no
+ * interior in common
+ * @details A geography touches a point or a multipoint, in either order,
+ * where one of its points lies on the boundary of the geography and none
+ * inside it, decided exactly on the degrees, the boundary being the one
+ * #geog_contains states. Two points or multipoints never touch, a point
+ * having no boundary. Whether two geographies neither of which is a point
+ * or a multipoint touch needs the meeting of two great-circle arcs decided
+ * exactly, which MEOS does not compute, so it is refused, and so is a
+ * collection of members of several types
+ * @param[in] gs1,gs2 Geographies
+ * @errval false
+ * @note PostGIS function: @p ST_Touches(geometry, geometry)
+ * @csqlfn #Geog_touches()
+ */
+bool
+geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* The relationship is symmetric, so the point set is read second */
+  VALIDATE_NOT_NULL(gs1, false); VALIDATE_NOT_NULL(gs2, false);
+  if (gserialized_is_point(gs1))
   {
-    pts[k].x = p4.x;
-    pts[k].y = p4.y;
-    lonlat_vector_bounded(p4.x, p4.y, &vec[4 * k]);
-    k++;
+    const GSERIALIZED *swap = gs1;
+    gs1 = gs2;
+    gs2 = swap;
   }
-  lwpointiterator_destroy(it);
-  bool ok = geog_lwgeom_covers_points(geom1, pts, vec, k, covered);
-  bool result = ok;
-  for (int i = 0; i < k && result; i++)
-    result = covered[i];
-  pfree(pts); pfree(vec); pfree(covered);
-  lwgeom_free(geom1); lwgeom_free(geom2);
-  return result;
+  bool empty;
+  if (! ensure_geog_relate_points(gs1, gs2, TOUCHES, &empty))
+    return false;
+  /* An empty geography touches nothing */
+  if (empty)
+    return false;
+  bool result;
+  return geog_relate_points(gs1, gs2, TOUCHES, &result) && result;
 }
 
 /**
@@ -10718,6 +10999,10 @@ postgis_valid_typmod(GSERIALIZED *gs, int32_t typmod)
 
   /* No typmod (-1) => no preferences */
   if (typmod < 0) return gs;
+
+  /* MEOS: a type word above the type numbers names no type */
+  if (! gserialized_type_known((uint32_t) geom_type))
+    return NULL;
 
   /*
   * #3031: If a user is handing us a MULTIPOINT EMPTY but trying to fit it into
@@ -11956,10 +12241,12 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
 
   LWGEOM *olwgeom;
   POINTARRAY *opa;
-  uint8_t type = (uint8_t) gserialized_get_type(gs);
+  uint32_t type = gserialized_get_type(gs);
   if (type == LINETYPE)
   {
     LWLINE *iline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
+    if (! iline)
+      return NULL;
     if (lwgeom_is_empty((LWGEOM *) iline))
     {
       /* TODO return empty line */
@@ -11982,6 +12269,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     int homogeneous = LW_TRUE;
     double length = 0.0, sublength = 0.0, maxprop = 0.0;
     LWMLINE *iline = lwgeom_as_lwmline(lwgeom_from_gserialized(gs));
+    if (! iline)
+      return NULL;
     if ( lwgeom_is_empty((LWGEOM*)iline) )
     {
       /* TODO return empty collection */

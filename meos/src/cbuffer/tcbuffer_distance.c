@@ -1768,66 +1768,79 @@ tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
  * the contains/covers kernels. Unlike #tcbufferseg_touch_roots this keeps the
  * internal tangency, where the disk grazes the boundary from within and
  * containment changes but no touch occurs. Returns the number of times written
- * (at most @p maxout)
+ * (at most @p maxout). The context is that of a geometry; the periods against
+ * the static disk of a disc context are those of #tcbuffer_disc_seg_period
  */
-/**
- * @brief Append the interior times at which a moving disk starts or stops
- * containing or covering the static disk of a disc context
- * @details The times are appended to @p outt and lie in (0,1). They are the
- * times at which a linearly moving disk starts or stops containing/covering
- * (or being contained/covered by) the static disk of the disc context.
- * Over the segment the moving disk is P(t)=(x0+t dx, y0+t dy),
- * R(t)=r0+t dr. Containment flips where the clearance g(t)=||P(t)-C||-thr(t)
- * vanishes, thr(t)=m+s t being R(t)-rc (temporal container) or rc-R(t) (static
- * container). Squaring the non-negative ||P(t)-C|| gives the quadratic
- * Q(t)=(a-s^2)t^2+(b-2ms)t+(c-m^2); a root is a genuine clearance zero only
- * where thr>=0, which discards the spurious branch introduced by squaring.
- */
-static int
-tcbuffer_disc_seg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
-  const TcbufferDiscCtx *d, double *outt, int maxout)
-{
-  double x0 = cb1->x, y0 = cb1->y, r0 = cb1->radius;
-  double dx = cb2->x - cb1->x, dy = cb2->y - cb1->y, dr = cb2->radius - r0;
-  double cx = d->cb.x, cy = d->cb.y, rc = d->cb.radius;
-  double m, s;
-  if (d->container_is_temporal) { m = r0 - rc; s = dr; }
-  else { m = rc - r0; s = -dr; }
-  double a = dx * dx + dy * dy, b, c;
-  dist_point_quad_coefs(x0, y0, dx, dy, cx, cy, &b, &c);
-  double A = a - s * s, B = b - 2 * m * s, C = c - m * m;
-  double cand[2];
-  int ncand = 0;
-  if (fabs(A) > MEOS_GEOM_TOLERANCE)
-  {
-    double disc = B * B - 4 * A * C;
-    if (disc >= 0)
-    {
-      double sq = sqrt(disc);
-      cand[ncand++] = (-B - sq) / (2 * A);
-      cand[ncand++] = (-B + sq) / (2 * A);
-    }
-  }
-  else if (fabs(B) > MEOS_GEOM_TOLERANCE)
-    cand[ncand++] = -C / B;
-  int n = 0;
-  for (int i = 0; i < ncand && n < maxout; i++)
-  {
-    double t = cand[i];
-    if (t > 0.0 && t < 1.0 && (m + s * t) >= - TCBUFFER_TOUCH_EPS)
-      outt[n++] = t;
-  }
-  return n;
-}
-
 int
 tcbufferseg_boundary_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctxv, double *outt, int maxout)
 {
-  if (*(const int *) ctxv == TCBUF_CTX_DISC)
-    return tcbuffer_disc_seg_roots(cb1, cb2, (const TcbufferDiscCtx *) ctxv,
-      outt, maxout);
+  assert(*(const int *) ctxv == TCBUF_CTX_GEO);
   return tcbufferseg_sg_roots(cb1, cb2, ctxv, outt, maxout, false);
+}
+
+/**
+ * @brief Return the period of a segment during which a disk contains a disc
+ * @details The function returns 2, 1 or 0 where a linearly moving disk and
+ * the static disk of a disc context are in the relation of contains or
+ * covers during a period of a segment, at a single whole microsecond of it,
+ * or at none. The microseconds from the start of the segment of @p D
+ * microseconds that bound the period are set in @p n1 and @p n2, and -1 is
+ * returned for a context that is not a disc context. The period holds
+ * exactly the whole microseconds at which the relation holds, each decided by
+ * the exact sign of the gap there (#point_motion_contains_period_exact), the
+ * rule of a within period. The container is the first disc of that function
+ * and the contained one the second; contains differs from covers only at an
+ * instant at which the contained disk is a point (#cbuffer_contains)
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] ctxv Context
+ * @param[in] strict True for contains, false for covers
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ */
+int
+tcbuffer_disc_seg_period(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, int64 D, int64 *n1, int64 *n2)
+{
+  if (*(const int *) ctxv != TCBUF_CTX_DISC)
+    return -1;
+  const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
+  const double m0[2] = {cb1->x, cb1->y}, m1[2] = {cb2->x, cb2->y};
+  const double s[2] = {d->cb.x, d->cb.y};
+  if (d->container_is_temporal)
+    return point_motion_contains_period_exact(m0, m1, s, s, 2, cb1->radius,
+      cb2->radius, d->cb.radius, d->cb.radius, strict, D, n1, n2);
+  return point_motion_contains_period_exact(s, s, m0, m1, 2, d->cb.radius,
+    d->cb.radius, cb1->radius, cb2->radius, strict, D, n1, n2);
+}
+
+/**
+ * @brief Return true if a moving disk contains a disc inside a segment
+ * @details The relation is contains or covers between a linearly moving disk
+ * and the static disk of a disc context, decided exactly over continuous time
+ * at some instant strictly inside the segment (@p ever) or at every one
+ * (#point_motion_contains_inside_exact); the ends of the segment are read as
+ * instants by the callers. The container is the first disc of that function
+ * and the contained one the second, as #tcbuffer_disc_seg_period reads them
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] ctxv Disc context
+ * @param[in] strict True for contains, false for covers
+ * @param[in] ever True for the ever semantics, false for the always one
+ * @pre The context is a disc context
+ */
+bool
+tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, bool ever)
+{
+  assert(*(const int *) ctxv == TCBUF_CTX_DISC);
+  const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
+  const double m0[2] = {cb1->x, cb1->y}, m1[2] = {cb2->x, cb2->y};
+  const double s[2] = {d->cb.x, d->cb.y};
+  if (d->container_is_temporal)
+    return point_motion_contains_inside_exact(m0, m1, s, s, 2, cb1->radius,
+      cb2->radius, d->cb.radius, d->cb.radius, strict, ever);
+  return point_motion_contains_inside_exact(s, s, m0, m1, 2, d->cb.radius,
+    d->cb.radius, cb1->radius, cb2->radius, strict, ever);
 }
 
 /*****************************************************************************

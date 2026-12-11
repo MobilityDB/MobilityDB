@@ -968,6 +968,59 @@ tspatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
  *****************************************************************************/
 
 /**
+ * @brief Return a temporal Boolean true on some periods of a temporal value
+ * and false on the rest of its time (#tbool_value_on_tstzspanset); a
+ * discrete value keeps its instants, true at those the periods hold
+ * @param[in] temp Temporal value
+ * @param[in] periods Periods, NULL where there is none
+ */
+static Temporal *
+tbool_on_periods_temp(const Temporal *temp, const SpanSet *periods)
+{
+  if (temp->subtype != TINSTANT && ! MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
+    return tbool_value_on_tstzspanset(temp, periods, true);
+  Temporal *at = periods ? temporal_at_tstzspanset(temp, periods) : NULL;
+  Temporal *minus = periods ? temporal_minus_tstzspanset(temp, periods) :
+    temporal_copy(temp);
+  Temporal *t = at ? tbool_from_base_temp(true, at) : NULL;
+  Temporal *f = minus ? tbool_from_base_temp(false, minus) : NULL;
+  Temporal *result = (t && f) ? temporal_merge(t, f) :
+    (t ? temporal_copy(t) : temporal_copy(f));
+  if (t) pfree(t);
+  if (f) pfree(f);
+  if (at) pfree(at);
+  if (minus) pfree(minus);
+  return result;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a polygonal geography
+ * covers, contains or touches a temporal geography point, exactly on the
+ * degrees
+ * @details True on the periods of the relationship, dated as the restriction
+ * of the point to the geography dates its crossings
+ * (#tgeogpoint_geog_periods), and false on the rest of its time
+ * (#tbool_on_periods_temp)
+ * @param[in] temp Temporal geography point
+ * @param[in] gs Geography, not empty
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @pre The arguments are valid
+ */
+static Temporal *
+trelate_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
+  spatialRel rel)
+{
+  int last_errno = meos_errno_reset();
+  SpanSet *periods;
+  if (! tgeogpoint_geog_periods(temp, gs, rel, &periods))
+    return lifting_result(NULL, last_errno);
+  Temporal *result = tbool_on_periods_temp(temp, periods);
+  if (periods)
+    pfree(periods);
+  return lifting_result(result, last_errno);
+}
+
+/**
  * @ingroup meos_geo_rel_temp
  * @brief Return a temporal Boolean that states whether a geometry contains a
  * temporal geometry
@@ -990,13 +1043,19 @@ Temporal *
 tcontains_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tspatial_geo(temp, gs) ||
-      ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
+  if (! ensure_valid_tspatial_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
+    return NULL;
+  /* A geography contains a temporal geography point exactly on the degrees */
+  bool geog_point = MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+    tpoint_type(temp->temptype);
+  if (! geog_point && ! ensure_not_geodetic_geo(gs))
     return NULL;
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
+  if (geog_point)
+    return trelate_geog_tgeogpoint(temp, gs, CONTAINS);
 
   Temporal *result;
   /* Temporal point case */
@@ -1079,42 +1138,6 @@ tcontains_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * Temporal covers
  *****************************************************************************/
 
-/**
- * @brief Return a temporal Boolean that states whether a polygonal geography
- * covers a temporal geography point, exactly on the degrees
- * @details True on the restriction of the point to the geography
- * (#tgeo_at_geom) and false on the rest of its time
- * (#tbool_value_on_tstzspanset); a discrete value keeps its instants, true at
- * those the geography covers
- * @pre The arguments are valid
- */
-static Temporal *
-tcovers_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs)
-{
-  int last_errno = meos_errno_reset();
-  Temporal *at = tgeo_at_geom(temp, gs);
-  if (meos_errno())
-    return lifting_result(at, last_errno);
-  SpanSet *covered = at ? temporal_time(at) : NULL;
-  Temporal *result;
-  if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
-  {
-    Temporal *minus = covered ? temporal_minus_tstzspanset(temp, covered) :
-      temporal_copy(temp);
-    Temporal *t = at ? tbool_from_base_temp(true, at) : NULL;
-    Temporal *f = minus ? tbool_from_base_temp(false, minus) : NULL;
-    result = (t && f) ? temporal_merge(t, f) :
-      (t ? temporal_copy(t) : temporal_copy(f));
-    if (t) pfree(t);
-    if (f) pfree(f);
-    if (minus) pfree(minus);
-  }
-  else
-    result = tbool_value_on_tstzspanset(temp, covered, true);
-  if (covered) pfree(covered);
-  if (at) pfree(at);
-  return lifting_result(result, last_errno);
-}
 
 /**
  * @ingroup meos_geo_rel_temp
@@ -1148,7 +1171,7 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
 
   /* A geography covers a temporal geography point exactly on the degrees */
   if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
-    return tcovers_geog_tgeogpoint(temp, gs);
+    return trelate_geog_tgeogpoint(temp, gs, COVERS);
 
   /* Temporal point case: a geometry covers a moving point when the point lies
    * in the closed geometry (interior together with boundary), which is exactly
@@ -1306,22 +1329,29 @@ tintersects_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
  * @csqlfn #Ttouches_tgeo_geo()
- * @note The function does not support 3D or geographies since the PostGIS
- * function `ST_Touches` only supports 2D geometries
+ * @note The function does not support 3D since the PostGIS function
+ * `ST_Touches` only supports 2D; a geography and a temporal geography point
+ * are answered exactly on the degrees
  */
 Temporal *
 ttouches_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tspatial_geo(temp, gs) ||
-      /* The validity function ensures that both have the same geodetic flag */
-      ! ensure_not_geodetic_geo(gs) || ! ensure_has_not_Z_geo(gs) ||
+  if (! ensure_valid_tspatial_geo(temp, gs) || ! ensure_has_not_Z_geo(gs) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
+    return NULL;
+  /* The validity function ensures that both have the same geodetic flag; a
+   * geography touches a temporal geography point exactly on the degrees */
+  bool geog_point = MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+    tpoint_type(temp->temptype);
+  if (! geog_point && ! ensure_not_geodetic_geo(gs))
     return NULL;
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
+  if (geog_point)
+    return trelate_geog_tgeogpoint(temp, gs, TOUCHES);
 
   Temporal *result;
   /* Temporal point case */
@@ -1362,8 +1392,9 @@ ttouches_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
  * @csqlfn #Ttouches_geo_tgeo()
- * @note The function does not support 3D or geographies since the PostGIS
- * function `ST_Touches` only supports 2D geometries
+ * @note The function does not support 3D since the PostGIS function
+ * `ST_Touches` only supports 2D; a geography and a temporal geography point
+ * are answered exactly on the degrees
  */
 Temporal *
 ttouches_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
@@ -1552,32 +1583,6 @@ tdwithin_run_add(TDwithinRun *run, Datum value, TimestampTz lower,
 
 /**
  * @brief Set the values at the bounds of the period a turning point function
- * returns for a segment that lie at an end of the segment, where the
- * predicate need not hold there
- * @details The bound function of the lift states the value at such an end
- * (#tcbuffersegm_contains_bound), as a disk does not contain a point on its
- * boundary. Kept out of line, as #point_motion_dwithin_period_wide is, so
- * that the lifts without a bound function pay nothing for it.
- */
-static pg_noinline void
-tdwithin_bounds_end(const LiftedFunctionInfo *lfinfo, Datum start1,
-  Datum end1, Datum start2, Datum end2, TimestampTz lower, TimestampTz upper,
-  TimestampTz t1, TimestampTz t2, bool *in1, bool *in2)
-{
-  if (t1 == lower)
-    *in1 = lfinfo->tpfn_temp_bound(start1, end1, start2, end2,
-      lfinfo->param[0], lower, upper, lower);
-  if (t2 == upper)
-    *in2 = lfinfo->tpfn_temp_bound(start1, end1, start2, end2,
-      lfinfo->param[0], lower, upper, upper);
-  /* A touch at one instant has one value */
-  if (t2 == t1)
-    *in1 = *in2 = *in1 && *in2;
-  return;
-}
-
-/**
- * @brief Set the values at the bounds of the period a turning point function
  * returns for a segment, true at a bound at an end of the segment
  * @details A bound strictly inside the segment takes the value the value
  * function of the lift states for it (#tcbuffersegm_tdwithin_at); without one,
@@ -1603,37 +1608,6 @@ tdwithin_bounds_in(const LiftedFunctionInfo *lfinfo, int solutions,
 }
 
 /**
- * @brief Add to a walk the result of the tdwithin function of a segment whose
- * period of values within the distance is bounded by an end of the segment
- * at which they are not within (#tdwithin_bounds_end)
- * @details Such an end is the instant of that end alone, where the segment
- * contains it, and the run of true values excludes it:
- *  [F](  T  ](  F  )   (  F  )[  T  )[F]
- * Kept out of line, as #point_motion_dwithin_period_wide is, so that the
- * walks whose bounds are within pay nothing for it.
- */
-static pg_noinline void
-tdwithin_add_bounds_run(TimestampTz lower, TimestampTz upper, bool lower_inc,
-  bool upper_inc1, TimestampTz t1, TimestampTz t2, bool in1, bool in2,
-  TDwithinRun *run)
-{
-  const Datum datum_true = BoolGetDatum(true);
-  const Datum datum_false = BoolGetDatum(false);
-  if (t1 != lower)
-    tdwithin_run_add(run, datum_false, lower, t1, lower_inc, ! in1);
-  else if (! in1 && lower_inc)
-    tdwithin_run_add(run, datum_false, lower, lower, true, true);
-  tdwithin_run_add(run, datum_true, t1, t2,
-    (t1 == lower) ? lower_inc && in1 : in1,
-    (t2 == upper) ? upper_inc1 && in2 : in2);
-  if (t2 != upper)
-    tdwithin_run_add(run, datum_false, t2, upper, ! in2, upper_inc1);
-  else if (! in2 && upper_inc1)
-    tdwithin_run_add(run, datum_false, upper, upper, true, true);
-  return;
-}
-
-/**
  * @brief Add to a walk the result of the tdwithin function of a segment from
  * the solutions of the quadratic equation found previously
  * @details The interval of the segment during which the values are within the
@@ -1641,11 +1615,10 @@ tdwithin_add_bounds_run(TimestampTz lower, TimestampTz upper, bool lower_inc,
  * one instant; @p solutions is 0 when there is none, 1 for a touch and 2
  * otherwise. @p in1 and @p in2 are the values at its bounds where these lie
  * strictly inside the segment, as the value function of the
- * turning point function states them (#tcbuffersegm_tdwithin_at), and at an
- * end of the segment where the lift reads them there (#tdwithin_bounds_end); a
- * bound at which the values are not within the distance is excluded from the
- * run of true values and added to the neighbouring run of false ones, each
- * run extended as #tdwithin_run_add extends it
+ * turning point function states them (#tcbuffersegm_tdwithin_at), true at an
+ * end of the segment; a bound at which the values are not within the distance
+ * is excluded from the run of true values and added to the neighbouring run
+ * of false ones, each run extended as #tdwithin_run_add extends it
  */
 static void
 tdwithin_add_solutions_run(int solutions, TimestampTz lower,
@@ -1669,18 +1642,12 @@ tdwithin_add_solutions_run(int solutions, TimestampTz lower,
    */
   else if (! in1 || ! in2)
   {
-    if ((t1 == lower && ! in1) || (t2 == upper && ! in2))
-      tdwithin_add_bounds_run(lower, upper, lower_inc, upper_inc1, t1, t2,
-        in1, in2, run);
-    else
-    {
-      if (t1 != lower)
-        tdwithin_run_add(run, datum_false, lower, t1, lower_inc, ! in1);
-      tdwithin_run_add(run, datum_true, t1, t2,
-        (t1 == lower) ? lower_inc : in1, (t2 == upper) ? upper_inc1 : in2);
-      if (t2 != upper)
-        tdwithin_run_add(run, datum_false, t2, upper, ! in2, upper_inc1);
-    }
+    if (t1 != lower)
+      tdwithin_run_add(run, datum_false, lower, t1, lower_inc, ! in1);
+    tdwithin_run_add(run, datum_true, t1, t2,
+      (t1 == lower) ? lower_inc : in1, (t2 == upper) ? upper_inc1 : in2);
+    if (t2 != upper)
+      tdwithin_run_add(run, datum_false, t2, upper, ! in2, upper_inc1);
   }
   /*
    *  <  T  >               2 solutions, lower == t1, upper == t2
@@ -1730,23 +1697,20 @@ tdwithin_add_solutions(int solutions, TimestampTz lower, TimestampTz upper,
 
 /**
  * @brief Return the timestamps at which the segments of two temporal point
- * sequences are within a distance (body of
- * #tdwithin_tlinearseq_tlinearseq_iter)
+ * sequences are within a distance (iterator function)
  * @param[in] seq1,seq2 Temporal points
  * @param[in] lfinfo Function to be applied and its parameters, the distance
  * first
  * @param[in] tpfn Turning point function to be applied
- * @param[in] bound True when the lift has a bound function
- * (#tdwithin_bounds_end), a constant for which the body is compiled
  * @param[out] result Array on which the pointers of the newly constructed
  * sequences are stored
  * @return Number of elements in the resulting array
  * @pre The temporal points must be synchronized.
  */
-static pg_attribute_always_inline int
-tdwithin_tlinearseq_tlinearseq_walk(const TSequence *seq1,
+static int
+tdwithin_tlinearseq_tlinearseq_iter(const TSequence *seq1,
   const TSequence *seq2, LiftedFunctionInfo *lfinfo, tpfunc_temp tpfn,
-  bool bound, TSequence **result)
+  TSequence **result)
 {
   const TInstant *start1 = TSEQUENCE_INST_N(seq1, 0);
   const TInstant *start2 = TSEQUENCE_INST_N(seq2, 0);
@@ -1807,9 +1771,6 @@ tdwithin_tlinearseq_tlinearseq_walk(const TSequence *seq1,
       bool in1 = true, in2 = true;
       tdwithin_bounds_in(lfinfo, solutions, sv1, sev1, sv2, sev2, lower, upper,
         tps[0], tps[1], &in1, &in2);
-      if (bound && solutions)
-        tdwithin_bounds_end(lfinfo, sv1, sev1, sv2, sev2, lower, upper,
-          tps[0], tps[1], &in1, &in2);
       tdwithin_add_solutions_run(solutions, lower, upper, lower_inc,
         upper_inc, upper_inc1, tps[0], tps[1], in1, in2, &run);
       /* Add extra final point if only one segment is linear */
@@ -1829,32 +1790,6 @@ tdwithin_tlinearseq_tlinearseq_walk(const TSequence *seq1,
   tdwithin_run_flush(&run);
   pfree(instants[0]); pfree(instants[1]); pfree(instants[2]);
   return run.nseqs;
-}
-
-/**
- * @brief Return the timestamps at which the segments of two temporal point
- * sequences are within a distance (iterator function)
- * @details The walk is compiled apart for a lift with a bound function, so
- * that the lifts without one pay nothing for it
- * @param[in] seq1,seq2 Temporal points
- * @param[in] lfinfo Function to be applied and its parameters, the distance
- * first
- * @param[in] tpfn Turning point function to be applied
- * @param[out] result Array on which the pointers of the newly constructed
- * sequences are stored
- * @return Number of elements in the resulting array
- * @pre The temporal points must be synchronized.
- */
-static int
-tdwithin_tlinearseq_tlinearseq_iter(const TSequence *seq1,
-  const TSequence *seq2, LiftedFunctionInfo *lfinfo, tpfunc_temp tpfn,
-  TSequence **result)
-{
-  return lfinfo->tpfn_temp_bound ?
-    tdwithin_tlinearseq_tlinearseq_walk(seq1, seq2, lfinfo, tpfn, true,
-      result) :
-    tdwithin_tlinearseq_tlinearseq_walk(seq1, seq2, lfinfo, tpfn, false,
-      result);
 }
 
 /**
