@@ -584,9 +584,10 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   `geog_` twin for two geographies and the `geom_` twin otherwise, in 3D when both geometries have
   Z; declares the twenty-two `geom_`/`geog_` functions they choose between in
   `meos_internal_geo.h`; and backs each SQL relationship over geometries and over geographies by
-  one `Geo_` wrapper. Branch `feat/geo-x-single-entry` rewrites `5777307bcc` (the public
-  declarations of `geog_disjoint` and `geog_distance`, the group of `geog_disjoint` and its smoke
-  entry) and `f2065ebcb6` (the public declaration of `geom_relate_pattern`), their bodies kept.
+  one `Geo_` wrapper.
+  Branch `feat/geo-x-single-entry` rewrites `5777307bcc` and rewrites `f2065ebcb6`: the public
+  declarations of `geog_disjoint`, `geog_distance` and `geom_relate_pattern`, the group of
+  `geog_disjoint` and its smoke entry, their bodies kept.
   MobilityFlink and MobilityKafka measure with `geo_distance` in their benchmarks, branches
   `fix/geo-distance`, and MobilityNebula's generator names `geog_dwithin`.
 - **A conversion to a temporal sequence answers a sequence or refuses**, so an object layer
