@@ -119,7 +119,8 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>On error return DBL_MAX </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>An area is never negative, so -1.0 states an error </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>An empty geometry encloses nothing, so its area is 0. The question has an answer, and #lwgeom_area gives it </dd>
 <dd>
 PostGIS function: <code>ST_Area(PG_FUNCTION_ARGS)</code> </dd></dl>

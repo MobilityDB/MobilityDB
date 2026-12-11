@@ -204,9 +204,9 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a distance read from a temporal distance, or -1.0 when the temporal distance raised an error. </p>
-<p >A temporal distance is NULL both where the operands share no time, which the caller answers with <code>DBL_MAX</code>, and where it raises an error, which the error number set since <a class="el" href="group__meos__misc_gade851ae5af9c0b961e276489bad0c925.html#gade851ae5af9c0b961e276489bad0c925" title="Clears an error number.">meos_errno_reset</a> tells apart </p><dl class="params"><dt>Parameters</dt><dd>
+<p >A temporal distance is NULL both where the operands share no time, which the caller answers with -1.0, and where it raises an error, which the error number set since <a class="el" href="group__meos__misc_gade851ae5af9c0b961e276489bad0c925.html#gade851ae5af9c0b961e276489bad0c925" title="Clears an error number.">meos_errno_reset</a> tells apart </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">result</td><td>Distance, <code>DBL_MAX</code> where the temporal distance is NULL </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">result</td><td>Distance, -1.0 where the temporal distance is NULL </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">last_errno</td><td>Error number found on entry, returned by <a class="el" href="group__meos__misc_gade851ae5af9c0b961e276489bad0c925.html#gade851ae5af9c0b961e276489bad0c925" title="Clears an error number.">meos_errno_reset</a> </td></tr>
   </table>
   </dd>

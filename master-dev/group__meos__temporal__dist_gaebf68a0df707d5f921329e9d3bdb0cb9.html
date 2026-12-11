@@ -141,9 +141,11 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The distance as a double, whatever the value type of the boxes, or DBL_MAX where the boxes share no time </dd>
+<dl class="section return"><dt>Returns</dt><dd>The distance as a double, whatever the value type of the boxes </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>A nearest approach is measured over the time the operands share, so operands whose time frames do not intersect have none </dd>
 <dd>
-On error return -1.0 </dd></dl>
+Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>A distance is never negative, so -1.0 states an error @csqlfn <a class="el" href="group__mobilitydb__temporal__dist_ga83ff4bf931c4bd829d66f2ffbdd7e569.html#ga83ff4bf931c4bd829d66f2ffbdd7e569" title="Return the nearest approach distance between two temporal boxes @sqlfn nearestApproachDistance()">NAD_tbox_tbox()</a> </dd></dl>
 
 </div>

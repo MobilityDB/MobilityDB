@@ -139,7 +139,8 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>On error return DBL_MAX @csqlfn <a class="el" href="group__mobilitydb__geo__box__accessor_gaec23162808c52455b6e055761ba44d6f.html#gaec23162808c52455b6e055761ba44d6f" title="Return the area of a spatiotemporal box @sqlfn area()">Stbox_area()</a> </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>An area is never negative, so -1.0 states an error </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return -1.0 @csqlfn <a class="el" href="group__mobilitydb__geo__box__accessor_gaec23162808c52455b6e055761ba44d6f.html#gaec23162808c52455b6e055761ba44d6f" title="Return the area of a spatiotemporal box @sqlfn area()">Stbox_area()</a> </dd></dl>
 
 </div>
 </div>

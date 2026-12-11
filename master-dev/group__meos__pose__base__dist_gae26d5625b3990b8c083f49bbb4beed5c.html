@@ -113,7 +113,11 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the distance between a pose and a geometry. </p>
-<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have </dd>
+<dd>
+An empty geometry has no point to measure from, so the operands have no distance </dd>
+<dd>
+Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return -1.0 @csqlfn <a class="el" href="group__mobilitydb__pose__dist_ga1a09c6350c93528281fc5c4a2883605f.html#ga1a09c6350c93528281fc5c4a2883605f" title="Return the distance between a pose and a geometry @sqlfn distance()">Distance_pose_geo()</a> <a class="el" href="group__mobilitydb__pose__dist_ga6182abffc1aabd35bb2fffba2c692907.html#ga6182abffc1aabd35bb2fffba2c692907" title="Return the distance between a geometry and a pose @sqlfn distance()">Distance_geo_pose()</a> </dd></dl>
 
 </div>

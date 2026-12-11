@@ -149,8 +149,12 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Minimum spatial distance, DBL_MAX for an empty array </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have @csqlfn <a class="el" href="group__mobilitydb__geo__dist_ga42624195c7c42751de666be85978800a.html#ga42624195c7c42751de666be85978800a" title="Return the exact minimum spatial distance between two arrays of temporal geos, the one of geographies...">Mindistance_tgeoarr_tgeoarr()</a> </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Minimum spatial distance </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have @csqlfn <a class="el" href="group__mobilitydb__geo__dist_ga42624195c7c42751de666be85978800a.html#ga42624195c7c42751de666be85978800a" title="Return the exact minimum spatial distance between two arrays of temporal geos, the one of geographies...">Mindistance_tgeoarr_tgeoarr()</a> </dd>
+<dd>
+An empty array has no value to measure from, so the arrays have no distance </dd>
+<dd>
+Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
 
 </div>

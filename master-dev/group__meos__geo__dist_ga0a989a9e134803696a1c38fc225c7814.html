@@ -137,7 +137,11 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have @csqlfn <a class="el" href="group__mobilitydb__geo__dist_ga49ef6c63cd52bff1f34dbc509768b4b4.html#ga49ef6c63cd52bff1f34dbc509768b4b4" title="Return the nearest approach distance between a spatiotemporal box and a geometry @sqlfn nearestApproa...">NAD_stbox_geo()</a> <a class="el" href="group__mobilitydb__geo__dist_gacf09c40469d005c31a0335f7e231a3a6.html#gacf09c40469d005c31a0335f7e231a3a6" title="Return the nearest approach distance between a geometry and a spatiotemporal box @sqlfn nearestApproa...">NAD_geo_stbox()</a> </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Operands of different dimensions read the dimensions both have @csqlfn <a class="el" href="group__mobilitydb__geo__dist_ga49ef6c63cd52bff1f34dbc509768b4b4.html#ga49ef6c63cd52bff1f34dbc509768b4b4" title="Return the nearest approach distance between a spatiotemporal box and a geometry @sqlfn nearestApproa...">NAD_stbox_geo()</a> <a class="el" href="group__mobilitydb__geo__dist_gacf09c40469d005c31a0335f7e231a3a6.html#gacf09c40469d005c31a0335f7e231a3a6" title="Return the nearest approach distance between a geometry and a spatiotemporal box @sqlfn nearestApproa...">NAD_geo_stbox()</a> </dd>
+<dd>
+An empty geometry has no point to measure from, so the operands have no distance </dd>
+<dd>
+Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
 
 </div>
