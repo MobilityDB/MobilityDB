@@ -81,7 +81,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>Test of the relationships of areas whose rings repeat a vertex, <a class="el" href="group__meos__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>, <a class="el" href="group__meos__geo__base__rel_gabdddabbac6830ffdc98a4fd98a79075d.html#gabdddabbac6830ffdc98a4fd98a79075d" title="Return true if the first geometry contains the second one.">geom_contains</a> and <a class="el" href="group__meos__geo__base__rel_ga2448e79006b40a02efcfcf151343303e.html#ga2448e79006b40a02efcfcf151343303e" title="Return true if the first geometry covers the second one.">geom_covers</a>.  
+<p>Test of the relationships of areas whose rings repeat a vertex, <a class="el" href="group__meos__internal__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>, <a class="el" href="group__meos__internal__geo__base__rel_gabdddabbac6830ffdc98a4fd98a79075d.html#gabdddabbac6830ffdc98a4fd98a79075d" title="Return true if the first geometry contains the second one.">geom_contains</a> and <a class="el" href="group__meos__internal__geo__base__rel_ga2448e79006b40a02efcfcf151343303e.html#ga2448e79006b40a02efcfcf151343303e" title="Return true if the first geometry covers the second one.">geom_covers</a>.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
@@ -89,6 +89,7 @@ $(function() {
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__geo_8h_source.html">meos_geo.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="meos__internal__geo_8h_source.html">meos_internal_geo.h</a>&gt;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
@@ -111,7 +112,7 @@ Variables</h2></td></tr>
 <tr class="separator:af4e70fb57b63f7445ae3f0b8b69f200c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >Test of the relationships of areas whose rings repeat a vertex, <a class="el" href="group__meos__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>, <a class="el" href="group__meos__geo__base__rel_gabdddabbac6830ffdc98a4fd98a79075d.html#gabdddabbac6830ffdc98a4fd98a79075d" title="Return true if the first geometry contains the second one.">geom_contains</a> and <a class="el" href="group__meos__geo__base__rel_ga2448e79006b40a02efcfcf151343303e.html#ga2448e79006b40a02efcfcf151343303e" title="Return true if the first geometry covers the second one.">geom_covers</a>. </p>
+<div class="textblock"><p >Test of the relationships of areas whose rings repeat a vertex, <a class="el" href="group__meos__internal__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>, <a class="el" href="group__meos__internal__geo__base__rel_gabdddabbac6830ffdc98a4fd98a79075d.html#gabdddabbac6830ffdc98a4fd98a79075d" title="Return true if the first geometry contains the second one.">geom_contains</a> and <a class="el" href="group__meos__internal__geo__base__rel_ga2448e79006b40a02efcfcf151343303e.html#ga2448e79006b40a02efcfcf151343303e" title="Return true if the first geometry covers the second one.">geom_covers</a>. </p>
 <p >A ring that repeats a vertex holds the same point set as the ring written once, so each relationship answers alike. The square from (0, 0) to (2, 2) is written with one vertex repeated at each of its positions, and in the middle of a side, against the square written once, which shares its whole boundary, in both orders: the DE-9IM matrix of two equal areas, 2FFF1FFF2, and contains and covers true. Against a larger square holding it, a square sharing one side and a square overlapping it, each matrix is the one the square written once answers. The cases mirror <a class="el" href="arc__cross__unit_8c_ae7ec23f7cc0de00031158b95c80677ee.html#ae7ec23f7cc0de00031158b95c80677ee">arc_cases</a> of <a class="el" href="arc__cross__unit_8c.html" title="Test of the proper crossings of a segment and an arc and of two arcs that relate reads,...">arc_cross_unit.c</a> in being built so that their answer is known; every coordinate is a small integer, exact on doubles. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->

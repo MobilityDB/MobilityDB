@@ -81,7 +81,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>Test of the relationship of two areas where a boundary edge of one meets the other boundary at two points closer than any band, <a class="el" href="group__meos__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>.  
+<p>Test of the relationship of two areas where a boundary edge of one meets the other boundary at two points closer than any band, <a class="el" href="group__meos__internal__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
@@ -90,6 +90,7 @@ $(function() {
 <code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__geo_8h_source.html">meos_geo.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="meos__internal__geo_8h_source.html">meos_internal_geo.h</a>&gt;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
@@ -106,7 +107,7 @@ Variables</h2></td></tr>
 <tr class="separator:a5c7ba59d434acf5dafb8ec5fd28e9a1e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >Test of the relationship of two areas where a boundary edge of one meets the other boundary at two points closer than any band, <a class="el" href="group__meos__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>. </p>
+<div class="textblock"><p >Test of the relationship of two areas where a boundary edge of one meets the other boundary at two points closer than any band, <a class="el" href="group__meos__internal__geo__base__rel_gac233593ebf7716057226b99ef626c9e0.html#gac233593ebf7716057226b99ef626c9e0" title="Return the DE-9IM intersection matrix of two geometries.">geom_relate</a>. </p>
 <p >The square A from (0, 0) to (4, 4) and the thin triangle B from (2 - e, -1) and (2 + e, -1) to (2, 1), whose tip crosses the bottom side of A at x = 2 - e / 2 and x = 2 + e / 2. The piece of that side between the two crossings, of length e, lies inside B, so the boundary of A meets the interior of B along a line, and the sides of B meet the interior of A the same way: the matrix is 212101212 in both orders, its boundary-interior cells 1. Every coordinate is dyadic, so each crossing is exact on the input, and e is 2^-44, 2^-30 and 2^-20 of the scale, which runs over 1, 2^-20 and 2^-40, so the piece is narrower than any absolute band at the small scales and than any band relative to the edge at the smallest width. The cases mirror those of <a class="el" href="relate__repeated__vertex__unit_8c.html" title="Test of the relationships of areas whose rings repeat a vertex, geom_relate, geom_contains and geom_c...">relate_repeated_vertex_unit.c</a> in being built so that their answer is known. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
