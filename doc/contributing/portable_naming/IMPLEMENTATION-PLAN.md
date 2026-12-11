@@ -574,6 +574,18 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   `trgeometry_as_tsequence` and `trgeometry_as_tsequenceset` an `interpType interp`.
   Branch `clean/cell-instant-shorthands` rewrites `6e22d6c736`, the `@nullable` notes of their `interp_str` parameter in `trgeo.c`.
   MobilityDB #3527, MERGED as `6975f3c3bf`..`4fcdbc3754` (2026-11-09).
+- **One public function per relationship and distance of two geometries or two geographies**, as
+  the owner ruled on 2026-12-11 ("from a user perspective the ideal situation is to have a single
+  function such as geo_intersects that dispatchs correctly to 2D/3D plannar/geodetic", "geom_ and
+  geog_ could be kept as internal to speed up internal operations"): branch
+  `feat/geo-x-single-entry` adds `geo_contains`, `geo_covers`, `geo_disjoint`, `geo_dwithin`,
+  `geo_intersects`, `geo_max_distance`, `geo_relate`, `geo_relate_pattern` and `geo_touches`
+  beside `geo_distance` and `geo_shortestline`, each testing its arguments once and choosing the
+  `geog_` twin for two geographies and the `geom_` twin otherwise, in 3D when both geometries have
+  Z; declares the twenty-two `geom_`/`geog_` functions they choose between in
+  `meos_internal_geo.h`; and backs each SQL relationship over geometries and over geographies by
+  one `Geo_` wrapper. MobilityFlink and MobilityKafka read `geog_distance` in their benchmarks and
+  move to `geo_distance` when they take the MEOS that carries it.
 - **A conversion to a temporal sequence answers a sequence or refuses**, so an object layer
   generated from the catalog reads the `TSequence *` that `temporal_as_tsequence` declares as one
   (row B24 of `BINDINGS.md` of the generation plan, MobilityDB #3928), as the owner ruled on 2026-11-08 ("go": the `as_<subtype>`
