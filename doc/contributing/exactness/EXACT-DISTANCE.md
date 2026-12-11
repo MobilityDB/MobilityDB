@@ -192,7 +192,10 @@ distance 4 to Point(0 5) and touches a polygon at the middle of its segment; CGA
 within corpora 360, 48 and 240 of 240 and on the same generators at 2^-200 to 2^200 240, 72 and 180,
 relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/tcbuffer-touches-sliding` (TAKEN: a circular buffer sliding tangent to an edge touches it
 over the whole period, which the touches walk `tcbufferseg_sg_roots`, reading contact instants only,
-answers at its bounds alone), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
+answers at its bounds alone), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the within fallback for overlapping
+faces of `tcbufferseg_within_ctx` loses a period narrower than its candidate merge, so a disc within the
+distance of two overlapping polygons for less than a microsecond reads false where the single polygon they
+cover reads true), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (whether an edge meets an arc, decided exactly in the edge intersects behind
 eTouches and eIntersects by `arcsegm_meets` and `arcarc_meets`, MobilityDB #4117, a draft: CGAL's exact circular kernel
 agrees on all 600 pairs at 2^0 and at 2^140 and on 590 of 600 at 2^300; `geo_intersects2d` at 4.570 times
