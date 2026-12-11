@@ -190,7 +190,7 @@ whose magnitude lies under 1 or past 2^120 scaled by a power of two to magnitude
 candidate is read by `floatsegm_interpolate`; a buffer moving from -1e308 to 1e308 now answers the
 distance 4 to Point(0 5) and touches a polygon at the middle of its segment; CGAL agrees on the C4
 within corpora 360, 48 and 240 of 240 and on the same generators at 2^-200 to 2^200 240, 72 and 180,
-relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/tcbuffer-touches-sliding` (MobilityDB #4139, open, head `2c9464acba`: a circular buffer sliding
+relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/tcbuffer-touches-sliding` (MobilityDB #4139, merged as `3054bd2b9d`: a circular buffer sliding
 tangent to an edge touches it over the whole stretch, the touches walk reading held stretches with
 closed bounds between every candidate root of `tcbufferseg_boundary_roots`, at most
 `tcbufferseg_roots_max`, eight per edge, which also sizes the within walks; CGAL's exact judge agrees on
