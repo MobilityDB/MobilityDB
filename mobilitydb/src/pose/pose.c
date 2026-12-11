@@ -34,7 +34,6 @@
 
 /* C */
 #include <assert.h>
-#include <float.h>
 #include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
@@ -774,8 +773,6 @@ Pose_yaw(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_yaw(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -792,8 +789,6 @@ Pose_pitch(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_pitch(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -810,8 +805,6 @@ Pose_roll(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_roll(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
