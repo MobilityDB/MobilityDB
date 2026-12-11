@@ -843,6 +843,22 @@ cbuffer_point2d_p(const Cbuffer *cb)
 }
 
 /**
+ * @brief Return in the last arguments the centre and the radius of a
+ * circular buffer, its disc
+ * @details The disc form of #cbuffer_point2d_p, in the shape in which the
+ * distance engine reads the disc of an instant (#DistInstDisc)
+ * @param[in] cb Circular buffer
+ * @param[out] x,y Centre
+ * @param[out] r Radius
+ */
+void
+cbuffer_disc(const Cbuffer *cb, double *x, double *y, double *r)
+{
+  assert(cb); assert(x); assert(y); assert(r);
+  *x = cb->x; *y = cb->y; *r = cb->radius;
+}
+
+/**
  * @ingroup meos_cbuffer_base_accessor
  * @brief Return a copy of the point of a circular buffer
  * @param[in] cb Circular buffer
