@@ -2237,38 +2237,6 @@ geo_intersects2d_ctx(const GSERIALIZED *gs, const void *ctxv)
   return result;
 }
 
-/**
- * @brief Return true if two 2D geometries intersect, computed natively
- * @details Builds the edge context of the second geometry, which is the one
- * whose edges are indexed, and resolves the relationship with
- * #geo_intersects2d_ctx
- * @pre The arguments have the same SRID
- */
-bool
-geo_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
-{
-  assert(gs1); assert(gs2);
-  /* An empty geometry intersects nothing, matching PostGIS ST_Intersects.
-   * Callers such as the touches predicates pass the (possibly empty) boundary
-   * of a geometry or trajectory, so the leaf must tolerate empty input. */
-  if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return false;
-  /* Bounding box test, made before extracting the edges of the second
-   * geometry so that a rejected pair does not pay for its decomposition */
-  STBox box1, box2;
-  geo_set_stbox(gs1, &box1);
-  geo_set_stbox(gs2, &box2);
-  if (! overlaps_stbox_stbox(&box1, &box2))
-    return false;
-
-  void *ctx = geo_edge_ctx_make(gs2);
-  if (! ctx)
-    return false;
-  bool result = geo_intersects2d_ctx(gs1, ctx);
-  geo_edge_ctx_free(ctx);
-  return result;
-}
-
 /*****************************************************************************
  * Native planar covers predicate
  *****************************************************************************/
