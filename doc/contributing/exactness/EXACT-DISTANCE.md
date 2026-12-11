@@ -190,12 +190,15 @@ whose magnitude lies under 1 or past 2^120 scaled by a power of two to magnitude
 candidate is read by `floatsegm_interpolate`; a buffer moving from -1e308 to 1e308 now answers the
 distance 4 to Point(0 5) and touches a polygon at the middle of its segment; CGAL agrees on the C4
 within corpora 360, 48 and 240 of 240 and on the same generators at 2^-200 to 2^200 240, 72 and 180,
-relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/tcbuffer-touches-sliding` (TAKEN: a circular buffer sliding tangent to an edge touches it
-over the whole period, which the touches walk `tcbufferseg_sg_roots`, reading contact instants only,
-answers at its bounds alone), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the within fallback for overlapping
+relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/tcbuffer-touches-sliding` (MobilityDB #4139, open, head `2c9464acba`: a circular buffer sliding
+tangent to an edge touches it over the whole stretch, the touches walk reading held stretches with
+closed bounds between every candidate root of `tcbufferseg_boundary_roots`, at most
+`tcbufferseg_roots_max`, eight per edge, which also sizes the within walks; CGAL's exact judge agrees on
+600 of 600 slides at 2^-20 to 2^20, the flip control refused on the 240 it moves; relate and distance at
+parity with GEOS; left: isolated contact instants kept by the absolute 1e-9 band, queue item 16), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the within fallback for overlapping
 faces of `tcbufferseg_within_ctx` loses a period narrower than its candidate merge, so a disc within the
 distance of two overlapping polygons for less than a microsecond reads false where the single polygon they
-cover reads true), `fix/arc-distance-far` (TAKEN: the distance of a circular buffer to a geometry with an arc
+cover reads true), the far arc distance, carried by `fix/tcbuffer-distance-large-coordinates` (the distance of a circular buffer to a geometry with an arc
 past 2^510 reads DBL_MAX at the segment bounds, the arc kernels squaring distances that overflow; the arc
 distances are read on the difference to the circle centre, scaled per pair by a power of two, in both engines,
 the 2^510 arc refusal of `tpoint_geom_clip.c` is lifted and the DBL_MAX of `dist_nad_exact` for a geometry
