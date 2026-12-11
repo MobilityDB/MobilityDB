@@ -225,16 +225,19 @@ NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointclou
 (MobilityDB #4126, merged as `eb140a5bfe`: the vendored point cloud library answers its failure
 value after an error report where it went on, the no-point dimensional WKB ending on SIGSEGV in
 `pc_patch_dimensional_compress` without it under a handler that returns; valgrind clean on the 13
-point-cloud programs) and on it `fix/pointcloud-errors-reach-meos` (MobilityDB #4133: the library's
+point-cloud programs) and on it `fix/pointcloud-errors-reach-meos` (MobilityDB #4133, merged as
+`c631146465`: the library's
 errors and warnings reported through `meos_lwerror_handler` and `meos_lwnotice_handler`, the
 liblwgeom handlers of `meos.c`, and its information at INFO; `pointcloud_error_test` 14 of 14,
-valgrind clean on the 202 programs), then on it `fix/raster-shares-lw-handlers` (the raster core's
+valgrind clean on the 202 programs), then `fix/raster-shares-lw-handlers` (the raster core's
 errors and warnings through the same two handlers, the 83 messages of a printing handler identical
 in level, code and text), and `fix/pointcloud-sigbits-wkb-bound` (every dimension of
 a pcpatch WKB bounded by the bytes its compression reads, MobilityDB #4110, merged as `c0b983c96a`:
 3,060 WKBs over every compression and both byte orders answer the bound exactly, valgrind memcheck
-clean on its 13 point-cloud programs; left: the WKB path raising 22P02 where 22P03 is meant, the
-zlib check allocating a value per point before it refuses, the vendored significant-bits decoders
+clean on its 13 point-cloud programs; then `fix/pointcloud-zlib-check-bound`, MobilityDB #4134: the
+zlib check inflating in chunks of 16384 bytes while counting, 3,580 WKBs answering the same
+verdicts and the largest allocation falling from 34359738361 bytes to 262144; left: the WKB path
+raising 22P02 where 22P03 is meant, the vendored significant-bits decoders
 shifting by 32 when the unique bits are 0, and whether the symbols shared by the point cloud
 library and MobilityDB interpose when both are loaded) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
