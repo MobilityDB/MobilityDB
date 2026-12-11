@@ -735,7 +735,9 @@ arr_segment_position(const Edge *s, Ival px, Ival py)
    * reads a point, from the middle of the box: (q . r) / (r . r) is off by
    * the half widths of the box times |r| / |r|^2 along each axis, and by a
    * few units of the machine epsilon of its terms for their rounding, taken
-   * here eight times over and more; the intervals where it does not hold */
+   * here eight times over and more, the magnitude of q . r carrying DBL_MIN
+   * for a product that underflows (#dbl_dot2); the intervals where it does
+   * not hold */
   double rxd = s->x2 - s->x1, ryd = s->y2 - s->y1;
   double rr = rxd * rxd + ryd * ryd;
   if (rr > 0x1p-600 && rr < 0x1p600 && isfinite(px.lo) && isfinite(px.hi) &&
@@ -747,9 +749,10 @@ arr_segment_position(const Edge *s, Ival px, Ival py)
       (fabs(mx) + fabs(qx));
     double hy = ival_fmax(py.hi - my, my - py.lo) + DBL_EPSILON *
       (fabs(my) + fabs(qy));
-    double t = (qx * rxd + qy * ryd) / rr;
+    double qrmag;
+    double t = dbl_dot2(qx, qy, rxd, ryd, &qrmag) / rr;
     double e = ((fabs(rxd) * hx + fabs(ryd) * hy) * (1.0 + 16.0 * DBL_EPSILON) +
-      16.0 * DBL_EPSILON * (fabs(qx * rxd) + fabs(qy * ryd))) / rr *
+      16.0 * DBL_EPSILON * qrmag) / rr *
       (1.0 + 16.0 * DBL_EPSILON) + 16.0 * DBL_EPSILON * fabs(t) +
       0x1p-1000;
     if (isfinite(t) && isfinite(e))
@@ -912,20 +915,19 @@ arr_tower_position(const Arr *a, uint32_t i, uint32_t node)
 
 /*
  * The cross product (B - A) x (D - C) of differences of four doubles, as an
- * interval: its value computed in doubles and the bound #cross_product_sign
- * reads, (3 + 16 eps) eps (|left| + |right|) with eps the machine epsilon,
- * widened for the rounding of the bound and of the ends of the interval and
- * for products that underflow
+ * interval: its value and magnitude in doubles (#dbl_cross2), whose DBL_MIN
+ * covers the products that underflow, and the bound #dbl_cross2_sign reads,
+ * (3 + 16 eps) eps of that magnitude with eps the machine epsilon, widened for
+ * the rounding of the bound and of the ends of the interval
  */
 static inline Ival
 arr_cross_ival(double ax, double ay, double bx, double by, double cx,
   double cy, double dx, double dy)
 {
-  double left = (bx - ax) * (dy - cy);
-  double right = (by - ay) * (dx - cx);
-  double det = left - right;
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON *
-    (fabs(left) + fabs(right)) * (1.0 + 4.0 * DBL_EPSILON) + 0x1p-1072;
+  double mag;
+  double det = dbl_cross2(bx - ax, by - ay, dx - cx, dy - cy, &mag);
+  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag *
+    (1.0 + 4.0 * DBL_EPSILON);
   return ival_out(det - bound, det + bound);
 }
 
