@@ -44,34 +44,32 @@ one, and the current bin number, and recomputes each bound from the origin.
 **The fixed path is not touched.** The calendar arithmetic is a second branch taken when the width
 holds months; a fixed width reaches `timestamptz_bin_start` and its division alone.
 
-## The decisions (the owner's)
+## The decisions (settled by the owner)
 
-**D1. The default origin of a calendar width.** TimescaleDB takes 2000-01-01 for months and years and
-Monday 2000-01-03 otherwise; MobilityDB's SQL default is the one literal `'2000-01-03'`, which for a
-month width would start every bin on the 3rd. *Recommendation:* the origin's SQL default becomes
-`NULL`, as `maxt interval DEFAULT NULL` already is in the `SeqSetGaps` functions (not `STRICT`, the C
-wrapper reading an absent argument), and MEOS chooses the origin from the width: 2000-01-03 for a
-fixed width, 2000-01-01 for a calendar one. The C functions keep taking an origin; a new MEOS
-function returns the default origin of a width, which the SQL wrapper and every binding call when
-none is given. This changes the default of some 130 SQL signatures from a literal to `NULL`, and the
-generated bindings follow the catalog.
+**D1. The default origin is the width's, chosen by MEOS.** Every time origin of a bin, tile or split
+defaults to `'-infinity'` (`timestamptz` or `date`), and MEOS reads an infinite origin as the default
+origin of the width: Monday 2000-01-03 for a fixed width, 2000-01-01 for a calendar one, as
+TimescaleDB's `time_bucket`. A bin origin is a finite instant, so infinity lies outside its domain, as
+every MEOS sentinel does. Each signature keeps one literal default and stays `STRICT`, no overload is
+added, and the generated bindings carry the literal from the catalog as they carry any default. The
+manual states the default by the width.
 
-**D2. The time zone of the calendar.** TimescaleDB computes in UTC unless given a `timezone`;
-MobilityDB reads its default origin in the `TimeZone` setting, so its day and week bins already start
-at local midnight (00:00 PST in the regression suite), and PostgreSQL's own `timestamptz + interval`
-adds months in that zone. *Recommendation:* the calendar of a bin is the `TimeZone` setting (the zone
-of `meos_initialize_timezone` in MEOS), as MobilityDB's day bins and PostgreSQL's interval arithmetic
-are, so that a day bin and a month bin of one query agree on midnight; and every time binning
-function gains an optional `timezone text` argument, as TimescaleDB's, which fixes the zone
-explicitly. The alternative, UTC by default as TimescaleDB, changes the answer of every existing day
-and week bin outside UTC.
+**D2. The calendar is UTC unless a time zone is given.** The origin MEOS chooses is midnight UTC, and
+every function binning time takes an optional `timezone text` argument in which the origin and the
+calendar are read, as TimescaleDB's. A bin depends on no state of the host (the `TimeZone` setting of
+PostgreSQL, the zone of `meos_initialize_timezone`, a thread's cache), so one value binned in
+PostgreSQL, DuckDB, Spark or Python lands in one bin. A day or week bin of the default origin queried
+outside UTC starts at UTC midnight (16:00 PST in `America/Los_Angeles`), which the 1.4 migration
+notes state; a query wanting local midnight names its zone.
 
-**D3. Years and centuries as their own widths.** They are calendar widths of 12 and 1200 months and
-need nothing beyond D1 and D2. *Recommendation:* no separate code path.
+**D3. Years and centuries are calendar widths** of 12 and 1200 months, with no path of their own. A
+width mixing months with days or smaller units is refused.
 
 ## The tasks
 
-Each task is one pull request, in this order; each states its tests and its receipts.
+Parked: the tasks start once every binding is generated from the catalog (the generation plan,
+#3928), so that M6 reaches MobilityDuck and PyMEOS by regeneration alone. Each task is one pull
+request, in this order; each states its tests and its receipts.
 
 | Task | Scope | Proof |
 |---|---|---|
