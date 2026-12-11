@@ -1473,8 +1473,7 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
       /* The signed distance may fall below zero, so no floor stops it */
       dist_nad_settle(&n, -INFINITY);
   }
-  dist_cands_free(&n);
-  return (n.best == INFINITY) ? DBL_MAX : n.best;
+  return dist_cands_answer(&n);
 }
 
 /**
