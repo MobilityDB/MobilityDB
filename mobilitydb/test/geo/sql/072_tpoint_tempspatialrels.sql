@@ -451,7 +451,7 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tge
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0.1)', 11058.42769490227);
 SELECT tDwithin(tgeogpoint 'Point(1 0)@2001-01-01', geography 'Point(1 0.1)', 15000);
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0.5)', 15000);
--- A segment between antipodal positions moves as the temporal point interpolates it
+-- A segment between antipodal positions states no great circle
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000);
 -- At a distance of zero the point is where it is equal: on the equator it
 -- reaches Point(1 0) at 2001-01-02 and at no other instant

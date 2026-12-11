@@ -2057,12 +2057,14 @@ typedef struct
 /**
  * @brief Set the great circle on which a geography point segment moves
  * @return False when the ends of the segment are antipodal, which states no
- * great circle
+ * great circle, decided exactly (#lonlat_same_position)
  */
 static bool
 geogsegm_circle(const POINT2D *p1, const POINT2D *p2, POINT3D *A, POINT3D *C,
   double *om)
 {
+  if (lonlat_same_position(p1, p2, true))
+    return false;
   GEOGRAPHIC_POINT g1, g2;
   POINT3D B;
   geographic_point_init(p1->x, p1->y, &g1);
@@ -2087,246 +2089,6 @@ geogsegm_circle(const POINT2D *p1, const POINT2D *p2, POINT3D *A, POINT3D *C,
   C->x /= norm; C->y /= norm; C->z /= norm;
   *om = atan2(crn, dot);
   return true;
-}
-
-/**
- * @brief Return the derivative with respect to the fraction of the segments of
- * the cosine of the angle between the positions of two geography point
- * segments, the positions being P(f) = A cos(om f) + C sin(om f)
- */
-static double
-geogsegmpair_dcos(const GeogSegmPair *sp, double f)
-{
-  double c1 = cos(sp->om1 * f), s1 = sin(sp->om1 * f);
-  double c2 = cos(sp->om2 * f), s2 = sin(sp->om2 * f);
-  POINT3D P1 = { sp->A1.x * c1 + sp->C1.x * s1, sp->A1.y * c1 + sp->C1.y * s1,
-    sp->A1.z * c1 + sp->C1.z * s1 };
-  POINT3D P2 = { sp->A2.x * c2 + sp->C2.x * s2, sp->A2.y * c2 + sp->C2.y * s2,
-    sp->A2.z * c2 + sp->C2.z * s2 };
-  POINT3D D1 = { sp->om1 * (sp->C1.x * c1 - sp->A1.x * s1),
-    sp->om1 * (sp->C1.y * c1 - sp->A1.y * s1),
-    sp->om1 * (sp->C1.z * c1 - sp->A1.z * s1) };
-  POINT3D D2 = { sp->om2 * (sp->C2.x * c2 - sp->A2.x * s2),
-    sp->om2 * (sp->C2.y * c2 - sp->A2.y * s2),
-    sp->om2 * (sp->C2.z * c2 - sp->A2.z * s2) };
-  return D1.x * P2.x + D1.y * P2.y + D1.z * P2.z +
-    P1.x * D2.x + P1.y * D2.y + P1.z * D2.z;
-}
-
-/**
- * @brief Return the distance between the positions of two geography point
- * segments at a fraction of the segments, measured as #geog_dwithin measures
- * the distance of two points
- */
-static double
-geogsegmpair_dist(const GeogSegmPair *sp, double f)
-{
-  POINT4D s1 = { sp->s1.x, sp->s1.y, 0.0, 0.0 };
-  POINT4D e1 = { sp->e1.x, sp->e1.y, 0.0, 0.0 };
-  POINT4D s2 = { sp->s2.x, sp->s2.y, 0.0, 0.0 };
-  POINT4D e2 = { sp->e2.x, sp->e2.y, 0.0, 0.0 };
-  POINT4D p1, p2;
-  GEOGRAPHIC_POINT g1, g2;
-  interpolate_point4d_spheroid(&s1, &e1, &p1, NULL, f);
-  interpolate_point4d_spheroid(&s2, &e2, &p2, NULL, f);
-  geographic_point_init(p1.x, p1.y, &g1);
-  geographic_point_init(p2.x, p2.y, &g2);
-  return sp->sphere ? sp->s.radius * sphere_distance(&g1, &g2) :
-    spheroid_distance(&g1, &g2, &sp->s);
-}
-
-/**
- * @brief Return in @p crit the fractions of the segments, in increasing order,
- * at which the angle between the positions of two geography point segments
- * stops increasing or decreasing
- * @details The cosine g of the angle is the sum of two sinusoids of the
- * fraction, of amplitude Rs and frequency om1 + om2 and of amplitude Rd and
- * frequency |om1 - om2|, so that its second derivative is bounded by
- * L = Rs (om1 + om2)^2 + Rd (om1 - om2)^2. An interval [lo, hi] on which the
- * derivative at the middle exceeds L (hi - lo) / 2 in absolute value holds no
- * zero of the derivative, so that splitting the other intervals isolates
- * every zero. The planar turning-point functions #tpointsegm_tdwithin_turnpt
- * and #tcbuffersegm_length_roots solve a quadratic with at most two roots;
- * no closed form bounds the number of zeros here, hence the isolation.
- * @return Number of fractions found, -1 when they cannot be isolated
- */
-static int
-geogsegmpair_critical(const GeogSegmPair *sp, double *crit, int maxcrit)
-{
-  /* With P(f) = A cos(om f) + C sin(om f), the product P1.P2 is
-   * ((AA + CC) cos(d) + (CA - AC) sin(d) + (AA - CC) cos(s) + (AC + CA) sin(s))
-   * / 2, where d and s are the difference and the sum of the two angles */
-  double AA = sp->A1.x * sp->A2.x + sp->A1.y * sp->A2.y + sp->A1.z * sp->A2.z;
-  double CC = sp->C1.x * sp->C2.x + sp->C1.y * sp->C2.y + sp->C1.z * sp->C2.z;
-  double AC = sp->A1.x * sp->C2.x + sp->A1.y * sp->C2.y + sp->A1.z * sp->C2.z;
-  double CA = sp->C1.x * sp->A2.x + sp->C1.y * sp->A2.y + sp->C1.z * sp->A2.z;
-  double Rd = hypot(AA + CC, CA - AC) / 2, Rs = hypot(AA - CC, AC + CA) / 2;
-  double ws = sp->om1 + sp->om2, wd = sp->om1 - sp->om2;
-  double L = Rs * ws * ws + Rd * wd * wd;
-  if (L == 0.0)
-    return 0;
-  /* The evaluation of the derivative carries an error bounded by noise, the
-   * angles it subtracts cancelling near a zero, so that an interval is set
-   * aside only when the derivative at its middle exceeds the bound by more
-   * than the error, and the zeros are located to the width over which the
-   * error hides the sign of the derivative */
-  double noise = 64 * DBL_EPSILON * (sp->om1 + sp->om2);
-  double leafw = fmin(1.0 / 64, fmax(1e-12, 4 * noise / L));
-  /* A distance constant over the segment has no critical point: the
-   * derivative is then zero up to the error of its evaluation */
-  bool flat = true;
-  for (int i = 0; i <= 8 && flat; i++)
-    flat = fabs(geogsegmpair_dcos(sp, i / 8.0)) <= noise;
-  if (flat)
-    return 0;
-  double stlo[128], sthi[128];
-  int top = 0, ncrit = 0, nvisit = 0;
-  stlo[top] = 0.0; sthi[top++] = 1.0;
-  while (top > 0)
-  {
-    top--;
-    double lo = stlo[top], hi = sthi[top];
-    if (++nvisit > 1000000)
-      return -1;
-    double mid = lo + (hi - lo) / 2, half = (hi - lo) / 2;
-    if (fabs(geogsegmpair_dcos(sp, mid)) > L * half + noise)
-      continue;
-    if (hi - lo <= leafw)
-    {
-      if (ncrit == 0 || mid - crit[ncrit - 1] > 2 * leafw)
-      {
-        if (ncrit == maxcrit)
-          return -1;
-        crit[ncrit++] = mid;
-      }
-      continue;
-    }
-    if (top + 2 > 128)
-      return -1;
-    /* The upper half is pushed first so that the fractions come in order */
-    stlo[top] = mid; sthi[top++] = hi;
-    stlo[top] = lo; sthi[top++] = mid;
-  }
-  return ncrit;
-}
-
-/**
- * @brief Return the fraction at which the distance between two geography point
- * segments reaches its extremum within a window, by a golden-section search
- * @param[in] sp Segments
- * @param[in] a,b Window, on which the distance has a single extremum
- * @param[in] min True for a minimum, false for a maximum
- */
-static double
-geogsegmpair_extremum(const GeogSegmPair *sp, double a, double b, bool min)
-{
-  const double ratio = 0.6180339887498949;
-  double x1 = b - ratio * (b - a), x2 = a + ratio * (b - a);
-  double f1 = geogsegmpair_dist(sp, x1), f2 = geogsegmpair_dist(sp, x2);
-  for (int i = 0; i < 100 && b - a > 4 * DBL_EPSILON; i++)
-  {
-    if (min ? f1 <= f2 : f1 >= f2)
-    {
-      b = x2; x2 = x1; f2 = f1;
-      x1 = b - ratio * (b - a);
-      f1 = geogsegmpair_dist(sp, x1);
-    }
-    else
-    {
-      a = x1; x1 = x2; f1 = f2;
-      x2 = a + ratio * (b - a);
-      f2 = geogsegmpair_dist(sp, x2);
-    }
-  }
-  return a + (b - a) / 2;
-}
-
-/**
- * @brief Return in @p cross the fractions of the segments, in increasing order,
- * at which the distance between two geography point segments crosses a
- * distance, n of them in general
- * @details The distance is monotone between two critical points of the angle
- * between the positions, each critical point being moved to the extremum of
- * the distance measured on the model of the earth near it. On each monotone
- * piece whose ends lie on different sides of the distance, the crossing is
- * bisected until its two bounds are consecutive doubles, on the predicate
- * distance <= dist that #geog_dwithin decides, and the bound within the
- * distance is kept.
- * @return Number of crossings, -1 when the critical points cannot be isolated
- */
-static int
-geogsegmpair_crossings(const GeogSegmPair *sp, double dist, double *cross)
-{
-  double crit[GEOG_DWITHIN_MAXCROSS];
-  int ncrit = geogsegmpair_critical(sp, crit, GEOG_DWITHIN_MAXCROSS - 2);
-  if (ncrit < 0)
-    return -1;
-  double split[GEOG_DWITHIN_MAXCROSS];
-  int nsplit = 0;
-  split[nsplit++] = 0.0;
-  for (int k = 0; k < ncrit; k++)
-  {
-    double prev = (k == 0) ? 0.0 : crit[k - 1];
-    double next = (k == ncrit - 1) ? 1.0 : crit[k + 1];
-    double a = prev + (crit[k] - prev) / 2, b = crit[k] + (next - crit[k]) / 2;
-    double da = geogsegmpair_dist(sp, a), db = geogsegmpair_dist(sp, b);
-    double dc = geogsegmpair_dist(sp, crit[k]);
-    double c = crit[k];
-    if (dc <= da && dc <= db)
-      c = geogsegmpair_extremum(sp, a, b, true);
-    else if (dc >= da && dc >= db)
-      c = geogsegmpair_extremum(sp, a, b, false);
-    if (c > split[nsplit - 1] && c < 1.0)
-      split[nsplit++] = c;
-  }
-  split[nsplit++] = 1.0;
-
-  int ncross = 0;
-  bool in0 = geogsegmpair_dist(sp, 0.0) <= dist;
-  for (int k = 0; k < nsplit - 1; k++)
-  {
-    double hi = split[k + 1];
-    bool inhi = geogsegmpair_dist(sp, hi) <= dist;
-    if (in0 != inhi)
-    {
-      double lo = split[k];
-      bool inlo = in0;
-      for (int i = 0; i < 200; i++)
-      {
-        double mid = lo + (hi - lo) / 2;
-        if (mid <= lo || mid >= hi)
-          break;
-        if ((geogsegmpair_dist(sp, mid) <= dist) == inlo)
-          lo = mid;
-        else
-          hi = mid;
-      }
-      if (ncross == GEOG_DWITHIN_MAXCROSS)
-        return -1;
-      cross[ncross++] = inlo ? lo : hi;
-    }
-    in0 = inhi;
-  }
-  return ncross;
-}
-
-/* The operands of #geog_spheroid_within_sign */
-typedef struct
-{
-  const GeogSegmPair *sp;   /**< The two segments */
-  double dist;              /**< Distance */
-  double duration;          /**< Duration of the segment in microseconds */
-} GeogSpheroidWithin;
-
-/* The within sign of two geography point segments on the spheroid at a
- * microsecond, as #grid_sign_within reads it: not positive where
- * #geogsegmpair_dist states them within the distance */
-static int
-geog_spheroid_within_sign(const void *ctx, int64 n)
-{
-  const GeogSpheroidWithin *sw = (const GeogSpheroidWithin *) ctx;
-  return (geogsegmpair_dist(sw->sp, (double) n / sw->duration) <= sw->dist) ?
-    0 : 1;
 }
 
 /**
@@ -2364,17 +2126,20 @@ tdwithin_geogsegm_cross(TDwithinRun *run, bool value, TimestampTz t,
  * two are within, as #point_motion_dwithin_period_exact states a planar one:
  * a crossing between two microseconds is dated by the one at which the two
  * are within (#tdwithin_geogsegm_cross), and a touch between two
- * microseconds states no instant. On the sphere the value at every
- * microsecond is decided exactly (#geog_motion_dwithin_crossings_exact); on
- * the spheroid it is the one #geogsegmpair_dist states at the microsecond,
- * read about each crossing #geogsegmpair_crossings finds
+ * microseconds states no instant. The value at every microsecond is decided
+ * exactly, on the sphere (#geog_motion_dwithin_crossings_exact) and on the
+ * spheroid (#geog_spheroid_dwithin_crossings_exact)
+ * @param[in] step True where a segment is a step, whose end instant holds a
+ * value the segment does not reach
  * @param[in] inend Whether the two are within the distance at the values of
- * the instants ending the segment, read where @p upper_inc
+ * the instants ending the segment, read where @p upper_inc and @p step;
+ * elsewhere the value the crossings leave at the end of the segment is the
+ * one of the instants ending it
  */
 static bool
 tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   TimestampTz lower, TimestampTz upper, bool lower_inc, bool upper_inc,
-  bool inend, TDwithinRun *run)
+  bool step, bool inend, TDwithinRun *run)
 {
   TimestampTz prev = lower;
   bool previnc = false, value;
@@ -2397,60 +2162,35 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   }
   else
   {
-    double cross[GEOG_DWITHIN_MAXCROSS];
-    int ncross = geogsegmpair_crossings(sp, dist, cross);
+    int64 dated[GEOG_DWITHIN_MAXCROSS];
+    bool after[GEOG_DWITHIN_MAXCROSS];
+    int ncross = geog_spheroid_dwithin_crossings_exact(&sp->s1, &sp->e1,
+      &sp->s2, &sp->e2, dist, sp->s.a, sp->s.b, upper - lower, &value, dated,
+      after, GEOG_DWITHIN_MAXCROSS);
     if (ncross < 0)
       return false;
-    int64 D = upper - lower;
-    double duration = (double) D;
-    value = geogsegmpair_dist(sp, 0.0) <= dist;
     if (lower_inc)
       tdwithin_run_add(run, BoolGetDatum(value), lower, lower, true, true);
-    /* The value is read at the ends of the segment and at the microseconds
-     * within two of each crossing the roots place, so that between two
-     * consecutive ones it changes at most once, there dated
-     * (#grid_sign_within) */
-    const GeogSpheroidWithin sw = {sp, dist, duration};
-    int64 at[2 + 5 * GEOG_DWITHIN_MAXCROSS];
-    int nat = 0;
-    at[nat++] = 0;
     for (int k = 0; k < ncross; k++)
     {
-      int64 e = (int64) floor(duration * cross[k]);
-      for (int64 n = e - 2; n <= e + 2; n++)
-        if (n > 0 && n < D)
-          at[nat++] = n;
-    }
-    at[nat++] = D;
-    /* Increasing and distinct, as microseconds are sorted
-     * (#tstzarr_sort) */
-    tstzarr_sort(at, nat);
-    int m = tstzarr_remove_duplicates(at, nat);
-    for (int i = 1; i < m; i++)
-    {
-      bool next = geog_spheroid_within_sign(&sw, at[i]) <= 0;
-      if (next == value)
-        continue;
-      int64 n;
-      (void) grid_sign_within(&sw, &geog_spheroid_within_sign, at[i - 1],
-        at[i], (double) (at[i - 1] + at[i]) / 2.0, ! value, &n);
-      tdwithin_geogsegm_cross(run, value, lower + n, &prev, &previnc);
-      value = next;
+      tdwithin_geogsegm_cross(run, value, lower + dated[k], &prev, &previnc);
+      value = after[k];
     }
   }
   if (upper > prev)
     tdwithin_run_add(run, BoolGetDatum(value), prev, upper, previnc, false);
   if (upper_inc)
-    tdwithin_run_add(run, BoolGetDatum(inend), upper, upper, true, true);
+    tdwithin_run_add(run, BoolGetDatum(step ? inend : value), upper, upper,
+      true, true);
   return true;
 }
 
 /**
  * @brief Return true where two geography points at rest are within a
  * distance, set in @p result, as the walk of #tdwithin_tgeogpoint_geogpoint
- * measures it: exactly on the sphere (#geog_motion_dwithin_at_exact), as
- * #geog_dwithin decides it on the spheroid
- * @return False where the sphere does not decide it
+ * measures it: exactly on the sphere (#geog_motion_dwithin_at_exact) and on
+ * the spheroid (#geog_spheroid_dwithin_at_exact)
+ * @return False where no precision decides it
  */
 static bool
 tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, const POINT2D *p1,
@@ -2459,11 +2199,8 @@ tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, const POINT2D *p1,
   if (sp->sphere)
     return geog_motion_dwithin_at_exact(p1, p1, p2, p2, dist, sp->s.radius,
       1, 0, result);
-  GeogSegmPair rest = *sp;
-  rest.s1 = rest.e1 = *p1;
-  rest.s2 = rest.e2 = *p2;
-  *result = geogsegmpair_dist(&rest, 0.0) <= dist;
-  return true;
+  return geog_spheroid_dwithin_at_exact(p1, p1, p2, p2, dist, sp->s.a,
+    sp->s.b, 1, 0, result);
 }
 
 /**
@@ -2563,8 +2300,8 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       bool upper_inc = (i == seq1->count - 2) ? seq1->period.upper_inc : false;
       /* The distance at the end of the last segment is the one of the values
        * of the two instants, which a step segment reaches only there */
-      bool inend = false;
-      if (upper_inc && ! tdwithin_geogpoints_at_rest(&sp,
+      bool step = ! linear1 || (seq2 && ! linear2), inend = false;
+      if (upper_inc && step && ! tdwithin_geogpoints_at_rest(&sp,
           tgeogpointinst_point2d(end1),
           end2 ? tgeogpointinst_point2d(end2) : pt, dist, &inend))
       {
@@ -2583,7 +2320,7 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       }
       bool lower_inc = (i == 0) ? seq1->period.lower_inc : true;
       if (! tdwithin_geogsegm_run(&sp, dist, inst1->t, end1->t, lower_inc,
-          upper_inc, inend, &run))
+          upper_inc, step, inend, &run))
       {
         meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
           "The crossings of the distance of two geography points could not "
@@ -2734,7 +2471,7 @@ geogsegmgeog_add(GeogSegmGeog *sg, const LWGEOM *geom)
  * @brief Return true when the position of the segment at a fraction of it is
  * within a distance of the geography, as #geog_dwithin decides it
  * @details The position is the one #interpolate_point4d_spheroid places for
- * #pointsegm_interpolate, as #geogsegmpair_dist reads it
+ * #pointsegm_interpolate
  */
 static bool
 geogsegmgeog_within(const GeogSegmGeog *sg, double f, double dist)
@@ -2944,8 +2681,7 @@ geogsegmgeog_spheroid_extrema(const GeogSegmGeog *sg, double dist,
 
 /**
  * @brief Return the fraction at which the distance from the segment to the
- * geography reaches its extremum within a window, by a golden-section search,
- * as #geogsegmpair_extremum searches it
+ * geography reaches its extremum within a window, by a golden-section search
  * @param[in] sg Segment and geography
  * @param[in] a,b Window, on which the distance has a single extremum
  * @param[in] min True for a minimum, false for a maximum
@@ -3028,7 +2764,7 @@ geogsegmgeog_is_touch(const double *touch, int ntouch, double f)
  * geography between two fractions on different sides of it
  * @details The crossing is bisected until its bounds are consecutive doubles,
  * on the test #geog_dwithin decides, and the bound within the distance is
- * kept, as #geogsegmpair_crossings keeps it
+ * kept
  */
 static double
 geogsegmgeog_cross(const GeogSegmGeog *sg, double lo, double hi, bool inlo,

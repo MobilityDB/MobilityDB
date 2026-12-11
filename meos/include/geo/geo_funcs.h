@@ -733,6 +733,28 @@ extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
+/* Their twins on the spheroid of semi-axes a and b (tpoint_spatialfuncs.c,
+ * geo_trig.c) */
+extern bool geog_spheroid_dwithin_at_exact(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, bool *result);
+extern int geog_spheroid_dwithin_crossings_exact(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
+  int maxcross);
+extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
+extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
+  double *hi);
+extern int64 spheroid_sqrt_coef(int j);
+extern void spheroid_series_tails(double x, double w, int J, double *t1,
+  double *t3);
+extern double spheroid_start_azimuth(double sb1, double cb1, double sb2,
+  double cb2, double lam);
+extern int geog_spheroid_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
 extern int rigid_convex_apart(const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,

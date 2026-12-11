@@ -1006,6 +1006,37 @@ ddb_is_double(DDBound a)
 }
 
 /**
+ * @brief Return a double as a bounded value, held exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_of_double(double x)
+{
+  DDBound r = { x, 0.0, 0.0 };
+  return r;
+}
+
+/**
+ * @brief Return the opposite of a bounded value, exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_neg(DDBound a)
+{
+  DDBound r = { - a.hi, - a.lo, a.e };
+  return r;
+}
+
+/**
+ * @brief Return the value of a bounded value, its bound dropped: the exact
+ * pair of doubles at the middle of what it encloses
+ */
+static pg_attribute_always_inline DDBound
+ddb_mid(DDBound a)
+{
+  DDBound r = { a.hi, a.lo, 0.0 };
+  return r;
+}
+
+/**
  * @brief Return the product of two pairs of doubles, the value of #ddb_mul
  * without its bound, which is left 0: the error is the caller's to state
  */
@@ -1173,7 +1204,11 @@ triple_product_filter(const double *u, const double *v, const double *w,
   return 0;
 }
 
+extern double ddb_mag_up(DDBound a);
+extern bool ddb_div(DDBound a, DDBound b, DDBound *r);
+extern DDBound ddb_div_int(DDBound a, int k);
 extern bool ddb_sqrt(DDBound a, DDBound *r);
+extern bool ddb_sincos(DDBound x, DDBound *s, DDBound *c);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
 
 /**
