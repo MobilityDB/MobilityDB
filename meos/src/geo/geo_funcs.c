@@ -8699,16 +8699,14 @@ dist_cands_free(DistCands *s)
 }
 
 /**
- * @brief Make room for one more candidate in a running minimum
- * @details The candidates whose lower bound exceeds an upper bound of the
- * least are dropped first, since none of them is less than it; only where
- * they leave no room is the room doubled, on the heap
+ * @brief Drop from a running minimum the candidates whose lower bound exceeds
+ * an upper bound of the least, since none of them is less than it
+ * @pre The candidates are not sorted: they lie in the order held, each
+ * payload at their place
  */
 void
-dist_cands_grow(DistCands *s)
+dist_cands_drop(DistCands *s)
 {
-  /* Before a sort the candidates lie in the order held, each payload at
-   * their place */
   double bound = dist_cands_bound(s);
   int k = 0;
   for (int i = 0; i < s->ncand; i++)
@@ -8723,7 +8721,20 @@ dist_cands_grow(DistCands *s)
       k++;
     }
   s->ncand = k;
-  if (k < s->maxcand)
+  return;
+}
+
+/**
+ * @brief Make room for one more candidate in a running minimum
+ * @details The candidates whose lower bound exceeds an upper bound of the
+ * least are dropped first (#dist_cands_drop); only where they leave no room
+ * is the room doubled, on the heap
+ */
+void
+dist_cands_grow(DistCands *s)
+{
+  dist_cands_drop(s);
+  if (s->ncand < s->maxcand)
     return;
   int max = 2 * s->maxcand;
   DistCand *cand = palloc(sizeof(DistCand) * max);
@@ -10199,11 +10210,7 @@ static bool
 segment_end_held(DistCands *s, const void *payload)
 {
   const SegmentEnd *e = payload;
-  double v = point_segment_distance_offset_exact(e->p, e->a, e->b, e->ndims,
-    0.0);
-  if (v < s->best)
-    s->best = v;
-  return false;
+  return dist_cands_point_segment(s, e->p, e->a, e->b, e->ndims);
 }
 
 /**
@@ -32734,6 +32741,7 @@ geo_magnitude(const GSERIALIZED *gs)
     return 0.0;
   switch (gserialized_get_type(gs))
   {
+    case POINTTYPE:
     case POLYGONTYPE:
     case CURVEPOLYTYPE:
     case MULTIPOLYGONTYPE:
