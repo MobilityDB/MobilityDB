@@ -260,7 +260,7 @@ WKBs answering the same verdicts and the largest allocation falling from 3435973
 262144; `fix/pointcloud-wkb-binary-errcode`: the WKB and HexWKB constructors of pcpoint and
 pcpatch refusing an invalid WKB with MEOS_ERR_WKB_INPUT (22P03) and the text input with
 MEOS_ERR_TEXT_INPUT (22P02), 3,100 WKBs and 15 hex strings accepted and refused as before;
-`fix/pointcloud-sigbits-full-width-shift`, MobilityDB #4141: the vendored significant-bits codec stating the common
+`fix/pointcloud-sigbits-full-width-shift`, MobilityDB #4141, merged as `e4baf55826`: the vendored significant-bits codec stating the common
 value where it shifted a word by its width, 12 sites under -fsanitize=shift falling to 0, a patch
 holding no unique bit read as its common values 8 and 16 where libmeos read 9 and 17, the encoder
 writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`: the reader of
