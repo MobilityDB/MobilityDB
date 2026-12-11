@@ -823,11 +823,10 @@ static SpanSet *
 tcbufferseq_linear_within_spanset(const TSequence *seq, double dist,
   const void *ctx)
 {
-  int maxo = tcbufferseg_roots_max(ctx);
-  double *rlo = palloc(sizeof(double) * maxo);
-  double *rhi = palloc(sizeof(double) * maxo);
-  int64 *nlo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * maxo);
-  int64 *nhi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * maxo);
+  /* The room of #tcbufferseg_within_exact_ctx */
+  int maxo = MOTION_EDGE_PERIODS * tcbuffer_geo_ctx_nsegs(ctx) + 1;
+  int64 *nlo = palloc(sizeof(int64) * maxo);
+  int64 *nhi = palloc(sizeof(int64) * maxo);
   SpanSet *ss = NULL;
   bool lower_inc = seq->period.lower_inc;
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
@@ -837,20 +836,9 @@ tcbufferseq_linear_within_spanset(const TSequence *seq, double dist,
     bool upper_inc = seq->period.upper_inc;
     const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
     const Cbuffer *cb2 = DatumGetCbufferP(tinstant_value_p(inst2));
-    /* The exact engine dates the periods in whole microseconds; a geometry
-     * it does not answer, faces that overlap, takes the roots */
+    /* The exact engine dates the periods in whole microseconds */
     int64 D = inst2->t - inst1->t;
     int nr = tcbufferseg_within_exact_ctx(cb1, cb2, dist, ctx, D, nlo, nhi);
-    if (nr < 0)
-    {
-      double dur = (double) D;
-      nr = tcbufferseg_within_ctx(cb1, cb2, dist, ctx, rlo, rhi, maxo);
-      for (int j = 0; j < nr; j++)
-      {
-        nlo[j] = llround(rlo[j] * dur);
-        nhi[j] = llround(rhi[j] * dur);
-      }
-    }
     for (int j = 0; j < nr; j++)
     {
       TimestampTz mint = inst1->t + (TimestampTz) nlo[j];
@@ -875,7 +863,7 @@ tcbufferseq_linear_within_spanset(const TSequence *seq, double dist,
     }
     inst1 = inst2;
   }
-  pfree(rlo); pfree(rhi); pfree(nlo); pfree(nhi);
+  pfree(nlo); pfree(nhi);
   return ss;
 }
 
