@@ -231,7 +231,7 @@ clean on its 13 point-cloud programs; left: the WKB path raising 22P02 where 22P
 zlib check allocating a value per point before it refuses, the vendored significant-bits decoders
 shifting by 32 when the unique bits are 0, and whether the symbols shared by the point cloud
 library and MobilityDB interpose when both are loaded) and
-`fix/geometry-deserialize-null-checked` (each read of a serialized geometry in `meos/src` tests the NULL
+MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
 the error set, where geo_as_ewkb, geo_num_geometries, geo_points, geo_reverse, geo_cmp, geo_hash and
 temporal_sortkey ended in a segmentation fault).
