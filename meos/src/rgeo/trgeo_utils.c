@@ -46,6 +46,7 @@
 #include <meos_geo.h>
 #include <meos_rgeo.h>
 #include <meos_internal.h>
+#include "geo/postgis_funcs.h"
 #include "geo/stbox.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "pose/pose.h"
@@ -107,13 +108,9 @@ ensure_same_geom(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   bool same = gserialized_get_type(gs1) == gserialized_get_type(gs2);
   if (same)
   {
-    LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-    LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-    if (! geom1 || ! geom2)
-    {
-      lwgeom_free(geom1); lwgeom_free(geom2);
+    LWGEOM *geom1, *geom2;
+    if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
       return false;
-    }
     if (geom1->type == POLYGONTYPE)
       same = same_lwpoly((LWPOLY *) geom1, (LWPOLY *) geom2);
     else
