@@ -552,6 +552,24 @@ SELECT (SELECT array_agg(comp ORDER BY n) FROM d) AS compressions,
 FROM w;
 DELETE FROM pointcloud_schemas WHERE pcid = 95;
 
+-- Each point of a significant-bits dimension is read in place at its offset
+-- in bits, which outgrows the word of the dimension: the X of the 100 points
+-- of a patch, 4 unique bits in a uint8 each, are read back as written
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (98, 4326, 'dimensional');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
+  VALUES (98, 1, 'X', 'uint8_t', 1, 0), (98, 2, 'Y', 'uint8_t', 1, 0);
+WITH p AS (
+  SELECT pcpatch(98, ARRAY(SELECT v FROM generate_series(0, 99) AS i,
+    LATERAL (VALUES (1, i % 13), (2, 3)) AS d(k, v) ORDER BY i, k)::float[])
+    AS pa)
+SELECT get_byte(asBinary(pa, 'NDR'), 13) AS x_compression,
+  count(*) FILTER (WHERE getX(pointN(pa, i + 1)) <> i % 13) AS wrong
+FROM p, generate_series(0, 99) AS i
+GROUP BY pa;
+DELETE FROM pointcloud_schemas WHERE pcid = 98;
+
 -- Each dimension of a dimensionally compressed patch holds the bytes its
 -- compression reads for the points of the patch: a run-length one runs that
 -- cover them, a significant-bits one its two words and the unique bits of
