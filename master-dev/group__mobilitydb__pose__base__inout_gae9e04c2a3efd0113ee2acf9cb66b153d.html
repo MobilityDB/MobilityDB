@@ -117,7 +117,7 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the spatial reference system of a frame of the OGC GeoPose registry, NULL for a frame parameterised at runtime. </p>
+<p>Return the spatial reference system of a frame of the OGC GeoPose registry, 0 (<code>SRID_UNKNOWN</code>) for a frame parameterised at runtime. </p>
 <p >The frames are the rows <a class="el" href="group__mobilitydb__pose__base__inout_ga701bed27a180131cf5f2f50019ef2417.html#ga701bed27a180131cf5f2f50019ef2417" title="Set-returning function emitting one row per frame of the OGC GeoPose registry.">Geopose_frames</a> emits, and the answer is the one its <code>srid</code> column states; a frame the registry does not state raises an error @sqlfn geoPoseFrameSRID() </p>
 
 </div>
