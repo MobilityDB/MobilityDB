@@ -92,6 +92,55 @@ tcbuffer_cbuffer_distance_turnpt(Datum start, Datum end, Datum value,
  *****************************************************************************/
 
 /**
+ * @brief Return the power of two by which the root solvers read a moving disc
+ * segment against a geometry, 0 where they read it as it is
+ * @details The solvers compare their coefficients with bounds written for
+ * magnitudes from 1, as #dist_quadratic_roots takes a coefficient of
+ * magnitude at most 1e-18 as zero, and form products of up to eight
+ * differences of the coordinates of the discs and of the edges, as the
+ * discriminant of the stationary equation of #dist_stationary_roots squares a
+ * product of four, which leave the doubles where the largest magnitude
+ * exceeds 2^120. Their roots are parameters along the segment, which a
+ * scaling of every coordinate and radius by a power of two leaves as they
+ * are, so a segment whose largest magnitude lies under 1 or past 2^120 is
+ * read on coordinates scaled by the power that brings it near 1, as
+ * #tpointseq_distance_geom reads those of a moving point
+ * @param[in] cx1,cy1,cx2,cy2 Centre of the disc at the segment bounds
+ * @param[in] r1,r2 Radius of the disc at the segment bounds
+ * @param[in] g Geometry
+ */
+static int
+tcbufferseg_solver_scale(double cx1, double cy1, double cx2, double cy2,
+  double r1, double r2, const DistGeom *g)
+{
+  double mag = fmax(fmax(fmax(fabs(cx1), fabs(cy1)),
+    fmax(fabs(cx2), fabs(cy2))), fmax(r1, r2));
+  mag = fmax(mag, fmax(fmax(fabs(g->xmin), fabs(g->xmax)),
+    fmax(fabs(g->ymin), fabs(g->ymax))));
+  if (mag > 0x1p120 || (mag > 0.0 && mag < 1.0))
+    return - ilogb(mag);
+  return 0;
+}
+
+/**
+ * @brief Return an edge whose points, centre and radius, the coordinates the
+ * root solvers read, are scaled by 2^@p k, written in @p out, or the edge
+ * itself where @p k is 0 (#tcbufferseg_solver_scale)
+ */
+static const Edge *
+tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
+{
+  if (k == 0)
+    return e;
+  *out = *e;
+  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
+    &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
+  for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+    *v[i] = ldexp(*v[i], k);
+  return out;
+}
+
+/**
  * @ingroup meos_cbuffer_dist
  * @brief Return the temporal distance between a temporal circular buffer and
  * a circular buffer
@@ -444,13 +493,20 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
     tcbufferinst_disc(inst2, &x2, &y2, &r2);
 
     int nc = 0;
+    int sk = tcbufferseg_solver_scale(x1, y1, x2, y2, r1, r2, g);
+    const double sx1 = ldexp(x1, sk), sy1 = ldexp(y1, sk),
+      sx2 = ldexp(x2, sk), sy2 = ldexp(y2, sk), sr1 = ldexp(r1, sk),
+      sr2 = ldexp(r2, sk);
     for (int j = 0; j < g->n; j++)
     {
-      const Edge *e = &g->segs[j];
+      Edge se;
+      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se);
       if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
-        tcbuffersegm_arc_dist_turnpts(x1, y1, x2, y2, r1, r2, e, cand, &nc);
+        tcbuffersegm_arc_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
+          &nc);
       else
-        tcbuffersegm_edge_dist_turnpts(x1, y1, x2, y2, r1, r2, e, cand, &nc);
+        tcbuffersegm_edge_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
+          &nc);
     }
     qsort(cand, nc, sizeof(double), tcbufferdist_cand_cmp);
 
@@ -476,9 +532,9 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
       /* Keep the instants strictly increasing and off the segment bounds */
       if (t <= prevt || t >= inst2->t)
         continue;
-      double cx = x1 + frac * (x2 - x1);
-      double cy = y1 + frac * (y2 - y1);
-      double r = r1 + frac * (r2 - r1);
+      double cx = floatsegm_interpolate(x1, x2, frac);
+      double cy = floatsegm_interpolate(y1, y2, frac);
+      double r = floatsegm_interpolate(r1, r2, frac);
       vals[ninsts] = dist_disc_nad(cx, cy, r, g);
       ts[ninsts++] = t;
       prevt = t;
@@ -1340,6 +1396,12 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
     cymax + reach, 0, 0, NULL, &query);
   int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
     dist_pip_results);
+  /* The solvers read the radius grown by the distance */
+  int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1 + dist, r2 + dist,
+    &ctx->g);
+  const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
+    sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
+    sr2 = ldexp(r2, sk), sdist = ldexp(dist, sk);
   for (int j = 0; j < ncand; j++)
   {
     const Edge *ed =
@@ -1347,12 +1409,14 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
     if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cxmin,
         cymin, cxmax, cymax) > reach2)
       continue;
+    Edge se;
+    ed = tcbuffer_solver_edge(ed, sk, &se);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
-      tcbuffersegm_arc_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, dist, cand,
-        &nc);
+      tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
+        cand, &nc);
     else
-      tcbuffersegm_edge_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, dist, cand,
-        &nc);
+      tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
+        cand, &nc);
   }
   qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
   int m = 0;
@@ -1364,8 +1428,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   while (k < m - 1 && nout < maxout)
   {
     double tm = 0.5 * (cand[k] + cand[k + 1]);
-    double cx = cx1 + (cx2 - cx1) * tm, cy = cy1 + (cy2 - cy1) * tm;
-    double r = r1 + (r2 - r1) * tm;
+    double cx = floatsegm_interpolate(cx1, cx2, tm),
+      cy = floatsegm_interpolate(cy1, cy2, tm);
+    double r = floatsegm_interpolate(r1, r2, tm);
     if (tcbuffer_disc_within_dist(cx, cy, r, dist, &ctx->g))
     {
       int ks = k;
@@ -1373,8 +1438,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
       while (k < m - 1)
       {
         double tm2 = 0.5 * (cand[k] + cand[k + 1]);
-        double cx_2 = cx1 + (cx2 - cx1) * tm2, cy_2 = cy1 + (cy2 - cy1) * tm2;
-        double r_2 = r1 + (r2 - r1) * tm2;
+        double cx_2 = floatsegm_interpolate(cx1, cx2, tm2),
+          cy_2 = floatsegm_interpolate(cy1, cy2, tm2);
+        double r_2 = floatsegm_interpolate(r1, r2, tm2);
         if (tcbuffer_disc_within_dist(cx_2, cy_2, r_2, dist, &ctx->g)) k++;
         else break;
       }
@@ -1716,6 +1782,10 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     cymax + rmax, 0, 0, NULL, &query);
   int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
     dist_pip_results);
+  int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1, r2, &ctx->g);
+  const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
+    sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
+    sr2 = ldexp(r2, sk);
   for (int j = 0; j < ncand; j++)
   {
     const Edge *ed =
@@ -1723,12 +1793,14 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cxmin,
         cymin, cxmax, cymax) > rmax2)
       continue;
+    Edge se;
+    ed = tcbuffer_solver_edge(ed, sk, &se);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
-      tcbuffersegm_arc_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, 0.0, cand,
-        &nc);
+      tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
+        cand, &nc);
     else
-      tcbuffersegm_edge_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, 0.0, cand,
-        &nc);
+      tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
+        cand, &nc);
   }
   qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
   int nout = 0;
@@ -1738,8 +1810,9 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     double t = cand[i];
     if (t <= 0.0 || t >= 1.0 || (nout > 0 && t - last <= MEOS_GEOM_TOLERANCE))
       continue;
-    double cx = cx1 + (cx2 - cx1) * t, cy = cy1 + (cy2 - cy1) * t;
-    double r = r1 + (r2 - r1) * t;
+    double cx = floatsegm_interpolate(cx1, cx2, t),
+      cy = floatsegm_interpolate(cy1, cy2, t);
+    double r = floatsegm_interpolate(r1, r2, t);
     bool inside;
     double sg = tcbuffer_disc_signed_boundary(cx, cy, r, &ctx->g, &inside);
     if ((! outside_only || ! inside) && fabs(sg) <= TCBUFFER_TOUCH_EPS)

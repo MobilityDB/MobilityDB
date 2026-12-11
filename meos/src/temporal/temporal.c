@@ -688,6 +688,7 @@ const GSERIALIZED *
 temporal_geom_p(const Temporal *temp)
 {
   assert(temp);
+  (void) temp;
 #if RGEO
   if (temp->temptype == T_TRGEOMETRY)
     return trgeometry_geom_p(temp);
