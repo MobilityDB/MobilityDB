@@ -245,6 +245,42 @@ tcbuffersegm_length_roots_xy(double dx0, double dy0, double dx, double dy,
 }
 
 /**
+ * @brief Return in the last arguments the centre and the radius of the
+ * circular buffer of an instant (#cbuffer_disc)
+ * @details The circular buffer twin of #tpointinst_disc, the reader of the
+ * disc of an instant the distance engine takes (#DistInstDisc)
+ * @param[in] inst Temporal circular buffer instant
+ * @param[out] x,y Centre
+ * @param[out] r Radius
+ */
+void
+tcbufferinst_disc(const TInstant *inst, double *x, double *y, double *r)
+{
+  cbuffer_disc(DatumGetCbufferP(tinstant_value_p(inst)), x, y, r);
+}
+
+/**
+ * @brief Return in the last arguments the discs of the ends of two temporal
+ * circular buffer segments, as the exact kernels of two moving discs read
+ * them (#point_motion_dwithin_period_exact)
+ * @details The discs are read by #cbuffer_disc in the order @p s1, @p e1,
+ * @p s2, @p e2, the centres in @p seg and the radii in @p rad
+ * @param[in] s1,e1 Circular buffers defining the first segment
+ * @param[in] s2,e2 Circular buffers defining the second segment
+ * @param[out] seg Centres of the four discs
+ * @param[out] rad Radii of the four discs
+ */
+void
+tcbuffersegm_discs(const Cbuffer *s1, const Cbuffer *e1, const Cbuffer *s2,
+  const Cbuffer *e2, double seg[4][2], double rad[4])
+{
+  cbuffer_disc(s1, &seg[0][0], &seg[0][1], &rad[0]);
+  cbuffer_disc(e1, &seg[1][0], &seg[1][1], &rad[1]);
+  cbuffer_disc(s2, &seg[2][0], &seg[2][1], &rad[2]);
+  cbuffer_disc(e2, &seg[3][0], &seg[3][1], &rad[3]);
+}
+
+/**
  * @brief Return 1 or 2 if two temporal circular buffer segments are within a
  * distance during the output period, return 0 otherwise
  * @details The period is defined by the output timestamps. These are the
@@ -322,21 +358,13 @@ tcbuffersegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(tps); assert(cap >= 2); assert(lower < upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  double d = DatumGetFloat8(dist);
-  const POINT2D *spt1 = cbuffer_point2d_p(sv1);
-  const POINT2D *ept1 = cbuffer_point2d_p(ev1);
-  const POINT2D *spt2 = cbuffer_point2d_p(sv2);
-  const POINT2D *ept2 = cbuffer_point2d_p(ev2);
-  const double a0[2] = {spt1->x, spt1->y}, a1[2] = {ept1->x, ept1->y};
-  const double b0[2] = {spt2->x, spt2->y}, b1[2] = {ept2->x, ept2->y};
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
   int64 n1, n2;
-  int result = point_motion_dwithin_period_exact(a0, a1, b0, b1, 2,
-    sv1->radius, ev1->radius, sv2->radius, ev2->radius, d, upper - lower,
-    &n1, &n2);
+  int result = point_motion_dwithin_period_exact(seg[0], seg[1], seg[2],
+    seg[3], 2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(dist),
+    upper - lower, &n1, &n2);
   /* Within at no whole microsecond: no instant dates it */
   if (result == 0 || n1 > n2)
     return 0;
@@ -363,19 +391,12 @@ tcbuffersegm_tdwithin_at(Datum start1, Datum end1, Datum start2, Datum end2,
   Datum dist, TimestampTz lower, TimestampTz upper, TimestampTz t)
 {
   assert(lower < upper); assert(lower <= t && t <= upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const POINT2D *spt1 = cbuffer_point2d_p(sv1);
-  const POINT2D *ept1 = cbuffer_point2d_p(ev1);
-  const POINT2D *spt2 = cbuffer_point2d_p(sv2);
-  const POINT2D *ept2 = cbuffer_point2d_p(ev2);
-  const double a0[2] = {spt1->x, spt1->y}, a1[2] = {ept1->x, ept1->y};
-  const double b0[2] = {spt2->x, spt2->y}, b1[2] = {ept2->x, ept2->y};
-  return point_motion_dwithin_at_exact(a0, a1, b0, b1, 2, sv1->radius,
-    ev1->radius, sv2->radius, ev2->radius, DatumGetFloat8(dist),
-    upper - lower, t - lower);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
+  return point_motion_dwithin_at_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(dist), upper - lower,
+    t - lower);
 }
 
 /**
@@ -411,16 +432,13 @@ tcbuffersegm_contains_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(tps); assert(cap >= 2); assert(lower < upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const double a0[2] = {sv1->x, sv1->y}, a1[2] = {ev1->x, ev1->y};
-  const double b0[2] = {sv2->x, sv2->y}, b1[2] = {ev2->x, ev2->y};
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
   int64 n1, n2;
-  int result = point_motion_contains_period_exact(a0, a1, b0, b1, 2,
-    sv1->radius, ev1->radius, sv2->radius, ev2->radius,
-    DatumGetFloat8(strict) != 0, upper - lower, &n1, &n2);
+  int result = point_motion_contains_period_exact(seg[0], seg[1], seg[2],
+    seg[3], 2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(strict) != 0,
+    upper - lower, &n1, &n2);
   if (result == 0)
     return 0;
   tps[0] = lower + n1;
@@ -446,14 +464,11 @@ bool
 tcbuffersegm_contains_inside(Datum start1, Datum end1, Datum start2,
   Datum end2, Datum strict, bool ever)
 {
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const double a0[2] = {sv1->x, sv1->y}, a1[2] = {ev1->x, ev1->y};
-  const double b0[2] = {sv2->x, sv2->y}, b1[2] = {ev2->x, ev2->y};
-  return point_motion_contains_inside_exact(a0, a1, b0, b1, 2, sv1->radius,
-    ev1->radius, sv2->radius, ev2->radius, DatumGetFloat8(strict) != 0, ever);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
+  return point_motion_contains_inside_exact(seg[0], seg[1], seg[2], seg[3],
+    2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(strict) != 0, ever);
 }
 
 /**
