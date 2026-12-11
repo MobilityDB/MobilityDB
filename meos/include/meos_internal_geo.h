@@ -56,6 +56,22 @@
 
 
 /*****************************************************************************
+ * Type definitions
+ *****************************************************************************/
+
+/**
+ * @brief Enumeration that defines the spatial relationships answered by
+ * #geom_spatialrel
+ */
+typedef enum
+{
+  INTERSECTS =     0,
+  CONTAINS =       1,
+  TOUCHES =        2,
+  COVERS =         3,
+} spatialRel;
+
+/*****************************************************************************
  * Direct access to a single point in the GSERIALIZED struct
  *****************************************************************************/
 
