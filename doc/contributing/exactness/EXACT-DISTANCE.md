@@ -216,7 +216,13 @@ tolerances of `arcarc_intersect`, the curve polygon path of the circular buffer 
 function answering up to DBL_MAX moved outside its answers (`cbuffer_radius` and the distance
 wrappers of the poses and point clouds reading DBL_MAX as no answer),
 `fix/no-negative-zero` (a value MEOS holds is never -0, written +0 at the guards that refuse a
-NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointcloud-errors-reach-meos` and `fix/pointcloud-sigbits-wkb-bound` (every dimension of
+NaN or an infinity, stated in `doc/specs/meos-finite-values.md`), `fix/pointcloud-lib-failure-values`
+(MobilityDB #4126: the vendored point cloud library answers its failure value after an error report
+where it went on, the no-point dimensional WKB ending on SIGSEGV in `pc_patch_dimensional_compress`
+without it under a handler that returns; valgrind clean on the 13 point-cloud programs) and on it
+`fix/pointcloud-errors-reach-meos` (the library's errors, information and warnings reported through
+`meos_error`, `pointcloud_error_test` 14 of 14; its run-length cover test is the one #4110
+carries), and `fix/pointcloud-sigbits-wkb-bound` (every dimension of
 a pcpatch WKB bounded by the bytes its compression reads, MobilityDB #4110, merged as `c0b983c96a`:
 3,060 WKBs over every compression and both byte orders answer the bound exactly, valgrind memcheck
 clean on its 13 point-cloud programs; left: the WKB path raising 22P02 where 22P03 is meant, the
