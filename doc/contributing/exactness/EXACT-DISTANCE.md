@@ -217,9 +217,9 @@ by `relate_point_on_edge`, `relate_point_on_boundary_scan` and `point_in_polygon
 reads a serialized point past its extended flags by `gs_geometry_ptr`; CGAL agrees on the 3200 points of the 32 flag
 combinations, of which the reserved bit misread 1600; the read of a point at 0.246 times `GEOSGeomGetX` and
 `GEOSGeomGetY`), `perf/seq-point-reader` (MobilityDB #4130, merged as `dc7c7e0572`: the points of a temporal point
-sequence read in place for its length, at 0.973 times `GEOSLength`), `perf/geo-cmp-in-place` (MobilityDB #4069: the
+sequence read in place for its length, at 0.973 times `GEOSLength`), `perf/geo-cmp-in-place` (MobilityDB #4069, merged as `851a8bb3b3`: the
 equality of two geometries on their serialized form, at 0.708, 0.640 and 0.960 times `GEOSEqualsIdentical` on points,
-empty geometries and lines), `perf/tpnad-point-step` (MobilityDB #4142: the nearest approach of a temporal point and a point by the
+empty geometries and lines), `perf/tpnad-point-step` (MobilityDB #4142, merged as `ab77389e50`: the nearest approach of a temporal point and a point by the
 running minimum of the geometry distance, at 0.997 times `GEOSDistance` against 7.40 through the general engine; its
 closed-form path ruled a specialisation by the owner, and the folding of the remaining siblings of
 `tpointinst_point2d`, `dist_cands_exact` and the box gap left to a PR of its own),
