@@ -202,7 +202,7 @@ always contains of a linear circular buffer against a geometry decided exactly, 
 `tcbuffersegm_dwithin_turnpt`'s roots; the walkers of a serialized geometry read through `gs_part_read` after
 MobilityDB #4069 (`geo_walk_measure`, `disc_walk_geom`, `geom_faces_gs_count`, `geom_faces_gs_read`,
 each with an error arm for an unknown type word), the cost of `geo_intersects2d` on straight
-geometries against `GEOSIntersects` (`perf/geo-intersects2d-parity`, MobilityDB #4122: the planar predicates read `geom_spatialrel`, and
+geometries against `GEOSIntersects` (MobilityDB #4122, merged as `406fe5d7af`: the planar predicates read `geom_spatialrel`, and
 `geo_intersects2d`, `datum_geo_intersects2d` and `datum_geo_disjoint2d` are removed; CGAL agrees on every
 row of #4117's seven corpora, intersects at 0.505 times `GEOSIntersects`, 25 of 26 speed cells at parity;
 left: #4117 re-read against it, its `edge_intersect` serving only `geo_intersects2d_ctx`), the overflow of `arcsegm_intersect` behind eIntersects, the
