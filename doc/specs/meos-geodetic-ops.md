@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v0.3.0 |
+| Version | v0.4.0 |
 | Scope | Every geodetic matter for a user of MEOS: how a geodetic value moves between two instants and is measured, which operations a geography answers and refuses, what is decided exactly, what a geodetic spatiotemporal box holds, what its geography is, how a value is found to lie in it, and how far apart two boxes lie |
-| Reference | `meos/src/geo/tpoint_spatialfuncs.c` (path and meetings of a geography point), `meos/src/geo/tspatial_tempspatialrels.c` (within-distance of geography points), `meos/src/geo/stbox.c` (box and its geography), `meos/src/geo/tgeo_restrict.c` (restriction to a box), `meos/src/temporal/tcellindex.c` (box of a geodetic path), `meos/src/h3/h3_geo.c` (an H3 cell meeting a box), `meos/src/geo/geo_trig.c` (the side of a great circle on the degrees), `meos/src/geo/postgis_funcs.c` (the covers of a geography) |
+| Reference | `meos/src/geo/tpoint_spatialfuncs.c` (path and meetings of a geography point), `meos/src/geo/tspatial_tempspatialrels.c` (within-distance of geography points), `meos/src/geo/stbox.c` (box and its geography), `meos/src/geo/tgeo_restrict.c` (restriction to a box), `meos/src/temporal/tcellindex.c` (box of a geodetic path), `meos/src/h3/h3_geo.c` (an H3 cell meeting a box), `meos/src/geo/geo_trig.c` (the side of a great circle on the degrees), `meos/src/geo/postgis_funcs.c` (the covers, contains and touches of a geography), `meos/src/geo/tgeo_spatialrels.c` and `meos/src/geo/tspatial_tempspatialrels.c` (their ever, always and temporal forms) |
 
 ## 1. Scope and intent
 
@@ -112,14 +112,15 @@ latitudes does not decide it.
 
 **An operation is answered for geographies where it is defined on the ellipsoid.** These are the
 metric operations, the two relationships that a distance states, since two geographies
-intersect where their distance is zero, and the covers of a point, decided exactly (section 5):
+intersect where their distance is zero, and the covers, contains and touches of a point set,
+decided exactly (section 5):
 
 | operation | geography function |
 |---|---|
 | distance | `geog_distance` |
 | within a distance | `geog_dwithin` |
 | intersects, disjoint | `geog_intersects`, `geog_disjoint` |
-| covers a point or a multipoint | `geog_covers`, the positions on the points, the edges of the lines and the boundaries and interiors of the polygons of the geography |
+| covers, contains, touches a point or a multipoint | `geog_covers`, `geog_contains`, `geog_touches`, from where the geography places each point: outside it, inside it or on its boundary (section 5); touches in either order |
 | length, perimeter, area | `geog_length`, `geog_perimeter`, `geog_area` |
 | centroid | `geog_centroid` |
 | the line joining the closest points | `geog_shortestline`, the points located on the sphere as `ST_ShortestLine` over geographies locates them |
@@ -134,8 +135,8 @@ travels, so the plane's answer is not the geography's.
 
 | operation refused for a geography | why it is not provided | where it is defined for a geography |
 |---|---|---|
-| `contains`, `touches`, `relate` | They are defined by the DE-9IM matrix of the interiors, boundaries and exteriors of the two shapes. MEOS computes that matrix in the plane, as GEOS does, and has no engine computing it with great-circle edges | not in PostGIS; on the sphere in S2 and BigQuery |
-| `covers` of a line or a polygon | Whether a geography covers a line or a polygon needs the meeting of two great-circle arcs decided exactly, which MEOS does not compute; a point or a multipoint is answered (`geog_covers`) | PostGIS `ST_Covers` and `ST_CoveredBy` on geography, through `lwgeom_covers_lwgeom_sphere`, with tolerances |
+| `relate` | It states the whole DE-9IM matrix of the interiors, boundaries and exteriors of the two shapes, which for two lines or polygons needs the meeting of two great-circle arcs decided exactly; MEOS computes that matrix in the plane only, as GEOS does | not in PostGIS; on the sphere in S2 and BigQuery |
+| `covers`, `contains`, `touches` of a line or a polygon | Whether a geography covers, contains or touches a line or a polygon needs the meeting of two great-circle arcs decided exactly, which MEOS does not compute; a point or a multipoint is answered (`geog_covers`, `geog_contains`, `geog_touches`). A collection of members of several types is refused by contains and touches, its boundary not being one the DE-9IM states | covers: PostGIS `ST_Covers` and `ST_CoveredBy` on geography, through `lwgeom_covers_lwgeom_sphere`, with tolerances; contains and touches: not in PostGIS, on the sphere in S2 and BigQuery |
 | `buffer`, the intersection of two shapes | They construct a new shape. On the ellipsoid its edges, at a fixed geodesic distance from the input or along the meeting of two shapes, are not great circles, so no geography states the answer exactly. MEOS does not answer in a planar projection, whose answer is the projection's: the difference between the two is a tolerance MEOS would have to state, and it does not build one | PostGIS `ST_Buffer` and `ST_Intersection` on geography, computed in a planar projection chosen for the input and projected back |
 | the union and the difference of shapes other than points, `convexHull` | They need an overlay of two shapes whose edges are great circles. Two great-circle edges meet where the segments between their degrees need not, and MEOS has no overlay on the sphere. The union of points, which compares coordinates only, is answered (`geog_array_union`) | not in PostGIS; the union and the difference on the sphere in BigQuery |
 | `length`, `area`, `perimeter`, `centroid` of the `geom_*` entries | Not an operation refused: these entries are the planar measures, and the geography measure is its own function, on the ellipsoid (`geog_length`, `geog_area`, `geog_perimeter`, `geog_centroid`) | PostGIS `ST_Length`, `ST_Area`, `ST_Perimeter`, `ST_Centroid` on geography |
@@ -155,20 +156,26 @@ travels, so the plane's answer is not the geography's.
     the great circle where the moving point stands at it.
 - An ever relationship over a geography reads the geodetic distance to the trajectory, whose edges
   are the path (section 3.2), so a crossing whose two ends lie outside the geography is found.
-- `eCovers`, `aCovers` and `tCovers` of a polygonal geography and a `tgeogpoint` read the
-  restriction of the point to the geography and to its complement, which partition its time and
-  read every segment whole: the geography ever covers the point where the first holds an instant,
-  always where the second holds none, and the temporal covers is true on the first and false on
-  the second. Each position is covered as section 5 decides it.
+- `eCovers`, `aCovers` and `tCovers` of a polygonal geography and a `tgeogpoint`, `eContains`,
+  `aContains` and `tContains` of the two, and `eTouches`, `aTouches` and `tTouches` of the two in
+  either order read one walk of the point (`tgeogpoint_geog_periods`): the periods at which it
+  lies in the geography, its boundary included, and those at which it lies on the boundary. The
+  geography covers the point on the first, touches it on the second, and contains it on the first
+  less the second. A linear segment lies in a polygon between the parameters at which its great
+  circle enters and leaves it, and on its boundary where it meets an edge, runs along one or
+  passes a vertex, each parameter dated as the restriction of the point to the geography dates
+  it, so one crossing states one instant in the restriction and in the three relationships. The
+  ever form holds where its periods hold an instant, the always form where they hold the time of
+  the point, and the temporal form is true on them and false on the rest of that time. Each
+  position is placed as section 5 decides it.
 
 **The relationships refused for static geographies are refused for temporal ones, for the same
-reasons.** `eContains`, `eTouches`, their always versions, `tContains` and `tTouches` raise an
-error for a geodetic value, in either argument order. The covers of a temporal geography value is
-refused where no exact kernel decides it: a `tgeogpoint` covering a geography covers it only where
-the geography is its position, and a geography that is not polygonal covers a `tgeogpoint` only
-where the point travels along it, each a meeting of a moving position that MEOS decides only where
-its inputs prove it; a `tgeography` that is not a point covers or is covered where great-circle
-arcs meet.
+reasons.** The covers, contains and touches of a temporal geography value are refused where no
+exact kernel decides them: a `tgeogpoint` covering or containing a geography does so only where
+the geography is its position, and a geography that is not polygonal covers, contains or touches a
+`tgeogpoint` only where the point travels along it, each a meeting of a moving position that MEOS
+decides only where its inputs prove it; a `tgeography` that is not a point relates to a geography
+where great-circle arcs meet.
 
 ## 5. What is decided exactly
 
@@ -191,8 +198,8 @@ has one answer. MEOS decides some of them exactly and states where it does not:
 
   Elsewhere the meeting would be the coincidence of two angles computed in floating-point
   trigonometry, which no input proves, and none is stated.
-- **Whether a geography covers a position** is decided exactly on the degrees
-  (`geog_poly_cover_lonlat`, `geog_covers`). The side of the great circle of an edge from A to B on
+- **Where a geography places a position**, outside it, inside it or on its boundary, is decided
+  exactly on the degrees (`geog_poly_locate_lonlat`, `geog_lwgeom_place_points`). The side of the great circle of an edge from A to B on
   which a position P lies is the sign of det[A, B, P] of the true unit vectors of the degrees,
   decided in three tiers (`geodetic_side`): the determinant of bounded unit vectors in doubles,
   accepted past the bound their errors add; intervals of exact values at a precision raised until
@@ -209,6 +216,15 @@ has one answer. MEOS decides some of them exactly and states where it does not:
   `edge_intersects`, so a position a few ulps across an edge may fall on either side. Against
   the sign of det[A, B, P] at 200 digits on 1500 random rows, 1200 of them one or three ulps
   from an edge, the exact cover agrees on every row and PostGIS's kernel answers 600 wrongly.
+  A line holds a position on its edges, decided by the same sign and the same test between the
+  ends, and a point holds its own position. A position inside a member of the geography is inside
+  the geography; any other it holds is on its boundary where it is on the boundary of a polygon or
+  at the ends of an odd number of its lines, as the mod-2 rule of the DE-9IM states the boundary
+  of a multiline, and inside it where it is on a line at the ends of an even number of them.
+- **Whether a geography covers, contains or touches a point set** is read from where it places
+  the points (`geog_relate_counts`), as the planar relationships read the DE-9IM: it covers the
+  set where no point lies outside it, contains it where besides one lies inside it, and touches it
+  where one lies on its boundary and none inside it.
 - **A distance on the ellipsoid** is GeographicLib's, accurate to 15 nanometres. It is not the
   double nearest the exact distance, which is not a rational of the coordinates
   ([Exact Geometry](meos-exact-geometry.md), section 9).
