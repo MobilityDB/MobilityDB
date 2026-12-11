@@ -46,10 +46,12 @@
  *
  * The sort key of a geometry reads its counts against the end of its
  * serialized form, so that a line whose number of points runs past its end
- * is refused by #geo_cmp, against itself and against a line it differs from
- * before that end, and by #geo_hash. The sort key also refuses a multipoint
- * holding a line, as the reader of PostGIS does, and a value too short to
- * hold its own geometry.
+ * is refused by #geo_cmp, against itself, against a line it differs from
+ * before that end and against itself in another SRID, which #geo_cmp orders
+ * by their SRIDs before reading their points, and by #geo_hash; and so is a
+ * collection whose line runs past its end against one whose point, read
+ * before it, differs. The sort key also refuses a multipoint holding a line, as the reader of
+ * PostGIS does, and a value too short to hold its own geometry.
  *
  * The program can be built as follows
  * @code
@@ -186,7 +188,9 @@ main(void)
   static const uint32_t line[3] = {2, 2, 0};
   GSERIALIZED *trunc = geom_in("LINESTRING(1 1,2 2)", -1);
   GSERIALIZED *other = geom_in("LINESTRING(0 0,2 2)", -1);
+  GSERIALIZED *srid = geom_in("SRID=3857;LINESTRING(1 1,2 2)", -1);
   patch((uint8_t *) trunc, (size_t) geo_mem_size(trunc), line, 1, 1000000);
+  patch((uint8_t *) srid, (size_t) geo_mem_size(srid), line, 1, 1000000);
   meos_errno_reset();
   int ct = geo_cmp(trunc, trunc);
   printf("geo_cmp(count past the end, itself): %s, errno %d\n",
@@ -198,12 +202,28 @@ main(void)
     ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
   assert(ct == INT_MAX && meos_errno() != 0);
   meos_errno_reset();
+  ct = geo_cmp(trunc, srid);
+  printf("geo_cmp(count past the end, in another SRID): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  meos_errno_reset();
   uint32_t ht = geo_hash(trunc);
   printf("geo_hash(count past the end): %s, errno %d\n",
     ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
   assert(ht == UINT32_MAX && meos_errno() != 0);
-  free(trunc); free(other);
-
+  free(trunc); free(other); free(srid);
+  GSERIALIZED *coll1 = geom_in(
+    "GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(1 1,2 2))", -1);
+  GSERIALIZED *coll2 = geom_in(
+    "GEOMETRYCOLLECTION(POINT(0 0),LINESTRING(1 1,2 2))", -1);
+  patch((uint8_t *) coll1, (size_t) geo_mem_size(coll1), line, 1, 1000000);
+  meos_errno_reset();
+  ct = geo_cmp(coll1, coll2);
+  printf("geo_cmp(collection whose line runs past the end, one whose point "
+    "differs): %s, errno %d\n", ct == INT_MAX ? "INT_MAX" : "an order",
+    meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  free(coll1); free(coll2);
   /* A multipoint whose member states the type of a line */
   GSERIALIZED *sub = geom_in("MULTIPOINT(1 1)", -1);
   patch((uint8_t *) sub, (size_t) geo_mem_size(sub), mpoint, 2, 2);
