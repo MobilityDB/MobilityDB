@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tcbufferinst_disc</title>
+<title>MobilityDB: tcbuffer_disc_order</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -112,6 +112,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a05d51bd67da1b4389a17f8b9ee6b0baf.html#a05d51bd67da1b4389a17f8b9ee6b0baf">tcbuffer_disc_contains_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a43cd90c5acaca8757fe7199606c87bb5.html#a43cd90c5acaca8757fe7199606c87bb5">tcbuffer_disc_ctx_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a65acf4c4ea8ab3d06ee8716b905cedbe.html#a65acf4c4ea8ab3d06ee8716b905cedbe">tcbuffer_disc_ctx_make</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a0160c9acbaa6fcd1057d453cd6292bbe.html#a0160c9acbaa6fcd1057d453cd6292bbe">tcbuffer_disc_order</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a0ffc877b216ad35e24b98fb2c6dd0477.html#a0ffc877b216ad35e24b98fb2c6dd0477">tcbuffer_disc_point_rel</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a5574b73ec198d78f0421e71d8eb1df42.html#a5574b73ec198d78f0421e71d8eb1df42">tcbuffer_disc_seg_inside</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a609dd352bb70f64eb7d8cf0f55dfe224.html#a609dd352bb70f64eb7d8cf0f55dfe224">tcbuffer_disc_seg_period</a></td></tr>
@@ -127,7 +128,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a835166ac39a8fd9f766b04ed0fe10977.html#a835166ac39a8fd9f766b04ed0fe10977">TCBUFFER_TOUCH_EPS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_affcd06009c0c9ae666b35c838e522201.html#affcd06009c0c9ae666b35c838e522201">tcbufferdist_cand_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_ae0a6f796d6399ad04b22c918b858201e.html#ae0a6f796d6399ad04b22c918b858201e">tcbufferdist_seq_make</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a802c3cde7083ba388d73c21fd6dcac5b.html#a802c3cde7083ba388d73c21fd6dcac5b">tcbufferinst_disc</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_afbc64a0dc7de5ef46d6db2758b864243.html#afbc64a0dc7de5ef46d6db2758b864243">tcbufferseg_boundary_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a945bbf734b050912afa7d33801459548.html#a945bbf734b050912afa7d33801459548">tcbufferseg_clear_of_box_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a53e702958473281893a240b21deadfa9.html#a53e702958473281893a240b21deadfa9">tcbufferseg_distance_lb</a></td></tr>
@@ -149,8 +149,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a802c3cde7083ba388d73c21fd6dcac5b" name="a802c3cde7083ba388d73c21fd6dcac5b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a802c3cde7083ba388d73c21fd6dcac5b">&#9670;&#160;</a></span>tcbufferinst_disc()</h2>
+<a id="a0160c9acbaa6fcd1057d453cd6292bbe" name="a0160c9acbaa6fcd1057d453cd6292bbe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0160c9acbaa6fcd1057d453cd6292bbe">&#9670;&#160;</a></span>tcbuffer_disc_order()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -159,28 +159,34 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void tcbufferinst_disc </td>
+          <td class="memname">static void tcbuffer_disc_order </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structTInstant.html">TInstant</a> *&#160;</td>
-          <td class="paramname"><em>inst</em>, </td>
+          <td class="paramtype">const <a class="el" href="structCbuffer.html">Cbuffer</a> *&#160;</td>
+          <td class="paramname"><em>cb1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>x</em>, </td>
+          <td class="paramtype">const <a class="el" href="structCbuffer.html">Cbuffer</a> *&#160;</td>
+          <td class="paramname"><em>cb2</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>y</em>, </td>
+          <td class="paramtype">const <a class="el" href="structTcbufferDiscCtx.html">TcbufferDiscCtx</a> *&#160;</td>
+          <td class="paramname"><em>d</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>r</em>&#160;</td>
+          <td class="paramtype">const <a class="el" href="structCbuffer.html">Cbuffer</a> **&#160;</td>
+          <td class="paramname"><em>outer</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structCbuffer.html">Cbuffer</a> **&#160;</td>
+          <td class="paramname"><em>inner</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -195,7 +201,16 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Read an instant of a temporal circular buffer as its disc, as <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a009f073beb92fd8087aab76146986b70.html#a009f073beb92fd8087aab76146986b70" title="Point of a temporal point instant as a 2D point.">tgeoinst_point2d</a> reads an instant of a temporal point. </p>
+<p>Return in the last arguments the container and the contained disk of a disc context at the start and at the end of a segment of the moving disk. </p>
+<p >The disc twin of <a class="el" href="tcbuffer_8h_ae183f355a9a8c883ca455c78b4ac70b4.html#ae183f355a9a8c883ca455c78b4ac70b4" title="Return in the last arguments the discs of the ends of two temporal circular buffer segments,...">tcbuffersegm_discs</a>: the moving disk is <code>cb1</code> to <code>cb2</code> and the static disk is that of the context, which states which of the two contains the other. An instant is the segment of <code>cb1</code> to itself </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">cb1,cb2</td><td>Moving disk at the start and at the end of the segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Disc context </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">outer</td><td>Container at the start and at the end of the segment </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">inner</td><td>Contained disk at the start and at the end of the segment </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
