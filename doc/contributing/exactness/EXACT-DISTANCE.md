@@ -196,7 +196,7 @@ answers at its bounds alone), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the w
 faces of `tcbufferseg_within_ctx` loses a period narrower than its candidate merge, so a disc within the
 distance of two overlapping polygons for less than a microsecond reads false where the single polygon they
 cover reads true), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
-product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
+product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
 the negation of the relate engine's intersects, and `geo_intersects2d_ctx` and `edge_intersect`, the last copy of
 the intersects engine, are removed; CGAL's exact circular kernel agrees on all 1200 curve pairs read through
 eDisjoint, the eDisjoint walk at 0.700 times `GEOSPreparedIntersects`; left: the arc span read in doubles
