@@ -904,12 +904,12 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 					<para>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
-bins(datespans,duration interval,torigin date='2000-01-01',
+bins(datespans,duration interval,torigin date='2000-01-03',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='2000-01-03',
   borderInc boolean=true) → span[]
 </programlisting>
-					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores, en sábado 1 de enero de 2000 para rangos de fechas y en lunes 3 de enero de 2000 para rangos de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
+					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en lunes 3 de enero de 2000 para rangos de fechas y de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}
