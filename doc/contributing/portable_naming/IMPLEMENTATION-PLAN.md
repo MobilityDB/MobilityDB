@@ -588,8 +588,9 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   Branch `feat/geo-x-single-entry` rewrites `5777307bcc` and rewrites `f2065ebcb6`: the public
   declarations of `geog_disjoint`, `geog_distance` and `geom_relate_pattern`, the group of
   `geog_disjoint` and its smoke entry, their bodies kept.
-  MobilityFlink and MobilityKafka measure with `geo_distance` in their benchmarks, branches
-  `fix/geo-distance`, and MobilityNebula's generator names `geog_dwithin`.
+  MobilityDB #4132, MERGED as `01c16345fd` (2026-12-11). MobilityFlink and MobilityKafka measure
+  with `geo_distance` in their benchmarks, MobilityFlink #119 and MobilityKafka #49, MERGED; the
+  MEOS plugin of MobilityNebula is derived from the catalog and follows on its next refresh.
 - **A conversion to a temporal sequence answers a sequence or refuses**, so an object layer
   generated from the catalog reads the `TSequence *` that `temporal_as_tsequence` declares as one
   (row B24 of `BINDINGS.md` of the generation plan, MobilityDB #3928), as the owner ruled on 2026-11-08 ("go": the `as_<subtype>`
