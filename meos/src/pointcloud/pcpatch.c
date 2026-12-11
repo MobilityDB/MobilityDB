@@ -202,6 +202,10 @@ ensure_same_pcid_pcpatch(const Pcpatch *pa1, const Pcpatch *pa2)
  * Input/output
  *****************************************************************************/
 
+/* The number of bytes a zlib dimension of a WKB inflates at a time while
+ * #pcpatch_wkb_dim_valid counts them, the chunk of zlib's own zpipe.c */
+#define PCPATCH_WKB_INFLATE_CHUNK 16384
+
 /**
  * @brief Read an unsigned integer of @p size bytes in the byte order of a WKB
  */
@@ -271,24 +275,29 @@ pcpatch_wkb_dim_valid(const uint8_t *bytes, size_t dimsize, uint8_t dimcomp,
     }
     case PC_DIM_ZLIB:
     {
+      /* The stream inflates into a buffer of fixed size while its bytes are
+       * counted, as zlib's own zpipe.c reads one, so that the number of
+       * points the WKB states sizes no allocation; the reading stops at the
+       * first byte beyond the values, which tells a stream holding more */
       size_t expected = (size_t) npoints * valsize;
-      /* One byte beyond the values tells a stream holding more of them */
-      uint8_t *out = palloc(expected + 1);
+      uint8_t out[PCPATCH_WKB_INFLATE_CHUNK];
       z_stream strm;
       memset(&strm, 0, sizeof(z_stream));
-      bool result = false;
-      if (inflateInit(&strm) == Z_OK)
+      if (inflateInit(&strm) != Z_OK)
+        return false;
+      strm.next_in = (Bytef *) bytes;
+      strm.avail_in = (uInt) dimsize;
+      size_t total = 0;
+      int ret;
+      do
       {
-        strm.next_in = (Bytef *) bytes;
-        strm.avail_in = (uInt) dimsize;
         strm.next_out = out;
-        strm.avail_out = (uInt) (expected + 1);
-        result = inflate(&strm, Z_FINISH) == Z_STREAM_END &&
-          strm.total_out == expected;
-        inflateEnd(&strm);
-      }
-      pfree(out);
-      return result;
+        strm.avail_out = (uInt) sizeof(out);
+        ret = inflate(&strm, Z_NO_FLUSH);
+        total += sizeof(out) - strm.avail_out;
+      } while (ret == Z_OK && total <= expected);
+      inflateEnd(&strm);
+      return ret == Z_STREAM_END && total == expected;
     }
     default:
       return false;
