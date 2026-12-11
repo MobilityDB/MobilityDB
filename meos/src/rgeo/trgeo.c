@@ -407,6 +407,8 @@ trgeometry_wkt_out(const Temporal *temp, int maxdd, bool extended,
   /* Write the geometry, its SRID written as the prefix of the value, where
    * #trgeometry_parse reads it before the interpolation */
   LWGEOM *geom = lwgeom_from_gserialized(trgeometry_geom_p(temp));
+  if (! geom)
+    return NULL;
   int32_t srid = extended ? geom->srid : SRID_UNKNOWN;
   geom->srid = SRID_UNKNOWN;
   char *wkt_geom = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
@@ -779,6 +781,16 @@ trgeometry_unnest(const Temporal *temp, GSERIALIZED ***values, int *count)
     Pose *pose = DatumGetPoseP(poses[i]);
     vals[i] = pose_apply_geo(pose, geom);
     pfree(pose);
+    if (! vals[i])
+    {
+      for (int j = i + 1; j < *count; j++)
+        pfree(DatumGetPointer(poses[j]));
+      pfree_array((void **) vals, i);
+      pfree_array((void **) result, *count);
+      pfree(poses);
+      *count = 0;
+      return NULL;
+    }
   }
   *values = vals;
   pfree(poses);
@@ -863,7 +875,7 @@ trgeometry_value_n(const Temporal *temp, int n, GSERIALIZED **result)
   /* pose is a borrowed pointer into temp; pose_apply_geo only reads it, so
    * there is nothing to free here */
   *result = pose_apply_geo(DatumGetPoseP(pose), trgeometry_geom_p(temp));
-  return true;
+  return *result != NULL;
 }
 
 /**
@@ -881,6 +893,8 @@ trgeometry_value_at_timestamptz_intl(const Temporal *temp, TimestampTz t, bool s
   {
     /* Apply pose to reference geometry */
     GSERIALIZED *gs = pose_apply_geo(DatumGetPoseP(pose), trgeometry_geom_p(temp));
+    if (! gs)
+      found = false;
     *result = PointerGetDatum(gs);
     /* temporal_value_at_timestamptz returns a copy of the pose value (via
      * datum_copy); it is consumed by pose_apply_geo above and must be freed
@@ -1145,6 +1159,11 @@ trgeometry_motion_free(const Temporal *temp, Pose *frame)
   if (MEOS_FLAGS_GET_Z(res_tpose->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+    {
+      pfree(tpose); pfree(res_tpose); pfree(frame);
+      return NULL;
+    }
     LWGEOM *geom3d = lwgeom_force_3dz(geom, 0.0);
     res_geo = geo_serialize(geom3d);
     lwgeom_free(geom); lwgeom_free(geom3d);
@@ -1164,6 +1183,8 @@ bool
 trgeometry_ref_is_flat(const GSERIALIZED *gs)
 {
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result = geom->type == POLYGONTYPE;
   if (result)
   {
@@ -1211,6 +1232,11 @@ trgeometry_force2d(const Temporal *temp)
   Temporal *tpose = trgeometry_to_tpose(temp);
   Temporal *res_tpose = tpose_force2d(tpose);
   GSERIALIZED *res_geo = geo_force2d_intl(gs);
+  if (! res_geo)
+  {
+    pfree(tpose); pfree(res_tpose);
+    return NULL;
+  }
   Temporal *result = geometry_tpose_to_trgeometry(res_geo, res_tpose);
   pfree(tpose); pfree(res_tpose); pfree(res_geo);
   return result;

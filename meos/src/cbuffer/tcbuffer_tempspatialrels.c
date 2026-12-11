@@ -230,8 +230,14 @@ tinterrel_tcbufferinst_geom(const TInstant *inst, const GSERIALIZED *gs,
   assert(inst); assert(gs); assert(! gserialized_is_empty(gs));
   assert(inst->temptype == T_TCBUFFER);
   GSERIALIZED *trav = tcbufferinst_traversed_area(inst);
+  /* The intersection is NULL both where the two do not meet and where it
+   * raises an error, which the error number set since the reset tells apart */
+  int last_errno = meos_errno_reset();
   GSERIALIZED *inter = geom_intersection2d_coll(trav, gs);
   pfree(trav);
+  if (! inter && meos_errno())
+    return NULL;
+  meos_errno_restore(last_errno);
   Datum datum_true = tinter ? BoolGetDatum(true) : BoolGetDatum(false);
   Datum datum_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
   /* If there is no intersection */
@@ -259,8 +265,14 @@ tinterrel_tcbufferseq_disc_geom(const TSequence *seq, const GSERIALIZED *gs,
   /* Compute the intersection of the traversed area of a temporal circular
    * buffer and the geometry */
   GSERIALIZED *trav = tcbufferseq_traversed_area(seq, false);
+  /* The intersection is NULL both where the two do not meet and where it
+   * raises an error, which the error number set since the reset tells apart */
+  int last_errno = meos_errno_reset();
   GSERIALIZED *inter = geom_intersection2d_coll(trav, gs);
   pfree(trav);
+  if (! inter && meos_errno())
+    return NULL;
+  meos_errno_restore(last_errno);
   /* If there is no intersection */
   Datum datum_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
   if (! inter)
@@ -348,8 +360,14 @@ tinterrel_tcbufferseq_step_geom(const TSequence *seq, const GSERIALIZED *gs,
   /* Compute the intersection of the traversed area of a temporal circular
    * buffer and the geometry */
   GSERIALIZED *trav = tcbufferseq_traversed_area(seq, false);
+  /* The intersection is NULL both where the two do not meet and where it
+   * raises an error, which the error number set since the reset tells apart */
+  int last_errno = meos_errno_reset();
   GSERIALIZED *inter = geom_intersection2d_coll(trav, gs);
   pfree(trav);
+  if (! inter && meos_errno())
+    return NULL;
+  meos_errno_restore(last_errno);
   /* If there is no intersection */
   Datum datum_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
   if (! inter)
@@ -440,8 +458,14 @@ tinterrel_tcbufferseq_linear_geom(const TSequence *seq, const GSERIALIZED *gs,
   /* Compute the intersection of the traversed area of a temporal circular
    * buffer and the geometry */
   GSERIALIZED *trav = tcbufferseq_traversed_area(seq, false);
+  /* The intersection is NULL both where the two do not meet and where it
+   * raises an error, which the error number set since the reset tells apart */
+  int last_errno = meos_errno_reset();
   GSERIALIZED *inter = geom_intersection2d_coll(trav, gs);
   pfree(trav);
+  if (! inter && meos_errno())
+    return NULL;
+  meos_errno_restore(last_errno);
   /* If there is no intersection */
   Datum datum_false = tinter ? BoolGetDatum(false) : BoolGetDatum(true);
   if (! inter)
@@ -1068,7 +1092,8 @@ tinterrel_tcbuffer_geo_dist(const Temporal *temp, const GSERIALIZED *gs,
     box1 = box1_exp;
   }
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return tinter ?
       /* Computing intersection */
@@ -2205,7 +2230,8 @@ tcontains_geo_tcbuffer_native(const Temporal *temp, const GSERIALIZED *gs,
    * common non-overlapping case (e.g. a spatial join over disjoint extents) */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
 
@@ -2630,7 +2656,8 @@ eacontains_tcbuffer_geo_native(const Temporal *temp, const GSERIALIZED *gs,
    * extents), giving 0 for both the ever and always semantics */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return -1;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return 0;
 
@@ -2755,7 +2782,8 @@ ttouches_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * disjoint from the geometry never reaches it, so it never touches */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
 

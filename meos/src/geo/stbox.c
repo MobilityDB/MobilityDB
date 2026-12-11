@@ -553,7 +553,11 @@ geo_timestamptz_to_stbox(const GSERIALIZED *gs, TimestampTz t)
     return NULL;
 
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t), true, true,
     T_TIMESTAMPTZ, T_TSTZSPAN, &result->period);
   MEOS_FLAGS_SET_T(result->flags, true);
@@ -577,7 +581,11 @@ geo_tstzspan_to_stbox(const GSERIALIZED *gs, const Span *s)
     return NULL;
 
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   memcpy(&result->period, s, sizeof(Span));
   MEOS_FLAGS_SET_T(result->flags, true);
   return result;
@@ -975,16 +983,19 @@ lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
  * (#lwgeom_extend_lonlat_box)
  * @param[in] gs Geometry/geography
  * @param[out] result Spatiotemporal box
+ * @return False for an empty geometry, and with the error set for a geometry
+ * that cannot be read
  */
 bool
 geo_set_stbox(const GSERIALIZED *gs, STBox *result)
 {
   assert(gs); assert(result);
+  /* Note: zero-fill is required here, just as in heap tuples, and is made
+   * first so that a refused geometry leaves a box that can be read */
+  memset(result, 0, sizeof(STBox));
   if (gserialized_is_empty(gs))
     return false;
 
-  /* Note: zero-fill is required here, just as in heap tuples */
-  memset(result, 0, sizeof(STBox));
   bool hasz = (bool) FLAGS_GET_Z(gs->gflags);
   bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
   result->srid = gserialized_get_srid(gs);
@@ -1007,6 +1018,8 @@ geo_set_stbox(const GSERIALIZED *gs, STBox *result)
 
   /* General case for arbitrary geometry/geography */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   GBOX gbox;
   memset(&gbox, 0, sizeof(GBOX));
   /* We are sure that the geometry/geography is not empty
@@ -1041,7 +1054,11 @@ geo_stbox(const GSERIALIZED *gs)
   /* Ensure the validity of the arguments */
   assert(gs); assert(! gserialized_is_empty(gs));
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   return result;
 }
 

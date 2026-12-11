@@ -2737,11 +2737,14 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
   /* Bounding box test */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return false;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return true;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return false;
   int npolys, nvertices = 0;
   LWPOLY **polys = geog_polys(lwgeom, &npolys);
   GeogPolyCover **covers = palloc(sizeof(GeogPolyCover *) * (size_t) npolys);
@@ -2892,7 +2895,8 @@ tpointseq_linear_at_geom(const TSequence *seq, const GSERIALIZED *gs)
   STBox box1, box2;
   tspatialseq_set_stbox(seq, &box1);
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return NULL;
 
@@ -3093,7 +3097,8 @@ tgeoseqset_restrict_geom(const TSequenceSet *ss, const GSERIALIZED *gs,
   /* General case */
   STBox box2;
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
 
   /* Initialize to 0 due to the bounding box test below */
   TSequenceSet **seqsets = palloc0(sizeof(TSequenceSet *) * ss->count);
@@ -3156,6 +3161,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
     if (! MEOS_FLAGS_GET_Z(temp->flags))
     {
       GSERIALIZED *gs2d = geo_force2d_intl(gs);
+      if (! gs2d)
+        return NULL;
       Temporal *result = tgeo_restrict_geom(temp, gs2d, atfunc);
       pfree(gs2d);
       return result;
@@ -3198,7 +3205,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return atfunc ? NULL : temporal_copy(temp);
 
@@ -3213,6 +3221,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return NULL;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)

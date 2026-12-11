@@ -697,6 +697,8 @@ geom_to_cbuffer(const GSERIALIZED *gs)
   else
   {
     gscenter = geom_minimum_bounding_radius(gs, &radius);
+    if (! gscenter)
+      return NULL;
   }
   Cbuffer *result = cbuffer_make(gscenter, radius);
   pfree(gscenter);
@@ -1306,6 +1308,8 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return -1.0;
     double result = distance_cbuffer_geo(cb, flat);
     pfree(flat);
     return result;

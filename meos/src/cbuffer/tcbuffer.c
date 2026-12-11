@@ -1196,6 +1196,8 @@ tgeominst_tcbufferinst(const TInstant *inst)
   if (geotype != POINTTYPE)
   {
     value = geom_minimum_bounding_radius(value, &radius);
+    if (! value)
+      return NULL;
   }
   Cbuffer *cb = cbuffer_make(value, radius);
   if (geotype != POINTTYPE)
@@ -2033,7 +2035,8 @@ tcbuffer_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool
   /* Bounding box test */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return atfunc ? NULL : temporal_copy(temp);
 
