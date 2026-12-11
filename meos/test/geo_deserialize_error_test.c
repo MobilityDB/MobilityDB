@@ -50,7 +50,9 @@
  * before that end and against itself in another SRID, which #geo_cmp orders
  * by their SRIDs before reading their points, and by #geo_hash; and so is a
  * collection whose line runs past its end against one whose point, read
- * before it, differs. The sort key also refuses a multipoint holding a line, as the reader of
+ * before it, differs, and a point stating two points, which #geo_cmp and
+ * #geo_hash read by their sort keys rather than by their coordinates. The
+ * sort key also refuses a multipoint holding a line, as the reader of
  * PostGIS does, and a value too short to hold its own geometry.
  *
  * The program can be built as follows
@@ -224,6 +226,24 @@ main(void)
     meos_errno());
   assert(ct == INT_MAX && meos_errno() != 0);
   free(coll1); free(coll2);
+  /* The words of POINT(1 1): its type, its number of points and the low word
+   * of its first coordinate */
+  static const uint32_t point[3] = {1, 1, 0};
+  GSERIALIZED *pt2 = geom_in("POINT(1 1)", -1);
+  GSERIALIZED *pt = geom_in("POINT(0 0)", -1);
+  patch((uint8_t *) pt2, (size_t) geo_mem_size(pt2), point, 1, 2);
+  meos_errno_reset();
+  ct = geo_cmp(pt2, pt);
+  printf("geo_cmp(point stating two points, another point): %s, errno %d\n",
+    ct == INT_MAX ? "INT_MAX" : "an order", meos_errno());
+  assert(ct == INT_MAX && meos_errno() != 0);
+  meos_errno_reset();
+  ht = geo_hash(pt2);
+  printf("geo_hash(point stating two points): %s, errno %d\n",
+    ht == UINT32_MAX ? "UINT32_MAX" : "a hash", meos_errno());
+  assert(ht == UINT32_MAX && meos_errno() != 0);
+  free(pt2); free(pt);
+
   /* A multipoint whose member states the type of a line */
   GSERIALIZED *sub = geom_in("MULTIPOINT(1 1)", -1);
   patch((uint8_t *) sub, (size_t) geo_mem_size(sub), mpoint, 2, 2);

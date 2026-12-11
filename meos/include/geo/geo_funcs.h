@@ -2232,6 +2232,21 @@ typedef enum
                         a value */
 } GsPartKind;
 
+/**
+ * @brief Read the type word and the count of the geometry serialized at a
+ * position: its number of points, rings or geometries, as #gs_part_read
+ * reads them before what they govern
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type word
+ * @param[out] num Its count
+ */
+static inline void
+gs_part_head(const uint8_t *p, uint32_t *type, uint32_t *num)
+{
+  memcpy(type, p, 4);
+  memcpy(num, p + 4, 4);
+}
+
 extern bool gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
   GsPartKind *kind);
 
