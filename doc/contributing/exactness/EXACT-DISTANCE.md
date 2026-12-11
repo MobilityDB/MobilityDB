@@ -184,8 +184,13 @@ temporal contains of circular buffers, MobilityDB #4113, merged as `0b8840ba5b`:
 speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `refactor/tcbuffer-contains-unpacking` (MobilityDB #4119, merged as `db243a2049`: `cbuffer_disc`, one
 `tcbufferinst_disc` for the distance engine and the spatial relationships, `tcbuffersegm_discs` for the exact kernels of two moving discs and `tcbuffer_disc_order` for the container of a disc context; answers unchanged, CGAL agrees on four corpora, at parity with GEOS in instructions), `fix/tcbuffer-disc-at-interpolation` (MobilityDB #4116, merged as `747442c30f`: the disc of a
 circular buffer sequence at an instant of the within walk interpolated as the synchronization interpolates it,
-where the difference of its centres overflows; CGAL agrees on ed10-tcbuffer 10541 of 10541 and the meeting corpus 2456 of 2456, relate at parity with GEOS in instructions; the hand interpolation of the distance engine against a geometry, whose root solvers read the same differences, is left), `fix/tcbuffer-distance-interpolation` (TAKEN: the candidates of `tcbufferseq_distance_geom`,
-`tcbufferseg_within_ctx` and `tcbufferseg_sg_roots` read where the difference of the centres of a segment overflows), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
+where the difference of its centres overflows; CGAL agrees on ed10-tcbuffer 10541 of 10541 and the meeting corpus 2456 of 2456, relate at parity with GEOS in instructions; the hand interpolation of the distance engine against a geometry, whose root solvers read the same differences, is left), `fix/tcbuffer-distance-interpolation` (MobilityDB #4124: the root solvers of
+`tcbufferseq_distance_geom`, `tcbufferseg_within_ctx` and `tcbufferseg_sg_roots` read a segment
+whose magnitude lies under 1 or past 2^120 scaled by a power of two to magnitude 1, and the disc at a
+candidate is read by `floatsegm_interpolate`; a buffer moving from -1e308 to 1e308 now answers the
+distance 4 to Point(0 5) and touches a polygon at the middle of its segment; CGAL agrees on the C4
+within corpora 360, 48 and 240 of 240 and on the same generators at 2^-200 to 2^200 240, 72 and 180,
+relate and distance at parity with GEOS; the arc distance past 2^510, whose squares overflow, is left), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (whether an edge meets an arc, decided exactly in the edge intersects behind
 eTouches and eIntersects by `arcsegm_meets` and `arcarc_meets`, MobilityDB #4117, a draft: CGAL's exact circular kernel
 agrees on all 600 pairs at 2^0 and at 2^140 and on 590 of 600 at 2^300; `geo_intersects2d` at 4.570 times
