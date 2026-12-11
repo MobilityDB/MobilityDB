@@ -56,6 +56,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include <meos_internal_geo.h>
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
 #include "geo/geo_ival.h"

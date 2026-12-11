@@ -118,6 +118,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 #include <meos_cbuffer.h>
 
 /* The number of errors raised since the last case */

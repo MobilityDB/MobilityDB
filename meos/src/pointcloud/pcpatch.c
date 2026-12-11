@@ -302,10 +302,10 @@ pcpatch_wkb_dim_valid(const uint8_t *bytes, size_t dimsize, uint8_t dimcomp,
  * of points and the data. An uncompressed patch holds the points one after
  * another; a dimensional one holds per dimension its compression byte, its
  * size and its bytes, which #pcpatch_wkb_dim_valid tests against what the
- * compression reads for the points of the patch. The library reading the WKB
- * ends a standalone process on an error and reads a dimensional patch
- * without testing its size, so each size is tested here. LazPerf is not in
- * the bundled library.
+ * compression reads for the points of the patch. The library reads a
+ * dimensional patch without testing its size, so each size is tested here,
+ * and an invalid WKB is reported as a text input error before the library
+ * reads it. LazPerf is not in the bundled library.
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
  * @param[in] schema Schema of the pcid

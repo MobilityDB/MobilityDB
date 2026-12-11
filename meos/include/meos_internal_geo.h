@@ -56,6 +56,22 @@
 
 
 /*****************************************************************************
+ * Type definitions
+ *****************************************************************************/
+
+/**
+ * @brief Enumeration that defines the spatial relationships answered by
+ * #geom_spatialrel
+ */
+typedef enum
+{
+  INTERSECTS =     0,
+  CONTAINS =       1,
+  TOUCHES =        2,
+  COVERS =         3,
+} spatialRel;
+
+/*****************************************************************************
  * Direct access to a single point in the GSERIALIZED struct
  *****************************************************************************/
 
@@ -119,24 +135,48 @@ extern GSERIALIZED *point_round(const GSERIALIZED *gs, int maxdd);
 
 /*****************************************************************************
  * Base geometry functions a public function chooses between: the planar
- * and the geodetic computation of geo_area, geo_centroid, geo_length,
- * geo_perimeter and geo_shortestline, and the 2D and the 3D computation of
- * geom_dwithin, geom_intersects and geom_max_distance
+ * and the geodetic computation of geo_area, geo_centroid, geo_contains,
+ * geo_covers, geo_disjoint, geo_distance, geo_dwithin, geo_intersects,
+ * geo_length, geo_perimeter, geo_shortestline and geo_touches, the planar one
+ * of geo_max_distance, geo_relate and geo_relate_pattern, and the 2D and the
+ * 3D computation of the planar ones
  *****************************************************************************/
 
 extern GSERIALIZED *geog_centroid(const GSERIALIZED *gs, bool use_spheroid);
 extern GSERIALIZED *geog_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
 extern GSERIALIZED *geom_centroid(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern GSERIALIZED *geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern GSERIALIZED *geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
+extern bool geog_dwithin(const GSERIALIZED *g1, const GSERIALIZED *g2, double tolerance, bool use_spheroid);
+extern bool geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
+extern bool geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
 extern bool geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
 extern bool geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
+extern bool geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_intersects3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern char *geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out);
+extern bool geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2, const char *patt);
+extern bool geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geog_area(const GSERIALIZED *gs, bool use_spheroid);
+extern double geog_distance(const GSERIALIZED *g1, const GSERIALIZED *g2, bool use_spheroid);
 extern double geog_length(const GSERIALIZED *gs, bool use_spheroid);
 extern double geog_perimeter(const GSERIALIZED *gs, bool use_spheroid);
 extern double geom_area(const GSERIALIZED *gs);
+extern double geom_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern double geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern double geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_length(const GSERIALIZED *gs);
+extern double geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_perimeter(const GSERIALIZED *gs);

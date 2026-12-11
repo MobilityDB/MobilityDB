@@ -1505,7 +1505,7 @@ geom_boundary(const GSERIALIZED *gs)
 }
 
 /**
- * @ingroup meos_geo_base_spatial
+ * @ingroup meos_internal_geo_base_spatial
  * @brief Return the shortest 2D line between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p LWGEOM_shortestline2d(PG_FUNCTION_ARGS)
@@ -1537,7 +1537,7 @@ geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_spatial
+ * @ingroup meos_internal_geo_base_spatial
  * @brief Return the shortest line between two 3D geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p LWGEOM_shortestline3d(PG_FUNCTION_ARGS)
@@ -2864,7 +2864,7 @@ static bool geom_distance2d_faces(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, double *result);
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Distance(PG_FUNCTION_ARGS)
@@ -3050,7 +3050,7 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the maximum distance between two geometries
  * @details The maximum distance is measured in 3D when the geometries have Z
  * and in 2D otherwise, refusing geometries of different dimensions, as
@@ -3068,7 +3068,6 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note Where the operands have no answer the function answers -1.0 and
  * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
- * @csqlfn #Geom_max_distance()
  */
 double
 geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -3080,7 +3079,7 @@ geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the 3D distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_3DDistance(PG_FUNCTION_ARGS)
@@ -3160,7 +3159,7 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geometries
  * @details The distance is measured in 3D when the geometries have Z and in
  * 2D otherwise, as #geo_distance_fn selects the temporal distance, which
@@ -3742,7 +3741,7 @@ geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are within a distance
  * @details The distance is measured in 3D when both geometries have Z and in
  * 2D otherwise, as #geo_dwithin_fn selects it for the temporal dwithin at
@@ -3752,7 +3751,6 @@ geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
  * @param[in] dist Distance
  * @note PostGIS functions: @p LWGEOM_dwithin(PG_FUNCTION_ARGS),
  * @p LWGEOM_dwithin3d(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_dwithin()
  */
 bool
 geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
@@ -6151,7 +6149,7 @@ geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries intersect
  * @details The intersection is tested in 3D when both geometries have Z and
  * in 2D otherwise, as #geo_intersects_fn selects it for the temporal
@@ -6160,7 +6158,6 @@ geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS functions: @p ST_Intersects(PG_FUNCTION_ARGS),
  * @p ST_3DIntersects(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_intersects()
  */
 bool
 geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6172,14 +6169,13 @@ geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are disjoint
  * @details The relationship is tested in 3D when both geometries have Z and
  * in 2D otherwise, as #geo_disjoint_fn selects it for the temporal disjoint
  * at every instant
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Disjoint(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_disjoint()
  */
 bool
 geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6191,12 +6187,11 @@ geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geometry contains the second one
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS functions: @p contains(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_contains()
  */
 bool
 geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6210,12 +6205,11 @@ geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the two geometries intersect on a border
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS function: @p touches(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_touches()
  */
 bool
 geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6229,12 +6223,11 @@ geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geometry covers the second one
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS function: @p ST_Covers(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_covers()
  */
 bool
 geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6248,7 +6241,7 @@ geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are disjoint in 2D
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Disjoint(PG_FUNCTION_ARGS)
@@ -6260,7 +6253,7 @@ geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return the DE-9IM intersection matrix of two geometries
  * @param[in] gs1,gs2 Geometries
  * @param[out] size_out Size of the result, the terminating null character
@@ -6273,7 +6266,6 @@ geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @return A newly allocated string of nine characters
  * @errval NULL
  * @note PostGIS function: @p ST_Relate(geometry, geometry)
- * @csqlfn #Geom_relate()
  */
 char *
 geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
@@ -6317,7 +6309,7 @@ geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a spatial relationship given
  * by a pattern
  * @param[in] gs1,gs2 Geometries
@@ -6329,7 +6321,6 @@ geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
  * any case as PostGIS reads it; any other length or symbol is refused, as
  * GEOS refuses it. The pattern of the caller is left as it is
  * @note PostGIS function: @p relate_pattern(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_relate_pattern()
  */
 bool
 geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -9341,14 +9332,231 @@ geo_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
 }
 
 /**
+ * @ingroup meos_geo_base_dist
+ * @brief Return the maximum distance of two geometries
+ * @details Two geometries are measured as #geom_max_distance measures them,
+ * in 3D when both have Z and in 2D otherwise. A geography has no maximum
+ * distance in PostGIS, so it is refused
+ * @param[in] gs1,gs2 Geometries
+ * @note PostGIS functions: @p ST_MaxDistance(geometry, geometry),
+ * @p ST_3DMaxDistance(geometry, geometry)
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
+ * @errval -1.0
+ * @csqlfn #Geo_max_distance()
+ */
+double
+geo_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return -1.0;
+  return geom_max_distance(gs1, gs2);
+}
+
+/*****************************************************************************
+ * Spatial relationships of two geometries or two geographies: each public
+ * function tests its arguments once and chooses between the geodetic
+ * computation of its geog_ twin and the planar one of its geom_ twin, the
+ * latter in 3D when both geometries have Z and in 2D otherwise
+ *****************************************************************************/
+
+/**
  * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies intersect
+ * @details Two geometries intersect as #geom_intersects decides it, in 3D
+ * when both have Z and in 2D otherwise, and two geographies as
+ * #geog_intersects decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS functions: @p ST_Intersects(geometry, geometry),
+ * @p ST_3DIntersects(geometry, geometry), @p ST_Intersects(geography,
+ * geography); on two geometries with Z the answer is that of
+ * @p ST_3DIntersects, where @p ST_Intersects answers in 2D
+ * @errval false
+ * @csqlfn #Geo_intersects()
+ */
+bool
+geo_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_intersects(gs1, gs2, spheroid) : geom_intersects(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies are disjoint
+ * @details Two geometries are disjoint as #geom_disjoint decides it, in 3D
+ * when both have Z and in 2D otherwise, and two geographies as
+ * #geog_disjoint decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS function: @p ST_Disjoint(geometry, geometry); on two
+ * geometries with Z the answer is the negation of @p ST_3DIntersects
+ * @errval false
+ * @csqlfn #Geo_disjoint()
+ */
+bool
+geo_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_disjoint(gs1, gs2, spheroid) : geom_disjoint(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies are within a
+ * distance
+ * @details Two geometries are within the distance as #geom_dwithin decides
+ * it, in 3D when both have Z and in 2D otherwise, and two geographies as
+ * #geog_dwithin decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] dist Distance
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS functions: @p ST_DWithin(geometry, geometry, float8),
+ * @p ST_3DDWithin(geometry, geometry, float8), @p ST_DWithin(geography,
+ * geography, float8, boolean); on two geometries with Z the answer is that of
+ * @p ST_3DDWithin
+ * @errval false
+ * @csqlfn #Geo_dwithin()
+ */
+bool
+geo_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist,
+  bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_finite(dist))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_dwithin(gs1, gs2, dist, spheroid) : geom_dwithin(gs1, gs2, dist);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geometry or geography contains the second
+ * one
+ * @details Two geometries are decided as #geom_contains decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_contains
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS function: @p ST_Contains(geometry, geometry)
+ * @errval false
+ * @csqlfn #Geo_contains()
+ */
+bool
+geo_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_contains(gs1, gs2) :
+    geom_contains(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geometry or geography covers the second
+ * one
+ * @details Two geometries are decided as #geom_covers decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_covers
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS functions: @p ST_Covers(geometry, geometry),
+ * @p ST_Covers(geography, geography)
+ * @errval false
+ * @csqlfn #Geo_covers()
+ */
+bool
+geo_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_covers(gs1, gs2) :
+    geom_covers(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies touch
+ * @details Two geometries are decided as #geom_touches decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_touches
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS function: @p ST_Touches(geometry, geometry)
+ * @errval false
+ * @csqlfn #Geo_touches()
+ */
+bool
+geo_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_touches(gs1, gs2) :
+    geom_touches(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return the DE-9IM intersection matrix of two geometries
+ * @details The matrix is computed as #geom_relate computes it. The matrix of
+ * two geographies needs the planar DE-9IM, which PostGIS does not define on
+ * the ellipsoid, so a geography is refused
+ * @param[in] gs1,gs2 Geometries
+ * @param[out] size_out Size of the result
+ * @note PostGIS function: @p ST_Relate(geometry, geometry)
+ * @errval NULL
+ * @csqlfn #Geo_relate()
+ */
+char *
+geo_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return NULL;
+  return geom_relate(gs1, gs2, size_out);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the DE-9IM intersection matrix of two geometries
+ * matches a pattern
+ * @details The pattern is matched as #geom_relate_pattern matches it. A
+ * geography is refused, as #geo_relate refuses it
+ * @param[in] gs1,gs2 Geometries
+ * @param[in] patt Pattern of nine symbols among T, F, *, 0, 1 and 2
+ * @note PostGIS function: @p ST_Relate(geometry, geometry, text)
+ * @errval false
+ * @csqlfn #Geo_relate_pattern()
+ */
+bool
+geo_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  const char *patt)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return false;
+  return geom_relate_pattern(gs1, gs2, patt);
+}
+
+/**
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geographies are within a distance
  * @param[in] gs1,gs2 Geographies
  * @param[in] tolerance Tolerance
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_dwithin_uncached(PG_FUNCTION_ARGS)
  * where we use the WGS84 spheroid
- * @csqlfn #Geog_dwithin()
  */
 bool
 geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
@@ -9412,12 +9620,11 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the geographies intersect
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_intersects(PG_FUNCTION_ARGS)
- * @csqlfn #Geog_intersects()
  */
 bool
 geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -9427,14 +9634,13 @@ geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the geographies are disjoint
  * @details The negation of #geog_intersects, which the temporal disjoint of
  * two geographies applies at every instant
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @errval false
- * @csqlfn #Geog_disjoint()
  */
 bool
 geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -11060,7 +11266,7 @@ geog_cover_member_fn(uint32_t type, const double *coords, uint32_t npoints,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geography covers the second one
  * @details The geography covers every position of a point or a multipoint
  * that lies on one of its points, on one of the edges of its lines, the
@@ -11073,7 +11279,6 @@ geog_cover_member_fn(uint32_t type, const double *coords, uint32_t npoints,
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Covers(geography, geography)
- * @csqlfn #Geog_covers()
  */
 bool
 geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -11107,7 +11312,7 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geography contains the second one
  * @details The geography contains a point or a multipoint where none of its
  * points lies outside the geography and one lies inside it, decided exactly
@@ -11122,7 +11327,6 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Contains(geometry, geometry)
- * @csqlfn #Geog_contains()
  */
 bool
 geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -11138,7 +11342,7 @@ geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geographies touch, meeting on a boundary with no
  * interior in common
  * @details A geography touches a point or a multipoint, in either order,
@@ -11152,7 +11356,6 @@ geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Touches(geometry, geometry)
- * @csqlfn #Geog_touches()
  */
 bool
 geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -11176,7 +11379,7 @@ geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geographies
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid

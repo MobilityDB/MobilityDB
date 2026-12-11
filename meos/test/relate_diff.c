@@ -53,6 +53,7 @@
 
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 /**
  * @brief Return true if a matrix satisfies an expected DE-9IM pattern
