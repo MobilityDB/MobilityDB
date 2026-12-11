@@ -89,6 +89,7 @@ pc_bytes_encode(PCBYTES pcb, int compression)
   default:
   {
     pcerror("%s: Uh oh", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   return epcb;
@@ -123,6 +124,7 @@ pc_bytes_decode(PCBYTES epcb)
   default:
   {
     pcerror("%s: Uh oh", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   return pcb;
@@ -875,10 +877,11 @@ pc_bytes_sigbits_encode(const PCBYTES pcb)
   {
     pcerror("%s: bits_encode cannot handle interpretation %d", __func__,
             pcb.interpretation);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   pcerror("Uh Oh");
-  return pcb;
+  return (PCBYTES){0}; /* MEOS */
 }
 
 /**
@@ -1207,10 +1210,11 @@ pc_bytes_sigbits_decode(const PCBYTES pcb)
   {
     pcerror("%s: cannot handle interpretation %d", __func__,
             pcb.interpretation);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   pcerror("%s: got an unhandled errror", __func__);
-  return pcb;
+  return (PCBYTES){0}; /* MEOS */
 }
 
 static voidpf pc_zlib_alloc(voidpf opaque, uInt nitems, uInt sz)
@@ -1340,7 +1344,10 @@ PCBYTES
 pc_bytes_flip_endian(PCBYTES pcb)
 {
   if (pcb.readonly)
+  {
     pcerror("pc_bytes_flip_endian: cannot flip readonly bytes");
+    return pcb; /* MEOS */
+  }
 
   switch (pcb.compression)
   {
@@ -1394,8 +1401,11 @@ int pc_bytes_deserialize(const uint8_t *buf, const PCDIMENSION *dim,
    * of zlib bytes their number from pcb->npoints, which the caller sets */
   pcb->interpretation = dim->interpretation;
   if (readonly && flip_endian)
+  {
     pcerror("pc_bytes_deserialize: cannot create a read-only buffer on "
             "byteswapped input");
+    return PC_FAILURE; /* MEOS */
+  }
   if (readonly)
   {
     pcb->bytes = (uint8_t *)(buf + 5);
@@ -1645,6 +1655,7 @@ pc_bytes_filter(const PCBYTES *pcb, const PCBITMAP *map, PCDOUBLESTAT *stats)
 
   default:
     pcerror("%s: unknown compression", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   return *pcb;
 }

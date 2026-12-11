@@ -4507,7 +4507,7 @@ raster_arithop(const Raster *rast1, const Raster *rast2, double d,
 {
   /* A division by a number is tested once, before any pixel is read, as a
    * temporal number divided by a number is */
-  if (! rast2 && oper == DIV && ! invert && fabs(d) < MEOS_EPSILON)
+  if (! rast2 && oper == DIV && ! invert && d == 0.0)
   {
     meos_error(ERROR, MEOS_ERR_DIVISION_BY_ZERO, "Division by zero");
     return NULL;
