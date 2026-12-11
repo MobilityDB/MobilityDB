@@ -181,7 +181,8 @@ circular buffers, MobilityDB #4108, merged as `cf9c69a631`: CGAL agrees with eve
 speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions;
 left: ever and always against a geometry decided exactly), `fix/tcbuffer-contains-step-bounds` (the bounds of the step periods of
 temporal contains of circular buffers, MobilityDB #4113, merged as `0b8840ba5b`: CGAL agrees with every answer of its step and linear corpora, 25 of 26
-speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
+speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `refactor/tcbuffer-contains-unpacking` (TAKEN: one home for the
+unpacking of two circular buffer segments and for the ordering of a disc context in the contains wrappers of circular buffers), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
 product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
