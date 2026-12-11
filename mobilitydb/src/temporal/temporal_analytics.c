@@ -269,7 +269,6 @@ Temporal_hausdorff_distance(PG_FUNCTION_ARGS)
  * @param[in] path Match path
  * @param[in] size Size of the path
  * @pre The size argument must be greater to 0.
- * @note The path is in reverse order and thus, we start from the last element
  */
 static SimilarityPathState *
 similarity_path_state_make(Match *path, int size)
@@ -280,7 +279,7 @@ similarity_path_state_make(Match *path, int size)
   /* Fill in state */
   state->done = false;
   state->size = size;
-  state->i = size - 1;
+  state->i = 0;
   state->path = path;
   return state;
 }
@@ -295,8 +294,8 @@ similarity_path_state_next(SimilarityPathState *state)
   if (! state || state->done)
     return;
   /* Move to the next match */
-  state->i--;
-  if (state->i < 0)
+  state->i++;
+  if (state->i >= state->size)
     state->done = true;
   return;
 }
