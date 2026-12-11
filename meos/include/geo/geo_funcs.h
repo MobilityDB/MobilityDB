@@ -2124,30 +2124,44 @@ extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
  * Readers of the serialized form, in place
  *****************************************************************************/
 
+/* The position of the geometry in its serialized form is #gs_geometry_ptr,
+ * in meos_internal_geo.h, which #GS_POINT_PTR reads a point by */
+
 /**
- * @brief Return the position of the geometry in its serialized form, after
- * the extended flags and the bounding box the form carries, as
- * #gserialized2_get_geometry_p reads it
- * @details The extended flags state a solid polyhedral surface, so the macro
- * #GS_POINT_PTR, which reads a point, does not account for them
+ * @brief The points of a temporal point sequence read in place: the start of
+ * its instants and their offsets, which #TSEQUENCE_INST_N reads again for
+ * every instant, read once for a walk over its points
+ */
+typedef struct
+{
+  const char *insts;      /**< Start of the instants */
+  const size_t *offsets;  /**< Offset of each instant from their start */
+} TPointSeqReader;
+
+/**
+ * @brief Initialize the reader of the points of a temporal point sequence
+ * @param[out] r Reader
+ * @param[in] seq Temporal point sequence
+ */
+static inline void
+tpointseq_reader_init(TPointSeqReader *r, const TSequence *seq)
+{
+  r->offsets = TSEQUENCE_OFFSETS_PTR(seq);
+  r->insts = (const char *) (r->offsets + seq->maxcount);
+}
+
+/**
+ * @brief Return the coordinates of the point of the n-th instant of a temporal
+ * point sequence, read in place (#GS_POINT_PTR)
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
  */
 static inline const uint8_t *
-gs_geometry_ptr(const GSERIALIZED *gs)
+tpointseq_reader_point(const TPointSeqReader *r, int i)
 {
-  /* The offset is set by the five low flags (Z, M, bounding box, geodetic,
-   * extended), so it is read from a table of their 32 combinations */
-#define GS_GEOM_OFFSET(f) ((G2FLAGS_GET_EXTENDED(f) ? 8 : 0) + \
-  (G2FLAGS_GET_BBOX(f) ? 2 * G2FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
-#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
-  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
-  static const uint8_t offsets[32] = {
-    GS_GEOM_OFFSET4(0), GS_GEOM_OFFSET4(4), GS_GEOM_OFFSET4(8),
-    GS_GEOM_OFFSET4(12), GS_GEOM_OFFSET4(16), GS_GEOM_OFFSET4(20),
-    GS_GEOM_OFFSET4(24), GS_GEOM_OFFSET4(28)
-  };
-#undef GS_GEOM_OFFSET4
-#undef GS_GEOM_OFFSET
-  return (const uint8_t *) gs->data + offsets[gs->gflags & 0x1f];
+  return GS_POINT_PTR((const GSERIALIZED *)
+    &((const TInstant *) (r->insts + r->offsets[i]))->value);
 }
 
 /**

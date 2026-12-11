@@ -97,17 +97,52 @@ typedef enum
 #define GserializedPGetDatum(X)      PointerGetDatum(X)
 
 /**
- * @brief Definition for the internal aspects of  the GSERIALIZED struct
+ * @brief Flag of the serialized form stating that eight bytes of extended
+ * flags follow its SRID, as the vendored liblwgeom's gserialized2.h names it
  */
-// #define LWFLAG_EXTFLAGS    0x20
-#define LWFLAG_VERSBIT2    0x80
+#ifndef G2FLAG_EXTENDED
+#define G2FLAG_EXTENDED  0x10
+#endif
 
-// #define FLAGS_GET_EXTFLAGS(flags)     (((flags) & LWFLAG_EXTFLAGS)>>5)
-#define FLAGS_GET_VERSBIT2(flags)     (((flags) & LWFLAG_VERSBIT2)>>7)
+/**
+ * @brief Return the position of the geometry in its serialized form, after
+ * the extended flags and the bounding box the form carries, as
+ * #gserialized2_get_geometry_p reads it
+ * @details The offset is set by the five low flags (Z, M, bounding box,
+ * geodetic, extended), so it is read from a table indexed by the whole byte
+ * of the flags, whose higher bits leave the offset as it is, which spares
+ * every read the mask of the five. Any geometry, a point included, carries
+ * the extended flags where its own flags hold more than Z, M, a bounding box
+ * and the geodetic flag
+ */
+static inline const uint8_t *
+gs_geometry_ptr(const GSERIALIZED *gs)
+{
+#define GS_GEOM_OFFSET(f) ((((f) & G2FLAG_EXTENDED) ? 8 : 0) + \
+  (FLAGS_GET_BBOX(f) ? 2 * FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
+#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
+  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
+#define GS_GEOM_OFFSET16(f) GS_GEOM_OFFSET4(f), GS_GEOM_OFFSET4(f + 4), \
+  GS_GEOM_OFFSET4(f + 8), GS_GEOM_OFFSET4(f + 12)
+  static const uint8_t offsets[256] = {
+    GS_GEOM_OFFSET16(0), GS_GEOM_OFFSET16(16), GS_GEOM_OFFSET16(32),
+    GS_GEOM_OFFSET16(48), GS_GEOM_OFFSET16(64), GS_GEOM_OFFSET16(80),
+    GS_GEOM_OFFSET16(96), GS_GEOM_OFFSET16(112), GS_GEOM_OFFSET16(128),
+    GS_GEOM_OFFSET16(144), GS_GEOM_OFFSET16(160), GS_GEOM_OFFSET16(176),
+    GS_GEOM_OFFSET16(192), GS_GEOM_OFFSET16(208), GS_GEOM_OFFSET16(224),
+    GS_GEOM_OFFSET16(240)
+  };
+#undef GS_GEOM_OFFSET16
+#undef GS_GEOM_OFFSET4
+#undef GS_GEOM_OFFSET
+  return (const uint8_t *) gs->data + offsets[gs->gflags];
+}
 
-#define GS_POINT_PTR(gs)    ( (uint8_t *) ((gs)->data) + 8 + \
-  FLAGS_GET_BBOX((gs)->gflags) * FLAGS_NDIMS_BOX((gs)->gflags) * 8 + \
-  FLAGS_GET_VERSBIT2((gs)->gflags) * 8 )
+/**
+ * @brief Return the coordinates of the non-empty point serialized in a
+ * geometry, after its type and its number of points (#gs_geometry_ptr)
+ */
+#define GS_POINT_PTR(gs)    ( (uint8_t *) gs_geometry_ptr(gs) + 8 )
 
 /**
  * @brief Return a pointer to a 2D/3DZ point from the datum/GSERIALIZED

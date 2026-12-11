@@ -364,6 +364,40 @@ distance_result(double result, int last_errno)
   return result;
 }
 
+/**
+ * @brief Return an integer distance, or -1 when the computation of the
+ * distance raised an error
+ * @param[in] result Distance, -1 where the operands share no time
+ * @param[in] last_errno Error number found on entry, returned by
+ * #meos_errno_reset
+ * @note See #distance_result
+ */
+int
+distance_result_int(int result, int last_errno)
+{
+  if (meos_errno())
+    return -1;
+  meos_errno_restore(last_errno);
+  return result;
+}
+
+/**
+ * @brief Return a big integer distance, or -1 when the computation of the
+ * distance raised an error
+ * @param[in] result Distance, -1 where the operands share no time
+ * @param[in] last_errno Error number found on entry, returned by
+ * #meos_errno_reset
+ * @note See #distance_result
+ */
+int64
+distance_result_bigint(int64 result, int last_errno)
+{
+  if (meos_errno())
+    return -1;
+  meos_errno_restore(last_errno);
+  return result;
+}
+
 /*****************************************************************************
  * Functions where the argument is a base type
  *****************************************************************************/
