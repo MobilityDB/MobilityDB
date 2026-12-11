@@ -199,8 +199,12 @@ cover reads true), `fix/arc-distance-far` (TAKEN: the distance of a circular buf
 past 2^510 reads DBL_MAX at the segment bounds, the arc kernels squaring distances that overflow; the arc
 distances are read on the difference to the circle centre, scaled per pair by a power of two, in both engines,
 the 2^510 arc refusal of `tpoint_geom_clip.c` is lifted and the DBL_MAX of `dist_nad_exact` for a geometry
-that is not empty becomes an error), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
-product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
+that is not empty becomes an error), `fix/plane-sign-underflow` (MobilityDB #4138: sign filters whose bound misses an underflowed
+product; the filters take their bounds from `dbl_cross2`, `dbl_dot2`, `dbl_cross3_of` and `dbl_cross3`, whose
+magnitudes carry DBL_MIN; CGAL agrees on every row of its corpora, where master's `point_segm_within_approx`
+answers within wrongly on 7,227 of 300,000 cases and `arr_segment_position` misses the exact parameter on
+10,207 of 60,000; 25 of the 26 distance speed cells at parity with GEOS, `distance_curves` at 5.735 running
+no changed function), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
 the negation of the relate engine's intersects, and `geo_intersects2d_ctx` and `edge_intersect`, the last copy of
 the intersects engine, are removed; CGAL's exact circular kernel agrees on all 1200 curve pairs read through
 eDisjoint, the eDisjoint walk at 0.700 times `GEOSPreparedIntersects`; left: the arc span read in doubles
