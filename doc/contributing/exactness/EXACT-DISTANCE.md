@@ -181,7 +181,7 @@ circular buffers, MobilityDB #4108, merged as `cf9c69a631`: CGAL agrees with eve
 speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions;
 left: ever and always against a geometry decided exactly), `fix/tcbuffer-contains-step-bounds` (the bounds of the step periods of
 temporal contains of circular buffers, MobilityDB #4113, merged as `0b8840ba5b`: CGAL agrees with every answer of its step and linear corpora, 25 of 26
-speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `refactor/tcbuffer-contains-unpacking` (MobilityDB #4119: `cbuffer_disc`, one
+speed cells at parity with GEOS, the other `distance_curves`, which runs none of its functions), `refactor/tcbuffer-contains-unpacking` (MobilityDB #4119, merged as `db243a2049`: `cbuffer_disc`, one
 `tcbufferinst_disc` for the distance engine and the spatial relationships, `tcbuffersegm_discs` for the exact kernels of two moving discs and `tcbuffer_disc_order` for the container of a disc context; answers unchanged, CGAL agrees on four corpora, at parity with GEOS in instructions), `fix/tcbuffer-disc-at-interpolation` (MobilityDB #4116, merged as `747442c30f`: the disc of a
 circular buffer sequence at an instant of the within walk interpolated as the synchronization interpolates it,
 where the difference of its centres overflows; CGAL agrees on ed10-tcbuffer 10541 of 10541 and the meeting corpus 2456 of 2456, relate at parity with GEOS in instructions; the hand interpolation of the distance engine against a geometry, whose root solvers read the same differences, is left), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
