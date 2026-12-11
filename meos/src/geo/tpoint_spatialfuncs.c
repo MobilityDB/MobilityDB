@@ -2792,6 +2792,68 @@ geog_spheroid_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
 }
 
 /**
+ * @brief Set the bounds of the chord of two bounded unit vectors
+ * (#lonlat_vector_bounded)
+ */
+static void
+lonlat_chord_bounds(const double *p, const double *q, double *lo, double *hi)
+{
+  double s = 0.0;
+  for (int i = 0; i < 3; i++)
+  {
+    double d = p[i] - q[i];
+    s += d * d;
+  }
+  double c = sqrt(s);
+  /* Each coordinate of the difference is within p[3] + q[3] of the exact
+   * one, so that the norm is within sqrt(3) of that, and the rounding of
+   * the differences, the squares, the sums and the root within 4 u of it */
+  double e = (2.0 * (p[3] + q[3]) + 4.0 * BD_U * c) * BD_INFLATE;
+  *lo = c - e;
+  *hi = c + e;
+}
+
+/**
+ * @brief Return true where two geography point segments are beyond a
+ * distance on the spheroid over the whole segment, proved on the bounded
+ * unit vectors of their ends (#lonlat_vector_bounded), false where it is not
+ * proved
+ * @details A segment moves along the great circle of its ends at a constant
+ * angular speed (#GeogSegmPair), its angle om at most c / sqrt(1 - c^2 / 4)
+ * for the chord c of its ends, since asin(x) <= x / sqrt(1 - x^2), and the
+ * chord of two positions is at most their angle: the chord of the two
+ * segments moves by at most om1 + om2 over the segment, so that it is at
+ * least (c0 + c1 - om1 - om2) / 2 for the chords c0 and c1 of the start and
+ * of the end pairs. The geodesic distance is at least b^2 / a times the
+ * angle, which is at least the chord (#spheroid_set). The ends of an
+ * antipodal segment are 2 apart, which proves nothing, so that the walk
+ * refuses them (#geog_dwithin_grid_set)
+ */
+static bool
+spheroid_segms_beyond(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b)
+{
+  double v[4][4];
+  const POINT2D *p[4] = { a0, a1, b0, b1 };
+  for (int k = 0; k < 4; k++)
+    lonlat_vector_bounded(p[k]->x, p[k]->y, v[k]);
+  double c0, c1, h, om = 0.0, unused;
+  lonlat_chord_bounds(v[0], v[2], &c0, &unused);
+  lonlat_chord_bounds(v[1], v[3], &c1, &unused);
+  for (int k = 0; k < 4; k += 2)
+  {
+    lonlat_chord_bounds(v[k], v[k + 1], &unused, &h);
+    if (! (h < 1.5))
+      return false;
+    om += h / sqrt(1.0 - h * h / 4.0) * (1.0 + 32.0 * BD_U);
+  }
+  double low = (c0 + c1 - om * (1.0 + 4.0 * BD_U)) / 2.0 *
+    (1.0 - 4.0 * BD_U);
+  double rlo = b * b / a * (1.0 - 4.0 * DBL_EPSILON);
+  return low > 0.0 && low * rlo * (1.0 - 4.0 * BD_U) > dist;
+}
+
+/**
  * @brief Return the number of crossings of a distance on the spheroid by two
  * geography point segments over a segment of @p D microseconds, dated as
  * #geog_motion_dwithin_crossings_exact dates them on the sphere, -1 where an
@@ -2818,9 +2880,17 @@ geog_spheroid_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
   int64 D, bool *in0, int64 *dated, bool *after, int maxcross)
 {
   assert(D > 0); assert(dist > 0.0);
+  if (D >= FLOATSEGM_FILTER_MAXD)
+    return -1;
+  /* Two segments beyond the distance over the whole segment cross it never,
+   * read before the bounded great circles are set */
+  if (spheroid_segms_beyond(a0, a1, b0, b1, dist, a, b))
+  {
+    *in0 = false;
+    return 0;
+  }
   SpheroidGrid sg;
-  if (D >= FLOATSEGM_FILTER_MAXD ||
-      ! geog_dwithin_grid_set(&sg.g, a0, a1, b0, b1, dist, a, D))
+  if (! geog_dwithin_grid_set(&sg.g, a0, a1, b0, b1, dist, a, D))
     return -1;
   spheroid_set(&sg, a, b, dist);
   int s0 = spheroid_grid_sign(&sg, 0), s1 = spheroid_grid_sign(&sg, D);
