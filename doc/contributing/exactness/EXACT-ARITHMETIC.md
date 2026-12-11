@@ -571,7 +571,7 @@ layer holds it for every question. The phases, each a series of pull requests:
    `fabs(d) < MEOS_EPSILON` in `arithop_tnumber_number` and `raster_arithop`, and refuses it where
    `d == 0.0`, as the division by a temporal number, that of a pixel by a pixel and `float8_div`
    already did, a quotient past the largest double raising its overflow in `float8_div`: branch
-   `fix/tnumber-division-exact-zero`, MobilityDB #4127, rewriting `7f8831d8e6` by the owner's leave
+   `fix/tnumber-division-exact-zero`, MobilityDB #4127, merged as `580789ab30`, rewriting `7f8831d8e6` by the owner's leave
    (2026-12-11), its witnesses `tfloat / 1e-10`, `tfloat / 2^-20` and a raster divided by 0.5e-6,
    each refused before.
 4. **One arithmetic (EA1, EA4 to EA8, EA10, EA11).** One ladder, one pair type, one wide number, one
