@@ -87,6 +87,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a69c6c6b079100024a363da97de4bf9a3.html#a69c6c6b079100024a363da97de4bf9a3">ARC_BAND_ROOTS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5c019a2eea2b17954a8c0af09da9d013.html#a5c019a2eea2b17954a8c0af09da9d013">arc_band_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_abc43a1d89e41719637aa8e24092313e6.html#abc43a1d89e41719637aa8e24092313e6">arc_band_roots_from</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0ae0cc7139868d906e9d16dd5ad456fd.html#a0ae0cc7139868d906e9d16dd5ad456fd">ARC_CHORD2_MIN</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a78cd28d737e82c34711b029b336a09be.html#a78cd28d737e82c34711b029b336a09be">arc_circle_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aab7b82e7d52779d802152a8afafb7d03.html#aab7b82e7d52779d802152a8afafb7d03">ARC_FILTER_MAX</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a4c02ef2f00fb7e7f3034dbd69938d31f.html#a4c02ef2f00fb7e7f3034dbd69938d31f">ARC_FILTER_MIN</a></td></tr>
@@ -1063,7 +1064,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return true where the doubles prove a point nearer than <code>R</code> to the segment from (x1, y1) to (x2, y2), false where they leave it. </p>
-<p >Each difference of two coordinates is rounded once, so it lies within 2^-53 of the exact one relatively, and each product or sum of them within 2^-50 of the magnitudes it combines, which the margins of 2^-44 on the squares cover. The point is nearer than <code>R</code> to an end, or to the line where its projection lies strictly inside the segment </p>
+<p >The point is nearer than <code>R</code> to an end, or to the line where its projection lies strictly inside the segment. Each difference of two coordinates is rounded once, within 2^-53 of the exact one, and each dot or cross product of them is read with its bound (<a class="el" href="geo__dyadic_8h_a3ec347ea2711fadfb560562cd1b3bff3.html#a3ec347ea2711fadfb560562cd1b3bff3" title="Return the dot product of two vectors in the plane in doubles.">dbl_dot2</a>, <a class="el" href="geo__dyadic_8h_aa755613da288571232d2f9cf97647995.html#aa755613da288571232d2f9cf97647995" title="Return the cross product of two vectors in the plane in doubles.">dbl_cross2</a>), the sum of the magnitudes of its products plus DBL_MIN, so 2^-48 of that bound covers the roundings of the differences and of the products, a product that underflows included. The squares of <code>R</code> and of the length of the segment are taken below their values, by 2^-44 of them and by 2^-1070 for a product that underflows, and the square of the cross product above it </p>
 
 </div>
 </div>

@@ -99,7 +99,11 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_a6a7a9b57d4a2a7fd276af0b008f0b393.html#a6a7a9b57d4a2a7fd276af0b008f0b393">cross_product_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_af7aa6df0ab605f3926301b439af379de.html#af7aa6df0ab605f3926301b439af379de">cross_product_sign_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_adcdfd1f436ed2be03f7f365c94438101.html#adcdfd1f436ed2be03f7f365c94438101">cross_product_sign_offset</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_aa755613da288571232d2f9cf97647995.html#aa755613da288571232d2f9cf97647995">dbl_cross2</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_aadd23315682f3e7f55eb9708eace91cd.html#aadd23315682f3e7f55eb9708eace91cd">dbl_cross2_sign</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_a36ec309245ec416429fe90c16beba4c3.html#a36ec309245ec416429fe90c16beba4c3">dbl_cross3</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="geo__dyadic_8h_a9da9e92ee5422968d56d2447987513d9.html#a9da9e92ee5422968d56d2447987513d9">dbl_cross3_of</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_a3ec347ea2711fadfb560562cd1b3bff3.html#a3ec347ea2711fadfb560562cd1b3bff3">dbl_dot2</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_aa046279baa747f2cd31488883689fadf.html#aa046279baa747f2cd31488883689fadf">dd_add</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_a05926f9ab96f93feaac00f1609abdf5d.html#a05926f9ab96f93feaac00f1609abdf5d">dd_mul</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__dyadic_8h_ad1afd6b7cb1aeba9bb4e73857081a1e3.html#ad1afd6b7cb1aeba9bb4e73857081a1e3">dd_sub</a></td></tr>
@@ -301,7 +305,14 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the cross product of two vectors in doubles and the sum of the magnitudes of the two products of each component, which bounds the error of the component a filter reads. </p>
+<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the cross product of two vectors in 3D in doubles. </p>
+<p >Each component is set with its bound, the sum of the magnitudes of its two products plus DBL_MIN (<a class="el" href="geo__dyadic_8h_aa755613da288571232d2f9cf97647995.html#aa755613da288571232d2f9cf97647995" title="Return the cross product of two vectors in the plane in doubles.">dbl_cross2</a>). Where each vector is the difference of two points rounded once, a component lies within 2^-50 of its bound for any finite doubles below the overflow: the roundings of its products and of its difference stay within 4 DBL_EPSILON of the bound, and a product that underflows errs by at most 2^-1075, which 2^-50 DBL_MIN covers, as <a class="el" href="geo__dyadic_8h_abf9258af255cf41a99437a69152df2a6.html#abf9258af255cf41a99437a69152df2a6" title="Return the product of two bounded values, with its bound.">ddb_mul</a> covers it by DDB_TINY, so a later product that scales the component scales its bound with it </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">u,v</td><td>Vectors, three coordinates each </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">x,mx</td><td>Components and their bounds </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

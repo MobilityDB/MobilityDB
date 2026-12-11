@@ -87,6 +87,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a69c6c6b079100024a363da97de4bf9a3.html#a69c6c6b079100024a363da97de4bf9a3">ARC_BAND_ROOTS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5c019a2eea2b17954a8c0af09da9d013.html#a5c019a2eea2b17954a8c0af09da9d013">arc_band_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_abc43a1d89e41719637aa8e24092313e6.html#abc43a1d89e41719637aa8e24092313e6">arc_band_roots_from</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0ae0cc7139868d906e9d16dd5ad456fd.html#a0ae0cc7139868d906e9d16dd5ad456fd">ARC_CHORD2_MIN</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a78cd28d737e82c34711b029b336a09be.html#a78cd28d737e82c34711b029b336a09be">arc_circle_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aab7b82e7d52779d802152a8afafb7d03.html#aab7b82e7d52779d802152a8afafb7d03">ARC_FILTER_MAX</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a4c02ef2f00fb7e7f3034dbd69938d31f.html#a4c02ef2f00fb7e7f3034dbd69938d31f">ARC_FILTER_MIN</a></td></tr>
@@ -1029,7 +1030,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return 1 if a ring runs counterclockwise, -1 if it runs clockwise, and 0 where the sum of doubles cannot be trusted to carry the sign. </p>
-<p >The sign of the shoelace sum over the input vertices, each term read relative to the first vertex. A term carries a rounding error of at most 4 DBL_EPSILON times the magnitudes of its two products, and each addition at most DBL_EPSILON times the partial sum, so the sign holds wherever the sum exceeds (n + 8) DBL_EPSILON times the magnitudes of all the products </p>
+<p >The sign of the shoelace sum over the input vertices, each term read relative to the first vertex. A term carries a rounding error of at most 4 DBL_EPSILON times the magnitudes of its two products plus DBL_MIN, which covers a product that underflows (<a class="el" href="geo__dyadic_8h_aa755613da288571232d2f9cf97647995.html#aa755613da288571232d2f9cf97647995" title="Return the cross product of two vectors in the plane in doubles.">dbl_cross2</a>), and each addition at most DBL_EPSILON times the partial sum, so the sign holds wherever the sum exceeds (n + 8) DBL_EPSILON times the sum of those magnitudes </p>
 
 </div>
 </div>
