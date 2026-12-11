@@ -66,6 +66,10 @@ extern int tcbuffersegm_intersection(Datum start1, Datum end1, Datum start2,
   Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 
+extern void tcbufferinst_disc(const TInstant *inst, double *x, double *y,
+  double *r);
+extern void tcbuffersegm_discs(const Cbuffer *s1, const Cbuffer *e1,
+  const Cbuffer *s2, const Cbuffer *e2, double seg[4][2], double rad[4]);
 extern int tcbuffersegm_length_roots_xy(double dx0, double dy0, double dx,
   double dy, double l0, double l1, long double roots[2]);
 extern int tcbuffersegm_dwithin_turnpt(Datum start1, Datum end1, Datum start2,
