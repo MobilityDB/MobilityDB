@@ -3192,13 +3192,13 @@ tpointseq_remove_repeated_points(const TSequence *seq, double tolerance,
 
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   instants[0] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *last = DATUM_POINT2D_P(tinstant_value_p(instants[0]));
+  const POINT2D *last = tpointinst_point2d(instants[0]);
   int npoints = 1;
   for (int i = 1; i < seq->count; i++)
   {
     bool last_point = (i == seq->count - 1);
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *pt = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *pt = tpointinst_point2d(inst);
 
     /* Don't drop points if we are running short of points */
     if (seq->count - i > min_points - npoints)
@@ -5223,7 +5223,7 @@ tpointseq_linear_find_splits(const TSequence *seq, int *count)
   assert(seq->count >= 2);
   const POINT2D **points = palloc(sizeof(POINT2D *) * seq->count);
   for (int i = 0; i < seq->count; i++)
-    points[i] = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
+    points[i] = tpointinst_point2d(TSEQUENCE_INST_N(seq, i));
   bool *result = pointarr_find_splits(points, seq->count, count);
   pfree(points);
   return result;

@@ -367,7 +367,7 @@ coordinates_as_mfjson_sb(stringbuffer_t *sb, const TInstant *inst, int maxdd)
   }
   else
   {
-    const POINT2D *pt = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *pt = tpointinst_point2d(inst);
     stringbuffer_append_double(sb, pt->x, maxdd);
     stringbuffer_append_char(sb, ',');
     stringbuffer_append_double(sb, pt->y, maxdd);
