@@ -135,7 +135,7 @@ main(void)
   err = meos_errno_reset();
   check("patch whose runs cover one of its three points answers NULL",
     pc == NULL);
-  check("the error number is a text input error", err == MEOS_ERR_TEXT_INPUT);
+  check("the error number is a WKB input error", err == MEOS_ERR_WKB_INPUT);
   size = wkb_patch(wkb, 1, 3, 3);
   pc = pcpatch_from_wkb(wkb, size);
   err = meos_errno_reset();

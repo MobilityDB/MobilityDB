@@ -1386,6 +1386,30 @@ SELECT pcpatchFromHexWKB('016100000001000000030000000315000000789C4B6160603801C4
 ERROR:  Could not parse pcpatch value: invalid dimension 0
 SELECT pcpatchFromHexWKB('016100000001000000FFFFFFFF0312000000789C4B6160603801C43A8C0C0C000BAF015A0312000000789C4B6160603801C43A8C0C0C000BAF015A');
 ERROR:  Could not parse pcpatch value: invalid dimension 0
+-- An invalid WKB is an invalid binary representation to the constructors from
+-- WKB and HexWKB, and its hex an invalid text representation to the input of
+-- the temporal type
+DO $$
+BEGIN
+  BEGIN
+    PERFORM pcpatchFromHexWKB('016100000001000000030000000105000000016400000001050000000164000000');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpatchFromHexWKB: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM pcpatchFromBinary('\x016100000001000000030000000105000000016400000001050000000164000000'::bytea);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpatchFromBinary: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM '016100000001000000030000000105000000016400000001050000000164000000@2024-01-01'::tpcpatch;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'tpcpatch input: %', SQLSTATE;
+  END;
+END $$;
+NOTICE:  pcpatchFromHexWKB: 22P03
+NOTICE:  pcpatchFromBinary: 22P03
+NOTICE:  tpcpatch input: 22P02
 DELETE FROM pointcloud_schemas WHERE pcid = 97;
 -------------------------------------------------------------------------------
 -- A value whose pcid names no schema

@@ -534,14 +534,22 @@ int main(void)
     "016100000001000000030000000315000000789C4B6160603801C43A8C0C0C13801800"
     "135A01EB0315000000789C4B6160603801C43A8C0C0C13801800135A01EB"
   };
+  /* The constructor from HexWKB refuses them as a WKB input error, as
+   * temporal_from_hexwkb does, and the text input of the type, which reads
+   * the same hex, as a text input error */
   int nrefused = 0;
   for (int i = 0; i < 7; i++)
   {
     Pcpatch *pb = pcpatch_from_hexwkb(bound_bad[i]);
-    if (pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT)
-      nrefused++;
+    bool wkb_refused = pb == NULL && meos_errno() == MEOS_ERR_WKB_INPUT;
     free(pb);
     meos_errno_reset();
+    pb = pcpatch_hex_in(bound_bad[i]);
+    bool text_refused = pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT;
+    free(pb);
+    meos_errno_reset();
+    if (wkb_refused && text_refused)
+      nrefused++;
   }
   printf("patches whose dimensions hold other bytes than they read refused: "
     "%d of 7\n", nrefused);
