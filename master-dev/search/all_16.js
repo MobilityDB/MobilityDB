@@ -3192,7 +3192,7 @@ var searchData=
   ['totalcount_3189',['totalcount',['../structTSequenceSet_a9382517852348dd679b7887855207cf1.html#a9382517852348dd679b7887855207cf1',1,'TSequenceSet']]],
   ['touch_3190',['touch',['../trgeo__distance_8txt_a23b4dd6324d092e9a4b500a36c3551ab.html#a23b4dd6324d092e9a4b500a36c3551ab',1,'touch():&#160;trgeo_distance.txt'],['../structTcbufferDwithin_ad6fd5e109b5601e835c6f070aded12ab.html#ad6fd5e109b5601e835c6f070aded12ab',1,'TcbufferDwithin::touch()']]],
   ['touched_3191',['touched',['../structDistGeom_aca70308181a9d1e6cc0f5e1343ed21c3.html#aca70308181a9d1e6cc0f5e1343ed21c3',1,'DistGeom']]],
-  ['touches_3192',['TOUCHES',['../meos__geo_8h_a24b4bb83270bd2149778ccb5712f264c.html#a24b4bb83270bd2149778ccb5712f264ca630af0842498f31e9688a9e2308ba459',1,'meos_geo.h']]],
+  ['touches_3192',['TOUCHES',['../meos__internal__geo_8h_a24b4bb83270bd2149778ccb5712f264c.html#a24b4bb83270bd2149778ccb5712f264ca630af0842498f31e9688a9e2308ba459',1,'meos_internal_geo.h']]],
   ['touches_3193',['touches',['../postgis_8h_a4a4ffc86be2289771ac3875476508449.html#a4a4ffc86be2289771ac3875476508449',1,'postgis.h']]],
   ['touches_5fcbuffer_5fcbuffer_3194',['touches_cbuffer_cbuffer',['../group__meos__cbuffer__base__rel_ga3180216313c7b8f1d4dbd0e3fb42acdc.html#ga3180216313c7b8f1d4dbd0e3fb42acdc',1,'touches_cbuffer_cbuffer(const Cbuffer *cb1, const Cbuffer *cb2):&#160;cbuffer.c'],['../group__meos__cbuffer__base__rel_ga3180216313c7b8f1d4dbd0e3fb42acdc.html#ga3180216313c7b8f1d4dbd0e3fb42acdc',1,'touches_cbuffer_cbuffer(const Cbuffer *cb1, const Cbuffer *cb2):&#160;cbuffer.c']]],
   ['tower_3195',['tower',['../structArrNode_a5fb78cdae883dd64e99985bc8de54e55.html#a5fb78cdae883dd64e99985bc8de54e55',1,'ArrNode']]],

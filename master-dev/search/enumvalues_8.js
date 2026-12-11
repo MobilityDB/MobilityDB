@@ -27,5 +27,5 @@ var searchData=
   ['intersect_5fop_24',['INTERSECT_OP',['../meos_2include_2temporal_2meos__catalog_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbad4078d10abda35f0c242f03f4c219254',1,'meos_catalog.h']]],
   ['intersect_5foverlap_25',['INTERSECT_OVERLAP',['../geo__funcs_8h_a994bab40ad09a41cd92442285329120c.html#a994bab40ad09a41cd92442285329120ca693338feba56baa2448c5e42c2182669',1,'geo_funcs.h']]],
   ['intersect_5fpoint_26',['INTERSECT_POINT',['../geo__funcs_8h_a994bab40ad09a41cd92442285329120c.html#a994bab40ad09a41cd92442285329120ca7c34cf0e2856ee1ff5882aef7a364dc7',1,'geo_funcs.h']]],
-  ['intersects_27',['INTERSECTS',['../meos__geo_8h_a24b4bb83270bd2149778ccb5712f264c.html#a24b4bb83270bd2149778ccb5712f264ca28e79ef0037d9e5a6d47d167d068c71a',1,'meos_geo.h']]]
+  ['intersects_27',['INTERSECTS',['../meos__internal__geo_8h_a24b4bb83270bd2149778ccb5712f264c.html#a24b4bb83270bd2149778ccb5712f264ca28e79ef0037d9e5a6d47d167d068c71a',1,'meos_internal_geo.h']]]
 ];
