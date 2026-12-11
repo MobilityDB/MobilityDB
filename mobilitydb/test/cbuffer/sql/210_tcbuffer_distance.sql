@@ -394,5 +394,13 @@ SELECT tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e
 SELECT tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]' <-> geometry 'Linestring(1e308 -1,1e308 1)';
 SELECT ST_AsText(shortestLine(tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]', geometry 'Linestring(1e308 -1,1e308 1)'));
 SELECT getTimestamp(nearestApproachInstant(tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]', geometry 'Linestring(1e308 -1,1e308 1)'));
+-- Centres whose coordinates differ by more than the largest double: the
+-- distance turns at the closest approach, at the middle of the segment
+SELECT tDistance(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Point(0 5)');
+
+-- Coordinates near 2^-66, read back by 2^66: the distance turns where the
+-- growing radius outpaces the approach of the centre, at 01:12:21.763361
+-- as at magnitude 1
+SELECT round(tDistance(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),4.0657581468206416e-20)@2001-01-03]', geometry 'Point(0 6.776263578034403e-20)') * 7.378697629483821e19, 6);
 
 -------------------------------------------------------------------------------

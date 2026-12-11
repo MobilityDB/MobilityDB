@@ -564,17 +564,17 @@ tpoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc)
  * @brief Return the temporal S2 cell of a temporal geodetic point at a level,
  * holding every cell the trajectory crosses
  * @param[in] temp Temporal point
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @csqlfn #Tgeogpoint_to_ts2cell()
  */
 Temporal *
-tgeogpoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc)
+tgeogpoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TGEOGPOINT(temp, NULL);
-  return tpoint_to_ts2cell(temp, level, border_inc);
+  return tpoint_to_ts2cell(temp, resolution, border_inc);
 }
 
 /**
@@ -584,17 +584,17 @@ tgeogpoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc)
  * @details The result holds every cell the trajectory crosses along its
  * straight lines in longitude and latitude.
  * @param[in] temp Temporal point
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @csqlfn #Tgeompoint_to_ts2cell()
  */
 Temporal *
-tgeompoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc)
+tgeompoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TGEOMPOINT(temp, NULL);
-  return tpoint_to_ts2cell(temp, level, border_inc);
+  return tpoint_to_ts2cell(temp, resolution, border_inc);
 }
 
 /*****************************************************************************
@@ -673,7 +673,7 @@ s2cell_cells(Datum *datums, int count)
  * @brief Return the fragments of a temporal planar point split by the S2
  * cells it crosses at a level, and the cell of each
  * @param[in] temp Temporal point
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @param[out] cells Cell of each fragment
@@ -681,7 +681,7 @@ s2cell_cells(Datum *datums, int count)
  * @csqlfn #Tgeompoint_s2cell_split()
  */
 Temporal **
-tgeompoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
+tgeompoint_s2cell_split(const Temporal *temp, int32 resolution, bool border_inc,
   S2CellId **cells, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -691,7 +691,7 @@ tgeompoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
   VALIDATE_TGEOMPOINT(temp, NULL); VALIDATE_NOT_NULL(cells, NULL);
 
   Datum *datum_cells;
-  Temporal **result = tpoint_s2cell_split(temp, level, border_inc,
+  Temporal **result = tpoint_s2cell_split(temp, resolution, border_inc,
     &datum_cells, count);
   if (! result)
     return NULL;
@@ -704,7 +704,7 @@ tgeompoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
  * @brief Return the fragments of a temporal geodetic point split by the S2
  * cells it crosses at a level, and the cell of each
  * @param[in] temp Temporal point
- * @param[in] level S2 level
+ * @param[in] resolution S2 level
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @param[out] cells Cell of each fragment
@@ -712,7 +712,7 @@ tgeompoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
  * @csqlfn #Tgeogpoint_s2cell_split()
  */
 Temporal **
-tgeogpoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
+tgeogpoint_s2cell_split(const Temporal *temp, int32 resolution, bool border_inc,
   S2CellId **cells, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -722,7 +722,7 @@ tgeogpoint_s2cell_split(const Temporal *temp, int32 level, bool border_inc,
   VALIDATE_TGEOGPOINT(temp, NULL); VALIDATE_NOT_NULL(cells, NULL);
 
   Datum *datum_cells;
-  Temporal **result = tpoint_s2cell_split(temp, level, border_inc,
+  Temporal **result = tpoint_s2cell_split(temp, resolution, border_inc,
     &datum_cells, count);
   if (! result)
     return NULL;

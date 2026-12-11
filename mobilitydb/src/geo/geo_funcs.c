@@ -259,6 +259,63 @@ Geo_same(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(result);
 }
 
+PGDLLEXPORT Datum Geog_contains(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_contains);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if the first geography contains the second one
+ * @sqlfn contains()
+ * @altsqlfn geoContains()
+ */
+Datum
+Geog_contains(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_contains(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
+PGDLLEXPORT Datum Geog_covers(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_covers);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if the first geography covers the second one
+ * @sqlfn covers()
+ * @altsqlfn geoCovers()
+ */
+Datum
+Geog_covers(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_covers(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
+PGDLLEXPORT Datum Geog_touches(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_touches);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if two geographies touch
+ * @sqlfn touches()
+ * @altsqlfn geoTouches()
+ */
+Datum
+Geog_touches(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_touches(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
 PGDLLEXPORT Datum Geog_intersects(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Geog_intersects);
 /**
@@ -386,7 +443,7 @@ Geo_area(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_area(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -408,7 +465,7 @@ Geo_perimeter(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_perimeter(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -459,7 +516,7 @@ Geo_distance(PG_FUNCTION_ARGS)
   double result = geo_distance(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -504,7 +561,7 @@ Geom_max_distance(PG_FUNCTION_ARGS)
   double result = geom_max_distance(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

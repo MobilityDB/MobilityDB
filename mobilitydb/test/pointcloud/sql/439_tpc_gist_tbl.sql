@@ -29,6 +29,16 @@ SELECT COUNT(*) AS idx_count FROM tbl_tpcpoint
 WHERE temp && tpcboxZT(0, 0, 0, 50, 50, 50,
   tstzspan '[2001-06-01, 2001-12-31]', 1);
 
+-- A timestamptz span set is answered on the span bounding it, by the index
+-- as by a sequential scan (its plan probes the index: op_spanset below)
+SELECT COUNT(*) AS idx_count FROM tbl_tpcpoint
+WHERE temp && tstzspanset '{[2001-02-01, 2001-03-01], [2001-09-01, 2001-10-01]}';
+SET enable_seqscan = on;
+SET enable_indexscan = off;
+SET enable_bitmapscan = off;
+SELECT COUNT(*) AS seq_count FROM tbl_tpcpoint
+WHERE temp && tstzspanset '{[2001-02-01, 2001-03-01], [2001-09-01, 2001-10-01]}';
+
 DROP INDEX tbl_tpcpoint_gist_idx;
 RESET enable_seqscan;
 RESET enable_indexscan;
@@ -216,7 +226,9 @@ SELECT pg_temp.test_probes_index('SELECT * FROM tbl_tpcpoint WHERE tpcboxOverlap
   pg_temp.test_probes_index('SELECT * FROM tbl_tpcpoint WHERE tpcboxBefore(temp, '
   'tstzspan ''[2001-06-01, 2001-12-31]'')') AS fn_before,
   pg_temp.test_probes_index('SELECT * FROM tbl_tpcpatch WHERE tpcboxOverbelow(temp, '
-  'tpcboxZT(0, 0, 0, 50, 50, 50, tstzspan ''[2001-06-01, 2001-12-31]'', 1))') AS fn_patch_overbelow;
+  'tpcboxZT(0, 0, 0, 50, 50, 50, tstzspan ''[2001-06-01, 2001-12-31]'', 1))') AS fn_patch_overbelow,
+  pg_temp.test_probes_index('SELECT * FROM tbl_tpcpoint WHERE temp && '
+  'tstzspanset ''{[2001-02-01, 2001-03-01], [2001-09-01, 2001-10-01]}''') AS op_spanset;
 
 DROP FUNCTION pg_temp.test_probes_index(text);
 

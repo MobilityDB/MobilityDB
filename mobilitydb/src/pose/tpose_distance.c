@@ -62,7 +62,7 @@ Distance_pose_geo(PG_FUNCTION_ARGS)
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
   double result = distance_pose_geo(pose, gs);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -82,7 +82,7 @@ Distance_geo_pose(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(1);
   double result = distance_pose_geo(pose, gs);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -103,7 +103,7 @@ Distance_pose_pose(PG_FUNCTION_ARGS)
   Pose *pose1 = PG_GETARG_POSE_P(0);
   Pose *pose2 = PG_GETARG_POSE_P(1);
   double result = distance_pose_pose(pose1, pose2);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -354,7 +354,7 @@ NAD_pose_stbox(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = distance_pose_stbox(pose, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -374,7 +374,7 @@ NAD_stbox_pose(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   Pose *pose = PG_GETARG_POSE_P(1);
   double result = distance_pose_stbox(pose, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -398,7 +398,7 @@ NAD_geo_tpose(PG_FUNCTION_ARGS)
   double result = nad_tpose_geo(temp, gs);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -420,7 +420,7 @@ NAD_tpose_geo(PG_FUNCTION_ARGS)
   double result = nad_tpose_geo(temp, gs);
   PG_FREE_IF_COPY(temp, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -443,7 +443,7 @@ NAD_tpose_stbox(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = nad_tpose_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -464,7 +464,7 @@ NAD_stbox_tpose(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tpose_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -487,7 +487,7 @@ NAD_pose_tpose(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tpose_pose(temp, pose);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -508,7 +508,7 @@ NAD_tpose_pose(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(1);
   double result = nad_tpose_pose(temp, pose);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -534,7 +534,7 @@ NAD_tpose_tpose(PG_FUNCTION_ARGS)
   double result = nad_tpose_tpose(temp1, temp2);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

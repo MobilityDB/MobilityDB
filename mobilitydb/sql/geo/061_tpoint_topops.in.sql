@@ -44,9 +44,21 @@ CREATE FUNCTION stboxContains(tstzspan, tgeompoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContains(tstzspanset, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxContains(tgeompoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContains(tgeompoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -59,7 +71,19 @@ CREATE OPERATOR @> (
 );
 CREATE OPERATOR @> (
   PROCEDURE = stboxContains,
+  LEFTARG = tstzspanset, RIGHTARG = tgeompoint,
+  COMMUTATOR = <@,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
   LEFTARG = tgeompoint, RIGHTARG = tstzspan,
+  COMMUTATOR = <@,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
+  LEFTARG = tgeompoint, RIGHTARG = tstzspanset,
   COMMUTATOR = <@,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -112,9 +136,21 @@ CREATE FUNCTION stboxContained(tstzspan, tgeompoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContained(tstzspanset, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxContained(tgeompoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContained(tgeompoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -127,7 +163,19 @@ CREATE OPERATOR <@ (
 );
 CREATE OPERATOR <@ (
   PROCEDURE = stboxContained,
+  LEFTARG = tstzspanset, RIGHTARG = tgeompoint,
+  COMMUTATOR = @>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
   LEFTARG = tgeompoint, RIGHTARG = tstzspan,
+  COMMUTATOR = @>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
+  LEFTARG = tgeompoint, RIGHTARG = tstzspanset,
   COMMUTATOR = @>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -180,9 +228,21 @@ CREATE FUNCTION stboxOverlaps(tstzspan, tgeompoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverlaps(tstzspanset, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxOverlaps(tgeompoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverlaps(tgeompoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -195,7 +255,19 @@ CREATE OPERATOR && (
 );
 CREATE OPERATOR && (
   PROCEDURE = stboxOverlaps,
+  LEFTARG = tstzspanset, RIGHTARG = tgeompoint,
+  COMMUTATOR = &&,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
   LEFTARG = tgeompoint, RIGHTARG = tstzspan,
+  COMMUTATOR = &&,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
+  LEFTARG = tgeompoint, RIGHTARG = tstzspanset,
   COMMUTATOR = &&,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -248,9 +320,21 @@ CREATE FUNCTION stboxSame(tstzspan, tgeompoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxSame(tstzspanset, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxSame(tgeompoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Same_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxSame(tgeompoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -263,7 +347,19 @@ CREATE OPERATOR ~= (
 );
 CREATE OPERATOR ~= (
   PROCEDURE = stboxSame,
+  LEFTARG = tstzspanset, RIGHTARG = tgeompoint,
+  COMMUTATOR = ~=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
   LEFTARG = tgeompoint, RIGHTARG = tstzspan,
+  COMMUTATOR = ~=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
+  LEFTARG = tgeompoint, RIGHTARG = tstzspanset,
   COMMUTATOR = ~=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -316,9 +412,21 @@ CREATE FUNCTION stboxAdjacent(tstzspan, tgeompoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAdjacent(tstzspanset, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxAdjacent(tgeompoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAdjacent(tgeompoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -331,7 +439,19 @@ CREATE OPERATOR -|- (
 );
 CREATE OPERATOR -|- (
   PROCEDURE = stboxAdjacent,
+  LEFTARG = tstzspanset, RIGHTARG = tgeompoint,
+  COMMUTATOR = -|-,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
   LEFTARG = tgeompoint, RIGHTARG = tstzspan,
+  COMMUTATOR = -|-,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
+  LEFTARG = tgeompoint, RIGHTARG = tstzspanset,
   COMMUTATOR = -|-,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -376,6 +496,25 @@ CREATE OPERATOR -|- (
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
 
+/*****************************************************************************/
+
+CREATE FUNCTION spanDistance(tstzspan, tgeompoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tgeompoint, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tgeompoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tgeompoint, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************
  * Temporal geography point
  *****************************************************************************/
@@ -386,9 +525,21 @@ CREATE FUNCTION stboxContains(tstzspan, tgeogpoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContains(tstzspanset, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxContains(tgeogpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContains(tgeogpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -401,7 +552,19 @@ CREATE OPERATOR @> (
 );
 CREATE OPERATOR @> (
   PROCEDURE = stboxContains,
+  LEFTARG = tstzspanset, RIGHTARG = tgeogpoint,
+  COMMUTATOR = <@,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
   LEFTARG = tgeogpoint, RIGHTARG = tstzspan,
+  COMMUTATOR = <@,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
+  LEFTARG = tgeogpoint, RIGHTARG = tstzspanset,
   COMMUTATOR = <@,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -454,9 +617,21 @@ CREATE FUNCTION stboxContained(tstzspan, tgeogpoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContained(tstzspanset, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxContained(tgeogpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContained(tgeogpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -469,7 +644,19 @@ CREATE OPERATOR <@ (
 );
 CREATE OPERATOR <@ (
   PROCEDURE = stboxContained,
+  LEFTARG = tstzspanset, RIGHTARG = tgeogpoint,
+  COMMUTATOR = @>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
   LEFTARG = tgeogpoint, RIGHTARG = tstzspan,
+  COMMUTATOR = @>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
+  LEFTARG = tgeogpoint, RIGHTARG = tstzspanset,
   COMMUTATOR = @>,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -522,9 +709,21 @@ CREATE FUNCTION stboxOverlaps(tstzspan, tgeogpoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverlaps(tstzspanset, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxOverlaps(tgeogpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverlaps(tgeogpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -537,7 +736,19 @@ CREATE OPERATOR && (
 );
 CREATE OPERATOR && (
   PROCEDURE = stboxOverlaps,
+  LEFTARG = tstzspanset, RIGHTARG = tgeogpoint,
+  COMMUTATOR = &&,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
   LEFTARG = tgeogpoint, RIGHTARG = tstzspan,
+  COMMUTATOR = &&,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
+  LEFTARG = tgeogpoint, RIGHTARG = tstzspanset,
   COMMUTATOR = &&,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -590,9 +801,21 @@ CREATE FUNCTION stboxSame(tstzspan, tgeogpoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxSame(tstzspanset, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxSame(tgeogpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Same_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxSame(tgeogpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -605,7 +828,19 @@ CREATE OPERATOR ~= (
 );
 CREATE OPERATOR ~= (
   PROCEDURE = stboxSame,
+  LEFTARG = tstzspanset, RIGHTARG = tgeogpoint,
+  COMMUTATOR = ~=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
   LEFTARG = tgeogpoint, RIGHTARG = tstzspan,
+  COMMUTATOR = ~=,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
+  LEFTARG = tgeogpoint, RIGHTARG = tstzspanset,
   COMMUTATOR = ~=,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -658,9 +893,21 @@ CREATE FUNCTION stboxAdjacent(tstzspan, tgeogpoint)
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAdjacent(tstzspanset, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxAdjacent(tgeogpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspan'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAdjacent(tgeogpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspanset'
   SUPPORT tspatial_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -673,7 +920,19 @@ CREATE OPERATOR -|- (
 );
 CREATE OPERATOR -|- (
   PROCEDURE = stboxAdjacent,
+  LEFTARG = tstzspanset, RIGHTARG = tgeogpoint,
+  COMMUTATOR = -|-,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
   LEFTARG = tgeogpoint, RIGHTARG = tstzspan,
+  COMMUTATOR = -|-,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
+  LEFTARG = tgeogpoint, RIGHTARG = tstzspanset,
   COMMUTATOR = -|-,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -717,6 +976,25 @@ CREATE OPERATOR -|- (
   COMMUTATOR = -|-,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
+
+/*****************************************************************************/
+
+CREATE FUNCTION spanDistance(tstzspan, tgeogpoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tgeogpoint, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tgeogpoint)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tgeogpoint, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 -- GENERATED-TEMPBOX-END stbox
 
 /*****************************************************************************/

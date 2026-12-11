@@ -41,6 +41,7 @@
 #include <meos_internal_geo.h>
 #include "temporal/lifting.h"
 #include "geo/postgis_funcs.h"
+#include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "pose/pose.h"
 #include "pose/tpose.h"
@@ -134,10 +135,8 @@ nai_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
   TInstant *resultgeom = nai_tgeo_geo(tpoint, gs, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp, resultgeom->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp->temptype, resultgeom->t);
-  pfree(tpoint); pfree(resultgeom);
+  TInstant *result = nai_value_of(temp, resultgeom);
+  pfree(tpoint);
   return result;
 }
 
@@ -161,10 +160,8 @@ nai_tpose_pose(const Temporal *temp, const Pose *pose)
   TInstant *res = nai_tgeo_geo(tpoint, geom, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp, res->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp->temptype, res->t);
-  pfree(geom); pfree(tpoint); pfree(res);
+  TInstant *result = nai_value_of(temp, res);
+  pfree(geom); pfree(tpoint);
   return result;
 }
 
@@ -189,9 +186,7 @@ nai_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
   TimestampTz t = min->t;
   pfree(dist);
   /* The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp1, t, false, &value);
-  return tinstant_make_free(value, temp1->temptype, t);
+  return nai_value_at(temp1, t);
 }
 
 /*****************************************************************************
@@ -205,6 +200,10 @@ nai_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal pose
  * @param[in] gs Geometry
  * @csqlfn #NAD_tpose_geo() #NAD_geo_tpose()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -216,7 +215,7 @@ nad_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   GSERIALIZED *traj = tpose_trajectory(temp);
   double result = pose_geo_distance(traj, gs);
@@ -231,6 +230,10 @@ nad_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal pose
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tpose_stbox() #NAD_stbox_tpose()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -248,12 +251,12 @@ nad_tpose_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   GSERIALIZED *traj = tpose_trajectory(temp1);
@@ -294,6 +297,10 @@ nad_tpose_pose(const Temporal *temp, const Pose *pose)
  * @brief Return the nearest approach distance of two temporal poses
  * @param[in] temp1,temp2 Temporal poses
  * @csqlfn #NAD_tpose_tpose()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -307,7 +314,7 @@ nad_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_tpose_tpose(temp1, temp2);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));

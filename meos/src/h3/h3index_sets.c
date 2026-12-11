@@ -401,15 +401,15 @@ h3_grid_path_cells(H3Index start, H3Index end)
  * @csqlfn #H3_cell_to_children()
  */
 Set *
-h3_cell_to_children(H3Index origin, int childRes)
+h3_cell_to_children(H3Index origin, int resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_H3INDEX_CELL(origin, NULL);
   int64_t max;
-  if (! ensure_h3_success(cellToChildrenSize(origin, childRes, &max)))
+  if (! ensure_h3_success(cellToChildrenSize(origin, resolution, &max)))
     return NULL;
   H3Index *cells = palloc0(max * sizeof(H3Index));
-  if (! ensure_h3_success(cellToChildren(origin, childRes, cells)))
+  if (! ensure_h3_success(cellToChildren(origin, resolution, cells)))
   {
     pfree(cells);
     return NULL;
@@ -447,7 +447,7 @@ h3_compact_cells(const Set *cells)
  * @csqlfn #H3_uncompact_cells()
  */
 Set *
-h3_uncompact_cells(const Set *cells, int res)
+h3_uncompact_cells(const Set *cells, int resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_H3INDEXSET(cells, NULL);
@@ -456,13 +456,13 @@ h3_uncompact_cells(const Set *cells, int res)
   for (int i = 0; i < n; ++i)
     in[i] = DatumGetH3Index(SET_VAL_N(cells, i));
   int64_t max;
-  if (! ensure_h3_success(uncompactCellsSize(in, n, res, &max)))
+  if (! ensure_h3_success(uncompactCellsSize(in, n, resolution, &max)))
   {
     pfree(in);
     return NULL;
   }
   H3Index *out = palloc0(max * sizeof(H3Index));
-  if (! ensure_h3_success(uncompactCells(in, n, out, max, res)))
+  if (! ensure_h3_success(uncompactCells(in, n, out, max, resolution)))
   {
     pfree(in); pfree(out);
     return NULL;

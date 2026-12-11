@@ -50,25 +50,7 @@
 #include "pose/posechain.h"
 #include "pose/tpose.h"
 #include "pose/tposechain.h"
-
-/**
- * @brief Return the instant of a temporal pose chain at the time of an
- * instant its composed pose answers, freeing that instant
- * @details The value is read from the chain itself, as #nai_tpose_geo reads
- * it from the temporal pose, since the closest value may be at an exclusive
- * bound
- */
-static TInstant *
-tposechain_inst_at(const Temporal *temp, TInstant *inst)
-{
-  if (! inst)
-    return NULL;
-  Datum value;
-  temporal_value_at_timestamptz(temp, inst->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp->temptype, inst->t);
-  pfree(inst);
-  return result;
-}
+#include "geo/tgeo_distance.h"
 
 /*****************************************************************************
  * Temporal distance
@@ -156,7 +138,7 @@ nai_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   Temporal *tpose = tposechain_to_tpose(temp);
   TInstant *inst = nai_tpose_geo(tpose, gs);
   pfree(tpose);
-  return tposechain_inst_at(temp, inst);
+  return nai_value_of(temp, inst);
 }
 
 /**
@@ -177,7 +159,7 @@ nai_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
   Pose *pose = posechain_to_pose(pc);
   TInstant *inst = nai_tpose_pose(tpose, pose);
   pfree(tpose); pfree(pose);
-  return tposechain_inst_at(temp, inst);
+  return nai_value_of(temp, inst);
 }
 
 /**
@@ -197,7 +179,7 @@ nai_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
   Temporal *tpose2 = tposechain_to_tpose(temp2);
   TInstant *inst = nai_tpose_tpose(tpose1, tpose2);
   pfree(tpose1); pfree(tpose2);
-  return tposechain_inst_at(temp1, inst);
+  return nai_value_of(temp1, inst);
 }
 
 /*****************************************************************************
@@ -211,6 +193,10 @@ nai_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal pose chain
  * @param[in] gs Geometry
  * @csqlfn #NAD_tposechain_geo() #NAD_geo_tposechain()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -232,6 +218,10 @@ nad_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal pose chain
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tposechain_stbox() #NAD_stbox_tposechain()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -274,6 +264,10 @@ nad_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
  * #nad_tpose_tpose answers it for their composed poses
  * @param[in] temp1,temp2 Temporal pose chains
  * @csqlfn #NAD_tposechain_tposechain()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double

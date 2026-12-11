@@ -133,8 +133,8 @@ Datum
 Th3index_cell_to_child_pos(PG_FUNCTION_ARGS)
 {
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-  int32 parent_res = PG_GETARG_INT32(1);
-  Temporal *result = th3index_cell_to_child_pos(temp, parent_res);
+  int32 resolution = PG_GETARG_INT32(1);
+  Temporal *result = th3index_cell_to_child_pos(temp, resolution);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
@@ -156,8 +156,8 @@ Th3index_child_pos_to_cell(PG_FUNCTION_ARGS)
 {
   Temporal *child_pos = PG_GETARG_TEMPORAL_P(0);
   Temporal *parent = PG_GETARG_TEMPORAL_P(1);
-  int32 child_res = PG_GETARG_INT32(2);
-  Temporal *result = th3index_child_pos_to_cell(child_pos, parent, child_res);
+  int32 resolution = PG_GETARG_INT32(2);
+  Temporal *result = th3index_child_pos_to_cell(child_pos, parent, resolution);
   PG_FREE_IF_COPY(child_pos, 0);
   PG_FREE_IF_COPY(parent, 1);
   PG_RETURN_TEMPORAL_P(result);

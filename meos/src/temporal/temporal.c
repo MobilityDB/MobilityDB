@@ -688,6 +688,7 @@ const GSERIALIZED *
 temporal_geom_p(const Temporal *temp)
 {
   assert(temp);
+  (void) temp;
 #if RGEO
   if (temp->temptype == T_TRGEOMETRY)
     return trgeometry_geom_p(temp);
@@ -2305,7 +2306,7 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
 /**
  * @ingroup meos_temporal_transf
  * @brief Return the occurrence of a temporal value at an origin
- * @details A temporal value describing a recurring phenomenon from a
+ * @details A temporal value describing a periodic phenomenon from a
  * reference origin, its template, occurs again at every other origin, such as
  * the origin of another service day given by #dateset_origins. The occurrence
  * at an origin is the template shifted by the elapsed duration from the
@@ -2468,8 +2469,9 @@ temporal_occurrences(const Temporal *temp, TimestampTz reference,
 
 /**
  * @ingroup meos_temporal_transf
- * @brief Return the estimated number of occurrences of a recurring value that
- * meet a period, from the means of the statistics of its origins and template
+ * @brief Return the estimated number of occurrences of a periodic temporal
+ * value that meet a period, from the means of the statistics of its origins
+ * and template
  * @details An occurrence meets the period exactly when its origin lies in an
  * interval as long as the period plus the duration of the template, as
  * #temporal_occurrence_origins finds them. With origins spread evenly over the
@@ -5047,6 +5049,7 @@ temporal_stops(const Temporal *temp, double maxdist,
  * @ingroup meos_temporal_accessor
  * @brief Return the integral (area under the curve) of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_integral()
  */
@@ -5077,6 +5080,7 @@ tnumber_integral(const Temporal *temp)
  * @ingroup meos_temporal_accessor
  * @brief Return the time-weighted average of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_twavg()
  */
@@ -5579,6 +5583,7 @@ temporal_bbox_sortkey_put(const bboxunion *box, MeosType bboxtype,
  * @param[in] inst Temporal instant
  * @param[out] out Buffer @nullable
  * @return The number of bytes of the key
+ * @errval 0
  */
 static size_t
 tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
@@ -5586,12 +5591,15 @@ tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
   Datum value = tinstant_value_p(inst);
   MeosType basetype = temptype_basetype(inst->temptype);
   size_t tsize = datum_sortkey_size(T_TIMESTAMPTZ);
+  size_t vsize = datum_sortkey_len(value, basetype);
+  if (! vsize)
+    return 0;
   if (out)
   {
     datum_sortkey_put(TimestampTzGetDatum(inst->t), T_TIMESTAMPTZ, out);
     datum_sortkey_put(value, basetype, out + tsize);
   }
-  return tsize + datum_sortkey_len(value, basetype);
+  return tsize + vsize;
 }
 
 /**
@@ -5619,6 +5627,7 @@ tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
  * @param[in] temp Temporal value
  * @param[out] out Buffer @nullable
  * @return The number of bytes of the key
+ * @errval 0
  */
 static size_t
 temporal_sortkey_put(const Temporal *temp, uint8_t *out)
@@ -5648,24 +5657,37 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
   const GSERIALIZED *geom = temporal_geom_p(temp);
   if (geom)
   {
+    size_t n = geo_sortkey_size(geom);
+    if (! n)
+      return 0;
     if (out)
       geo_sortkey_put(geom, out + result);
-    result += geo_sortkey_size(geom);
+    result += n;
   }
 
   const Temporal *utemp = temporal_unwrapped(temp);
   switch (utemp->subtype)
   {
     case TINSTANT:
-      result += tinstant_sortkey_put((const TInstant *) utemp,
+    {
+      size_t n = tinstant_sortkey_put((const TInstant *) utemp,
         out ? out + result : NULL);
+      if (! n)
+        return 0;
+      result += n;
       break;
+    }
     case TSEQUENCE:
     {
       const TSequence *seq = (const TSequence *) utemp;
       for (int i = 0; i < seq->count; i++)
-        result += tinstant_sortkey_put(TSEQUENCE_INST_N(seq, i),
+      {
+        size_t n = tinstant_sortkey_put(TSEQUENCE_INST_N(seq, i),
           out ? out + result : NULL);
+        if (! n)
+          return 0;
+        result += n;
+      }
       break;
     }
     default: /* TSEQUENCESET */
@@ -5675,8 +5697,13 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
       {
         const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
         for (int j = 0; j < seq->count; j++)
-          result += tinstant_sortkey_put(TSEQUENCE_INST_N(seq, j),
+        {
+          size_t n = tinstant_sortkey_put(TSEQUENCE_INST_N(seq, j),
             out ? out + result : NULL);
+          if (! n)
+            return 0;
+          result += n;
+        }
       }
     }
   }
@@ -5709,6 +5736,7 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
  * when #temporal_eq holds; #temporal_sortkey_put states the fields of the key
  * @param[in] temp Temporal value
  * @param[out] size Number of bytes of the key
+ * @errval NULL
  * @see #temporal_sortkey
  */
 uint8_t *
@@ -5716,6 +5744,8 @@ temporal_sortkey_intl(const Temporal *temp, size_t *size)
 {
   assert(temp); assert(size); assert(temporal_sortkey_type(temp->temptype));
   *size = temporal_sortkey_put(temp, NULL);
+  if (! *size)
+    return NULL;
   uint8_t *result = palloc(*size);
   temporal_sortkey_put(temp, result);
   return result;

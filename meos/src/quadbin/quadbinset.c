@@ -270,12 +270,12 @@ quadbinset_grid_disk(const Set *cells, int k)
  * @csqlfn #Quadbin_cell_to_children()
  */
 Set *
-quadbin_cell_to_children_set(Quadbin origin, int children_resolution)
+quadbin_cell_to_children_set(Quadbin origin, int resolution)
 {
   /* #quadbin_cell_to_children ensures the validity of the resolution */
   int count;
   Quadbin *cells = quadbin_cell_to_children(origin,
-    (uint32_t) children_resolution, &count);
+    (uint32_t) resolution, &count);
   if (! cells)
     return NULL;
   return quadbinset_from_buffer(cells, count);

@@ -1059,9 +1059,10 @@ dggs_arc_init(double lon1, double lat1, double lon2, double lat2,
   arc->endlon[0] = lon1; arc->endlat[0] = lat1;
   arc->endlon[1] = lon2; arc->endlat[1] = lat2;
   /* Two endpoints stating one position span no path: a pole stated at two
-   * longitudes, or a position stated at longitudes a turn apart, which the
-   * angles place a rounding apart instead */
-  if (lat1 == lat2 && (fabs(lat1) == 90.0 || fabs(lon1 - lon2) == 360.0))
+   * longitudes, or a position stated at longitudes whole turns apart, which
+   * the angles place a rounding apart instead (#lonlat_same_position) */
+  const POINT2D e1 = { lon1, lat1 }, e2 = { lon2, lat2 };
+  if (lonlat_same_position(&e1, &e2, false))
     return false;
   arc->dist = sphere_distance(&g1, &g2);
   if (arc->dist <= 0.0)
@@ -4305,7 +4306,7 @@ dggs_dvec_cross(const double *a, const double *b, double *r)
  * exactly; the fraction only places a crossing in time, where its
  * microsecond is read exactly (#geodetic_arc_fraction_cmp)
  */
-static double
+double
 dggs_arc_fraction_approx(const double *p0, const double *p1, const double *x)
 {
   double c[3], m[3];

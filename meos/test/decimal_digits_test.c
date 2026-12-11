@@ -181,15 +181,15 @@ int main(void)
   meos_errno_reset();
   free(pose);
 
-  /* GeoPose, which writes a geodetic pose, reads a negative precision as its
-   * lossless form, the default of every asGeoPose declaration */
+  /* So is a geodetic pose written in GeoPose */
   Pose *gpose = pose_in("Geodpose(Point(1 1),0.5)");
   assert(gpose);
   str = pose_as_geopose(gpose, 0, -1, &size_out);
-  printf("pose_as_geopose(gpose, 0, -1): %s, errno %d\n",
-    str ? str : "NULL", meos_errno());
-  assert(str && meos_errno() == 0);
-  free(str); free(gpose);
+  printf("pose_as_geopose(gpose, 0, -1): %s, errno %d\n", str ? "a value" : "NULL",
+    meos_errno());
+  assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_errno_reset();
+  free(gpose);
 
   /* So is a circular buffer */
   Cbuffer *cb = cbuffer_in("Cbuffer(Point(1 1),0.5)");

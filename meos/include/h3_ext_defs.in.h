@@ -45,16 +45,16 @@ extern uint64 h3index_hash_extended(H3Index cell, uint64 seed);
  * `origin` itself at k=0). */
 extern Set *h3_grid_disk(H3Index origin, int k);
 
-/** Return all children of `origin` at resolution `childRes`. */
-extern Set *h3_cell_to_children(H3Index origin, int childRes);
+/** Return all children of `origin` at `resolution`. */
+extern Set *h3_cell_to_children(H3Index origin, int resolution);
 
 /** Return the compacted representation of `cells` (finer cells merged
  * up into parents where the full hexagonal set of siblings is present). */
 extern Set *h3_compact_cells(const Set *cells);
 
-/** Return the uncompacted representation of `cells` at resolution `res`
- * (fails if any input is finer than `res`). */
-extern Set *h3_uncompact_cells(const Set *cells, int res);
+/** Return the uncompacted representation of `cells` at `resolution`
+ * (fails if any input is finer than `resolution`). */
+extern Set *h3_uncompact_cells(const Set *cells, int resolution);
 
 /** Return all cells at exactly `k` grid steps from `origin`.
  * Fails near pentagons (libh3's unsafe ring). */

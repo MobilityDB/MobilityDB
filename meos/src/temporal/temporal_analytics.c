@@ -2383,10 +2383,9 @@ path_print(Match *path, int count)
 {
   size_t len = 0;
   char buf[MAX_PATH_LEN];
-  int k = 0;
-  for (int i = count - 1; i >= 0; i--)
+  for (int k = 0; k < count; k++)
     len += snprintf(buf + len, MAX_PATH_LEN - len - 1,
-      "%d: (%2d,%2d)\n", k++, path[i].i, path[i].j);
+      "%d: (%2d,%2d)\n", k, path[k].i, path[k].j);
   meos_error(WARNING, 0, "PATH:\n%s", buf);
   return;
 }
@@ -2398,6 +2397,8 @@ path_print(Match *path, int count)
  * @param[in] dist Matrix keeping the distances
  * @param[in] count1,count2 Number of rows and columns of the matrix
  * @param[out] count Number of elements of the similarity path
+ * @return Pairs `(i,j)` of an instant `i` of the first value and an instant
+ * `j` of the second one, from `(0,0)` to `(count1-1,count2-1)`
  */
 static Match *
 tinstarr_similarity_path(double *dist, int count1, int count2, int *count)
@@ -2431,6 +2432,13 @@ tinstarr_similarity_path(double *dist, int count1, int count2, int *count)
       i--;
     else /* j > 0 */
       j--;
+  }
+  /* The walk goes from the last pair to the first one */
+  for (int l = 0, r = k - 1; l < r; l++, r--)
+  {
+    Match pair = result[l];
+    result[l] = result[r];
+    result[r] = pair;
   }
   *count = k;
   return result;
@@ -2564,6 +2572,17 @@ temporal_similarity_path(const Temporal *temp1, const Temporal *temp2,
       (TInstant **) instants2, count2, simfunc, spheroid, count) :
     tinstarr_similarity_matrix((TInstant **) instants2, count2,
       (TInstant **) instants1, count1, simfunc, spheroid, count);
+  /* The matrix has the longer value in its rows, and each pair states the
+   * instant of the first value, then of the second */
+  if (count1 <= count2)
+  {
+    for (int k = 0; k < *count; k++)
+    {
+      int i = result[k].i;
+      result[k].i = result[k].j;
+      result[k].j = i;
+    }
+  }
   /* Free memory */
   pfree(instants1); pfree(instants2);
   return result;
@@ -2571,11 +2590,13 @@ temporal_similarity_path(const Temporal *temp1, const Temporal *temp2,
 
 /**
  * @ingroup meos_temporal_analytics_similarity
- * @brief Return the Frechet distance between two temporal values
+ * @brief Return the instant pairs matched by the discrete Frechet distance
  * @param[in] temp1,temp2 Temporal values
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
+ * @return Pairs `(i,j)` of an instant `i` of `temp1` and an instant `j` of
+ * `temp2`, from the first instants to the last ones
  * @csqlfn #Temporal_frechet_distance_path()
  */
 Match *
@@ -2593,11 +2614,13 @@ temporal_frechet_distance_path(const Temporal *temp1, const Temporal *temp2,
 
 /**
  * @ingroup meos_temporal_analytics_similarity
- * @brief Return the Dynamic Time Warp distance between two temporal values
+ * @brief Return the instant pairs matched by the Dynamic Time Warp distance
  * @param[in] temp1,temp2 Temporal values
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
  * @param[out] count Number of elements of the output array
+ * @return Pairs `(i,j)` of an instant `i` of `temp1` and an instant `j` of
+ * `temp2`, from the first instants to the last ones
  * @csqlfn #Temporal_dyn_time_warp_path()
  */
 Match *
@@ -2650,7 +2673,7 @@ tinstarr_hausdorff_distance(TInstant **instants1, int count1,
       if (cmin < cmax)
         break;
     }
-    if (cmax < cmin && cmin < DBL_MAX)
+    if (cmax < cmin)
       cmax = cmin;
   }
   for (j = 0; j < count2; j++)
@@ -2666,7 +2689,7 @@ tinstarr_hausdorff_distance(TInstant **instants1, int count1,
       if (cmin < cmax)
         break;
     }
-    if (cmax < cmin && cmin < DBL_MAX)
+    if (cmax < cmin)
       cmax = cmin;
   }
   return cmax;
@@ -3101,72 +3124,31 @@ dist3d_pt_pt(const POINT3DZ *p1, const POINT3DZ *p2)
 }
 
 /**
- * @brief Return the 2D distance between the point the segment
+ * @brief Return the 2D distance between the point and the segment
+ * @details The root of the square of #point_segment_distance_sqr_approx
  * @param[in] p Point
  * @param[in] A,B Points defining the segment
- * @see http://geomalgorithms.com/a02-_lines.html
- * @note Derived from the PostGIS function lw_dist2d_pt_seg in
- * file measures.c
  */
 static double
 dist2d_pt_seg(const POINT2D *p, const POINT2D *A, const POINT2D *B)
 {
-  POINT2D c;
-  double r;
-  /* If start==end, then use pt distance */
-  if (A->x == B->x && A->y == B->y)
-    return dist2d_pt_pt(p, A);
-
-  r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) ) /
-      ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) );
-
-  if (r < 0) /* If the first vertex A is closest to the point p */
-    return dist2d_pt_pt(p, A);
-  if (r > 1)  /* If the second vertex B is closest to the point p */
-    return dist2d_pt_pt(p, B);
-
-  /* else if the point p is closer to some point between a and b
-  then we find that point and send it to dist2d_pt_pt */
-  c.x = A->x + r * (B->x - A->x);
-  c.y = A->y + r * (B->y - A->y);
-
-  return dist2d_pt_pt(p, &c);
+  const double cp[2] = {p->x, p->y}, ca[2] = {A->x, A->y},
+    cb[2] = {B->x, B->y};
+  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 2));
 }
 
 /**
- * @brief Return the 3D distance between the point the segment
+ * @brief Return the 3D distance between the point and the segment
+ * @details The root of the square of #point_segment_distance_sqr_approx
  * @param[in] p Point
  * @param[in] A,B Points defining the segment
- * @note Derived from the PostGIS function lw_dist3d_pt_seg in file
- * measures3d.c
- * @see http://geomalgorithms.com/a02-_lines.html
  */
 static double
 dist3d_pt_seg(const POINT3DZ *p, const POINT3DZ *A, const POINT3DZ *B)
 {
-  POINT3DZ c;
-  double r;
-  /* If start==end, then use pt distance */
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y) && FP_EQUALS(A->z, B->z))
-    return dist3d_pt_pt(p, A);
-
-  r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) +
-        (p->z-A->z) * (B->z-A->z) ) /
-      ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) +
-        (B->z-A->z) * (B->z-A->z) );
-
-  if (r < 0) /* If the first vertex A is closest to the point p */
-    return dist3d_pt_pt(p, A);
-  if (r > 1) /* If the second vertex B is closest to the point p */
-    return dist3d_pt_pt(p, B);
-
-  /* If the point p is closer to some point between a and b, then we find that
-     point and send it to dist3d_pt_pt */
-  c.x = A->x + r * (B->x - A->x);
-  c.y = A->y + r * (B->y - A->y);
-  c.z = A->z + r * (B->z - A->z);
-
-  return dist3d_pt_pt(p, &c);
+  const double cp[3] = {p->x, p->y, p->z}, ca[3] = {A->x, A->y, A->z},
+    cb[3] = {B->x, B->y, B->z};
+  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 3));
 }
 
 /**
@@ -3682,6 +3664,10 @@ tinstarr_lcss_distance(const TInstant **instants1, int count1,
  * @param[in] epsilon Maximum distance for two instants to match
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for temporal geographies only, as in #stbox_area
+ * @note No two instants match within a negative distance, so the values have
+ * no such distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
  * @csqlfn #Temporal_lcss_distance()
@@ -3697,7 +3683,7 @@ temporal_lcss_distance(const Temporal *temp1, const Temporal *temp2,
   /* No two instants match within a negative distance, so the values have no
    * such distance, which is an answer */
   if (epsilon < 0)
-    return DBL_MAX;
+    return -1.0;
 
   int count1, count2;
   const TInstant **instants1 = temporal_insts_p(temp1, &count1);

@@ -83,6 +83,8 @@ tpc_gist_get_tpcbox(FunctionCallInfo fcinfo, TPCBox *result, MeosType type)
     Span *s = PG_GETARG_SPAN_P(1);
     tstzspan_set_tpcbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_tpcbox(PG_GETARG_SPANSET_P(1), result);
   else if (type == T_TPCBOX)
   {
     TPCBox *box = PG_GETARG_TPCBOX_P(1);
@@ -406,6 +408,10 @@ tpcbox_gist_distance(FunctionCallInfo fcinfo, bool boxcolumn)
 
   double distance = nad_tpcbox_tpcbox(key, &query);
 
+  /* Boxes with no nearest approach, which the operator answers with NULL,
+   * order after every distance */
+  if (distance < 0.0)
+    distance = DBL_MAX;
   /* An inner entry, and a leaf entry the executor rechecks, carry a bounding
    * box rather than the value, so what they report is lowered to stay under
    * the distance the ordering operator computes. The exact leaf of a column of

@@ -163,10 +163,11 @@ lwgeom_set_handlers(lwallocator allocator, lwreallocator reallocator,
 	if ( reallocator ) lwrealloc_var = reallocator;
 	if ( freeor ) lwfree_var = freeor;
 
-	/* MEOS: the reporters are process-wide policy that every host thread
-	 * installs through meos_initialize, so publish them atomically, the same
-	 * release/acquire pair MEOS uses for its own error handler. The allocators
-	 * keep plain assignment: a host chooses those before it starts threads. */
+	/* MEOS: the reporters are process-wide policy that meos_initialize
+	 * installs once for the process, before the threads that read them start,
+	 * and they are published atomically, the same release/acquire pair MEOS
+	 * uses for its own error handler. The allocators keep plain assignment: a
+	 * host chooses those before it starts threads. */
 	if ( errorreporter )
 		__atomic_store_n(&lwerror_var, errorreporter, __ATOMIC_RELEASE);
 	if ( noticereporter )

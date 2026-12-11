@@ -1426,6 +1426,7 @@ TNPOINT_CONFIG = dict(
         # Mapping a geometry onto the network needs a value that lies on a
         # route of the ways file, in the SRID that file declares.
         "geompoint_to_npoint":          {0: "geom_ways1"},
+        "geompoint_to_npoint_tolerance": {0: "geom_ways1"},
         "geom_to_nsegment":             {0: "geom_ways1"},
         "tgeompoint_to_tnpoint":        {0: "tpoint_ways1"},
         # Crossing a temporal network point with a geometry or a box needs the
@@ -1740,6 +1741,9 @@ TGEOMETRY_CONFIG = dict(
         "geog_perimeter":    {0: "geog1"},
         "geog_dwithin":      {0: "geog1", 1: "geog1"},
         "geog_intersects":   {0: "geog1", 1: "geog1"},
+        "geog_contains":     {0: "geog1", 1: "geog_point1"},
+        "geog_covers":       {0: "geog1", 1: "geog_point1"},
+        "geog_touches":      {0: "geog1", 1: "geog_point1"},
         "geog_disjoint":     {0: "geog1", 1: "geog1"},
         "geog_distance":     {0: "geog1", 1: "geog1"},
         "geog_shortestline": {0: "geog1", 1: "geog1"},
@@ -1851,6 +1855,10 @@ TGEOMETRY_CONFIG = dict(
             {"STBox *": "stbox_zt1", "Temporal *": "tpoint_z1"},
         r"(?:^|_)(?:before|after|overbefore|overafter)_":
             {"STBox *": "stbox_zt1"},
+        # A timestamptz span or span set shares only the time dimension with a
+        # box, so its topological operators need a box carrying one.
+        r"_(?:tstzspan_stbox|stbox_tstzspan|tstzspanset_stbox|stbox_tstzspanset)$":
+            {"STBox *": "stbox_zt1"},
     },
     skip={
         # Functions whose argument types need bespoke setup the
@@ -1897,6 +1905,9 @@ TGEOMETRY_CONFIG = dict(
    * systems are supported"). */
   GSERIALIZED *geom_lonlat1 = geom_in("SRID=4326;Point(2 49)", -1);
   GSERIALIZED *geog1 = geog_in("SRID=4326;Polygon((2 49,3 49,3 50,2 50,2 49))", -1);
+  /* A position inside geog1, for the covers of a geography, which answers a
+   * point or a multipoint and refuses a polygon. */
+  GSERIALIZED *geog_point1 = geog_in("SRID=4326;Point(2.5 49.5)", -1);
   Set *geomset1 = geomset_in("{\\"SRID=5676;Point(0 0)\\", \\"SRID=5676;Point(1 1)\\"}");
   STBox *stbox1 = stbox_in("SRID=5676;STBOX X((0, 0), (10, 10))");
   Set *geomset_lonlat1 = geomset_in("{\\"SRID=4326;Point(2 49)\\", \\"SRID=4326;Point(3 49)\\"}");
@@ -2147,6 +2158,7 @@ TGEOMETRY_CONFIG = dict(
   free(geom1);
   free(geom_lonlat1);
   free(geog1);
+  free(geog_point1);
   free(geom_point1);
   free(geom_point2);
   free(geom_pointz1);

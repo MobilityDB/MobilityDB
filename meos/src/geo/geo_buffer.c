@@ -12833,6 +12833,8 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   }
 
   lwg = lwgeom_from_gserialized(gs);
+  if (! lwg)
+    return NULL;
   if (! lwgeom_isfinite(lwg))
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,

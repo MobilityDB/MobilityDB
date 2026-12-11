@@ -347,3 +347,22 @@ SELECT getTime(atGeometry(
 SELECT getTime(atGeometry(
   trgeometry 'PolyhedralSurface Z(((-1 -1 -1,-1 1 -1,1 1 -1,1 -1 -1,-1 -1 -1)),((-1 -1 1,1 -1 1,1 1 1,-1 1 1,-1 -1 1)),((-1 -1 -1,1 -1 -1,1 -1 1,-1 -1 1,-1 -1 -1)),((-1 1 -1,-1 1 1,1 1 1,1 1 -1,-1 1 -1)),((-1 -1 -1,-1 -1 1,-1 1 1,-1 1 -1,-1 -1 -1)),((1 -1 -1,1 1 -1,1 1 1,1 -1 1,1 -1 -1)));[Pose(Point(-3 0 7),1,0,0,0)@2001-01-01, Pose(Point(3 0 7),1,0,0,0)@2001-01-02]',
   geometry 'Polygon((-0.5 -0.5,0.5 -0.5,0.5 0.5,-0.5 0.5,-0.5 -0.5))'));
+-- A flat square stood upright by a quarter turn about x and translating
+-- along x casts the segment from (x 0) to (x+2 0) on the ground: it never
+-- meets the square above that segment nor the point (1 1), and meets the
+-- point (3 0) while the segment covers it
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
+  geometry 'Polygon((1 1,2 1,2 2,1 2,1 1))'));
+SELECT getTime(minusGeometry(
+  trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
+  geometry 'Polygon((1 1,2 1,2 2,1 2,1 1))'));
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
+  geometry 'Point(1 1)'));
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
+  geometry 'Point(3 0)'));
+SELECT getTime(minusGeometry(
+  trgeometry 'Polygon((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0));[Pose(Point(0 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-01, Pose(Point(5 0 0),0.7071067811865476,0.7071067811865476,0,0)@2001-01-02]',
+  geometry 'Point(3 0)'));

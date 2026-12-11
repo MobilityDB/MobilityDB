@@ -45,10 +45,20 @@ CREATE FUNCTION eContains(geometry, tgeompoint)
   AS 'MODULE_PATHNAME', 'Econtains_geo_tgeo'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eContains(geography, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Econtains_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
 
 CREATE FUNCTION aContains(geometry, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Acontains_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aContains(geography, tgeogpoint)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Acontains_geo_tgeo'
   SUPPORT tspatial_supportfn
@@ -63,10 +73,20 @@ CREATE FUNCTION eCovers(geometry, tgeompoint)
   AS 'MODULE_PATHNAME', 'Ecovers_geo_tgeo'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eCovers(geography, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ecovers_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
 
 CREATE FUNCTION aCovers(geometry, tgeompoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Acovers_geo_tgeo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aCovers(geography, tgeogpoint)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Acovers_geo_tgeo'
   SUPPORT tspatial_supportfn
@@ -214,6 +234,16 @@ CREATE FUNCTION eTouches(tgeompoint, geometry)
   AS 'MODULE_PATHNAME', 'Etouches_tpoint_geo'
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eTouches(geography, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Etouches_geo_tpoint'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eTouches(tgeogpoint, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Etouches_tpoint_geo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************/
 
@@ -223,6 +253,16 @@ CREATE FUNCTION aTouches(geometry, tgeompoint)
   SUPPORT tspatial_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION aTouches(tgeompoint, geometry)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Atouches_tpoint_geo'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aTouches(geography, tgeogpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Atouches_geo_tpoint'
+  SUPPORT tspatial_supportfn
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aTouches(tgeogpoint, geography)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Atouches_tpoint_geo'
   SUPPORT tspatial_supportfn

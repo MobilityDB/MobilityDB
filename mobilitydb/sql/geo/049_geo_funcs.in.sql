@@ -95,6 +95,18 @@ CREATE FUNCTION orderingEquals(geometry, geometry)
   AS 'MODULE_PATHNAME', 'Geo_same'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION contains(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geog_contains'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION covers(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geog_covers'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION touches(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geog_touches'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION disjoint(geography, geography)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Geog_disjoint'

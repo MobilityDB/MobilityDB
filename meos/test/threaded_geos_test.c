@@ -34,8 +34,10 @@
  * surface, WKT parsing of temporal points, WKB roundtrip, temporal
  * accessors, and per-thread geometry distance calls.
  *
- * Each worker thread independently runs the full lifecycle:
- * meos_initialize() →
+ * The program calls meos_initialize() and installs the no-exit error
+ * handler once, then each worker thread runs the lifecycle of a thread, as
+ * doc/specs/meos-caches.md states it:
+ * meos_initialize_collation() and meos_initialize_timezone() →
  * parse a unique polygon + point pair and a unique tgeompoint trajectory →
  * hot loop:
  * geom_intersects2d / geom_contains / geom_covers / geom_distance2d
@@ -82,10 +84,9 @@ worker(void *arg)
 {
   worker_arg *w = (worker_arg *) arg;
 
-  meos_initialize();
-  /* A failing call answers NULL and is counted, rather than ending the
-   * process, as in every host binding MEOS */
-  meos_initialize_noexit_error_handler();
+  /* Each thread initializes its own collation and time zone, the program
+   * having initialized MEOS once in main */
+  meos_initialize_collation();
   meos_initialize_timezone("UTC");
 
   /* A unique polygon per thread; a point that is always inside it. */
@@ -205,6 +206,12 @@ main(int argc, char **argv)
     return 2;
   }
 
+  /* MEOS and its error handler once for the process: a failing call answers
+   * NULL and is counted, rather than ending the process, as in every host
+   * binding MEOS */
+  meos_initialize();
+  meos_initialize_noexit_error_handler();
+
   for (int i = 0; i < nthreads; i++)
   {
     args[i].id = i;
@@ -226,6 +233,7 @@ main(int argc, char **argv)
 
   free(tids);
   free(args);
+  meos_finalize();
 
   printf("threaded_geos_test: %d threads x %d iters, %d errors\n",
     nthreads, iters, total_errors);

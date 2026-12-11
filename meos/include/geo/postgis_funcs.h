@@ -67,11 +67,33 @@ extern GSERIALIZED* geom_serialize(LWGEOM *lwgeom);
 extern GSERIALIZED* geog_serialize(LWGEOM *lwgeom);
 extern bool ensure_valid_geography(const LWGEOM *geom);
 
+/* The cover of a position by a geography polygon, exact on the degrees */
+typedef struct GeogPolyCover GeogPolyCover;
+/* Where a geography places a position: outside it, inside it or on its
+ * boundary (#geog_gs_locate_lonlat) */
+#define GEOG_LOCATE_OUTSIDE 0
+#define GEOG_LOCATE_INTERIOR 1
+#define GEOG_LOCATE_BOUNDARY 2
+extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
+extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
+  double lat);
+extern int geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon,
+  double lat);
+extern int geog_edge_holds_lonlat(const POINT2D *a, const POINT2D *b,
+  const POINT2D *p);
+extern bool geog_poly_covers_lonlat(const LWPOLY *poly, double lon,
+  double lat);
+extern int geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
+extern int geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
+
 /* Functions adapted from gserialized_typmod.c */
 
 extern GSERIALIZED *postgis_valid_typmod(GSERIALIZED *gs, int32_t typmod);
 
-extern char *geo_as_wkt(const GSERIALIZED *gs, int precision, bool extended,
+extern char *geo_as_wkt(const GSERIALIZED *gs, int maxdd, bool extended,
   size_t *size_out);
 
 /* Functions adapted from lwgeom_box.c */
@@ -90,8 +112,6 @@ extern bool geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
 extern bool geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
-extern double geom_distance2d_disc(const double *c, double r,
-  const GSERIALIZED *gs);
 extern double geom_distance2d_disc_witness(const double *c, double r,
   const GSERIALIZED *gs, double *seg, bool *inside);
 extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);
@@ -104,5 +124,16 @@ extern LWGEOM *lwgeom_line_interpolate_point(LWGEOM *geom, double fraction,
   int32_t srid, char repeat);
 
 /*****************************************************************************/
+
+/**
+ * @brief Return the double nearest the distance of a geometry of straight
+ * edges or of faces to the disc of centre @p c and radius @p r, 2D, or -1 for
+ * a geometry of another type, as #geom_distance2d_disc_witness answers it
+ */
+static inline double
+geom_distance2d_disc(const double *c, double r, const GSERIALIZED *gs)
+{
+  return geom_distance2d_disc_witness(c, r, gs, NULL, NULL);
+}
 
 #endif /* __POSTGIS_FUNCS_H__ */

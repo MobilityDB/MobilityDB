@@ -58,7 +58,7 @@
 /* PostGIS */
 #include <liblwgeom.h>
 #include <liblwgeom_internal.h>  /* lwpoly_contains_point, LW_OUTSIDE */
-#include <lwgeodetic.h>  /* lwpoly_covers_point2d */
+#include <lwgeodetic.h>  /* sphere_distance */
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
@@ -70,6 +70,7 @@
 #include "h3lib_literals.h"  /* the decimal literals of the grid */
 #include "h3/th3index_internal.h"  /* DggsOutline */
 #include "geo/geo_funcs.h"  /* cross_product_sign_offset, ExactSum */
+#include "geo/postgis_funcs.h"  /* geog_poly_cover_lonlat */
 #include "geo/tgeo_spatialfuncs.h"  /* ensure_srid_is_latlong */
 #include "temporal/set.h"  /* ensure_set_isof_type */
 #include "temporal/tcellindex.h"
@@ -1294,16 +1295,21 @@ pointarray_to_cells_into(const POINTARRAY *pa, bool geodetic,
  * @brief Return true if a polygon holds the centre of a cell
  * @details A planar polygon reads its edges as straight lines in longitude
  * and latitude, a geodetic one as arcs of great circles, the paths the walk
- * of its rings follows
+ * of its rings follows, exactly on the degrees of the centre
+ * @param[in] poly Polygon
+ * @param[in] cover The polygon read for the positions it covers where it is
+ * geodetic, NULL where it is planar
+ * @param[in] cell Cell
  */
 static bool
-polygon_holds_cell_centre(const LWPOLY *poly, bool geodetic, H3Index cell)
+polygon_holds_cell_centre(const LWPOLY *poly, const GeogPolyCover *cover,
+  H3Index cell)
 {
   POINT2D pt;
   if (! h3_cell_center_lonlat(cell, &pt.x, &pt.y))
     return false;
-  if (geodetic)
-    return lwpoly_covers_point2d(poly, &pt);
+  if (cover)
+    return geog_poly_cover_lonlat(cover, pt.x, pt.y) == 1;
   return lwpoly_contains_point(poly, &pt) != LW_OUTSIDE;
 }
 
@@ -1403,9 +1409,10 @@ polygon_to_cells_into(LWPOLY *poly, bool geodetic, int32 resolution,
     return;
 
   /* (b) The cells the rings enclose, one component at a time */
-  if (geodetic)
-    /* The geodetic point-in-polygon test reads the box of the polygon */
-    lwgeom_add_bbox(lwpoly_as_lwgeom(poly));
+  /* A geodetic polygon is read once for the centres it is asked to cover */
+  GeogPolyCover *cover = geodetic ? geog_poly_cover_make(poly) : NULL;
+  if (geodetic && ! cover)
+    return;
   h3_cellset ring, seen;
   h3_cellset_init(&ring, nbnd);
   h3_cellset_init(&seen, nbnd * 4);
@@ -1432,7 +1439,7 @@ polygon_to_cells_into(LWPOLY *poly, bool geodetic, int32 resolution,
       if (seed == (H3Index) 0 || h3_cellset_contains(&ring, seed) ||
           ! h3_cellset_add(&seen, seed))
         continue;
-      bool inside = polygon_holds_cell_centre(poly, geodetic, seed);
+      bool inside = polygon_holds_cell_centre(poly, cover, seed);
       if (inside)
         h3_buf_push(out, seed);
       stack.count = 0;
@@ -1460,6 +1467,7 @@ polygon_to_cells_into(LWPOLY *poly, bool geodetic, int32 resolution,
   pfree(stack.cells);
   h3_cellset_free(&seen);
   h3_cellset_free(&ring);
+  geog_poly_cover_free(cover);
 }
 
 /**

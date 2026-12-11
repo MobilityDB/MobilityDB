@@ -604,3 +604,12 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
 \set VERBOSITY sqlstate
 SELECT poseFromGeoPose('{"position":{"lat":1}}');
 \set VERBOSITY default
+
+-- The numbers of a document carry at most maxdecimaldigits decimal digits, as
+-- the coordinates asText and asMFJSON write do, 15 by default
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)', 0, 6);
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)', 0, 0);
+SELECT asGeoPose(pose 'Geodpose(Point(8.123456789 47.123456789 1500.123456789), 1, 0, 0, 0)');
+\set VERBOSITY terse
+SELECT asGeoPose(pose 'Geodpose(Point(8 47 1500), 1, 0, 0, 0)', 0, -1);
+\set VERBOSITY default

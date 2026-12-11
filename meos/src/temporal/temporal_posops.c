@@ -42,6 +42,7 @@
 #include <meos_internal.h>
 #include "temporal/set.h"
 #include "temporal/span.h"
+#include "temporal/spanset.h"
 #include "temporal/temporal.h"
 #include "temporal/temporal_boxops.h"
 
@@ -169,6 +170,130 @@ overafter_temporal_tstzspan(const Temporal *temp, const Span *s)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPAN(s, false);
   return boxop_temporal_tstzspan(temp, s, &overright_span_span, INVERT_NO);
+}
+
+/*****************************************************************************/
+/* The same operators over a timestamptz span set, which answers through the
+ * span bounding it */
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is before a temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Before_tstzspanset_temporal()
+ */
+bool
+before_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &left_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is not after a temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Overbefore_tstzspanset_temporal()
+ */
+bool
+overbefore_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overleft_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is after a temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #After_tstzspanset_temporal()
+ */
+bool
+after_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &right_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is not before a temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Overafter_tstzspanset_temporal()
+ */
+bool
+overafter_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overright_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a temporal value is before a timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Before_temporal_tstzspanset()
+ */
+bool
+before_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &left_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a temporal value is not after a timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Overbefore_temporal_tstzspanset()
+ */
+bool
+overbefore_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overleft_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a temporal value is after a timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #After_temporal_tstzspanset()
+ */
+bool
+after_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &right_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_pos
+ * @brief Return true if a temporal value is not before a timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Overafter_temporal_tstzspanset()
+ */
+bool
+overafter_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overright_span_span, INVERT_NO);
 }
 
 /*****************************************************************************/

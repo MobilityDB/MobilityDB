@@ -164,6 +164,22 @@ tstzspan_set_tpcbox(const Span *s, TPCBox *box)
 }
 
 /**
+ * @brief Return in the last argument a point cloud box constructed from a
+ * timestamptz span set
+ * @param[in] ss Timestamptz span set
+ * @param[out] box Bounding box carrying the span bounding the span set and
+ * no spatial dimension
+ * @note Mirrors #tstzspanset_set_stbox
+ */
+void
+tstzspanset_set_tpcbox(const SpanSet *ss, TPCBox *box)
+{
+  assert(ss); assert(box); assert(ss->spansettype == T_TSTZSPANSET);
+  tstzspan_set_tpcbox(&ss->span, box);
+  return;
+}
+
+/**
  * @brief Set the bounding box of a temporal pointcloud instant
  * @param[in] inst Temporal instant of type @p T_TPCPOINT or @p T_TPCPATCH
  * @param[out] box Bounding box
@@ -659,8 +675,9 @@ tpcbox_set_stbox(const TPCBox *src, STBox *dst)
  * @brief Return the nearest-approach distance between two TPCBox values
  * @param[in] box1,box2 Bounding boxes
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpcbox_tpcbox()
  */
@@ -683,8 +700,9 @@ nad_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @param[in] temp Temporal pointcloud value
  * @param[in] bbox Bounding box
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpointcloud_tpcbox() #NAD_tpcbox_tpointcloud()
  */
@@ -704,8 +722,9 @@ nad_tpointcloud_tpcbox(const Temporal *temp, const TPCBox *bbox)
  *   pointcloud values
  * @param[in] temp1,temp2 Temporal pointcloud values
  * @note A nearest approach is measured over the time the operands share, so
- * operands whose time frames do not intersect have none and the answer is
- * DBL_MAX
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tpointcloud_tpointcloud()
  */

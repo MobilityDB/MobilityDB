@@ -1532,6 +1532,68 @@ span_families:
     - {stmt: "\n/*****************************************************************************/"}
     sep: "\n"
     order: [tstz]
+  - lit: "\n/*****************************************************************************\n * Set operators of a set and a span or a span set\n *****************************************************************************/\n\n"
+  - group:
+    - {sig: "setUnion({vs}, {sp})", ret: "{ss}", sym: Union_set_span}
+    - {sig: "setUnion({vs}, {ss})", ret: "{ss}", sym: Union_set_spanset}
+    - {sig: "spanUnion({sp}, {vs})", ret: "{ss}", sym: Union_span_set}
+    - {sig: "spansetUnion({ss}, {vs})", ret: "{ss}", sym: Union_spanset_set}
+    - {stmt: "\nCREATE OPERATOR + (\n  PROCEDURE = setUnion,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = +\n);"}
+    - {stmt: "CREATE OPERATOR + (\n  PROCEDURE = setUnion,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = +\n);"}
+    - {stmt: "CREATE OPERATOR + (\n  PROCEDURE = spanUnion,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = +\n);"}
+    - {stmt: "CREATE OPERATOR + (\n  PROCEDURE = spansetUnion,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = +\n);"}
+    - {stmt: "\nCREATE FUNCTION setIntersection({vs}, {sp})\n  RETURNS {ss}\n  AS 'MODULE_PATHNAME', 'Intersection_set_span'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;"}
+    - {sig: "setIntersection({vs}, {ss})", ret: "{ss}", sym: Intersection_set_spanset}
+    - {sig: "spanIntersection({sp}, {vs})", ret: "{ss}", sym: Intersection_span_set}
+    - {sig: "spansetIntersection({ss}, {vs})", ret: "{ss}", sym: Intersection_spanset_set}
+    - {stmt: "\nCREATE OPERATOR * (\n  PROCEDURE = setIntersection,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = *\n);"}
+    - {stmt: "CREATE OPERATOR * (\n  PROCEDURE = setIntersection,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = *\n);"}
+    - {stmt: "CREATE OPERATOR * (\n  PROCEDURE = spanIntersection,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = *\n);"}
+    - {stmt: "CREATE OPERATOR * (\n  PROCEDURE = spansetIntersection,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = *\n);"}
+    - {stmt: "\nCREATE FUNCTION setMinus({vs}, {sp})\n  RETURNS {ss}\n  AS 'MODULE_PATHNAME', 'Minus_set_span'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;"}
+    - {sig: "setMinus({vs}, {ss})", ret: "{ss}", sym: Minus_set_spanset}
+    - {sig: "spanMinus({sp}, {vs})", ret: "{ss}", sym: Minus_span_set}
+    - {sig: "spansetMinus({ss}, {vs})", ret: "{ss}", sym: Minus_spanset_set}
+    - {stmt: "\nCREATE OPERATOR - (\n  PROCEDURE = setMinus,\n  LEFTARG = {vs}, RIGHTARG = {sp}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = setMinus,\n  LEFTARG = {vs}, RIGHTARG = {ss}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spanMinus,\n  LEFTARG = {sp}, RIGHTARG = {vs}\n);"}
+    - {stmt: "CREATE OPERATOR - (\n  PROCEDURE = spansetMinus,\n  LEFTARG = {ss}, RIGHTARG = {vs}\n);"}
+    sep: "\n"
+  - lit: "\n/*****************************************************************************\n * Distance of a set and a span or a span set\n *****************************************************************************/\n\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "{v}", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "{v}", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "{v}", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "{v}", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    sep: "\n"
+    order: [int, bigint, float]
+  - lit: "\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "integer", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "integer", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "integer", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "integer", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    order: [date]
+  - lit: "\n"
+  - group:
+    - {sig: "setDistance({vs}, {sp})", ret: "interval", sym: Distance_set_span}
+    - {sig: "setDistance({vs}, {ss})", ret: "interval", sym: Distance_set_spanset}
+    - {sig: "spanDistance({sp}, {vs})", ret: "interval", sym: Distance_span_set}
+    - {sig: "spansetDistance({ss}, {vs})", ret: "interval", sym: Distance_spanset_set}
+    - {stmt: "\nCREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {sp},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = setDistance,\n  LEFTARG = {vs}, RIGHTARG = {ss},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spanDistance,\n  LEFTARG = {sp}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    - {stmt: "CREATE OPERATOR <-> (\n  PROCEDURE = spansetDistance,\n  LEFTARG = {ss}, RIGHTARG = {vs},\n  COMMUTATOR = <->\n);"}
+    order: [tstz]
+  - lit: "\n/*****************************************************************************/\n"
 - family: span_gist
   file: mobilitydb/sql/temporal/011_span_gist.in.sql
   reference: true

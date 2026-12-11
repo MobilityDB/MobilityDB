@@ -196,22 +196,25 @@ def definitions(path: Path, rel: str) -> tuple[list[dict], list[tuple[str, str]]
         text = "\n".join(body)
         params = params_of(lines, i)
         entries = entries_of(doc)
-        guarded, calls = set(), []
+        # the guarded arguments, each with the offset of its first guard in the body
+        guarded, calls = {}, []
         for c in VALIDATOR.finditer(text):
-            guarded |= {bare(a) for a in call_args(text, c.end() - 1)}
+            for a in call_args(text, c.end() - 1):
+                guarded.setdefault(bare(a), c.start())
         # a refusal written out is a guard, and its test answers nothing
         testtext = text
         for _, n in params:
             refusal = REFUSAL.format(re.escape(n))
-            if re.search(refusal, text):
-                guarded.add(n)
+            r = re.search(refusal, text)
+            if r:
+                guarded[n] = min(guarded.get(n, r.start()), r.start())
                 testtext = re.sub(refusal, "meos_error(", testtext)
         for c in CALL.finditer(text):
             if VALIDATOR.match(text, c.start()):
                 continue
             for pos, a in enumerate(call_args(text, c.end() - 1)):
                 if bare(a):
-                    calls.append((bare(a), c.group(1), pos))
+                    calls.append((bare(a), c.group(1), pos, c.start()))
         defs.append({
             "rel": rel, "line": i + 1, "name": m.group(1), "static": static,
             "public": not static and bool(PUBLIC_DOC.search("\n".join(doc))),
@@ -238,11 +241,20 @@ def collect(root: Path) -> list[tuple[str, str]]:
     by_name = {}
     for d in defs:
         by_name.setdefault(d["name"], d)
-    # a parameter the function tests against NULL is one it accepts NULL for,
-    # whatever it validates afterwards
-    tested = {d["name"]: {n for _, n in d["params"]
-                          if re.search(NULL_TEST.format(re.escape(n)), d["testtext"])}
+    def accepts(d, n, at):
+        """Whether d tests n against NULL before offset at of its body, where it
+        first refuses n, or anywhere when nothing refuses it, as #hands_to_validator
+        reads one argument of one definition: a test behind the refusal never sees
+        NULL, so it states nothing about the argument."""
+        return any(at is None or t.start() < at
+                   for t in re.finditer(NULL_TEST.format(re.escape(n)), d["text"]))
+
+    # a parameter the function tests against NULL before refusing it is one it
+    # accepts NULL for, whatever it validates afterwards
+    tested = {d["name"]: {n for _, n in d["params"] if accepts(d, n, d["guarded"].get(n))}
               for d in defs}
+    # where each argument is first handed to a validator, one call deep
+    via = {d["name"]: {} for d in defs}
     valid = {d["name"]: {n for _, n in d["params"]
                          if n in d["guarded"] and n not in tested[d["name"]]}
              for d in defs}
@@ -262,19 +274,23 @@ def collect(root: Path) -> list[tuple[str, str]]:
         for d in defs:
             if not d["name"].startswith("ensure_"):
                 continue
-            for arg, callee, pos in d["calls"]:
+            for arg, callee, pos, off in d["calls"]:
+                at = min(off, d["guarded"].get(arg, off))
                 if callee.startswith("ensure_") and arg not in valid[d["name"]] and \
-                        arg not in tested[d["name"]] and \
+                        not accepts(d, arg, at) and \
                         hands_to_validator(arg, callee, pos):
                     valid[d["name"]].add(arg)
+                    via[d["name"]].setdefault(arg, off)
                     changed = True
     # every other function: its own guard, or one call deep
     for d in defs:
         if d["name"].startswith("ensure_"):
             continue
-        for arg, callee, pos in d["calls"]:
-            if arg not in tested[d["name"]] and hands_to_validator(arg, callee, pos):
+        for arg, callee, pos, off in d["calls"]:
+            at = min(off, d["guarded"].get(arg, off))
+            if not accepts(d, arg, at) and hands_to_validator(arg, callee, pos):
                 valid[d["name"]].add(arg)
+                via[d["name"]].setdefault(arg, off)
     for d in defs:
         if not d["public"]:
             continue
@@ -294,8 +310,12 @@ def collect(root: Path) -> list[tuple[str, str]]:
                 continue
             validated = arg in valid[name]
             # a validation behind a test of the argument against NULL does not
-            # refuse NULL: the test answers for it first
-            tested = bool(re.search(NULL_TEST.format(re.escape(arg)), d["testtext"]))
+            # refuse NULL: the test answers for it first; a test behind the
+            # validation never sees NULL
+            refused = [x for x in (d["guarded"].get(arg), via[name].get(arg))
+                       if x is not None]
+            tested = accepts(d, arg, min(refused)) if validated and refused else \
+                bool(re.search(NULL_TEST.format(re.escape(arg)), d["testtext"]))
             if tagged and validated and not tested:
                 findings.append((f"{rel}\t{name}\t{arg} tagged and validated",
                                  f"{rel}:{line}: {name}() tags {arg} @nullable "

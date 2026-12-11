@@ -932,6 +932,12 @@ SELECT tgeompoint '[Point(-1e200 0)@2001-01-01, Point(-1e200 4)@2001-01-02]' <->
 SELECT tgeompoint '[Point(-1e200 0)@2001-01-01, Point(-1e200 4)@2001-01-02]' <-> geometry 'Polygon((1e200 -1,2e200 -1,2e200 1,1e200 1,1e200 -1))';
 -- Coordinates beyond 2^1021 and below 2^-1021 in one pair of segments in 3D
 SELECT round((tgeompoint '[Point(1e308 0 1e-310)@2001-01-01, Point(-1e308 1 2e-310)@2001-01-02]' |=| geometry 'Point(0 3e-310 5)')::numeric, 6);
+-- A path crossing an edge where the cross products of the crossing overflow
+-- the doubles: the nearest approach instant is that of the crossing
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 -1e306)@2001-01-01, Point(1e306 1e306)@2001-01-02]', geometry 'Linestring(-1e306 1e306,1e306 -1e306)'));
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 0)@2001-01-01, Point(3e306 0)@2001-01-02]', geometry 'Linestring(0 -1e306,0 1e306)'));
+-- Where they underflow
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2001-01-01, Point(1e-300 1e-300)@2001-01-02]', geometry 'Linestring(-1e-300 1e-300,1e-300 -1e-300)'));
 
 -------------------------------------------------------------------------------
 

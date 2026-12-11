@@ -93,6 +93,56 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION tpcboxBefore(tstzspanset, tpcpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverbefore(tstzspanset, tpcpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxAfter(tstzspanset, tpcpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverafter(tstzspanset, tpcpoint)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpoint,
+  PROCEDURE = tpcboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpoint,
+  PROCEDURE = tpcboxOverbefore,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpoint,
+  PROCEDURE = tpcboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpoint,
+  PROCEDURE = tpcboxOverafter,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION tpcboxBefore(tpcpoint, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_temporal_tstzspan'
@@ -137,6 +187,56 @@ CREATE OPERATOR #>> (
 );
 CREATE OPERATOR #&> (
   LEFTARG = tpcpoint, RIGHTARG = tstzspan,
+  PROCEDURE = tpcboxOverafter,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+
+/*****************************************************************************/
+
+CREATE FUNCTION tpcboxBefore(tpcpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverbefore(tpcpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxAfter(tpcpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverafter(tpcpoint, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tpcpoint, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tpcpoint, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxOverbefore,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tpcpoint, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tpcpoint, RIGHTARG = tstzspanset,
   PROCEDURE = tpcboxOverafter,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );
@@ -759,6 +859,56 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION tpcboxBefore(tstzspanset, tpcpatch)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverbefore(tstzspanset, tpcpatch)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxAfter(tstzspanset, tpcpatch)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverafter(tstzspanset, tpcpatch)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tstzspanset_temporal'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpatch,
+  PROCEDURE = tpcboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpatch,
+  PROCEDURE = tpcboxOverbefore,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpatch,
+  PROCEDURE = tpcboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tstzspanset, RIGHTARG = tpcpatch,
+  PROCEDURE = tpcboxOverafter,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION tpcboxBefore(tpcpatch, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_temporal_tstzspan'
@@ -803,6 +953,56 @@ CREATE OPERATOR #>> (
 );
 CREATE OPERATOR #&> (
   LEFTARG = tpcpatch, RIGHTARG = tstzspan,
+  PROCEDURE = tpcboxOverafter,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+
+/*****************************************************************************/
+
+CREATE FUNCTION tpcboxBefore(tpcpatch, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverbefore(tpcpatch, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxAfter(tpcpatch, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tpcboxOverafter(tpcpatch, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_temporal_tstzspanset'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tpcpatch, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tpcpatch, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxOverbefore,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tpcpatch, RIGHTARG = tstzspanset,
+  PROCEDURE = tpcboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tpcpatch, RIGHTARG = tstzspanset,
   PROCEDURE = tpcboxOverafter,
   RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
 );

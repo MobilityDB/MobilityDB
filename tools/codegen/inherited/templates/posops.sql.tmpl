@@ -59,6 +59,57 @@ CREATE OPERATOR #&> (
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );
 
+
+/* tstzspanset op {TEMP} */
+
+CREATE FUNCTION stboxBefore(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverbefore(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAfter(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverafter(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  PROCEDURE = stboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  PROCEDURE = stboxOverbefore,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  PROCEDURE = stboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  PROCEDURE = stboxOverafter,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
 /*****************************************************************************
  * stbox
  *****************************************************************************/
@@ -303,6 +354,57 @@ CREATE OPERATOR #>> (
 );
 CREATE OPERATOR #&> (
   LEFTARG = {TEMP}, RIGHTARG = tstzspan,
+  PROCEDURE = stboxOverafter,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+
+/* {TEMP} op tstzspanset */
+
+CREATE FUNCTION stboxBefore({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverbefore({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAfter({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverafter({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  PROCEDURE = stboxBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  PROCEDURE = stboxOverbefore,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  PROCEDURE = stboxAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
   PROCEDURE = stboxOverafter,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );

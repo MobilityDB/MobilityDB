@@ -177,10 +177,10 @@ extern uint32_t s2cell_get_face(S2CellId cell);
 
 /* Hierarchy */
 
-extern S2CellId s2cell_cell_to_parent(S2CellId cell, uint32_t level);
-extern S2CellId s2cell_cell_to_child(S2CellId cell, uint32_t level,
+extern S2CellId s2cell_cell_to_parent(S2CellId cell, uint32_t resolution);
+extern S2CellId s2cell_cell_to_child(S2CellId cell, uint32_t resolution,
   uint32_t position);
-extern S2CellId *s2cell_cell_to_children(S2CellId cell, uint32_t level,
+extern S2CellId *s2cell_cell_to_children(S2CellId cell, uint32_t resolution,
   int *count);
 extern bool s2cell_cell_contains(S2CellId cell, S2CellId other);
 extern int s2cell_common_ancestor_level(S2CellId a, S2CellId b);
@@ -197,7 +197,7 @@ extern S2CellId *s2cell_edge_neighbors(S2CellId cell, int *count);
 /* Geometry conversion */
 
 extern S2CellId s2cell_point_to_cell(double longitude, double latitude,
-  uint32_t level);
+  uint32_t resolution);
 
 /* Metrics */
 
@@ -206,8 +206,8 @@ extern double s2cell_edge_length(S2CellId cell, uint32_t edge);
 
 /* Geometry (lon/lat, SRID 4326) */
 
-extern S2CellId geo_to_s2cell_cell(const GSERIALIZED *point, int32 level);
-extern Set *geo_to_s2cell_set(const GSERIALIZED *gs, int32 level);
+extern S2CellId geo_to_s2cell_cell(const GSERIALIZED *point, int32 resolution);
+extern Set *geo_to_s2cell_set(const GSERIALIZED *gs, int32 resolution);
 extern GSERIALIZED *s2cell_cell_to_geogpoint(S2CellId cell);
 extern GSERIALIZED *s2cell_cell_to_geog(S2CellId cell);
 extern int ever_eq_s2cellset_ts2cell(const Set *cells, const Temporal *temp);
@@ -224,7 +224,7 @@ extern STBox *s2cell_tstzspan_to_stbox(S2CellId cell, const Span *s);
 /* Set-returning static helpers (return `s2cellset`) */
 
 extern Set *s2cell_edge_neighbors_set(S2CellId cell);
-extern Set *s2cell_cell_to_children_set(S2CellId cell, int children_level);
+extern Set *s2cell_cell_to_children_set(S2CellId cell, int resolution);
 extern Set *s2cellset_compact_cells(const Set *cells);
 extern Set *s2cellset_uncompact_cells(const Set *cells, int resolution);
 extern Set *s2cell_cell_to_cover(S2CellId cell, int resolution);
@@ -301,11 +301,11 @@ extern Set *s2cell_to_set(S2CellId cell);
 extern Temporal *tbigint_to_ts2cell(const Temporal *temp);
 extern Temporal *ts2cell_to_tbigint(const Temporal *temp);
 extern Temporal *ts2cell_to_tgeompoint(const Temporal *temp);
-extern Temporal *tgeogpoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc);
-extern Temporal *tgeompoint_to_ts2cell(const Temporal *temp, int32 level, bool border_inc);
-extern Temporal **tgeogpoint_s2cell_split(const Temporal *temp, int32 level,
+extern Temporal *tgeogpoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
+extern Temporal *tgeompoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
+extern Temporal **tgeogpoint_s2cell_split(const Temporal *temp, int32 resolution,
   bool border_inc, S2CellId **cells, int *count);
-extern Temporal **tgeompoint_s2cell_split(const Temporal *temp, int32 level,
+extern Temporal **tgeompoint_s2cell_split(const Temporal *temp, int32 resolution,
   bool border_inc, S2CellId **cells, int *count);
 
 /* Restriction functions */

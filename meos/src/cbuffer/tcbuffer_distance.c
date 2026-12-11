@@ -92,6 +92,55 @@ tcbuffer_cbuffer_distance_turnpt(Datum start, Datum end, Datum value,
  *****************************************************************************/
 
 /**
+ * @brief Return the power of two by which the root solvers read a moving disc
+ * segment against a geometry, 0 where they read it as it is
+ * @details The solvers compare their coefficients with bounds written for
+ * magnitudes from 1, as #dist_quadratic_roots takes a coefficient of
+ * magnitude at most 1e-18 as zero, and form products of up to eight
+ * differences of the coordinates of the discs and of the edges, as the
+ * discriminant of the stationary equation of #dist_stationary_roots squares a
+ * product of four, which leave the doubles where the largest magnitude
+ * exceeds 2^120. Their roots are parameters along the segment, which a
+ * scaling of every coordinate and radius by a power of two leaves as they
+ * are, so a segment whose largest magnitude lies under 1 or past 2^120 is
+ * read on coordinates scaled by the power that brings it near 1, as
+ * #tpointseq_distance_geom reads those of a moving point
+ * @param[in] cx1,cy1,cx2,cy2 Centre of the disc at the segment bounds
+ * @param[in] r1,r2 Radius of the disc at the segment bounds
+ * @param[in] g Geometry
+ */
+static int
+tcbufferseg_solver_scale(double cx1, double cy1, double cx2, double cy2,
+  double r1, double r2, const DistGeom *g)
+{
+  double mag = fmax(fmax(fmax(fabs(cx1), fabs(cy1)),
+    fmax(fabs(cx2), fabs(cy2))), fmax(r1, r2));
+  mag = fmax(mag, fmax(fmax(fabs(g->xmin), fabs(g->xmax)),
+    fmax(fabs(g->ymin), fabs(g->ymax))));
+  if (mag > 0x1p120 || (mag > 0.0 && mag < 1.0))
+    return - ilogb(mag);
+  return 0;
+}
+
+/**
+ * @brief Return an edge whose points, centre and radius, the coordinates the
+ * root solvers read, are scaled by 2^@p k, written in @p out, or the edge
+ * itself where @p k is 0 (#tcbufferseg_solver_scale)
+ */
+static const Edge *
+tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
+{
+  if (k == 0)
+    return e;
+  *out = *e;
+  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
+    &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
+  for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+    *v[i] = ldexp(*v[i], k);
+  return out;
+}
+
+/**
  * @ingroup meos_cbuffer_dist
  * @brief Return the temporal distance between a temporal circular buffer and
  * a circular buffer
@@ -142,23 +191,11 @@ tdistance_tcbuffer_cbuffer(const Temporal *temp, const Cbuffer *cb)
  *****************************************************************************/
 
 /**
- * @brief Return the exact distance from a stationary disc to the whole
- * geometry, clamped at zero to match #cbuffer_distance
- */
-static inline double
-tcbuffer_geom_dist(double cx, double cy, double r, const DistGeom *g)
-{
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
-  dist_segm_nad(cx, cy, r, cx, cy, r, g, &n);
-  return fmax(dist_nad_exact(&n), 0.0);
-}
-
-/**
  * @brief Append a candidate parameter to the array if it lies in [0,1]
  * (clamping a tiny out-of-range value to the nearest endpoint)
  * @details A candidate outside its originating feature's true region is
  * harmless: the caller always re-evaluates the exact distance to the whole
- * geometry at the emitted parameter (#tcbuffer_geom_dist), so an extra
+ * geometry at the emitted parameter (#dist_disc_nad), so an extra
  * sample never changes correctness, only adds a redundant instant
  */
 static void
@@ -174,15 +211,9 @@ tcbuffer_add_within01(double t, double *cand, int *nc)
 /**
  * @brief Append the [0,1] stationary-point candidates of
  * sqrt(A t^2 + B t + C) - (a value increasing at rate DR)
- * @details Same closed form as #dist_minfun (tgeo_distance.c), which
- * minimises this quantity: the constant term of the subtracted value drops
- * out of its derivative, so only DR enters the (up to two) roots of the
- * stationarity equation squared, (A^2 - A DR^2) t^2 + (A B - B DR^2) t +
- * (B^2/4 - C DR^2) = 0, plus the quadratic vertex -B/(2A) explicitly, since
- * in the perpendicular regime that quadratic is a perfect square and the
- * discriminant can round to a spurious negative, silently dropping the true
- * double root -- the instant the moving centre crosses the edge's supporting
- * line or circle (an exact zero-distance overlap)
+ * @details The instants are those of #dist_stationary_roots, which
+ * #dist_minfun minimises over: the constant term of the subtracted value
+ * drops out of its derivative, so only DR enters them.
  *
  * The quadratic is the squared length of the vector (vx0 + vx t, vy0 + vy t),
  * and the radius varies from @p r0 to @p r1 over the segment, so DR is
@@ -218,31 +249,8 @@ tcbuffer_add_dist_turnpts(double vx0, double vy0, double vx, double vy,
   double B = 2.0 * (vx0 * vx + vy0 * vy);
   double C = vx0 * vx0 + vy0 * vy0;
   double DR = r1 - r0;
-  double DR_2 = DR * DR;
-  double a2 = A * (A - DR_2);
-  double a1 = B * (A - DR_2);
-  double a0 = 0.25 * B * B - C * DR_2;
   double mins[3];
-  int nmins = 0;
-  /* A radius that does not change leaves the vertex, the double root of the
-   * squared equation, which is taken directly: the quadratic formula loses
-   * half the digits of a double root */
-  if (DR == 0.0)
-    ;
-  else if (fabs(a2) > 1e-18)
-  {
-    double disc = a1 * a1 - 4.0 * a2 * a0;
-    if (disc >= 0.0)
-    {
-      double sd = sqrt(disc);
-      mins[nmins++] = (-a1 + sd) / (2.0 * a2);
-      mins[nmins++] = (-a1 - sd) / (2.0 * a2);
-    }
-  }
-  else if (fabs(a1) > 1e-18)
-    mins[nmins++] = -a0 / a1;
-  if (fabs(A) > 1e-18 && (! norm || DR == 0.0))
-    mins[nmins++] = -B / (2.0 * A);
+  int nmins = dist_stationary_roots(A, B, C, DR, ! norm, mins);
   for (int i = 0; i < nmins; i++)
   {
     double t = mins[i];
@@ -328,33 +336,19 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
   const double px = e->cx, py = e->cy;
-  const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
 
   /* Circle crossings, the roots of the power of the moving centre: kinks of
    * the absolute value defining the distance to the arc's supporting circle */
   {
-    double b0, c0;
-    dist_arc_power_coefs(cx1, cy1, dcx, dcy, e, &b0, &c0);
-    if (fabs(A) > 1e-18)
-    {
-      double disc = b0 * b0 - 4.0 * A * c0;
-      if (disc >= 0.0)
-      {
-        double sd = sqrt(disc);
-        tcbuffer_add_within01((-b0 + sd) / (2.0 * A), cand, nc);
-        tcbuffer_add_within01((-b0 - sd) / (2.0 * A), cand, nc);
-      }
-    }
-    else if (fabs(b0) > 1e-18)
-      tcbuffer_add_within01(-c0 / b0, cand, nc);
+    double roots[2];
+    int nroots = dist_arc_crossings(cx1, cy1, dcx, dcy, e, roots);
+    for (int i = 0; i < nroots; i++)
+      tcbuffer_add_within01(roots[i], cand, nc);
   }
-  /* Vertex of Q: closest/farthest approach to the arc's centre */
-  if (fabs(A) > 1e-18)
-    tcbuffer_add_within01(-B / (2.0 * A), cand, nc);
   /* Stationary points of | sqrt(Q) - R | - r(t): R is a constant offset so
    * it cancels in the derivative, giving the same closed form as the
-   * straight-edge branches */
+   * straight-edge branches, and the vertex of Q, the closest approach to
+   * the arc's centre (#dist_stationary_roots) */
   tcbuffer_add_dist_turnpts(cx1 - px, cy1 - py, dcx, dcy, r1, r2, false, cand,
     nc);
   /* Angular-sector boundary crossings: the moving centre crosses the ray
@@ -456,9 +450,9 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      vals[i] = tcbuffer_geom_dist(p->x, p->y, c->radius, g);
+      double x, y, r;
+      tcbufferinst_disc(inst, &x, &y, &r);
+      vals[i] = dist_disc_nad(x, y, r, g);
       ts[i] = inst->t;
     }
     TSequence *result = tcbufferdist_seq_make(vals, ts, seq->count,
@@ -468,7 +462,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
   }
 
   /* Linear interpolation, at least two instants. Per edge the candidate solver
-   * proposes up to eleven straight-edge or fourteen arc-edge turning
+   * proposes up to eleven straight-edge or thirteen arc-edge turning
    * parameters, so one segment offers at most `cap` of them; the loop below
    * discards every candidate outside the open segment, every duplicate within
    * MEOS_EPSILON and every one that does not advance the timestamp, so `cap`
@@ -488,26 +482,31 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
   double *cand = palloc(sizeof(double) * cap);
 
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(inst1));
-  const POINT2D *p1 = cbuffer_point2d_p(c1);
-  vals[ninsts] = tcbuffer_geom_dist(p1->x, p1->y, c1->radius, g);
+  double x1, y1, r1;
+  tcbufferinst_disc(inst1, &x1, &y1, &r1);
+  vals[ninsts] = dist_disc_nad(x1, y1, r1, g);
   ts[ninsts++] = inst1->t;
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(inst2));
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
+    double x2, y2, r2;
+    tcbufferinst_disc(inst2, &x2, &y2, &r2);
 
     int nc = 0;
+    int sk = tcbufferseg_solver_scale(x1, y1, x2, y2, r1, r2, g);
+    const double sx1 = ldexp(x1, sk), sy1 = ldexp(y1, sk),
+      sx2 = ldexp(x2, sk), sy2 = ldexp(y2, sk), sr1 = ldexp(r1, sk),
+      sr2 = ldexp(r2, sk);
     for (int j = 0; j < g->n; j++)
     {
-      const Edge *e = &g->segs[j];
+      Edge se;
+      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se);
       if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
-        tcbuffersegm_arc_dist_turnpts(p1->x, p1->y, p2->x, p2->y, c1->radius,
-          c2->radius, e, cand, &nc);
+        tcbuffersegm_arc_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
+          &nc);
       else
-        tcbuffersegm_edge_dist_turnpts(p1->x, p1->y, p2->x, p2->y, c1->radius,
-          c2->radius, e, cand, &nc);
+        tcbuffersegm_edge_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
+          &nc);
     }
     qsort(cand, nc, sizeof(double), tcbufferdist_cand_cmp);
 
@@ -533,17 +532,17 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
       /* Keep the instants strictly increasing and off the segment bounds */
       if (t <= prevt || t >= inst2->t)
         continue;
-      double cx = p1->x + frac * (p2->x - p1->x);
-      double cy = p1->y + frac * (p2->y - p1->y);
-      double r = c1->radius + frac * (c2->radius - c1->radius);
-      vals[ninsts] = tcbuffer_geom_dist(cx, cy, r, g);
+      double cx = floatsegm_interpolate(x1, x2, frac);
+      double cy = floatsegm_interpolate(y1, y2, frac);
+      double r = floatsegm_interpolate(r1, r2, frac);
+      vals[ninsts] = dist_disc_nad(cx, cy, r, g);
       ts[ninsts++] = t;
       prevt = t;
     }
-    vals[ninsts] = tcbuffer_geom_dist(p2->x, p2->y, c2->radius, g);
+    vals[ninsts] = dist_disc_nad(x2, y2, r2, g);
     ts[ninsts++] = inst2->t;
 
-    inst1 = inst2; c1 = c2; p1 = p2;
+    inst1 = inst2; x1 = x2; y1 = y2; r1 = r2;
   }
   pfree(cand);
 
@@ -564,9 +563,9 @@ tdistance_tcbuffer_geo_analytic(const Temporal *temp, const DistGeom *g)
   if (temp->subtype == TINSTANT)
   {
     const TInstant *inst = (const TInstant *) temp;
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    double d = tcbuffer_geom_dist(p->x, p->y, c->radius, g);
+    double x, y, r;
+    tcbufferinst_disc(inst, &x, &y, &r);
+    double d = dist_disc_nad(x, y, r, g);
     return (Temporal *) tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
   }
   if (temp->subtype == TSEQUENCE)
@@ -600,6 +599,8 @@ tdistance_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     Temporal * result = tdistance_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -612,16 +613,15 @@ tdistance_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * of two, as #nad_tcbuffer_geo_analytic reads them, and the distances are
    * scaled back, which raises an error where one exceeds the largest double
    * (#ensure_finite_result) */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
+  Temporal *t2;
+  GSERIALIZED *g2;
+  int scaled = dist_temporal_far_scaled(temp, gs, &tcbuffer_scale_pow2, &t2, &g2);
+  if (scaled < 0)
+    return NULL;
+  if (scaled > 0)
   {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    Temporal *dist = g2 ? tdistance_tcbuffer_geo(t2, g2) : NULL;
-    if (t2)
-      pfree(t2);
-    if (g2)
-      pfree(g2);
+    Temporal *dist = tdistance_tcbuffer_geo(t2, g2);
+    pfree(t2); pfree(g2);
     if (! dist)
       return NULL;
     Temporal *result = NULL;
@@ -696,40 +696,6 @@ tdistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Update the witness with one temporal circular buffer sequence,
- * mirroring #tcbufferseq_shortestline
- */
-static void
-nai_tcbufferseq(const TSequence *seq, const DistGeom *g, DistNai *w)
-{
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_nai(p->x, p->y, c->radius, inst->t, p->x, p->y, c->radius,
-        inst->t, g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_nai(p1->x, p1->y, c1->radius, i1->t, p2->x, p2->y, c2->radius,
-      i2->t, g, w);
-    i1 = i2;
-  }
-}
-
-/**
  * @brief Nearest approach instant between a temporal circular buffer and a
  * geometry
  * @details Returns the timestamp attaining the minimum swept-capsule distance
@@ -741,53 +707,8 @@ static bool
 nai_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
   TimestampTz *result)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #nai_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return false;
-    }
-    /* The instant does not depend on the scale */
-    bool found = nai_tcbuffer_geo_analytic(t2, g2, result);
-    pfree(t2); pfree(g2);
-    return found;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return false;
-
-  DistNai w;
-  w.d = DBL_MAX; w.t = 0; w.set = false;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const TInstant *inst = (TInstant *) temp;
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p(inst));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_nai(p->x, p->y, c->radius, inst->t, p->x, p->y, c->radius,
-      inst->t, &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    nai_tcbufferseq((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      nai_tcbufferseq(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
-  dist_geom_free(&g);
-  if (! w.set)
-    return false;
-  *result = w.t;
-  return true;
+  return dist_temporal_nai(temp, gs, &tcbufferinst_disc,
+    &tcbuffer_scale_pow2, result);
 }
 
 /*****************************************************************************/
@@ -809,6 +730,8 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     TInstant * result = nai_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -823,11 +746,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * exclusive bound. */
   TimestampTz t;
   if (nai_tcbuffer_geo_analytic(temp, gs, &t))
-  {
-    Datum value;
-    temporal_value_at_timestamptz(temp, t, false, &value);
-    return tinstant_make_free(value, temp->temptype, t);
-  }
+    return nai_value_at(temp, t);
 
   /* A geometry that has no edge decomposition: take the instant from the exact
    * temporal distance, which honours the radius through the traversed area, as
@@ -842,10 +761,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   TimestampTz tmin = min->t;
   pfree(dist);
-  Datum value;
-  if (! temporal_value_at_timestamptz(temp, tmin, false, &value))
-    return NULL;
-  return tinstant_make_free(value, temp->temptype, tmin);
+  return nai_value_at(temp, tmin);
 }
 
 /**
@@ -922,9 +838,9 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
     if (d != DBL_MAX)
     {
       /* The closest point may be at an exclusive bound. */
-      Datum value;
-      if (temporal_value_at_timestamptz(temp1, t, false, &value))
-        return tinstant_make_free(value, temp1->temptype, t);
+      TInstant *result = nai_value_at(temp1, t);
+      if (result)
+        return result;
     }
   }
 
@@ -934,9 +850,7 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
 
   const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   /* The closest point may be at an exclusive bound. */
-  Datum value;
-  temporal_value_at_timestamptz(temp1, min->t, false, &value);
-  TInstant *result = tinstant_make_free(value, temp1->temptype, min->t);
+  TInstant *result = nai_value_at(temp1, min->t);
   pfree(dist);
   return result;
 }
@@ -1028,171 +942,31 @@ tcbuffer_disc_within_dist(double cx, double cy, double r, double dist,
 }
 
 /**
- * @brief Update the running minimum with one temporal circular buffer
- * sequence
- * @details Linear interpolation walks consecutive segments; discrete or step
- * interpolation treats each instant as a stationary disk.
+ * @brief Distance of the traversed area of a temporal circular buffer to a
+ * geometry that has no edge decomposition, or no segments, so that the
+ * result is never wrong (#tcbuffer_traversed_area)
  */
-static void
-tcbufferseq_nad(const TSequence *seq, const DistGeom *g, DistNad *n)
+static double
+nad_tcbuffer_geo_traversed(const Temporal *temp, const GSERIALIZED *gs)
 {
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && n->best > 0.0; i++)
-    {
-      const Cbuffer *c = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_nad(p->x, p->y, c->radius, p->x, p->y, c->radius, g, n);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && n->best > 0.0; i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_nad(p1->x, p1->y, c1->radius, p2->x, p2->y, c2->radius, g, n);
-    i1 = i2;
-  }
+  GSERIALIZED *trav = tcbuffer_traversed_area(temp, false);
+  double result = geom_distance2d(trav, gs);
+  pfree(trav);
+  return result;
 }
 
 /**
  * @brief Nearest approach distance between a temporal circular buffer and a
- * geometry
+ * geometry (#dist_temporal_nad)
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
 static double
 nad_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #nad_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return -1.0;
-    }
-    double result = nad_tcbuffer_geo_analytic(t2, g2);
-    pfree(t2); pfree(g2);
-    return result < 0.0 ? -1.0 : result / GEO_FAR_SCALE;
-  }
-
-  /* A geometry that has no edge decomposition, or no segments: fall back to
-   * the exact traversed-area distance so the result is never wrong */
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-  {
-    GSERIALIZED *trav = tcbuffer_traversed_area(temp, false);
-    double result = geom_distance2d(trav, gs);
-    pfree(trav);
-    return result;
-  }
-
-  DistNad n = {.best = DBL_MAX, .exact = DBL_MAX};
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p((TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_nad(p->x, p->y, c->radius, p->x, p->y, c->radius, &g, &n);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tcbufferseq_nad((TSequence *) temp, &g, &n);
-  else /* TSEQUENCESET */
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && n.best > 0.0; i++)
-      tcbufferseq_nad(TSEQUENCESET_SEQ_N(ss, i), &g, &n);
-  }
-
-  double best = dist_nad_exact(&n);
-  dist_geom_free(&g);
-  return best < 0.0 ? 0.0 : best;
-}
-
-/**
- * @brief Update the witness with one temporal circular buffer sequence
- */
-static void
-tcbufferseq_shortestline(const TSequence *seq, const DistGeom *g,
-  DistShortLine *w)
-{
-  bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
-  if (seq->count == 1 || ! linear)
-  {
-    for (int i = 0; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-    {
-      const Cbuffer *c = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
-      const POINT2D *p = cbuffer_point2d_p(c);
-      dist_segm_shortestline(p->x, p->y, c->radius, p->x, p->y, c->radius,
-        g, w);
-    }
-    return;
-  }
-  const TInstant *i1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count && ! (w->set && w->d <= 0.0); i++)
-  {
-    const TInstant *i2 = TSEQUENCE_INST_N(seq, i);
-    const Cbuffer *c1 = DatumGetCbufferP(tinstant_value_p(i1));
-    const Cbuffer *c2 = DatumGetCbufferP(tinstant_value_p(i2));
-    const POINT2D *p1 = cbuffer_point2d_p(c1);
-    const POINT2D *p2 = cbuffer_point2d_p(c2);
-    dist_segm_shortestline(p1->x, p1->y, c1->radius, p2->x, p2->y,
-      c2->radius, g, w);
-    i1 = i2;
-  }
-}
-
-/**
- * @brief Return true where every instant of a temporal circular buffer holds
- * the same disc, its centre set in @p c and its radius in @p r
- * @details The tree has no test of a constant temporal value; this one walks
- * the instants as #tcbufferseq_shortestline walks them, and stops at the
- * first that differs
- */
-static bool
-tcbuffer_at_rest(const Temporal *temp, double *c, double *r)
-{
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *cb = DatumGetCbufferP(
-      tinstant_value_p((const TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(cb);
-    c[0] = p->x; c[1] = p->y; *r = cb->radius;
-    return true;
-  }
-  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
-    (const TSequenceSet *) temp : NULL;
-  int nseq = ss ? ss->count : 1;
-  for (int i = 0; i < nseq; i++)
-  {
-    const TSequence *seq = ss ? TSEQUENCESET_SEQ_N(ss, i) :
-      (const TSequence *) temp;
-    for (int j = 0; j < seq->count; j++)
-    {
-      const Cbuffer *cb = DatumGetCbufferP(
-        tinstant_value_p(TSEQUENCE_INST_N(seq, j)));
-      const POINT2D *p = cbuffer_point2d_p(cb);
-      if (i == 0 && j == 0)
-      {
-        c[0] = p->x; c[1] = p->y; *r = cb->radius;
-      }
-      else if (p->x != c[0] || p->y != c[1] || cb->radius != *r)
-        return false;
-    }
-  }
-  return true;
+  double result;
+  dist_temporal_nad(temp, gs, &tcbufferinst_disc, &tcbuffer_scale_pow2,
+    &nad_tcbuffer_geo_traversed, &result);
+  return result;
 }
 
 /**
@@ -1205,80 +979,8 @@ tcbuffer_at_rest(const Temporal *temp, double *c, double *r)
 static GSERIALIZED *
 shortestline_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
-  /* Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact power
-   * of two, as #shortestline_tpoint_geo_analytic reads them */
-  if (Max(tspatial_magnitude(temp), geo_magnitude(gs)) >=
-      GEO_FAR_MAGNITUDE)
-  {
-    Temporal *t2 = tcbuffer_scale_pow2(temp, GEO_FAR_SCALE);
-    GSERIALIZED *g2 = t2 ? geo_scale_pow2(gs, GEO_FAR_SCALE) : NULL;
-    if (! g2)
-    {
-      if (t2)
-        pfree(t2);
-      return NULL;
-    }
-    GSERIALIZED *line = shortestline_tcbuffer_geo_analytic(t2, g2);
-    pfree(t2); pfree(g2);
-    if (! line)
-      return NULL;
-    /* The ends of the line are points of the operands or of their discs,
-     * constructed in doubles, so the scaling back is exact */
-    GSERIALIZED *result = geo_scale_pow2(line, 1.0 / GEO_FAR_SCALE);
-    pfree(line);
-    return result;
-  }
-
-  /* A disc at rest reads the geometry in place, as a point at rest does in
-   * #shortestline_tpoint_geo_analytic */
-  double centre[2] = {0.0, 0.0}, r = 0.0;
-  if (tcbuffer_at_rest(temp, centre, &r))
-  {
-    GSERIALIZED *line = dist_shortline_rest(centre, r, gs);
-    if (line)
-      return line;
-  }
-
-  DistGeom g;
-  if (! dist_geom_build(gs, &g))
-    return NULL;
-
-  DistShortLine w;
-  w.d = DBL_MAX; w.set = false; w.rest = false;
-  w.px = w.py = w.qx = w.qy = 0.0;
-  assert(temptype_subtype(temp->subtype));
-  if (temp->subtype == TINSTANT)
-  {
-    const Cbuffer *c = DatumGetCbufferP(tinstant_value_p((TInstant *) temp));
-    const POINT2D *p = cbuffer_point2d_p(c);
-    dist_segm_shortestline(p->x, p->y, c->radius, p->x, p->y, c->radius,
-      &g, &w);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    tcbufferseq_shortestline((TSequence *) temp, &g, &w);
-  else
-  {
-    const TSequenceSet *ss = (TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! (w.set && w.d <= 0.0); i++)
-      tcbufferseq_shortestline(TSEQUENCESET_SEQ_N(ss, i), &g, &w);
-  }
-  dist_shortline_exact(&w);
-  dist_geom_free(&g);
-  if (! w.set)
-    return NULL;
-
-  int32_t srid = gserialized_get_srid(gs);
-  POINTARRAY *pa = ptarray_construct(0, 0, 2);
-  POINT4D p4;
-  p4.z = 0.0; p4.m = 0.0;
-  p4.x = w.px; p4.y = w.py;
-  ptarray_set_point4d(pa, 0, &p4);
-  p4.x = w.qx; p4.y = w.qy;
-  ptarray_set_point4d(pa, 1, &p4);
-  LWLINE *ln = lwline_construct(srid, NULL, pa);
-  GSERIALIZED *line = geo_serialize(lwline_as_lwgeom(ln));
-  lwline_free(ln);
-  return line;
+  return dist_temporal_shortestline(temp, gs, &tcbufferinst_disc,
+    &tcbuffer_scale_pow2);
 }
 
 /*****************************************************************************
@@ -1553,70 +1255,17 @@ tcbuffer_region_within_roots(double A, double B, double C, double R0,
 
 /**
  * @brief Append the within-distance crossing times of one moving disc segment
- * against one geometry edge
- * @details The computation mirrors the perpendicular/endpoint region split of
- * #dist_segm_edge_mindist.
+ * against one geometry edge, over the pieces of #dist_segm_edge_pieces
  */
 static void
 tcbuffersegm_edge_within_roots(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double dist, double *cand, int *nc)
 {
-  const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1, R0 = r1 + dist;
-  const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
-  const double ux = bx - ax, uy = by - ay, l2 = ux * ux + uy * uy;
-  if (l2 <= 1e-24)
-  {
-    double A = dcx * dcx + dcy * dcy;
-    double B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-    double C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    tcbuffer_region_within_roots(A, B, C, R0, dr, 0.0, 1.0, cand, nc);
-    return;
-  }
-  const double s0 = (cx1 - ax) * ux + (cy1 - ay) * uy;
-  const double s1 = dcx * ux + dcy * uy;
-  double bp[4];
-  int nb = 0;
-  bp[nb++] = 0.0;
-  bp[nb++] = 1.0;
-  if (fabs(s1) > 1e-18)
-  {
-    double ta = -s0 / s1, tb = (l2 - s0) / s1;
-    if (ta > 0.0 && ta < 1.0) bp[nb++] = ta;
-    if (tb > 0.0 && tb < 1.0) bp[nb++] = tb;
-  }
-  for (int i = 0; i < nb; i++)
-    for (int j = i + 1; j < nb; j++)
-      if (bp[j] < bp[i]) { double tmp = bp[i]; bp[i] = bp[j]; bp[j] = tmp; }
-  for (int k = 0; k + 1 < nb; k++)
-  {
-    double lo = bp[k], hi = bp[k + 1];
-    if (hi - lo < 1e-15)
-      continue;
-    double mt = 0.5 * (lo + hi);
-    double s = (s0 + s1 * mt) / l2;
-    double A, B, C;
-    if (s <= 0.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - ax) * dcx + (cy1 - ay) * dcy);
-      C = (cx1 - ax) * (cx1 - ax) + (cy1 - ay) * (cy1 - ay);
-    }
-    else if (s >= 1.0)
-    {
-      A = dcx * dcx + dcy * dcy;
-      B = 2.0 * ((cx1 - bx) * dcx + (cy1 - by) * dcy);
-      C = (cx1 - bx) * (cx1 - bx) + (cy1 - by) * (cy1 - by);
-    }
-    else
-    {
-      double k0 = (cx1 - ax) * uy - (cy1 - ay) * ux;
-      double k1 = dcx * uy - dcy * ux;
-      A = k1 * k1 / l2;
-      B = 2.0 * k0 * k1 / l2;
-      C = k0 * k0 / l2;
-    }
-    tcbuffer_region_within_roots(A, B, C, R0, dr, lo, hi, cand, nc);
-  }
+  DistEdgePiece pc[3];
+  int np = dist_segm_edge_pieces(cx1, cy1, cx2, cy2, e, pc, NULL);
+  for (int k = 0; k < np; k++)
+    tcbuffer_region_within_roots(pc[k].A, pc[k].B, pc[k].C, r1 + dist,
+      r2 - r1, pc[k].lo, pc[k].hi, cand, nc);
 }
 
 /**
@@ -1641,8 +1290,8 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1;
   const double px = e->cx, py = e->cy, R = e->radius;
   const double A = dcx * dcx + dcy * dcy;
-  const double B = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
-  const double C = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+  double B, C;
+  dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
   /* On-span circle crossings: sqrt(Q) = R + r(t) + dist and R - r(t) - dist */
   tcbuffer_region_within_roots(A, B, C, R + r1 + dist, dr, 0.0, 1.0, cand, nc);
   tcbuffer_region_within_roots(A, B, C, R - r1 - dist, -dr, 0.0, 1.0, cand, nc);
@@ -1651,8 +1300,8 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   {
     double ex = ep == 0 ? e->x1 : e->x2;
     double ey = ep == 0 ? e->y1 : e->y2;
-    double Be = 2.0 * ((cx1 - ex) * dcx + (cy1 - ey) * dcy);
-    double Ce = (cx1 - ex) * (cx1 - ex) + (cy1 - ey) * (cy1 - ey);
+    double Be, Ce;
+    dist_point_quad_coefs(cx1, cy1, dcx, dcy, ex, ey, &Be, &Ce);
     tcbuffer_region_within_roots(A, Be, Ce, r1 + dist, dr, 0.0, 1.0, cand, nc);
   }
 }
@@ -1727,10 +1376,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   const void *ctxv, double *outlo, double *outhi, int maxout)
 {
   const TcbufferGeoCtx *ctx = (const TcbufferGeoCtx *) ctxv;
-  const POINT2D *p1 = cbuffer_point2d_p(cb1);
-  const POINT2D *p2 = cbuffer_point2d_p(cb2);
-  double cx1 = p1->x, cy1 = p1->y, r1 = cb1->radius;
-  double cx2 = p2->x, cy2 = p2->y, r2 = cb2->radius;
+  double cx1, cy1, r1, cx2, cy2, r2;
+  cbuffer_disc(cb1, &cx1, &cy1, &r1);
+  cbuffer_disc(cb2, &cx2, &cy2, &r2);
   int ncap = 2 + 8 * ctx->g.n;
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
@@ -1752,6 +1400,12 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
     cymax + reach, 0, 0, NULL, &query);
   int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
     dist_pip_results);
+  /* The solvers read the radius grown by the distance */
+  int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1 + dist, r2 + dist,
+    &ctx->g);
+  const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
+    sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
+    sr2 = ldexp(r2, sk), sdist = ldexp(dist, sk);
   for (int j = 0; j < ncand; j++)
   {
     const Edge *ed =
@@ -1759,12 +1413,14 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
     if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cxmin,
         cymin, cxmax, cymax) > reach2)
       continue;
+    Edge se;
+    ed = tcbuffer_solver_edge(ed, sk, &se);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
-      tcbuffersegm_arc_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, dist, cand,
-        &nc);
+      tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
+        cand, &nc);
     else
-      tcbuffersegm_edge_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, dist, cand,
-        &nc);
+      tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
+        cand, &nc);
   }
   qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
   int m = 0;
@@ -1776,8 +1432,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   while (k < m - 1 && nout < maxout)
   {
     double tm = 0.5 * (cand[k] + cand[k + 1]);
-    double cx = cx1 + (cx2 - cx1) * tm, cy = cy1 + (cy2 - cy1) * tm;
-    double r = r1 + (r2 - r1) * tm;
+    double cx = floatsegm_interpolate(cx1, cx2, tm),
+      cy = floatsegm_interpolate(cy1, cy2, tm);
+    double r = floatsegm_interpolate(r1, r2, tm);
     if (tcbuffer_disc_within_dist(cx, cy, r, dist, &ctx->g))
     {
       int ks = k;
@@ -1785,8 +1442,9 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
       while (k < m - 1)
       {
         double tm2 = 0.5 * (cand[k] + cand[k + 1]);
-        double cx_2 = cx1 + (cx2 - cx1) * tm2, cy_2 = cy1 + (cy2 - cy1) * tm2;
-        double r_2 = r1 + (r2 - r1) * tm2;
+        double cx_2 = floatsegm_interpolate(cx1, cx2, tm2),
+          cy_2 = floatsegm_interpolate(cy1, cy2, tm2);
+        double r_2 = floatsegm_interpolate(r1, r2, tm2);
         if (tcbuffer_disc_within_dist(cx_2, cy_2, r_2, dist, &ctx->g)) k++;
         else break;
       }
@@ -1840,7 +1498,6 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
   const DistGeom *g, bool *inside)
 {
   *inside = g->has_poly && dist_geom_point_inside(cx, cy, g);
-  double best = DBL_MAX;
   /* Every caller only tests the signed boundary distance sg = dist(centre,edge)
    * - r against the +/-eps contact band, so only edges within r + eps of the
    * centre can change a decision. Bound the scan to that reach: when the true
@@ -1854,17 +1511,17 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
   stbox_set(true, false, false, 0, cx - reach, cx + reach, cy - reach,
     cy + reach, 0, 0, NULL, &query);
   int nc = rtree_search_intl(g->rtree, INDEX_OVERLAPS, &query, dist_pip_results);
-  /* The straight edges are ranked by the bounds of #dist_rest_bounds: the
-   * minimum lies between the least lower and the least upper bound, and every
-   * caller compares it with the contact band alone, so where those bounds keep
-   * both ends of the band outside, any value between them decides as the exact
-   * minimum does. Only otherwise is the exact distance read, of the edges whose
-   * lower bound reaches below the least upper bound, among which the minimum
-   * lies. An edge beyond the room kept for them is read exactly at once */
-  int cand[DIST_REST_NCAND];
-  double candlo[DIST_REST_NCAND];
-  int ncand = 0;
-  double lobest = DBL_MAX, hibest = DBL_MAX;
+  /* The straight edges are held by the bounds of #dist_rest_bounds
+   * (#DistCands): the minimum lies between the least lower and the least
+   * upper bound, and every caller compares it with the contact band alone, so
+   * where those bounds keep both ends of the band outside, any value between
+   * them decides as the exact minimum does. Only otherwise is the exact
+   * distance read, of the edges whose lower bound reaches below the least
+   * upper bound, among which the minimum lies, each the unit at rest of the
+   * disc against it (#dist_nad_init) */
+  DistCands n;
+  dist_nad_init(&n);
+  double lobest = DBL_MAX;
   for (int j = 0; j < nc; j++)
   {
     int id = INDEX_RESULT_ID_N(dist_pip_results, j);
@@ -1876,44 +1533,34 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
     if (! (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) &&
         dist_rest_bounds(cx, cy, r, r, ed, &lo, &hi))
     {
-      if (lo > hibest || lo >= best)
+      if (lo > n.minhi || lo >= n.best)
         continue;
-      if (ncand < DIST_REST_NCAND)
-      {
-        cand[ncand] = id;
-        candlo[ncand++] = lo;
-        lobest = fmin(lobest, lo);
-        hibest = fmin(hibest, hi);
-        continue;
-      }
+      *(DistNadCand *) dist_cands_push(&n, lo, hi) =
+        (DistNadCand) {cx, cy, r, cx, cy, r, ed};
+      lobest = fmin(lobest, lo);
+      continue;
     }
     double m = (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) ?
       dist_segm_arc_mindist(cx, cy, cx, cy, r, r, ed) :
       dist_segm_edge_mindist(cx, cy, cx, cy, r, r, ed);
-    if (m < best) best = m;
+    if (m < n.best)
+      n.best = m;
   }
-  if (ncand > 0)
+  if (n.ncand > 0)
   {
     /* The bounds of the least straight edge, against the least exact one */
-    double lo = fmin(lobest, best), hi = fmin(hibest, best);
+    double lo = fmin(lobest, n.best), hi = fmin(n.minhi, n.best);
     bool decided = (lo > TCBUFFER_TOUCH_EPS) ||
       (hi < - TCBUFFER_TOUCH_EPS) ||
       (lo > - TCBUFFER_TOUCH_EPS && hi < TCBUFFER_TOUCH_EPS);
     if (decided)
-      best = hi;
+      n.best = hi;
     else
-    {
-      for (int i = 0; i < ncand; i++)
-      {
-        if (candlo[i] > hibest || candlo[i] >= best)
-          continue;
-        double m = dist_segm_edge_mindist(cx, cy, cx, cy, r, r,
-          &g->segs[cand[i]]);
-        if (m < best) best = m;
-      }
-    }
+      /* The signed distance may fall below zero, so no floor stops it */
+      dist_nad_settle(&n, -INFINITY);
   }
-  return best;
+  dist_cands_free(&n);
+  return (n.best == INFINITY) ? DBL_MAX : n.best;
 }
 
 /**
@@ -2028,6 +1675,29 @@ tcbuffer_disc_touch_ctx(const Cbuffer *cb, const void *ctxv)
 }
 
 /**
+ * @brief Return in the last arguments the container and the contained disk
+ * of a disc context at the start and at the end of a segment of the moving
+ * disk
+ * @details The disc twin of #tcbuffersegm_discs: the moving disk is
+ * @p cb1 to @p cb2 and the static disk is that of the context, which states
+ * which of the two contains the other. An instant is the segment of @p cb1
+ * to itself
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] d Disc context
+ * @param[out] outer Container at the start and at the end of the segment
+ * @param[out] inner Contained disk at the start and at the end of the segment
+ */
+static void
+tcbuffer_disc_order(const Cbuffer *cb1, const Cbuffer *cb2,
+  const TcbufferDiscCtx *d, const Cbuffer **outer, const Cbuffer **inner)
+{
+  const Cbuffer **moving = d->container_is_temporal ? outer : inner;
+  const Cbuffer **fixed = d->container_is_temporal ? inner : outer;
+  moving[0] = cb1; moving[1] = cb2;
+  fixed[0] = fixed[1] = &d->cb;
+}
+
+/**
  * @brief Return true if the geometry contains (@p strict) or covers
  * (not @p strict) a stationary circular buffer
  * @details A geometry covers a disk when the disk lies in its closed region,
@@ -2055,11 +1725,10 @@ tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctxv, bool strict)
     /* Two disks: the static relationships, decided exactly. The moving disk
      * is @p cb; the static disk and the containment direction come from the
      * context */
-    const TcbufferDiscCtx *d = (const TcbufferDiscCtx *) ctxv;
-    const Cbuffer *outer = d->container_is_temporal ? cb : &d->cb;
-    const Cbuffer *inner = d->container_is_temporal ? &d->cb : cb;
-    return (strict ? cbuffer_contains(outer, inner) :
-      cbuffer_covers(outer, inner)) == 1;
+    const Cbuffer *outer[2], *inner[2];
+    tcbuffer_disc_order(cb, cb, (const TcbufferDiscCtx *) ctxv, outer, inner);
+    return (strict ? cbuffer_contains(outer[0], inner[0]) :
+      cbuffer_covers(outer[0], inner[0])) == 1;
   }
   /* A disk clear of the box of the geometry does not lie in it */
   if (tcbufferseg_clear_of_box_ctx(cb, cb, ctxv))
@@ -2097,10 +1766,9 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   if (tcbufferseg_clear_of_box_ctx(cb1, cb2, ctxv))
     return 0;
   const TcbufferGeoCtx *ctx = (const TcbufferGeoCtx *) ctxv;
-  const POINT2D *p1 = cbuffer_point2d_p(cb1);
-  const POINT2D *p2 = cbuffer_point2d_p(cb2);
-  double cx1 = p1->x, cy1 = p1->y, r1 = cb1->radius;
-  double cx2 = p2->x, cy2 = p2->y, r2 = cb2->radius;
+  double cx1, cy1, r1, cx2, cy2, r2;
+  cbuffer_disc(cb1, &cx1, &cy1, &r1);
+  cbuffer_disc(cb2, &cx2, &cy2, &r2);
   int ncap = 8 * ctx->g.n + 2;
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
@@ -2118,6 +1786,10 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     cymax + rmax, 0, 0, NULL, &query);
   int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
     dist_pip_results);
+  int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1, r2, &ctx->g);
+  const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
+    sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
+    sr2 = ldexp(r2, sk);
   for (int j = 0; j < ncand; j++)
   {
     const Edge *ed =
@@ -2125,12 +1797,14 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cxmin,
         cymin, cxmax, cymax) > rmax2)
       continue;
+    Edge se;
+    ed = tcbuffer_solver_edge(ed, sk, &se);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
-      tcbuffersegm_arc_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, 0.0, cand,
-        &nc);
+      tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
+        cand, &nc);
     else
-      tcbuffersegm_edge_within_roots(cx1, cy1, cx2, cy2, r1, r2, ed, 0.0, cand,
-        &nc);
+      tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
+        cand, &nc);
   }
   qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
   int nout = 0;
@@ -2140,8 +1814,9 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     double t = cand[i];
     if (t <= 0.0 || t >= 1.0 || (nout > 0 && t - last <= MEOS_GEOM_TOLERANCE))
       continue;
-    double cx = cx1 + (cx2 - cx1) * t, cy = cy1 + (cy2 - cy1) * t;
-    double r = r1 + (r2 - r1) * t;
+    double cx = floatsegm_interpolate(cx1, cx2, t),
+      cy = floatsegm_interpolate(cy1, cy2, t);
+    double r = floatsegm_interpolate(r1, r2, t);
     bool inside;
     double sg = tcbuffer_disc_signed_boundary(cx, cy, r, &ctx->g, &inside);
     if ((! outside_only || ! inside) && fabs(sg) <= TCBUFFER_TOUCH_EPS)
@@ -2178,66 +1853,75 @@ tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
  * the contains/covers kernels. Unlike #tcbufferseg_touch_roots this keeps the
  * internal tangency, where the disk grazes the boundary from within and
  * containment changes but no touch occurs. Returns the number of times written
- * (at most @p maxout)
+ * (at most @p maxout). The context is that of a geometry; the periods against
+ * the static disk of a disc context are those of #tcbuffer_disc_seg_period
  */
-/**
- * @brief Append the interior times at which a moving disk starts or stops
- * containing or covering the static disk of a disc context
- * @details The times are appended to @p outt and lie in (0,1). They are the
- * times at which a linearly moving disk starts or stops containing/covering
- * (or being contained/covered by) the static disk of the disc context.
- * Over the segment the moving disk is P(t)=(x0+t dx, y0+t dy),
- * R(t)=r0+t dr. Containment flips where the clearance g(t)=||P(t)-C||-thr(t)
- * vanishes, thr(t)=m+s t being R(t)-rc (temporal container) or rc-R(t) (static
- * container). Squaring the non-negative ||P(t)-C|| gives the quadratic
- * Q(t)=(a-s^2)t^2+(b-2ms)t+(c-m^2); a root is a genuine clearance zero only
- * where thr>=0, which discards the spurious branch introduced by squaring.
- */
-static int
-tcbuffer_disc_seg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
-  const TcbufferDiscCtx *d, double *outt, int maxout)
-{
-  double x0 = cb1->x, y0 = cb1->y, r0 = cb1->radius;
-  double dx = cb2->x - cb1->x, dy = cb2->y - cb1->y, dr = cb2->radius - r0;
-  double cx = d->cb.x, cy = d->cb.y, rc = d->cb.radius;
-  double m, s;
-  if (d->container_is_temporal) { m = r0 - rc; s = dr; }
-  else { m = rc - r0; s = -dr; }
-  double ex = x0 - cx, ey = y0 - cy;
-  double a = dx * dx + dy * dy, b = 2 * (ex * dx + ey * dy), c = ex * ex + ey * ey;
-  double A = a - s * s, B = b - 2 * m * s, C = c - m * m;
-  double cand[2];
-  int ncand = 0;
-  if (fabs(A) > MEOS_GEOM_TOLERANCE)
-  {
-    double disc = B * B - 4 * A * C;
-    if (disc >= 0)
-    {
-      double sq = sqrt(disc);
-      cand[ncand++] = (-B - sq) / (2 * A);
-      cand[ncand++] = (-B + sq) / (2 * A);
-    }
-  }
-  else if (fabs(B) > MEOS_GEOM_TOLERANCE)
-    cand[ncand++] = -C / B;
-  int n = 0;
-  for (int i = 0; i < ncand && n < maxout; i++)
-  {
-    double t = cand[i];
-    if (t > 0.0 && t < 1.0 && (m + s * t) >= - TCBUFFER_TOUCH_EPS)
-      outt[n++] = t;
-  }
-  return n;
-}
-
 int
 tcbufferseg_boundary_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctxv, double *outt, int maxout)
 {
-  if (*(const int *) ctxv == TCBUF_CTX_DISC)
-    return tcbuffer_disc_seg_roots(cb1, cb2, (const TcbufferDiscCtx *) ctxv,
-      outt, maxout);
+  assert(*(const int *) ctxv == TCBUF_CTX_GEO);
   return tcbufferseg_sg_roots(cb1, cb2, ctxv, outt, maxout, false);
+}
+
+/**
+ * @brief Return the period of a segment during which a disk contains a disc
+ * @details The function returns 2, 1 or 0 where a linearly moving disk and
+ * the static disk of a disc context are in the relation of contains or
+ * covers during a period of a segment, at a single whole microsecond of it,
+ * or at none. The microseconds from the start of the segment of @p D
+ * microseconds that bound the period are set in @p n1 and @p n2, and -1 is
+ * returned for a context that is not a disc context. The period holds
+ * exactly the whole microseconds at which the relation holds, each decided by
+ * the exact sign of the gap there (#point_motion_contains_period_exact), the
+ * rule of a within period. The container is the first disc of that function
+ * and the contained one the second; contains differs from covers only at an
+ * instant at which the contained disk is a point (#cbuffer_contains)
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] ctxv Context
+ * @param[in] strict True for contains, false for covers
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ */
+int
+tcbuffer_disc_seg_period(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, int64 D, int64 *n1, int64 *n2)
+{
+  if (*(const int *) ctxv != TCBUF_CTX_DISC)
+    return -1;
+  const Cbuffer *outer[2], *inner[2];
+  tcbuffer_disc_order(cb1, cb2, (const TcbufferDiscCtx *) ctxv, outer, inner);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(outer[0], outer[1], inner[0], inner[1], seg, rad);
+  return point_motion_contains_period_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], strict, D, n1, n2);
+}
+
+/**
+ * @brief Return true if a moving disk contains a disc inside a segment
+ * @details The relation is contains or covers between a linearly moving disk
+ * and the static disk of a disc context, decided exactly over continuous time
+ * at some instant strictly inside the segment (@p ever) or at every one
+ * (#point_motion_contains_inside_exact); the ends of the segment are read as
+ * instants by the callers. The container is the first disc of that function
+ * and the contained one the second, as #tcbuffer_disc_seg_period reads them
+ * @param[in] cb1,cb2 Moving disk at the start and at the end of the segment
+ * @param[in] ctxv Disc context
+ * @param[in] strict True for contains, false for covers
+ * @param[in] ever True for the ever semantics, false for the always one
+ * @pre The context is a disc context
+ */
+bool
+tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, bool strict, bool ever)
+{
+  assert(*(const int *) ctxv == TCBUF_CTX_DISC);
+  const Cbuffer *outer[2], *inner[2];
+  tcbuffer_disc_order(cb1, cb2, (const TcbufferDiscCtx *) ctxv, outer, inner);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(outer[0], outer[1], inner[0], inner[1], seg, rad);
+  return point_motion_contains_inside_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], strict, ever);
 }
 
 /*****************************************************************************
@@ -2276,6 +1960,10 @@ nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
  * @param[in] temp Temporal circular buffer
  * @param[in] gs Geometry
  * @csqlfn #NAD_tcbuffer_geo() #NAD_geo_tcbuffer()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2287,6 +1975,8 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return -1.0;
     double result = nad_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;
@@ -2297,7 +1987,7 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   double result = nad_tcbuffer_geo_analytic(temp, gs);
   /* A distance of finite operands can exceed the largest double
@@ -2314,6 +2004,10 @@ nad_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal circular buffer
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tcbuffer_stbox() #NAD_stbox_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2331,12 +2025,12 @@ nad_tcbuffer_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   GSERIALIZED *trav = tcbuffer_traversed_area(temp1, false);
@@ -2407,6 +2101,10 @@ tcbufferseg_distance_lb(Datum start1, Datum end1, Datum start2, Datum end2)
  * @brief Return the nearest approach distance of two temporal circular buffers
  * @param[in] temp1,temp2 Temporal circular buffers
  * @csqlfn #NAD_tcbuffer_tcbuffer()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2432,7 +2130,7 @@ nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2923,7 +2621,11 @@ mindistance_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
  * stops once no pair left can improve it and no traversed area is built
  * @param[in] arr1,arr2 Arrays of temporal circular buffers
  * @param[in] count1,count2 Array lengths
- * @return Minimum spatial distance, DBL_MAX for an empty array
+ * @return Minimum spatial distance
+ * @note An empty array has no value to measure from, so the arrays have no
+ * distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Mindistance_tcbufferarr_tcbufferarr()
  */
@@ -2934,7 +2636,7 @@ mindistance_tcbufferarr_tcbufferarr(const Temporal **arr1, int count1,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(arr1, -1.0); VALIDATE_NOT_NULL(arr2, -1.0);
   if (count1 <= 0 || count2 <= 0)
-    return DBL_MAX;
+    return -1.0;
   for (int i = 0; i < count1; i++)
     VALIDATE_TCBUFFER(arr1[i], -1.0);
   for (int j = 0; j < count2; j++)
@@ -2991,6 +2693,8 @@ shortestline_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return NULL;
     GSERIALIZED * result = shortestline_tcbuffer_geo(temp, flat);
     pfree(flat);
     return result;

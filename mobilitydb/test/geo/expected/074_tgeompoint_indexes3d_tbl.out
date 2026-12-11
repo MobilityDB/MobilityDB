@@ -115,6 +115,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tgeompoint3d_src;
 ANALYZE tbl_tgeompoint3d_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tgeompoint3d_spanset;
+NOTICE:  table "tbl_tgeompoint3d_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tgeompoint3d_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tgeompoint3d_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tgeompoint3d_src;
+ANALYZE tbl_tgeompoint3d_spanset;
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_tgeompoint3d_geo;
 NOTICE:  table "tbl_tgeompoint3d_geo" does not exist, skipping
@@ -133,6 +148,7 @@ INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*)
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&< tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&& tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp && t2.temp)::text);
@@ -143,14 +159,17 @@ INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*)
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('>> tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('~= tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('@> tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<@ tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -167,19 +186,24 @@ INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('|&> tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('-|- tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&<# tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('<<# tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#>> tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('#&> tgeompoint', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tgeompoint_idx(op, no_idx) VALUES ('&</ stbox', (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &</ t2.b)::text);
@@ -255,6 +279,9 @@ WHERE op = '&< tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -285,6 +312,9 @@ WHERE op = '>> tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -297,6 +327,9 @@ WHERE op = '~= tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -309,6 +342,9 @@ WHERE op = '@> tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -357,6 +393,9 @@ WHERE op = '|&> tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -369,6 +408,9 @@ WHERE op = '-|- tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -378,6 +420,9 @@ WHERE op = '&<# tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -387,6 +432,9 @@ WHERE op = '<<# tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -396,6 +444,9 @@ WHERE op = '#>> tgeompoint';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeompoint_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -545,6 +596,9 @@ WHERE op = '&< tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -575,6 +629,9 @@ WHERE op = '>> tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -587,6 +644,9 @@ WHERE op = '~= tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -599,6 +659,9 @@ WHERE op = '@> tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -647,6 +710,9 @@ WHERE op = '|&> tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -659,6 +725,9 @@ WHERE op = '-|- tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -668,6 +737,9 @@ WHERE op = '&<# tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -677,6 +749,9 @@ WHERE op = '<<# tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -686,6 +761,9 @@ WHERE op = '#>> tgeompoint';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeompoint_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -835,6 +913,9 @@ WHERE op = '&< tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -865,6 +946,9 @@ WHERE op = '>> tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -877,6 +961,9 @@ WHERE op = '~= tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -889,6 +976,9 @@ WHERE op = '@> tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -937,6 +1027,9 @@ WHERE op = '|&> tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -949,6 +1042,9 @@ WHERE op = '-|- tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -958,6 +1054,9 @@ WHERE op = '&<# tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -967,6 +1066,9 @@ WHERE op = '<<# tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -976,6 +1078,9 @@ WHERE op = '#>> tgeompoint';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeompoint_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeompoint3d_idx t1, tbl_tgeompoint3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1108,7 +1213,7 @@ SELECT COUNT(*) FROM tbl_tgeompoint3d_idx;
 SELECT COUNT(*) FROM test_tgeompoint_idx;
  count 
 -------
-    93
+   102
 (1 row)
 
 SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
@@ -1117,20 +1222,24 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  #&> stbox               | 241150
  #&> tgeompoint          | 137082
  #&> tstzspan            | 248185
+ #&> tstzspanset         | 141492
  #>> stbox               | 240468
  #>> tgeompoint          | 136998
  #>> tstzspan            | 247514
+ #>> tstzspanset         | 140265
  %&& stbox               | 89
  && stbox                | 390
  && stbox x              | 127456
  && tgeompoint           | 107
  && tstzspan             | 786
+ && tstzspanset          | 1279
  &< stbox                | 224424
  &< stbox x              | 196386
  &< tgeompoint           | 135870
  &<# stbox               | 231926
  &<# tgeompoint          | 125434
  &<# tstzspan            | 224883
+ &<# tstzspanset         | 122183
  &</ stbox               | 211011
  &</ stbox x             | 192484
  &</ tgeompoint          | 121159
@@ -1144,6 +1253,7 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  -|- stbox x             | 14
  -|- tgeompoint          | 14
  -|- tstzspan            | 15
+ -|- tstzspanset         | 3
  /&> stbox               | 213836
  /&> stbox x             | 181374
  /&> tgeompoint          | 132192
@@ -1156,6 +1266,7 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  <<# stbox               | 231235
  <<# tgeompoint          | 125362
  <<# tstzspan            | 224200
+ <<# tstzspanset         | 120956
  <</ stbox               | 126861
  <</ stbox x             | 121856
  <</ tgeompoint          | 60677
@@ -1166,6 +1277,7 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  <@ stbox x              | 18829
  <@ tgeompoint           | 35
  <@ tstzspan             | 638
+ <@ tstzspanset          | 1196
  >> stbox                | 108303
  >> stbox x              | 98128
  >> tgeompoint           | 52566
@@ -1174,6 +1286,7 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  @> stbox x              | 56863
  @> tgeompoint           | 30
  @> tstzspan             | 82
+ @> tstzspanset          | 31
  stbox #>> tgeompoint    | 231235
  stbox && tgeompoint     | 390
  stbox -|- tgeompoint    | 16
@@ -1204,7 +1317,8 @@ SELECT op, no_idx FROM test_tgeompoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  ~= stbox x              | 10
  ~= tgeompoint           | 18
  ~= tstzspan             | 12
-(90 rows)
+ ~= tstzspanset          | 10
+(99 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_tgeompoint_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -1224,6 +1338,7 @@ ORDER BY op;
 DROP TABLE test_tgeompoint_idx;
 DROP TABLE tbl_tgeompoint3d_geo;
 DROP TABLE tbl_tgeompoint3d_span;
+DROP TABLE tbl_tgeompoint3d_spanset;
 DROP TABLE tbl_tgeompoint3d_xbox;
 DROP TABLE tbl_tgeompoint3d_box;
 DROP TABLE tbl_tgeompoint3d_val;

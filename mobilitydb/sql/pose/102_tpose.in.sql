@@ -112,16 +112,16 @@ CREATE FUNCTION tposeFromGeoPose(text)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- conformance:      0 = Basic-Quaternion (default), 1 = Basic-YPR, 2 = Advanced
--- maxdecimaldigits: significant digits to keep; -1 = lossless
+-- maxdecimaldigits: maximum number of decimal digits
 CREATE FUNCTION asGeoPose(tpose, conformance integer DEFAULT 0,
-    maxdecimaldigits integer DEFAULT -1)
+    maxdecimaldigits integer DEFAULT 15)
   RETURNS text
   AS 'MODULE_PATHNAME', 'Tpose_as_geopose'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- A stream written as one document: the header that opens it and every
 -- element it carries.
-CREATE FUNCTION asGeoPoseStream(tpose, maxdecimaldigits integer DEFAULT -1)
+CREATE FUNCTION asGeoPoseStream(tpose, maxdecimaldigits integer DEFAULT 15)
   RETURNS text
   AS 'MODULE_PATHNAME', 'Tpose_as_geopose_stream'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -129,13 +129,13 @@ CREATE FUNCTION asGeoPoseStream(tpose, maxdecimaldigits integer DEFAULT -1)
 -- The two documents a stream engine writes one at a time: the header once,
 -- then an element for each instant of the temporal pose as it arrives.
 CREATE FUNCTION asGeoPoseStreamHeader(tpose,
-    maxdecimaldigits integer DEFAULT -1)
+    maxdecimaldigits integer DEFAULT 15)
   RETURNS text
   AS 'MODULE_PATHNAME', 'Tpose_as_geopose_stream_header'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION asGeoPoseStreamElement(tpose, tpose,
-    maxdecimaldigits integer DEFAULT -1)
+    maxdecimaldigits integer DEFAULT 15)
   RETURNS text
   AS 'MODULE_PATHNAME', 'Tpose_as_geopose_stream_element'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

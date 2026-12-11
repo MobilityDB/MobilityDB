@@ -141,8 +141,8 @@ Datum
 S2cell_cell_to_parent(PG_FUNCTION_ARGS)
 {
   S2CellId cell = PG_GETARG_S2CELL(0);
-  int32 level = PG_GETARG_INT32(1);
-  PG_RETURN_S2CELL(s2cell_cell_to_parent(cell, (uint32_t) level));
+  int32 resolution = PG_GETARG_INT32(1);
+  PG_RETURN_S2CELL(s2cell_cell_to_parent(cell, (uint32_t) resolution));
 }
 
 PGDLLEXPORT Datum S2cell_cell_to_child(PG_FUNCTION_ARGS);
@@ -157,9 +157,9 @@ Datum
 S2cell_cell_to_child(PG_FUNCTION_ARGS)
 {
   S2CellId cell = PG_GETARG_S2CELL(0);
-  int32 level = PG_GETARG_INT32(1);
+  int32 resolution = PG_GETARG_INT32(1);
   int32 position = PG_GETARG_INT32(2);
-  PG_RETURN_S2CELL(s2cell_cell_to_child(cell, (uint32_t) level,
+  PG_RETURN_S2CELL(s2cell_cell_to_child(cell, (uint32_t) resolution,
     (uint32_t) position));
 }
 
@@ -175,8 +175,8 @@ Datum
 S2cell_cell_to_children(PG_FUNCTION_ARGS)
 {
   S2CellId cell = PG_GETARG_S2CELL(0);
-  int32 level = PG_GETARG_INT32(1);
-  Set *result = s2cell_cell_to_children_set(cell, level);
+  int32 resolution = PG_GETARG_INT32(1);
+  Set *result = s2cell_cell_to_children_set(cell, resolution);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_SET_P(result);
@@ -353,8 +353,8 @@ Datum
 S2cell_point_to_cell(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
-  int32 level = PG_GETARG_INT32(1);
-  S2CellId result = geo_to_s2cell_cell(gs, level);
+  int32 resolution = PG_GETARG_INT32(1);
+  S2CellId result = geo_to_s2cell_cell(gs, resolution);
   PG_FREE_IF_COPY(gs, 0);
   PG_RETURN_S2CELL(result);
 }
@@ -370,8 +370,8 @@ Datum
 Geo_to_s2cellset(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
-  int32 level = PG_GETARG_INT32(1);
-  Set *result = geo_to_s2cell_set(gs, level);
+  int32 resolution = PG_GETARG_INT32(1);
+  Set *result = geo_to_s2cell_set(gs, resolution);
   PG_FREE_IF_COPY(gs, 0);
   if (result == NULL)
     PG_RETURN_NULL();

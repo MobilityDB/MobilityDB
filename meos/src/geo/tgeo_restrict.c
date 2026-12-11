@@ -34,6 +34,7 @@
 
 /* C */
 #include <assert.h>
+#include <limits.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <utils/float.h>
@@ -46,6 +47,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
+#include <pgtypes.h>
 #include "temporal/lifting.h"
 #include "temporal/span.h"
 #include "temporal/temporal_restrict.h"
@@ -190,8 +192,11 @@ tpointsegm_timestamp_at_value_2d_iter(const TInstant *inst1,
     *t = inst2->t;
     return true;
   }
-  POINT2D proj;
-  double fraction = (double) closest_point2d_on_segment_ratio(p, p1, p2, &proj);
+  const double cp[2] = { p->x, p->y }, c1[2] = { p1->x, p1->y },
+    c2[2] = { p2->x, p2->y };
+  double foot[2];
+  double fraction = point_segment_param_exact(cp, c1, c2, 2, foot);
+  POINT2D proj = { foot[0], foot[1] };
   double dist = distance2d_pt_pt(p, &proj);
   if (fraction < 0.0 || fraction > 1.0 || fabs(dist) >= MEOS_EPSILON)
     return false;
@@ -2111,6 +2116,40 @@ tpointseq_interperiods(const TSequence *seq, const GSERIALIZED *gsinter,
 }
 
 /**
+ * @brief Set the unit normal of the plane of the great circle of the edge
+ * from @p q1 to @p q2, and return false where the two vertices state no
+ * single plane: at one position or at opposite ends of a diameter, decided
+ * exactly on their degrees (#lonlat_same_position), or a normal that is 0 in
+ * doubles
+ * @details The normal is read from the angles of the vertices
+ * (#robust_cross_product), as the edges of a cell are read in tcellindex.c:
+ * the Cartesian cross product of their unit vectors loses to cancellation all
+ * but the rounding of a unit vector on a short edge. Read by
+ * #dggs_arc_geog_poly_spans for the cuts of a path and by
+ * #geog_path_vertex_param for the parameter at which a path passes through a
+ * vertex, so that both state one parameter. A plane read from two vertices
+ * that nearly coincide only cuts the path at one more parameter, splitting a
+ * piece whose two halves answer alike
+ */
+static bool
+geog_edge_plane_normal(const POINT2D *q1, const POINT2D *q2, double m[3])
+{
+  if (lonlat_same_position(q1, q2, false) ||
+      lonlat_same_position(q1, q2, true))
+    return false;
+  GEOGRAPHIC_POINT g1, g2;
+  POINT3D n;
+  geographic_point_init(q1->x, q1->y, &g1);
+  geographic_point_init(q2->x, q2->y, &g2);
+  robust_cross_product(&g1, &g2, &n);
+  if (n.x == 0.0 && n.y == 0.0 && n.z == 0.0)
+    return false;
+  normalize(&n);
+  m[0] = n.x; m[1] = n.y; m[2] = n.z;
+  return true;
+}
+
+/**
  * @brief Return the parameters at which a great-circle path enters and leaves
  * a polygon read on the sphere
  * @details An edge of a geography joins its two vertices along the great
@@ -2124,13 +2163,17 @@ tpointseq_interperiods(const TSequence *seq, const GSERIALIZED *gsinter,
  * answer the same, so the extent of an edge needs no test of its own.
  * @param[in] arc Great-circle path
  * @param[in] poly Polygon whose rings are read as geodetic
+ * @param[in] cover The polygon read for the positions it covers
  * @param[out] tin,tout Parameters at which the path enters and leaves
  * @param[in] maxout Maximum number of spans to state
  * @return The number of spans stated
  */
+/* The most spans a path states in one polygon (#dggs_arc_geog_poly_spans) */
+#define GEOG_MAX_SPANS 16
+
 static int
-dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly, double *tin,
-  double *tout, int maxout)
+dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly,
+  const GeogPolyCover *cover, double *tin, double *tout, int maxout)
 {
   assert(arc); assert(poly); assert(tin); assert(tout);
   if (maxout < 1)
@@ -2148,25 +2191,13 @@ dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly, double *tin,
     const POINTARRAY *pa = poly->rings[r];
     for (uint32_t i = 0; i + 1 < pa->npoints; i++)
     {
-      const POINT2D *q1 = getPoint2d_cp(pa, i);
-      const POINT2D *q2 = getPoint2d_cp(pa, i + 1);
-      GEOGRAPHIC_POINT g1, g2;
-      POINT3D v1, v2;
-      geographic_point_init(q1->x, q1->y, &g1);
-      geographic_point_init(q2->x, q2->y, &g2);
-      geog2cart(&g1, &v1);
-      geog2cart(&g2, &v2);
-      /* The unit normal of the plane the edge lies in */
+      /* The unit normal of the plane the edge lies in; two vertices at one
+       * position, or at opposite ends of a diameter, state no single plane
+       * and therefore no edge to cross */
       double m[3];
-      m[0] = v1.y * v2.z - v1.z * v2.y;
-      m[1] = v1.z * v2.x - v1.x * v2.z;
-      m[2] = v1.x * v2.y - v1.y * v2.x;
-      double norm = sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
-      /* Two vertices at one position, or at opposite ends of a diameter,
-       * state no single plane and therefore no edge to cross */
-      if (norm <= MEOS_EPSILON)
+      if (! geog_edge_plane_normal(getPoint2d_cp(pa, i),
+          getPoint2d_cp(pa, i + 1), m))
         continue;
-      m[0] /= norm; m[1] /= norm; m[2] /= norm;
       double params[2];
       int count = dggs_arc_plane_params(arc, m, 0.0, params);
       for (int k = 0; k < count; k++)
@@ -2194,10 +2225,8 @@ dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly, double *tin,
     double lon, lat;
     if (! dggs_arc_point(arc, (cuts[i] + cuts[i + 1]) / 2.0, &lon, &lat))
       continue;
-    POINT2D pt;
-    pt.x = lon * 180.0 / M_PI;
-    pt.y = lat * 180.0 / M_PI;
-    if (! lwpoly_covers_point2d(poly, &pt))
+    if (geog_poly_cover_lonlat(cover, lon * 180.0 / M_PI,
+        lat * 180.0 / M_PI) != 1)
       continue;
     if (nspans > 0 && tout[nspans - 1] == cuts[i])
       tout[nspans - 1] = cuts[i + 1];
@@ -2214,20 +2243,32 @@ dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly, double *tin,
 }
 
 /**
- * @brief Return whether a geography holds a position
- * @param[in] polys Polygons the geography states
+ * @brief Return where the polygons of a geography place a position, exactly
+ * on its degrees: #GEOG_LOCATE_INTERIOR inside one of them,
+ * #GEOG_LOCATE_BOUNDARY on the boundary of one and inside none, and
+ * #GEOG_LOCATE_OUTSIDE otherwise, as #geog_contains reads a multipolygon
+ * @param[in] covers Polygons the geography states, read for the positions
+ * they cover
  * @param[in] npolys Number of polygons
  * @param[in] lon,lat Position, in degrees
+ * @errval INT_MAX
  */
-static bool
-geog_polys_cover_lonlat(LWPOLY **polys, int npolys, double lon, double lat)
+static int
+geog_polys_locate_lonlat(GeogPolyCover **covers, int npolys, double lon,
+  double lat)
 {
-  POINT2D pt;
-  pt.x = lon; pt.y = lat;
+  int result = GEOG_LOCATE_OUTSIDE;
   for (int i = 0; i < npolys; i++)
-    if (polys[i] && lwpoly_covers_point2d(polys[i], &pt))
-      return true;
-  return false;
+  {
+    if (! covers[i])
+      continue;
+    int loc = geog_poly_locate_lonlat(covers[i], lon, lat);
+    if (loc == INT_MAX || loc == GEOG_LOCATE_INTERIOR)
+      return loc;
+    if (loc == GEOG_LOCATE_BOUNDARY)
+      result = GEOG_LOCATE_BOUNDARY;
+  }
+  return result;
 }
 
 /**
@@ -2257,23 +2298,282 @@ geog_polys(LWGEOM *lwgeom, int *count)
 }
 
 /**
- * @brief Return the periods at which a temporal geodetic point sequence holds
- * a geography
- * @details A geodetic point travels the great circle between two positions and
- * a geography joins its own vertices the same way, so the periods the trip
- * holds the region are the ones between the parameters at which its path
- * crosses the edges, which #dggs_arc_geog_poly_spans() states. A segment of a
- * sequence that does not interpolate holds the position of its first instant
- * throughout, so it holds the region for its whole extent or not at all.
- * @param[in] seq Temporal point sequence
- * @param[in] polys,npolys Polygons the geography states
- * @param[in,out] spans Spans the sequence states, appended to
- * @param[in] nspans Number of spans already stated
- * @pre The sequence is geodetic and the arguments have the same SRID
+ * @brief Append the period from @p t1 to @p t2 that a position located at
+ * @p loc holds (#geog_polys_locate_lonlat) to @p pieces where it lies in the
+ * polygons of a geography, and to @p bound where it lies on their boundary
+ * @param[in] loc Location of the position
+ * @param[in] t1,t2 Bounds of the period, its lower bound included
+ * @param[in] piece_inc,bound_inc Whether the upper bound is included in the
+ * piece and in the boundary
+ * @param[in,out] pieces,npieces Periods in the polygons, appended to
+ * @param[in,out] bound,nbound Periods on their boundary, appended to
+ */
+static void
+geog_loc_append_spans(int loc, TimestampTz t1, TimestampTz t2,
+  bool piece_inc, bool bound_inc, Span *pieces, int *npieces, Span *bound,
+  int *nbound)
+{
+  if (loc != GEOG_LOCATE_OUTSIDE)
+    span_set(TimestampTzGetDatum(t1), TimestampTzGetDatum(t2), true,
+      piece_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &pieces[(*npieces)++]);
+  if (loc == GEOG_LOCATE_BOUNDARY)
+    span_set(TimestampTzGetDatum(t1), TimestampTzGetDatum(t2), true,
+      bound_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &bound[(*nbound)++]);
+}
+
+/**
+ * @brief Return 1 where an edge of the polygons of a geography holds two
+ * positions, 0 where none does, and 2 where an exact sign is undecided
+ * (#geog_edge_holds_lonlat)
+ * @details The shorter great-circle arc between two positions on one edge
+ * lies on that edge, so a path between them runs along the boundary
  */
 static int
-tpointseq_at_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
-  Span *spans, int nspans)
+geog_polys_common_edge(LWPOLY **polys, int npolys, const POINT2D *p,
+  const POINT2D *q)
+{
+  for (int i = 0; i < npolys; i++)
+  {
+    if (! polys[i])
+      continue;
+    for (uint32_t r = 0; r < polys[i]->nrings; r++)
+    {
+      const POINTARRAY *pa = polys[i]->rings[r];
+      for (uint32_t k = 0; k + 1 < pa->npoints; k++)
+      {
+        const POINT2D *a = getPoint2d_cp(pa, k),
+          *b = getPoint2d_cp(pa, k + 1);
+        int hp = geog_edge_holds_lonlat(a, b, p);
+        if (hp == 2)
+          return 2;
+        if (hp == 0)
+          continue;
+        int hq = geog_edge_holds_lonlat(a, b, q);
+        if (hq != 0)
+          return hq;
+      }
+    }
+  }
+  return 0;
+}
+
+/**
+ * @brief Return the parameter at which a great-circle path from @p a to @p b
+ * passes through the vertex @p k of a ring, read where the path cuts the
+ * plane of an edge of the vertex as #dggs_arc_geog_poly_spans cuts it, and -2
+ * where an exact sign is undecided
+ * @details An edge whose great circle holds both ends of the path, decided
+ * exactly (#geodetic_side), states no cut: the path lies in its plane, where
+ * the signs of the plane read in doubles are those of the rounding. Where the
+ * great circles of both edges hold the path, the restriction cuts the path at
+ * no parameter there, and the parameter is the angle from the first end of
+ * the path to the vertex over the angle of the path
+ * (#dggs_arc_fraction_approx)
+ * @pre The path passes through the vertex, which is not one of its ends
+ */
+static double
+geog_path_vertex_param(const DggsArc *arc, const POINT2D *a, const POINT2D *b,
+  const POINTARRAY *pa, uint32_t k)
+{
+  /* The edges of the vertex, the ring closing on its first vertex */
+  uint32_t n = pa->npoints - 1;
+  uint32_t next = (k + 1) % n, prev = (k + n - 1) % n;
+  const POINT2D *v = getPoint2d_cp(pa, k);
+  const POINT2D *ends[2][2] = {
+    { v, getPoint2d_cp(pa, next) }, { getPoint2d_cp(pa, prev), v } };
+  double va[4], vb[4];
+  lonlat_vector_bounded(a->x, a->y, va);
+  lonlat_vector_bounded(b->x, b->y, vb);
+  for (int e = 0; e < 2; e++)
+  {
+    double m[3], params[2];
+    if (! geog_edge_plane_normal(ends[e][0], ends[e][1], m))
+      continue;
+    double v1[4], v2[4];
+    lonlat_vector_bounded(ends[e][0]->x, ends[e][0]->y, v1);
+    lonlat_vector_bounded(ends[e][1]->x, ends[e][1]->y, v2);
+    int sa = geodetic_side(ends[e][0], ends[e][1], a, v1, v2, va);
+    int sb = geodetic_side(ends[e][0], ends[e][1], b, v1, v2, vb);
+    if (sa == 2 || sb == 2)
+      return -2.0;
+    if (sa == 0 && sb == 0)
+      continue;
+    if (dggs_arc_plane_params(arc, m, 0.0, params) == 1)
+      return params[0];
+  }
+  double vv[4];
+  lonlat_vector_bounded(v->x, v->y, vv);
+  return dggs_arc_fraction_approx(va, vb, vv);
+}
+
+/* A position on the boundary along a path: its parameter and its degrees */
+typedef struct
+{
+  double param;
+  POINT2D p;
+} GeogPathMark;
+
+/* The order of the parameters of two positions along a path (#qsort) */
+static int
+geog_path_mark_cmp(const void *a, const void *b)
+{
+  return pg_float8_cmp(((const GeogPathMark *) a)->param,
+    ((const GeogPathMark *) b)->param);
+}
+
+/**
+ * @brief Append to @p spans the periods at which a linear segment of a
+ * temporal geodetic point lies on the boundary of the polygons of a geography
+ * @details The path is covered between the parameters at which it enters and
+ * leaves a polygon, @p tin and @p tout, @p nspan of them for each polygon, as
+ * #dggs_arc_geog_poly_spans states them, and lies on the boundary at each of
+ * those parameters strictly inside the segment, passing there from
+ * one side of the boundary to the other; each is dated as the restriction
+ * dates it (#tgeogpointsegm_timestamp_at_param), so that one crossing states
+ * one instant in the restriction, the covers, the touches and the contains.
+ * The path lies on the boundary too at an end located there exactly
+ * (#geog_polys_locate_lonlat), at a vertex it passes through, decided
+ * exactly (#geog_edge_holds_lonlat) and dated at the parameter at which it
+ * cuts the plane of an edge of the vertex, as the restriction cuts it
+ * (#geog_path_vertex_param), and between two such positions that one edge
+ * holds, along which it runs (#geog_polys_common_edge). An instant whose
+ * microsecond is a bound of the segment belongs to the bound, which states
+ * its own position
+ * @return The number of spans, -1 on error
+ */
+static int
+tgeogpointsegm_geog_boundary(const TInstant *inst1, const TInstant *inst2,
+  const POINT2D *a, const POINT2D *b, const DggsArc *arc, LWPOLY **polys,
+  GeogPolyCover **covers, int npolys, const double *tin, const double *tout,
+  const int *nspan, Span *spans, int nspans)
+{
+  int la = geog_polys_locate_lonlat(covers, npolys, a->x, a->y);
+  int lb = geog_polys_locate_lonlat(covers, npolys, b->x, b->y);
+  if (la == INT_MAX || lb == INT_MAX)
+    return -1;
+  int nmarks = 0, maxmarks = 2;
+  for (int i = 0; i < npolys; i++)
+    if (polys[i])
+      for (uint32_t r = 0; r < polys[i]->nrings; r++)
+        maxmarks += (int) polys[i]->rings[r]->npoints;
+  GeogPathMark *marks = palloc(sizeof(GeogPathMark) * (size_t) maxmarks);
+  if (la == GEOG_LOCATE_BOUNDARY)
+    marks[nmarks++] = (GeogPathMark) { 0.0, *a };
+  if (lb == GEOG_LOCATE_BOUNDARY)
+    marks[nmarks++] = (GeogPathMark) { 1.0, *b };
+  /* The vertices the path passes through */
+  for (int i = 0; i < npolys; i++)
+  {
+    if (! polys[i])
+      continue;
+    for (uint32_t r = 0; r < polys[i]->nrings; r++)
+    {
+      const POINTARRAY *pa = polys[i]->rings[r];
+      for (uint32_t k = 0; k + 1 < pa->npoints; k++)
+      {
+        const POINT2D *v = getPoint2d_cp(pa, k);
+        if (lonlat_same_position(v, a, false) ||
+            lonlat_same_position(v, b, false))
+          continue;
+        int on = geog_edge_holds_lonlat(a, b, v);
+        if (on == 2)
+        {
+          meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+            "Whether a geography point segment passes through a vertex is "
+            "undecided");
+          pfree(marks);
+          return -1;
+        }
+        double param = on ? geog_path_vertex_param(arc, a, b, pa, k) : -1.0;
+        if (param == -2.0)
+        {
+          meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+            "Where a geography point segment passes through a vertex is "
+            "undecided");
+          pfree(marks);
+          return -1;
+        }
+        if (param > 0.0 && param < 1.0)
+          marks[nmarks++] = (GeogPathMark) { param, *v };
+      }
+    }
+  }
+  qsort(marks, (size_t) nmarks, sizeof(GeogPathMark), &geog_path_mark_cmp);
+  for (int m = 0; m < nmarks; m++)
+  {
+    TimestampTz t = tgeogpointsegm_timestamp_at_param(inst1, inst2,
+      marks[m].param);
+    span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t), true, true,
+      T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+    if (m + 1 == nmarks || marks[m + 1].param <= marks[m].param)
+      continue;
+    /* The path runs along an edge between two positions it holds */
+    int run = geog_polys_common_edge(polys, npolys, &marks[m].p,
+      &marks[m + 1].p);
+    if (run == 2)
+    {
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "Whether a geography point segment runs along an edge is undecided");
+      pfree(marks);
+      return -1;
+    }
+    if (run)
+    {
+      TimestampTz t2 = tgeogpointsegm_timestamp_at_param(inst1, inst2,
+        marks[m + 1].param);
+      span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t2), true, true,
+        T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+    }
+  }
+  pfree(marks);
+  /* The parameters at which the path enters or leaves a polygon strictly
+   * inside the segment */
+  for (int j = 0; j < npolys; j++)
+  {
+    for (int k = 0; k < nspan[j]; k++)
+    {
+      TimestampTz ts[2] = {
+        tgeogpointsegm_timestamp_at_param(inst1, inst2,
+          tin[GEOG_MAX_SPANS * j + k]),
+        tgeogpointsegm_timestamp_at_param(inst1, inst2,
+          tout[GEOG_MAX_SPANS * j + k]) };
+      for (int e = 0; e < 2; e++)
+        if (ts[e] > inst1->t && ts[e] < inst2->t)
+          span_set(TimestampTzGetDatum(ts[e]), TimestampTzGetDatum(ts[e]),
+            true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+    }
+  }
+  return nspans;
+}
+
+/**
+ * @brief Append to @p pieces the periods at which a temporal geodetic point
+ * sequence lies in the polygons of a geography, and to @p bound those at
+ * which it lies on their boundary, exactly on the degrees of its positions
+ * @details A geodetic point travels the great circle between two positions
+ * and a geography joins its own vertices the same way, so a linear segment
+ * lies in the region between the parameters at which its path crosses the
+ * edges, which #dggs_arc_geog_poly_spans states once for each polygon, and on
+ * its boundary at the instants #tgeogpointsegm_geog_boundary states from
+ * them. A segment of a sequence that does not interpolate holds the position
+ * of its first instant up to the next instant, and an instant of a sequence
+ * of discrete interpolation holds it at its instant alone, each position
+ * located once (#geog_polys_locate_lonlat). The boundary is clipped to the
+ * time of the value by the caller, whose bounds the spans of its segments do
+ * not state
+ * @param[in] seq Temporal point sequence
+ * @param[in] polys,npolys Polygons the geography states
+ * @param[in] covers The polygons read for the positions they cover
+ * @param[in,out] pieces,npieces Periods in the polygons, appended to
+ * @param[in,out] bound,nbound Periods on their boundary, appended to
+ * @pre The sequence is geodetic and the arguments have the same SRID
+ * @errval false
+ * @errval false
+ */
+static bool
+tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
+  GeogPolyCover **covers, Span *pieces, int *npieces, Span *bound,
+  int *nbound)
 {
   bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
   /* The instants of a sequence with discrete interpolation state positions of
@@ -2285,14 +2585,20 @@ tpointseq_at_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
       const POINT2D *q = GSERIALIZED_POINT2D_P(
         DatumGetGserializedP(tinstant_value_p(inst)));
-      if (geog_polys_cover_lonlat(polys, npolys, q->x, q->y))
-        span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-          true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+      int loc = geog_polys_locate_lonlat(covers, npolys, q->x, q->y);
+      if (loc == INT_MAX)
+        return false;
+      geog_loc_append_spans(loc, inst->t, inst->t, true, true, pieces,
+        npieces, bound, nbound);
     }
-    return nspans;
+    return true;
   }
+  double *tin = palloc(sizeof(double) * GEOG_MAX_SPANS * (size_t) npolys);
+  double *tout = palloc(sizeof(double) * GEOG_MAX_SPANS * (size_t) npolys);
+  int *nspan = palloc(sizeof(int) * (size_t) npolys);
+  bool ok = true;
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  for (int i = 1; i < seq->count; i++)
+  for (int i = 1; i < seq->count && ok; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     const GSERIALIZED *p1 = DatumGetGserializedP(tinstant_value_p(inst1));
@@ -2305,34 +2611,46 @@ tpointseq_at_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
         ! dggs_arc_init(q1->x, q1->y, q2->x, q2->y, &arc))
     {
       /* A segment holding one position is in the region when that position
-       * is */
-      if (geog_polys_cover_lonlat(polys, npolys, q1->x, q1->y))
-        span_set(TimestampTzGetDatum(inst1->t), TimestampTzGetDatum(inst2->t),
-          true, last ? seq->period.upper_inc : false, T_TIMESTAMPTZ,
-          T_TSTZSPAN, &spans[nspans++]);
+       * is, and on its boundary when that position is; held up to the next
+       * instant, the position excludes it unless the segment is linear */
+      int loc = geog_polys_locate_lonlat(covers, npolys, q1->x, q1->y);
+      if (loc == INT_MAX)
+      {
+        ok = false;
+        break;
+      }
+      geog_loc_append_spans(loc, inst1->t, inst2->t,
+        (last && linear) ? seq->period.upper_inc : false, linear, pieces,
+        npieces, bound, nbound);
       /* The last instant of a sequence that does not interpolate states its
        * own position rather than the one before it */
-      if (! linear && last && seq->period.upper_inc &&
-          geog_polys_cover_lonlat(polys, npolys, q2->x, q2->y))
-        span_set(TimestampTzGetDatum(inst2->t), TimestampTzGetDatum(inst2->t),
-          true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+      if (! linear && last && seq->period.upper_inc)
+      {
+        loc = geog_polys_locate_lonlat(covers, npolys, q2->x, q2->y);
+        if (loc == INT_MAX)
+        {
+          ok = false;
+          break;
+        }
+        geog_loc_append_spans(loc, inst2->t, inst2->t, true, true, pieces,
+          npieces, bound, nbound);
+      }
       inst1 = inst2;
       continue;
     }
     for (int j = 0; j < npolys; j++)
     {
-      if (! polys[j])
-        continue;
-      double tin[16], tout[16];
-      int count = dggs_arc_geog_poly_spans(&arc, polys[j], tin, tout, 16);
-      for (int k = 0; k < count; k++)
+      double *ti = &tin[GEOG_MAX_SPANS * j], *to = &tout[GEOG_MAX_SPANS * j];
+      nspan[j] = polys[j] ? dggs_arc_geog_poly_spans(&arc, polys[j],
+        covers[j], ti, to, GEOG_MAX_SPANS) : 0;
+      for (int k = 0; k < nspan[j]; k++)
       {
         /* A crossing is dated from its parameter, so two regions meeting at
          * an edge the path crosses at one parameter state the same instant */
         TimestampTz t1 = tgeogpointsegm_timestamp_at_param(inst1, inst2,
-          tin[k]);
+          ti[k]);
         TimestampTz t2 = tgeogpointsegm_timestamp_at_param(inst1, inst2,
-          tout[k]);
+          to[k]);
         bool lower_inc = (t1 == inst1->t && i == 1) ?
           seq->period.lower_inc : true;
         bool upper_inc = (t2 == inst2->t) ?
@@ -2344,22 +2662,197 @@ tpointseq_at_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
           upper_inc = true;
         }
         span_set(TimestampTzGetDatum(t1), TimestampTzGetDatum(t2), lower_inc,
-          upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
+          upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &pieces[(*npieces)++]);
       }
     }
+    int n = tgeogpointsegm_geog_boundary(inst1, inst2, q1, q2, &arc, polys,
+      covers, npolys, tin, tout, nspan, bound, *nbound);
+    if (n < 0)
+      ok = false;
+    else
+      *nbound = n;
     inst1 = inst2;
   }
-  return nspans;
+  pfree(tin); pfree(tout); pfree(nspan);
+  return ok;
+}
+
+/**
+ * @brief Return in @p result the periods at which a polygonal geography
+ * covers, contains or touches a temporal geodetic point, NULL where there is
+ * none, exactly on the degrees of its positions
+ * @details The point is covered where it lies in the geography, its boundary
+ * included, touched where it lies on the boundary, and contained where it is
+ * covered and not on the boundary. A linear segment lies inside a polygon
+ * between the parameters at which it enters and leaves it, and on its
+ * boundary at the instants #tgeogpointsegm_geog_boundary states, both dated
+ * as #tgeogpointsegm_timestamp_at_param dates a parameter
+ * (#tgeogpointseq_geog_spans), so that one crossing states one instant in
+ * the restriction, the covers, the contains and the touches. The point is covered on the union of the two: a piece of
+ * a path read halfway along it misses a boundary it meets only at an end, at
+ * a vertex it grazes, or along an edge it runs on, whose position the half
+ * way rounds to either side. The boundary is clipped to the time of the
+ * value, whose bounds the spans of its segments do not state.
+ *
+ * A region on the sphere is bounded by great-circle edges, which only a
+ * polygonal geography states; a point lies on any other geography only where
+ * it travels along it, a meeting refused here, and a temporal geography that
+ * is not a point is refused as its restriction is
+ * @param[in] temp Temporal geodetic value
+ * @param[in] gs Geography, not empty
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @param[out] result Periods
+ * @pre The arguments have the same SRID
+ * @errval false
+ */
+bool
+tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
+  spatialRel rel, SpanSet **result)
+{
+  assert(temp); assert(gs); assert(MEOS_FLAGS_GET_GEODETIC(temp->flags));
+  assert(rel == COVERS || rel == CONTAINS || rel == TOUCHES);
+  *result = NULL;
+  /* The body of a temporal geography covers a region of the sphere bounded
+   * by great-circle edges of its own, as its restriction states */
+  if (! tpoint_type(temp->temptype))
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Whether a geography %s a %s is not provided: the region they share is "
+      "bounded where great-circle arcs meet, which MEOS does not decide",
+      rel == COVERS ? "covers" : (rel == CONTAINS ? "contains" : "touches"),
+      meostype_name(temp->temptype));
+    return false;
+  }
+  uint32_t gstype = gserialized_get_type(gs);
+  if (gstype != POLYGONTYPE && gstype != MULTIPOLYGONTYPE)
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Restriction of a temporal geodetic point to a geography of type %s is "
+      "not provided: the point lies on it only where it travels along it, a "
+      "meeting of a moving position that MEOS decides only where its inputs "
+      "prove it", geo_typename((int) gstype));
+    return false;
+  }
+
+  /* Bounding box test */
+  STBox box1, box2;
+  tspatial_set_stbox(temp, &box1);
+  if (! geo_set_stbox(gs, &box2))
+    return false;
+  if (! overlaps_stbox_stbox(&box1, &box2))
+    return true;
+
+  LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return false;
+  int npolys, nvertices = 0;
+  LWPOLY **polys = geog_polys(lwgeom, &npolys);
+  GeogPolyCover **covers = palloc(sizeof(GeogPolyCover *) * (size_t) npolys);
+  for (int i = 0; i < npolys; i++)
+  {
+    covers[i] = (polys[i] && ! lwgeom_is_empty((LWGEOM *) polys[i])) ?
+      geog_poly_cover_make(polys[i]) : NULL;
+    if (! covers[i])
+    {
+      polys[i] = NULL;
+      continue;
+    }
+    for (uint32_t r = 0; r < polys[i]->nrings; r++)
+      nvertices += (int) polys[i]->rings[r]->npoints;
+  }
+
+  /* A segment states up to GEOG_MAX_SPANS pieces per polygon; for its
+   * boundary, two instants for each of them, and for its ends and each
+   * vertex an instant and a run along an edge */
+  int ninsts = temporal_num_instants(temp) + 1;
+  int maxpieces = ninsts * (GEOG_MAX_SPANS * npolys + 2);
+  int maxbound = ninsts * (2 * GEOG_MAX_SPANS * npolys + 2 * nvertices + 4);
+  Span *pieces = palloc(sizeof(Span) * (size_t) maxpieces);
+  Span *bound = palloc(sizeof(Span) * (size_t) maxbound);
+  int npieces = 0, nbound = 0;
+  bool ok = true;
+  if (temp->subtype == TINSTANT)
+  {
+    const TInstant *inst = (const TInstant *) temp;
+    const POINT2D *q = GSERIALIZED_POINT2D_P(
+      DatumGetGserializedP(tinstant_value_p(inst)));
+    int loc = geog_polys_locate_lonlat(covers, npolys, q->x, q->y);
+    if (loc == INT_MAX)
+      ok = false;
+    else
+      geog_loc_append_spans(loc, inst->t, inst->t, true, true, pieces,
+        &npieces, bound, &nbound);
+  }
+  else
+  {
+    const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
+      (const TSequenceSet *) temp : NULL;
+    int nseqs = ss ? ss->count : 1;
+    for (int i = 0; i < nseqs && ok; i++)
+      ok = tgeogpointseq_geog_spans(ss ? TSEQUENCESET_SEQ_N(ss, i) :
+        (const TSequence *) temp, polys, npolys, covers, pieces, &npieces,
+        bound, &nbound);
+  }
+  for (int i = 0; i < npolys; i++)
+    geog_poly_cover_free(covers[i]);
+  pfree(covers);
+  pfree(polys);
+  lwgeom_free(lwgeom);
+  if (! ok)
+  {
+    pfree(pieces); pfree(bound);
+    return false;
+  }
+
+  SpanSet *boundary = NULL;
+  if (nbound > 0)
+  {
+    SpanSet *all = spanset_make_free(bound, nbound, NORMALIZE, ORDER);
+    SpanSet *time = temporal_time(temp);
+    boundary = intersection_spanset_spanset(all, time);
+    pfree(all);
+    pfree(time);
+  }
+  else
+    pfree(bound);
+  if (rel == TOUCHES)
+  {
+    pfree(pieces);
+    *result = boundary;
+    return true;
+  }
+  SpanSet *inside = npieces > 0 ?
+    spanset_make_free(pieces, npieces, NORMALIZE, ORDER) : NULL;
+  if (npieces == 0)
+    pfree(pieces);
+  SpanSet *covered;
+  if (inside && boundary)
+  {
+    covered = union_spanset_spanset(inside, boundary);
+    pfree(inside);
+  }
+  else
+    covered = inside ? inside : (boundary ? spanset_copy(boundary) : NULL);
+  if (rel == CONTAINS && covered && boundary)
+  {
+    *result = minus_spanset_spanset(covered, boundary);
+    pfree(covered);
+  }
+  else
+    *result = covered;
+  if (boundary)
+    pfree(boundary);
+  return true;
 }
 
 /**
  * @brief Return a temporal geodetic point restricted to (the complement of) a
  * geography
- * @details The periods the value holds the region state the restriction whole:
- * the `at` restriction keeps them and the `minus` restriction keeps the rest,
- * so the two partition the time domain by construction. The value returns the
- * dimensions the path does not state, exactly as the restriction to a box
- * does.
+ * @details The periods the value holds the region state the restriction whole
+ * (#tgeogpoint_geog_periods): the `at` restriction keeps them and the `minus`
+ * restriction keeps the rest, so the two partition the time domain by
+ * construction. The value returns the dimensions the path does not state,
+ * exactly as the restriction to a box does.
  * @param[in] temp Temporal geodetic point
  * @param[in] gs Geography
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
@@ -2369,66 +2862,14 @@ static Temporal *
 tpoint_geog_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   bool atfunc)
 {
-  assert(temp); assert(gs); assert(MEOS_FLAGS_GET_GEODETIC(temp->flags));
-
-  /* A region on the sphere is bounded by great-circle edges, which only a
-   * polygonal geography states */
-  uint32_t gstype = gserialized_get_type(gs);
-  if (gstype != POLYGONTYPE && gstype != MULTIPOLYGONTYPE)
-  {
-    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Restriction of a temporal geodetic point to a geography of type %s is "
-      "not implemented", geo_typename((int) gstype));
+  SpanSet *covered;
+  if (! tgeogpoint_geog_periods(temp, gs, COVERS, &covered))
     return NULL;
-  }
-
-  /* Bounding box test */
-  STBox box1, box2;
-  tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
-  if (! overlaps_stbox_stbox(&box1, &box2))
+  if (! covered)
     return atfunc ? NULL : temporal_copy(temp);
-
-  LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
-  int npolys;
-  LWPOLY **polys = geog_polys(lwgeom, &npolys);
-
-  /* The periods the value holds the region, which the segments state one by
-   * one and a span set states as a whole */
-  int maxspans = (temporal_num_instants(temp) + 1) * 4 * npolys;
-  Span *spans = palloc(sizeof(Span) * (size_t) maxspans);
-  int nspans = 0;
-  if (temp->subtype == TINSTANT)
-  {
-    const TInstant *inst = (const TInstant *) temp;
-    const POINT2D *q = GSERIALIZED_POINT2D_P(
-      DatumGetGserializedP(tinstant_value_p(inst)));
-    if (geog_polys_cover_lonlat(polys, npolys, q->x, q->y))
-      span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-        true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans++]);
-  }
-  else if (temp->subtype == TSEQUENCE)
-    nspans = tpointseq_at_geog_spans((const TSequence *) temp, polys, npolys,
-      spans, nspans);
-  else /* TSEQUENCESET */
-  {
-    const TSequenceSet *ss = (const TSequenceSet *) temp;
-    for (int i = 0; i < ss->count; i++)
-      nspans = tpointseq_at_geog_spans(TSEQUENCESET_SEQ_N(ss, i), polys,
-        npolys, spans, nspans);
-  }
-  pfree(polys);
-  lwgeom_free(lwgeom);
-
-  if (nspans == 0)
-  {
-    pfree(spans);
-    return atfunc ? NULL : temporal_copy(temp);
-  }
-  SpanSet *ss = spanset_make_free(spans, nspans, NORMALIZE, ORDER);
-  Temporal *result = temporal_restrict_tstzspanset(temp, ss,
+  Temporal *result = temporal_restrict_tstzspanset(temp, covered,
     atfunc ? REST_AT : REST_MINUS);
-  pfree(ss);
+  pfree(covered);
   return result;
 }
 
@@ -2454,7 +2895,8 @@ tpointseq_linear_at_geom(const TSequence *seq, const GSERIALIZED *gs)
   STBox box1, box2;
   tspatialseq_set_stbox(seq, &box1);
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return NULL;
 
@@ -2655,7 +3097,8 @@ tgeoseqset_restrict_geom(const TSequenceSet *ss, const GSERIALIZED *gs,
   /* General case */
   STBox box2;
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
 
   /* Initialize to 0 due to the bounding box test below */
   TSequenceSet **seqsets = palloc0(sizeof(TSequenceSet *) * ss->count);
@@ -2707,7 +3150,7 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   /* A geometry with Z is read on the dimensions the value has, as the
    * relationships read it (#tgeo_different_dimensions): in two dimensions by
    * a value without Z, which keeps its own dimensions as
-   * #trgeometry_geo_common_dims keeps them, and in three dimensions by a
+   * #trgeometry_restrict_geom keeps them, and in three dimensions by a
    * point with Z held at each instant, which the exact 3D intersects tells to
    * meet the geometry or not (#tpointinst_restrict_geom_iter); the path of a
    * point with Z in linear interpolation crosses the faces of the geometry at
@@ -2718,6 +3161,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
     if (! MEOS_FLAGS_GET_Z(temp->flags))
     {
       GSERIALIZED *gs2d = geo_force2d_intl(gs);
+      if (! gs2d)
+        return NULL;
       Temporal *result = tgeo_restrict_geom(temp, gs2d, atfunc);
       pfree(gs2d);
       return result;
@@ -2750,8 +3195,9 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
      * by great-circle edges of its own, and the region two such bodies share
      * is no path that a parameter dates */
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Restriction of a %s to a geography is not implemented",
-      meostype_name(temp->temptype));
+      "Restriction of a %s to a geography is not provided: the region it "
+      "shares with the geography is bounded where great-circle arcs meet, "
+      "which MEOS does not decide", meostype_name(temp->temptype));
     return NULL;
   }
 
@@ -2759,7 +3205,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
   /* Non-empty geometries have a bounding box */
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return atfunc ? NULL : temporal_copy(temp);
 
@@ -2774,6 +3221,8 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return NULL;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)

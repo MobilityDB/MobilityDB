@@ -622,16 +622,16 @@ tspatialarr_as_ewkt(const Temporal **temparr, int count, int maxdd)
  * #geo_as_text writes, prefixed in EWKT with its SRID when it states one
  * @param[in] geoarr Array of geometries/geographies
  * @param[in] count Number of elements in the input array
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[in] extended True when the output is in EWKT
  */
 static char **
-geoarr_wkt_out(const GSERIALIZED **geoarr, int count, int precision,
+geoarr_wkt_out(const GSERIALIZED **geoarr, int count, int maxdd,
   bool extended)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(geoarr, NULL);
-  if (! ensure_positive(count) || ! ensure_not_negative(precision))
+  if (! ensure_positive(count) || ! ensure_not_negative(maxdd))
     return NULL;
 
   char **result = palloc(sizeof(char *) * count);
@@ -641,8 +641,8 @@ geoarr_wkt_out(const GSERIALIZED **geoarr, int count, int precision,
       T_GEOGRAPHY : T_GEOMETRY;
     Datum value = PointerGetDatum(geoarr[i]);
     result[i] = extended ?
-      spatialbase_as_ewkt(value, type, precision, NULL) :
-      spatialbase_as_text(value, type, precision);
+      spatialbase_as_ewkt(value, type, maxdd, NULL) :
+      spatialbase_as_text(value, type, maxdd);
   }
   return result;
 }
@@ -653,13 +653,13 @@ geoarr_wkt_out(const GSERIALIZED **geoarr, int count, int precision,
  * geometries/geographies
  * @param[in] geoarr Array of geometries/geographies
  * @param[in] count Number of elements in the input array
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @csqlfn #Spatialarr_as_text()
  */
 char **
-geoarr_as_text(const GSERIALIZED **geoarr, int count, int precision)
+geoarr_as_text(const GSERIALIZED **geoarr, int count, int maxdd)
 {
-  return geoarr_wkt_out(geoarr, count, precision, false);
+  return geoarr_wkt_out(geoarr, count, maxdd, false);
 }
 
 /**
@@ -668,13 +668,13 @@ geoarr_as_text(const GSERIALIZED **geoarr, int count, int precision)
  * array of geometries/geographies
  * @param[in] geoarr Array of geometries/geographies
  * @param[in] count Number of elements in the input array
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @csqlfn #Spatialarr_as_ewkt()
  */
 char **
-geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int precision)
+geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int maxdd)
 {
-  return geoarr_wkt_out(geoarr, count, precision, true);
+  return geoarr_wkt_out(geoarr, count, maxdd, true);
 }
 
 /*****************************************************************************
@@ -716,8 +716,9 @@ distance_spatialset_value(const Set *s, Datum value, bool spheroid)
   assert(s); assert(type_bboxtype(s->settype) == T_STBOX);
   STBox box1, box2;
   spatialset_set_stbox(s, &box1);
+  /* A value with no box, an empty geometry, has no distance */
   if (! spatial_set_stbox(value, s->basetype, &box2))
-    return Float8GetDatum(DBL_MAX);
+    return Float8GetDatum(-1.0);
   return Float8GetDatum(nad_stbox_stbox(&box1, &box2, spheroid));
 }
 

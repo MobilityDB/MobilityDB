@@ -810,6 +810,14 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Operadores de cuadro delimitador</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="ttype_time_distance"><varname>spanDistance</varname>, <varname>spansetDistance</varname></link>: Devolver la distancia entre un intervalo o un conjunto de intervalos de timestamptz y el intervalo de tiempo de un valor temporal o de una caja</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Comparaciones</title>
 			<sect3>
 				<title>Comparaciones tradicionales</title>
@@ -1278,10 +1286,10 @@
 			<title>Relaciones siempre y alguna vez</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tgeo_eContains"><varname>eContains</varname>, <varname>aContains</varname>, <varname>eContainsPairs</varname>, <varname>aContainsPairs</varname></link>: Contiene alguna vez o siempre</para>
+					<para><link linkend="tgeo_eContains"><varname>eContains</varname>, <varname>aContains</varname>, <varname>eContainsPairs</varname>, <varname>aContainsPairs</varname></link>: Contiene alguna vez o siempre &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_eCovers"><varname>eCovers</varname>, <varname>aCovers</varname>, <varname>eCoversPairs</varname>, <varname>aCoversPairs</varname></link>: Cubre alguna vez o siempre</para>
+					<para><link linkend="tgeo_eCovers"><varname>eCovers</varname>, <varname>aCovers</varname>, <varname>eCoversPairs</varname>, <varname>aCoversPairs</varname></link>: Cubre alguna vez o siempre &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_eDisjoint"><varname>eDisjoint</varname>, <varname>aDisjoint</varname>, <varname>eDisjointPairs</varname>, <varname>aDisjointPairs</varname></link>: Está disjunto alguna vez o siempre &Z_support; &geography_support;</para>
@@ -1293,7 +1301,7 @@
 					<para><link linkend="tgeo_eIntersects"><varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eIntersectsPairs</varname>, <varname>aIntersectsPairs</varname></link>: Intersecta alguna vez o siempre &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_eTouches"><varname>eTouches</varname>, <varname>aTouches</varname>, <varname>eTouchesPairs</varname>, <varname>aTouchesPairs</varname></link>: Toca alguna vez o siempre</para>
+					<para><link linkend="tgeo_eTouches"><varname>eTouches</varname>, <varname>aTouches</varname>, <varname>eTouchesPairs</varname>, <varname>aTouchesPairs</varname></link>: Toca alguna vez o siempre &geography_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1301,10 +1309,10 @@
 			<title>Relaciones espaciotemporales</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tgeo_tContains"><varname>tContains</varname>, <varname>tContainsPairs</varname></link>: Contiene temporal</para>
+					<para><link linkend="tgeo_tContains"><varname>tContains</varname>, <varname>tContainsPairs</varname></link>: Contiene temporal &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_tCovers"><varname>tCovers</varname>, <varname>tCoversPairs</varname></link>: Cubre temporal</para>
+					<para><link linkend="tgeo_tCovers"><varname>tCovers</varname>, <varname>tCoversPairs</varname></link>: Cubre temporal &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_tDisjoint"><varname>tDisjoint</varname>, <varname>tDisjointPairs</varname></link>: Disjunto temporal &Z_support; &geography_support;</para>
@@ -1316,7 +1324,7 @@
 					<para><link linkend="tgeo_tIntersects"><varname>tIntersects</varname>, <varname>tIntersectsPairs</varname></link>: Intersección temporal &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_tTouches"><varname>tTouches</varname>, <varname>tTouchesPairs</varname></link>: Toca temporal</para>
+					<para><link linkend="tgeo_tTouches"><varname>tTouches</varname>, <varname>tTouchesPairs</varname></link>: Toca temporal &geography_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>

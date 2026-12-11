@@ -30,8 +30,10 @@
 /**
  * @file
  * @brief Concurrent stress test for MEOS thread-local state
- * @details Each worker thread independently runs the full lifecycle:
- * meos_initialize() →
+ * @details The program calls meos_initialize() and installs the no-exit
+ * error handler once, then each worker thread runs the lifecycle of a
+ * thread, as doc/specs/meos-caches.md states it:
+ * meos_initialize_collation() and meos_initialize_timezone() →
  * parse a unique WKT temporal point in a hot loop (exercises the
  * per-thread WKT lexer/parser globals + GMT bootstrap) →
  * read-only queries on the parsed value →
@@ -39,8 +41,8 @@
  * meos_finalize()
  *
  * Verifies:
- * - meos_initialize/finalize can be called concurrently without
- * racing on shared library state;
+ * - the threads initialize and finalize their own state concurrently
+ * without racing on shared library state;
  * - WKT parsing (geometry_in / tgeompoint_in / ...) works concurrently
  * because the lwgeom flex/bison globals are now MEOS_TLS;
  * - coordinate transforms (tspatial_transform) work concurrently because
@@ -122,8 +124,9 @@ worker(void *arg)
   worker_arg *w = (worker_arg *) arg;
   char wkt[256];
 
-  /* Each thread allocates its own MEOS state. */
-  meos_initialize();
+  /* Each thread initializes its own collation and time zone, the program
+   * having initialized MEOS once in main */
+  meos_initialize_collation();
   meos_initialize_timezone("UTC");
   /* MSK, which the shared table of abbreviations looks up in Europe/Moscow */
   TimestampTz msk_utc = timestamptz_in("2001-01-15 09:00:00+00", -1);
@@ -219,6 +222,12 @@ main(int argc, char **argv)
     return 2;
   }
 
+  /* MEOS and its error handler once for the process: a failing call answers
+   * NULL and is counted, rather than ending the process, as in every host
+   * binding MEOS */
+  meos_initialize();
+  meos_initialize_noexit_error_handler();
+
   for (int i = 0; i < nthreads; i++)
   {
     args[i].id = i;
@@ -240,6 +249,7 @@ main(int argc, char **argv)
 
   free(tids);
   free(args);
+  meos_finalize();
 
   printf("threaded_test: %d threads x %d iters, %d errors\n",
     nthreads, iters, total_errors);

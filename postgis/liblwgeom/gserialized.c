@@ -427,6 +427,30 @@ gserialized_get_sortable_hash(const GSERIALIZED *g)
 		return gbox_get_sortable_hash(&box, gserialized_get_srid(g));
 }
 
+/*
+ * MEOS: a type word is read whole: a word above the type numbers names no
+ * type, and is refused before a function taking the type as a byte reads it
+ * as its low byte
+ */
+int
+gserialized_type_known(uint32_t type)
+{
+	if (type < NUMTYPES)
+		return LW_TRUE;
+	lwerror("Unknown geometry type: %u - %s", type, gserialized_type_word_name(type));
+	return LW_FALSE;
+}
+
+/*
+ * MEOS: the name of the type a serialized type word states, the word read
+ * whole, a word above the type numbers naming no type
+ */
+const char *
+gserialized_type_word_name(uint32_t type)
+{
+	return type < NUMTYPES ? lwtype_name((uint8_t) type) : "Invalid type";
+}
+
 void gserialized_error_if_srid_mismatch(const GSERIALIZED *g1, const GSERIALIZED *g2, const char *funcname);
 void
 gserialized_error_if_srid_mismatch(const GSERIALIZED *g1, const GSERIALIZED *g2, const char *funcname)
@@ -436,9 +460,9 @@ gserialized_error_if_srid_mismatch(const GSERIALIZED *g1, const GSERIALIZED *g2,
 	if (srid1 != srid2)
 		lwerror("%s: Operation on mixed SRID geometries (%s, %d) != (%s, %d)",
 			funcname,
-			lwtype_name(gserialized1_get_type(g1)),
+			gserialized_type_word_name(gserialized_get_type(g1)),
 			srid1,
-			lwtype_name(gserialized_get_type(g2)),
+			gserialized_type_word_name(gserialized_get_type(g2)),
 			srid2);
 }
 
@@ -450,7 +474,7 @@ gserialized_error_if_srid_mismatch_reference(const GSERIALIZED *g1, const int32_
 	if (srid1 != srid2)
 		lwerror("%s: Operation on mixed SRID geometries %s %d != %d",
 			funcname,
-			lwtype_name(gserialized1_get_type(g1)),
+			gserialized_type_word_name(gserialized_get_type(g1)),
 			srid1,
 			srid2);
 }

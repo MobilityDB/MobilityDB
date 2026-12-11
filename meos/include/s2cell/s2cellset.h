@@ -54,8 +54,8 @@
 /** Return the four cells sharing an edge with `cell`. */
 extern Set *s2cell_edge_neighbors_set(S2CellId cell);
 
-/** Return the children of `cell` at level `children_level`. */
-extern Set *s2cell_cell_to_children_set(S2CellId cell, int children_level);
+/** Return the children of `cell` at `resolution`. */
+extern Set *s2cell_cell_to_children_set(S2CellId cell, int resolution);
 
 /** Return the compacted set of `cells`, and the set of cells at level
  * `resolution` covering `cells`. */

@@ -448,7 +448,7 @@ Distance_geo_geoset(PG_FUNCTION_ARGS)
   double result = distance_set_geo(s, gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(s, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -491,7 +491,7 @@ Distance_geoset_geo(PG_FUNCTION_ARGS)
   double result = distance_set_geo(s, gs, spheroid);
   PG_FREE_IF_COPY(s, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -534,7 +534,7 @@ Distance_geoset_geoset(PG_FUNCTION_ARGS)
   double result = distance_geoset_geoset(s1, s2, spheroid);
   PG_FREE_IF_COPY(s1, 0);
   PG_FREE_IF_COPY(s2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

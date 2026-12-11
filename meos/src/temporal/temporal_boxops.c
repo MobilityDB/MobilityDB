@@ -56,6 +56,7 @@
 #include <meos_internal_geo.h>
 #include "temporal/bbox_index.h"
 #include "temporal/span.h"
+#include "temporal/spanset.h"
 #include "temporal/tbox.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
@@ -2937,6 +2938,19 @@ boxop_temporal_tstzspan(const Temporal *temp, const Span *s,
 }
 
 /**
+ * @brief Generic bounding box function for a temporal value and a timestamptz
+ * span set, which answers through the span bounding it, as
+ * #boxop_temporal_tstzspan answers for a span
+ */
+bool
+boxop_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss,
+  bool (*func)(const Span *, const Span *), bool invert)
+{
+  assert(temp); assert(ss); assert(func);
+  return boxop_temporal_tstzspan(temp, &ss->span, func, invert);
+}
+
+/**
  * @brief Generic bounding box function for two temporal values
  */
 bool
@@ -3254,6 +3268,170 @@ adjacent_temporal_tstzspan(const Temporal *temp, const Span *s)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPAN(s, false);
   return boxop_temporal_tstzspan(temp, s, &adjacent_span_span, INVERT_NO);
+}
+
+/*****************************************************************************/
+/* The same operators over a timestamptz span set, which answers through the
+ * span bounding it */
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set contains the time span of a
+ * temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Contains_tstzspanset_temporal()
+ */
+bool
+contains_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &contains_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if the time span of a temporal value contains a
+ * timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Contains_temporal_tstzspanset()
+ */
+bool
+contains_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &contains_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set is contained the time span of
+ * a temporal value
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Contained_tstzspanset_temporal()
+ */
+bool
+contained_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &contained_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if the time span of a temporal value is contained
+ * in a timestamptz span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Contained_temporal_tstzspanset()
+ */
+bool
+contained_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &contained_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the time span of a
+ * temporal value overlap
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Overlaps_tstzspanset_temporal()
+ */
+bool
+overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overlaps_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if the time span of a temporal value and a
+ * timestamptz span set overlap
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Overlaps_temporal_tstzspanset()
+ */
+bool
+overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &overlaps_span_span, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the time span of a
+ * temporal value are equal
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Same_tstzspanset_temporal()
+ */
+bool
+same_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &span_eq, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if the time span of a temporal value and a timestamptz
+ * span set are equal
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Same_temporal_tstzspanset()
+ */
+bool
+same_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &span_eq, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if a timestamptz span set and the time span of a temporal
+ * value are adjacent
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Adjacent_tstzspanset_temporal()
+ */
+bool
+adjacent_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &adjacent_span_span, INVERT);
+}
+
+/**
+ * @ingroup meos_temporal_bbox_topo
+ * @brief Return true if the time span of a temporal value and a timestamptz
+ * span set are adjacent
+ * @param[in] temp Temporal value
+ * @param[in] ss Span set
+ * @csqlfn #Adjacent_temporal_tstzspanset()
+ */
+bool
+adjacent_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, false); VALIDATE_TSTZSPANSET(ss, false);
+  return boxop_temporal_tstzspanset(temp, ss, &adjacent_span_span, INVERT_NO);
 }
 
 /**
@@ -4462,6 +4640,50 @@ bbox_merge_each_n(MeosType bboxtype, void *boxes, int count,
     return 0;
   return bbox_merge_n(bboxtype, boxes, count,
     (count + elems_per_box - 1) / elems_per_box, bbox_adjust, bbox_size);
+}
+
+/*****************************************************************************
+ * Distance of the time span of a temporal value and a timestamptz span or
+ * span set
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of
+ * a temporal value, as #distance_tstzspan_tstzspan answers for two spans
+ * @param[in] s Span
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Distance_tstzspan_temporal(), #Distance_temporal_tstzspan()
+ */
+Interval *
+distance_tstzspan_temporal(const Span *s, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(temp, NULL);
+  Span period;
+  temporal_set_tstzspan(temp, &period);
+  return DatumGetIntervalP(distance_span_span(s, &period));
+}
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span
+ * of a temporal value, the distance of the span bounding the span set, as
+ * #distance_tstzspanset_tstzspan answers for a span
+ * @param[in] ss Span set
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Distance_tstzspanset_temporal(), #Distance_temporal_tstzspanset()
+ */
+Interval *
+distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(temp, NULL);
+  Span period;
+  temporal_set_tstzspan(temp, &period);
+  return DatumGetIntervalP(distance_spanset_span(ss, &period));
 }
 
 /*****************************************************************************/

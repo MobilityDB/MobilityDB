@@ -50,8 +50,6 @@ extern Datum datum_geom_contains(Datum geom1, Datum geom2);
 extern Datum datum_geom_covers(Datum geom1, Datum geom2);
 extern Datum datum_geo_covers2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint2d(Datum geom1, Datum geom2);
-extern Datum datum_geo_disjoint2d(Datum geom1, Datum geom2);
-extern Datum datum_geo_intersects2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint3d(Datum geom1, Datum geom2);
 extern Datum datum_geog_disjoint(Datum geog1, Datum geog2);
 extern Datum datum_geom_intersects2d(Datum geom1, Datum geom2);
@@ -117,6 +115,7 @@ extern int ea_disjoint_tgeo_tgeo(const Temporal *temp, const Temporal *temp2,
 extern int ea_disjoint_tgeo_tgeo_intl(const Temporal *temp,
   const Temporal *temp2, bool ever);
 
+extern bool ensure_geog_rel_tgeo(bool invert, const char *relname);
 extern int ea_intersects_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp, 
   bool ever);
 extern int ea_intersects_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,

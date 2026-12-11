@@ -99,6 +99,9 @@
 #include <postgres.h>
 #include <varatt.h>
 #include <common/int.h>
+/* PostGIS */
+#include <liblwgeom.h>
+#include <liblwgeom_internal.h>       /* lwprint_double */
 /* MEOS */
 #include <meos.h>
 #include <meos_pose.h>
@@ -108,6 +111,7 @@
 #include "temporal/type_util.h"     /* pfree_array */
 #include "pose/pose.h"
 #include "pose/pose_geopose.h"
+#include "geo/geo_funcs.h"  /* prime_vertical_radius */
 #if POSE
   #include "pose/posechain.h"
 #endif
@@ -521,20 +525,16 @@ geopose_pose_components(const Pose *pose, double *lon, double *lat, double *h,
 }
 
 /**
- * @brief Build a JSON double with a caller-controlled precision
- * @details Uses `json_object_new_double_s` so the serializer emits the
- * pre-formatted representation rather than json-c's default 17-digit
- * lossless form. A negative @p precision keeps the default.
+ * @brief Build a JSON number written with at most @p maxdd decimal digits
+ * @details The number is written as `lwprint_double` writes a coordinate of a
+ * geometry and of MF-JSON, and `json_object_new_double_s` hands json-c that
+ * text to serialize
  */
 static json_object *
-geopose_new_double(double v, int precision)
+geopose_new_double(double v, int maxdd)
 {
-  if (precision < 0)
-    return json_object_new_double(v);
-  char buf[64];
-  /* `%.*g` keeps `precision` significant digits — same convention
-   * MobilityDB uses elsewhere (e.g., `tspatial_as_text(temp, 6)`). */
-  snprintf(buf, sizeof(buf), "%.*g", precision, v);
+  char buf[OUT_DOUBLE_BUFFER_SIZE];
+  lwprint_double(v, maxdd, buf);
   return json_object_new_double_s(v, buf);
 }
 
@@ -815,7 +815,7 @@ pose_from_geopose(const char *json)
 
 /* The Advanced class places its pose in an explicit topocentric frame, which
  * the geodesy section below builds, so its document is assembled there. */
-static json_object *pose_to_geopose_advanced(const Pose *pose, int precision);
+static json_object *pose_to_geopose_advanced(const Pose *pose, int maxdd);
 
 /**
  * @brief Build the GeoPose JSON object for a single pose
@@ -826,10 +826,10 @@ static json_object *pose_to_geopose_advanced(const Pose *pose, int precision);
  * @errval NULL
  */
 static json_object *
-pose_to_geopose_object(const Pose *pose, int conformance, int precision)
+pose_to_geopose_object(const Pose *pose, int conformance, int maxdd)
 {
   if (conformance == GEOPOSE_ADVANCED)
-    return pose_to_geopose_advanced(pose, precision);
+    return pose_to_geopose_advanced(pose, maxdd);
 
   if (conformance != GEOPOSE_BASIC_QUATERNION &&
       conformance != GEOPOSE_BASIC_YPR)
@@ -847,21 +847,21 @@ pose_to_geopose_object(const Pose *pose, int conformance, int precision)
 
   json_object *root = json_object_new_object();
   json_object *jpos = json_object_new_object();
-  json_object_object_add(jpos, "lat", geopose_new_double(lat, precision));
-  json_object_object_add(jpos, "lon", geopose_new_double(lon, precision));
+  json_object_object_add(jpos, "lat", geopose_new_double(lat, maxdd));
+  json_object_object_add(jpos, "lon", geopose_new_double(lon, maxdd));
   /* `h` is required, so a 2D pose emits `h: 0`. GeoPose offers no way to
    * say that a height is unknown, so zero is the convention for a
    * height-free trajectory; it asserts more than the data holds. */
-  json_object_object_add(jpos, "h",   geopose_new_double(h, precision));
+  json_object_object_add(jpos, "h",   geopose_new_double(h, maxdd));
   json_object_object_add(root, "position", jpos);
 
   if (conformance == GEOPOSE_BASIC_QUATERNION)
   {
     json_object *jq = json_object_new_object();
-    json_object_object_add(jq, "x", geopose_new_double(X, precision));
-    json_object_object_add(jq, "y", geopose_new_double(Y, precision));
-    json_object_object_add(jq, "z", geopose_new_double(Z, precision));
-    json_object_object_add(jq, "w", geopose_new_double(W, precision));
+    json_object_object_add(jq, "x", geopose_new_double(X, maxdd));
+    json_object_object_add(jq, "y", geopose_new_double(Y, maxdd));
+    json_object_object_add(jq, "z", geopose_new_double(Z, maxdd));
+    json_object_object_add(jq, "w", geopose_new_double(W, maxdd));
     json_object_object_add(root, "quaternion", jq);
   }
   else /* GEOPOSE_BASIC_YPR */
@@ -870,11 +870,11 @@ pose_to_geopose_object(const Pose *pose, int conformance, int precision)
     pose_quaternion_to_ypr(W, X, Y, Z, &yaw_rad, &pitch_rad, &roll_rad);
     json_object *ja = json_object_new_object();
     json_object_object_add(ja, "yaw",
-      geopose_new_double(GEOPOSE_RAD2DEG(yaw_rad), precision));
+      geopose_new_double(GEOPOSE_RAD2DEG(yaw_rad), maxdd));
     json_object_object_add(ja, "pitch",
-      geopose_new_double(GEOPOSE_RAD2DEG(pitch_rad), precision));
+      geopose_new_double(GEOPOSE_RAD2DEG(pitch_rad), maxdd));
     json_object_object_add(ja, "roll",
-      geopose_new_double(GEOPOSE_RAD2DEG(roll_rad), precision));
+      geopose_new_double(GEOPOSE_RAD2DEG(roll_rad), maxdd));
     json_object_object_add(root, "angles", ja);
   }
   return root;
@@ -886,8 +886,7 @@ pose_to_geopose_object(const Pose *pose, int conformance, int precision)
  * @param[in] pose Pose value
  * @param[in] conformance Conformance class to emit
  * (0 = Basic-Quaternion, 1 = Basic-YPR, 2 = Advanced)
- * @param[in] precision Decimal places to keep in the JSON numbers; pass
- * a negative value to use json-c's default
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
@@ -903,13 +902,17 @@ pose_to_geopose_object(const Pose *pose, int conformance, int precision)
  * @csqlfn #Pose_as_geopose()
  */
 char *
-pose_as_geopose(const Pose *pose, int conformance, int precision,
+pose_as_geopose(const Pose *pose, int conformance, int maxdd,
   size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(pose, NULL);
-  json_object *root = pose_to_geopose_object(pose, conformance, precision);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
+  json_object *root = pose_to_geopose_object(pose, conformance, maxdd);
   if (root == NULL)
     return NULL;
 
@@ -945,7 +948,7 @@ geopose_geodetic_to_ecef(double lat_rad, double lon_rad, double h,
   double *X, double *Y, double *Z)
 {
   double s = sin(lat_rad), c = cos(lat_rad);
-  double N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+  double N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
   *X = (N + h) * c * cos(lon_rad);
   *Y = (N + h) * c * sin(lon_rad);
   *Z = (N * (1.0 - GEOPOSE_WGS84_E2) + h) * s;
@@ -995,12 +998,12 @@ geopose_ecef_to_geodetic(double X, double Y, double Z,
   for (int i = 0; i < 8; i++)
   {
     double s = sin(lat);
-    N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+    N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
     double height = geopose_ecef_height(p, Z, lat, N);
     lat = atan2(Z, p * (1.0 - GEOPOSE_WGS84_E2 * N / (N + height)));
   }
   double s = sin(lat);
-  N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+  N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
   *lat_rad = lat;
   *h = geopose_ecef_height(p, Z, lat, N);
 }
@@ -1169,16 +1172,6 @@ geopose_instant_in(int64 instant)
 }
 
 /**
- * @brief Format a double into @p buf with the module's precision convention: @p
- * precision significant digits, or lossless if negative
- */
-static void
-geopose_str_double(char *buf, size_t size, double v, int precision)
-{
-  snprintf(buf, size, "%.*g", (precision < 0) ? 17 : precision, v);
-}
-
-/**
  * @brief Build a FrameSpecification object
  * @details All three members are required by the schema, so @p parameters is
  * emitted even when empty.
@@ -1262,7 +1255,7 @@ geopose_transition_model_interp(json_object *tm)
 static json_object *
 geopose_inner_frame(const char *id, const GeoPoseAnchor *anchor,
   const Pose *pose,
-  int precision)
+  int maxdd)
 {
   double lon, lat, h, W, X, Y, Z;
   if (! geopose_pose_components(pose, &lon, &lat, &h, &W, &X, &Y, &Z))
@@ -1276,14 +1269,14 @@ geopose_inner_frame(const char *id, const GeoPoseAnchor *anchor,
   geopose_anchor_rotation(anchor, lat_rad, lon_rad, &rw, &rx, &ry, &rz);
   pose_quaternion_mul(rw, rx, ry, rz, W, X, Y, Z, &qw, &qx, &qy, &qz);
 
-  char be[64], bn[64], bu[64], bw[64], bx[64], by[64], bz[64];
-  geopose_str_double(be, sizeof(be), e, precision);
-  geopose_str_double(bn, sizeof(bn), n, precision);
-  geopose_str_double(bu, sizeof(bu), u, precision);
-  geopose_str_double(bw, sizeof(bw), qw, precision);
-  geopose_str_double(bx, sizeof(bx), qx, precision);
-  geopose_str_double(by, sizeof(by), qy, precision);
-  geopose_str_double(bz, sizeof(bz), qz, precision);
+  char be[OUT_DOUBLE_BUFFER_SIZE], bn[OUT_DOUBLE_BUFFER_SIZE], bu[OUT_DOUBLE_BUFFER_SIZE], bw[OUT_DOUBLE_BUFFER_SIZE], bx[OUT_DOUBLE_BUFFER_SIZE], by[OUT_DOUBLE_BUFFER_SIZE], bz[OUT_DOUBLE_BUFFER_SIZE];
+  lwprint_double(e, maxdd, be);
+  lwprint_double(n, maxdd, bn);
+  lwprint_double(u, maxdd, bu);
+  lwprint_double(qw, maxdd, bw);
+  lwprint_double(qx, maxdd, bx);
+  lwprint_double(qy, maxdd, by);
+  lwprint_double(qz, maxdd, bz);
 
   char params[512];
   snprintf(params, sizeof(params),
@@ -1298,14 +1291,12 @@ geopose_inner_frame(const char *id, const GeoPoseAnchor *anchor,
  */
 static json_object *
 geopose_outer_frame(const char *id, const GeoPoseAnchor *anchor,
-  int precision)
+  int maxdd)
 {
-  char blon[64], blat[64], bh[64];
-  geopose_str_double(blon, sizeof(blon), GEOPOSE_RAD2DEG(anchor->lon_rad),
-    precision);
-  geopose_str_double(blat, sizeof(blat), GEOPOSE_RAD2DEG(anchor->lat_rad),
-    precision);
-  geopose_str_double(bh, sizeof(bh), anchor->h, precision);
+  char blon[OUT_DOUBLE_BUFFER_SIZE], blat[OUT_DOUBLE_BUFFER_SIZE], bh[OUT_DOUBLE_BUFFER_SIZE];
+  lwprint_double(GEOPOSE_RAD2DEG(anchor->lon_rad), maxdd, blon);
+  lwprint_double(GEOPOSE_RAD2DEG(anchor->lat_rad), maxdd, blat);
+  lwprint_double(anchor->h, maxdd, bh);
   /* The three tangent-point parameters are the ones the encoding examples
    * of the standard use. `crs` names the geographic CRS they are given in,
    * which the examples leave implicit: EPSG:4979, the three-dimensional
@@ -1329,7 +1320,7 @@ geopose_outer_frame(const char *id, const GeoPoseAnchor *anchor,
  * @errval NULL
  */
 static json_object *
-pose_to_geopose_advanced(const Pose *pose, int precision)
+pose_to_geopose_advanced(const Pose *pose, int maxdd)
 {
   double lon, lat, h, W, X, Y, Z;
   if (! geopose_pose_components(pose, &lon, &lat, &h, &W, &X, &Y, &Z))
@@ -1340,12 +1331,12 @@ pose_to_geopose_advanced(const Pose *pose, int precision)
 
   json_object *root = json_object_new_object();
   json_object_object_add(root, "frameSpecification",
-    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, &anchor, precision));
+    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, &anchor, maxdd));
   json_object *jq = json_object_new_object();
-  json_object_object_add(jq, "x", geopose_new_double(X, precision));
-  json_object_object_add(jq, "y", geopose_new_double(Y, precision));
-  json_object_object_add(jq, "z", geopose_new_double(Z, precision));
-  json_object_object_add(jq, "w", geopose_new_double(W, precision));
+  json_object_object_add(jq, "x", geopose_new_double(X, maxdd));
+  json_object_object_add(jq, "y", geopose_new_double(Y, maxdd));
+  json_object_object_add(jq, "z", geopose_new_double(Z, maxdd));
+  json_object_object_add(jq, "w", geopose_new_double(W, maxdd));
   json_object_object_add(root, "quaternion", jq);
   return root;
 }
@@ -1429,11 +1420,11 @@ geopose_interpose_duration(const TInstant **instants, int count)
  * @param[in] temp Temporal pose
  * @param[in] regular True to emit a Regular Series, false for an Irregular
  * one
- * @param[in] precision Significant digits in the emitted numbers
+ * @param[in] maxdd Maximum number of decimal digits
  * @errval NULL
  */
 static json_object *
-tpose_to_geopose_series(const Temporal *temp, bool regular, int precision)
+tpose_to_geopose_series(const Temporal *temp, bool regular, int maxdd)
 {
   int count;
   const TInstant **instants = temporal_insts_p(temp, &count);
@@ -1460,7 +1451,7 @@ tpose_to_geopose_series(const Temporal *temp, bool regular, int precision)
   for (int i = 0; i < count; i++)
   {
     json_object *frame = geopose_inner_frame(GEOPOSE_ID_INNER_FRAME, &anchor,
-      DatumGetPoseP(tinstant_value_p(instants[i])), precision);
+      DatumGetPoseP(tinstant_value_p(instants[i])), maxdd);
     if (frame == NULL)
     {
       json_object_put(arr);
@@ -1487,7 +1478,7 @@ tpose_to_geopose_series(const Temporal *temp, bool regular, int precision)
     json_object_object_add(root, "interPoseDuration",
       json_object_new_int64(duration));
   json_object_object_add(root, "outerFrame",
-    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, &anchor, precision));
+    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, &anchor, maxdd));
   json_object_object_add(root, regular ? "innerFrameSeries" :
     "innerFrameAndTimeSeries", arr);
   json_object_object_add(root, "trailer", geopose_series_trailer(count));
@@ -1739,11 +1730,11 @@ tpose_from_geopose_series(json_object *root, json_object *elements,
  * @errval NULL
  */
 static char *
-tposeinst_as_geopose(const TInstant *inst, int conformance, int precision,
+tposeinst_as_geopose(const TInstant *inst, int conformance, int maxdd,
   size_t *size_out)
 {
   const Pose *pose = DatumGetPoseP(tinstant_value_p(inst));
-  json_object *root = pose_to_geopose_object(pose, conformance, precision);
+  json_object *root = pose_to_geopose_object(pose, conformance, maxdd);
   if (root == NULL)
     return NULL;
   json_object_object_add(root, "validTime",
@@ -1771,19 +1762,23 @@ tposeinst_as_geopose(const TInstant *inst, int conformance, int precision,
  * @param[in] temp Temporal pose
  * @param[in] conformance Class of a single-pose document
  * (0 = Basic-Quaternion, 1 = Basic-YPR, 2 = Advanced)
- * @param[in] precision Significant digits in JSON numbers; -1 = lossless
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Tpose_as_geopose()
  */
 char *
-tpose_as_geopose(const Temporal *temp, int conformance, int precision,
+tpose_as_geopose(const Temporal *temp, int conformance, int maxdd,
   size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_TPOSE(temp, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
 
   /* The target class follows from the value. A single pose is a Basic
    * document; a value that evolves over time is a Composite Sequence
@@ -1791,7 +1786,7 @@ tpose_as_geopose(const Temporal *temp, int conformance, int precision,
    * otherwise. */
   if (temp->subtype == TINSTANT)
     return tposeinst_as_geopose((const TInstant *) temp, conformance,
-      precision, size_out);
+      maxdd, size_out);
 
   int count;
   const TInstant **instants = temporal_insts_p(temp, &count);
@@ -1799,7 +1794,7 @@ tpose_as_geopose(const Temporal *temp, int conformance, int precision,
     return NULL;
   bool regular = (geopose_interpose_duration(instants, count) >= 0);
   pfree(instants);
-  json_object *series = tpose_to_geopose_series(temp, regular, precision);
+  json_object *series = tpose_to_geopose_series(temp, regular, maxdd);
   if (series == NULL)
     return NULL;
   char *res = geopose_json_string(series, size_out);
@@ -1812,17 +1807,17 @@ tpose_as_geopose(const Temporal *temp, int conformance, int precision,
  * pose, its outer frame anchored at @p anchor
  * @param[in] temp Temporal pose
  * @param[in] anchor Anchor of the outer frame
- * @param[in] precision Significant digits in JSON numbers; -1 = lossless
+ * @param[in] maxdd Maximum number of decimal digits
  */
 static json_object *
 geopose_stream_header_obj(const Temporal *temp, const GeoPoseAnchor *anchor,
-  int precision)
+  int maxdd)
 {
   json_object *res = json_object_new_object();
   json_object_object_add(res, "transitionModel",
     geopose_transition_model(MEOS_FLAGS_GET_INTERP(temp->flags)));
   json_object_object_add(res, "outerFrame",
-    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, anchor, precision));
+    geopose_outer_frame(GEOPOSE_ID_OUTER_FRAME, anchor, maxdd));
   return res;
 }
 
@@ -1833,10 +1828,10 @@ geopose_stream_header_obj(const Temporal *temp, const GeoPoseAnchor *anchor,
  */
 static json_object *
 geopose_stream_element_obj(const GeoPoseAnchor *anchor, const TInstant *inst,
-  int precision)
+  int maxdd)
 {
   json_object *frame = geopose_inner_frame(GEOPOSE_ID_INNER_FRAME, anchor,
-    DatumGetPoseP(tinstant_value_p(inst)), precision);
+    DatumGetPoseP(tinstant_value_p(inst)), maxdd);
   if (frame == NULL)
     return NULL;
   json_object *fat = json_object_new_object();
@@ -1864,19 +1859,23 @@ geopose_stream_element_obj(const GeoPoseAnchor *anchor, const TInstant *inst,
  * from the same value it goes on to stream, and the elements it emits speak
  * of the same tangent point.
  * @param[in] temp Temporal pose
- * @param[in] precision Significant digits in JSON numbers; -1 = lossless
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Tpose_as_geopose_stream_header()
  */
 char *
-tpose_as_geopose_stream_header(const Temporal *temp, int precision,
+tpose_as_geopose_stream_header(const Temporal *temp, int maxdd,
   size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_TPOSE(temp, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
 
   const TInstant *first = temporal_start_inst(temp);
   if (first == NULL)
@@ -1885,7 +1884,7 @@ tpose_as_geopose_stream_header(const Temporal *temp, int precision,
   if (! geopose_anchor_from_instant(first, &anchor))
     return NULL;
 
-  json_object *root = geopose_stream_header_obj(temp, &anchor, precision);
+  json_object *root = geopose_stream_header_obj(temp, &anchor, maxdd);
   char *res = geopose_json_string(root, size_out);
   json_object_put(root);
   return res;
@@ -1902,7 +1901,7 @@ tpose_as_geopose_stream_header(const Temporal *temp, int precision,
  * produced the header produces every element and the two agree.
  * @param[in] temp Temporal pose the stream is written from
  * @param[in] inst Instant to write
- * @param[in] precision Significant digits in JSON numbers; -1 = lossless
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
@@ -1910,7 +1909,7 @@ tpose_as_geopose_stream_header(const Temporal *temp, int precision,
  */
 char *
 tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst,
-  int precision, size_t *size_out)
+  int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -1918,6 +1917,10 @@ tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst,
   VALIDATE_TPOSE((const Temporal *) inst, NULL);
   if (! ensure_temporal_isof_subtype((const Temporal *) inst, TINSTANT))
     return NULL;
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
 
   const TInstant *first = temporal_start_inst(temp);
   if (first == NULL)
@@ -1926,7 +1929,7 @@ tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst,
   if (! geopose_anchor_from_instant(first, &anchor))
     return NULL;
 
-  json_object *root = geopose_stream_element_obj(&anchor, inst, precision);
+  json_object *root = geopose_stream_element_obj(&anchor, inst, maxdd);
   if (root == NULL)
     return NULL;
   char *res = geopose_json_string(root, size_out);
@@ -1949,18 +1952,22 @@ tpose_as_geopose_stream_element(const Temporal *temp, const TInstant *inst,
  * every element speak of one tangent point, exactly as the incremental pair
  * does.
  * @param[in] temp Temporal pose
- * @param[in] precision Significant digits in JSON numbers; -1 = lossless
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Tpose_as_geopose_stream()
  */
 char *
-tpose_as_geopose_stream(const Temporal *temp, int precision, size_t *size_out)
+tpose_as_geopose_stream(const Temporal *temp, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_TPOSE(temp, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
 
   int count;
   const TInstant **instants = temporal_insts_p(temp, &count);
@@ -1977,7 +1984,7 @@ tpose_as_geopose_stream(const Temporal *temp, int precision, size_t *size_out)
   for (int i = 0; i < count; i++)
   {
     json_object *elem = geopose_stream_element_obj(&anchor, instants[i],
-      precision);
+      maxdd);
     if (elem == NULL)
     {
       json_object_put(arr);
@@ -1989,7 +1996,7 @@ tpose_as_geopose_stream(const Temporal *temp, int precision, size_t *size_out)
 
   json_object *root = json_object_new_object();
   json_object_object_add(root, "header",
-    geopose_stream_header_obj(temp, &anchor, precision));
+    geopose_stream_header_obj(temp, &anchor, maxdd));
   json_object_object_add(root, "streamElements", arr);
   char *res = geopose_json_string(root, size_out);
   json_object_put(root);
@@ -2256,7 +2263,7 @@ tpose_from_geopose(const char *json)
  * the translation and rotation it stores, with no geodesy applied.
  */
 static json_object *
-geopose_chain_link_frame(const Pose *pose, int precision)
+geopose_chain_link_frame(const Pose *pose, int maxdd)
 {
   bool hasz = MEOS_FLAGS_GET_Z(pose->flags);
   double x = pose->data[0], y = pose->data[1], z = hasz ? pose->data[2] : 0.0;
@@ -2269,14 +2276,14 @@ geopose_chain_link_frame(const Pose *pose, int precision)
   else
     /* A planar link turns about the vertical axis by its stored angle */
     pose_ypr_to_quaternion(pose->data[2], 0.0, 0.0, &W, &X, &Y, &Z);
-  char bx[64], by[64], bz[64], bw[64], bqx[64], bqy[64], bqz[64];
-  geopose_str_double(bx, sizeof(bx), x, precision);
-  geopose_str_double(by, sizeof(by), y, precision);
-  geopose_str_double(bz, sizeof(bz), z, precision);
-  geopose_str_double(bw, sizeof(bw), W, precision);
-  geopose_str_double(bqx, sizeof(bqx), X, precision);
-  geopose_str_double(bqy, sizeof(bqy), Y, precision);
-  geopose_str_double(bqz, sizeof(bqz), Z, precision);
+  char bx[OUT_DOUBLE_BUFFER_SIZE], by[OUT_DOUBLE_BUFFER_SIZE], bz[OUT_DOUBLE_BUFFER_SIZE], bw[OUT_DOUBLE_BUFFER_SIZE], bqx[OUT_DOUBLE_BUFFER_SIZE], bqy[OUT_DOUBLE_BUFFER_SIZE], bqz[OUT_DOUBLE_BUFFER_SIZE];
+  lwprint_double(x, maxdd, bx);
+  lwprint_double(y, maxdd, by);
+  lwprint_double(z, maxdd, bz);
+  lwprint_double(W, maxdd, bw);
+  lwprint_double(X, maxdd, bqx);
+  lwprint_double(Y, maxdd, bqy);
+  lwprint_double(Z, maxdd, bqz);
   char params[512];
   snprintf(params, sizeof(params),
     "translation=[%s, %s, %s]&rotation=[%s, %s, %s, %s]",
@@ -2294,18 +2301,22 @@ geopose_chain_link_frame(const Pose *pose, int precision)
  * frame; each later one is the link as it is stored, read in the axes of its
  * parent.
  * @param[in] temp Temporal pose chain holding a single instant
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Tposechain_as_geopose()
  */
 char *
-tposechain_as_geopose(const Temporal *temp, int precision, size_t *size_out)
+tposechain_as_geopose(const Temporal *temp, int maxdd, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_TPOSECHAIN(temp, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
   if (temp->subtype != TINSTANT)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
@@ -2339,11 +2350,11 @@ tposechain_as_geopose(const Temporal *temp, int precision, size_t *size_out)
   json_object_object_add(root, "validTime",
     json_object_new_int64(geopose_instant_out(inst->t)));
   json_object_object_add(root, "outerFrame",
-    geopose_outer_frame(GEOPOSE_ID_CHAIN_OUTER_FRAME, &anchor, precision));
+    geopose_outer_frame(GEOPOSE_ID_CHAIN_OUTER_FRAME, &anchor, maxdd));
   json_object *chain = json_object_new_array();
   json_object_array_add(chain,
     geopose_inner_frame(GEOPOSE_ID_CHAIN_INNER_FRAME, &anchor, outer,
-      precision));
+      maxdd));
   pfree(outer);
   for (int i = 2; i <= count; i++)
   {
@@ -2353,7 +2364,7 @@ tposechain_as_geopose(const Temporal *temp, int precision, size_t *size_out)
       json_object_put(root); json_object_put(chain);
       return NULL;
     }
-    json_object_array_add(chain, geopose_chain_link_frame(link, precision));
+    json_object_array_add(chain, geopose_chain_link_frame(link, maxdd));
     pfree(link);
   }
   json_object_object_add(root, "frameChain", chain);
@@ -2374,14 +2385,14 @@ tposechain_as_geopose(const Temporal *temp, int precision, size_t *size_out)
  * The edges carry no transformation, which lives in the frames they name.
  * @param[in] temparr Array of temporal pose chains, each of a single instant
  * @param[in] count Number of elements in the array
- * @param[in] precision Maximum number of decimal digits
+ * @param[in] maxdd Maximum number of decimal digits
  * @param[out] size_out Size of the result, the terminating null character
  * included
  * @errval NULL
  * @csqlfn #Tposechainarr_as_geopose()
  */
 char *
-tposechainarr_as_geopose(const Temporal **temparr, int count, int precision,
+tposechainarr_as_geopose(const Temporal **temparr, int count, int maxdd,
   size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -2389,6 +2400,10 @@ tposechainarr_as_geopose(const Temporal **temparr, int count, int precision,
   VALIDATE_NOT_NULL(temparr, NULL);
   if (! ensure_not_empty_array(count))
     return NULL;
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+  if (maxdd > OUT_DEFAULT_DECIMAL_DIGITS)
+    maxdd = OUT_DEFAULT_DECIMAL_DIGITS;
 
   /* A graph carries one valid time, so every chain is read at one instant and
    * they agree on which */
@@ -2436,7 +2451,7 @@ tposechainarr_as_geopose(const Temporal **temparr, int count, int precision,
   json_object *frames = json_object_new_array();
   json_object *transforms = json_object_new_array();
   json_object_array_add(frames,
-    geopose_outer_frame(GEOPOSE_ID_CHAIN_OUTER_FRAME, &anchor, precision));
+    geopose_outer_frame(GEOPOSE_ID_CHAIN_OUTER_FRAME, &anchor, maxdd));
 
   /* The topocentric frame occupies position 0 and the links follow it */
   int next = 1;
@@ -2459,8 +2474,8 @@ tposechainarr_as_geopose(const Temporal **temparr, int count, int precision,
        * later one against the link before it */
       json_object_array_add(frames, (j == 1) ?
         geopose_inner_frame(GEOPOSE_ID_CHAIN_INNER_FRAME, &anchor, link,
-          precision) :
-        geopose_chain_link_frame(link, precision));
+          maxdd) :
+        geopose_chain_link_frame(link, maxdd));
       pfree(link);
       json_object *pair = json_object_new_object();
       json_object *edge = json_object_new_array();

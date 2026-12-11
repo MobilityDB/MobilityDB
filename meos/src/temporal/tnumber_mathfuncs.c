@@ -257,7 +257,7 @@ arithop_tnumber_number(const Temporal *temp, Datum value, TArithmetic oper,
     else
     {
       double d = datum_double(value, basetype);
-      if (fabs(d) < MEOS_EPSILON)
+      if (d == 0.0)
       {
         meos_error(ERROR, MEOS_ERR_DIVISION_BY_ZERO, "Division by zero");
         return NULL;

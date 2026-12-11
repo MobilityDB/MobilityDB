@@ -269,18 +269,30 @@ SELECT relate(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)',
 				<indexterm significance="normal"><primary><varname>geoEquals</varname></primary></indexterm>
 				<para>Return true if two geometries satisfy a spatial relationship</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-contains(geometry,geometry) → boolean
-covers(geometry,geometry) → boolean
-touches(geometry,geometry) → boolean
+contains({geometry,geography},{geometry,geography}) → boolean
+covers({geometry,geography},{geometry,geography}) → boolean
+touches({geometry,geography},{geometry,geography}) → boolean
 geoEquals(geometry,geometry) → boolean
 disjoint({geometry,geography},{geometry,geography}) → boolean
 intersects({geometry,geography},{geometry,geography}) → boolean
 </programlisting>
-				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname> on the same arguments, without calling GEOS. Over two geometries with Z, <varname>disjoint</varname> and <varname>intersects</varname> are tested in 3D, as <varname>ST_3DIntersects</varname>, and in 2D when one of them has no Z. The containment relationships <varname>contains</varname>, <varname>covers</varname> and <varname>touches</varname> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, as <varname>ST_Intersects</varname> decides it. The equality of two sets of points is named <varname>geoEquals</varname> in every engine, since PostGIS declares <varname>equals(geometry, geometry)</varname> as a deprecated alias of <varname>ST_Equals</varname>; it reads the points, where the operator <varname>=</varname> compares the vertices.</para>
+				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname> on the same arguments, without calling GEOS. Over two geometries with Z, <varname>disjoint</varname> and <varname>intersects</varname> are tested in 3D, as <varname>ST_3DIntersects</varname>, and in 2D when one of them has no Z. The containment relationships <varname>contains</varname>, <varname>covers</varname> and <varname>touches</varname> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, as <varname>ST_Intersects</varname> decides it. A geography covers a point or a multipoint exactly on its degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole, the boundaries of its holes included; whether a geography covers a line or a polygon needs the meeting of two great-circle arcs decided exactly and is not provided. On the same degrees, a geography contains a point or a multipoint when none of its points lies outside it and one lies inside it, and touches it, in either order, when one of its points lies on its boundary and none inside it; the boundary of a polygon is its edges and vertices, those of its holes included, that of a line its two ends, a closed line having none, and that of a multiline the ends of an odd number of its lines, while a point has none. Neither is provided for a line or a polygon in place of the point set, nor for a collection of members of several types, whose boundary the DE-9IM does not state. The equality of two sets of points is named <varname>geoEquals</varname> in every engine, since PostGIS declares <varname>equals(geometry, geometry)</varname> as a deprecated alias of <varname>ST_Equals</varname>; it reads the points, where the operator <varname>=</varname> compares the vertices.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT contains(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)');
 -- true
 SELECT touches(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(4 2)');
+-- true
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(5 10.03742304591071)');
+-- true
+SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(5 10.037423045910714)');
+-- false
+SELECT contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(10 5)');
+-- false
+SELECT touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(10 5)');
 -- true
 SELECT intersects(geometry 'Point(1 1 1)', geometry 'Point(1 1 2)');
 -- false
@@ -295,7 +307,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 orderingEquals(geometry,geometry) → boolean
 </programlisting>
-				<para>It answers as the PostGIS function <varname>ST_OrderingEquals</varname>, where <varname>geoEquals</varname> compares the sets of points.</para>
+				<para>It answers as the PostGIS function <varname>ST_OrderingEquals</varname>, where <varname>geoEquals</varname> compares the sets of points. PostGIS's operator <varname>~=</varname> on two geometries compares their bounding boxes, as the operator <link linkend="box_same"><varname>~=</varname></link> does.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(0 0,1 1)');
 -- true
@@ -839,20 +851,20 @@ asMFJSON(tspatial,options integer=0,flags integer=0,maxdecimaldigits integer=15)
 				</itemizedlist>
 				<para>The <varname>maxdecimaldigits</varname> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT asMFJSON(tgeompoint 'Point(1 2)@2019-01-01 18:00:00.15+02');
-/* {"type":"MovingPoint","coordinates":[[1,2]],"datetimes":["2019-01-01T17:00:00.15"],
+SELECT asMFJSON(tgeompoint 'Point(1 2)@2001-01-01');
+/* {"type":"MovingPoint","coordinates":[[1,2]],"datetimes":["2001-01-01T00:00:00"],
    "interpolation":"None"} */
-SELECT asMFJSON(tgeometry 'SRID=3812;Linestring(1 1,1 2)@2019-01-01 18:00:00.15+02');
-/* {"type":"MovingGeometry", "crs":{"type":"Name","properties":{"name":"EPSG:3812"}},
+SELECT asMFJSON(tgeometry 'SRID=3812;Linestring(1 1,1 2)@2001-01-01');
+/* {"type":"MovingGeometry","crs":{"type":"Name","properties":{"name":"EPSG:3812"}},
    "values":[{"type":"LineString","coordinates":[[1,1],[1,2]]}],
-   "datetimes":["2019-01-01T17:00:00.15"],"interpolation":"None"} */
-SELECT asMFJSON(tgeompoint 'SRID=4326;
-  Point(50.813810 4.384260)@2019-01-01 18:00:00.15+02', 3, 0, 2);
-/* {"type":"MovingPoint","crs":{"type":"name","properties":{"name":"EPSG:4326"}},
-   "stBoundedBy":{"bbox":[50.81,4.38,50.81,4.38],
-   "period":{"begin":"2019-01-01 17:00:00.15","end":"2019-01-01 17:00:00.15"}},
-   "coordinates":[[50.81,4.38]],"datetimes":["2019-01-01T17:00:00.15"],
-   "interpolations":"None"} */
+   "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
+SELECT asMFJSON(tgeompoint 'SRID=4326;Point(50.813810 4.384260)@2001-01-01', 3, 0, 2);
+/* {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
+   "bbox":[[50.81,4.38],[50.81,4.38]],
+   "period":{"begin":"2001-01-01T00:00:00","end":"2001-01-01T00:00:00",
+   "lower_inc":true,"upper_inc":true},
+   "coordinates":[[50.81,4.38]],"datetimes":["2001-01-01T00:00:00"],
+   "interpolation":"None"} */
 </programlisting>
 			</listitem>
 

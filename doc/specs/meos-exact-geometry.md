@@ -185,6 +185,13 @@ double nearest the exact distance, in two and three dimensions. In MobilityDB,
 Two geometries that meet are at distance `0`, decided by exact orientations,
 whatever their scale.
 
+A triangle, a TIN and a polyhedral surface are read as the polygons their
+faces draw, so their distance is the same double.
+
+| Operands | Answer | Why it needs care |
+|---|---|---|
+| `TRIANGLE((0 0,4 0,0 4,0 0))`, `POLYGON((3 3,5 3,5 5,3 5,3 3))` | `1.4142135623730951` | the corner `(3 3)` faces the hypotenuse `x + y = 4`, `sqrt(2)` away; a distance that does not read the triangle as a polygon answers `0` |
+
 ### 5.2 Moving values over continuous time
 
 MEOS reads time as continuous. Between two instants a moving point moves along

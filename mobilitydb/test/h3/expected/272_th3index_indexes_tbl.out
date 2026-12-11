@@ -114,6 +114,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_th3index_src;
 ANALYZE tbl_th3index_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_th3index_spanset;
+NOTICE:  table "tbl_th3index_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_th3index_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_th3index_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_th3index_src;
+ANALYZE tbl_th3index_spanset;
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_th3index_geo;
 NOTICE:  table "tbl_th3index_geo" does not exist, skipping
@@ -132,6 +147,7 @@ INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) F
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&< th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&& th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp && t2.temp)::text);
@@ -142,14 +158,17 @@ INSERT INTO test_th3index_idx(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) F
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('>> th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('~= th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('@> th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<@ th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -166,19 +185,24 @@ INSERT INTO test_th3index_idx(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*) 
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('|&> th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('-|- th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('&<# th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('<<# th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#>> th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('#&> th3index', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_th3index_idx(op, no_idx) VALUES ('?&& stbox', (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ?&& t2.b)::text);
@@ -237,6 +261,9 @@ WHERE op = '&< th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -267,6 +294,9 @@ WHERE op = '>> th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -279,6 +309,9 @@ WHERE op = '~= th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -291,6 +324,9 @@ WHERE op = '@> th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -339,6 +375,9 @@ WHERE op = '|&> th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -351,6 +390,9 @@ WHERE op = '-|- th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -360,6 +402,9 @@ WHERE op = '&<# th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -369,6 +414,9 @@ WHERE op = '<<# th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -378,6 +426,9 @@ WHERE op = '#>> th3index';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_th3index_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -476,6 +527,9 @@ WHERE op = '&< th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -506,6 +560,9 @@ WHERE op = '>> th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -518,6 +575,9 @@ WHERE op = '~= th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -530,6 +590,9 @@ WHERE op = '@> th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -578,6 +641,9 @@ WHERE op = '|&> th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -590,6 +656,9 @@ WHERE op = '-|- th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -599,6 +668,9 @@ WHERE op = '&<# th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -608,6 +680,9 @@ WHERE op = '<<# th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -617,6 +692,9 @@ WHERE op = '#>> th3index';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_th3index_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -715,6 +793,9 @@ WHERE op = '&< th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -745,6 +826,9 @@ WHERE op = '>> th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -757,6 +841,9 @@ WHERE op = '~= th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -769,6 +856,9 @@ WHERE op = '@> th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -817,6 +907,9 @@ WHERE op = '|&> th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -829,6 +922,9 @@ WHERE op = '-|- th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -838,6 +934,9 @@ WHERE op = '&<# th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -847,6 +946,9 @@ WHERE op = '<<# th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -856,6 +958,9 @@ WHERE op = '#>> th3index';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_th3index_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_th3index_idx t1, tbl_th3index_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -937,7 +1042,7 @@ SELECT COUNT(*) FROM tbl_th3index_idx;
 SELECT COUNT(*) FROM test_th3index_idx;
  count 
 -------
-    76
+    85
 (1 row)
 
 SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
@@ -946,20 +1051,24 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  #&> stbox             | 273889
  #&> th3index          | 145986
  #&> tstzspan          | 295835
+ #&> tstzspanset       | 165250
  #>> stbox             | 273196
  #>> th3index          | 145925
  #>> tstzspan          | 295154
+ #>> tstzspanset       | 164027
  %&& stbox             | 278
  && stbox              | 583
  && stbox x            | 260053
  && th3index           | 83
  && tstzspan           | 723
+ && tstzspanset        | 1244
  &< stbox              | 190913
  &< stbox x            | 162004
  &< th3index           | 126142
  &<# stbox             | 199253
  &<# th3index          | 116546
  &<# tstzspan          | 177299
+ &<# tstzspanset       | 98450
  &<| stbox             | 209704
  &<| stbox x           | 188162
  &<| th3index          | 132746
@@ -970,12 +1079,14 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  -|- stbox x           | 8045
  -|- th3index          | 15
  -|- tstzspan          | 19
+ -|- tstzspanset       | 6
  << stbox              | 40741
  << stbox x            | 71694
  << th3index           | 17102
  <<# stbox             | 198568
  <<# th3index          | 116491
  <<# tstzspan          | 176623
+ <<# tstzspanset       | 97229
  <<| stbox             | 54424
  <<| stbox x           | 52628
  <<| th3index          | 22716
@@ -983,6 +1094,7 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <@ stbox x            | 62869
  <@ th3index           | 43
  <@ tstzspan           | 661
+ <@ tstzspanset        | 1210
  >> stbox              | 69678
  >> stbox x            | 65958
  >> th3index           | 32166
@@ -991,6 +1103,7 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  @> stbox x            | 140532
  @> th3index           | 33
  @> tstzspan           | 41
+ @> tstzspanset        | 20
  stbox #>> th3index    | 198568
  stbox && th3index     | 583
  stbox -|- th3index    | 20
@@ -1019,7 +1132,8 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  ~= stbox x            | 188
  ~= th3index           | 19
  ~= tstzspan           | 14
-(76 rows)
+ ~= tstzspanset        | 10
+(85 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_th3index_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -1039,6 +1153,7 @@ ORDER BY op;
 DROP TABLE test_th3index_idx;
 DROP TABLE tbl_th3index_geo;
 DROP TABLE tbl_th3index_span;
+DROP TABLE tbl_th3index_spanset;
 DROP TABLE tbl_th3index_xbox;
 DROP TABLE tbl_th3index_box;
 DROP TABLE tbl_th3index_val;

@@ -2135,10 +2135,10 @@ CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 					<indexterm significance="normal"><primary><varname>poseFromGeoPose</varname></primary></indexterm>
 					<para>Convierte hacia o desde la codificación JSON de OGC GeoPose v1.0 (clase de conformidad Basic-Quaternion, Basic-YPR o Advanced)</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPose(pose,conformance integer=0,maxdecimaldigits integer=-1) → text
+asGeoPose(pose,conformance integer=0,maxdecimaldigits integer=15) → text
 poseFromGeoPose(text) → pose
 </programlisting>
-					<para>El argumento <varname>conformance</varname> selecciona la clase de salida: <varname>0</varname> = Basic-Quaternion (predeterminado, sin pérdida), <varname>1</varname> = Basic-YPR (yaw, pitch, roll en grados, Tait-Bryan intrínseco ZYX), <varname>2</varname> = Advanced. El argumento <varname>maxdecimaldigits</varname> es el número de dígitos significativos que se conservan en los números JSON; <varname>-1</varname> utiliza el valor predeterminado sin pérdida de json-c. La función de entrada detecta automáticamente la clase de conformidad a partir de las claves JSON, donde el miembro <varname>frameSpecification</varname> implica Advanced, el miembro <varname>quaternion</varname> implica Basic-Quaternion y el miembro <varname>angles</varname> implica Basic-YPR. Las clases Basic llevan la posición en un miembro <varname>position</varname> y dejan el marco implícito. La clase Advanced no tiene miembro de posición: nombra su marco exterior de forma explícita y la pose se sitúa en el origen de ese marco, de modo que las dos codificaciones de una misma pose se releen iguales. Todas las clases exigen un marco exterior geográfico, por lo que la pose debe ser geodésica; una pose planar se rechaza en el límite de la conversión, al igual que un SRID proyectado.</para>
+					<para>El argumento <varname>conformance</varname> selecciona la clase de salida: <varname>0</varname> = Basic-Quaternion (predeterminado, sin pérdida), <varname>1</varname> = Basic-YPR (yaw, pitch, roll en grados, Tait-Bryan intrínseco ZYX), <varname>2</varname> = Advanced. El argumento <varname>maxdecimaldigits</varname> se puede utilizar para definir el número máximo de decimales para la salida de los valores de coma flotante (por defecto 15). La función de entrada detecta automáticamente la clase de conformidad a partir de las claves JSON, donde el miembro <varname>frameSpecification</varname> implica Advanced, el miembro <varname>quaternion</varname> implica Basic-Quaternion y el miembro <varname>angles</varname> implica Basic-YPR. Las clases Basic llevan la posición en un miembro <varname>position</varname> y dejan el marco implícito. La clase Advanced no tiene miembro de posición: nombra su marco exterior de forma explícita y la pose se sitúa en el origen de ese marco, de modo que las dos codificaciones de una misma pose se releen iguales. Todas las clases exigen un marco exterior geográfico, por lo que la pose debe ser geodésica; una pose planar se rechaza en el límite de la conversión, al igual que un SRID proyectado.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asGeoPose(pose 'Geodpose(Point(8 47 1500), 0.707107, 0, 0, 0.707107)', 0, 6);
 /* {"position":{"lat":47,"lon":8,"h":1500},"quaternion":{"x":0,"y":0,"z":0.707107,
@@ -2405,7 +2405,7 @@ SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0 0), 1, 0, 0, 0)',
 					<indexterm significance="normal"><primary><varname>tposeFromGeoPose</varname></primary></indexterm>
 					<para>Convierte una pose temporal hacia o desde su codificación OGC GeoPose v1.0</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPose(tpose,conformance integer=0,maxdecimaldigits integer=-1) → text
+asGeoPose(tpose,conformance integer=0,maxdecimaldigits integer=15) → text
 tposeFromGeoPose(text) → tpose
 </programlisting>
 					<para>La clase de conformidad se deduce del valor. Un instante único es un documento Basic que lleva su <varname>validTime</varname>; una secuencia o un conjunto de secuencias es una serie de secuencia compuesta, de la clase Regular cuando los instantes están igualmente espaciados por un número entero de milisegundos y de la clase Irregular en caso contrario. El argumento <varname>conformance</varname> elige la codificación de la orientación de un documento Basic, como lo hace para una <varname>pose</varname>, y no tiene efecto sobre una serie, cuyos marcos interiores llevan un cuaternión y no ofrecen tal elección. Una serie declara su marco exterior una sola vez, como el marco Este-Norte-Arriba del plano tangente local en la posición de la primera pose, y da cada pose como un marco interior que contiene su traslación desde ese punto de tangencia, en metros, y su rotación relativa a la base de ese marco. Los tiempos son valores <varname>GeoPose_Instant</varname>, es decir, tiempo Unix en milisegundos enteros, que es lo que el estándar exige de toda posición temporal que define. Por lo tanto, el muestreo por debajo del milisegundo no se lleva; la codificación MF-JSON, que el estándar que la sustenta tipa como una cadena de fecha y hora, sí lo lleva. El modelo de transición informa de la interpolación. La interpolación lineal es el modelo <varname>interpolate</varname> del estándar y las interpolaciones de pasos y discreta son su modelo <varname>none</varname>; puesto que esos dos identificadores no distinguen la de pasos de la discreta, los <varname>parameters</varname> del modelo nombran la interpolación con las mismas palabras que usa la codificación MF-JSON.</para>
@@ -2493,7 +2493,7 @@ SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
 					<indexterm significance="normal"><primary><varname>asGeoPoseStream</varname></primary></indexterm>
 					<para>Escribe una pose temporal como un Stream de OGC GeoPose</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPoseStream(tpose,maxdecimaldigits integer=-1) → text
+asGeoPoseStream(tpose,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>Un stream lleva los marcos de una Serie Irregular sin declarar cuántas poses hay ni cuándo terminan, ya que pueden llegar más. El estándar lo escribe como un <varname>header</varname>, que contiene el modelo de transición y el marco exterior, y un arreglo <varname>streamElements</varname> con un elemento por pose. El marco exterior es el plano tangente local Este-Norte-Arriba en la posición de la primera pose, de modo que la cabecera y cada elemento hablan de un mismo punto de tangencia. Esta función escribe un valor que ya se posee entero; <link linkend="tpose_geopose_stream_parts"><varname>asGeoPoseStreamHeader</varname></link> y <varname>asGeoPoseStreamElement</varname> escriben los mismos dos documentos por partes.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2512,8 +2512,8 @@ SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6)
 					<indexterm significance="normal"><primary><varname>asGeoPoseStreamElement</varname></primary></indexterm>
 					<para>Escribe la cabecera de Stream de OGC GeoPose de una pose temporal, o el elemento de Stream de uno de sus instantes</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPoseStreamHeader(tpose,maxdecimaldigits integer=-1) → text
-asGeoPoseStreamElement(tpose,tpose,maxdecimaldigits integer=-1) → text
+asGeoPoseStreamHeader(tpose,maxdecimaldigits integer=15) → text
+asGeoPoseStreamElement(tpose,tpose,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>Son los dos documentos que un motor de flujos escribe uno a la vez: la cabecera una vez y luego un elemento por cada instante a medida que llega. El segundo argumento de <varname>asGeoPoseStreamElement</varname> es un instante del primero, y el elemento expresa su marco respecto del marco exterior que la cabecera ancla en la primera pose, de modo que los documentos son los miembros del stream que <varname>asGeoPoseStream</varname> escribe entero.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2544,7 +2544,7 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
 					<indexterm significance="normal"><primary><varname>tposechainFromGeoPose</varname></primary></indexterm>
 					<para>Escribe o lee un documento de cadena compuesta OGC GeoPose</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPose(tposechain,maxdecimaldigits integer=-1) &#8594; text
+asGeoPose(tposechain,maxdecimaldigits integer=15) &#8594; text
 tposechainFromGeoPose(text) &#8594; tposechain
 </programlisting>
 					<para>Un documento de cadena es un marco exterior y una secuencia de transformaciones que alcanza un marco interior final, que es lo que contiene una cadena de poses. El documento nombra el marco LTP-ENU tangente en la posición del eslabón exterior y una transformación por eslabón: la primera lleva ese marco tangente al marco propio del eslabón exterior, y cada una posterior es el eslabón tal como se almacena, leído en los ejes de su padre. El documento lleva un único tiempo de validez, por lo que se escribe a partir de un solo instante; <link linkend="tposechain_atTime"><varname>atTime</varname></link> obtiene uno de un valor más largo. Su cadena de marcos contiene al menos dos marcos, por lo que una cadena de un solo eslabón no tiene documento de cadena. La clase de cadena nombra sus dos marcos <varname>/Extrinsic/LTP-ENU</varname> e <varname>/Intrinsic/Translate-Rotate</varname>, mientras que las clases Advanced, Series y Stream nombran esos mismos dos marcos <varname>LTP-ENU</varname> y <varname>RotateTranslate</varname>. Un documento se escribe con el par que usa su propia clase, y cualquiera de los dos pares se acepta al leer.</para>
@@ -2565,7 +2565,7 @@ SELECT asGeoPose(tposechain 'SRID=4326;
 					<indexterm significance="normal"><primary><varname>asGeoPose</varname></primary></indexterm>
 					<para>Escribe un documento de grafo compuesto OGC GeoPose</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-asGeoPose(tposechain[],maxdecimaldigits integer=-1) &#8594; text
+asGeoPose(tposechain[],maxdecimaldigits integer=15) &#8594; text
 </programlisting>
 					<para>Un documento de grafo es un conjunto de marcos y las transformaciones entre ellos, que es lo que contienen varias cadenas de poses que comparten su marco más exterior. La lista de marcos nombra el marco LTP-ENU tangente en ese eslabón más exterior seguido de los eslabones de cada cadena, y la lista de transformaciones nombra el padre y el hijo de cada arista por su posición en esa lista. Las aristas no llevan transformación propia; esta reside en los marcos que nombran. El documento lleva un único tiempo de validez, por lo que se escribe a partir de cadenas leídas en uno y el mismo instante; <link linkend="tposechain_atTime"><varname>atTime</varname></link> las obtiene de valores más largos. Su lista de marcos contiene al menos dos marcos, que un solo eslabón de una sola cadena ya proporciona junto al marco tangente.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">

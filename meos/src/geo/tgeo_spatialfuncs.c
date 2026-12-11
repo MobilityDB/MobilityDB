@@ -938,6 +938,8 @@ tgeo_force3d(const Temporal *temp, double zvalue)
  * @brief Return the copy with no Z of the operand that has one, where two
  * temporal geos have different dimensions, and NULL otherwise, as
  * #tgeo_force2d_intl gives it
+ * @details Where the copy cannot be made, the error is set, the operand it
+ * copies is read as NULL and the result is NULL
  * @param[in] temp1,temp2 Temporal geos
  * @param[out] out1,out2 Operands to read
  */
@@ -961,6 +963,8 @@ tgeo_tgeo_common_dims(const Temporal *temp1, const Temporal *temp2,
  * @brief Return the copy with no Z of the operand that has one, where a temporal
  * geo and a geometry have different dimensions, and NULL otherwise, as
  * #tgeo_tgeo_common_dims does for two temporal geos
+ * @details Where the copy cannot be made, the error is set, the operand it
+ * copies is read as NULL and the result is NULL
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
  * @param[out] outt,outg Operands to read
@@ -989,6 +993,8 @@ tgeo_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs,
  * of temporal geos, each of one dimension, have different dimensions, and NULL
  * otherwise, as #tgeo_tgeo_common_dims does for two temporal geos
  * @param[in] arr1,arr2 Arrays of temporal geos
+ * @details Where the copies cannot be made, the error is set, the array
+ * they copy is read as NULL and the result is NULL
  * @param[in] count1,count2 Number of elements of the arrays
  * @param[out] out1,out2 Arrays to read
  */
@@ -1005,7 +1011,15 @@ tgeoarr_tgeoarr_common_dims(const Temporal **arr1, int count1,
   int count = hasz1 ? count1 : count2;
   Temporal **result = palloc(sizeof(Temporal *) * count);
   for (int i = 0; i < count; i++)
+  {
     result[i] = tgeo_force2d_intl(arr[i]);
+    if (! result[i])
+    {
+      pfree_array((void **) result, i);
+      result = NULL;
+      break;
+    }
+  }
   if (hasz1)
     *out1 = (const Temporal **) result;
   else
@@ -1557,6 +1571,11 @@ geo_affine_lift(const GSERIALIZED *gs, const AFFINE *a, bool lift)
 {
   GSERIALIZED *copy = geo_copy(gs);
   LWGEOM *geo = lwgeom_from_gserialized(copy);
+  if (! geo)
+  {
+    pfree(copy);
+    return NULL;
+  }
   if (lift && ! FLAGS_GET_Z(gs->gflags))
   {
     LWGEOM *geo3d = lwgeom_force_3dz(geo, 0.0);
@@ -1585,6 +1604,11 @@ tgeoinst_affine_iter(const TInstant *inst, const AFFINE *a, bool lift,
   assert(inst); assert(a); assert(tgeo_type_all(inst->temptype));
   GSERIALIZED *gs = geo_affine_lift(
     DatumGetGserializedP(tinstant_value_p(inst)), a, lift);
+  if (! gs)
+  {
+    *result = NULL;
+    return;
+  }
   *result = tinstant_make_free(PointerGetDatum(gs), inst->temptype, inst->t);
   return;
 }
@@ -1614,7 +1638,14 @@ tgeoseq_affine(const TSequence *seq, const AFFINE *a, bool lift)
   assert(seq); assert(a); assert(tgeo_type_all(seq->temptype));
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   for (int i = 0; i < seq->count; i++)
+  {
     tgeoinst_affine_iter(TSEQUENCE_INST_N(seq, i), a, lift, &instants[i]);
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
+  }
   /* Construct the result */
   return tsequence_make_free(instants, seq->count, seq->period.lower_inc,
     seq->period.upper_inc, MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
@@ -1631,7 +1662,14 @@ tgeoseqset_affine(const TSequenceSet *ss, const AFFINE *a, bool lift)
   assert(ss); assert(a); assert(tgeo_type_all(ss->temptype));
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
+  {
     sequences[i] = tgeoseq_affine(TSEQUENCESET_SEQ_N(ss, i), a, lift);
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
+  }
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -1672,6 +1710,11 @@ geo_scale_factors(const GSERIALIZED *gs, const POINT4D *factors)
 {
   GSERIALIZED *copy = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(copy);
+  if (! geom)
+  {
+    pfree(copy);
+    return NULL;
+  }
   lwgeom_scale(geom, factors);
   GSERIALIZED *result = geo_serialize(geom);
   lwgeom_free(geom);
@@ -1692,6 +1735,11 @@ tgeoinst_scale_iter(const TInstant *inst, const POINT4D *factors,
 {
   GSERIALIZED *gs = geo_scale_factors(
     DatumGetGserializedP(tinstant_value_p(inst)), factors);
+  if (! gs)
+  {
+    *result = NULL;
+    return;
+  }
   *result = tinstant_make_free(PointerGetDatum(gs), inst->temptype, inst->t);
   return;
 }
@@ -1719,7 +1767,14 @@ tgeoseq_scale(const TSequence *seq, const POINT4D *factors)
 {
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   for (int i = 0; i < seq->count; i++)
+  {
     tgeoinst_scale_iter(TSEQUENCE_INST_N(seq, i), factors, &instants[i]);
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
+  }
   /* Construct the result */
   return tsequence_make_free(instants, seq->count, seq->period.lower_inc,
     seq->period.upper_inc, MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
@@ -1735,7 +1790,14 @@ tgeoseqset_scale(const TSequenceSet *ss, const POINT4D *factors)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
+  {
     sequences[i] = tgeoseq_scale(TSEQUENCESET_SEQ_N(ss, i), factors);
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
+  }
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
 }
 
@@ -1794,6 +1856,8 @@ tgeo_scale_pow2(const Temporal *temp, double scale)
   POINT4D b = {.x = 1.0 / scale, .y = 1.0 / scale, .z = 1.0 / scale,
     .m = 1.0};
   Temporal *result = tgeo_scale_factors(temp, &f);
+  if (! result)
+    return NULL;
   Temporal *back = tgeo_scale_factors(result, &b);
   bool exact = temporal_eq(temp, back);
   pfree(back);
@@ -1858,12 +1922,20 @@ tgeo_scale_geo_intl(const Temporal *temp, const GSERIALIZED *scale,
     aff.yoff = -1 * origin.y;
     aff.zoff = -1 * origin.z;
     temp1 = tgeo_affine_lift(temp, &aff, lift);
+    if (! temp1)
+      return NULL;
   }
   else
     temp1 = (Temporal *) temp;
 
   /* Scale the temporal geo, moved to the origin when there is one */
   Temporal *temp2 = tgeo_scale_factors(temp1, &factors);
+  if (! temp2)
+  {
+    if (translate)
+      pfree(temp1);
+    return NULL;
+  }
 
   /* Return to original origin after scaling */
   Temporal *temp3;
@@ -2355,6 +2427,8 @@ geo_scale_geo_intl(const GSERIALIZED *gs, const GSERIALIZED *scale,
   affine_set(&aff, 1, 0, 0, 0, 1, 0, 0, 0, 1, -origin.x, -origin.y,
     -origin.z);
   GSERIALIZED *gs1 = geo_affine_lift(gs, &aff, lift);
+  if (! gs1)
+    return NULL;
   GSERIALIZED *gs2 = geo_scale_factors(gs1, &factors);
   affine_set(&aff, 1, 0, 0, 0, 1, 0, 0, 0, 1, origin.x, origin.y, origin.z);
   GSERIALIZED *result = geo_affine_lift(gs2, &aff, lift);
@@ -2566,8 +2640,8 @@ tgeoseq_space_time_volume(const TSequence *seq, bool spheroid)
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i + 1);
     double area = geo_area(DatumGetGserializedP(tinstant_value_p(inst1)),
       spheroid);
-    if (area == DBL_MAX)
-      return DBL_MAX;
+    if (area < 0.0)
+      return -1.0;
     result += area * (double) (inst2->t - inst1->t);
   }
   return result;
@@ -2591,23 +2665,24 @@ tgeoseq_space_time_volume(const TSequence *seq, bool spheroid)
  * @param[in] temp Temporal geo
  * @param[in] spheroid True when measuring a geography on the spheroid, false
  * on the sphere, as #geo_area reads it
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tgeo_space_time_volume()
  */
 double
 tgeo_space_time_volume(const Temporal *temp, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TGEO(temp, DBL_MAX);
+  VALIDATE_TGEO(temp, -1.0);
   if (tpoint_type(temp->temptype))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
       "The temporal value must be a temporal geometry or geography");
-    return DBL_MAX;
+    return -1.0;
   }
   if (! ensure_nonlinear_interp(temp->flags) ||
       ! ensure_has_not_Z(temp->temptype, temp->flags))
-    return DBL_MAX;
+    return -1.0;
 
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
@@ -2624,8 +2699,8 @@ tgeo_space_time_volume(const Temporal *temp, bool spheroid)
       {
         double vol = tgeoseq_space_time_volume(TSEQUENCESET_SEQ_N(ss, i),
           spheroid);
-        if (vol == DBL_MAX)
-          return DBL_MAX;
+        if (vol < 0.0)
+          return -1.0;
         result += vol;
       }
       return result;
@@ -2707,7 +2782,16 @@ geo_cluster_kmeans(const GSERIALIZED **geoms, uint32_t n, uint32_t k,
   /* Read all the input geometries into a list */
   LWGEOM **lwgeoms = palloc(sizeof(LWGEOM *) * n);
   for (uint32_t i = 0; i < n; i++)
+  {
     lwgeoms[i] = lwgeom_from_gserialized(geoms[i]);
+    if (! lwgeoms[i])
+    {
+      for (uint32_t j = 0; j < i; j++)
+        lwgeom_free(lwgeoms[j]);
+      pfree(lwgeoms);
+      return NULL;
+    }
+  }
 
   /* Calculate k-means on the list */
   int *result = lwgeom_cluster_kmeans((const LWGEOM **) lwgeoms, n, k, 0.0);
@@ -2771,7 +2855,17 @@ geo_cluster_dbscan(const GSERIALIZED **geoms, uint32_t ngeoms,
   LWGEOM **lwgeoms = lwalloc(ngeoms * sizeof(LWGEOM *));
   UNIONFIND *uf = UF_create(ngeoms);
   for (i = 0; i < ngeoms; i++)
+  {
     lwgeoms[i] = lwgeom_from_gserialized(geoms[i]);
+    if (! lwgeoms[i])
+    {
+      for (uint32_t j = 0; j < i; j++)
+        lwgeom_free(lwgeoms[j]);
+      lwfree(lwgeoms);
+      UF_destroy(uf);
+      return NULL;
+    }
+  }
 
   /* The pairs whose distance is computed are narrowed by their bounding
    * boxes (#geo_union_dbscan), where the clustering of liblwgeom narrows them
@@ -2837,7 +2931,16 @@ geo_cluster_intersecting(const GSERIALIZED **geoms, uint32_t ngeoms,
 
   LWGEOM **lwgeoms = palloc(ngeoms * sizeof(LWGEOM *));
   for (i = 0; i < ngeoms; i++)
+  {
     lwgeoms[i] = lwgeom_from_gserialized(geoms[i]);
+    if (! lwgeoms[i])
+    {
+      for (uint32_t j = 0; j < i; j++)
+        lwgeom_free(lwgeoms[j]);
+      pfree(lwgeoms);
+      return NULL;
+    }
+  }
   LWGEOM **lw_results;
   uint32_t nclusters;
   bool ok = geo_cluster_intersecting_geoms(lwgeoms, ngeoms, &lw_results,
@@ -2901,7 +3004,16 @@ geo_cluster_within(const GSERIALIZED **geoms, uint32_t ngeoms,
   uint32_t i;
   LWGEOM **lwgeoms = lwalloc(ngeoms * sizeof(LWGEOM *));
   for (i = 0; i < ngeoms; i++)
+  {
     lwgeoms[i] = lwgeom_from_gserialized(geoms[i]);
+    if (! lwgeoms[i])
+    {
+      for (uint32_t j = 0; j < i; j++)
+        lwgeom_free(lwgeoms[j]);
+      lwfree(lwgeoms);
+      return NULL;
+    }
+  }
 
   LWGEOM **lw_results;
   uint32_t nclusters;

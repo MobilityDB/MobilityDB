@@ -284,7 +284,7 @@ CREATE FUNCTION npoint(geometry)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION npoint(geometry, tolerance float)
   RETURNS npoint
-  AS 'MODULE_PATHNAME', 'Geompoint_to_npoint'
+  AS 'MODULE_PATHNAME', 'Geompoint_to_npoint_tolerance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE CAST (npoint AS geometry) WITH FUNCTION geometry(npoint);

@@ -476,6 +476,107 @@ SELECT COUNT(*) FROM tbl_tstzspan WHERE t <<# tbox 'TBOX T([2001-06-01,2001-06-0
 SELECT COUNT(*) FROM tbl_intspan t1, tbl_tboxint t2 WHERE t1.i && t2.b;
 
 -------------------------------------------------------------------------------
+-- Operators of a timestamptz span set and a temporal box
+-------------------------------------------------------------------------------
+
+-- A timestamptz span set answers the operators of a temporal box as its own box,
+-- the time span bounding it, does
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' && tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' @> tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' <@ tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' @> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' <@ tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' ~= tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' ~= tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}' -|- tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' -|- tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' &<# tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' #&> tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' &<# tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' #&> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}' #>> tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' <<# tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
+SELECT tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}' <<# tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
+SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' #>> tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
+-- The portable spelling of each operator answers the same
+SELECT tboxOverlaps(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+SELECT tboxContains(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+SELECT tboxContained(tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}');
+SELECT tboxSame(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+SELECT tboxAdjacent(tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+SELECT tboxBefore(tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}');
+SELECT tboxOverbefore(tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}');
+SELECT tboxAfter(tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+SELECT tboxOverafter(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])');
+-- A box of another number type is compared on the time dimension alone
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && tbox 'TBOXFLOAT XT([3,8),[2001-01-01,2001-01-02])';
+-- A box without the time dimension is refused as two such boxes are
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && tbox 'TBOXINT X([3,8))';
+SELECT tbox 'TBOXINT X([3,8))' @> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' <<# tbox 'TBOXINT X([3,8))';
+SELECT tbox 'TBOXINT X([3,8))' #&> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+-- Over the tables, each operator answers what it answers on the box of the
+-- span set, for pairs answering true and pairs answering false
+SELECT COUNT(*) FILTER (WHERE (t1.t && t2.b) <> (t1.t::tbox && t2.b)),
+  COUNT(*) FILTER (WHERE t1.t && t2.b), COUNT(*) FILTER (WHERE NOT (t1.t && t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t @> t2.b) <> (t1.t::tbox @> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t @> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t @> t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t <@ t2.b) <> (t1.t::tbox <@ t2.b)),
+  COUNT(*) FILTER (WHERE t1.t <@ t2.b), COUNT(*) FILTER (WHERE NOT (t1.t <@ t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t ~= t2.b) <> (t1.t::tbox ~= t2.b)),
+  COUNT(*) FILTER (WHERE t1.t ~= t2.b), COUNT(*) FILTER (WHERE NOT (t1.t ~= t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t -|- t2.b) <> (t1.t::tbox -|- t2.b)),
+  COUNT(*) FILTER (WHERE t1.t -|- t2.b), COUNT(*) FILTER (WHERE NOT (t1.t -|- t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t <<# t2.b) <> (t1.t::tbox <<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.t <<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.t <<# t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t &<# t2.b) <> (t1.t::tbox &<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.t &<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.t &<# t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t #>> t2.b) <> (t1.t::tbox #>> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t #>> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t #>> t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t1.t #&> t2.b) <> (t1.t::tbox #&> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t #&> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t #&> t2.b))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b && t1.t) <> (t2.b && t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b && t1.t), COUNT(*) FILTER (WHERE NOT (t2.b && t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b @> t1.t) <> (t2.b @> t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b @> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b @> t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b <@ t1.t) <> (t2.b <@ t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b <@ t1.t), COUNT(*) FILTER (WHERE NOT (t2.b <@ t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b ~= t1.t) <> (t2.b ~= t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b ~= t1.t), COUNT(*) FILTER (WHERE NOT (t2.b ~= t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b -|- t1.t) <> (t2.b -|- t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b -|- t1.t), COUNT(*) FILTER (WHERE NOT (t2.b -|- t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b <<# t1.t) <> (t2.b <<# t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b <<# t1.t), COUNT(*) FILTER (WHERE NOT (t2.b <<# t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b &<# t1.t) <> (t2.b &<# t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b &<# t1.t), COUNT(*) FILTER (WHERE NOT (t2.b &<# t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b #>> t1.t) <> (t2.b #>> t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b #>> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b #>> t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+SELECT COUNT(*) FILTER (WHERE (t2.b #&> t1.t) <> (t2.b #&> t1.t::tbox)),
+  COUNT(*) FILTER (WHERE t2.b #&> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b #&> t1.t))
+FROM tbl_tstzspanset t1, tbl_tboxfloat t2;
+-- ... and the planner estimates them over a span set column and a box column
+SELECT COUNT(*) FROM tbl_tstzspanset WHERE t <<# tbox 'TBOX T([2001-06-01,2001-06-02])';
+SELECT COUNT(*) FROM tbl_tboxfloat WHERE b && tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+
+-------------------------------------------------------------------------------
 -- Set operators
 -------------------------------------------------------------------------------
 

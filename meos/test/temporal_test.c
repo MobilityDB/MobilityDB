@@ -664,7 +664,7 @@ int main(void)
   printf("temporal_as_hexwkb(%s, 1, &size): %s\n", tfloat1_out, char_result);
   free(char_result);
 
-  /* char *temporal_as_mfjson(const Temporal *temp, bool with_bbox, int flags, int precision, const char *srs, size_t *size_out); */
+  /* char *temporal_as_mfjson(const Temporal *temp, bool with_bbox, int flags, int maxdd, const char *srs, size_t *size_out); */
   char_result = temporal_as_mfjson(tfloat1, 1, 1, 1, "", &size_out);
   printf("temporal_as_mfjson(%s, 1, 1, 1, \"\"): %s\n", tfloat1_out, char_result);
   free(char_result);
@@ -2665,6 +2665,9 @@ int main(void)
   /* bool adjacent_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = adjacent_temporal_tstzspan(tfloat1, tstzspan1);
   printf("adjacent_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool adjacent_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = adjacent_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("adjacent_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool adjacent_tnumber_numspan(const Temporal *temp, const Span *s); */
   bool_result = adjacent_tnumber_numspan(tfloat1, fspan1);
@@ -2681,6 +2684,9 @@ int main(void)
   /* bool adjacent_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = adjacent_tstzspan_temporal(tstzspan1, tfloat1);
   printf("adjacent_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool adjacent_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = adjacent_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("adjacent_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool contained_numspan_tnumber(const Span *s, const Temporal *temp); */
   bool_result = contained_numspan_tnumber(fspan1, tfloat1);
@@ -2697,6 +2703,9 @@ int main(void)
   /* bool contained_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = contained_temporal_tstzspan(tfloat1, tstzspan1);
   printf("contained_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool contained_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = contained_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("contained_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool contained_tnumber_numspan(const Temporal *temp, const Span *s); */
   bool_result = contained_tnumber_numspan(tfloat1, fspan1);
@@ -2713,6 +2722,9 @@ int main(void)
   /* bool contained_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = contained_tstzspan_temporal(tstzspan1, tfloat1);
   printf("contained_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool contained_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = contained_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("contained_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool contains_numspan_tnumber(const Span *s, const Temporal *temp); */
   bool_result = contains_numspan_tnumber(fspan1, tfloat1);
@@ -2725,6 +2737,9 @@ int main(void)
   /* bool contains_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = contains_temporal_tstzspan(tfloat1, tstzspan1);
   printf("contains_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool contains_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = contains_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("contains_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool contains_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   bool_result = contains_temporal_temporal(tfloat1, tfloat2);
@@ -2745,6 +2760,9 @@ int main(void)
   /* bool contains_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = contains_tstzspan_temporal(tstzspan1, tfloat1);
   printf("contains_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool contains_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = contains_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("contains_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool overlaps_numspan_tnumber(const Span *s, const Temporal *temp); */
   bool_result = overlaps_numspan_tnumber(fspan1, tfloat1);
@@ -2761,6 +2779,9 @@ int main(void)
   /* bool overlaps_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = overlaps_temporal_tstzspan(tfloat1, tstzspan1);
   printf("overlaps_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = overlaps_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("overlaps_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool overlaps_tnumber_numspan(const Temporal *temp, const Span *s); */
   bool_result = overlaps_tnumber_numspan(tfloat1, fspan1);
@@ -2777,6 +2798,9 @@ int main(void)
   /* bool overlaps_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = overlaps_tstzspan_temporal(tstzspan1, tfloat1);
   printf("overlaps_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = overlaps_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("overlaps_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool same_numspan_tnumber(const Span *s, const Temporal *temp); */
   bool_result = same_numspan_tnumber(fspan1, tfloat1);
@@ -2793,6 +2817,9 @@ int main(void)
   /* bool same_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = same_temporal_tstzspan(tfloat1, tstzspan1);
   printf("same_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool same_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = same_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("same_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool same_tnumber_numspan(const Temporal *temp, const Span *s); */
   bool_result = same_tnumber_numspan(tfloat1, fspan1);
@@ -2809,6 +2836,9 @@ int main(void)
   /* bool same_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = same_tstzspan_temporal(tstzspan1, tfloat1);
   printf("same_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool same_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = same_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("same_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /*****************************************************************************/
   /* Position functions for temporal types */
@@ -2821,6 +2851,9 @@ int main(void)
   /* bool after_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = after_temporal_tstzspan(tfloat1, tstzspan1);
   printf("after_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool after_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = after_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("after_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool after_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   bool_result = after_temporal_temporal(tfloat1, tfloat2);
@@ -2837,6 +2870,9 @@ int main(void)
   /* bool after_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = after_tstzspan_temporal(tstzspan1, tfloat1);
   printf("after_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool after_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = after_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("after_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool before_tbox_tnumber(const TBox *box, const Temporal *temp); */
   bool_result = before_tbox_tnumber(tbox1, tfloat1);
@@ -2845,6 +2881,9 @@ int main(void)
   /* bool before_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = before_temporal_tstzspan(tfloat1, tstzspan1);
   printf("before_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool before_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = before_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("before_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool before_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   bool_result = before_temporal_temporal(tfloat1, tfloat2);
@@ -2861,6 +2900,9 @@ int main(void)
   /* bool before_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = before_tstzspan_temporal(tstzspan1, tfloat1);
   printf("before_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool before_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = before_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("before_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool left_tbox_tnumber(const TBox *box, const Temporal *temp); */
   bool_result = left_tbox_tnumber(tbox1, tfloat1);
@@ -2889,6 +2931,9 @@ int main(void)
   /* bool overafter_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = overafter_temporal_tstzspan(tfloat1, tstzspan1);
   printf("overafter_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool overafter_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = overafter_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("overafter_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool overafter_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   bool_result = overafter_temporal_temporal(tfloat1, tfloat2);
@@ -2905,6 +2950,9 @@ int main(void)
   /* bool overafter_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = overafter_tstzspan_temporal(tstzspan1, tfloat1);
   printf("overafter_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool overafter_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = overafter_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("overafter_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
 
   /* bool overbefore_tbox_tnumber(const TBox *box, const Temporal *temp); */
   bool_result = overbefore_tbox_tnumber(tbox1, tfloat1);
@@ -2913,6 +2961,9 @@ int main(void)
   /* bool overbefore_temporal_tstzspan(const Temporal *temp, const Span *s); */
   bool_result = overbefore_temporal_tstzspan(tfloat1, tstzspan1);
   printf("overbefore_temporal_tstzspan(%s, %s): %c\n", tfloat1_out, tstzspan1_out, bool_result ? 't' : 'n');
+  /* bool overbefore_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  bool_result = overbefore_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("overbefore_temporal_tstzspanset(%s, %s): %c\n", tfloat1_out, tstzspanset1_out, bool_result ? 't' : 'n');
 
   /* bool overbefore_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   bool_result = overbefore_temporal_temporal(tfloat1, tfloat2);
@@ -2929,6 +2980,25 @@ int main(void)
   /* bool overbefore_tstzspan_temporal(const Span *s, const Temporal *temp); */
   bool_result = overbefore_tstzspan_temporal(tstzspan1, tfloat1);
   printf("overbefore_tstzspan_temporal(%s, %s): %c\n", tstzspan1_out, tfloat1_out, bool_result ? 't' : 'n');
+  /* bool overbefore_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  bool_result = overbefore_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("overbefore_tstzspanset_temporal(%s, %s): %c\n", tstzspanset1_out, tfloat1_out, bool_result ? 't' : 'n');
+
+  /* int ever_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  int32_result = ever_overlaps_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("ever_overlaps_temporal_tstzspanset(%s, %s): %d\n", tfloat1_out, tstzspanset1_out, int32_result);
+
+  /* int ever_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  int32_result = ever_overlaps_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("ever_overlaps_tstzspanset_temporal(%s, %s): %d\n", tstzspanset1_out, tfloat1_out, int32_result);
+
+  /* int always_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss); */
+  int32_result = always_overlaps_temporal_tstzspanset(tfloat1, tstzspanset1);
+  printf("always_overlaps_temporal_tstzspanset(%s, %s): %d\n", tfloat1_out, tstzspanset1_out, int32_result);
+
+  /* int always_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  int32_result = always_overlaps_tstzspanset_temporal(tstzspanset1, tfloat1);
+  printf("always_overlaps_tstzspanset_temporal(%s, %s): %d\n", tstzspanset1_out, tfloat1_out, int32_result);
 
   /* bool overleft_numspan_tnumber(const Span *s, const Temporal *temp); */
   bool_result = overleft_numspan_tnumber(fspan1, tfloat1);
@@ -3273,6 +3343,30 @@ int main(void)
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
   free(tfloat_result); free(char_result);
+
+  /* Interval *distance_tstzspan_temporal(const Span *s, const Temporal *temp); */
+  interv_result = distance_tstzspan_temporal(tstzspan1, tfloat1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspan_temporal(%s, %s): %s\n", tstzspan1_out, tfloat1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
+  interv_result = distance_tstzspanset_temporal(tstzspanset1, tfloat1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspanset_temporal(%s, %s): %s\n", tstzspanset1_out, tfloat1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspan_tbox(const Span *s, const TBox *box); */
+  interv_result = distance_tstzspan_tbox(tstzspan1, tbox1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspan_tbox(%s, %s): %s\n", tstzspan1_out, tbox1_out, char_result);
+  free(interv_result); free(char_result);
+
+  /* Interval *distance_tstzspanset_tbox(const SpanSet *ss, const TBox *box); */
+  interv_result = distance_tstzspanset_tbox(tstzspanset1, tbox1);
+  char_result = interval_out(interv_result, &size_out);
+  printf("distance_tstzspanset_tbox(%s, %s): %s\n", tstzspanset1_out, tbox1_out, char_result);
+  free(interv_result); free(char_result);
 
   /* double nad_tbox_tbox(const TBox *box1, const TBox *box2); */
   float8_result = nad_tbox_tbox(tbox1, tbox2);

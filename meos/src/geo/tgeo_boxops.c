@@ -1388,6 +1388,8 @@ line_gboxes(const GSERIALIZED *gs, int *count)
 
   bool geodetic = FLAGS_GET_GEODETIC(gs->gflags);
   LWLINE *lwline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
+  if (! lwline)
+    return NULL;
   int npoints = lwline->points->npoints;
   /* No points in the point array */
   if (! npoints)
@@ -1418,6 +1420,8 @@ multiline_gboxes(const GSERIALIZED *gs, int *count)
 
   bool geodetic = FLAGS_GET_GEODETIC(gs->gflags);
   LWMLINE *lwmline = lwgeom_as_lwmline(lwgeom_from_gserialized(gs));
+  if (! lwmline)
+    return NULL;
   int nlines = lwmline->ngeoms;
   /* No points in the point array */
   if (! nlines)
@@ -1580,6 +1584,8 @@ line_split_n_gboxes(const GSERIALIZED *gs, int box_count, int *count)
 
   bool geodetic = FLAGS_GET_GEODETIC(gs->gflags);
   LWLINE *lwline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
+  if (! lwline)
+    return NULL;
   int npoints = lwline->points->npoints;
   /* No points in the point array */
   if (! npoints)
@@ -1615,6 +1621,8 @@ multiline_split_n_gboxes(const GSERIALIZED *gs, int box_count, int *count)
 
   bool geodetic = FLAGS_GET_GEODETIC(gs->gflags);
   LWMLINE *lwmline = lwgeom_as_lwmline(lwgeom_from_gserialized(gs));
+  if (! lwmline)
+    return NULL;
   int nlines = lwmline->ngeoms;
   /* No points in the point array */
   if ( ! nlines )
@@ -1925,6 +1933,8 @@ line_split_each_n_gboxes(const GSERIALIZED *gs, int elems_per_box, int *count)
   assert(! gserialized_is_empty(gs)); assert(elems_per_box > 0);
 
   LWLINE *lwline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
+  if (! lwline)
+    return NULL;
   int npoints = lwline->points->npoints;
   /* No points in the point array */
   if (! npoints)
@@ -1960,6 +1970,8 @@ multiline_split_each_n_gboxes(const GSERIALIZED *gs, int elems_per_box,
   assert(! gserialized_is_empty(gs)); assert(elems_per_box > 0);
 
   LWMLINE *lwmline = lwgeom_as_lwmline(lwgeom_from_gserialized(gs));
+  if (! lwmline)
+    return NULL;
   int nlines = lwmline->ngeoms;
   /* No points in the point array */
   if (! nlines)

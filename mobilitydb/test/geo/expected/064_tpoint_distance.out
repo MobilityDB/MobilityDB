@@ -4528,6 +4528,27 @@ SELECT round((tgeompoint '[Point(1e308 0 1e-310)@2001-01-01, Point(-1e308 1 2e-3
  5.024938
 (1 row)
 
+-- A path crossing an edge where the cross products of the crossing overflow
+-- the doubles: the nearest approach instant is that of the crossing
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 -1e306)@2001-01-01, Point(1e306 1e306)@2001-01-02]', geometry 'Linestring(-1e306 1e306,1e306 -1e306)'));
+         gettimestamp         
+------------------------------
+ Mon Jan 01 12:00:00 2001 PST
+(1 row)
+
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 0)@2001-01-01, Point(3e306 0)@2001-01-02]', geometry 'Linestring(0 -1e306,0 1e306)'));
+         gettimestamp         
+------------------------------
+ Mon Jan 01 06:00:00 2001 PST
+(1 row)
+
+-- Where they underflow
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2001-01-01, Point(1e-300 1e-300)@2001-01-02]', geometry 'Linestring(-1e-300 1e-300,1e-300 -1e-300)'));
+         gettimestamp         
+------------------------------
+ Mon Jan 01 12:00:00 2001 PST
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Operands of different dimensions read the dimensions both have: the examples
 -- of the manual, the answers in both orders, and an operation building a value

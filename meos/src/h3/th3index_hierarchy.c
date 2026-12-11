@@ -186,7 +186,7 @@ th3index_cell_to_center_child_next(const Temporal *temp)
  * @csqlfn #Th3index_cell_to_child_pos()
  */
 Temporal *
-th3index_cell_to_child_pos(const Temporal *temp, int32 parent_res)
+th3index_cell_to_child_pos(const Temporal *temp, int32 resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TH3INDEX(temp, NULL);
@@ -195,7 +195,7 @@ th3index_cell_to_child_pos(const Temporal *temp, int32 parent_res)
   memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
   lfinfo.func = (varfunc) &datum_h3_cell_to_child_pos;
   lfinfo.numparam = 1;
-  lfinfo.param[0] = Int32GetDatum(parent_res);
+  lfinfo.param[0] = Int32GetDatum(resolution);
   lfinfo.argtype[0] = T_TH3INDEX;
   lfinfo.restype = T_TBIGINT;
   lfinfo.reslinear = false;
@@ -219,7 +219,7 @@ th3index_cell_to_child_pos(const Temporal *temp, int32 parent_res)
  */
 Temporal *
 th3index_child_pos_to_cell(const Temporal *child_pos, const Temporal *parent,
-  int32 child_res)
+  int32 resolution)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(child_pos, NULL); VALIDATE_TH3INDEX(parent, NULL);
@@ -228,7 +228,7 @@ th3index_child_pos_to_cell(const Temporal *child_pos, const Temporal *parent,
   memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
   lfinfo.func = (varfunc) &datum_h3_child_pos_to_cell;
   lfinfo.numparam = 1;
-  lfinfo.param[0] = Int32GetDatum(child_res);
+  lfinfo.param[0] = Int32GetDatum(resolution);
   lfinfo.argtype[0] = T_TBIGINT;
   lfinfo.argtype[1] = T_TH3INDEX;
   lfinfo.restype = T_TH3INDEX;

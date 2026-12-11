@@ -120,8 +120,14 @@ SELECT tDistance(
 -------------------------------------------------------------------------------
 /* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
 ERROR:  The trgeometry cannot have Z dimension
-/* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1)@2001-01-01,Point(1 1)@2001-01-02]');
-ERROR:  The trgeometry cannot have Z dimension
+-- A value with Z and an operand with no Z are read on the dimensions both
+-- have: the flat body is projected to the ground
+SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1)@2001-01-01,Point(1 1)@2001-01-02]');
+                                            tdistance                                             
+--------------------------------------------------------------------------------------------------
+ [0@Mon Jan 01 00:00:00 2001 PST, 0@Mon Jan 01 04:48:00 2001 PST, 4@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 /* Errors */ SELECT nearestApproachDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
 ERROR:  The trgeometry cannot have Z dimension
 /* Errors */ SELECT nearestApproachInstant(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
