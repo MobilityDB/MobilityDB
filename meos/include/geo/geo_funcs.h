@@ -2128,6 +2128,43 @@ extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
  * in meos_internal_geo.h, which #GS_POINT_PTR reads a point by */
 
 /**
+ * @brief The points of a temporal point sequence read in place: the start of
+ * its instants and their offsets, which #TSEQUENCE_INST_N reads again for
+ * every instant, read once for a walk over its points
+ */
+typedef struct
+{
+  const char *insts;      /**< Start of the instants */
+  const size_t *offsets;  /**< Offset of each instant from their start */
+} TPointSeqReader;
+
+/**
+ * @brief Initialize the reader of the points of a temporal point sequence
+ * @param[out] r Reader
+ * @param[in] seq Temporal point sequence
+ */
+static inline void
+tpointseq_reader_init(TPointSeqReader *r, const TSequence *seq)
+{
+  r->offsets = TSEQUENCE_OFFSETS_PTR(seq);
+  r->insts = (const char *) (r->offsets + seq->maxcount);
+}
+
+/**
+ * @brief Return the coordinates of the point of the n-th instant of a temporal
+ * point sequence, read in place (#GS_POINT_PTR)
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
+ */
+static inline const uint8_t *
+tpointseq_reader_point(const TPointSeqReader *r, int i)
+{
+  return GS_POINT_PTR((const GSERIALIZED *)
+    &((const TInstant *) (r->insts + r->offsets[i]))->value);
+}
+
+/**
  * @brief Return the number of points of a ring of the polygon serialized at a
  * position
  * @param[in] p Position of the polygon in the serialized form
