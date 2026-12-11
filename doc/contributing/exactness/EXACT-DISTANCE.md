@@ -185,7 +185,12 @@ speed cells at parity with GEOS, the other `distance_curves`, which runs none of
 unpacking of two circular buffer segments and for the ordering of a disc context in the contains wrappers of circular buffers), `fix/tcbuffer-disc-at-interpolation` (MobilityDB #4116: the disc of a
 circular buffer sequence at an instant of the within walk interpolated as the synchronization interpolates it,
 where the difference of its centres overflows; CGAL agrees on ed10-tcbuffer 10541 of 10541 and the meeting corpus 2456 of 2456, relate at parity with GEOS in instructions; the hand interpolation of the distance engine against a geometry, whose root solvers read the same differences, is left), `fix/plane-sign-underflow` (sign filters whose bound misses an underflowed
-product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact`, `fix/mec-beyond-overflow`,
+product), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (whether an edge meets an arc, decided exactly in the edge intersects behind
+eTouches and eIntersects by `arcsegm_meets` and `arcarc_meets`, MobilityDB #4117, a draft: CGAL's exact circular kernel
+agrees on all 600 pairs at 2^0 and at 2^140 and on 590 of 600 at 2^300; `geo_intersects2d` at 4.570 times
+`GEOSIntersects` on the 12880 pairs, accepted below parity for a draft only; left: the arc span read in doubles
+by `relate_point_on_edge`, `relate_point_on_boundary_scan` and `point_in_polygon_impl`, which
+`point_on_arc_edge_exact` answers exactly, and `buffer_edges_intersect`, still in doubles), `fix/mec-beyond-overflow`,
 `fix/exact-event-dating`, `perf/geo-cmp-in-place` (MobilityDB #4069),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
 ED35), two speed levers of MobilityDB #4039 after ED37 and ED38, as its commits (a tier in
