@@ -12,12 +12,15 @@ SELECT ids[i] AS ship1, ids[j] AS ship2
 FROM fleet, eDwithinPairs(trips, trips, 2)
 WHERE i &lt; j;
 -- A | C
-</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id7417"></a><a class="indexterm" name="id7420"></a><a class="indexterm" name="id7423"></a><a class="indexterm" name="id7426"></a><p>Ever or always contains</p><pre class="programlisting">
+</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id7415"></a><a class="indexterm" name="id7418"></a><a class="indexterm" name="id7421"></a><a class="indexterm" name="id7424"></a><p>Ever or always contains <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</p><pre class="programlisting">
 eContains({geometry,tgeom},{geometry,tgeom}) → boolean
+eContains(geography,tgeogpoint) → boolean
 aContains({geometry,tgeom},{geometry,tgeom}) → boolean
+aContains(geography,tgeogpoint) → boolean
 eContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aContainsPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
-</pre><p>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. Please refer to the documentation of the <a class="ulink" href="https://postgis.net/docs/ST_Contains.html" target="_top">ST_Contains</a> function in PostGIS.</p><pre class="programlisting">
+</pre><p>This function returns true if the first argument contains the second at some instant (ever) or at every instant (always) of the time they share, reading the value each argument takes at that instant. A temporal point moves continuously, so a geometry contains it at some instant if its trajectory meets the interior of the geometry, and at every instant if its trajectory lies in that interior; a point contains a geometry only where the geometry is that point. Recall that a geometry does not contain things in its boundary and thus, polygons and lines do not contain lines and points lying in their boundary. A polygonal geography contains a temporal geography point exactly on the degrees, its edges the shorter great-circle arcs between its vertices, where the point lies in it and not on its boundary. Please refer to the documentation of the <a class="ulink" href="https://postgis.net/docs/ST_Contains.html" target="_top">ST_Contains</a> function in PostGIS.</p><pre class="programlisting">
 SELECT eContains(geometry 'Linestring(1 1,3 3)',
   tgeompoint '[Point(4 2)@2001-01-01, Point(2 4)@2001-01-02]');
 -- false
@@ -30,6 +33,12 @@ SELECT eContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
 SELECT eContains(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
   tgeometry '[Linestring(1 1,4 4)@2001-01-01, Point(3 3)@2001-01-04]');
 -- true
+SELECT eContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- true
+SELECT aContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- false
 </pre><p>The array form returns the pairs whose first element ever or always contains the second. In the following examples, the first point of the second array leaves the square on 2001-01-02, and the third one is never inside it.</p><pre class="programlisting">
 SELECT i, j FROM eContainsPairs(
   ARRAY[tgeometry '[Polygon((0 0,4 0,4 4,0 4,0 0))@2001-01-01,
@@ -48,7 +57,8 @@ SELECT i, j FROM aContainsPairs(
     tgeometry '[Point(2 2)@2001-01-01, Point(2 2)@2001-01-03]',
     tgeometry '[Point(6 6)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id7437"></a><a class="indexterm" name="id7440"></a><a class="indexterm" name="id7443"></a><a class="indexterm" name="id7446"></a><p>Ever or always covers</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id7442"></a><a class="indexterm" name="id7445"></a><a class="indexterm" name="id7448"></a><a class="indexterm" name="id7451"></a><p>Ever or always covers <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</p><pre class="programlisting">
 eCovers({geometry,tgeom},{geometry,tgeom}) → boolean
 eCovers(geography,tgeogpoint) → boolean
 aCovers({geometry,tgeom},{geometry,tgeom}) → boolean
@@ -90,7 +100,7 @@ SELECT i, j FROM aCoversPairs(
     tgeometry '[Point(5 2)@2001-01-01, Point(2 2)@2001-01-02,
     Point(2 2)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id7458"></a><a class="indexterm" name="id7461"></a><a class="indexterm" name="id7464"></a><a class="indexterm" name="id7467"></a><p>Is ever or always disjoint <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id7470"></a><a class="indexterm" name="id7473"></a><a class="indexterm" name="id7476"></a><a class="indexterm" name="id7479"></a><p>Is ever or always disjoint <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDisjoint({geo,tgeo},{geo,tgeo}) → boolean
@@ -115,7 +125,7 @@ SELECT i, j FROM aDisjointPairs(
   ARRAY[tgeompoint '[Point(5 0)@2001-01-01, Point(-5 10)@2001-01-02]',
     tgeompoint '[Point(5 0)@2001-01-01, Point(5 10)@2001-01-02]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7490"></a><a class="indexterm" name="id7493"></a><a class="indexterm" name="id7496"></a><a class="indexterm" name="id7499"></a><p>Is ever or always at distance within <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7502"></a><a class="indexterm" name="id7505"></a><a class="indexterm" name="id7508"></a><a class="indexterm" name="id7511"></a><p>Is ever or always at distance within <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDwithin({geo,tgeo},{geo,tgeo},float) → boolean
@@ -156,7 +166,7 @@ SELECT count(*) FROM eDwithinPairs(
   ARRAY[tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'],
   ARRAY[tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'], 110800, false);
 -- 0
-</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7524"></a><a class="indexterm" name="id7527"></a><a class="indexterm" name="id7530"></a><a class="indexterm" name="id7533"></a><p>Ever or always intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7536"></a><a class="indexterm" name="id7539"></a><a class="indexterm" name="id7542"></a><a class="indexterm" name="id7545"></a><p>Ever or always intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eIntersects({geo,tgeo},{geo,tgeo}) → boolean
@@ -184,14 +194,25 @@ SELECT i, j FROM aIntersectsPairs(
     tgeompoint '[Point(0 2)@2001-01-01, Point(2 0)@2001-01-03]',
     tgeompoint '[Point(5 5)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7556"></a><a class="indexterm" name="id7559"></a><a class="indexterm" name="id7562"></a><a class="indexterm" name="id7565"></a><p>Ever or always touches</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7568"></a><a class="indexterm" name="id7571"></a><a class="indexterm" name="id7574"></a><a class="indexterm" name="id7577"></a><p>Ever or always touches <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</p><pre class="programlisting">
 eTouches({geometry,tgeom},{geometry,tgeom}) → boolean
+eTouches(geography,tgeogpoint) → boolean
+eTouches(tgeogpoint,geography) → boolean
 aTouches({geometry,tgeom},{geometry,tgeom}) → boolean
+aTouches(geography,tgeogpoint) → boolean
+aTouches(tgeogpoint,geography) → boolean
 eTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
 aTouchesPairs(tgeometry[],tgeometry[]) → setof(i integer,j integer)
-</pre><pre class="programlisting">
+</pre><p>A polygonal geography and a temporal geography point touch, in either order, where the point lies on the boundary of the geography, decided exactly on the degrees, its edges the shorter great-circle arcs between its vertices.</p><pre class="programlisting">
 SELECT eTouches(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))',
   tgeompoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-03)');
+-- true
+SELECT eTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-03]');
+-- true
+SELECT aTouches(tgeogpoint '[Point(0 2)@2001-01-01, Point(0 8)@2001-01-03]',
+  geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
 -- true
 </pre><p>The array form returns the pairs of temporal geometries that ever or always touch. In the following examples, the first geometry of the second array touches the geometry of the first array until it moves away on 2001-01-02.</p><pre class="programlisting">
 SELECT i, j FROM eTouchesPairs(

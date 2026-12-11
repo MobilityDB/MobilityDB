@@ -153,13 +153,13 @@ SELECT relate(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)',
   'T*****FF*');
 -- true
 </pre></li><li class="listitem"><a name="geo_spatialrels"></a><a class="indexterm" name="id5220"></a><a class="indexterm" name="id5223"></a><a class="indexterm" name="id5226"></a><a class="indexterm" name="id5229"></a><a class="indexterm" name="id5232"></a><a class="indexterm" name="id5235"></a><p>Devuelve verdadero si dos geometrías satisfacen una relación espacial</p><pre class="programlisting">
-contains(geometry,geometry) → boolean
+contains({geometry,geography},{geometry,geography}) → boolean
 covers({geometry,geography},{geometry,geography}) → boolean
-touches(geometry,geometry) → boolean
+touches({geometry,geography},{geometry,geography}) → boolean
 geoEquals(geometry,geometry) → boolean
 disjoint({geometry,geography},{geometry,geography}) → boolean
 intersects({geometry,geography},{geometry,geography}) → boolean
-</pre><p>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <code class="varname">ST_</code> sobre los mismos argumentos, sin llamar a GEOS. Sobre dos geometrías con Z, <code class="varname">disjoint</code> e <code class="varname">intersects</code> se evalúan en 3D, como <code class="varname">ST_3DIntersects</code>, y en 2D cuando una de ellas no tiene Z. Las relaciones de contención <code class="varname">contains</code>, <code class="varname">covers</code> y <code class="varname">touches</code> no tienen forma 3D y rechazan una geometría con Z. Dos geografías se intersecan sobre el esferoide WGS 84, como lo decide <code class="varname">ST_Intersects</code>. Una geografía cubre un punto o un multipunto exactamente sobre sus grados, siendo sus aristas los arcos de círculo máximo más cortos entre sus vértices y cubriendo su borde entero, incluidos los bordes de sus agujeros; si una geografía cubre una línea o un polígono requiere decidir exactamente el encuentro de dos arcos de círculo máximo y no se proporciona. La igualdad de dos conjuntos de puntos se llama <code class="varname">geoEquals</code> en todos los motores, ya que PostGIS declara <code class="varname">equals(geometry, geometry)</code> como un alias obsoleto de <code class="varname">ST_Equals</code>; lee los puntos, mientras que el operador <code class="varname">=</code> compara los vértices.</p><pre class="programlisting">
+</pre><p>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <code class="varname">ST_</code> sobre los mismos argumentos, sin llamar a GEOS. Sobre dos geometrías con Z, <code class="varname">disjoint</code> e <code class="varname">intersects</code> se evalúan en 3D, como <code class="varname">ST_3DIntersects</code>, y en 2D cuando una de ellas no tiene Z. Las relaciones de contención <code class="varname">contains</code>, <code class="varname">covers</code> y <code class="varname">touches</code> no tienen forma 3D y rechazan una geometría con Z. Dos geografías se intersecan sobre el esferoide WGS 84, como lo decide <code class="varname">ST_Intersects</code>. Una geografía cubre un punto o un multipunto exactamente sobre sus grados, siendo sus aristas los arcos de círculo máximo más cortos entre sus vértices y cubriendo su borde entero, incluidos los bordes de sus agujeros; si una geografía cubre una línea o un polígono requiere decidir exactamente el encuentro de dos arcos de círculo máximo y no se proporciona. Sobre los mismos grados, una geografía contiene un punto o un multipunto cuando ninguno de sus puntos queda fuera de ella y uno queda dentro, y lo toca, en cualquier orden, cuando uno de sus puntos queda sobre su borde y ninguno dentro; el borde de un polígono son sus aristas y vértices, incluidos los de sus agujeros, el de una línea sus dos extremos, sin ninguno para una línea cerrada, y el de una multilínea los extremos de un número impar de sus líneas, mientras que un punto no tiene ninguno. Ninguna de las dos se proporciona para una línea o un polígono en lugar del conjunto de puntos, ni para una colección de miembros de varios tipos, cuyo borde el DE-9IM no establece. La igualdad de dos conjuntos de puntos se llama <code class="varname">geoEquals</code> en todos los motores, ya que PostGIS declara <code class="varname">equals(geometry, geometry)</code> como un alias obsoleto de <code class="varname">ST_Equals</code>; lee los puntos, mientras que el operador <code class="varname">=</code> compara los vértices.</p><pre class="programlisting">
 SELECT contains(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)');
 -- true
 SELECT touches(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(4 2)');
@@ -170,6 +170,12 @@ SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
 SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
   geography 'Point(5 10.037423045910714)');
 -- false
+SELECT contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(10 5)');
+-- false
+SELECT touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))',
+  geography 'Point(10 5)');
+-- true
 SELECT intersects(geometry 'Point(1 1 1)', geometry 'Point(1 1 2)');
 -- false
 SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 0)');
