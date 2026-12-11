@@ -36,6 +36,7 @@
 
 /* C */
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 /* PostgreSQL */
 #include <utils/timestamp.h>
@@ -108,6 +109,11 @@ ensure_same_geom(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   {
     LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
     LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+    if (! geom1 || ! geom2)
+    {
+      lwgeom_free(geom1); lwgeom_free(geom2);
+      return false;
+    }
     if (geom1->type == POLYGONTYPE)
       same = same_lwpoly((LWPOLY *) geom1, (LWPOLY *) geom2);
     else
@@ -136,11 +142,15 @@ ensure_same_geom(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 /**
  * @brief Return the radius of a geometry, that is the greatest distance from the
  * origin to one of its points
+ * @note A radius is never negative, so -1.0 states an error
+ * @errval -1.0
  */
 double
 geom_radius(const GSERIALIZED *gs)
 {
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return -1.0;
   LWPOINTITERATOR *it = lwpointiterator_create(geom);
   double r = 0;
   POINT4D p;

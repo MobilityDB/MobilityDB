@@ -608,9 +608,9 @@ TInstant *
 tfunc_tinstant(const TInstant *inst, LiftedFunctionInfo *lfinfo)
 {
   Datum resvalue = lfunc_base(tinstant_value_p(inst), lfinfo);
-#if JSON
   MeosType basetype = temptype_basetype(lfinfo->restype);
   bool typbyval = basetype_byvalue(basetype);
+#if JSON
   /* If we must check NULLs, check if the resulting value is an error or a
      NULL pointer */
   if (lfinfo->resnull &&
@@ -623,6 +623,10 @@ tfunc_tinstant(const TInstant *inst, LiftedFunctionInfo *lfinfo)
       PointerGetDatum(pg_json_in(str)) : PointerGetDatum(pg_jsonb_in(str));
   }
 #endif /* JSON */
+  /* A function whose result is passed by reference answers NULL with the
+   * error set where it cannot answer */
+  if (! typbyval && ! resvalue)
+    return NULL;
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -1017,6 +1021,14 @@ tfunc_tpointseq(const TSequence *seq, LiftedFunctionInfo *lfinfo,
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
     GSERIALIZED *gs = DatumGetGserializedP(lfunc_base(tinstant_value_p(inst),
       lfinfo));
+    if (! gs)
+    {
+      if (block)
+        pfree(block);
+      pfree(instants);
+      *done = true;
+      return NULL;
+    }
     POINT4D p;
     bool hasz_i = (bool) gserialized_has_z(gs);
     bool ok = gserialized_get_type(gs) == POINTTYPE &&

@@ -273,6 +273,8 @@ bool
 dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g)
 {
   LWGEOM *lw = lwgeom_from_gserialized(gs);
+  if (! lw)
+    return false;
   if (geom_meos_coverage(lw) != 1)
   {
     lwgeom_free(lw);
@@ -2609,6 +2611,8 @@ tdistance_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   const Temporal *t;
   const GSERIALIZED *g;
   void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+  if (! t || ! g)
+    return NULL;
   if (flat)
   {
     Temporal * result = tdistance_tgeo_geo(t, g, spheroid);
@@ -2625,6 +2629,8 @@ tdistance_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
       MEOS_FLAGS_LINEAR_INTERP(temp->flags) && ! MEOS_FLAGS_GET_Z(temp->flags))
   {
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+      return NULL;
     bool native = geom->type != POINTTYPE && geom_meos_coverage(geom) == 1;
     lwgeom_free(geom);
     if (native)
@@ -2688,6 +2694,8 @@ tdistance_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return NULL;
   if (flat)
   {
     Temporal * result = tdistance_tgeo_tgeo(t1, t2, spheroid);
@@ -3030,8 +3038,10 @@ nad_tcont_tcont_sync_applies(const Temporal *temp1, const Temporal *temp2)
  * @param[in] mindist Current minimum distance, it is set at DBL_MAX at the
  * begining but contains the minimum distance found in the previous
  * sequences of a temporal sequence set
- * @param[out] result Instant with the minimum distance
+ * @param[out] result Instant with the minimum distance, NULL when a geometry
+ * cannot be read
  * @return Minimum distance
+ * @errval -1.0
  */
 static double
 nai_tgeoseq_discstep_geo_iter(const TSequence *seq, const LWGEOM *geo,
@@ -3050,6 +3060,11 @@ nai_tgeoseq_discstep_geo_iter(const TSequence *seq, const LWGEOM *geo,
     {
       const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
       LWGEOM *point = lwgeom_from_gserialized(gs);
+      if (! point)
+      {
+        *result = NULL;
+        return -1.0;
+      }
       dist = lw_distance_fraction(point, geo, DIST_MIN, earth, NULL);
       lwgeom_free(point);
     }
@@ -3076,6 +3091,8 @@ nai_tgeoseq_discstep_geo(const TSequence *seq, const LWGEOM *geo,
 {
   const TInstant *inst = NULL; /* make compiler quiet */
   nai_tgeoseq_discstep_geo_iter(seq, geo, earth, DBL_MAX, &inst);
+  if (! inst)
+    return NULL;
   return tinstant_copy(inst);
 }
 
@@ -3094,8 +3111,12 @@ nai_tgeoseqset_step_geo(const TSequenceSet *ss, const LWGEOM *geo,
   const TInstant *inst = NULL; /* make compiler quiet */
   double mindist = DBL_MAX;
   for (int i = 0; i < ss->count; i++)
+  {
     mindist = nai_tgeoseq_discstep_geo_iter(TSEQUENCESET_SEQ_N(ss, i), geo,
       earth, mindist, &inst);
+    if (mindist < 0.0)
+      return NULL;
+  }
   assert(inst);
   return tinstant_copy(inst);
 }
@@ -3135,6 +3156,8 @@ nai_tpointsegm_linear_geo1(const TInstant *inst1, const TInstant *inst2,
   {
     GSERIALIZED *gs = DatumGetGserializedP(value1);
     LWGEOM *point = lwgeom_from_gserialized(gs);
+    if (! point)
+      return -1.0;
     dist = lw_distance_fraction(point, geo, DIST_MIN, earth, NULL);
     lwgeom_free(point);
     *t = inst1->t;
@@ -3170,7 +3193,9 @@ nai_tpointsegm_linear_geo1(const TInstant *inst1, const TInstant *inst2,
  * @param[in] earth Model of the earth and circle tree of a geography, NULL
  * for a geometry @nullable
  * @param[in] mindist Minimum distance found so far, or DBL_MAX at the beginning
- * @param[out] t Timestamp
+ * @param[out] t Timestamp, DT_NOEND when a geometry cannot be read
+ * @return Minimum distance
+ * @errval -1.0
  */
 static double
 nai_tpointseq_linear_geo_iter(const TSequence *seq, const LWGEOM *geo,
@@ -3185,6 +3210,11 @@ nai_tpointseq_linear_geo_iter(const TSequence *seq, const LWGEOM *geo,
     Datum value1 = tinstant_value_p(inst1);
     GSERIALIZED *gs = DatumGetGserializedP(value1);
     LWGEOM *point = lwgeom_from_gserialized(gs);
+    if (! point)
+    {
+      *t = DT_NOEND;
+      return -1.0;
+    }
     dist = lw_distance_fraction(point, geo, DIST_MIN, earth, NULL);
     if (dist < mindist)
     {
@@ -3202,6 +3232,11 @@ nai_tpointseq_linear_geo_iter(const TSequence *seq, const LWGEOM *geo,
       const TInstant *inst2 = TSEQUENCE_INST_N(seq, i + 1);
       dist = nai_tpointsegm_linear_geo1(inst1, inst2, geo, earth, mindist,
         &t1);
+      if (dist < 0.0)
+      {
+        *t = DT_NOEND;
+        return -1.0;
+      }
       if (dist < mindist)
       {
         mindist = dist;
@@ -3225,6 +3260,8 @@ nai_tpointseq_linear_geo(const TSequence *seq, const LWGEOM *geo,
 {
   TimestampTz t;
   nai_tpointseq_linear_geo_iter(seq, geo, earth, DBL_MAX, &t);
+  if (t == DT_NOEND)
+    return NULL;
   /* The closest point may be at an exclusive bound */
   return nai_value_at((const Temporal *) seq, t);
 }
@@ -3244,6 +3281,8 @@ nai_tpointseqset_linear_geo(const TSequenceSet *ss, const LWGEOM *geo,
     TimestampTz t1;
     double dist = nai_tpointseq_linear_geo_iter(TSEQUENCESET_SEQ_N(ss, i), geo,
       earth, mindist, &t1);
+    if (dist < 0.0)
+      return NULL;
     if (dist < mindist)
     {
       mindist = dist;
@@ -3766,6 +3805,8 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   const Temporal *temp1;
   const GSERIALIZED *gs1;
   void *flat = tgeo_geo_common_dims(temp, gs, &temp1, &gs1);
+  if (! temp1 || ! gs1)
+    return NULL;
   if (flat)
   {
     TInstant *result = nai_tgeo_geo(temp1, gs1, spheroid);
@@ -3789,6 +3830,8 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
    * #lwgeom_distance_spheroid measures a geography distance, with the circle
    * tree of the geography built once for every segment */
   LWGEOM *geo = lwgeom_from_gserialized(gs);
+  if (! geo)
+    return NULL;
   DistEarth earth;
   const DistEarth *sp = NULL;
   if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
@@ -3846,6 +3889,8 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return NULL;
   if (flat)
   {
     TInstant *result = nai_tgeo_tgeo(t1, t2, spheroid);
@@ -3921,6 +3966,8 @@ nad_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   const Temporal *t;
   const GSERIALIZED *g;
   void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+  if (! t || ! g)
+    return -1.0;
   if (flat)
   {
     double result = nad_tgeo_geo(t, g, spheroid);
@@ -3990,6 +4037,8 @@ nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid)
     if (FLAGS_GET_Z(gs->gflags))
     {
       GSERIALIZED *flat = geo_force2d_intl(gs);
+      if (! flat)
+        return -1.0;
       double result = nad_stbox_geo(bbox, flat, spheroid);
       pfree(flat);
       return result;
@@ -4499,6 +4548,8 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return -1.0;
   if (flat)
   {
     double result = nad_tgeo_tgeo(t1, t2, spheroid);
@@ -4572,7 +4623,14 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     s.f = s.e_sq = 0.0;
 
   LWGEOM *geo1 = lwgeom_from_gserialized(gs1);
+  if (! geo1)
+    return NULL;
   LWGEOM *geo2 = lwgeom_from_gserialized(gs2);
+  if (! geo2)
+  {
+    lwgeom_free(geo1);
+    return NULL;
+  }
   LWGEOM *line = geography_tree_shortestline(geo1, geo2, FP_TOLERANCE, &s);
   GSERIALIZED *result = geo_serialize(line);
   lwgeom_free(line); lwgeom_free(geo1); lwgeom_free(geo2);
@@ -4631,6 +4689,8 @@ shortestline_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,
   const Temporal *t;
   const GSERIALIZED *g;
   void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+  if (! t || ! g)
+    return NULL;
   if (flat)
   {
     GSERIALIZED * result = shortestline_tgeo_geo(t, g, spheroid);
@@ -4696,6 +4756,8 @@ shortestline_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
   /* Operands of different dimensions read the dimensions both have */
   const Temporal *t1, *t2;
   Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return NULL;
   if (flat)
   {
     GSERIALIZED * result = shortestline_tgeo_tgeo(t1, t2, spheroid);
@@ -5247,6 +5309,8 @@ mindistance_tgeoarr_tgeoarr(const Temporal **arr1, int count1,
   const Temporal **a1, **a2;
   Temporal **flat = tgeoarr_tgeoarr_common_dims(arr1, count1, arr2, count2, &a1,
     &a2);
+  if (! a1 || ! a2)
+    return -1.0;
   if (flat)
   {
     double result = mindistance_tgeoarr_tgeoarr(a1, count1, a2, count2, spheroid);

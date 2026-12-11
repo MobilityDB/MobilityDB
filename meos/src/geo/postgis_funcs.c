@@ -1190,6 +1190,8 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
   if (status == WALK_DONE)
     return result;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
   result = (measure == WALK_LENGTH) ? lwgeom_length_lines(lwgeom) :
     lwgeom_perimeter_2d(lwgeom);
   lwgeom_free(lwgeom);
@@ -1248,6 +1250,12 @@ geom_area_curve(const GSERIALIZED *gs)
       return -1.0;
   }
   LWGEOM *lwgeom = lwgeom_from_gserialized(scaled ? scaled : gs);
+  if (! lwgeom)
+  {
+    if (scaled)
+      pfree(scaled);
+    return -1.0;
+  }
   double result = ldexp(meos_area(lwgeom), -2 * shift);
   lwgeom_free(lwgeom);
   if (scaled)
@@ -1298,6 +1306,8 @@ geom_area_walk(const GSERIALIZED *gs)
   if (area_sum_nearest(&acc, &result))
     return result;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
   bool ok = geom_area_exact(lwgeom, &result);
   lwgeom_free(lwgeom);
   return (ok && ensure_finite_result(result)) ? result : -1.0;
@@ -1472,6 +1482,8 @@ geom_boundary(const GSERIALIZED *gs)
 
   /* Empty.Boundary() == Empty, but of other dimension, so can't shortcut */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   /* The embedded PostGIS lwgeom_boundary does not support compound curves or
    * multisurfaces; compute their boundary natively */
   LWGEOM *lwresult;
@@ -1507,7 +1519,14 @@ geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return NULL;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return NULL;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return NULL;
+  }
   LWGEOM *line = lwgeom_closest_line(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -1532,7 +1551,14 @@ geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return NULL;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return NULL;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return NULL;
+  }
   LWGEOM *line = lwgeom_closest_line_3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -2923,7 +2949,14 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return pt_linepoly_distance2d(gs2, gs1);
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return -1.0;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return -1.0;
+  }
   double mindist = lwgeom_mindistance2d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
@@ -2958,7 +2991,14 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return -1.0;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return -1.0;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return -1.0;
+  }
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
     -1.0 : lwgeom_maxdistance2d(geom1, geom2);
   lwgeom_free(geom1);
@@ -2994,7 +3034,14 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return -1.0;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return -1.0;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return -1.0;
+  }
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
     -1.0 : lwgeom_maxdistance3d(geom1, geom2);
   lwgeom_free(geom1);
@@ -3099,7 +3146,14 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   }
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return -1.0;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return -1.0;
+  }
   double mindist = lwgeom_mindistance3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return mindist;
@@ -3960,6 +4014,8 @@ geom_solid_from_closed(const GSERIALIZED *gs)
       FLAGS_GET_SOLID(gserialized_get_lwflags(gs)))
     return NULL;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   GSERIALIZED *result = NULL;
   if (lwgeom_is_closed(geom))
   {
@@ -4979,7 +5035,14 @@ geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     return result;
   /* A polygon not lying in a plane, a solid inside a collection or an arc */
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return false;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return false;
+  }
   double mindist = lwgeom_mindistance3d_tolerance(geom1, geom2, dist);
   /*empty geometries cases should be right handled since return from
    underlying functions should be DBL_MAX which causes false as answer*/
@@ -5027,6 +5090,11 @@ geo_reverse(const GSERIALIZED *gs)
    * #geo_transform */
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs1);
+  if (! geom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   lwgeom_reverse_in_place(geom);
   GSERIALIZED *result = geo_serialize(geom);
   lwgeom_free(geom);
@@ -5090,6 +5158,8 @@ geo_segmentize(const GSERIALIZED *gs, double max_seg_length)
     if (type == POINTTYPE || type == MULTIPOINTTYPE || gserialized_is_empty(gs))
       return geo_copy(gs);
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+      return NULL;
     /* The densification on the sphere refuses a length that is not positive
      * where it reads one; it is refused here, before liblwgeom builds a line
      * over the point array it does not return */
@@ -5120,6 +5190,8 @@ geo_segmentize(const GSERIALIZED *gs, double max_seg_length)
     return NULL;
   }
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   if (lwgeom_is_empty(geom))
   {
     lwgeom_free(geom);
@@ -5350,6 +5422,13 @@ geo_makeline_garray(GSERIALIZED **gsarr, int count)
         geotype != MULTIPOINTTYPE)
       continue;
     geoms[ngeoms++] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[ngeoms - 1])
+    {
+      for (int j = 0; j < ngeoms - 1; j++)
+        lwgeom_free(geoms[j]);
+      pfree(geoms);
+      return NULL;
+    }
     /* Check SRID homogeneity */
     if (ngeoms == 1)
     {
@@ -5407,6 +5486,8 @@ geo_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
   GSERIALIZED *result = geo_serialize(lwmpoint_as_lwgeom(res));
   lwgeom_free(lwgeom); lwmpoint_free(res);
@@ -5430,6 +5511,8 @@ geo_pointarr(const GSERIALIZED *gs, int *count)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
   GSERIALIZED **result = palloc(sizeof(GSERIALIZED *) * res->ngeoms);
   for (uint32_t i = 0; i < res->ngeoms; i++)
@@ -5478,6 +5561,8 @@ geo_num_geometries(const GSERIALIZED *gs)
 
   int result = 0;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1;
   if (lwgeom_is_empty(lwgeom))
     result = 0;
   else if (lwgeom_is_unitary(lwgeom))
@@ -5506,6 +5591,8 @@ geo_geometry_n(const GSERIALIZED *gs, int n)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
 
   /* Empty returns NULL */
   if (lwgeom_is_empty(lwgeom))
@@ -5567,6 +5654,8 @@ geom_centroid(const GSERIALIZED *gs)
     return NULL;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *lwresult = meos_centroid(lwgeom);
   lwgeom_free(lwgeom);
   if (! lwresult)
@@ -5797,7 +5886,14 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     }
   }
   LWGEOM *poly = lwgeom_from_gserialized(gpoly);
+  if (! poly)
+    return false;
   LWGEOM *point = lwgeom_from_gserialized(gpoint);
+  if (! point)
+  {
+    lwgeom_free(poly);
+    return false;
+  }
   IntervalTree *itree = itree_from_lwgeom(poly);
   bool result;
   if (rel == INTERSECTS)
@@ -6021,6 +6117,14 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * path that does, so a reading the cache spared is taken just here */
     LWGEOM *g1 = made1 ? made1 : lwgeom_from_gserialized(gs1);
     LWGEOM *g2 = made2 ? made2 : lwgeom_from_gserialized(gs2);
+    if (! g1 || ! g2)
+    {
+      if (g1 && g1 != made1) lwgeom_free(g1);
+      if (g2 && g2 != made2) lwgeom_free(g2);
+      if (made1) lwgeom_free(made1);
+      if (made2) lwgeom_free(made2);
+      return false;
+    }
     uint8_t badtype = geo_unsupported_type(g1, g2);
     if (g1 != made1) lwgeom_free(g1);
     if (g2 != made2) lwgeom_free(g2);
@@ -6276,6 +6380,14 @@ geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   {
     LWGEOM *g1 = made1 ? made1 : lwgeom_from_gserialized(gs1);
     LWGEOM *g2 = made2 ? made2 : lwgeom_from_gserialized(gs2);
+    if (! g1 || ! g2)
+    {
+      if (g1 && g1 != made1) lwgeom_free(g1);
+      if (g2 && g2 != made2) lwgeom_free(g2);
+      if (made1) lwgeom_free(made1);
+      if (made2) lwgeom_free(made2);
+      return false;
+    }
     uint8_t badtype = geo_unsupported_type(g1, g2);
     if (g1 != made1) lwgeom_free(g1);
     if (g2 != made2) lwgeom_free(g2);
@@ -6540,7 +6652,8 @@ geo_is_multi(const GSERIALIZED *gs)
  * @brief Return the parts of a multi-part geometry, or NULL where the geometry
  * is not one or holds nothing
  * @param[in] gs Geometry
- * @param[out] count Number of parts
+ * @param[out] count Number of parts, -1 with the error set where the geometry
+ * cannot be read
  */
 static GSERIALIZED **
 geo_collection_components(const GSERIALIZED *gs, int *count)
@@ -6550,6 +6663,11 @@ geo_collection_components(const GSERIALIZED *gs, int *count)
   if (! geo_is_multi(gs))
     return NULL;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+  {
+    *count = -1;
+    return NULL;
+  }
   const LWCOLLECTION *col = (const LWCOLLECTION *) lwgeom;
   if (col->ngeoms == 0)
   {
@@ -6646,6 +6764,8 @@ geo_collection_overlay(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     /* The difference takes its SUBJECT apart, so a collection there splits
      * first: what each component keeps is independent of the others */
     GSERIALIZED **comps = geo_collection_components(gs1, &ncomp);
+    if (ncomp < 0)
+      return NULL;
     if (comps)
     {
       GSERIALIZED **parts = palloc(sizeof(GSERIALIZED *) * ncomp);
@@ -6688,7 +6808,7 @@ geo_collection_overlay(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
    * splits and the other is read whole against each component */
   const GSERIALIZED *other = gs1;
   GSERIALIZED **comps = geo_collection_components(gs2, &ncomp);
-  if (! comps)
+  if (! comps && ncomp == 0)
   {
     comps = geo_collection_components(gs1, &ncomp);
     other = gs2;
@@ -6753,7 +6873,14 @@ geo_overlay_lifted(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   GSERIALIZED *(*overlay)(const GSERIALIZED *, const GSERIALIZED *))
 {
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return NULL;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return NULL;
+  }
   LWGEOM *plane1 = lwgeom_force_2d(geom1);
   LWGEOM *plane2 = lwgeom_force_2d(geom2);
   GSERIALIZED *gsplane1 = geo_serialize(plane1);
@@ -6852,6 +6979,8 @@ geom_intersection2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
         geo_every_part_bounds_area(subj))
       continue;
     LWGEOM *operand = lwgeom_from_gserialized(subj);
+    if (! operand)
+      return NULL;
     LWGEOM *lines = geo_arealess_parts_as_lines(operand);
     lwgeom_free(operand);
     if (! lines)
@@ -6873,7 +7002,14 @@ geom_intersection2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
     LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+    if (! geom1)
+      return NULL;
     LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+    if (! geom2)
+    {
+      lwgeom_free(geom1);
+      return NULL;
+    }
     LWGEOM *lwresult = meos_areal_intersection(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -7009,6 +7145,8 @@ geom_difference2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       ! geo_every_part_bounds_area(gs1))
   {
     LWGEOM *subject = lwgeom_from_gserialized(gs1);
+    if (! subject)
+      return NULL;
     LWGEOM *lines = geo_arealess_parts_as_lines(subject);
     lwgeom_free(subject);
     if (lines)
@@ -7051,7 +7189,14 @@ geom_difference2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
     LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+    if (! geom1)
+      return NULL;
     LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+    if (! geom2)
+    {
+      lwgeom_free(geom1);
+      return NULL;
+    }
     LWGEOM *lwresult = meos_areal_difference(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -7182,6 +7327,14 @@ union_member_pieces(GSERIALIZED **gsarr, int count, uint32_t *npieces)
     if (gserialized_is_empty(gsarr[i]))
       continue;
     LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+    if (! geom)
+    {
+      for (uint32_t j = 0; j < nmembers; j++)
+        lwgeom_free(members[j]);
+      pfree(members);
+      *npieces = 0;
+      return NULL;
+    }
     members[nmembers++] = geom;
     total += union_member_is_faces(geom) ?
       ((const LWCOLLECTION *) geom)->ngeoms : 1;
@@ -7298,8 +7451,19 @@ geom_array_linear_union(GSERIALIZED **gsarr, int count, bool geodetic)
   LWGEOM **geoms = palloc(sizeof(LWGEOM *) * count);
   int ngeoms = 0;
   for (int i = 0; i < count; i++)
-    if (! gserialized_is_empty(gsarr[i]))
-      geoms[ngeoms++] = lwgeom_from_gserialized(gsarr[i]);
+  {
+    if (gserialized_is_empty(gsarr[i]))
+      continue;
+    geoms[ngeoms] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[ngeoms])
+    {
+      for (int j = 0; j < ngeoms; j++)
+        lwgeom_free(geoms[j]);
+      pfree(geoms);
+      return NULL;
+    }
+    ngeoms++;
+  }
   if (ngeoms == 0)
   {
     pfree(geoms);
@@ -7552,14 +7716,17 @@ geom_array_mixed_union(GSERIALIZED **gsarr, int count)
  * it does not take an ordinate away from the members that do
  * @param[in] gsarr Array of geometries
  * @param[in] count Number of elements in the array
+ * @param[out] ok False where a member cannot be read, the error being raised
  * @return A new array holding the members read on their shared dimensions, or
  * @p NULL where they already share them and the array itself is what the arms
- * read. The caller releases the array and its members
+ * read, or where a member cannot be read. The caller releases the array and
+ * its members
  */
 static GSERIALIZED **
-geom_array_shared_dims(GSERIALIZED **gsarr, int count)
+geom_array_shared_dims(GSERIALIZED **gsarr, int count, bool *ok)
 {
-  assert(gsarr); assert(count > 0);
+  assert(gsarr); assert(count > 0); assert(ok);
+  *ok = true;
   bool hasz = true, hasm = true, mixed = false;
   int nonempty = 0;
   for (int i = 0; i < count; i++)
@@ -7590,6 +7757,14 @@ geom_array_shared_dims(GSERIALIZED **gsarr, int count)
   for (int i = 0; i < count; i++)
   {
     LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+    if (! geom)
+    {
+      for (int j = 0; j < i; j++)
+        pfree(result[j]);
+      pfree(result);
+      *ok = false;
+      return NULL;
+    }
     /* The two ordinates are never both dropped: they are shared unless a
      * member lacks one, and a member lacking both leaves nothing to force */
     LWGEOM *shared = hasz ? lwgeom_force_3dz(geom, 0) :
@@ -7615,7 +7790,8 @@ geom_array_shared_dims(GSERIALIZED **gsarr, int count)
  * member
  * @param[in] gsarr Array of geometries
  * @param[in] count Number of elements in the array
- * @param[out] nflat Number of elements of the array returned
+ * @param[out] nflat Number of elements of the array returned, -1 where a
+ * member cannot be read, the error being raised
  */
 static GSERIALIZED **
 union_collection_members(GSERIALIZED **gsarr, int count, int *nflat)
@@ -7631,6 +7807,11 @@ union_collection_members(GSERIALIZED **gsarr, int count, int *nflat)
         ! gserialized_is_empty(gsarr[i]))
     {
       LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+      if (! geom)
+      {
+        *nflat = -1;
+        return NULL;
+      }
       ncomp = (int) ((const LWCOLLECTION *) geom)->ngeoms;
       lwgeom_free(geom);
       any = true;
@@ -7673,6 +7854,8 @@ geom_array_union_shared(GSERIALIZED **gsarr, int count)
    * #geom_unary_union() reads a collection through the union of its parts */
   int nflat;
   GSERIALIZED **flat = union_collection_members(gsarr, count, &nflat);
+  if (nflat < 0)
+    return NULL;
   if (flat)
   {
     GSERIALIZED *result = (nflat > 1) ? geom_array_union_shared(flat, nflat) :
@@ -7778,7 +7961,16 @@ union_lifted(GSERIALIZED *result, GSERIALIZED **gsarr, int count)
 
   const LWGEOM **geoms = palloc(sizeof(LWGEOM *) * count);
   for (int i = 0; i < count; i++)
+  {
     geoms[i] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[i])
+    {
+      for (int j = 0; j < i; j++)
+        lwgeom_free((LWGEOM *) geoms[j]);
+      pfree(geoms); pfree(result);
+      return NULL;
+    }
+  }
   LWGEOM *lwresult = lwgeom_from_gserialized(result);
   LWGEOM *lifted = meos_lift_ordinates(lwresult, geoms, count);
   GSERIALIZED *answer = geo_serialize(lifted);
@@ -7826,7 +8018,10 @@ geom_array_union(GSERIALIZED **gsarr, int count)
   if (count == 1)
     return geo_copy(gsarr[0]);
 
-  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count);
+  bool ok;
+  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count, &ok);
+  if (! ok)
+    return NULL;
   GSERIALIZED **members = shared ? shared : gsarr;
   GSERIALIZED *result = union_lifted(geom_array_union_shared(members, count),
     members, count);
@@ -7882,7 +8077,10 @@ geog_array_union(GSERIALIZED **gsarr, int count)
   /* Which positions of a set are equal is read from their coordinates, and an
    * elevation none of them carries is no more available here than on the
    * plane, so the array is read on the dimensions its members share */
-  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count);
+  bool ok;
+  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count, &ok);
+  if (! ok)
+    return NULL;
   if (! shared)
     return geom_array_linear_union(gsarr, count, true);
   GSERIALIZED *result = geom_array_linear_union(shared, count, true);
@@ -8010,6 +8208,8 @@ geom_unary_union(const GSERIALIZED *gs)
     return geo_copy(gs);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs) ;
+  if (! lwgeom)
+    return NULL;
   /* The native routes dissolve the PROJECTION of a geometry carrying Z or M,
    * and the ordinates it determines are read back onto the answer below */
   bool owned = FLAGS_GET_Z(lwgeom->flags) || FLAGS_GET_M(lwgeom->flags);
@@ -8126,6 +8326,8 @@ geom_is_simple(const GSERIALIZED *gs)
     return false;
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result;
   bool covered = meos_is_simple(geom, &result);
   lwgeom_free(geom);
@@ -8162,7 +8364,14 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* Extract the elements of the arguments, if they are collections */
   int count1, count2, count = 0;
   GSERIALIZED **elems1 = geo_extract_elements(gs1, &count1);
+  if (! elems1)
+    return NULL;
   GSERIALIZED **elems2 = geo_extract_elements(gs2, &count2);
+  if (! elems2)
+  {
+    pfree_array((void *) elems1, count1);
+    return NULL;
+  }
   GSERIALIZED **res = palloc(sizeof(GSERIALIZED *) * count1 * count2);
   /* Perform the iterations for the elements in the collections if any */
   for (int i = 0; i < count1; i++)
@@ -8170,6 +8379,13 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     for (int j = 0; j < count2; j++)
     {
       GSERIALIZED *inter = geom_intersection2d(elems1[i], elems2[j]);
+      if (! inter)
+      {
+        pfree_array((void *) res, count);
+        pfree_array((void *) elems1, count1);
+        pfree_array((void *) elems2, count2);
+        return NULL;
+      }
       if (gserialized_is_empty(inter))
         pfree(inter);
       else
@@ -8255,7 +8471,14 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return -1;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return -1;
+  }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
   uint8_t badtype = covered ? 0 : geo_unsupported_type(geom1, geom2);
@@ -8356,6 +8579,11 @@ geo_transform(const GSERIALIZED *gs, int32_t srid_to)
   /* now we have a geometry, and input/output PJ structs. */
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs1);
+  if (! lwgeom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   if (lwgeom_transform(lwgeom, pj) == LW_FAILURE)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
@@ -8404,6 +8632,11 @@ geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr,
 
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs1);
+  if (! geom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   int rv = lwgeom_transform_pipeline(geom, pipelinestr, is_forward);
   if (rv == LW_FAILURE)
   {
@@ -8656,6 +8889,8 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Get our geometry object loaded into memory. */
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   int32_t srid = lwgeom_get_srid(lwgeom);
 
   /* on empty input, return empty output */
@@ -8793,6 +9028,8 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   spheroid_init_from_srid(gserialized_get_srid(gs), &s);
 
   lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
 
   /* EMPTY things have no area */
   if ( lwgeom_is_empty(lwgeom) )
@@ -8873,6 +9110,8 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
     return 0.0;
 
   lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
 
   /* EMPTY things have no perimeter */
   if ( lwgeom_is_empty(lwgeom) )
@@ -8931,6 +9170,8 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Get our geometry object loaded into memory. */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return -1.0;
 
   /* Initialize spheroid */
   SPHEROID s;
@@ -10710,7 +10951,14 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     return true;
   }
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return false;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return false;
+  }
   LWPOINTITERATOR *it = lwpointiterator_create(geom2);
   int n = (int) lwgeom_count_vertices(geom2);
   POINT2D *pts = palloc(sizeof(POINT2D) * Max(n, 1));
@@ -10983,7 +11231,14 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   else
   {
     lwgeom1 = lwgeom_from_gserialized(gs1);
+    if (! lwgeom1)
+      return -1.0;
     lwgeom2 = lwgeom_from_gserialized(gs2);
+    if (! lwgeom2)
+    {
+      lwgeom_free(lwgeom1);
+      return -1.0;
+    }
     /* Make sure we have boxes attached */
     lwgeom_add_bbox_deep(lwgeom1, NULL);
     lwgeom_add_bbox_deep(lwgeom2, NULL);
@@ -11309,6 +11564,8 @@ geo_out(const GSERIALIZED *gs, size_t *size_out)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, WKB_EXTENDED);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11422,6 +11679,8 @@ geo_as_wkt(const GSERIALIZED *gs, int maxdd, bool extended,
   assert(gs); assert(maxdd >= 0);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
     maxdd, size_out);
   lwgeom_free(geom);
@@ -11522,6 +11781,8 @@ geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, variant);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11548,6 +11809,8 @@ geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
   VALIDATE_NOT_NULL(gs, NULL);
   /* Create WKB hex string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, variant | WKB_EXTENDED);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11611,6 +11874,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant | WKB_EXTENDED);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
@@ -11641,6 +11906,8 @@ geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
@@ -11801,6 +12068,8 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   }
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
   /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
    * is not null-terminated; copy exactly its length so the string does not read
@@ -11834,7 +12103,14 @@ geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return false;
 
   LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
+  if (! geom1)
+    return false;
   LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  if (! geom2)
+  {
+    lwgeom_free(geom1);
+    return false;
+  }
   char result = lwgeom_same(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return (result == LW_TRUE);
@@ -12113,6 +12389,8 @@ geom_to_geog(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   if (! ensure_valid_geography(lwgeom))
   {
     lwgeom_free(lwgeom);
@@ -12156,6 +12434,8 @@ geog_to_geom(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   /* Recalculate the boxes after re-setting the geodetic bit */
   lwgeom_set_geodetic(lwgeom, false);
   lwgeom_refresh_bbox(lwgeom);
@@ -12230,6 +12510,8 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
 
   int32_t srid = gserialized_get_srid(gs);
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *lwresult = lwgeom_line_interpolate_point(lwgeom, fraction, srid,
     repeat);
 
@@ -13033,6 +13315,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
   pfree(pts);
 
   LWGEOM *input = lwgeom_from_gserialized(geom);
+  if (! input)
+    return NULL;
   LWGEOM *center;
 
   if (lwgeom_is_empty(input))
@@ -13114,7 +13398,14 @@ line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return -1.0;
 
   lwline = lwgeom_as_lwline(lwgeom_from_gserialized(gs1));
+  if (! lwline)
+    return -1.0;
   lwpoint = lwgeom_as_lwpoint(lwgeom_from_gserialized(gs2));
+  if (! lwpoint)
+  {
+    lwline_free(lwline);
+    return -1.0;
+  }
 
   pa = lwline->points;
   lwpoint_getPoint4d_p(lwpoint, &p);
@@ -13180,6 +13471,8 @@ line_point_n(const GSERIALIZED *gs, int n)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWPOINT *point = NULL;
   int type = geom->type;
 
@@ -13230,6 +13523,8 @@ line_num_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, -1);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return -1;
   int count = -1;
   int type = geom->type;
   if (type == LINETYPE || type == CIRCSTRINGTYPE || type == COMPOUNDTYPE)
