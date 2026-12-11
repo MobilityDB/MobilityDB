@@ -201,7 +201,7 @@ always contains of a linear circular buffer against a geometry decided exactly, 
 `tcbuffersegm_dwithin_turnpt`'s roots; the walkers of a serialized geometry read through `gs_part_read` after
 MobilityDB #4069 (`geo_walk_measure`, `disc_walk_geom`, `geom_faces_gs_count`, `geom_faces_gs_read`,
 each with an error arm for an unknown type word), the cost of `geo_intersects2d` on straight
-geometries against `GEOSIntersects`, the overflow of `arcsegm_intersect` behind eIntersects, the
+geometries against `GEOSIntersects` (TAKEN: `perf/geo-intersects2d-parity`, the `geointer_geo` cell of MobilityDB #4117 brought to parity), the overflow of `arcsegm_intersect` behind eIntersects, the
 tolerances of `arcarc_intersect`, the curve polygon path of the circular buffer read without
 `hypot`, and the edwithin rows of a buffer on a half arc; outside this plan the error value of a
 function answering up to DBL_MAX moved outside its answers (`cbuffer_radius` and the distance
