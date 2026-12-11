@@ -55,7 +55,7 @@ CREATE TABLE geopose_frames (
   authority     text NOT NULL,
   code          text,
   name          text NOT NULL,
-  srid          integer,
+  srid          integer NOT NULL DEFAULT 0,
   is_geographic boolean NOT NULL DEFAULT false,
   description   text
 );
@@ -71,7 +71,7 @@ COMMENT ON COLUMN geopose_frames.authority  IS
   '''CUSTOM'' for one a user registers.';
 COMMENT ON COLUMN geopose_frames.code       IS 'Authority-specific code (e.g., ''4326'').';
 COMMENT ON COLUMN geopose_frames.name       IS 'Human-readable frame name.';
-COMMENT ON COLUMN geopose_frames.srid       IS 'PostGIS SRID, or NULL if the frame is parametric (e.g., LTP at runtime).';
+COMMENT ON COLUMN geopose_frames.srid       IS 'PostGIS SRID, or 0 (unknown) if the frame is parametric (e.g., LTP at runtime).';
 COMMENT ON COLUMN geopose_frames.is_geographic IS 'TRUE for lat/lon/h frames, FALSE for Cartesian / projected.';
 
 /* The frames the standard and the encoders name come from MEOS, which builds
