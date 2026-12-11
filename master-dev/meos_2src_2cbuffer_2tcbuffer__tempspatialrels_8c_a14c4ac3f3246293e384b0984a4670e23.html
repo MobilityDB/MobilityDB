@@ -200,7 +200,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return true if a sequence takes the value of an instant in its period. </p>
-<p >The instant is the one at <code>i</code>. A linear sequence takes the value of an end only where the period includes it; the instants of the other sequences are all read </p>
+<p >The instant is the one at <code>i</code>. A linear or step sequence takes the value of its last instant only where the period includes it. A linear sequence takes that of its first instant only where the period includes it, and a step sequence over the stretch up to the next instant, whichever bound the period has, as <a class="el" href="meos_2src_2cbuffer_2tcbuffer__tempspatialrels_8c_a57db8305ef028af7d78e726a1492bb77.html#a57db8305ef028af7d78e726a1492bb77" title="Return the spanset of sub-periods during which the geometry contains or covers a temporal circular bu...">tcbufferseq_contains_spanset</a> states its periods. The instants of a single instant and of a discrete sequence are all read </p>
 
 </div>
 </div>

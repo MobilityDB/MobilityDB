@@ -93,6 +93,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a5f6ba00a4dd404e76e01bbe86e2e64f1.html#a5f6ba00a4dd404e76e01bbe86e2e64f1">disc_walk_narrow</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a51e76cfbb1f621a7e3342540c62f19c2.html#a51e76cfbb1f621a7e3342540c62f19c2">disc_walk_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a76fb6eeda8aba8518169568a55649c90.html#a76fb6eeda8aba8518169568a55649c90">disc_walk_read</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a1396f628387da1f0a8818e0ba3a54b09.html#a1396f628387da1f0a8818e0ba3a54b09">ensure_geog_relate_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ad6394944bd9300a308177a121ee0ba2a.html#ad6394944bd9300a308177a121ee0ba2a">ensure_valid_geography</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__inout_ga271a5a7161444390c12e4d4b089c7783.html#ga271a5a7161444390c12e4d4b089c7783">gbox_in</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__inout_ga25f17a8aa694050180826528d80e825d.html#ga25f17a8aa694050180826528d80e825d">gbox_make</a></td></tr>
@@ -156,6 +157,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__base__accessor_ga523b91b48ef9af6cd35a8dd81b361673.html#ga523b91b48ef9af6cd35a8dd81b361673">geog_area</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__transf_ga55994ab1d404b6328c8604937d24d23e.html#ga55994ab1d404b6328c8604937d24d23e">geog_array_union</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__base__accessor_ga645b98114810eca294dac46f7b7b2c9e.html#ga645b98114810eca294dac46f7b7b2c9e">geog_centroid</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__rel_ga69e8e9a0ea964d49ea149f8ca57807d4.html#ga69e8e9a0ea964d49ea149f8ca57807d4">geog_contains</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a31b11978b83ecb77bf4be60a012b0270.html#a31b11978b83ecb77bf4be60a012b0270">geog_cover_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a59d8feaad02e7258f37bb309c46d9c1a.html#a59d8feaad02e7258f37bb309c46d9c1a">geog_cover_box_holds</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a45b19feb1490e7ec76a90939a30ebfaf.html#a45b19feb1490e7ec76a90939a30ebfaf">geog_cover_box_holds_z</a></td></tr>
@@ -177,6 +179,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__dist_ga11b8a10565078452f29960a672a10f26.html#ga11b8a10565078452f29960a672a10f26">geog_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__rel_gad02c83b0140d8fdca6503018a19c9fc9.html#gad02c83b0140d8fdca6503018a19c9fc9">geog_dwithin</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_aa2d86ff287aa98769107fcb0598918d5.html#aa2d86ff287aa98769107fcb0598918d5">geog_edge_holds</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3bfac5d3062d3c4210ec38a589cc7674.html#a3bfac5d3062d3c4210ec38a589cc7674">geog_edge_holds_lonlat</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_afba45abb4741780b528fa21724bdf2dc.html#afba45abb4741780b528fa21724bdf2dc">geog_edge_meridian</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__inout_gaff1f7e5016b49daae503be2bd74b10a3.html#gaff1f7e5016b49daae503be2bd74b10a3">geog_from_ewkb</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__inout_ga21bf199a8bacabb40997e7c363c5bd8a.html#ga21bf199a8bacabb40997e7c363c5bd8a">geog_from_ewkt</a></td></tr>
@@ -185,36 +188,42 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a5f273a410a08d17bdfe5978e7cd8c225.html#a5f273a410a08d17bdfe5978e7cd8c225">geog_from_lwgeom</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3bf13058291b5c921a28f1325d454aa7.html#a3bf13058291b5c921a28f1325d454aa7">geog_from_read</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a996a2c301efb287f98a2f4429ca08f14.html#a996a2c301efb287f98a2f4429ca08f14">geog_gs_cover_lonlat</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a4ec36386a9fe686061edb446ed3f9ed3.html#a4ec36386a9fe686061edb446ed3f9ed3">geog_gs_locate_lonlat</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_af11be7112f95b242069badfe8a5b333e.html#af11be7112f95b242069badfe8a5b333e">geog_gs_poly_view</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a537719d191ea42bb47030d1c31fae7e7.html#a537719d191ea42bb47030d1c31fae7e7">geog_gs_poly_view_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__inout_ga41dc1d3f899a20f992944a6f2b1adbe0.html#ga41dc1d3f899a20f992944a6f2b1adbe0">geog_in</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__rel_ga2d318481a308c8a7f92709c21480118f.html#ga2d318481a308c8a7f92709c21480118f">geog_intersects</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__base__accessor_gaad3e0b48756848a3b2780b449e4e9ccf.html#gaad3e0b48756848a3b2780b449e4e9ccf">geog_length</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a4d1db0b7df85bca95edc252d6d10a725.html#a4d1db0b7df85bca95edc252d6d10a725">geog_lwgeom_covers_points</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_abc17780bc5a24b3e15a31a6a33f8048f.html#abc17780bc5a24b3e15a31a6a33f8048f">geog_locate_covers</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7794068257e3a75b95e56baf35c214c4.html#a7794068257e3a75b95e56baf35c214c4">geog_lwgeom_place_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7bd660d0a23305548455c68f1cce2e4d.html#a7bd660d0a23305548455c68f1cce2e4d">geog_meridian_answer</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a176b305f4317eedea0fe8babc6b8a78d.html#a176b305f4317eedea0fe8babc6b8a78d">geog_meridian_far</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_aec837d63702661ea8b0b0eeecd478fc4.html#aec837d63702661ea8b0b0eeecd478fc4">geog_meridian_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_af978548b1948117896b4f988ac955e0f.html#af978548b1948117896b4f988ac955e0f">geog_meridian_reading</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a8054d15702f426c45dd266db5b57a881.html#a8054d15702f426c45dd266db5b57a881">geog_meridian_vertex</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__base__accessor_ga5ef380ee1aa9b1d68a96e250484a29a0.html#ga5ef380ee1aa9b1d68a96e250484a29a0">geog_perimeter</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ab9054239417c76deebfbfa18a44f405d.html#ab9054239417c76deebfbfa18a44f405d">geog_poly_cover_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a638403000aa7894a6b6cb9fbb311307a.html#a638403000aa7894a6b6cb9fbb311307a">geog_poly_cover_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a46bd8adcd1f0c213468cf3ff8b9026b7.html#a46bd8adcd1f0c213468cf3ff8b9026b7">geog_poly_cover_lonlat</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a853689ae1c9053212a8ca9180d54debd.html#a853689ae1c9053212a8ca9180d54debd">geog_poly_cover_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_afbb04b63369cad861e8733501b334142.html#afbb04b63369cad861e8733501b334142">geog_poly_cover_make_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ad92901c1645c0a7ea626f4de02f6dff3.html#ad92901c1645c0a7ea626f4de02f6dff3">geog_poly_cover_release</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a73bbc7bf6de8e47c6471db087d75e838.html#a73bbc7bf6de8e47c6471db087d75e838">geog_poly_covers_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ad07cd63e7c1c85adedca43aaec5f55f9.html#ad07cd63e7c1c85adedca43aaec5f55f9">geog_poly_covers_lonlat</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ab77986857027013f28217e9de1d1ac9a.html#ab77986857027013f28217e9de1d1ac9a">geog_poly_locate_at</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a8e524c57cf6b3faf31ebbb74b2da1444.html#a8e524c57cf6b3faf31ebbb74b2da1444">geog_poly_locate_in</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ad01dd986abe0729f96334dee996b706d.html#ad01dd986abe0729f96334dee996b706d">geog_poly_locate_lonlat</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a9ffbcaa80349daaf881c7b2147a2a573.html#a9ffbcaa80349daaf881c7b2147a2a573">geog_position_init</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a0297003647ad93b1fb40e488e59a283e.html#a0297003647ad93b1fb40e488e59a283e">geog_position_vec</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7af8d124e2ad2130bf28f803c095c007.html#a7af8d124e2ad2130bf28f803c095c007">geog_ptarray_holds</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_af68516149619d323a5d17bf834f8e7f0.html#af68516149619d323a5d17bf834f8e7f0">geog_ptarray_no_antipodal_edge</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ab3bdd7486b218ac3d0903322031345a9.html#ab3bdd7486b218ac3d0903322031345a9">geog_reading_lat</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_af2676fc3b6be1cbe10aafae54f75971b.html#af2676fc3b6be1cbe10aafae54f75971b">geog_reading_vec</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ae3d46576a0cacf4556faa3a94a2f81e5.html#ae3d46576a0cacf4556faa3a94a2f81e5">geog_relate_counts</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a00a470c10655eb384358128cfb8ce559.html#a00a470c10655eb384358128cfb8ce559">geog_relate_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7d236a21555aafe9cc1f7f3153741e35.html#a7d236a21555aafe9cc1f7f3153741e35">geog_ring_meridian</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a813350b37b325f8910939a176a60fd1b.html#a813350b37b325f8910939a176a60fd1b">geog_serialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_afeb9ccb20e59829aa9c8cc1b0197eba7.html#afeb9ccb20e59829aa9c8cc1b0197eba7">geog_store_reading</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__conversion_ga39c89b042d5a7071728cb09f1e2eafb6.html#ga39c89b042d5a7071728cb09f1e2eafb6">geog_to_geom</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__rel_ga210e06d6eab3ced1ac6126568c6586c8.html#ga210e06d6eab3ced1ac6126568c6586c8">geog_touches</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_abeaad68c6a44ff20cc4814f19a584f47.html#abeaad68c6a44ff20cc4814f19a584f47">geog_vertices_read</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7c2c02dc1f10d5ed09561123fc8cc27c.html#a7c2c02dc1f10d5ed09561123fc8cc27c">GEOG_VIEW_RINGS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__constructor_gaa968e1b9c23d4b32c601152eebee241d.html#gaa968e1b9c23d4b32c601152eebee241d">geogpoint_make2d</a></td></tr>

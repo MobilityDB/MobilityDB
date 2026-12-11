@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: ensure_geog_covers_tgeo</title>
+<title>MobilityDB: ensure_geog_rel_tgeo</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -124,7 +124,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__rel__ever_ga9282dab901fa3ea49a35494bf16946f1.html#ga9282dab901fa3ea49a35494bf16946f1">ea_touches_tgeo_tgeo_intl</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__spatial__rel__ever_ga76bf67270af895b440da10778c32f2c8.html#ga76bf67270af895b440da10778c32f2c8">ea_touches_tpoint_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__spatial__rel__ever_ga3b83ebd08ecb509ddf9da3bf0a01b1da.html#ga3b83ebd08ecb509ddf9da3bf0a01b1da">ea_touches_tpoint_geo_intl</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tgeo__spatialrels_8h_abdf062207fa72c9605129669a1953123.html#abdf062207fa72c9605129669a1953123">ensure_geog_covers_tgeo</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tgeo__spatialrels_8h_a51b622b7209af51b3c098e48a1a8f93e.html#a51b622b7209af51b3c098e48a1a8f93e">ensure_geog_rel_tgeo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__spatialrels_8h_a889e53a3c887d652356c98b5e3b7fb60.html#a889e53a3c887d652356c98b5e3b7fb60">geo_disjoint_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__spatialrels_8h_ac77cffa3b6139c59cd4cc6d73e2d8656.html#ac77cffa3b6139c59cd4cc6d73e2d8656">geo_disjoint_fn_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__spatialrels_8h_afbb1bd2787243db201282d165c68089a.html#afbb1bd2787243db201282d165c68089a">geo_dwithin_fn</a></td></tr>
@@ -144,26 +144,37 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="abdf062207fa72c9605129669a1953123" name="abdf062207fa72c9605129669a1953123"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abdf062207fa72c9605129669a1953123">&#9670;&#160;</a></span>ensure_geog_covers_tgeo()</h2>
+<a id="a51b622b7209af51b3c098e48a1a8f93e" name="a51b622b7209af51b3c098e48a1a8f93e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51b622b7209af51b3c098e48a1a8f93e">&#9670;&#160;</a></span>ensure_geog_rel_tgeo()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">bool ensure_geog_covers_tgeo </td>
+          <td class="memname">bool ensure_geog_rel_tgeo </td>
           <td>(</td>
           <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>invert</em></td><td>)</td>
+          <td class="paramname"><em>invert</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">const char *&#160;</td>
+          <td class="paramname"><em>relname</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Ensure that a temporal geography value covering a geography is not asked for: it covers one only where the geography is its position, a meeting of a moving position that MEOS decides only where its inputs prove it. </p>
-<p >A geography covering the value is answered through the restriction of the value to it (<a class="el" href="group__meos__geo__restrict_ga5957bfb13976c68e3bebaee5ac374a71.html#ga5957bfb13976c68e3bebaee5ac374a71" title="Return a temporal geo restricted to a geometry.">tgeo_at_geom</a>), which states the reason for every other case it refuses </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Ensure that a temporal geography value covering or containing a geography is not asked for: it does so only where the geography is its position, a meeting of a moving position that MEOS decides only where its inputs prove it. </p>
+<p >A geography covering or containing the value is answered through the restriction of the value to it (<a class="el" href="group__meos__geo__restrict_ga5957bfb13976c68e3bebaee5ac374a71.html#ga5957bfb13976c68e3bebaee5ac374a71" title="Return a temporal geo restricted to a geometry.">tgeo_at_geom</a>), which states the reason for every other case it refuses </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">invert</td><td>True when the geography is the first argument </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">relname</td><td>Name of the relationship, <code>covers</code> or <code>contains</code> </td></tr>
   </table>
   </dd>
 </dl>
