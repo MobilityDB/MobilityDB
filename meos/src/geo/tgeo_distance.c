@@ -454,7 +454,7 @@ dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
  * @return false where a magnitude leaves the range in which every product
  * above is a normal double, which leaves the distance to the exact kernels
  */
-static bool
+static pg_attribute_always_inline bool
 point_segment_bounds(double px, double py, double ax, double ay, double bx,
   double by, double r, double *lo, double *hi)
 {
@@ -1589,9 +1589,7 @@ dist_nad_settle(DistCands *n, double floor)
 double
 dist_nad_exact(DistCands *n)
 {
-  dist_nad_settle(n, 0.0);
-  dist_cands_free(n);
-  return (n->best == INFINITY) ? DBL_MAX : n->best;
+  return dist_cands_exact(n, &dist_nad_held);
 }
 
 /**
@@ -3351,15 +3349,6 @@ dist_geom_free(DistGeom *g)
   if (g->touched) pfree(g->touched);
 }
 
-/**
- * @brief Point of a temporal point instant as a 2D point
- */
-static const POINT2D *
-tgeoinst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
 /*****************************************************************************/
 
 /**
@@ -3372,7 +3361,7 @@ typedef bool (*DistUnitVisit)(void *w, const DistUnit *u, const DistGeom *g);
  * @brief Set in @p u the unit at rest of an instant read as a disc, its two
  * ends equal
  */
-static void
+static pg_attribute_always_inline void
 dist_unit_at_rest(const TInstant *inst, DistInstDisc disc, DistUnit *u)
 {
   disc(inst, &u->cx1, &u->cy1, &u->r1);
@@ -3385,25 +3374,29 @@ dist_unit_at_rest(const TInstant *inst, DistInstDisc disc, DistUnit *u)
  * where the sequence has one instant or is not linear, each segment otherwise
  * @return Whether the walk goes on
  */
-static bool
+static pg_attribute_always_inline bool
 dist_tseq_units(const TSequence *seq, DistInstDisc disc, const DistGeom *g,
   DistUnitVisit visit, void *w)
 {
   DistUnit u;
   bool go = true;
+  /* The instants read in place, their offsets located once (#TPointSeqReader) */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, seq);
   if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
   {
     for (int i = 0; i < seq->count && go; i++)
     {
-      dist_unit_at_rest(TSEQUENCE_INST_N(seq, i), disc, &u);
+      dist_unit_at_rest(tpointseq_reader_inst(&r, i), disc,
+        &u);
       go = visit(w, &u, g);
     }
     return go;
   }
-  dist_unit_at_rest(TSEQUENCE_INST_N(seq, 0), disc, &u);
+  dist_unit_at_rest(tpointseq_reader_inst(&r, 0), disc, &u);
   for (int i = 1; i < seq->count && go; i++)
   {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
+    const TInstant *inst = tpointseq_reader_inst(&r, i);
     disc(inst, &u.cx2, &u.cy2, &u.r2);
     u.t2 = inst->t;
     go = visit(w, &u, g);
@@ -3416,7 +3409,7 @@ dist_tseq_units(const TSequence *seq, DistInstDisc disc, const DistGeom *g,
  * @brief Visit the units of a temporal value read as discs, in time order,
  * until the visit stops the walk (#dist_tseq_units)
  */
-static void
+static pg_attribute_always_inline void
 dist_temporal_units(const Temporal *temp, DistInstDisc disc,
   const DistGeom *g, DistUnitVisit visit, void *w)
 {
@@ -3535,13 +3528,15 @@ dist_temporal_far_scaled(const Temporal *temp, const GSERIALIZED *gs,
  * @details Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact
  * power of two, the temporal value by @p scale, since a difference of two of
  * their coordinates can leave the doubles inside the kernels
- * (#geom_distance2d). A geometry that does not decompose into edges is
- * answered by @p undecomposed where it is given, at the scale it is read at.
+ * (#geom_distance2d). A point is answered by @p point where it is given, and
+ * a geometry that does not decompose into edges by @p undecomposed where it
+ * is given, each at the scale it is read at.
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
 bool
 dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
+  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result)
 {
@@ -3555,11 +3550,17 @@ dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (scaled > 0)
   {
-    bool found = dist_temporal_nad(t2, g2, disc, scale, undecomposed, result);
+    bool found = dist_temporal_nad(t2, g2, disc, scale, point, undecomposed,
+      result);
     pfree(t2); pfree(g2);
     if (found && *result >= 0.0)
       *result /= GEO_FAR_SCALE;
     return found;
+  }
+  if (point && gserialized_get_type(gs) == POINTTYPE)
+  {
+    *result = point(temp, GSERIALIZED_POINT2D_P(gs));
+    return true;
   }
 
   DistGeom g;
@@ -3677,19 +3678,24 @@ dist_temporal_shortestline(const Temporal *temp, const GSERIALIZED *gs,
 
 /**
  * @brief Read an instant of a temporal point as a disc of radius 0
- * (#tgeoinst_point2d)
+ * (#tpointinst_point2d)
  */
 static void
 tpointinst_disc(const TInstant *inst, double *x, double *y, double *r)
 {
-  const POINT2D *p = tgeoinst_point2d(inst);
+  const POINT2D *p = tpointinst_point2d(inst);
   *x = p->x; *y = p->y; *r = 0.0;
 }
+
+static double nad_tpoint_point_exact(const Temporal *temp,
+  const POINT2D *pt);
 
 /**
  * @brief Nearest approach distance between a planar temporal point
  * and a geometry; returns false when the geometry does not decompose
  * (#dist_temporal_nad)
+ * @details A point is answered by #nad_tpoint_point_exact, the other
+ * geometries by the swept-disc engine
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
 static bool
@@ -3700,7 +3706,7 @@ nad_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
   assert(temp); assert(gs); assert(result);
   assert(tpoint_type(temp->temptype));
   return dist_temporal_nad(temp, gs, &tpointinst_disc, &tgeo_scale_pow2,
-    NULL, result);
+    &nad_tpoint_point_exact, NULL, result);
 }
 
 /*****************************************************************************/
@@ -4505,6 +4511,106 @@ nad_tpoint_tpoint_exact(const Temporal *temp1, const Temporal *temp2)
   bool shared;
   double result = tpoint_motion_walk(temp1, temp2, MOTION_NAD, 0.0, &shared);
   return shared ? result : -1.0;
+}
+
+/** State of the walk #tpoint_point_nad_visit */
+typedef struct
+{
+  double p[2];         /**< The point */
+  DistCands s;         /**< Segments held by their bounds, and the least */
+  double up;           /**< The least found (#dist_cands_bound) */
+  double up2;          /**< Its square moved up past its rounding, which
+                            #geom_distance_box_beyond reads */
+} TPointPointNad;
+
+/**
+ * @brief Set the least found of #tpoint_point_nad_visit and its square, read
+ * again only where a segment is held or an instant answered
+ */
+static inline void
+tpoint_point_nad_bound(TPointPointNad *v)
+{
+  v->up = dist_cands_bound(&v->s);
+  v->up2 = geom_distance_bound_sqr(v->up);
+}
+
+/**
+ * @brief Answer exactly a segment held by #tpoint_point_nad_visit, whose
+ * payload is the point and the two ends of the segment
+ * (#point_segment_distance_offset_exact)
+ * @return Whether the distance is zero, which decides the least
+ */
+static bool
+tpoint_point_nad_answer(DistCands *s, const void *payload)
+{
+  const double *pl = (const double *) payload;
+  return dist_cands_point_segment(s, pl, pl + 2, pl + 4, 2);
+}
+
+/**
+ * @brief Read one unit of a temporal point against a point at rest for the
+ * nearest approach, as #geom_distance_walk reads a pair of segments: a
+ * segment whose box lies beyond the least found (#geom_distance_box_beyond)
+ * or whose lower bound (#point_segment_bounds) exceeds it is passed over, the
+ * others held by their bounds for #dist_cands_settle; an instant at rest is
+ * answered at once (#dist_rest_point)
+ * @return Whether the walk goes on, until the distance is zero
+ */
+static pg_attribute_always_inline bool
+tpoint_point_nad_visit(void *w, const DistUnit *u, const DistGeom *g UNUSED)
+{
+  TPointPointNad *v = (TPointPointNad *) w;
+  DistCands *s = &v->s;
+  const double *p = v->p;
+  if (u->cx1 == u->cx2 && u->cy1 == u->cy2)
+  {
+    double d = dist_rest_point(u->cx1, u->cy1, 0.0, 0.0, p[0], p[1], NULL);
+    if (d < s->best)
+    {
+      s->best = d;
+      tpoint_point_nad_bound(v);
+    }
+    return s->best > 0.0;
+  }
+  const double a[2] = {u->cx1, u->cy1}, b[2] = {u->cx2, u->cy2};
+  double lo = 0.0, hi = INFINITY;
+  bool overlap;
+  /* The gap of the point and the box of the segment against the square of
+   * the least found moved up past its rounding */
+  if (geom_distance_box_beyond(p, p, a, b, 2, v->up2, &overlap))
+    return true;
+  if (point_segment_bounds(p[0], p[1], a[0], a[1], b[0], b[1], 0.0, &lo,
+        &hi) && lo > v->up)
+    return true;
+  double *pl = (double *) dist_cands_push(s, lo, hi);
+  pl[0] = p[0]; pl[1] = p[1];
+  pl[2] = a[0]; pl[3] = a[1];
+  pl[4] = b[0]; pl[5] = b[1];
+  if (hi < v->up)
+    tpoint_point_nad_bound(v);
+  return true;
+}
+
+/**
+ * @brief Return the nearest approach distance between a planar temporal
+ * point and a point, the double nearest its exact value
+ * @details One walk over the units of the temporal point
+ * (#dist_temporal_units, #tpoint_point_nad_visit), then the segments held
+ * answered exactly by increasing lower bound (#dist_cands_settle)
+ * @pre Neither operand reaches #GEO_FAR_MAGNITUDE (#dist_temporal_far_scaled)
+ */
+static double
+nad_tpoint_point_exact(const Temporal *temp, const POINT2D *pt)
+{
+  TPointPointNad v;
+  v.p[0] = pt->x;
+  v.p[1] = pt->y;
+  dist_cands_init(&v.s, 6 * sizeof(double), 0.0, INFINITY);
+  tpoint_point_nad_bound(&v);
+  dist_temporal_units(temp, &tpointinst_disc, NULL, &tpoint_point_nad_visit,
+    &v);
+  double result = dist_cands_exact(&v.s, &tpoint_point_nad_answer);
+  return (result < 0.0) ? 0.0 : result;
 }
 
 /**

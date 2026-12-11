@@ -1737,73 +1737,9 @@ geom_distance_seg_box(const double *a, const double *b, int ndims,
   }
 }
 
-/**
- * @brief Return true where the box of a segment, given by its least and
- * greatest coordinates, and the box of another segment lie farther apart than
- * the root of a bound on the squared distance, and otherwise set @p overlap
- * to whether they overlap along every coordinate
- * @details The squared gaps are summed coordinate by coordinate, each partial
- * sum a lower bound, moved down past its rounding, and a sum below 2^-900
- * passes over nothing
- * @pre Every coordinate is finite (#geom_distance_seg_box)
- */
-static pg_attribute_always_inline bool
-geom_distance_box_beyond(const double *lo, const double *hi,
-  const double *c, const double *d, int ndims, double bound, bool *overlap)
-{
-  double sum = 0.0;
-  *overlap = true;
-  for (int i = 0; i < ndims; i++)
-  {
-    bool less = c[i] < d[i];
-    double clo = less ? c[i] : d[i], chi = less ? d[i] : c[i];
-    double g;
-    if (clo > hi[i])
-      g = clo - hi[i];
-    else if (lo[i] > chi)
-      g = lo[i] - chi;
-    else
-      continue;
-    *overlap = false;
-    sum += g * g;
-    double lb2 = sum * (1.0 - 0x1p-48);
-    if (lb2 >= 0x1p-900 && lb2 > bound)
-      return true;
-  }
-  return false;
-}
-
 /** Point arrays of a geometry whose boxes the distance walk holds on the
  * stack */
 #define GEOM_DISTANCE_BOXES 32
-
-/**
- * @brief Return true where two boxes, each its least coordinates then its
- * greatest, lie farther apart than the root of a bound on the squared
- * distance, as #geom_distance_box_beyond compares the boxes of two segments
- * @pre Every coordinate is finite
- */
-static pg_attribute_always_inline bool
-geom_distance_boxes_beyond(const double *box1, const double *box2, int ndims,
-  double bound)
-{
-  double sum = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double g;
-    if (box2[i] > box1[3 + i])
-      g = box2[i] - box1[3 + i];
-    else if (box1[i] > box2[3 + i])
-      g = box1[i] - box2[3 + i];
-    else
-      continue;
-    sum += g * g;
-    double lb2 = sum * (1.0 - 0x1p-48);
-    if (lb2 >= 0x1p-900 && lb2 > bound)
-      return true;
-  }
-  return false;
-}
 
 /**
  * @brief Return true if a point lies inside the region a list of rings bounds,
@@ -2333,8 +2269,10 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       if (boxes[0])
       {
         double up = dist_cands_bound(&s.t);
-        if (geom_distance_boxes_beyond(&boxes[0][6 * k1], &boxes[1][6 * k2],
-            ndims, up * up * (1.0 + 0x1p-48) + 0x1p-1060))
+        /* The overlap it states is set again before each pair reads it */
+        const double *b1 = &boxes[0][6 * k1], *b2 = &boxes[1][6 * k2];
+        if (geom_distance_box_beyond(b1, b1 + 3, b2, b2 + 3, ndims,
+            geom_distance_bound_sqr(up), &overlap))
           continue;
       }
       uint32_t m1 = geom_distance_nsegs(arr1[k1]);
@@ -2356,7 +2294,7 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
           {
             double up = dist_cands_bound(&s.t);
             if (geom_distance_box_beyond(blo, bhi, c, d, ndims,
-                up * up * (1.0 + 0x1p-48) + 0x1p-1060, &overlap))
+                geom_distance_bound_sqr(up), &overlap))
               continue;
           }
           meet = ! geom_distance_visit(a, b, c, d, overlap, ndims, filter,
