@@ -37,6 +37,7 @@
  * reads back as that value, in lower and upper case alike, and that an
  * unknown name and an unknown value are reported under the noexit error
  * handler.
+ * It checks the subtype a host reads from a temporal value alike.
  *
  * The program can be built as follows
  * @code
@@ -157,6 +158,17 @@ main(void)
       name ? (int) sptreekind_from_string(upper(name, buf, sizeof(buf))) : -1,
       SPTREE[i]);
   }
+
+  static const char *SUBTYPE[] = {"Any subtype", "Instant", "Sequence",
+    "SequenceSet"};
+  for (int i = ANYTEMPSUBTYPE; i <= TSEQUENCESET; i++)
+  {
+    const char *name = tempsubtype_name((tempSubtype) i);
+    check("tempSubtype", i, name,
+      name ? (int) tempsubtype_from_string(name) : -1,
+      name ? (int) tempsubtype_from_string(upper(name, buf, sizeof(buf))) : -1,
+      SUBTYPE[i]);
+  }
   printf("every name reads back as its value\n");
 
   /* An unknown name and an unknown value are reported */
@@ -172,6 +184,12 @@ main(void)
     failures++;
   }
   check_error("sptreekind_from_string(rtree)");
+  if ((int) tempsubtype_from_string("Segment") != -1)
+  {
+    printf("FAILED: an unknown subtype answers a value\n");
+    failures++;
+  }
+  check_error("tempsubtype_from_string(Segment)");
   interptype_from_string("cubic");
   check_error("interptype_from_string(cubic)");
   nullhandletype_from_string("ignore");
@@ -179,6 +197,7 @@ main(void)
   if (interptype_name((interpType) 99) != NULL ||
       indexsearchop_name((IndexSearchOp) 99) != NULL ||
       sptreekind_name((SPTreeKind) 99) != NULL ||
+      tempsubtype_name((tempSubtype) 99) != NULL ||
       nullhandletype_name((nullHandleType) 99) != NULL)
   {
     printf("FAILED: an unknown value answers a name\n");
