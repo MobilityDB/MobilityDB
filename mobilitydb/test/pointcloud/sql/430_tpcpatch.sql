@@ -556,7 +556,8 @@ DELETE FROM pointcloud_schemas WHERE pcid = 95;
 -- compression reads for the points of the patch: a run-length one runs that
 -- cover them, a significant-bits one its two words and the unique bits of
 -- each point, and a zlib one a stream inflating to a value per point. A
--- patch of three points whose dimensions hold fewer, or more, is refused.
+-- patch of three points whose dimensions hold fewer, or more, is refused,
+-- as is one stating 4294967295 points over the streams of three.
 INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
   (97, 4326, 'dimensional');
 INSERT INTO pointcloud_dimensions
@@ -573,6 +574,7 @@ SELECT pcpatchFromHexWKB('016100000001000000030000000214000000210000000000000001
 SELECT pcpatchFromHexWKB('000000006100000001000000030200000014000000210000000000000001000000020000000302000000140000002100000000000000010000000200000003');
 SELECT pcpatchFromHexWKB('01610000000100000003000000030C000000789C4B616060000001940065030C000000789C4B616060000001940065');
 SELECT pcpatchFromHexWKB('016100000001000000030000000315000000789C4B6160603801C43A8C0C0C13801800135A01EB0315000000789C4B6160603801C43A8C0C0C13801800135A01EB');
+SELECT pcpatchFromHexWKB('016100000001000000FFFFFFFF0312000000789C4B6160603801C43A8C0C0C000BAF015A0312000000789C4B6160603801C43A8C0C0C000BAF015A');
 DELETE FROM pointcloud_schemas WHERE pcid = 97;
 
 -------------------------------------------------------------------------------
