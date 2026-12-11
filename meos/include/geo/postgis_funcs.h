@@ -60,6 +60,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 /* Functions borrowed from lwgeom_pg.c */
 
