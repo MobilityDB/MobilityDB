@@ -259,6 +259,25 @@ Geo_same(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(result);
 }
 
+PGDLLEXPORT Datum Geog_contains(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_contains);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if the first geography contains the second one
+ * @sqlfn contains()
+ * @altsqlfn geoContains()
+ */
+Datum
+Geog_contains(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_contains(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
 PGDLLEXPORT Datum Geog_covers(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Geog_covers);
 /**
@@ -273,6 +292,25 @@ Geog_covers(PG_FUNCTION_ARGS)
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
   bool result = geog_covers(gs1, gs2);
+  PG_FREE_IF_COPY(gs1, 0);
+  PG_FREE_IF_COPY(gs2, 1);
+  PG_RETURN_BOOL(result);
+}
+
+PGDLLEXPORT Datum Geog_touches(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geog_touches);
+/**
+ * @ingroup mobilitydb_geo_base_rel
+ * @brief Return true if two geographies touch
+ * @sqlfn touches()
+ * @altsqlfn geoTouches()
+ */
+Datum
+Geog_touches(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
+  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
+  bool result = geog_touches(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);

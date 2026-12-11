@@ -18,11 +18,24 @@ SELECT tContains(geometry 'Point empty', tgeompoint '{[Point(1 1)@2001-01-01, Po
 
 SELECT tContains(geometry 'Linestring(1 1,2 2)', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
 
+
+-- A geography contains a temporal geography point where the point lies inside
+-- it and not on its boundary, exactly on the degrees, dated as the restriction
+-- of the point to the geography dates its crossings: false up to the noon at
+-- which the path crosses the meridian edge, true after it
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]');
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]');
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '[Point(5 2)@2001-01-01, Point(5 8)@2001-01-02]');
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(0 5)@2001-01-01, Point(5 5)@2001-01-02]');
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{Point(0 5)@2001-01-01, Point(5 5)@2001-01-02, Point(20 20)@2001-01-03}');
+SELECT tContains(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+
 /* Errors */
 SELECT tContains(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 SELECT tContains(geometry 'Point(1 1)', tgeompoint 'SRID=5676;Point(1 1)@2001-01-01');
 SELECT tContains(geometry 'Point(1 1)', tgeompoint 'Point(1 1 1)@2001-01-01');
 SELECT tContains(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1)@2001-01-01');
+SELECT tContains(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
 
 -------------------------------------------------------------------------------
 -- tCovers
@@ -38,6 +51,8 @@ SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Poin
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
+-- The point leaves the square from its edge, covered at its first instant
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(10 5)@2001-01-01, Point(20 5)@2001-01-02]');
 SELECT tCovers(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
 
 /* Errors */
@@ -205,7 +220,7 @@ SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'SRID=5676;Point
 -------------------------------------------------------------------------------
 -- tTouches
 -------------------------------------------------------------------------------
--- The function does not support 3D or geographies
+-- The function does not support 3D
 
 -- Test for NULL inputs since the function is not STRICT
 SELECT tTouches(NULL::geometry, tgeompoint 'Point(1 1)@2001-01-01');
@@ -243,8 +258,21 @@ SELECT tTouches(geometry 'CompoundCurve(CircularString(1 1,2 2,3 1),(3 1,4 0))',
 SELECT tTouches(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-04]', geometry 'CompoundCurve(CircularString(1 1,2 2,3 1),(3 1,4 0))');
 SELECT tTouches(geometry 'MultiSurface(((1 1,3 1,3 3,1 3,1 1)),CurvePolygon(CircularString(5 5,6 6,7 5,6 4,5 5)))', tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-04]');
 
+-- A geography touches a temporal geography point where the point lies on its
+-- boundary, exactly on the degrees, in either order: at the noon at which the
+-- path crosses the meridian edge, and from the noon at which the path along
+-- the equator reaches the vertex (0 0)
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]');
+SELECT tTouches(tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]', geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]');
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '[Point(5 2)@2001-01-01, Point(5 8)@2001-01-02]');
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(0 5)@2001-01-01, Point(5 5)@2001-01-02]');
+SELECT tTouches(tgeogpoint '{Point(0 5)@2001-01-01, Point(5 5)@2001-01-02, Point(20 20)@2001-01-03}', geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
+SELECT tTouches(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+
 /* Errors */
 SELECT tTouches(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
+SELECT tTouches(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
 SELECT tTouches(tgeompoint 'Point(1 1)@2001-01-01', geometry 'SRID=5676;Point(1 1)');
 SELECT tTouches(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 SELECT tTouches(geometry 'Point(1 1)', tgeompoint 'Point(1 1 1)@2001-01-01');

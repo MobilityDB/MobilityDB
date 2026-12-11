@@ -448,10 +448,12 @@ extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double 
 
 /* Spatial relationship functions */
 
+extern bool geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geog_dwithin(const GSERIALIZED *g1, const GSERIALIZED *g2, double tolerance, bool use_spheroid);
 extern bool geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
 extern bool geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
+extern bool geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2);

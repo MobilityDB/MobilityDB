@@ -4306,7 +4306,7 @@ dggs_dvec_cross(const double *a, const double *b, double *r)
  * exactly; the fraction only places a crossing in time, where its
  * microsecond is read exactly (#geodetic_arc_fraction_cmp)
  */
-static double
+double
 dggs_arc_fraction_approx(const double *p0, const double *p1, const double *x)
 {
   double c[3], m[3];

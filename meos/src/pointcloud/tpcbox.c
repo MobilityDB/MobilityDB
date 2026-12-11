@@ -1243,20 +1243,16 @@ TPCBox *
 union_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2, bool strict)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tpcbox_tpcbox(box1, box2))
+  if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
+      ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  if (MEOS_FLAGS_GET_X(box1->flags) != MEOS_FLAGS_GET_X(box2->flags) ||
-      MEOS_FLAGS_GET_Z(box1->flags) != MEOS_FLAGS_GET_Z(box2->flags) ||
-      MEOS_FLAGS_GET_T(box1->flags) != MEOS_FLAGS_GET_T(box2->flags))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "TPCBox union requires matching dimensionality flags");
-    return NULL;
-  }
+  /* If the strict parameter is true, we need to ensure that the boxes
+   * intersect, otherwise their union cannot be represented by a box, as
+   * #union_stbox_stbox states */
   if (strict && ! overlaps_tpcbox_tpcbox(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Strict union requires overlapping TPCBox values");
+      "Result of box union would not be contiguous");
     return NULL;
   }
   TPCBox *result = tpcbox_copy(box1);

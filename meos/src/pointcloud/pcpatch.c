@@ -41,6 +41,7 @@
 #include <math.h>            /* isfinite */
 #include <string.h>
 #include <stddef.h>          /* offsetof */
+#include <zlib.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <varatt.h>
@@ -202,14 +203,109 @@ ensure_same_pcid_pcpatch(const Pcpatch *pa1, const Pcpatch *pa2)
  *****************************************************************************/
 
 /**
+ * @brief Read an unsigned integer of @p size bytes in the byte order of a WKB
+ */
+static uint64_t
+pcpatch_wkb_word(const uint8_t *bytes, size_t size, int flip)
+{
+  uint64_t result = 0;
+  bool little = (machine_endian() == PC_NDR) != (flip != 0);
+  for (size_t i = 0; i < size; i++)
+  {
+    size_t j = little ? size - 1 - i : i;
+    result = (result << 8) | bytes[j];
+  }
+  return result;
+}
+
+/**
+ * @brief Test the bytes of a dimension of a dimensional pcpatch WKB against
+ * the bytes its compression reads for the points of the patch
+ * @details An uncompressed dimension holds a value per point. A run-length
+ * one holds runs of a count byte and a value, which together cover the
+ * points. A significant-bits one holds two words of the size of the value,
+ * the number of unique bits, at most the bits of a word, and the common
+ * bits, then the unique bits of the points packed in words, the first of
+ * which is read even when no bit is unique. A zlib one holds a stream that
+ * inflates to a value per point.
+ * @param[in] bytes Bytes of the dimension
+ * @param[in] dimsize Number of bytes of the dimension
+ * @param[in] dimcomp Compression of the dimension
+ * @param[in] valsize Size of a value of the dimension
+ * @param[in] npoints Number of points of the patch
+ * @param[in] flip True when the WKB is in the other byte order
+ */
+static bool
+pcpatch_wkb_dim_valid(const uint8_t *bytes, size_t dimsize, uint8_t dimcomp,
+  size_t valsize, uint32_t npoints, int flip)
+{
+  switch (dimcomp)
+  {
+    case PC_DIM_NONE:
+      return dimsize == (size_t) npoints * valsize;
+    case PC_DIM_RLE:
+    {
+      size_t run = 1 + valsize;
+      if (dimsize % run != 0)
+        return false;
+      size_t covered = 0;
+      for (size_t r = 0; r < dimsize; r += run)
+        covered += bytes[r];
+      return covered == npoints;
+    }
+    case PC_DIM_SIGBITS:
+    {
+      if (valsize != 1 && valsize != 2 && valsize != 4 && valsize != 8)
+        return false;
+      if (dimsize < 2 * valsize)
+        return false;
+      size_t wordbits = 8 * valsize;
+      uint64_t nbits = pcpatch_wkb_word(bytes, valsize, flip);
+      if (nbits > wordbits)
+        return false;
+      size_t words = npoints == 0 ? 0 :
+        ((size_t) npoints * nbits + wordbits - 1) / wordbits;
+      if (npoints > 0 && words == 0)
+        words = 1;
+      return dimsize >= (2 + words) * valsize;
+    }
+    case PC_DIM_ZLIB:
+    {
+      size_t expected = (size_t) npoints * valsize;
+      /* One byte beyond the values tells a stream holding more of them */
+      uint8_t *out = palloc(expected + 1);
+      z_stream strm;
+      memset(&strm, 0, sizeof(z_stream));
+      bool result = false;
+      if (inflateInit(&strm) == Z_OK)
+      {
+        strm.next_in = (Bytef *) bytes;
+        strm.avail_in = (uInt) dimsize;
+        strm.next_out = out;
+        strm.avail_out = (uInt) (expected + 1);
+        result = inflate(&strm, Z_FINISH) == Z_STREAM_END &&
+          strm.total_out == expected;
+        inflateEnd(&strm);
+      }
+      pfree(out);
+      return result;
+    }
+    default:
+      return false;
+  }
+}
+
+/**
  * @brief Test the pgPointCloud Well-Known Binary (WKB) of a pcpatch against
  * the schema of its pcid before the library reads it
  * @details The WKB is the endian flag, the pcid, the compression, the number
  * of points and the data. An uncompressed patch holds the points one after
  * another; a dimensional one holds per dimension its compression byte, its
- * size and its bytes. The library reading the WKB ends a standalone process
- * on an error and reads a dimensional patch without testing its size, so
- * each size is tested here. LazPerf is not in the bundled library.
+ * size and its bytes, which #pcpatch_wkb_dim_valid tests against what the
+ * compression reads for the points of the patch. The library reading the WKB
+ * ends a standalone process on an error and reads a dimensional patch
+ * without testing its size, so each size is tested here. LazPerf is not in
+ * the bundled library.
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
  * @param[in] schema Schema of the pcid
@@ -246,10 +342,9 @@ pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
       }
       uint8_t dimcomp = wkb[off];
       size_t dimsize = (uint32_t) wkb_get_int32(wkb + off + 1, flip);
-      if (dimcomp > PC_DIM_ZLIB ||
-          dimsize > size - off - 1 - sizeof(uint32_t) ||
-          (dimcomp == PC_DIM_NONE &&
-            dimsize != (size_t) npoints * schema->dims[i]->size))
+      if (dimsize > size - off - 1 - sizeof(uint32_t) ||
+          ! pcpatch_wkb_dim_valid(wkb + off + 1 + sizeof(uint32_t), dimsize,
+            dimcomp, schema->dims[i]->size, npoints, flip))
       {
         meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
           "Could not parse pcpatch value: invalid dimension %u", i);

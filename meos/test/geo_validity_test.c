@@ -55,6 +55,10 @@
  * which have no position to locate, as `doc/specs/meos-empty-geometries.md`
  * states. Last, it verifies that #geo_stboxes, #geo_split_n_stboxes and
  * #geo_split_each_n_stboxes report a null count rather than write through it.
+ * And it verifies that a serialized geometry whose member states a type word
+ * no geometry type has, here 260, whose low byte is the one of a multipoint,
+ * is refused by #geo_num_points, #geo_is_empty and #tspatial_to_stbox with an
+ * error naming the word as no type.
  *
  * The program can be build as follows
  * @code
@@ -69,6 +73,37 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+
+/* First error message received since the last reset of #first_error */
+static char first_error[256];
+
+/* Record the first error message, and the code of an error as a host does */
+static void
+first_error_handler(int errlevel, int errcode, const char *errmsg)
+{
+  if (errlevel != MEOS_ERROR)
+    return;
+  meos_errno_set(errcode);
+  if (! first_error[0])
+    snprintf(first_error, sizeof(first_error), "%s", errmsg);
+  return;
+}
+
+/* Replace in @p size bytes from @p b the type word of the multipoint member
+ * of GEOMETRYCOLLECTION(MULTIPOINT(1 1)), the words 7, 1 and 4 of a
+ * collection of one member that is a multipoint, by @p word */
+static bool
+set_member_type_word(uint8_t *b, int size, uint32_t word)
+{
+  const uint32_t member[3] = {7, 1, 4};
+  for (int off = 0; off + 12 <= size; off += 4)
+    if (memcmp(b + off, member, 12) == 0)
+    {
+      memcpy(b + off + 8, &word, 4);
+      return true;
+    }
+  return false;
+}
 
 /* Main program */
 int main(void)
@@ -393,6 +428,43 @@ int main(void)
     boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes != NULL && count == 2 && meos_errno() == 0);
   free(boxes); free(bline);
+
+  /* A member whose type word is 260 states no geometry type, though the low
+   * byte of the word is the one of a multipoint: the readers refuse it with
+   * an error naming the word as no type, and the collection holding it is
+   * refused whole */
+  meos_initialize_error_handler(&first_error_handler);
+  GSERIALIZED *badgeo = geom_in("GEOMETRYCOLLECTION(MULTIPOINT(1 1))", -1);
+  Temporal *badtemp = (Temporal *) tgeoinst_make(badgeo, ts[0]);
+  bool setgeo = set_member_type_word((uint8_t *) badgeo,
+    geo_mem_size(badgeo), 260);
+  bool settemp = set_member_type_word((uint8_t *) badtemp,
+    temporal_mem_size(badtemp), 260);
+  assert(setgeo && settemp);
+  meos_errno_reset();
+  first_error[0] = '\0';
+  int badnpoints = geo_num_points(badgeo);
+  printf("geo_num_points(member of type word 260): %d, errno %d, %s\n",
+    badnpoints, meos_errno(), first_error);
+  assert(badnpoints == -1 && meos_errno() != 0);
+  assert(strcmp(first_error, "Unknown geometry type: 260 - Invalid type") == 0);
+  meos_errno_reset();
+  first_error[0] = '\0';
+  bool badempty = geo_is_empty(badgeo);
+  printf("geo_is_empty(member of type word 260): %s, errno %d, %s\n",
+    badempty ? "true" : "false", meos_errno(), first_error);
+  assert(meos_errno() != 0);
+  assert(strcmp(first_error, "Unknown geometry type: 260 - Invalid type") == 0);
+  meos_errno_reset();
+  first_error[0] = '\0';
+  STBox *badbox = tspatial_to_stbox(badtemp);
+  printf("tspatial_to_stbox(member of type word 260): errno %d, %s\n",
+    meos_errno(), first_error);
+  assert(meos_errno() != 0);
+  assert(strcmp(first_error, "Unknown geometry type: 260 - Invalid type") == 0);
+  meos_errno_reset();
+  free(badbox); free(badtemp); free(badgeo);
+  meos_initialize_noexit_error_handler();
 
   /* Finalize MEOS */
   meos_finalize();

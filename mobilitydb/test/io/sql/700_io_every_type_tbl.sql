@@ -5017,6 +5017,12 @@ SELECT (SELECT array_agg(comp ORDER BY n) FROM d) AS compressions,
     tpcpatch(pa, timestamptz '2024-01-01') AS temporal_roundtrips
 FROM w;
 DELETE FROM pointcloud_schemas WHERE pcid = 95;
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (97, 4326, 'dimensional');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
+  VALUES (97, 1, 'X', 'int32_t', 1, 0), (97, 2, 'Y', 'int32_t', 1, 0);
+DELETE FROM pointcloud_schemas WHERE pcid = 97;
 SELECT tpcpatch '01630000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2024-01-01';
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/430_tpcpatch_tbl.sql

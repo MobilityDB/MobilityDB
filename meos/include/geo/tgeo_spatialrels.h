@@ -117,7 +117,7 @@ extern int ea_disjoint_tgeo_tgeo(const Temporal *temp, const Temporal *temp2,
 extern int ea_disjoint_tgeo_tgeo_intl(const Temporal *temp,
   const Temporal *temp2, bool ever);
 
-extern bool ensure_geog_covers_tgeo(bool invert);
+extern bool ensure_geog_rel_tgeo(bool invert, const char *relname);
 extern int ea_intersects_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp, 
   bool ever);
 extern int ea_intersects_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,

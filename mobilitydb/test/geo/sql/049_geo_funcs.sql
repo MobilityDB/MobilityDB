@@ -509,10 +509,36 @@ SELECT covers(geography 'Linestring(0 0,10 0)', geography 'Point(5 0)'),
   covers(geography 'Linestring(0 10,10 10)', geography 'Point(5 10)'),
   covers(geography 'Point(1 1)', geography 'Point(1 1)');
 SELECT covers(geography 'Point empty', geography 'Point(1 1)');
+-- A geography contains a point set where none of its points lies outside
+-- it and one lies inside it, and touches it where one lies on its boundary
+-- and none inside it, exactly on the degrees. The boundary of a polygon is
+-- its edges and vertices, those of its holes included; that of a line its
+-- two ends, a closed line having none; a point has none
+SELECT contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 5)'),
+  contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 10.03742304591071)'),
+  contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(10 5)'),
+  contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'MultiPoint(5 5,10 5)');
+SELECT touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(10 5)'),
+  touches(geography 'Point(10 5)', geography 'Polygon((0 0,10 0,10 10,0 10,0 0))'),
+  touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Point(5 5)'),
+  touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', geography 'Point(4 5)');
+SELECT contains(geography 'Linestring(0 0,10 0)', geography 'Point(5 0)'),
+  contains(geography 'Linestring(0 0,10 0)', geography 'Point(0 0)'),
+  touches(geography 'Linestring(0 0,10 0)', geography 'Point(0 0)'),
+  touches(geography 'Linestring(0 0,10 0,10 10,0 0)', geography 'Point(0 0)');
+SELECT contains(geography 'Point(1 1)', geography 'Point(1 1)'),
+  touches(geography 'Point(1 1)', geography 'Point(1 1)'),
+  contains(geography 'Point empty', geography 'Point(1 1)'),
+  touches(geography 'Point empty', geography 'Point(1 1)');
 /* Errors */
 -- Whether a geography covers a line or a polygon needs the meeting of two
 -- great-circle arcs decided exactly
 SELECT covers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Linestring(1 1,2 2)');
+SELECT contains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Linestring(1 1,2 2)');
+SELECT touches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', geography 'Linestring(1 1,2 2)');
+-- The boundary of a collection of members of several dimensions is not one
+-- the DE-9IM states
+SELECT contains(geography 'GeometryCollection(Point(1 1),Linestring(0 0,2 2))', geography 'Point(1 1)');
 
 -------------------------------------------------------------------------------
 
