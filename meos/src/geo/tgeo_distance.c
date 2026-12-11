@@ -1458,25 +1458,6 @@ dist_seg_seg_dist2(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
- * @brief Return the squared distance between two axis-aligned boxes, zero when
- * they overlap
- * @details A box contains what it bounds, so this is a lower bound on the
- * distance between the two bounded objects: the geometry, one of its edge
- * buckets or one of its edges on one side, and the box swept by a capsule unit
- * on the other. A lower bound that reaches the running minimum leaves nothing
- * inside the box able to improve it, which is what the three prune levels of
- * the two traversals below test.
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return the squared distance at which a swept-capsule unit of largest
  * radius @p rmax can no longer improve the running minimum @p best
  * @details This is the distance a centre segment must reach from a geometry,
