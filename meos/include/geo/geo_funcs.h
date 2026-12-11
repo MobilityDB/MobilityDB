@@ -2124,31 +2124,8 @@ extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
  * Readers of the serialized form, in place
  *****************************************************************************/
 
-/**
- * @brief Return the position of the geometry in its serialized form, after
- * the extended flags and the bounding box the form carries, as
- * #gserialized2_get_geometry_p reads it
- * @details The extended flags state a solid polyhedral surface, so the macro
- * #GS_POINT_PTR, which reads a point, does not account for them
- */
-static inline const uint8_t *
-gs_geometry_ptr(const GSERIALIZED *gs)
-{
-  /* The offset is set by the five low flags (Z, M, bounding box, geodetic,
-   * extended), so it is read from a table of their 32 combinations */
-#define GS_GEOM_OFFSET(f) ((G2FLAGS_GET_EXTENDED(f) ? 8 : 0) + \
-  (G2FLAGS_GET_BBOX(f) ? 2 * G2FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
-#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
-  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
-  static const uint8_t offsets[32] = {
-    GS_GEOM_OFFSET4(0), GS_GEOM_OFFSET4(4), GS_GEOM_OFFSET4(8),
-    GS_GEOM_OFFSET4(12), GS_GEOM_OFFSET4(16), GS_GEOM_OFFSET4(20),
-    GS_GEOM_OFFSET4(24), GS_GEOM_OFFSET4(28)
-  };
-#undef GS_GEOM_OFFSET4
-#undef GS_GEOM_OFFSET
-  return (const uint8_t *) gs->data + offsets[gs->gflags & 0x1f];
-}
+/* The position of the geometry in its serialized form is #gs_geometry_ptr,
+ * in meos_internal_geo.h, which #GS_POINT_PTR reads a point by */
 
 /**
  * @brief Return the number of points of a ring of the polygon serialized at a
