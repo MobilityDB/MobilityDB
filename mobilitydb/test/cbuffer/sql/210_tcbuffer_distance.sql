@@ -404,3 +404,15 @@ SELECT tDistance(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point
 SELECT round(tDistance(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),4.0657581468206416e-20)@2001-01-03]', geometry 'Point(0 6.776263578034403e-20)') * 7.378697629483821e19, 6);
 
 -------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- Coordinates whose products fall below the doubles
+
+-- A disc whose radius changes, moving from (-(1 - 2^-10) 2^-541, 2^500) to
+-- ((1 + 2^-10) 2^-541, -2^500), passes the origin at about 2^-551, where a
+-- square of its motion falls below the doubles before a larger factor scales
+-- it, beside a disc at unit scale whose centre passes the origin at 0.2
+SELECT tcbuffer '[Cbuffer(Point(-1.3878675541523647e-163 3.273390607896142e+150),2.409919865102884e-181)@2001-01-01, Cbuffer(Point(1.3905808827039822e-163 -3.273390607896142e+150),1.204959932551442e-181)@2001-01-02]' |=| geometry 'Point(0 0)' > 0,
+  tcbuffer '[Cbuffer(Point(-1 0.2),0.1)@2001-01-01, Cbuffer(Point(1 0.2),0.05)@2001-01-02]' |=| geometry 'Point(0 0)' > 0;
+
+-------------------------------------------------------------------------------

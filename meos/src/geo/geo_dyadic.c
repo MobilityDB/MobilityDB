@@ -56,8 +56,6 @@
 
 static int cross_product_sign_wide(double ax, double ay, double bx,
   double by, double cx, double cy, double dx, double dy);
-static inline void dbl_cross3(const double *a0, const double *a1,
-  const double *b0, const double *b1, double *x, double *mx);
 
 /*****************************************************************************
  * The sign of a cross product where the filter cannot tell
@@ -437,8 +435,9 @@ exact_sum_set(ExactSum *sum, const double *terms, int nterms)
  * into a pair (#two_sum), each rounding of the smaller part adding u of it.
  * Where the pair stands clear of twice the bound, every bound inflated for its
  * own rounding, its sign is the polynomial's. A product of the larger parts
- * outside 2^-900 to 2^900, which could lose its error to underflow, declines.
- * Mirrors #incircle_sign_filter
+ * outside 2^-900 to 2^900, which could lose its error to underflow, declines,
+ * and so does one of two factors that are not zero rounding to zero, which is
+ * an underflow and not a zero. Mirrors #incircle_sign_filter
  * @param[in] sums Exact sums the terms refer to
  * @param[in] terms,nterms Terms of the polynomial and their number
  */
@@ -469,7 +468,8 @@ polynomial_sign_pairs(const ExactSum *sums, const PolyTerm *terms,
       double p, pe;
       two_product(h, sh, &p, &pe);
       double ap = fabs(p);
-      if (! isfinite(p) || (ap != 0.0 && (ap < 0x1p-900 || ap > 0x1p900)))
+      if (! isfinite(p) || (ap != 0.0 && (ap < 0x1p-900 || ap > 0x1p900)) ||
+          (ap == 0.0 && h != 0.0 && sh != 0.0))
         return 2;
       double c = (pe + h * sl) + l * sh;
       double ne = (e * (fabs(sh) + fabs(sl)) + (fabs(h) + fabs(l)) * se +
@@ -1735,7 +1735,8 @@ point_segment_side_sign_inputs(const double *p, const double *a,
  * differences, answers wherever it stands clear of the bound its rounding
  * reaches: each difference is within a half unit in its last place, and the
  * products and their sum add as many of the running magnitude, which twice
- * DBL_EPSILON of it bounds generously, and DBL_MIN covers an underflow. A
+ * DBL_EPSILON of it bounds generously, and DBL_MIN covers an underflow, the
+ * first two coordinates read with their bound by #dbl_dot2. A
  * difference rounds to 0 only where it is 0, so a product of one is exactly 0.
  * Within the bound, the sign is that of the exact sum
  */
@@ -1743,19 +1744,26 @@ int
 point_segment_dot_sign_inputs(const double *p, const double *s,
   const double *a, const double *b, int ndims)
 {
+  assert(ndims == 2 || ndims == 3);
   bool zero = true;
-  double dot = 0.0, mag = 0.0;
+  double w[3], v[3];
   for (int i = 0; i < ndims; i++)
   {
-    double w = p[i] - s[i], v = b[i] - a[i];
-    if (w != 0.0 && v != 0.0)
+    w[i] = p[i] - s[i];
+    v[i] = b[i] - a[i];
+    if (w[i] != 0.0 && v[i] != 0.0)
       zero = false;
-    double t = w * v;
-    dot += t;
-    mag += fabs(t);
   }
   if (zero)
     return 0;
+  double mag;
+  double dot = dbl_dot2(w[0], w[1], v[0], v[1], &mag);
+  if (ndims == 3)
+  {
+    double t = w[2] * v[2];
+    dot += t;
+    mag += fabs(t);
+  }
   double bound = 4.0 * DBL_EPSILON * mag + DBL_MIN;
   if (isfinite(bound))
   {
@@ -3216,8 +3224,9 @@ segment_interior_wide_values(DyadicWideArena *ar, const double *a,
  * @brief Return the sign #segment_interior_offset_sign answers where its
  * evaluation in doubles, then in pairs of doubles, decides it, and 2 otherwise
  * @details The signs placing the nearest points are read first in doubles
- * (#dbl_cross3), one known on the wrong side answering 1. The values #segment_interior_wide_values forms on #DyadicWide,
- * with `u = b - a`, `v = d - c`, `e = c - a` and `n = u x v`, formed on pairs
+ * (#dbl_cross3), one known on the wrong side answering 1. The values
+ * #segment_interior_wide_values forms on #DyadicWide, with `u = b - a`,
+ * `v = d - c`, `e = c - a` and `n = u x v`, formed on pairs
  * of doubles carrying a bound on their error (#DDBound), as
  * #plane_point_offset_sign reads its value ahead of #DyadicWide. The nearest
  * points lie outside a segment, the answer 1, where one of the signs that
@@ -3235,11 +3244,10 @@ segment_interior_offset_filter(const double *a, const double *b,
   const double *c, const double *d, double r)
 {
   /* In doubles first: each component of the three cross products lies within
-   * 2^-50 of the sum of the magnitudes of its products (#dbl_cross3), so each
-   * dot product of two of them lies within 2^-48 of the sum of the products of
-   * those sums, and a difference of two within 2^-47 of the sum of theirs; a
-   * sign they place on the wrong side is the answer 1, where every sum lies
-   * inside 2^-900 and 2^900 */
+   * 2^-50 of its bound (#dbl_cross3), so each dot product of two of them lies
+   * within 2^-48 of the sum of the products of those bounds, and a difference
+   * of two within 2^-47 of the sum of theirs; a sign they place on the wrong
+   * side is the answer 1, where every sum lies inside 2^-900 and 2^900 */
   {
     double xn[3], mn[3], xev[3], mev[3], xeu[3], meu[3];
     dbl_cross3(a, b, c, d, xn, mn);
@@ -3392,7 +3400,8 @@ vector_triple_sign(const double *a0, const double *a1, const double *b0,
   }
   /* The determinant is also `w . (u x v)`. Where the first two differences
    * are doubles held exactly and their cross product is exact in doubles,
-   * each rounding having no error (#two_product, #two_diff), the determinant
+   * each product split exactly (#two_product_exact) and each rounding having
+   * no error (#two_product, #two_diff), the determinant
    * is the sum of the products of each component of that cross product with
    * the two parts of the pair that is exactly the third difference, each
    * product exact as a pair. The sum of those parts is first compensated
@@ -3412,7 +3421,9 @@ vector_triple_sign(const double *a0, const double *a1, const double *b0,
     two_product(u[i].hi, v[j].hi, &p, &pe);
     two_product(u[j].hi, v[i].hi, &q, &qe);
     two_diff(p, q, &n[k], &err);
-    exact = pe == 0.0 && qe == 0.0 && err == 0.0 &&
+    exact = two_product_exact(u[i].hi, v[j].hi) &&
+      two_product_exact(u[j].hi, v[i].hi) && pe == 0.0 && qe == 0.0 &&
+      err == 0.0 &&
       (n[k] == 0.0 || (fabs(n[k]) >= 0x1p-450 && fabs(n[k]) <= 0x1p450));
   }
   for (int k = 0; k < 3 && exact; k++)
@@ -3474,19 +3485,6 @@ vector_triple_sign(const double *a0, const double *a1, const double *b0,
   return sign;
 }
 
-/* The cross product of two vectors in doubles, each the difference of two
- * points rounded once, and the sum of the magnitudes of the two products of
- * each component, within 2^-50 of which the component lies where that sum lies
- * inside 2^-900 and 2^900 (#vector_cross_signs, #dbl_cross3_of) */
-static inline void
-dbl_cross3(const double *a0, const double *a1, const double *b0,
-  const double *b1, double *x, double *mx)
-{
-  const double u[3] = { a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2] };
-  const double v[3] = { b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2] };
-  dbl_cross3_of(u, v, x, mx);
-}
-
 /**
  * @brief Return the sign of the dot product of the normal of a plane and of
  * the cross product of two vectors, computed exactly for any finite doubles
@@ -3503,8 +3501,9 @@ plane_cross_dot_sign(const double *a, const double *b, const double *c,
   const double *x0, const double *x1, const double *y0, const double *y1)
 {
   /* In doubles first: each component of the two cross products lies within
-   * 2^-50 of the sum of the magnitudes of its products (#dbl_cross3), so their
-   * dot product lies within 2^-48 of the sum of the products of those sums */
+   * 2^-50 of its bound (#dbl_cross3), so their dot product lies within 2^-48
+   * of the sum of the products of those bounds, where that sum lies inside
+   * 2^-900 and 2^900 */
   {
     double xn[3], mn[3], xm[3], mm[3];
     dbl_cross3(a, b, a, c, xn, mn);
@@ -3562,12 +3561,12 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
   const double *p, double d)
 {
   assert(d >= 0.0);
-  /* In doubles first: with each component of n within 2^-50 of the sum of the
-   * magnitudes of its products (#dbl_cross3), n . (p - a) lies within 2^-48 of
-   * E1, the sum of those sums times |p - a|, and n . n within 2^-48 of S2, the
-   * sum of their squares, so the value lies within 2^-46 of E1^2 + d^2 S2,
-   * where no step leaves the normal doubles: that sum inside 2^-900 and
-   * 2^900, and d^2 normal or zero */
+  /* In doubles first: with each component of n within 2^-50 of its bound
+   * (#dbl_cross3), n . (p - a) lies within 2^-48 of E1, the sum of those
+   * bounds times |p - a|, and n . n within 2^-48 of S2, the sum of their
+   * squares plus DBL_MIN, which covers the squares that underflow before d^2
+   * scales them, so the value lies within 2^-46 of E1^2 + d^2 S2 where that
+   * sum lies inside 2^-900 and 2^900 and d^2 is normal or zero */
   if (d == 0.0 || d >= 0x1p-450)
   {
     double xn[3], mn[3];
@@ -3576,7 +3575,7 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
     double en = xn[0] * w0 + xn[1] * w1 + xn[2] * w2;
     double nn = xn[0] * xn[0] + xn[1] * xn[1] + xn[2] * xn[2];
     double e1 = mn[0] * fabs(w0) + mn[1] * fabs(w1) + mn[2] * fabs(w2);
-    double s2 = mn[0] * mn[0] + mn[1] * mn[1] + mn[2] * mn[2];
+    double s2 = mn[0] * mn[0] + mn[1] * mn[1] + mn[2] * mn[2] + DBL_MIN;
     double val = en * en - d * d * nn, mag = e1 * e1 + d * d * s2;
     if (mag >= 0x1p-900 && mag <= 0x1p900 && fabs(val) > 0x1p-46 * mag)
       return (val > 0.0) ? 1 : -1;

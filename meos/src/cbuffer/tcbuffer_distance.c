@@ -965,7 +965,7 @@ nad_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
   double result;
   dist_temporal_nad(temp, gs, &tcbufferinst_disc, &tcbuffer_scale_pow2,
-    &nad_tcbuffer_geo_traversed, &result);
+    NULL, &nad_tcbuffer_geo_traversed, &result);
   return result;
 }
 
@@ -1153,8 +1153,6 @@ tcbuffer_disc_ctx_free(void *ctx)
 
 /**
  * @brief Return the number of boundary segments in a context
- * @details The number is used to size the per-segment root output (a disc
- * boundary yields at most the two roots of the quadratic clearance equation).
  */
 int
 tcbuffer_geo_ctx_nsegs(const void *ctxv)
@@ -1162,6 +1160,19 @@ tcbuffer_geo_ctx_nsegs(const void *ctxv)
   if (*(const int *) ctxv == TCBUF_CTX_DISC)
     return 1;
   return ((const TcbufferGeoCtx *) ctxv)->g.n;
+}
+
+/**
+ * @brief Return the number of roots a segment of a temporal circular buffer
+ * can have against the geometry of a context
+ * @details Each edge yields at most eight roots (#tcbuffersegm_edge_within_roots,
+ * #tcbuffersegm_arc_within_roots), so the number sizes the output of
+ * #tcbufferseg_touch_roots and #tcbufferseg_boundary_roots
+ */
+int
+tcbufferseg_roots_max(const void *ctxv)
+{
+  return 8 * tcbuffer_geo_ctx_nsegs(ctxv) + 2;
 }
 
 /**
@@ -1379,7 +1390,7 @@ tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   double cx1, cy1, r1, cx2, cy2, r2;
   cbuffer_disc(cb1, &cx1, &cy1, &r1);
   cbuffer_disc(cb2, &cx2, &cy2, &r2);
-  int ncap = 2 + 8 * ctx->g.n;
+  int ncap = tcbufferseg_roots_max(ctxv);
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
   cand[nc++] = 0.0;
@@ -1752,11 +1763,14 @@ tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctxv, bool strict)
  * @p outside_only is true. The candidate crossing times are the same region
  * roots the within kernel uses (#tcbuffersegm_edge_within_roots /
  * #tcbuffersegm_arc_within_roots at distance 0, where
- * dist(centre, edge) == radius). Each is kept only when the exact signed
- * boundary distance vanishes there — not an interior penetration where a
- * nearer edge makes the signed minimum negative, nor a spurious root of the
- * squared equation where it stays positive. Returns the number of times
- * written (at most @p maxout)
+ * dist(centre, edge) == radius). A contact time (@p outside_only true) is
+ * kept only when the signed boundary distance vanishes there — not an
+ * interior penetration where a nearer edge makes the signed minimum negative,
+ * nor a spurious root of the squared equation where it stays positive. A
+ * breakpoint (@p outside_only false) is every candidate: the callers read the
+ * relationship exactly between two of them, so a spurious one only splits a
+ * stretch. Returns the number of times written, at most @p maxout, which
+ * #tcbufferseg_roots_max bounds
  */
 static int
 tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
@@ -1769,7 +1783,7 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   double cx1, cy1, r1, cx2, cy2, r2;
   cbuffer_disc(cb1, &cx1, &cy1, &r1);
   cbuffer_disc(cb2, &cx2, &cy2, &r2);
-  int ncap = 8 * ctx->g.n + 2;
+  int ncap = tcbufferseg_roots_max(ctxv);
   double *cand = palloc(sizeof(double) * ncap);
   int nc = 0;
   /* The moving centre stays inside its box, so an edge farther than the larger
@@ -1814,12 +1828,18 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     double t = cand[i];
     if (t <= 0.0 || t >= 1.0 || (nout > 0 && t - last <= MEOS_GEOM_TOLERANCE))
       continue;
+    if (! outside_only)
+    {
+      outt[nout++] = t;
+      last = t;
+      continue;
+    }
     double cx = floatsegm_interpolate(cx1, cx2, t),
       cy = floatsegm_interpolate(cy1, cy2, t);
     double r = floatsegm_interpolate(r1, r2, t);
     bool inside;
     double sg = tcbuffer_disc_signed_boundary(cx, cy, r, &ctx->g, &inside);
-    if ((! outside_only || ! inside) && fabs(sg) <= TCBUFFER_TOUCH_EPS)
+    if (! inside && fabs(sg) <= TCBUFFER_TOUCH_EPS)
     {
       outt[nout++] = t;
       last = t;
@@ -1852,8 +1872,10 @@ tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
  * containing or covering the disk, so they are the sub-interval breakpoints of
  * the contains/covers kernels. Unlike #tcbufferseg_touch_roots this keeps the
  * internal tangency, where the disk grazes the boundary from within and
- * containment changes but no touch occurs. Returns the number of times written
- * (at most @p maxout). The context is that of a geometry; the periods against
+ * containment changes but no touch occurs. Every candidate root is kept, the
+ * relationship being read exactly between two of them by the callers. Returns
+ * the number of times written, in ascending order (at most @p maxout, which
+ * #tcbufferseg_roots_max bounds). The context is that of a geometry; the periods against
  * the static disk of a disc context are those of #tcbuffer_disc_seg_period
  */
 int

@@ -149,7 +149,7 @@ int rt_raster_gdal_contour(
 
 	/* Set up the OGR destination data store */
 	arg.dst.srid = src_srid;
-	arg.dst.drv = OGRGetDriverByName("Memory");
+	arg.dst.drv = OGRGetDriverByName(RT_OGR_MEMORY_DRIVER) /* MEOS */;
 	if (!arg.dst.drv)
 		return _rti_contour_arg_destroy(&arg);
 

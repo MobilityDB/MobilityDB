@@ -252,6 +252,7 @@ extern int dist_temporal_far_scaled(const Temporal *temp,
   GSERIALIZED **g2);
 extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
+  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result);
 extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,

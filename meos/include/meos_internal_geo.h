@@ -155,6 +155,19 @@ gs_geometry_ptr(const GSERIALIZED *gs)
 #define GSERIALIZED_POINT3DM_P(gs) ( (POINT3DM *) GS_POINT_PTR((gs)) )
 #define GSERIALIZED_POINT4D_P(gs)  ( (POINT4D *) GS_POINT_PTR((gs)) )
 
+/**
+ * @brief Return the coordinates of the point of an instant of a temporal
+ * point, read in place on the serialized point the instant carries
+ * @details The value of a temporal point is passed by reference, so it is the
+ * point serialized in the instant, as #tinstant_value_p reads it
+ */
+static inline const POINT2D *
+tpointinst_point2d(const TInstant *inst)
+{
+  assert(! MEOS_FLAGS_GET_BYVAL(inst->flags));
+  return GSERIALIZED_POINT2D_P((const GSERIALIZED *) &inst->value);
+}
+
 /*****************************************************************************
  * Internal function accessing the PROJ library
  *****************************************************************************/
