@@ -198,22 +198,6 @@ spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  *****************************************************************************/
 
 /**
- * @brief Return the squared 2D distance between two axis-aligned bounding
- * boxes, 0 when they overlap
- * @note The square is returned so that the callers compare it with a squared
- * distance, as the geometry distance prune does, the square root being
- * monotonic and both compared values non-negative
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Set the 2D bounding box of the circular buffer value of a temporal
  * instant (the buffer centre expanded by its radius)
  */

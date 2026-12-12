@@ -886,22 +886,6 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Return the squared 2D distance between two axis-aligned bounding
- * boxes, 0 when they overlap
- * @note The square is returned so that the callers compare it with a squared
- * distance, as the geometry distance prune does, the square root being
- * monotonic and both compared values non-negative
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return true if a stationary disc (centre @p cx,@p cy, radius @p r) is
  * within @p dist of the geometry
  * @details Byte-identical to the boolean `nad(stationary disc) <= dist`: the
@@ -1473,8 +1457,7 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
       /* The signed distance may fall below zero, so no floor stops it */
       dist_nad_settle(&n, -INFINITY);
   }
-  dist_cands_free(&n);
-  return (n.best == INFINITY) ? DBL_MAX : n.best;
+  return dist_cands_answer(&n);
 }
 
 /**

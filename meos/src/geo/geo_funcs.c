@@ -6786,7 +6786,7 @@ point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
   const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
   const double ev[2] = {b[0] - a[0], b[1] - a[1]};
   double reach = Max(r0, r1) + d, lo2, hi2;
-  double reach2 = reach * reach * (1.0 + 0x1p-48);
+  double reach2 = geom_distance_bound_sqr(reach);
   if (isfinite(reach2) && segment_distance_range(c0, pu,
         pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1],
         2, 0.0, &lo2, &hi2) && lo2 > reach2)

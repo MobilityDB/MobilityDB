@@ -737,6 +737,17 @@ dist_cands_point_segment(DistCands *s, const double *p, const double *a,
 }
 
 /**
+ * @brief Return the least of a settled running minimum and release it
+ * @details DBL_MAX where no candidate is read
+ */
+static inline double
+dist_cands_answer(DistCands *s)
+{
+  dist_cands_free(s);
+  return (s->best == INFINITY) ? DBL_MAX : s->best;
+}
+
+/**
  * @brief Return the least of a running minimum, answering exactly by
  * @p answer the candidates it holds by their bounds down to a floor of 0, and
  * release it
@@ -746,8 +757,7 @@ static inline double
 dist_cands_exact(DistCands *s, DistCandsAnswer answer)
 {
   dist_cands_settle(s, answer, -INFINITY, 0.0);
-  dist_cands_free(s);
-  return (s->best == INFINITY) ? DBL_MAX : s->best;
+  return dist_cands_answer(s);
 }
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,

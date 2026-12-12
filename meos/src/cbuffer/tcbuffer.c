@@ -1867,9 +1867,8 @@ tcbuffer_may_reach_box(const Temporal *temp, const STBox *box)
   {
     const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p((const TInstant *) temp));
     const POINT2D *p = cbuffer_point2d_p(cb);
-    double dx = Max(Max(box->xmin - p->x, p->x - box->xmax), 0.0);
-    double dy = Max(Max(box->ymin - p->y, p->y - box->ymax), 0.0);
-    return dx * dx + dy * dy <= cb->radius * cb->radius;
+    return box2d_distance_sqr(p->x, p->y, p->x, p->y, box->xmin, box->ymin,
+      box->xmax, box->ymax) <= cb->radius * cb->radius;
   }
   int nseqs = (temp->subtype == TSEQUENCE) ? 1 :
     ((const TSequenceSet *) temp)->count;
@@ -1889,18 +1888,16 @@ tcbuffer_may_reach_box(const Temporal *temp, const STBox *box)
       double r = fmax(cb1->radius, cb2->radius);
       double cxmin = fmin(p1->x, p2->x), cxmax = fmax(p1->x, p2->x);
       double cymin = fmin(p1->y, p2->y), cymax = fmax(p1->y, p2->y);
-      double dx = Max(Max(box->xmin - cxmax, cxmin - box->xmax), 0.0);
-      double dy = Max(Max(box->ymin - cymax, cymin - box->ymax), 0.0);
-      if (dx * dx + dy * dy <= r * r)
+      if (box2d_distance_sqr(cxmin, cymin, cxmax, cymax, box->xmin,
+            box->ymin, box->xmax, box->ymax) <= r * r)
         return true;
       cb1 = cb2; p1 = p2;
     }
     if (seq->count == 1)
     {
       double r = cb1->radius;
-      double dx = Max(Max(box->xmin - p1->x, p1->x - box->xmax), 0.0);
-      double dy = Max(Max(box->ymin - p1->y, p1->y - box->ymax), 0.0);
-      if (dx * dx + dy * dy <= r * r)
+      if (box2d_distance_sqr(p1->x, p1->y, p1->x, p1->y, box->xmin,
+            box->ymin, box->xmax, box->ymax) <= r * r)
         return true;
     }
   }

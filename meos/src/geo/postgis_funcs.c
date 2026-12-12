@@ -1505,6 +1505,28 @@ geom_boundary(const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Read two serialized geometries as liblwgeom geometries, returning
+ * false, with neither held, where either cannot be read
+ * @param[in] gs1,gs2 Geometries
+ * @param[out] geom1,geom2 Their liblwgeom geometries, freed by the caller
+ */
+bool
+geom_lwgeom_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  LWGEOM **geom1, LWGEOM **geom2)
+{
+  *geom1 = lwgeom_from_gserialized(gs1);
+  if (! *geom1)
+    return false;
+  *geom2 = lwgeom_from_gserialized(gs2);
+  if (! *geom2)
+  {
+    lwgeom_free(*geom1);
+    return false;
+  }
+  return true;
+}
+
+/**
  * @ingroup meos_internal_geo_base_spatial
  * @brief Return the shortest 2D line between two geometries
  * @param[in] gs1,gs2 Geometries
@@ -1518,15 +1540,9 @@ geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return NULL;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return NULL;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return NULL;
-  }
   LWGEOM *line = lwgeom_closest_line(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -1550,15 +1566,9 @@ geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return NULL;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return NULL;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return NULL;
-  }
   LWGEOM *line = lwgeom_closest_line_3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -2501,7 +2511,7 @@ static void
 disc_walk_narrow(DiscWalk *w, double reach)
 {
   if (w->filter)
-    w->thr2 = (reach + w->margin) * (reach + w->margin) * (1.0 + 0x1p-48);
+    w->thr2 = geom_distance_bound_sqr(reach + w->margin);
   double h = reach + 4.0 * DBL_EPSILON * (fabs(w->c[0]) + fabs(w->c[1]) +
     reach) + DBL_MIN;
   w->xl = w->c[0] - h; w->xr = w->c[0] + h;
@@ -2789,13 +2799,13 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     seg[0] = w.s.bestcand.c[0]; seg[1] = w.s.bestcand.c[1];
     seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
   }
-  double best = w.s.t.best;
-  bool read = w.s.count > 0;
-  dist_cands_free(&w.s.t);
   /* A segment read beyond the largest double answers an infinity */
-  if (read && best == INFINITY)
+  if (w.s.count > 0 && w.s.t.best == INFINITY)
+  {
+    dist_cands_free(&w.s.t);
     return INFINITY;
-  return (best == INFINITY) ? DBL_MAX : best;
+  }
+  return dist_cands_answer(&w.s.t);
 }
 
 static bool geom_distance2d_faces(const GSERIALIZED *gs1,
@@ -2886,15 +2896,9 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (type2 == POINTTYPE && (type1 == LINETYPE || type1 == POLYGONTYPE))
     return pt_linepoly_distance2d(gs2, gs1);
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1.0;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return -1.0;
-  }
   double mindist = lwgeom_mindistance2d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
@@ -2928,15 +2932,9 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return -1.0;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1.0;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return -1.0;
-  }
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
     -1.0 : lwgeom_maxdistance2d(geom1, geom2);
   lwgeom_free(geom1);
@@ -2971,15 +2969,9 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return -1.0;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1.0;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return -1.0;
-  }
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
     -1.0 : lwgeom_maxdistance3d(geom1, geom2);
   lwgeom_free(geom1);
@@ -3082,15 +3074,9 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return dl.distance;
   }
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1.0;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return -1.0;
-  }
   double mindist = lwgeom_mindistance3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return mindist;
@@ -4970,15 +4956,9 @@ geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (geom_dwithin3d_faces(gs1, gs2, dist, &result))
     return result;
   /* A polygon not lying in a plane, a solid inside a collection or an arc */
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return false;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return false;
-  }
   double mindist = lwgeom_mindistance3d_tolerance(geom1, geom2, dist);
   /*empty geometries cases should be right handled since return from
    underlying functions should be DBL_MAX which causes false as answer*/
@@ -6441,12 +6421,12 @@ static GSERIALIZED *
 geom_areal_touching_stretches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   assert(gs1); assert(gs2);
-  LWGEOM *lw1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *lw2 = lw1 ? lwgeom_from_gserialized(gs2) : NULL;
-  if (! lw1 || ! lw2 || lwgeom_has_arc(lw1) || lwgeom_has_arc(lw2))
+  LWGEOM *lw1, *lw2;
+  if (! geom_lwgeom_pair(gs1, gs2, &lw1, &lw2))
+    return NULL;
+  if (lwgeom_has_arc(lw1) || lwgeom_has_arc(lw2))
   {
-    if (lw1) lwgeom_free(lw1);
-    if (lw2) lwgeom_free(lw2);
+    lwgeom_free(lw1); lwgeom_free(lw2);
     return NULL;
   }
 
@@ -6801,15 +6781,9 @@ static GSERIALIZED *
 geo_overlay_lifted(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   GSERIALIZED *(*overlay)(const GSERIALIZED *, const GSERIALIZED *))
 {
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return NULL;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return NULL;
-  }
   LWGEOM *plane1 = lwgeom_force_2d(geom1);
   LWGEOM *plane2 = lwgeom_force_2d(geom2);
   GSERIALIZED *gsplane1 = geo_serialize(plane1);
@@ -6930,15 +6904,9 @@ geom_intersection2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * one */
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
-    LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-    if (! geom1)
+    LWGEOM *geom1, *geom2;
+    if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
       return NULL;
-    LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-    if (! geom2)
-    {
-      lwgeom_free(geom1);
-      return NULL;
-    }
     LWGEOM *lwresult = meos_areal_intersection(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -7117,15 +7085,9 @@ geom_difference2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * one */
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
-    LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-    if (! geom1)
+    LWGEOM *geom1, *geom2;
+    if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
       return NULL;
-    LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-    if (! geom2)
-    {
-      lwgeom_free(geom1);
-      return NULL;
-    }
     LWGEOM *lwresult = meos_areal_difference(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -8399,15 +8361,9 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* Two geometries are equal where their interiors meet, neither interior
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return -1;
-  }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
   uint8_t badtype = covered ? 0 : geo_unsupported_type(geom1, geom2);
@@ -11094,15 +11050,9 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     *result = geog_relate_counts(count, rel);
     return true;
   }
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return false;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return false;
-  }
   LWPOINTITERATOR *it = lwpointiterator_create(geom2);
   int n = (int) lwgeom_count_vertices(geom2);
   POINT2D *pts = palloc(sizeof(POINT2D) * Max(n, 1));
@@ -12243,15 +12193,9 @@ geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_get_srid(gs1) != gserialized_get_srid(gs2))
     return false;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  if (! geom1)
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return false;
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  if (! geom2)
-  {
-    lwgeom_free(geom1);
-    return false;
-  }
   char result = lwgeom_same(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return (result == LW_TRUE);
