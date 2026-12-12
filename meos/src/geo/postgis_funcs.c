@@ -2501,7 +2501,7 @@ static void
 disc_walk_narrow(DiscWalk *w, double reach)
 {
   if (w->filter)
-    w->thr2 = (reach + w->margin) * (reach + w->margin) * (1.0 + 0x1p-48);
+    w->thr2 = geom_distance_bound_sqr(reach + w->margin);
   double h = reach + 4.0 * DBL_EPSILON * (fabs(w->c[0]) + fabs(w->c[1]) +
     reach) + DBL_MIN;
   w->xl = w->c[0] - h; w->xr = w->c[0] + h;
@@ -2789,13 +2789,13 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     seg[0] = w.s.bestcand.c[0]; seg[1] = w.s.bestcand.c[1];
     seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
   }
-  double best = w.s.t.best;
-  bool read = w.s.count > 0;
-  dist_cands_free(&w.s.t);
   /* A segment read beyond the largest double answers an infinity */
-  if (read && best == INFINITY)
+  if (w.s.count > 0 && w.s.t.best == INFINITY)
+  {
+    dist_cands_free(&w.s.t);
     return INFINITY;
-  return (best == INFINITY) ? DBL_MAX : best;
+  }
+  return dist_cands_answer(&w.s.t);
 }
 
 static bool geom_distance2d_faces(const GSERIALIZED *gs1,

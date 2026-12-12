@@ -488,10 +488,8 @@ dist_segmotion(DistMotion *m, const TSequence *seq, int i, bool ispose)
       DatumGetPoseP(tinstant_value_p(inst2)));
     return;
   }
-  const POINT2D *p1 = GSERIALIZED_POINT2D_P(
-    DatumGetGserializedP(tinstant_value_p(inst1)));
-  const POINT2D *p2 = GSERIALIZED_POINT2D_P(
-    DatumGetGserializedP(tinstant_value_p(inst2)));
+  const POINT2D *p1 = tpointinst_point2d(inst1);
+  const POINT2D *p2 = tpointinst_point2d(inst2);
   distmotion_set(m, p1->x, p1->y, 0.0, p2->x, p2->y, 0.0);
 }
 

@@ -1074,8 +1074,7 @@ tpointseq_raster_value_traverse(const TSequence *seq, const RasterGridOps *ops,
   /* The positions are read, never kept, and the instants that hold them
    * outlive this call, so they are borrowed rather than copied */
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *p1 = GSERIALIZED_POINT2D_P(
-    (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(inst1)));
+  const POINT2D *p1 = tpointinst_point2d(inst1);
   double g1[2];
   ops->grid(ops->ctx, p1->x, p1->y, &g1[0], &g1[1]);
   int col = raster_axis_index(ops, p1->x, p1->y, g1[0], 0, ops->width);
@@ -1090,8 +1089,7 @@ tpointseq_raster_value_traverse(const TSequence *seq, const RasterGridOps *ops,
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *p2 = GSERIALIZED_POINT2D_P(
-      (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(inst2)));
+    const POINT2D *p2 = tpointinst_point2d(inst2);
     double g2[2];
     ops->grid(ops->ctx, p2->x, p2->y, &g2[0], &g2[1]);
     int ecol = raster_axis_index(ops, p2->x, p2->y, g2[0], 0, ops->width);
@@ -1416,8 +1414,7 @@ tpointseq_raster_point_traverse(const TSequence *seq, const RasterGridOps *ops,
   RasterRun run = {NULL, 0, 0, seq->period.lower_inc};
   /* The positions are borrowed, as in #tpointseq_raster_value_traverse() */
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *p1 = GSERIALIZED_POINT2D_P(
-    (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(inst1)));
+  const POINT2D *p1 = tpointinst_point2d(inst1);
   double g1[2];
   ops->grid(ops->ctx, p1->x, p1->y, &g1[0], &g1[1]);
   int hc = raster_half_index(g1[0], ops->width);
@@ -1431,8 +1428,7 @@ tpointseq_raster_point_traverse(const TSequence *seq, const RasterGridOps *ops,
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *p2 = GSERIALIZED_POINT2D_P(
-      (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(inst2)));
+    const POINT2D *p2 = tpointinst_point2d(inst2);
     double g2[2];
     ops->grid(ops->ctx, p2->x, p2->y, &g2[0], &g2[1]);
     int hce = raster_half_index(g2[0], ops->width);
@@ -1574,8 +1570,7 @@ tpointseq_step_raster_value(const TSequence *seq, const RasterGridOps *ops,
     if (inst)
     {
       /* Borrowed: the sampling reads the point and keeps nothing */
-      const POINT2D *p = GSERIALIZED_POINT2D_P(
-        (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(inst)));
+      const POINT2D *p = tpointinst_point2d(inst);
       has = raster_sample_at(ops, p->x, p->y, &pixval);
     }
     if (has)
@@ -1699,8 +1694,7 @@ raster_value_sampler(const Temporal *traj, const RasterGridOps *ops)
   for (int i = 0; i < count; i++)
   {
     /* Borrowed, as above: the sampling reads the point and keeps nothing */
-    const POINT2D *p = GSERIALIZED_POINT2D_P(
-      (const GSERIALIZED *) DatumGetPointer(tinstant_value_p(insts[i])));
+    const POINT2D *p = tpointinst_point2d(insts[i]);
 
     double pixval;
     if (! raster_sample_at(ops, p->x, p->y, &pixval))

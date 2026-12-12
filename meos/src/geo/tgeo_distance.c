@@ -1458,25 +1458,6 @@ dist_seg_seg_dist2(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
- * @brief Return the squared distance between two axis-aligned boxes, zero when
- * they overlap
- * @details A box contains what it bounds, so this is a lower bound on the
- * distance between the two bounded objects: the geometry, one of its edge
- * buckets or one of its edges on one side, and the box swept by a capsule unit
- * on the other. A lower bound that reaches the running minimum leaves nothing
- * inside the box able to improve it, which is what the three prune levels of
- * the two traversals below test.
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return the squared distance at which a swept-capsule unit of largest
  * radius @p rmax can no longer improve the running minimum @p best
  * @details This is the distance a centre segment must reach from a geometry,
@@ -3051,7 +3032,7 @@ nai_tgeoseq_discstep_geo_iter(const TSequence *seq, const LWGEOM *geo,
     double dist;
     if (earth && tpoint_type(seq->temptype))
     {
-      const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(inst));
+      const POINT2D *p = tpointinst_point2d(inst);
       dist = geog_edge_distance_fraction(p, p, earth, mindist, NULL);
     }
     else
@@ -4227,13 +4208,13 @@ tpoint_motion_segment(const TSequence *seq, int k, double *p0, double *p1,
   int64 *s0, int64 *s1)
 {
   const TInstant *i0 = TSEQUENCE_INST_N(seq, k);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(i0));
+  const POINT2D *a = tpointinst_point2d(i0);
   p0[0] = a->x; p0[1] = a->y;
   *s0 = i0->t;
   if (k + 1 < seq->count)
   {
     const TInstant *i1 = TSEQUENCE_INST_N(seq, k + 1);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(i1));
+    const POINT2D *b = tpointinst_point2d(i1);
     p1[0] = b->x; p1[1] = b->y;
     *s1 = i1->t;
   }
@@ -5172,18 +5153,18 @@ mindist_tpointseq_tpointseq_threshold(const TSequence *seq1,
   /* Both single-instant */
   if (seq1->count == 1 && seq2->count == 1)
   {
-    const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, 0)));
-    const POINT2D *q = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, 0)));
+    const POINT2D *p = tpointinst_point2d(TSEQUENCE_INST_N(seq1, 0));
+    const POINT2D *q = tpointinst_point2d(TSEQUENCE_INST_N(seq2, 0));
     lw_dist2d_pt_pt(p, q, &dl);
     return dl.distance;
   }
   if (seq1->count == 1)
   {
-    const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, 0)));
+    const POINT2D *p = tpointinst_point2d(TSEQUENCE_INST_N(seq1, 0));
     for (int j = 0; j < seq2->count - 1; j++)
     {
-      const POINT2D *q1 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j)));
-      const POINT2D *q2 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j + 1)));
+      const POINT2D *q1 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j));
+      const POINT2D *q2 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j + 1));
       lw_dist2d_pt_seg(p, q1, q2, &dl);
       if (dl.distance == 0.0) return 0.0;
     }
@@ -5191,11 +5172,11 @@ mindist_tpointseq_tpointseq_threshold(const TSequence *seq1,
   }
   if (seq2->count == 1)
   {
-    const POINT2D *q = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, 0)));
+    const POINT2D *q = tpointinst_point2d(TSEQUENCE_INST_N(seq2, 0));
     for (int i = 0; i < seq1->count - 1; i++)
     {
-      const POINT2D *p1 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, i)));
-      const POINT2D *p2 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, i + 1)));
+      const POINT2D *p1 = tpointinst_point2d(TSEQUENCE_INST_N(seq1, i));
+      const POINT2D *p2 = tpointinst_point2d(TSEQUENCE_INST_N(seq1, i + 1));
       lw_dist2d_pt_seg(q, p1, p2, &dl);
       if (dl.distance == 0.0) return 0.0;
     }
@@ -5206,8 +5187,8 @@ mindist_tpointseq_tpointseq_threshold(const TSequence *seq1,
   SegBox *boxes2 = palloc(n2 * sizeof(SegBox));
   for (int j = 0; j < n2; j++)
   {
-    const POINT2D *q1 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j)));
-    const POINT2D *q2 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j + 1)));
+    const POINT2D *q1 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j));
+    const POINT2D *q2 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j + 1));
     boxes2[j].idx = j;
     boxes2[j].minx = (float) fmin(q1->x, q2->x);
     boxes2[j].maxx = (float) fmax(q1->x, q2->x);
@@ -5218,8 +5199,8 @@ mindist_tpointseq_tpointseq_threshold(const TSequence *seq1,
 
   for (int i = 0; i < seq1->count - 1; i++)
   {
-    const POINT2D *p1 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, i)));
-    const POINT2D *p2 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq1, i + 1)));
+    const POINT2D *p1 = tpointinst_point2d(TSEQUENCE_INST_N(seq1, i));
+    const POINT2D *p2 = tpointinst_point2d(TSEQUENCE_INST_N(seq1, i + 1));
     double s1_minx = fmin(p1->x, p2->x), s1_maxx = fmax(p1->x, p2->x);
     double s1_miny = fmin(p1->y, p2->y), s1_maxy = fmax(p1->y, p2->y);
     double thresh = dl.distance;
@@ -5250,8 +5231,8 @@ mindist_tpointseq_tpointseq_threshold(const TSequence *seq1,
                           - fmin(s1_maxy, (double) boxes2[k].maxy));
       if (dx >= dl.distance || dy >= dl.distance) continue;
       int j = boxes2[k].idx;
-      const POINT2D *q1 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j)));
-      const POINT2D *q2 = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq2, j + 1)));
+      const POINT2D *q1 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j));
+      const POINT2D *q2 = tpointinst_point2d(TSEQUENCE_INST_N(seq2, j + 1));
       lw_dist2d_seg_seg(p1, p2, q1, q2, &dl);
       if (dl.distance == 0.0) { pfree(boxes2); return 0.0; }
     }
