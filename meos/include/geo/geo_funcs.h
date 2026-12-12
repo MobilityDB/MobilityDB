@@ -834,9 +834,14 @@ extern void motion_edges_init(MotionEdges *me, const Edge *const *edges,
   int nedges, const int *face, int nfaces);
 extern void motion_edges_reach_box(const double *c0, const double *c1,
   double r0, double r1, double d, double *box);
+extern int motion_edges_reach_search(const RTree *rtree, MeosArray *result,
+  int32 srid, const double *c0, const double *c1, double r0, double r1,
+  double d);
 extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
+extern int motion_edges_always_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, int64 D, TimestampTz lower, bool first, int64 *out);

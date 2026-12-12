@@ -54,6 +54,7 @@
 #include "temporal/temporal_restrict.h"
 #include "temporal/temporal_rtree.h"
 #include "geo/geo_funcs.h"
+#include "geo/tgeo_spatialrels.h"
 #include "geo/tgeo.h"
 #include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
@@ -62,6 +63,10 @@
 /* Minimum number of edges to use an R-tree index in order to compensate the
  * overhead of the tree construction and destruction */
 #define RTREE_MIN_NUMBER_ELEMS 100
+/** Number of segments of a temporal point from which the always within
+ * distance indexes the edges of the geometry
+ * (#tpoint_linear_always_dwithin_geom) */
+#define ALWAYS_DWITHIN_INDEX_SEGS 1024
 
 /*****************************************************************************
  * Data structures
@@ -1121,18 +1126,10 @@ typedef struct
                             #point_in_polygon_impl; NULL with @p face */
 } GeoEdgeCtx;
 
-/**
- * @brief Return the edge context of a geometry, or NULL if the geometry is
- * empty
- * @details The context owns the edges of the geometry and, when they are
- * numerous enough to amortize its construction, an R-tree indexing them
- * @note At most one context may be alive per thread, since the buffer
- * collecting the results of an index search is the thread-local
- * `rtree_results` shared with the clip kernels, created and destroyed with the
- * index (the same lifetime the operations gave it when each built its own)
- */
-void *
-geo_edge_ctx_make(const GSERIALIZED *gs)
+/* Return the edge context of a geometry, or NULL if the geometry is empty,
+ * with the R-tree of #geo_edge_ctx_make only where @p index is true */
+static GeoEdgeCtx *
+geo_edge_ctx_build(const GSERIALIZED *gs, bool index)
 {
   assert(gs);
   if (gserialized_is_empty(gs))
@@ -1182,7 +1179,7 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
 
   /* Index the edges only when there are enough of them to compensate the
    * overhead of the tree construction and destruction */
-  if (ctx->nedges > RTREE_MIN_NUMBER_ELEMS)
+  if (index && ctx->nedges > RTREE_MIN_NUMBER_ELEMS)
   {
     ctx->rtree = build_edge_rtree(ctx->edges->elems, ctx->nedges, ctx->srid);
     if (! ctx->rtree)
@@ -1204,6 +1201,22 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
     rtree_results = index_result_create();
   }
   return ctx;
+}
+
+/**
+ * @brief Return the edge context of a geometry, or NULL if the geometry is
+ * empty
+ * @details The context owns the edges of the geometry and, when they are
+ * numerous enough to amortize its construction, an R-tree indexing them
+ * @note At most one context may be alive per thread, since the buffer
+ * collecting the results of an index search is the thread-local
+ * `rtree_results` shared with the clip kernels, created and destroyed with the
+ * index (the same lifetime the operations gave it when each built its own)
+ */
+void *
+geo_edge_ctx_make(const GSERIALIZED *gs)
+{
+  return geo_edge_ctx_build(gs, true);
 }
 
 /**
@@ -2803,6 +2816,22 @@ tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
   return;
 }
 
+/* Return the candidate edges of a segment of a moving point from c0 to c1,
+ * those #motion_edges_reach_search finds within @p dist into the per-thread
+ * results @p rrs, which the caller reads once, written in @p cand_edges,
+ * their number in @p ncand */
+static Edge **
+segm_cand_edges(const RTree *rtree, MeosArray *rrs, Edge **edges,
+  Edge **cand_edges, int32_t srid, const double *c0, const double *c1,
+  double dist, int *ncand)
+{
+  *ncand = motion_edges_reach_search(rtree, rrs, srid, c0, c1, 0.0, 0.0,
+    dist);
+  for (int j = 0; j < *ncand; j++)
+    cand_edges[j] = edges[INDEX_RESULT_ID_N(rrs, j)];
+  return cand_edges;
+}
+
 /**
  * @brief Add to the period array the sub-periods of a temporal sequence point
  * with linear interpolation during which it is within @p dist of a geometry
@@ -2853,19 +2882,8 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
      * exact engine, which holds the box of the segment grown by dist */
     const double c0[2] = {a->x, a->y}, c1[2] = {b->x, b->y};
     if (use_index)
-    {
-      double box[4];
-      motion_edges_reach_box(c0, c1, 0.0, 0.0, dist, box);
-      STBox query;
-      stbox_set(true, false, false, srid, box[0], box[1], box[2], box[3], 0,
-        0, NULL, &query);
-      int cand_nedges = rtree_search_intl(rtree, INDEX_OVERLAPS, &query,
-        rrs);
-      for (int j = 0; j < cand_nedges; j++)
-        cand_edges[j] = edges[INDEX_RESULT_ID_N(rrs, j)];
-      sel_edges = cand_edges;
-      sel_nedges = cand_nedges;
-    }
+      sel_edges = segm_cand_edges(rtree, rrs, edges, cand_edges, srid, c0,
+        c1, dist, &sel_nedges);
 
     /* The exact engine dates the periods in whole microseconds; a geometry
      * it does not answer, an area an arc bounds, takes the roots below */
@@ -3043,6 +3061,23 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   return result;
 }
 
+/* Return 1 if the box of a temporal point lies apart from the box of a
+ * geometry grown by a distance, so that the point is never within it, 0 if
+ * the boxes meet, or -1 where the geometry has no box, an empty one; read
+ * before the edge context is built, so that a rejected pair does not pay
+ * for the decomposition of the geometry */
+static int
+tpoint_geom_box_apart(const Temporal *temp, const GSERIALIZED *gs,
+  double dist)
+{
+  STBox box1, box2, box2e;
+  tspatial_set_stbox(temp, &box1);
+  if (! geo_set_stbox(gs, &box2))
+    return -1;
+  stbox_expand_space_set(&box2, dist, &box2e);
+  return overlaps_stbox_stbox(&box1, &box2e) ? 0 : 1;
+}
+
 /**
  * @ingroup meos_internal_geo
  * @brief Return a temporal Boolean that states whether a temporal geometric
@@ -3064,12 +3099,10 @@ tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs,
    * An empty geometry has no box to read, and the context declines to build
    * on one, so the test yields to it rather than reading a box that was
    * never set */
-  STBox box1, box2, box2e;
-  tspatial_set_stbox(temp, &box1);
-  if (! geo_set_stbox(gs, &box2))
+  int apart = tpoint_geom_box_apart(temp, gs, (dist > 0.0) ? dist : 0.0);
+  if (apart < 0)
     return NULL;
-  stbox_expand_space_set(&box2, (dist > 0.0) ? dist : 0.0, &box2e);
-  if (! overlaps_stbox_stbox(&box1, &box2e))
+  if (apart)
   {
     SpanSet *ss = temporal_time(temp);
     Temporal *result = (Temporal *) tsequenceset_from_base_tstzspanset(
@@ -3084,6 +3117,102 @@ tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs,
   Temporal *result = tpoint_linear_dwithin_geom_ctx(temp, ctx, dist);
   geo_edge_ctx_free(ctx);
   return result;
+}
+
+/* Return 1 if every segment of a sequence is within the distance throughout,
+ * 0 at the first that is not (#motion_edges_always_within) */
+static int
+tpointseq_always_dwithin_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
+  const MotionEdges *me, double dist)
+{
+  int32_t srid = tspatial_srid((Temporal *) seq);
+  MeosArray *rrs = rtree_results;
+  const POINT2D *a = tpointinst_point2d(TSEQUENCE_INST_N(seq, 0));
+  for (int i = 0; i < Max(seq->count - 1, 1); i++)
+  {
+    const POINT2D *b = (seq->count == 1) ? a :
+      tpointinst_point2d(TSEQUENCE_INST_N(seq, i + 1));
+    const double c0[2] = {a->x, a->y}, c1[2] = {b->x, b->y};
+    const Edge *const *cand = NULL;
+    int ncand = 0;
+    if (ctx->rtree && ctx->cand_edges)
+      cand = (const Edge *const *) segm_cand_edges(ctx->rtree, rrs,
+        ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, dist, &ncand);
+    if (! motion_edges_always_within(c0, c1, me, cand, ncand, dist))
+      return 0;
+    a = b;
+  }
+  return 1;
+}
+
+/**
+ * @brief Return true if a temporal geometric point with linear interpolation
+ * is always within a distance of a 2D geometry, given the edge context of
+ * the geometry (#geo_edge_ctx_make)
+ * @details The always quantifier reads the value over continuous time: the
+ * point is within the distance at every instant of a segment where it is at
+ * every fraction of it, which #motion_edges_always_within decides exactly.
+ * The walk stops at the first segment that is not, a running reduction that
+ * builds no temporal Boolean. A gap of a single instant, which the periods of
+ * #tpoint_linear_dwithin_geom_ctx date to no whole microsecond, makes the
+ * answer false. An exclusive bound changes nothing: the set of the fractions
+ * where the point is farther than the distance is open
+ * @pre The arguments have the same SRID, are 2D and planar, the distance is
+ * positive, the geometry is not empty and is supported by the clip engine,
+ * and the box of the point meets the box of the geometry grown by the
+ * distance (#tpoint_geom_box_apart). This is verified by the caller
+ */
+static bool
+tpoint_linear_always_dwithin_geom_ctx(const Temporal *temp,
+  const GeoEdgeCtx *ctx, double dist)
+{
+  MotionEdges me;
+  motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
+    NULL, 0);
+  if (temp->subtype == TSEQUENCE)
+    return tpointseq_always_dwithin_edges((const TSequence *) temp, ctx, &me,
+      dist);
+  const TSequenceSet *ss = (const TSequenceSet *) temp;
+  for (int i = 0; i < ss->count; i++)
+    if (! tpointseq_always_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx, &me,
+          dist))
+      return false;
+  return true;
+}
+
+/**
+ * @brief Return 1 if a temporal geometric point with linear interpolation is
+ * always within a distance of a 2D geometry, 0 if not, or -1 where the
+ * geometry has no box or no edge
+ * @details Builds the edge context of the geometry and answers with
+ * #tpoint_linear_always_dwithin_geom_ctx. The R-tree of the edges is built
+ * only for more segments than its build pays for: an edge costs about 10^4
+ * instructions to insert and about 10 to test against the box of a segment,
+ * so the index answers sooner than reading every edge of every segment from
+ * about 10^3 segments (#ALWAYS_DWITHIN_INDEX_SEGS)
+ * @pre The arguments have the same SRID, are 2D and planar, the distance is
+ * positive, and the geometry is not empty and is supported by the clip
+ * engine. This is verified by the caller
+ */
+int
+tpoint_linear_always_dwithin_geom(const Temporal *temp,
+  const GSERIALIZED *gs, double dist)
+{
+  assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(temp->subtype != TINSTANT);
+  assert(dist > 0.0);
+  int apart = tpoint_geom_box_apart(temp, gs, dist);
+  if (apart)
+    return apart > 0 ? 0 : -1;
+  int nsegs = temporal_num_instants(temp) -
+    ((temp->subtype == TSEQUENCE) ? 1 : ((const TSequenceSet *) temp)->count);
+  GeoEdgeCtx *ctx = geo_edge_ctx_build(gs, nsegs > ALWAYS_DWITHIN_INDEX_SEGS);
+  if (! ctx)
+    return -1;
+  bool result = tpoint_linear_always_dwithin_geom_ctx(temp, ctx, dist);
+  geo_edge_ctx_free(ctx);
+  return result ? 1 : 0;
 }
 
 /*****************************************************************************
