@@ -55,6 +55,7 @@
 #include "temporal/temporal_rtree.h"
 #include "geo/geo_funcs.h"
 #include "geo/tgeo.h"
+#include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/postgis_funcs.h"
 
@@ -126,6 +127,30 @@ rtree_query_srid(const RTree *rtree)
 }
 
 /**
+ * @brief Set back to zero the parity of the faces of the region edges a cast
+ * of #point_in_polygon_impl has read
+ * @param[in] edges Edges
+ * @param[in] ids Ids of the edges an index answered, or @p NULL where the
+ * edges are read in order @nullable
+ * @param[in] nread Number of edges read
+ * @param[in] face Face of each edge
+ * @param[in,out] par Parity of each face
+ */
+static inline void
+edges_parity_clear(Edge **edges, const MeosArray *ids, int nread,
+  const int *face, uint8 *par)
+{
+  for (int i = 0; i < nread; i++)
+  {
+    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
+    const EdgeType et = edges[id]->etype;
+    if (et == EDGE_POLYARC || et == EDGE_POLYSEG)
+      par[face[id]] = 0;
+  }
+  return;
+}
+
+/**
  * @brief Return true if a point is located in a polygon
  * @param[in] x,y Point
  * @param[in] edges,nedges Edges of the polygon
@@ -141,11 +166,17 @@ rtree_query_srid(const RTree *rtree)
  * edge exactly where its coordinates say so
  * @param[in] index Index over the boxes of the edges read in place of
  * @p rtree, which is then @p NULL, or @p NULL
+ * @param[in] face Face each edge of @p edges bounds, in their order, or
+ * @p NULL where the region edges bound one face. Faces may overlap, so a
+ * point is inside where the crossings of the edges of some face are odd, not
+ * where those of all the edges are
+ * @param[in,out] par Parity of each face, zero on entry and left zero on
+ * return, @p NULL when @p face is
  */
 static pg_attribute_always_inline int
 point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
   const RTree *rtree, double xmax, double reach, MeosArray *results,
-  bool vertex, const EdgeIndex *index)
+  bool vertex, const EdgeIndex *index, const int *face, uint8 *par)
 {
   /* Every caller passes @p vertex as a constant, and the function is inlined
    * into each, so a caller asking about a constructed point runs a loop that
@@ -158,7 +189,12 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
    * edges share, a segment or an arc, is then given to one of them and only
    * one, and the point, off the boundary once the boundary test has passed
    * over it, is located as it lies */
+  int result = 0;
   int inside = 0;
+  /* The number of faces whose parity is odd, where there are several */
+  int odd = 0;
+  /* The edges read, whose faces get their parity back to zero */
+  int nread = 0;
   const double p[2] = {x, y};
   int n = nedges;
   /* An index is read into the array the caller gives for its ids, and a
@@ -205,8 +241,9 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
   const MeosArray *ids = indexed ? results : NULL;
   for (int i = 0; i < n; i++)
   {
-    const Edge *restrict e = ids ?
-      edges[INDEX_RESULT_ID_N(ids, i)] : edges[i];
+    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
+    nread = i + 1;
+    const Edge *restrict e = edges[id];
 
     /* Only polygon boundary edges bound a region. Point, line, and
      * standalone (1D) arc edges are ignored by the even-odd containment
@@ -214,6 +251,8 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
     if (e->etype != EDGE_POLYARC && e->etype != EDGE_POLYSEG)
       continue;
 
+    /* Whether the ray crosses this edge an odd number of times */
+    bool cross;
     if (e->etype == EDGE_POLYARC)
     {
       /* Boundary check, which reads the point itself rather than the ray.
@@ -222,7 +261,10 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
       if (vertex ? (point_on_arc_circle(e, x, y) &&
             arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
           point_on_arc(x, y, e))
-        return 1;
+      {
+        result = 1;
+        goto done;
+      }
       /* A whole circle is a ring of its own, which the ray crosses once
        * where the point lies inside it, the exact side of its circle
        * (#arc_circle_side); an arc is read as the input points that define
@@ -230,35 +272,55 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
        * its chord and the part of the disk the two bound holds the point
        * one way and not the other (#point_arc_ray_parity) */
       if (e->centred)
-        inside ^= (arc_circle_side(e, x, y) > 0);
+        cross = (arc_circle_side(e, x, y) > 0);
       else
       {
         ExactArc arc;
         exact_arc_from_edge(e, &arc);
-        inside ^= point_arc_ray_parity(p, &arc);
+        cross = point_arc_ray_parity(p, &arc);
       }
-      continue;
     }
-
-    /* Boundary check, which reads the point itself rather than the ray. The
-     * test is the one #point_on_segment_within makes, taking the tolerance
-     * the edge carries: a cross product is an AREA, so bounding it by a
-     * distance reads a point as lying on a segment far from it once the
-     * coordinates are large, and reads a point as lying off a short segment
-     * it does lie on. A repeated vertex draws an edge of no length, whose
-     * cross and dot products are BOTH zero wherever the point is, and the
-     * bounding-box rejection the shared test opens with is what keeps such
-     * an edge from claiming every point of the plane as its own */
-    if (vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
-        point_on_segment_within(x, y, e->x1, e->y1, e->x2, e->y2, e->tol))
-      return 1;
-
-    /* Ray casting, by the half-open rule read exactly
-     * (#point_segm_ray_parity) */
-    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    inside ^= point_segm_ray_parity(p, a, b);
+    else
+    {
+      /* Boundary check, which reads the point itself rather than the ray.
+       * The test is the one #point_on_segment_within makes, taking the
+       * tolerance the edge carries: a cross product is an AREA, so bounding
+       * it by a distance reads a point as lying on a segment far from it
+       * once the coordinates are large, and reads a point as lying off a
+       * short segment it does lie on. A repeated vertex draws an edge of no
+       * length, whose cross and dot products are BOTH zero wherever the
+       * point is, and the bounding-box rejection the shared test opens with
+       * is what keeps such an edge from claiming every point of the plane as
+       * its own */
+      if (vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
+          point_on_segment_within(x, y, e->x1, e->y1, e->x2, e->y2, e->tol))
+      {
+        result = 1;
+        goto done;
+      }
+      /* Ray casting, by the half-open rule read exactly
+       * (#point_segm_ray_parity) */
+      const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+      cross = point_segm_ray_parity(p, a, b);
+    }
+    if (! cross)
+      continue;
+    /* A crossing turns over the parity of the face the edge bounds, and the
+     * point is inside where some face is odd */
+    if (par)
+    {
+      uint8 *flip = &par[face[id]];
+      *flip ^= 1;
+      odd += *flip ? 1 : -1;
+    }
+    else
+      inside ^= 1;
   }
-  return inside;
+  result = par ? (odd > 0) : inside;
+done:
+  if (par)
+    edges_parity_clear(edges, ids, nread, face, par);
+  return result;
 }
 
 /**
@@ -268,7 +330,7 @@ int
 point_in_polygon(double x, double y, Edge **edges, int nedges)
 {
   return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-    false, NULL);
+    false, NULL, NULL, NULL);
 }
 
 /**
@@ -281,7 +343,7 @@ int
 point_in_polygon_vertex(double x, double y, Edge **edges, int nedges)
 {
   return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-    true, NULL);
+    true, NULL, NULL, NULL);
 }
 
 /**
@@ -298,7 +360,7 @@ point_in_polygon_index(double x, double y, Edge **edges, int nedges,
 {
   if (! rtree)
     return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      false, NULL);
+      false, NULL, NULL, NULL);
   /* The ids are collected into an array this call owns. The per-thread array
    * of the clip context lives only as long as the context that makes it, and
    * the memory an array is allocated in may be released once the call that
@@ -306,7 +368,7 @@ point_in_polygon_index(double x, double y, Edge **edges, int nedges,
    * released */
   MeosArray *results = index_result_create();
   int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, false, NULL);
+    results, false, NULL, NULL, NULL);
   meos_array_destroy(results);
   return result;
 }
@@ -336,9 +398,9 @@ point_in_polygon_index_into(double x, double y, Edge **edges, int nedges,
 {
   if (! index)
     return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      vertex, NULL);
+      vertex, NULL, NULL, NULL);
   return point_in_polygon_impl(x, y, edges, nedges, NULL, xmax, reach,
-    results, vertex, index);
+    results, vertex, index, NULL, 0);
 }
 
 /**
@@ -354,10 +416,10 @@ point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
 {
   if (! rtree)
     return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      true, NULL);
+      true, NULL, NULL, NULL);
   MeosArray *results = index_result_create();
   int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, true, NULL);
+    results, true, NULL, NULL, NULL);
   meos_array_destroy(results);
   return result;
 }
@@ -614,6 +676,8 @@ point_on_poly_boundary(double px, double py, Edge **edges, int nedges)
  * the full scan
  * @param[in] rtree R-tree over @p all_edges, or NULL to scan them all @nullable
  * @param[in] xmax Geometry bounding-box maximum abscissa, which bounds the ray
+ * @param[in] face,par Face each edge of @p all_edges bounds and the parity
+ * of each face, or @p NULL for one face (#point_in_polygon_impl)
  * @param[in] evs,ivs,mts,rrs The per-thread arrays #events, #intervals,
  * #meets and #rtree_results, which the caller reads once for all its
  * segments
@@ -621,8 +685,8 @@ point_on_poly_boundary(double px, double py, Edge **edges, int nedges)
 static void
 intervals_from_polygons(const POINT2D *a, const POINT2D *b, Edge **edges,
   int nedges, Edge **all_edges, int all_nedges, const RTree *rtree,
-  double xmax, MeosArray *evs, MeosArray *ivs, MeosArray *mts,
-  MeosArray *rrs)
+  double xmax, const int *face, uint8 *par, MeosArray *evs, MeosArray *ivs,
+  MeosArray *mts, MeosArray *rrs)
 {
   assert(a); assert(b); assert(edges); assert(nedges >= 0);
 
@@ -737,7 +801,7 @@ intervals_from_polygons(const POINT2D *a, const POINT2D *b, Edge **edges,
     double x = ax + tm * rx;
     double y = ay + tm * ry;
     if (point_in_polygon_impl(x, y, all_edges, all_nedges, rtree, xmax, 0.0,
-          rrs, false, NULL))
+          rrs, false, NULL, face, par))
     {
       Span in;
       span_set(Float8GetDatum(ta), Float8GetDatum(tb), true, true,
@@ -822,10 +886,14 @@ point_inter_points_lines(const POINT2D *a, Edge **edges, int nedges)
  * @param[in] rtree R-tree for the edges, `NULL` if no index is used @nullable
  * @param[in] cand_edges Edge array buffer of size `nedges` for storing the
  * result of an R-tree look up, `NULL` if no index is used @nullable
+ * @param[in] xmax Geometry bounding-box maximum abscissa
+ * @param[in] face,par Face each edge bounds and the parity of each face, or
+ * @p NULL for one face (#point_in_polygon_impl)
  */
 static void
 tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double xmax)
+  const RTree *rtree, Edge **cand_edges, double xmax, const int *face,
+  uint8 *par)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -865,7 +933,7 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
   {
     MeosArray *evs = events, *mts = meets;
     intervals_from_polygons(a, a, sel_edges, sel_nedges, edges, nedges, rtree,
-      xmax, evs, ivs, mts, rrs);
+      xmax, face, par, evs, ivs, mts, rrs);
     if (ivs->count == 0)
       return;
   }
@@ -887,10 +955,14 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
  * @param[in] rtree R-tree for the edges, `NULL` if no index is used @nullable
  * @param[in] cand_edges Edge array buffer of size `nedges` for storing the
  * result of an R-tree look up, `NULL` if no index is used @nullable
+ * @param[in] xmax Geometry bounding-box maximum abscissa
+ * @param[in] face,par Face each edge bounds and the parity of each face, or
+ * @p NULL for one face (#point_in_polygon_impl)
  */
 static void
 tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double xmax)
+  const RTree *rtree, Edge **cand_edges, double xmax, const int *face,
+  uint8 *par)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -906,7 +978,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
   /* Singleton sequence */
   if (seq->count == 1)
     return tpointinst_clip_edges(TSEQUENCE_INST_N(seq, 0), edges, nedges,
-      rtree, cand_edges, xmax);
+      rtree, cand_edges, xmax, face, par);
 
   bool use_index = (rtree != NULL && cand_edges != NULL);
   int32_t srid = tspatial_srid((Temporal *) seq);
@@ -950,7 +1022,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
     intervals_from_lines(a, b, sel_edges, sel_nedges, ivs, mts);
     intervals_from_arcs(a, b, sel_edges, sel_nedges);
     intervals_from_polygons(a, b, sel_edges, sel_nedges, edges, nedges, rtree,
-      xmax, evs, ivs, mts, rrs);
+      xmax, face, par, evs, ivs, mts, rrs);
     /* The array is declared before the jump below, which would otherwise skip
      * its initializer while `next_segment` reads it */
     Span *intervarr = NULL;
@@ -1041,6 +1113,12 @@ typedef struct
                             of them to amortize its construction */
   Edge **cand_edges;   /**< Buffer receiving the edges selected by the index,
                             NULL when there is no index */
+  int *face;           /**< Face each edge bounds, in the order of the edges,
+                            -1 for an edge bounding no area; NULL where the
+                            region edges bound one face */
+  int nfaces;          /**< Number of faces */
+  uint8 *par;          /**< Parity of each face, zero between two calls of
+                            #point_in_polygon_impl; NULL with @p face */
 } GeoEdgeCtx;
 
 /**
@@ -1074,7 +1152,27 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
     pfree(ctx);
     return NULL;
   }
-  ctx->edges = geom_extract_edges(geom);
+  /* A member of a collection, a triangle of a TIN and a face of a polyhedral
+   * surface may overlap another, so the face each edge bounds is kept, and a
+   * point is located against each face apart (#dist_geom_collect) */
+  if (geom->type == COLLECTIONTYPE || geom->type == TINTYPE ||
+      geom->type == POLYHEDRALSURFACETYPE)
+  {
+    ctx->edges = meos_array_create(sizeof(Edge));
+    MeosArray *faces = meos_array_create(sizeof(int));
+    dist_geom_collect(geom, ctx->edges, faces, &ctx->nfaces);
+    if (ctx->nfaces > 1)
+    {
+      ctx->face = palloc(sizeof(int) * Max(faces->count, 1));
+      memcpy(ctx->face, faces->elems, sizeof(int) * faces->count);
+      ctx->par = palloc0(ctx->nfaces);
+    }
+    else
+      ctx->nfaces = 0;
+    meos_array_destroy(faces);
+  }
+  else
+    ctx->edges = geom_extract_edges(geom);
   lwgeom_free(geom);
   ctx->nedges = (int) ctx->edges->count;
   /* Transform the edge array into an edge pointer array */
@@ -1092,6 +1190,10 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
       /* Release what the context holds before reporting the error, which may
        * not return control here */
       meos_array_destroy(ctx->edges);
+      if (ctx->face)
+      {
+        pfree(ctx->face); pfree(ctx->par);
+      }
       pfree(ctx->edge_ptrs); pfree(ctx);
       meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
         "Error when creating R-tree");
@@ -1358,12 +1460,13 @@ arc_cut_cmp(const void *a, const void *b)
  * cannot see and #arcarc_intersect_points reports separately
  * @param[in] arc The arc being clipped
  * @param[in] edges,nedges The edges of the geometry to clip against
- * @param[in] all_edges,nall,rtree,xmax What locating a point against the
- * geometry needs
+ * @param[in] all_edges,nall,rtree,xmax,face,par What locating a point
+ * against the geometry needs (#point_in_polygon_impl)
  */
 static void
 intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
-  Edge **all_edges, int nall, const RTree *rtree, double xmax)
+  Edge **all_edges, int nall, const RTree *rtree, double xmax,
+  const int *face, uint8 *par)
 {
   assert(arc); assert(edges);
   /* The parameters at which the arc meets anything, its two ends included */
@@ -1441,7 +1544,11 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
       continue;
     double mx, my;
     arc_parameter_point(arc, (lo + hi) * 0.5, &mx, &my);
-    bool inside = point_in_polygon_index(mx, my, all_edges, nall, rtree, xmax);
+    MeosArray *results = rtree ? index_result_create() : NULL;
+    bool inside = point_in_polygon_impl(mx, my, all_edges, nall, rtree, xmax,
+      0.0, results, false, NULL, face, par) != 0;
+    if (results)
+      meos_array_destroy(results);
     if (! inside)
     {
       /* A stretch a surface does not hold may still run along a line of it */
@@ -1859,7 +1966,8 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
       if (se->etype == EDGE_POLYARC || se->etype == EDGE_LINEARC)
       {
         intervals_from_arc_subject(se, ctx->edge_ptrs, ctx->nedges,
-          ctx->edge_ptrs, ctx->nedges, ctx->rtree, ctx->box.xmax);
+          ctx->edge_ptrs, ctx->nedges, ctx->rtree, ctx->box.xmax, ctx->face,
+          ctx->par);
         /* The stretches arrive in order and the points the arc merely MEETS
          * after them, so the array is sorted only where no such point falls
          * before a stretch. #arc_pieces takes a difference by walking the
@@ -1885,7 +1993,8 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
           mts);
         intervals_from_arcs(&pa, &pb, ctx->edge_ptrs, ctx->nedges);
         intervals_from_polygons(&pa, &pb, ctx->edge_ptrs, ctx->nedges,
-          ctx->edge_ptrs, ctx->nedges, ctx->rtree, ctx->box.xmax, evs, ivs,
+          ctx->edge_ptrs, ctx->nedges, ctx->rtree, ctx->box.xmax, ctx->face,
+          ctx->par, evs, ivs,
           mts, rrs);
         const Span *iv = intervals->elems;
         int cnt = (int) intervals->count;
@@ -1949,7 +2058,8 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
       intervals_from_lines(pa, pb, sel, seln, ivs, mts);
       intervals_from_arcs(pa, pb, sel, seln);
       intervals_from_polygons(pa, pb, sel, seln, ctx->edge_ptrs,
-        ctx->nedges, ctx->rtree, ctx->box.xmax, evs, ivs, mts, rrs);
+        ctx->nedges, ctx->rtree, ctx->box.xmax, ctx->face, ctx->par, evs,
+        ivs, mts, rrs);
 
       const Span *intervarr = intervals->elems;
       int count = (int) intervals->count;
@@ -2001,6 +2111,10 @@ geo_edge_ctx_free(void *ctxv)
     rtree_results = NULL;
   }
   meos_array_destroy(ctx->edges);
+  if (ctx->face)
+  {
+    pfree(ctx->face); pfree(ctx->par);
+  }
   pfree(ctx->edge_ptrs);
   pfree(ctx);
   return;
@@ -2315,11 +2429,11 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   {
     case TINSTANT:
       tpointinst_clip_edges((TInstant *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, ctx->box.xmax);
+        ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
       break;
     case TSEQUENCE:
       tpointseq_clip_edges((TSequence *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, ctx->box.xmax);
+        ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
       break;
     default: /* TSEQUENCESET */
     {
@@ -2327,7 +2441,8 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
       TSequenceSet *ss = (TSequenceSet *) temp;
       for (int i = 0; i < ss->count; i++)
         tpointseq_clip_edges(TSEQUENCESET_SEQ_N(ss, i), ctx->edge_ptrs,
-          ctx->nedges, ctx->rtree, ctx->cand_edges, ctx->box.xmax);
+          ctx->nedges, ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face,
+          ctx->par);
     }
   }
 
@@ -2422,11 +2537,14 @@ tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs,
  * O(nedges) test into O(log nedges + candidates). An excluded edge is farther
  * than @p dist from the point along one axis alone, so it cannot satisfy the
  * distance test and the result is identical to the full scan. The interior
- * test inherits the same pruning from #point_in_polygon_impl
+ * test inherits the same pruning from #point_in_polygon_impl, and reads
+ * the faces @p face gives each edge, through the parities @p par, as it
+ * does
  */
 static bool
 point_geom_within(double px, double py, Edge **edges, int nedges,
-  double dist, const RTree *rtree, int32_t srid, double xmax)
+  double dist, const RTree *rtree, int32_t srid, double xmax,
+  const int *face, uint8 *par)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -2451,7 +2569,7 @@ point_geom_within(double px, double py, Edge **edges, int nedges,
         return true;
   }
   return point_in_polygon_impl(px, py, edges, nedges, rtree, xmax, 0.0,
-    rrs, false, NULL) ? true : false;
+    rrs, false, NULL, face, par) ? true : false;
 }
 
 /**
@@ -2578,14 +2696,16 @@ within_roots_from_edge(double ax, double ay, double rx, double ry,
  * @param[in] rtree R-tree over @p all_edges, or NULL to scan them all @nullable
  * @param[in] srid,xmax SRID and geometry bounding-box maximum abscissa, used
  * to query @p rtree
+ * @param[in] face,par Face each edge of @p all_edges bounds and the parity
+ * of each face, or @p NULL for one face (#point_in_polygon_impl)
  * @param[in] evs,ivs The per-thread arrays #events and #intervals, which the
  * caller reads once for all its segments
  */
 static void
 intervals_within_edges(const POINT2D *a, const POINT2D *b, Edge **sel_edges,
   int sel_nedges, Edge **all_edges, int all_nedges, double dist,
-  const RTree *rtree, int32_t srid, double xmax, MeosArray *evs,
-  MeosArray *ivs)
+  const RTree *rtree, int32_t srid, double xmax, const int *face, uint8 *par,
+  MeosArray *evs, MeosArray *ivs)
 {
   evs->count = 0;
   const double ax = a->x, ay = a->y;
@@ -2627,7 +2747,7 @@ intervals_within_edges(const POINT2D *a, const POINT2D *b, Edge **sel_edges,
     const double tm = 0.5 * (ta + tb);
     const double x = ax + tm * rx, y = ay + tm * ry;
     if (point_geom_within(x, y, all_edges, all_nedges, dist, rtree,
-          srid, xmax))
+          srid, xmax, face, par))
     {
       Span in;
       span_set(Float8GetDatum(ta), Float8GetDatum(tb), true, true,
@@ -2650,7 +2770,7 @@ intervals_within_edges(const POINT2D *a, const POINT2D *b, Edge **sel_edges,
     const double t = ev[i];
     const double x = ax + t * rx, y = ay + t * ry;
     if (point_geom_within(x, y, all_edges, all_nedges, dist, rtree,
-          srid, xmax))
+          srid, xmax, face, par))
     {
       Span in;
       span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
@@ -2667,13 +2787,14 @@ intervals_within_edges(const POINT2D *a, const POINT2D *b, Edge **sel_edges,
  */
 static void
 tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
-  double dist, const RTree *rtree, int32_t srid, double xmax)
+  double dist, const RTree *rtree, int32_t srid, double xmax,
+  const int *face, uint8 *par)
 {
   assert(inst); assert(edges); assert(nedges > 0);
   assert(inst->temptype == T_TGEOMPOINT);
   const POINT2D *a = tpointinst_point2d(inst);
   if (! point_geom_within(a->x, a->y, edges, nedges, dist, rtree, srid,
-        xmax))
+        xmax, face, par))
     return;
   Span s;
   span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
@@ -2685,10 +2806,14 @@ tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
 /**
  * @brief Add to the period array the sub-periods of a temporal sequence point
  * with linear interpolation during which it is within @p dist of a geometry
+ * @param[in] face,nfaces,par Face each edge bounds, the number of faces and
+ * the parity of each face, or @p NULL, 0 and @p NULL for one face
+ * (#point_in_polygon_impl, #motion_edges_init)
  */
 static void
 tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double dist, double xmax)
+  const RTree *rtree, Edge **cand_edges, double dist, double xmax,
+  const int *face, int nfaces, uint8 *par)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -2703,7 +2828,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   /* Singleton sequence */
   if (seq->count == 1)
     return tpointinst_dwithin_edges(TSEQUENCE_INST_N(seq, 0), edges, nedges,
-      dist, rtree, tspatial_srid((Temporal *) seq), xmax);
+      dist, rtree, tspatial_srid((Temporal *) seq), xmax, face, par);
 
   bool use_index = (rtree != NULL && cand_edges != NULL);
   int32_t srid = tspatial_srid((Temporal *) seq);
@@ -2716,7 +2841,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   int64 *exact_lo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   MotionEdges me;
-  motion_edges_init(&me, (const Edge *const *) edges, nedges, NULL, 0);
+  motion_edges_init(&me, (const Edge *const *) edges, nedges, face, nfaces);
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
@@ -2771,7 +2896,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
     /* Reset and compute the within intervals for this segment */
     ivs->count = 0;
     intervals_within_edges(a, b, sel_edges, sel_nedges, edges, nedges, dist,
-      rtree, srid, xmax, evs, ivs);
+      rtree, srid, xmax, face, par, evs, ivs);
     /* The array is declared before the jump below, which would otherwise skip
      * its initializer while `next_segment` reads it */
     Span *intervarr = NULL;
@@ -2891,14 +3016,16 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   {
     case TSEQUENCE:
       tpointseq_dwithin_edges((TSequence *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax);
+        ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax, ctx->face,
+        ctx->nfaces, ctx->par);
       break;
     default: /* TSEQUENCESET */
     {
       TSequenceSet *ss = (TSequenceSet *) temp;
       for (int i = 0; i < ss->count; i++)
         tpointseq_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx->edge_ptrs,
-          ctx->nedges, ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax);
+          ctx->nedges, ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax,
+          ctx->face, ctx->nfaces, ctx->par);
     }
   }
 

@@ -196,6 +196,8 @@ extern TInstant *nai_value_of(const Temporal *temp, TInstant *inst);
 extern bool dist_geom_build(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);
+extern void dist_geom_collect(const LWGEOM *lw, MeosArray *edges,
+  MeosArray *faces, int *nfaces);
 extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
   double dcy, const Edge *e, double *b, double *c);
 extern int dist_arc_crossings(double cx1, double cy1, double dcx, double dcy,

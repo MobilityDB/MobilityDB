@@ -200,7 +200,7 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
  * the plane. The parts of a multipolygon or a multisurface do not overlap, so
  * together they are one face. An edge bounding no region is of no face, -1
  */
-static void
+void
 dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
   int *nfaces)
 {
@@ -1163,6 +1163,17 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
     double m = dist_minfun(A, Be, Ce, r1, dr, 0.0, 1.0, &rt);
     if (m < best) { best = m; bt = rt; }
   }
+  /* A radius that does not change: the least is the distance of the path of
+   * the centre to the arc less the radius, the double nearest it where the
+   * disc stands clear of the arc and not positive where it reaches it, both
+   * decided exactly (#arc_distance_offset_exact); the candidates above date
+   * it and rank an overlap */
+  if (r1 == r2)
+  {
+    const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+    double exact = arc_distance_offset_exact(c1, c2, e, r1, best);
+    best = (exact > 0.0) ? exact : fmin(best, 0.0);
+  }
   if (out_t)
     *out_t = bt;
   return best;
@@ -1182,8 +1193,12 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
  * stationary points, whose squared equation (Q')^2 = 4 dr^2 Q is independent
  * of the sign branch and of R (identical to #dist_minfun). Where phi(t) is
  * outside the span the nearest arc point is an endpoint, covered by the two
- * endpoint point-distance minimisations. Taking the minimum over the
- * angle-gated on-span candidates and the two endpoint candidates is exact.
+ * endpoint point-distance minimisations. The minimum over the angle-gated
+ * on-span candidates and the two endpoint candidates is read in doubles. For
+ * a radius that does not change, the least is the distance of the path of the
+ * centre to the arc less the radius, and the value is the double nearest it,
+ * decided exactly (#arc_distance_offset_exact), or not positive where the disc
+ * reaches the arc.
  */
 double
 dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
@@ -1575,8 +1590,11 @@ static bool
 dist_nad_held(DistCands *n, const void *payload)
 {
   const DistNadCand *c = payload;
-  double m = dist_segm_edge_mindist(c->cx1, c->cy1, c->cx2, c->cy2, c->r1,
-    c->r2, c->e);
+  double m = (c->e->etype == EDGE_LINEARC || c->e->etype == EDGE_POLYARC) ?
+    dist_segm_arc_mindist(c->cx1, c->cy1, c->cx2, c->cy2, c->r1, c->r2,
+      c->e) :
+    dist_segm_edge_mindist(c->cx1, c->cy1, c->cx2, c->cy2, c->r1, c->r2,
+      c->e);
   if (m < n->best)
     n->best = m;
   return false;
@@ -1635,16 +1653,35 @@ dist_nad_exact(DistCands *n)
  * @param[in] e The edge
  * @param[in] below The value above which the caller reads nothing
  * @param[out] lo,hi The bounds, lo positive
- * @return false for an arc, where a bound declines, or where the disc may
+ * @return false for an arc of a radius that changes, where a bound declines,
+ * or where the disc may
  * reach the edge, which leaves the edge to the exact kernels
  */
 static bool
 dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double below, double *lo, double *hi)
 {
-  if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
-    return false;
   bool bounded;
+  if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
+  {
+    /* An arc of a disc of constant radius, a point included: what
+     * #dist_segm_arc_mindist answers where the disc stands clear is
+     * #arc_distance_offset_exact, not below the bound of the circle
+     * (#arc_distance_offset_lower) and not above the distance of either end
+     * of the arc, a point of it, to the path of the centre
+     * (#point_segment_bounds); a radius that changes, or a disc that may
+     * reach the circle, is left to the exact kernel */
+    const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+    double l[2], h[2];
+    if (r1 != r2 || ! arc_distance_offset_lower(c1, c2, e, r1, lo) ||
+        ! point_segment_bounds(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, &l[0],
+          &h[0]) ||
+        ! point_segment_bounds(e->x2, e->y2, cx1, cy1, cx2, cy2, r1, &l[1],
+          &h[1]))
+      return false;
+    *hi = fmin(h[0], h[1]);
+    return true;
+  }
   if (cx1 == cx2 && cy1 == cy2)
     bounded = dist_rest_bounds(cx1, cy1, r1, r2, e, lo, hi);
   else if (r1 == r2 && e->x1 == e->x2 && e->y1 == e->y2)
