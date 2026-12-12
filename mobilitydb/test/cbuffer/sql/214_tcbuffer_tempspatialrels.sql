@@ -272,6 +272,16 @@ SELECT tTouches(geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0)
 SELECT tTouches(geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))', tcbuffer '[Cbuffer(Point(10 0),1)@2001-01-01, Cbuffer(Point(10 10),1)@2001-01-03]');
 -- Circular arc (a curve, not a region): the disc grazes the arc
 SELECT tTouches(geometry 'CircularString(5 0, 4 3, 0 5)', tcbuffer '[Cbuffer(Point(10 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-03]');
+-- A disc crossing a square touches it at the two instants it is externally
+-- tangent, its centre at x = -1 and x = 3, and overlaps it in between
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-3 1),1)@2001-01-01, Cbuffer(Point(5 1),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+-- A disc tangent to the circle of radius 1 at (1 0), where its two arcs meet
+SELECT tTouches(tcbuffer '[Cbuffer(Point(1.5 -2),0.5)@2001-01-01, Cbuffer(Point(1.5 3),0.5)@2001-01-06]', geometry 'CurvePolygon(CircularString(1 0,0 1,-1 0,0 -1,1 0))');
+-- A disc passing an arc of the circle of radius 1 along y = 0.5 is tangent to
+-- it at the four instants its centre is at distance 1.25 and 0.75 from the
+-- origin, irrational fractions of the segment, each dated to the nearest
+-- microsecond
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-2 0.5),0.25)@2001-01-01, Cbuffer(Point(2 0.5),0.25)@2001-01-02]', geometry 'CircularString(1 0,0 1,-1 0)');
 
 /* Errors */
 SELECT tTouches(geometry 'SRID=5676;Point(1 1)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');

@@ -1151,7 +1151,7 @@ tcbuffer_geo_ctx_nsegs(const void *ctxv)
  * can have against the geometry of a context
  * @details Each edge yields at most eight roots (#tcbuffersegm_edge_within_roots,
  * #tcbuffersegm_arc_within_roots), so the number sizes the output of
- * #tcbufferseg_touch_roots and #tcbufferseg_boundary_roots
+ * #tcbufferseg_boundary_roots
  */
 int
 tcbufferseg_roots_max(const void *ctxv)
@@ -1312,6 +1312,45 @@ tcbuffer_double_cmp(const void *a, const void *b)
 }
 
 /**
+ * @brief Set in @p c0 and @p c1 the centres of a linear moving disc segment
+ * and in the candidates of a context the edges of its geometry within the
+ * reach of the segment at a distance (#motion_edges_reach_box), and return
+ * their number, describing the edges first (#motion_edges_init)
+ */
+static int
+tcbufferseg_edges_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
+  TcbufferGeoCtx *ctx, double *c0, double *c1)
+{
+  if (! ctx->eptrs)
+  {
+    ctx->eptrs = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
+    ctx->cand = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
+    for (int i = 0; i < ctx->g.n; i++)
+      ctx->eptrs[i] = &ctx->g.segs[i];
+    motion_edges_init(&ctx->me, (const Edge *const *) ctx->eptrs, ctx->g.n,
+      ctx->g.face, ctx->g.nfaces);
+  }
+  const POINT2D *p1 = cbuffer_point2d_p(cb1);
+  const POINT2D *p2 = cbuffer_point2d_p(cb2);
+  c0[0] = p1->x;
+  c0[1] = p1->y;
+  c1[0] = p2->x;
+  c1[1] = p2->y;
+  /* The R-tree holds the boxes of the edges and meets the box of the reach
+   * wherever the engine's own test does, so it gives every candidate */
+  double box[4];
+  motion_edges_reach_box(c0, c1, cb1->radius, cb2->radius, dist, box);
+  STBox query;
+  stbox_set(true, false, false, 0, box[0], box[1], box[2], box[3], 0, 0,
+    NULL, &query);
+  int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
+    dist_pip_results);
+  for (int j = 0; j < ncand; j++)
+    ctx->cand[j] = &ctx->g.segs[INDEX_RESULT_ID_N(dist_pip_results, j)];
+  return ncand;
+}
+
+/**
  * @brief Return the number of periods during which one linear moving disc
  * segment of @p D microseconds is within a distance of the geometry of a
  * context, decided exactly
@@ -1330,31 +1369,35 @@ tcbufferseg_within_exact_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
   double dist, const void *ctxv, int64 D, int64 *lo, int64 *hi)
 {
   TcbufferGeoCtx *ctx = (TcbufferGeoCtx *) ctxv;
-  if (! ctx->eptrs)
-  {
-    ctx->eptrs = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
-    ctx->cand = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
-    for (int i = 0; i < ctx->g.n; i++)
-      ctx->eptrs[i] = &ctx->g.segs[i];
-    motion_edges_init(&ctx->me, (const Edge *const *) ctx->eptrs, ctx->g.n,
-      ctx->g.face, ctx->g.nfaces);
-  }
-  const POINT2D *p1 = cbuffer_point2d_p(cb1);
-  const POINT2D *p2 = cbuffer_point2d_p(cb2);
-  const double c0[2] = {p1->x, p1->y}, c1[2] = {p2->x, p2->y};
-  /* The R-tree holds the boxes of the edges and meets the box of the reach
-   * wherever the engine's own test does, so it gives every candidate */
-  double box[4];
-  motion_edges_reach_box(c0, c1, cb1->radius, cb2->radius, dist, box);
-  STBox query;
-  stbox_set(true, false, false, 0, box[0], box[1], box[2], box[3], 0, 0,
-    NULL, &query);
-  int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
-    dist_pip_results);
-  for (int j = 0; j < ncand; j++)
-    ctx->cand[j] = &ctx->g.segs[INDEX_RESULT_ID_N(dist_pip_results, j)];
+  double c0[2], c1[2];
+  int ncand = tcbufferseg_edges_ctx(cb1, cb2, dist, ctx, c0, c1);
   return motion_edges_dwithin_periods(c0, c1, cb1->radius, cb2->radius,
     &ctx->me, (const Edge *const *) ctx->cand, ncand, dist, D, lo, hi);
+}
+
+/**
+ * @brief Return the number of contact instants of one linear moving disc
+ * segment of @p D microseconds with the geometry of a context, decided
+ * exactly
+ * @details The single contact engine (#motion_edges_contacts), each contact
+ * dated to the nearest microsecond from the start of the segment
+ * @param[in] cb1,cb2 Disc at the start and at the end of the segment
+ * @param[in] ctxv Geometry context (#tcbuffer_geo_ctx_make)
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
+ * @param[in] first True to stop at the first contact, for the ever touches
+ * @param[out] out Microseconds of the contacts, room for twice
+ * #MOTION_EDGE_PERIODS times the number of edges of the context
+ */
+int
+tcbufferseg_contacts_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, int64 D, TimestampTz lower, bool first, int64 *out)
+{
+  TcbufferGeoCtx *ctx = (TcbufferGeoCtx *) ctxv;
+  double c0[2], c1[2];
+  int ncand = tcbufferseg_edges_ctx(cb1, cb2, 0.0, ctx, c0, c1);
+  return motion_edges_contacts(c0, c1, cb1->radius, cb2->radius, &ctx->me,
+    (const Edge *const *) ctx->cand, ncand, D, lower, first, out);
 }
 
 /*****************************************************************************
@@ -1376,96 +1419,10 @@ tcbufferseg_within_exact_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
  *****************************************************************************/
 
 /**
- * @brief Tolerance on the signed boundary distance at a contact instant the
- * walk constructs
- * @details A disc at an input instant is decided exactly: one of a positive
- * radius by #tcbuffer_disc_boundary_sign, one of a zero radius as its centre
- * (#tcbuffer_disc_point_rel).
- */
-#define TCBUFFER_TOUCH_EPS 1e-9
-
-/**
- * @brief Return the signed nearest boundary distance of a stationary disk
- * @details The distance is the minimum over the geometry boundary edges of
- * dist(centre, edge) - radius, without the interior-overlap clamp of
- * #dist_segm_nad. The function also sets @p inside to whether the centre lies
- * strictly inside a polygon of the geometry.
- */
-static double
-tcbuffer_disc_signed_boundary(double cx, double cy, double r,
-  const DistGeom *g, bool *inside)
-{
-  *inside = g->has_poly && dist_geom_point_inside(cx, cy, g);
-  /* Every caller only tests the signed boundary distance sg = dist(centre,edge)
-   * - r against the +/-eps contact band, so only edges within r + eps of the
-   * centre can change a decision. Bound the scan to that reach: when the true
-   * minimum is <= eps the closest edge lies within reach so `best` equals the
-   * global minimum exactly; otherwise `best` stays > eps (or DBL_MAX), which 
-   * the callers treat identically to any other value above the band. This is a
-   * fixed reach box query, result-identical to the full running-minimum scan. */
-  double reach = r + TCBUFFER_TOUCH_EPS;
-  double reach2 = reach * reach;
-  STBox query;
-  stbox_set(true, false, false, 0, cx - reach, cx + reach, cy - reach,
-    cy + reach, 0, 0, NULL, &query);
-  int nc = rtree_search_intl(g->rtree, INDEX_OVERLAPS, &query, dist_pip_results);
-  /* The straight edges are held by the bounds of #dist_rest_bounds
-   * (#DistCands): the minimum lies between the least lower and the least
-   * upper bound, and every caller compares it with the contact band alone, so
-   * where those bounds keep both ends of the band outside, any value between
-   * them decides as the exact minimum does. Only otherwise is the exact
-   * distance read, of the edges whose lower bound reaches below the least
-   * upper bound, among which the minimum lies, each the unit at rest of the
-   * disc against it (#dist_nad_init) */
-  DistCands n;
-  dist_nad_init(&n);
-  double lobest = DBL_MAX;
-  for (int j = 0; j < nc; j++)
-  {
-    int id = INDEX_RESULT_ID_N(dist_pip_results, j);
-    const Edge *ed = &g->segs[id];
-    if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cx, cy,
-        cx, cy) > reach2)
-      continue;
-    double lo, hi;
-    if (! (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) &&
-        dist_rest_bounds(cx, cy, r, r, ed, &lo, &hi))
-    {
-      if (lo > n.minhi || lo >= n.best)
-        continue;
-      *(DistNadCand *) dist_cands_push(&n, lo, hi) =
-        (DistNadCand) {cx, cy, r, cx, cy, r, ed};
-      lobest = fmin(lobest, lo);
-      continue;
-    }
-    double m = (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) ?
-      dist_segm_arc_mindist(cx, cy, cx, cy, r, r, ed) :
-      dist_segm_edge_mindist(cx, cy, cx, cy, r, r, ed);
-    if (m < n.best)
-      n.best = m;
-  }
-  if (n.ncand > 0)
-  {
-    /* The bounds of the least straight edge, against the least exact one */
-    double lo = fmin(lobest, n.best), hi = fmin(n.minhi, n.best);
-    bool decided = (lo > TCBUFFER_TOUCH_EPS) ||
-      (hi < - TCBUFFER_TOUCH_EPS) ||
-      (lo > - TCBUFFER_TOUCH_EPS && hi < TCBUFFER_TOUCH_EPS);
-    if (decided)
-      n.best = hi;
-    else
-      /* The signed distance may fall below zero, so no floor stops it */
-      dist_nad_settle(&n, -INFINITY);
-  }
-  return dist_cands_answer(&n);
-}
-
-/**
  * @brief Return the sign of the signed nearest boundary distance of a
  * stationary disk, decided exactly
  * @details The sign of the minimum over the boundary edges of
- * dist(centre, edge) - radius, which #tcbuffer_disc_signed_boundary rounds:
- * 1 where the disk clears the boundary, 0 where it is tangent to it, -1 where
+ * dist(centre, edge) - radius: 1 where the disk clears the boundary, 0 where it is tangent to it, -1 where
  * it crosses it. A straight edge whose bounds (#dist_rest_bounds) lie above
  * zero clears the disk, and one whose bounds lie below crosses it, which
  * settles the sign at once; an edge they leave across zero is read by
@@ -1643,24 +1600,18 @@ tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctxv, bool strict)
 }
 
 /**
- * @brief Append to @p outt the normalized times in (0,1) at which the signed
- * boundary distance of a linearly moving disk vanishes
- * @details Only the contacts made from outside the geometry are kept when
- * @p outside_only is true. The candidate crossing times are the same region
- * roots the within kernel uses (#tcbuffersegm_edge_within_roots /
- * #tcbuffersegm_arc_within_roots at distance 0, where
- * dist(centre, edge) == radius). A contact time (@p outside_only true) is
- * kept only when the signed boundary distance vanishes there — not an
- * interior penetration where a nearer edge makes the signed minimum negative,
- * nor a spurious root of the squared equation where it stays positive. A
- * breakpoint (@p outside_only false) is every candidate: the callers read the
- * relationship exactly between two of them, so a spurious one only splits a
- * stretch. Returns the number of times written, at most @p maxout, which
- * #tcbufferseg_roots_max bounds
+ * @brief Append to @p outt the normalized times in (0,1) at which the disk
+ * boundary and the geometry boundary of a linearly moving disk can be tangent
+ * @details The candidate times are the same region roots the within kernel
+ * uses (#tcbuffersegm_edge_within_roots / #tcbuffersegm_arc_within_roots at
+ * distance 0, where dist(centre, edge) == radius), each a breakpoint: the
+ * callers read the relationship exactly between two of them, so a spurious
+ * one only splits a stretch. Returns the number of times written, at most
+ * @p maxout, which #tcbufferseg_roots_max bounds
  */
 static int
 tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
-  const void *ctxv, double *outt, int maxout, bool outside_only)
+  const void *ctxv, double *outt, int maxout)
 {
   /* A segment clear of the box of the geometry has no contact time */
   if (tcbufferseg_clear_of_box_ctx(cb1, cb2, ctxv))
@@ -1714,40 +1665,11 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
     double t = cand[i];
     if (t <= 0.0 || t >= 1.0 || (nout > 0 && t - last <= MEOS_GEOM_TOLERANCE))
       continue;
-    if (! outside_only)
-    {
-      outt[nout++] = t;
-      last = t;
-      continue;
-    }
-    double cx = floatsegm_interpolate(cx1, cx2, t),
-      cy = floatsegm_interpolate(cy1, cy2, t);
-    double r = floatsegm_interpolate(r1, r2, t);
-    bool inside;
-    double sg = tcbuffer_disc_signed_boundary(cx, cy, r, &ctx->g, &inside);
-    if (! inside && fabs(sg) <= TCBUFFER_TOUCH_EPS)
-    {
-      outt[nout++] = t;
-      last = t;
-    }
+    outt[nout++] = t;
+    last = t;
   }
   pfree(cand);
   return nout;
-}
-
-/**
- * @brief Append to @p outt the normalized times in (0,1) at which a linearly
- * moving disk touches the geometry
- * @details A touch requires the interiors to be disjoint, so a vanishing signed
- * boundary distance reached with the centre inside a polygon — the disk grazing
- * the boundary from within — is not a contact and is left out. Returns the
- * number of contact times written (at most @p maxout)
- */
-int
-tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
-  const void *ctxv, double *outt, int maxout)
-{
-  return tcbufferseg_sg_roots(cb1, cb2, ctxv, outt, maxout, true);
 }
 
 /**
@@ -1756,9 +1678,10 @@ tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
  * from either side
  * @details These are the instants at which the geometry can start or stop
  * containing or covering the disk, so they are the sub-interval breakpoints of
- * the contains/covers kernels. Unlike #tcbufferseg_touch_roots this keeps the
- * internal tangency, where the disk grazes the boundary from within and
- * containment changes but no touch occurs. Every candidate root is kept, the
+ * the contains/covers kernels, and of the stretches a disk sliding tangent to
+ * the boundary touches it. They hold the internal tangency, where the disk
+ * grazes the boundary from within and containment changes but no touch
+ * occurs. Every candidate root is kept, the
  * relationship being read exactly between two of them by the callers. Returns
  * the number of times written, in ascending order (at most @p maxout, which
  * #tcbufferseg_roots_max bounds). The context is that of a geometry; the periods against
@@ -1769,7 +1692,7 @@ tcbufferseg_boundary_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   const void *ctxv, double *outt, int maxout)
 {
   assert(*(const int *) ctxv == TCBUF_CTX_GEO);
-  return tcbufferseg_sg_roots(cb1, cb2, ctxv, outt, maxout, false);
+  return tcbufferseg_sg_roots(cb1, cb2, ctxv, outt, maxout);
 }
 
 /**

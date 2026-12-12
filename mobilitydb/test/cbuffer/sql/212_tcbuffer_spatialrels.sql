@@ -302,6 +302,10 @@ SELECT aTouches(tcbuffer '[Cbuffer(Point(-5 0),0)@2001-01-01, Cbuffer(Point(5 0)
 -- Running along an edge of the polygon touches it at every instant
 SELECT aTouches(tcbuffer '[Cbuffer(Point(-1 -1),0)@2001-01-01, Cbuffer(Point(-1 1),0)@2001-01-02]', geometry 'Polygon((-1 -1,-1 1,1 1,1 -1,-1 -1))');
 SELECT aTouches(tcbuffer '[Cbuffer(Point(-1 -1),0)@2001-01-01, Cbuffer(Point(-1 1),0)@2001-01-02]', geometry 'Triangle((-1 -1,-1 1,1 1,-1 -1))');
+-- A disc crossing a square is externally tangent to it twice in one segment;
+-- passing above it, never
+SELECT eTouches(tcbuffer '[Cbuffer(Point(-3 1),1)@2001-01-01, Cbuffer(Point(5 1),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT eTouches(tcbuffer '[Cbuffer(Point(-3 3.5),1)@2001-01-01, Cbuffer(Point(5 3.5),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 -- the same four relationships asked of the trajectory as a temporal point
 SELECT eTouches(tgeompoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]', geometry 'Polygon((-1 -1,-1 1,1 1,1 -1,-1 -1))');
 SELECT eTouches(tgeompoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]', geometry 'Linestring(-1 -1,1 1)');
