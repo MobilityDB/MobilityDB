@@ -232,7 +232,7 @@ In order, each in place of the refusal it answers:
    contact of section 3: merged as #3497. `dwithin` already reads the distance; since #3497
    `eDwithin` against a geometry stops at the first segment within the distance. CGAL judges the
    1107 rows whose body does not turn and the bounded search of section 6 the 693 that turn;
-   `eIntersects` on the 1000 rows of a translating body costs 0.52 of GEOS 3.14 answering them
+   `eIntersects` on the 1000 rows of a translating body reads a kernel speed of 1.9 against GEOS 3.14 answering them
    from the placed bodies.
 2. **The rigid-geometry commits of #3347**, the step and discrete path of the relationships at an
    instant, rebased onto master, which carries #3497, so the linear path and the path at the instants meet in one
