@@ -934,7 +934,7 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
   assert(inst); assert(edges); assert(nedges > 0);
   assert(inst->temptype == T_TGEOMPOINT);
 
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst));
+  const POINT2D *a = tpointinst_point2d(inst);
 
   /* Edges to process: all of them (default) or those filtered by an R-tree */
   Edge **sel_edges = edges;
@@ -1013,7 +1013,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
 
   /* Initialize variables for the loop */
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   bool lower_inc = seq->period.lower_inc;
   /* Edges to process: either all of them or those filtered by an R-tree */
   Edge **sel_edges = edges;
@@ -1022,7 +1022,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
 
     /* Filter the edges to process by a R-tree, if any */
@@ -2771,7 +2771,7 @@ tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
 {
   assert(inst); assert(edges); assert(nedges > 0);
   assert(inst->temptype == T_TGEOMPOINT);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst));
+  const POINT2D *a = tpointinst_point2d(inst);
   if (! point_geom_within(a->x, a->y, edges, nedges, dist, rtree, srid,
         xmax))
     return;
@@ -2808,7 +2808,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   bool use_index = (rtree != NULL && cand_edges != NULL);
   int32_t srid = tspatial_srid((Temporal *) seq);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   bool lower_inc = seq->period.lower_inc;
   Edge **sel_edges = edges;
   int sel_nedges = nedges;
@@ -2816,12 +2816,12 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   int64 *exact_lo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   MotionEdges me;
-  motion_edges_init(&me, (const Edge *const *) edges, nedges);
+  motion_edges_init(&me, (const Edge *const *) edges, nedges, NULL, 0);
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
 
     /* Filter the edges by an R-tree, querying the box of the reach of the
@@ -3320,7 +3320,7 @@ tpointseq_distance_geom(const TSequence *seq, const DistGeomCtx *ctx)
   if (seq->count == 1)
   {
     const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
-    const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *p = tpointinst_point2d(inst);
     double d = tpoint_distance_geom_at(p, p, inst->t, inst->t, inst->t, ctx);
     TInstant *resinst = tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
     TSequence *res = tsequence_make(&resinst, 1, true, true, LINEAR, NORMALIZE);
@@ -3343,18 +3343,18 @@ tpointseq_distance_geom(const TSequence *seq, const DistGeomCtx *ctx)
   TInstant **instants = palloc(sizeof(TInstant *) * maxinsts);
   int ninsts = 0;
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   {
     const TInstant *instb = TSEQUENCE_INST_N(seq, 1);
     instants[ninsts++] = tinstant_make(Float8GetDatum(tpoint_distance_geom_at(
-      a, DATUM_POINT2D_P(tinstant_value_p(instb)), inst1->t, instb->t,
+      a, tpointinst_point2d(instb), inst1->t, instb->t,
       inst1->t, ctx)), T_TFLOAT, inst1->t);
   }
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     const double ax = ldexp(a->x, scale), ay = ldexp(a->y, scale),
       rx = ldexp(b->x, scale) - ax, ry = ldexp(b->y, scale) - ay;
 

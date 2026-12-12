@@ -886,22 +886,6 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Return the squared 2D distance between two axis-aligned bounding
- * boxes, 0 when they overlap
- * @note The square is returned so that the callers compare it with a squared
- * distance, as the geometry distance prune does, the square root being
- * monotonic and both compared values non-negative
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
-
-/**
  * @brief Return true if a stationary disc (centre @p cx,@p cy, radius @p r) is
  * within @p dist of the geometry
  * @details Byte-identical to the boolean `nad(stationary disc) <= dist`: the
@@ -1330,10 +1314,10 @@ tcbuffer_double_cmp(const void *a, const void *b)
 /**
  * @brief Return the number of periods during which one linear moving disc
  * segment of @p D microseconds is within a distance of the geometry of a
- * context, decided exactly, or -1 for a geometry it does not answer
+ * context, decided exactly
  * @details The single within engine (#motion_edges_dwithin_periods), which
- * does not answer faces that overlap; the bounds are microseconds from the
- * start of the segment
+ * reads the faces of the geometry apart, so faces that overlap are read as
+ * their union; the bounds are microseconds from the start of the segment
  * @param[in] cb1,cb2 Disc at the start and at the end of the segment
  * @param[in] dist Distance
  * @param[in] ctxv Geometry context (#tcbuffer_geo_ctx_make)
@@ -1346,15 +1330,14 @@ tcbufferseg_within_exact_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
   double dist, const void *ctxv, int64 D, int64 *lo, int64 *hi)
 {
   TcbufferGeoCtx *ctx = (TcbufferGeoCtx *) ctxv;
-  if (ctx->g.face)
-    return -1;
   if (! ctx->eptrs)
   {
     ctx->eptrs = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
     ctx->cand = palloc(sizeof(Edge *) * Max(ctx->g.n, 1));
     for (int i = 0; i < ctx->g.n; i++)
       ctx->eptrs[i] = &ctx->g.segs[i];
-    motion_edges_init(&ctx->me, (const Edge *const *) ctx->eptrs, ctx->g.n);
+    motion_edges_init(&ctx->me, (const Edge *const *) ctx->eptrs, ctx->g.n,
+      ctx->g.face, ctx->g.nfaces);
   }
   const POINT2D *p1 = cbuffer_point2d_p(cb1);
   const POINT2D *p2 = cbuffer_point2d_p(cb2);
@@ -1372,102 +1355,6 @@ tcbufferseg_within_exact_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
     ctx->cand[j] = &ctx->g.segs[INDEX_RESULT_ID_N(dist_pip_results, j)];
   return motion_edges_dwithin_periods(c0, c1, cb1->radius, cb2->radius,
     &ctx->me, (const Edge *const *) ctx->cand, ncand, dist, D, lo, hi);
-}
-
-/**
- * @brief Return the number of within-distance sub-intervals of one linear
- * moving disc segment
- * @details The sub-intervals are returned as normalized [0,1] time ranges in
- * @p outlo / @p outhi. The crossing candidates come from the per-edge roots
- * and each sub-interval is classified with the exact interior-aware unit
- * distance.
- */
-int
-tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
-  const void *ctxv, double *outlo, double *outhi, int maxout)
-{
-  const TcbufferGeoCtx *ctx = (const TcbufferGeoCtx *) ctxv;
-  double cx1, cy1, r1, cx2, cy2, r2;
-  cbuffer_disc(cb1, &cx1, &cy1, &r1);
-  cbuffer_disc(cb2, &cx2, &cy2, &r2);
-  int ncap = tcbufferseg_roots_max(ctxv);
-  double *cand = palloc(sizeof(double) * ncap);
-  int nc = 0;
-  cand[nc++] = 0.0;
-  cand[nc++] = 1.0;
-  /* A within root needs dist(centre(t), edge) - radius(t) == dist at some t, and
-   * the moving centre stays inside its box, so an edge whose box is farther than
-   * dist + max(r1,r2) from that box keeps that quantity strictly above dist and
-   * yields no root. Query the R-tree with the swept box grown by that reach so
-   * the root search visits only the boundary near the swept disk; the per-edge
-   * prune keeps the candidate set identical to the flat scan, and the roots are
-   * sorted afterwards so the visit order does not matter. */
-  double cxmin = fmin(cx1, cx2), cxmax = fmax(cx1, cx2);
-  double cymin = fmin(cy1, cy2), cymax = fmax(cy1, cy2);
-  double reach = dist + fmax(r1, r2);
-  double reach2 = reach * reach;
-  STBox query;
-  stbox_set(true, false, false, 0, cxmin - reach, cxmax + reach, cymin - reach,
-    cymax + reach, 0, 0, NULL, &query);
-  int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
-    dist_pip_results);
-  /* The solvers read the radius grown by the distance */
-  int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1 + dist, r2 + dist,
-    &ctx->g);
-  const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
-    sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
-    sr2 = ldexp(r2, sk), sdist = ldexp(dist, sk);
-  for (int j = 0; j < ncand; j++)
-  {
-    const Edge *ed =
-      &ctx->g.segs[INDEX_RESULT_ID_N(dist_pip_results, j)];
-    if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax, cxmin,
-        cymin, cxmax, cymax) > reach2)
-      continue;
-    Edge se;
-    ed = tcbuffer_solver_edge(ed, sk, &se);
-    if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
-      tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
-        cand, &nc);
-    else
-      tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, sdist,
-        cand, &nc);
-  }
-  qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
-  int m = 0;
-  for (int i = 0; i < nc; i++)
-    if (i == 0 || cand[i] - cand[m - 1] > 1e-15)
-      cand[m++] = cand[i];
-  int nout = 0;
-  int k = 0;
-  while (k < m - 1 && nout < maxout)
-  {
-    double tm = 0.5 * (cand[k] + cand[k + 1]);
-    double cx = floatsegm_interpolate(cx1, cx2, tm),
-      cy = floatsegm_interpolate(cy1, cy2, tm);
-    double r = floatsegm_interpolate(r1, r2, tm);
-    if (tcbuffer_disc_within_dist(cx, cy, r, dist, &ctx->g))
-    {
-      int ks = k;
-      k++;
-      while (k < m - 1)
-      {
-        double tm2 = 0.5 * (cand[k] + cand[k + 1]);
-        double cx_2 = floatsegm_interpolate(cx1, cx2, tm2),
-          cy_2 = floatsegm_interpolate(cy1, cy2, tm2);
-        double r_2 = floatsegm_interpolate(r1, r2, tm2);
-        if (tcbuffer_disc_within_dist(cx_2, cy_2, r_2, dist, &ctx->g)) k++;
-        else break;
-      }
-      outlo[nout] = cand[ks];
-      outhi[nout] = cand[k];
-      nout++;
-    }
-    else
-      k++;
-  }
-  pfree(cand);
-  return nout;
 }
 
 /*****************************************************************************
@@ -1570,8 +1457,7 @@ tcbuffer_disc_signed_boundary(double cx, double cy, double r,
       /* The signed distance may fall below zero, so no floor stops it */
       dist_nad_settle(&n, -INFINITY);
   }
-  dist_cands_free(&n);
-  return (n.best == INFINITY) ? DBL_MAX : n.best;
+  return dist_cands_answer(&n);
 }
 
 /**
