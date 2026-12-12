@@ -9227,8 +9227,11 @@ segment_distance_range_dims(const double *p0, const double *u, double a,
   double w[3];
   for (int k = 0; k < ndims; k++)
     w[k] = p0[k] - q0[k];
-  /* The margin, where the bound on the differences allows it */
-  if (big >= 0x1p-400 && big <= 0x1p400)
+  /* The margin, where the bound on the differences allows it, that of a
+   * distance read in doubles (#geom_distance_filter) times the bound, for its
+   * square */
+  double m;
+  if (geom_distance_filter(big, &m))
   {
     double b = 0.0, d = 0.0, e = 0.0, f = 0.0;
     for (int k = 0; k < ndims; k++)
@@ -9245,7 +9248,7 @@ segment_distance_range_dims(const double *p0, const double *u, double a,
     double r = a * s * s - 2.0 * b * s * t + c * t * t + 2.0 * d * s -
       2.0 * e * t + f;
     double gs = 2.0 * (a * s - b * t + d), gt = 2.0 * (- b * s + c * t - e);
-    double margin = 0x1p-40 * big * big;
+    double margin = m * big;
     *hi = r + margin;
     *lo = r + segment_fw_term(gs, s) + segment_fw_term(gt, t) - margin;
     if (*lo < 0.0)
@@ -10328,8 +10331,8 @@ segment_distance_unscaled(const double *a, const double *b, const double *c,
    * than 2^-40 of the largest coordinate, so an end it places farther than the
    * least by that margin cannot answer less; rounding is monotone */
   const double *pt[4][3] = {{a, c, d}, {b, c, d}, {c, a, b}, {d, a, b}};
-  bool filter = big >= 0x1p-400 && big <= 0x1p400;
-  double margin = 0x1p-40 * big;
+  double margin;
+  bool filter = geom_distance_filter(big, &margin);
   DistCands s;
   dist_cands_init(&s, sizeof(SegmentEnd), 0.0, INFINITY);
   for (int i = 0; i < 4; i++)
@@ -13615,11 +13618,6 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
   return point_arc_within_ask(ctx, varg, &s);
 }
 
-/* The range of coordinates and radii where the squares and the products of a
- * double evaluation neither overflow nor underflow */
-#define ARC_FILTER_MIN 0x1p-400
-#define ARC_FILTER_MAX 0x1p400
-
 /* The least square of a chord from the middle point of an arc that its circle
  * is read on in doubles: a product of the centre that underflows then moves
  * the centre by less than the error the circle is read with */
@@ -13646,27 +13644,22 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
 void
 exact_arc_bound(ExactArc *arc, double box[4])
 {
-  box[0] = fmin(arc->s[0], arc->e[0]);
-  box[1] = fmin(arc->s[1], arc->e[1]);
-  box[2] = fmax(arc->s[0], arc->e[0]);
-  box[3] = fmax(arc->s[1], arc->e[1]);
+  box[0] = box[1] = INFINITY;
+  box[2] = box[3] = -INFINITY;
+  geom_box_extend(box, box + 2, arc->s, 2);
+  geom_box_extend(box, box + 2, arc->e, 2);
   double big = fmax(fmax(fabs(arc->s[0]), fabs(arc->s[1])),
     fmax(fabs(arc->e[0]), fabs(arc->e[1])));
   double err = -1.0, side = -1.0;
   arc->cx = arc->cy = arc->r = 0.0;
   if (arc->half)
   {
-    arc->cx = (arc->s[0] + arc->e[0]) / 2.0;
-    arc->cy = (arc->s[1] + arc->e[1]) / 2.0;
-    arc->r = hypot(arc->e[0] - arc->s[0], arc->e[1] - arc->s[1]) / 2.0;
+    diameter_circle(arc->s, arc->e, &arc->cx, &arc->cy, &arc->r);
     err = 0x1p-50 * (big + arc->r);
   }
   else
   {
-    box[0] = fmin(box[0], arc->m[0]);
-    box[1] = fmin(box[1], arc->m[1]);
-    box[2] = fmax(box[2], arc->m[0]);
-    box[3] = fmax(box[3], arc->m[1]);
+    geom_box_extend(box, box + 2, arc->m, 2);
     big = fmax(big, fmax(fabs(arc->m[0]), fabs(arc->m[1])));
     double ax = arc->s[0] - arc->m[0], ay = arc->s[1] - arc->m[1];
     double bx = arc->e[0] - arc->m[0], by = arc->e[1] - arc->m[1];
@@ -13705,10 +13698,8 @@ exact_arc_bound(ExactArc *arc, double box[4])
     double o = ex * (y - arc->s[1]) - ey * (x - arc->s[0]);
     if (o * side >= - unsure)
     {
-      box[0] = fmin(box[0], x);
-      box[1] = fmin(box[1], y);
-      box[2] = fmax(box[2], x);
-      box[3] = fmax(box[3], y);
+      const double v[2] = {x, y};
+      geom_box_extend(box, box + 2, v, 2);
     }
   }
   double pad = 2.0 * err;
@@ -13730,22 +13721,101 @@ void
 exact_arc_from_edge(const Edge *e, ExactArc *arc)
 {
   assert(! e->centred);
-  arc->half = e->diameter;
+  double box[4];
   if (e->diameter)
   {
-    arc->s[0] = e->x1; arc->s[1] = e->y1;
-    arc->e[0] = e->x2; arc->e[1] = e->y2;
-    arc->m[0] = arc->m[1] = 0.0;
+    const double s[2] = {e->x1, e->y1}, end[2] = {e->x2, e->y2};
+    exact_arc_set(arc, s, NULL, end, box);
   }
   else
   {
-    arc->s[0] = e->sx; arc->s[1] = e->sy;
-    arc->m[0] = e->mx; arc->m[1] = e->my;
-    arc->e[0] = e->ex; arc->e[1] = e->ey;
+    const double s[2] = {e->sx, e->sy}, m[2] = {e->mx, e->my},
+      end[2] = {e->ex, e->ey};
+    exact_arc_set(arc, s, m, end, box);
   }
-  double box[4];
-  exact_arc_bound(arc, box);
   return;
+}
+
+/**
+ * @brief Set an arc from the points that define it, its circle read in
+ * doubles and a box holding it set in @p box (#exact_arc_bound)
+ * @param[out] arc Arc
+ * @param[in] s,e Its start and its end
+ * @param[in] m Its middle, or NULL for the half circle on the diameter from
+ * @p s to @p e that runs counterclockwise between them
+ * @param[out] box Box holding it: least x, least y, greatest x and greatest y,
+ * or NULL, the circle then left unread, its error negative, for a reader of
+ * its points alone (#point_arc_ray_parity)
+ */
+void
+exact_arc_set(ExactArc *arc, const double *s, const double *m,
+  const double *e, double box[4])
+{
+  arc->half = (m == NULL);
+  arc->s[0] = s[0]; arc->s[1] = s[1];
+  arc->m[0] = m ? m[0] : 0.0; arc->m[1] = m ? m[1] : 0.0;
+  arc->e[0] = e[0]; arc->e[1] = e[1];
+  if (box)
+    exact_arc_bound(arc, box);
+  else
+  {
+    arc->cx = arc->cy = arc->r = 0.0;
+    arc->err = -1.0;
+  }
+  return;
+}
+
+/**
+ * @brief Set in @p box a box holding the arc from @p s through @p m to @p e
+ * with no circle read, and return true, or return false where it cannot
+ * @details The arc is the arc from its start to its middle and the arc from
+ * its middle to its end. Each not past a half circle lies in the disc on its
+ * chord as diameter, since a point of it sees the chord at a right angle or
+ * more, and it is not past a half circle where the third point sees its chord
+ * at an acute angle: the boxes of the two discs then hold the arc. The discs
+ * are read where every coordinate is finite and their largest magnitude lies
+ * in the range of #geom_distance_filter, so that no sum overflows and its
+ * margin covers every rounding of a centre and a radius (#diameter_circle);
+ * the angles are read where the products of their dot products lie above the
+ * subnormal range, the rounding of each below 2^-40 of its terms. The box
+ * #exact_arc_bound reads holds any other arc
+ * @param[in] s,m,e Its start, its middle and its end
+ * @param[out] box Least x, least y, greatest x and greatest y
+ */
+bool
+exact_arc_chord_box(const double *s, const double *m, const double *e,
+  double box[4])
+{
+  /* Every coordinate finite, and their largest magnitude (#geom_coord_scan) */
+  double big = 0.0, z = 0.0;
+  geom_coord_scan(s, 2, &big, &z);
+  geom_coord_scan(m, 2, &big, &z);
+  geom_coord_scan(e, 2, &big, &z);
+  double margin;
+  if (z != 0.0 || ! geom_distance_filter(big, &margin))
+    return false;
+  double ux = s[0] - e[0], uy = s[1] - e[1], vx = m[0] - e[0],
+    vy = m[1] - e[1];
+  double wx = e[0] - s[0], wy = e[1] - s[1], zx = m[0] - s[0],
+    zy = m[1] - s[1];
+  double d1 = ux * vx + uy * vy, m1 = fabs(ux * vx) + fabs(uy * vy);
+  double d2 = wx * zx + wy * zy, m2 = fabs(wx * zx) + fabs(wy * zy);
+  if (! (m1 > 0x1p-900 && m2 > 0x1p-900 && d1 > 0x1p-40 * m1 &&
+         d2 > 0x1p-40 * m2))
+    return false;
+  box[0] = box[1] = INFINITY;
+  box[2] = box[3] = -INFINITY;
+  const double *ends[2][2] = {{s, m}, {m, e}};
+  for (int i = 0; i < 2; i++)
+  {
+    double cx, cy, r;
+    diameter_circle(ends[i][0], ends[i][1], &cx, &cy, &r);
+    double pad = r + margin;
+    const double lo[2] = {cx - pad, cy - pad}, hi[2] = {cx + pad, cy + pad};
+    geom_box_extend(box, box + 2, lo, 2);
+    geom_box_extend(box, box + 2, hi, 2);
+  }
+  return true;
 }
 
 /*****************************************************************************
@@ -15635,6 +15705,30 @@ arc_circle_gap(const ExactArc *arc, const double *a, const double *b,
 }
 
 /**
+ * @brief Return in @p gap the gap of the circles of two arcs in doubles, the
+ * distance of two circles apart or of one inside the other, negative where
+ * they cross, with the distance of their centres in @p c and the error of the
+ * gap in @p margin, or false where doubles cannot read both circles
+ * @details The margin covers the error of each circle and of the arithmetic,
+ * so the gap less the margin lies below the distance of the two circles, and
+ * so of two arcs of them, as #arc_circle_gap reads a point or a segment
+ * @param[in] p,q Arcs
+ * @param[out] c,gap,margin The distance of the centres, the gap and its margin
+ */
+static bool
+arcarc_circle_gap(const ExactArc *p, const ExactArc *q, double *c,
+  double *gap, double *margin)
+{
+  if (p->err < 0.0 || q->err < 0.0)
+    return false;
+  *c = hypot(q->cx - p->cx, q->cy - p->cy);
+  *gap = fmax(*c - p->r - q->r, fmax(p->r - *c - q->r, q->r - *c - p->r));
+  *margin = 2.0 * (p->err + q->err) + 0x1p-48 * (fabs(p->cx) + fabs(p->cy) +
+    fabs(q->cx) + fabs(q->cy) + p->r + q->r);
+  return true;
+}
+
+/**
  * @brief Return where the point of the circle of an arc in the direction
  * (@p dx, @p dy) from its centre lies against the arc, in doubles: 1 on it,
  * -1 off it, 0 where doubles cannot tell
@@ -15741,10 +15835,10 @@ point_segm_within_filter(const double *p, const double *a, const double *b,
 {
   double big = fmax(fmax(fabs(p[0]), fabs(p[1])), fmax(fmax(fabs(a[0]),
     fabs(a[1])), fmax(fabs(b[0]), fabs(b[1]))));
-  if (! (big >= ARC_FILTER_MIN && big <= ARC_FILTER_MAX))
+  double margin;
+  if (! geom_distance_filter(big, &margin))
     return 2;
   double v = sqrt(point_segment_distance_sqr_approx(p, a, b, 2));
-  double margin = 0x1p-40 * big;
   if (arc_gap_past(v, margin, dist))
     return 1;
   return ((v + margin) * (1.0 + 0x1p-50) < dist) ? -1 : 2;
@@ -15928,7 +16022,8 @@ arc_within_exact(const double *a, const double *b, const ExactArc *arc,
 /* A witness of #arc_distance_offset_exact: the distance of a point, or of a
  * segment, to an arc at points inside both, the question of
  * #point_arc_within_pred or #arcsegm_within_pred, and the radius it is taken
- * less */
+ * less; or the pairs of two arcs of #arcarc_distance_exact, the question of
+ * #arcarc_within_pred */
 typedef struct
 {
   DyadicPrepared *prep;  /**< The question of the witness, its part before
@@ -15978,6 +16073,20 @@ arc_offset_side(uint64 bits, void *arg)
   return arc_offset_sign(f, cc, g);
 }
 
+/* The lower bound of #arc_distance_offset_lower on an arc read */
+static bool
+arc_offset_lower(const double *a, const double *b, const ExactArc *arc,
+  double r, double *lo)
+{
+  if (b && point_eq(a, b, 2))
+    b = NULL;
+  double gap, margin;
+  if (! arc_circle_gap(arc, a, b, &gap, &margin))
+    return false;
+  *lo = (gap - margin) * (1.0 - 0x1p-50) - r * (1.0 + 0x1p-50);
+  return *lo > 0.0;
+}
+
 /**
  * @brief Return in @p lo a lower bound in doubles of what
  * #arc_distance_offset_exact answers, or false where doubles cannot give one
@@ -16002,13 +16111,24 @@ arc_distance_offset_lower(const double *a, const double *b, const Edge *e,
   assert(a); assert(e); assert(lo); assert(r >= 0.0);
   ExactArc arc;
   exact_arc_from_edge(e, &arc);
-  if (b && point_eq(a, b, 2))
-    b = NULL;
-  double gap, margin;
-  if (! arc_circle_gap(&arc, a, b, &gap, &margin))
-    return false;
-  *lo = (gap - margin) * (1.0 - 0x1p-50) - r * (1.0 + 0x1p-50);
-  return *lo > 0.0;
+  return arc_offset_lower(a, b, &arc, r, lo);
+}
+
+/**
+ * @brief Return in @p lo a lower bound in doubles of what
+ * #arc_distance_exact answers, or false where doubles cannot give one above
+ * zero, as #arc_distance_offset_lower bounds it for a radius of 0
+ * @param[in] a,b The point, @p b NULL or equal to @p a, or the two ends of a
+ * segment, two coordinates each
+ * @param[in] arc Arc, its circle read in doubles (#exact_arc_bound)
+ * @param[out] lo The bound, positive where the function returns true
+ */
+bool
+arc_distance_lower(const double *a, const double *b, const ExactArc *arc,
+  double *lo)
+{
+  assert(a); assert(arc); assert(lo);
+  return arc_offset_lower(a, b, arc, 0.0, lo);
 }
 
 /**
@@ -16032,18 +16152,17 @@ arc_distance_offset_lower(const double *a, const double *b, const Edge *e,
  * each search starts from that gap less the radius (#arc_circle_gap)
  * @param[in] a,b The point, @p b NULL or equal to @p a, or the two ends of a
  * segment, two coordinates each
- * @param[in] e Arc edge, as #geom_extract_edges emits it, never centred
+ * @param[in] arc Arc, its circle read in doubles (#exact_arc_bound)
  * @param[in] r Radius, not negative
  * @param[in] est Estimate a search starts from where doubles cannot read the
  * gap of its witness: any value answers, one near the answer in fewer sides
  */
-double
-arc_distance_offset_exact(const double *a, const double *b, const Edge *e,
+static double
+arc_offset_exact(const double *a, const double *b, const ExactArc *arcp,
   double r, double est)
 {
-  assert(a); assert(e); assert(r >= 0.0);
-  ExactArc arc;
-  exact_arc_from_edge(e, &arc);
+  assert(a); assert(arcp); assert(r >= 0.0);
+  ExactArc arc = *arcp;
   if (b && point_eq(a, b, 2))
     b = NULL;
   const double *ends[2] = {arc.s, arc.e};
@@ -16121,6 +16240,58 @@ arc_distance_offset_exact(const double *a, const double *b, const Edge *e,
   return best;
 }
 
+/**
+ * @brief Return the least distance of a point or a segment to an arc edge less
+ * a radius, the double nearest its exact value (#arc_offset_exact)
+ * @param[in] a,b The point, @p b NULL or equal to @p a, or the two ends of a
+ * segment, two coordinates each
+ * @param[in] e Arc edge, as #geom_extract_edges emits it, never centred
+ * @param[in] r Radius, not negative
+ * @param[in] est Estimate a search starts from where doubles cannot read the
+ * gap of its witness: any value answers, one near the answer in fewer sides
+ */
+double
+arc_distance_offset_exact(const double *a, const double *b, const Edge *e,
+  double r, double est)
+{
+  assert(e);
+  ExactArc arc;
+  exact_arc_from_edge(e, &arc);
+  return arc_offset_exact(a, b, &arc, r, est);
+}
+
+/**
+ * @brief Return the least distance of a point or a segment to an arc, the
+ * double nearest its exact value (#arc_offset_exact)
+ * @param[in] a,b The point, @p b NULL or equal to @p a, or the two ends of a
+ * segment, two coordinates each
+ * @param[in] arc Arc, its circle read in doubles (#exact_arc_bound)
+ */
+double
+arc_distance_exact(const double *a, const double *b, const ExactArc *arc)
+{
+  return arc_offset_exact(a, b, arc, 0.0, 0.0);
+}
+
+/* The sides of the two points of a pair of two arcs along the line of their
+ * centres, from the first centre towards the second, and the signs of the two
+ * radii in their distance (#arcarc_within_prep, #arcarc_witness_side) */
+static const double ARCARC_SIDES[3][4] = {{1, -1, -1, -1}, {1, 1, -1, 1},
+  {-1, -1, 1, -1}};
+
+/* What two arcs read before their distance: the answer where the arcs tell
+ * it alone, and otherwise the tower of their distance, the factor L and the
+ * pairs inside both (#arcarc_within_prep) */
+typedef struct
+{
+  int decided;       /**< The answer for every distance, -1 where the
+                          distance decides */
+  Tower t;           /**< The roots of the distance */
+  DyadicX l;         /**< The factor L of the distance */
+  bool holds[3];     /**< Whether each pair of #ARCARC_SIDES lies inside
+                          both */
+} ArcArcState;
+
 /* Whether two arcs of distinct circles meet, or lie within a distance at points
  * inside both. In the terms of #arcarc_meet_exact, with d = L (C2 - C1), Q =
  * |d|^2 and R1, R2 the squares of the radii times L^2, the meetings lie along
@@ -16128,11 +16299,15 @@ arc_distance_offset_exact(const double *a, const double *b, const Edge *e,
  * sigma sqrt(H) rot(d) of the second, both over a positive factor. Inside both,
  * the points of a positive least distance lie on the line of the centres: on
  * facing sides for two circles apart, on the same side for one inside the
- * other. The distance times L is | sqrt(Q) + s1 sqrt(R1) + s2 sqrt(R2) | */
+ * other. The distance times L is | sqrt(Q) + s1 sqrt(R1) + s2 sqrt(R2) |. The
+ * part read before the distance: one centre, a meeting, and the tower of the
+ * distance with the pairs inside both, as #point_arc_within_prep reads a
+ * point */
 static int
-arcarc_within_pred(DyadicCtx *ctx, const void *varg)
+arcarc_within_prep(DyadicCtx *ctx, const void *varg, void *vstate)
 {
   const ArcWithinArg *o = varg;
+  ArcArcState *s = vstate;
   TowerArc c1, c2;
   double ox = o->p->s[0], oy = o->p->s[1];
   tower_arc_read(ctx, o->p, ox, oy, &c1);
@@ -16143,7 +16318,10 @@ arcarc_within_pred(DyadicCtx *ctx, const void *varg)
   DyadicX qq = dx_add(ctx, dx_mul(ctx, dx, dx), dx_mul(ctx, dy, dy));
   /* One centre: the ends of the arcs decide */
   if (dx_sign(ctx, qq) == 0)
+  {
+    s->decided = 0;
     return dyadic_ctx_unsafe(ctx) ? 2 : 0;
+  }
   DyadicX r1 = dx_mul(ctx, c1.r2, dx_mul(ctx, c2.w, c2.w));
   DyadicX r2 = dx_mul(ctx, c2.r2, dx_mul(ctx, c1.w, c1.w));
   DyadicX g = dx_sub(ctx, dx_add(ctx, qq, r1), r2);
@@ -16163,26 +16341,50 @@ arcarc_within_pred(DyadicCtx *ctx, const void *varg)
         u2y[2] = {dx_mul(ctx, g2, dy), ry};
       if (tower_arc_holds(ctx, &t, 1, &c1, u1x, u1y) &&
           tower_arc_holds(ctx, &t, 1, &c2, u2x, u2y))
-        return dyadic_ctx_unsafe(ctx) ? 2 : 1;
+      {
+        s->decided = 1;
+        return dyadic_ctx_unsafe(ctx) ? 2 : 0;
+      }
     }
   }
   if (dyadic_ctx_unsafe(ctx))
     return 2;
-  /* The sides of the two points along d, and the signs of the two radii */
-  static const double sides[3][4] = {{1, -1, -1, -1}, {1, 1, -1, 1},
-    {-1, -1, 1, -1}};
+  s->decided = -1;
   DyadicX h[3] = {qq, r1, r2};
-  Tower t;
-  tower_of_roots(ctx, &t, h, 3);
-  DyadicX dl = dx_mul(ctx, dx_val(ctx, o->dist), l);
+  tower_of_roots(ctx, &s->t, h, 3);
+  s->l = l;
   for (int i = 0; i < 3; i++)
   {
-    const double *c = sides[i];
-    if (! tower_arc_holds_xy(ctx, &c1, dx_scale(ctx, dx, c[0]),
-          dx_scale(ctx, dy, c[0])) ||
-        ! tower_arc_holds_xy(ctx, &c2, dx_scale(ctx, dx, c[1]),
-          dx_scale(ctx, dy, c[1])))
+    const double *c = ARCARC_SIDES[i];
+    s->holds[i] = tower_arc_holds_xy(ctx, &c1, dx_scale(ctx, dx, c[0]),
+        dx_scale(ctx, dy, c[0])) &&
+      tower_arc_holds_xy(ctx, &c2, dx_scale(ctx, dx, c[1]),
+        dx_scale(ctx, dy, c[1]));
+  }
+  return dyadic_ctx_unsafe(ctx) ? 2 : 0;
+}
+
+/* The part of #arcarc_within_prep's question read with the distance. Asked
+ * for a sign (#ArcWithinArg), the answer is the sign of the least of the
+ * distances at points inside both less the distance, a meeting being a
+ * distance of 0, and 1 where no pair lies inside both */
+static int
+arcarc_within_ask(DyadicCtx *ctx, const void *varg, const void *vstate)
+{
+  const ArcWithinArg *o = varg;
+  const ArcArcState *s = vstate;
+  if (s->decided >= 0)
+    return arc_within_decided(o, s->decided);
+  DyadicX dist;
+  if (! arc_within_dist(ctx, o, &dist))
+    return 2;
+  DyadicX dl = dx_mul(ctx, dist, s->l);
+  int sign = 1;
+  for (int i = 0; i < 3; i++)
+  {
+    if (! s->holds[i])
       continue;
+    const double *c = ARCARC_SIDES[i];
     DyadicX x[8];
     tower_set(ctx, dx_val(ctx, 0.0), 3, x);
     x[1] = dx_val(ctx, 1.0);
@@ -16190,10 +16392,22 @@ arcarc_within_pred(DyadicCtx *ctx, const void *varg)
     x[4] = dx_val(ctx, c[3]);
     DyadicX q[8];
     tower_set(ctx, dl, 3, q);
-    if (tower_gap_sign(ctx, &t, x, q) <= 0)
-      return dyadic_ctx_unsafe(ctx) ? 2 : 1;
+    sign = Min(sign, tower_gap_sign(ctx, &s->t, x, q));
+    if (sign < 0 || (sign == 0 && ! o->sign))
+      break;
   }
-  return dyadic_ctx_unsafe(ctx) ? 2 : 0;
+  return arc_within_answer(ctx, o, sign);
+}
+
+/* Whether two arcs meet, or lie within a distance at points inside both, the
+ * question of #arcarc_within_prep asked once */
+static int
+arcarc_within_pred(DyadicCtx *ctx, const void *varg)
+{
+  ArcArcState s;
+  if (arcarc_within_prep(ctx, varg, &s) == 2)
+    return 2;
+  return arcarc_within_ask(ctx, varg, &s);
 }
 
 /**
@@ -16209,16 +16423,10 @@ bool
 arcarc_within_exact(const ExactArc *p, const ExactArc *q, double dist)
 {
   /* Two circles apart, or one inside the other, past the distance in doubles */
-  if (p->err >= 0.0 && q->err >= 0.0)
-  {
-    double dx = q->cx - p->cx, dy = q->cy - p->cy;
-    double c = sqrt(dx * dx + dy * dy);
-    double gap = fmax(c - p->r - q->r, fmax(p->r - c - q->r, q->r - c - p->r));
-    double margin = 2.0 * (p->err + q->err) + 0x1p-48 * (fabs(p->cx) +
-      fabs(p->cy) + fabs(q->cx) + fabs(q->cy) + p->r + q->r);
-    if (arc_gap_past(gap, margin, dist))
-      return false;
-  }
+  double c, gap, margin;
+  if (arcarc_circle_gap(p, q, &c, &gap, &margin) &&
+      arc_gap_past(gap, margin, dist))
+    return false;
   if (arc_within_exact(p->s, NULL, q, dist) ||
       arc_within_exact(p->e, NULL, q, dist) ||
       arc_within_exact(q->s, NULL, p, dist) ||
@@ -16226,6 +16434,171 @@ arcarc_within_exact(const ExactArc *p, const ExactArc *q, double dist)
     return true;
   ArcWithinArg arg = {NULL, NULL, p, q, dist, 0.0, 0.0, false};
   return dyadic_pred_run(arcarc_within_pred, &arg) == 1;
+}
+
+/**
+ * @brief Return where the pairs of two arcs on the line of their centres stand,
+ * in doubles: -1 where none lies inside both, 1 where one does, with the least
+ * distance of those inside both in @p dist, and 0 where doubles cannot tell
+ * @details Each point of a pair lies on the radius of its circle along the
+ * line of the centres (#ARCARC_SIDES), on the arc or off it as
+ * #arc_circle_point_side reads it, and the distance of a pair is
+ * | c + s1 r1 + s2 r2 | for centres c apart (#arcarc_within_prep). The
+ * distance is within @p margin of the exact one, as #arcarc_within_exact
+ * reads the gap of the two circles (#arcarc_circle_gap). Of two circles
+ * apart, or one inside the other, beyond the margin, the least distance is
+ * that of one pair, the first apart and the second or the third inside:
+ * @p least tells whether that pair lies inside both, its distance then being
+ * the least of the two arcs, since every point of an arc lies on its circle
+ * @param[in] p,q Arcs, their circles read in doubles (#exact_arc_bound)
+ * @param[out] gap The gap of the two circles, 0 where doubles cannot read
+ * both
+ * @param[out] dist,margin The least distance inside both and the margin of
+ * the gap and of that distance
+ * @param[out] least Whether that distance is the least of the two circles
+ */
+static int
+arcarc_witness_side(const ExactArc *p, const ExactArc *q, double *gap,
+  double *dist, double *margin, bool *least)
+{
+  *least = false;
+  *gap = 0.0;
+  double c;
+  if (! arcarc_circle_gap(p, q, &c, gap, margin))
+    return 0;
+  double dx = q->cx - p->cx, dy = q->cy - p->cy;
+  double scale = fmax(fabs(p->cx), fabs(p->cy)) + p->r +
+    fmax(fabs(q->cx), fabs(q->cy)) + q->r;
+  /* The pair of the least distance of the two circles, where they lie apart
+   * or one inside the other beyond the margin */
+  int pair = (c - p->r - q->r > *margin) ? 0 :
+    (p->r - q->r - c > *margin) ? 1 : (q->r - p->r - c > *margin) ? 2 : -1;
+  int result = -1;
+  *dist = DBL_MAX;
+  for (int i = 0; i < 3; i++)
+  {
+    const double *s = ARCARC_SIDES[i];
+    int s1 = arc_circle_point_side(p, s[0] * dx, s[0] * dy, scale);
+    int s2 = arc_circle_point_side(q, s[1] * dx, s[1] * dy, scale);
+    if (s1 < 0 || s2 < 0)
+      continue;
+    if (s1 == 0 || s2 == 0)
+      return 0;
+    *dist = fmin(*dist, fabs(c + s[2] * p->r + s[3] * q->r));
+    *least = *least || i == pair;
+    result = 1;
+  }
+  return result;
+}
+
+/**
+ * @brief Return in @p lo a lower bound in doubles of what
+ * #arcarc_distance_exact answers, or false where doubles cannot give one above
+ * zero
+ * @details Two circles apart, or one inside the other, beyond the margin of
+ * their gap, do not meet, and the least distance of two arcs of them is that of
+ * a pair inside both on the line of their centres (#arcarc_witness_side), or
+ * of an end of one arc to the other arc, which is no nearer than the end is to
+ * the circle of that arc (#arc_circle_gap). The bound is the least of these
+ * less their margins; otherwise it is the gap of the two circles less its
+ * margin. A walk ranks a pair of arcs by it, as #arc_distance_offset_lower
+ * ranks a point or a segment against an arc
+ * @param[in] p,q Arcs, their circles read in doubles (#exact_arc_bound)
+ * @param[out] lo The bound, positive where the function returns true
+ */
+bool
+arcarc_distance_lower(const ExactArc *p, const ExactArc *q, double *lo)
+{
+  assert(p); assert(q); assert(lo);
+  *lo = 0.0;
+  if (p->err < 0.0 || q->err < 0.0)
+    return false;
+  double gap, wdist = 0.0, margin = 0.0;
+  bool least;
+  int side = arcarc_witness_side(p, q, &gap, &wdist, &margin, &least);
+  double low = gap - margin;
+  if (side != 0 && gap > margin)
+  {
+    /* The pair inside both, and each end against the circle of the other */
+    low = (side > 0) ? wdist - margin : DBL_MAX;
+    const double *ends[4] = {p->s, p->e, q->s, q->e};
+    for (int i = 0; i < 4; i++)
+    {
+      double g, m;
+      if (! arc_circle_gap((i < 2) ? q : p, ends[i], NULL, &g, &m))
+      {
+        low = gap - margin;
+        break;
+      }
+      low = fmin(low, g - m);
+    }
+  }
+  *lo = low * (1.0 - 0x1p-50);
+  return *lo > 0.0;
+}
+
+/**
+ * @brief Return the least distance of two arcs, the double nearest its exact
+ * value
+ * @details The distance is 0 where they meet (#arcarc_within_exact).
+ * Otherwise it is the least of the distances of each end of one arc to the
+ * other, each the double nearest it (#arc_distance_exact), and of the pairs of
+ * points inside both on the line of their centres (#arcarc_within_prep).
+ * Rounding is monotone, so the least of the doubles nearest each is the
+ * double nearest the least. The pairs are read in doubles first
+ * (#arcarc_witness_side): where the pair of the least distance of the two
+ * circles lies inside both, its distance is the least of the arcs, and the
+ * ends need not be read; where none lies inside both, or their distance lies
+ * past the least of the ends, they do not lower it. Otherwise they are read
+ * only where their distance is at most the least of the ends, exactly, and
+ * then by the one search for the smallest double whose upper midpoint their
+ * distance does not pass, a tie going to the even double
+ * (#nearest_double_search_exact), started from their distance in doubles, as
+ * #arc_offset_exact reads a witness, the part of the question read before the
+ * distance read once in each tier (#ArcOffsetSide)
+ * @param[in] p,q Arcs, their circles read in doubles (#exact_arc_bound)
+ */
+double
+arcarc_distance_exact(const ExactArc *p, const ExactArc *q)
+{
+  double gap, wdist = 0.0, margin = 0.0;
+  bool least;
+  int side = arcarc_witness_side(p, q, &gap, &wdist, &margin, &least);
+  /* Circles apart or one inside the other do not meet, and their pair of least
+   * distance inside both answers alone */
+  double best = DBL_MAX;
+  if (! (side > 0 && least))
+  {
+    if (arcarc_within_exact(p, q, 0.0))
+      return 0.0;
+    best = fmin(
+      fmin(arc_distance_exact(p->s, NULL, q),
+        arc_distance_exact(p->e, NULL, q)),
+      fmin(arc_distance_exact(q->s, NULL, p),
+        arc_distance_exact(q->e, NULL, p)));
+    if (side < 0 ||
+        (side > 0 && arc_gap_past(wdist, margin, best * (1.0 + 0x1p-50))))
+      return best;
+  }
+  bool within = side > 0 && (least ||
+    (wdist + margin) * (1.0 + 0x1p-50) < best * (1.0 - 0x1p-50));
+  ArcArcState states[DYADIC_TIERS];
+  DyadicPrepared prep;
+  dyadic_prepared_init(&prep, arcarc_within_prep, arcarc_within_ask, states,
+    sizeof(ArcArcState));
+  ArcOffsetSide f = {&prep, {NULL, NULL, p, q, 0.0, 0.0, 0.0, true}};
+  if (within || arc_offset_sign(&f, best, 0.0) < 0)
+  {
+    /* Their distance in doubles, or else the gap of the two circles, a start a
+     * few doubles from the distance where both circles are read */
+    double start = (side == 0) ? gap : wdist;
+    if (! (start > 0.0))
+      start = 0.0;
+    best = fmin(best, nearest_double_search_exact(fmin(start, best),
+      &arc_offset_side, &f));
+  }
+  dyadic_prepared_free(&prep);
+  return best;
 }
 
 /* The side of the line A B a point moved off it lies on: the point stands
@@ -33354,19 +33727,20 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   bool on;
   if (whole)
   {
-    ExactArc h1 = {{a.x, a.y}, {0.0, 0.0}, {b.x, b.y}, true, 0, 0, 0, 0};
-    ExactArc h2 = {{b.x, b.y}, {0.0, 0.0}, {a.x, a.y}, true, 0, 0, 0, 0};
+    const double pa[2] = {a.x, a.y}, pb[2] = {b.x, b.y};
+    ExactArc h1, h2;
     double box[4];
-    exact_arc_bound(&h1, box);
-    exact_arc_bound(&h2, box);
+    exact_arc_set(&h1, pa, NULL, pb, box);
+    exact_arc_set(&h2, pb, NULL, pa, box);
     on = arc_within_exact(p, NULL, &h1, band) ||
       arc_within_exact(p, NULL, &h2, band);
   }
   else
   {
-    ExactArc arc = {{a.x, a.y}, {b.x, b.y}, {c.x, c.y}, false, 0, 0, 0, 0};
+    const double pa[2] = {a.x, a.y}, pb[2] = {b.x, b.y}, pc[2] = {c.x, c.y};
+    ExactArc arc;
     double box[4];
-    exact_arc_bound(&arc, box);
+    exact_arc_set(&arc, pa, pb, pc, box);
     on = arc_within_exact(p, NULL, &arc, band);
   }
   if (! on)
