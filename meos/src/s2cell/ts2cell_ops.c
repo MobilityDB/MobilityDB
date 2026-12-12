@@ -287,15 +287,6 @@ ts2cell_entry_append(TInstant ***instants, int *count, int *size,
 }
 
 /**
- * @brief Return the position of a temporal point instant
- */
-static const POINT2D *
-tpointinst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
-/**
  * @brief Append to the visits of a trajectory the cell it enters at a
  * timestamp, the previous visit ending there
  * @details As #th3index_visit_append appends an H3 cell. A cell holds

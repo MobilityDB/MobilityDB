@@ -119,12 +119,7 @@ emit_ring_edges(const POINTARRAY *pa, MeosArray *edges, EdgeType etype)
   {
     const POINT2D *a = getPoint2d_cp(pa, i);
     const POINT2D *b = getPoint2d_cp(pa, i + 1);
-    Edge e;
-    e.centred = false;
-    e.offset = false;
-    e.side = 0;
-    e.from = e.to = NULL;
-    e.cut = false;
+    Edge e = {0};
     e.x1 = a->x; e.y1 = a->y;
     e.x2 = b->x; e.y2 = b->y;
     e.xmin = Min(e.x1, e.x2); e.xmax = Max(e.x1, e.x2);
@@ -173,12 +168,7 @@ extract_point(const LWPOINT *pt, MeosArray *edges)
   if (! pt->point || pt->point->npoints < 1)
     return;
   const POINT2D *p = getPoint2d_cp(pt->point, 0);
-  Edge e;
-  e.centred = false;
-  e.offset = false;
-  e.side = 0;
-  e.from = e.to = NULL;
-  e.cut = false;
+  Edge e = {0};
   e.x1 = e.x2 = e.xmin = e.xmax = p->x;
   e.y1 = e.y2 = e.ymin = e.ymax = p->y;
   e.dx = e.dy = e.length = 0;
@@ -514,12 +504,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     const double t0[2] = {theta_a, theta_b}, t1[2] = {theta_b, theta_a};
     for (int i = 0; i < 2; i++)
     {
-      Edge e;
-      e.centred = false;
-      e.offset = false;
-      e.side = 0;
-      e.from = e.to = NULL;
-      e.cut = false;
+      Edge e = {0};
       e.cx = mx; e.cy = my; e.radius = radius;
       /* Both halves lie on the circle on the diameter between the two input
        * points, which an exact question about it reads */
@@ -557,12 +542,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     const double py[3] = {pa->y, pb->y, pc->y};
     for (int i = 0; i < 2; i++)
     {
-      Edge e;
-      e.centred = false;
-      e.offset = false;
-      e.side = 0;
-      e.from = e.to = NULL;
-      e.cut = false;
+      Edge e = {0};
       e.x1 = px[i]; e.y1 = py[i];
       e.x2 = px[i + 1]; e.y2 = py[i + 1];
       e.xmin = Min(e.x1, e.x2); e.xmax = Max(e.x1, e.x2);
@@ -579,12 +559,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   double a2 = ax * ax + ay * ay;
   double b2 = bx * bx + by * by;
   double c2 = cx * cx + cy * cy;
-  Edge e;
-  e.centred = false;
-  e.offset = false;
-  e.side = 0;
-  e.from = e.to = NULL;
-  e.cut = false;
+  Edge e = {0};
   /* Circumcenter of the three points */
   e.cx = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
   e.cy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
@@ -6811,7 +6786,7 @@ point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
   const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
   const double ev[2] = {b[0] - a[0], b[1] - a[1]};
   double reach = Max(r0, r1) + d, lo2, hi2;
-  double reach2 = reach * reach * (1.0 + 0x1p-48);
+  double reach2 = geom_distance_bound_sqr(reach);
   if (isfinite(reach2) && segment_distance_range(c0, pu,
         pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1],
         2, 0.0, &lo2, &hi2) && lo2 > reach2)
@@ -6873,19 +6848,25 @@ static bool motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
 
 /**
  * @brief Return true if the centre of a disc moving linearly over a segment
- * of @p D microseconds lies inside the area some segments and arcs bound at
- * the microsecond @p n of it, the centre lying on none of them, decided
- * exactly
+ * of @p D microseconds lies inside a face the region edges of a geometry
+ * bound at the microsecond @p n of it, the centre lying on none of them,
+ * decided exactly
  * @details The centre is `P / D` with `P = D c0 + n (c1 - c0)`, a rational
  * point. A ray cast to its right crosses a segment by the half-open rule of
  * #point_in_rings_exact (#motion_segm_ray_crosses) and an arc as
  * #point_arc_ray_parity reads it (#motion_arc_ray_crosses), every sign held
- * exactly
+ * exactly. The crossings of each face are counted apart and the centre is
+ * inside where those of some face are odd, so faces that overlap read as
+ * their union, as #dist_geom_point_inside reads them
  */
 static bool
 motion_point_inside_segms(const double *c0, const double *c1, int64 D,
-  int64 n, const Edge *const *edges, int nedges)
+  int64 n, const MotionEdges *me)
 {
+  const Edge *const *edges = me->edges;
+  int nedges = me->nedges;
+  /* The parity of each face, where the region edges bound more than one */
+  uint8 *par = me->face ? palloc0(Max(me->nfaces, 1)) : NULL;
   DyadicWideArena arena, *ar = &arena;
   /* The exact centre, built at the first edge the doubles leave */
   bool exact = false;
@@ -6928,7 +6909,12 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       {
         /* The ends on either side of `P_y`, the edge goes up or down */
         if ((ya < 0) != (yb < 0))
-          inside = ! inside;
+        {
+          if (par)
+            par[me->face[k]] ^= 1;
+          else
+            inside = ! inside;
+        }
         continue;
       }
     }
@@ -6957,40 +6943,60 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       motion_arc_ray_crosses(ar, wD, P, negPy, e) :
       motion_segm_ray_crosses(ar, wD, P, negPy, e->x1, e->y1, e->x2, e->y2);
     if (cross)
-      inside = ! inside;
+    {
+      if (par)
+        par[me->face[k]] ^= 1;
+      else
+        inside = ! inside;
+    }
   }
   if (exact)
     dyadic_wide_arena_free(ar);
+  if (par)
+  {
+    for (int f = 0; f < me->nfaces && ! inside; f++)
+      inside = par[f] != 0;
+    pfree(par);
+  }
   return inside;
 }
 
 /**
  * @brief Return true where the doubles prove a point nearer than @p R to the
  * segment from (x1, y1) to (x2, y2), false where they leave it
- * @details Each difference of two coordinates is rounded once, so it lies
- * within 2^-53 of the exact one relatively, and each product or sum of them
- * within 2^-50 of the magnitudes it combines, which the margins of 2^-44 on
- * the squares cover. The point is nearer than @p R to an end, or to the line
- * where its projection lies strictly inside the segment
+ * @details The point is nearer than @p R to an end, or to the line where its
+ * projection lies strictly inside the segment. Each difference of two
+ * coordinates is rounded once, within 2^-53 of the exact one, and each dot or
+ * cross product of them is read with its bound (#dbl_dot2, #dbl_cross2), the
+ * sum of the magnitudes of its products plus DBL_MIN, so 2^-48 of that bound
+ * covers the roundings of the differences and of the products, a product that
+ * underflows included. The squares of @p R and of the length of the segment
+ * are taken below their values, by 2^-44 of them and by 2^-1070 for a
+ * product that underflows, and the square of the cross product above it
  */
 static bool
 point_segm_within_approx(const double *c, double R, double x1, double y1,
   double x2, double y2)
 {
-  double R2 = R * R * (1.0 - 0x1p-44);
-  if (! isfinite(R2))
+  double R2 = R * R * (1.0 - 0x1p-44) - 0x1p-1070;
+  if (! isfinite(R2) || ! (R2 > 0.0))
     return false;
   double ax = x1 - c[0], ay = y1 - c[1], bx = x2 - c[0], by = y2 - c[1];
-  if (ax * ax + ay * ay < R2 || bx * bx + by * by < R2)
+  double ma, mb;
+  double a2 = dbl_dot2(ax, ay, ax, ay, &ma), b2 = dbl_dot2(bx, by, bx, by, &mb);
+  if (a2 + 0x1p-48 * ma < R2 || b2 + 0x1p-48 * mb < R2)
     return true;
   double ux = x2 - x1, uy = y2 - y1;
-  double uu = ux * ux + uy * uy;
-  double dot = - (ax * ux + ay * uy);
-  double edot = 0x1p-48 * (fabs(ax * ux) + fabs(ay * uy) + uu);
+  double muu, mdot, mcr;
+  double uu = dbl_dot2(ux, uy, ux, uy, &muu);
+  double dot = - dbl_dot2(ax, ay, ux, uy, &mdot);
+  double edot = 0x1p-48 * (mdot + muu);
   if (! (dot > edot && dot + edot < uu))
     return false;
-  double cr = fabs(ax * uy - ay * ux) + 0x1p-48 * (fabs(ax * uy) + fabs(ay * ux));
-  return isfinite(cr) && cr * cr < R2 * uu * (1.0 - 0x1p-44);
+  double cr = fabs(dbl_cross2(ax, ay, ux, uy, &mcr)) + 0x1p-48 * mcr;
+  double ul = uu - 0x1p-48 * muu;
+  return isfinite(cr) && ul > 0.0 &&
+    cr * cr + 0x1p-1070 < R2 * ul * (1.0 - 0x1p-44) - 0x1p-1070;
 }
 
 static int point_motion_arc_dwithin_periods(const double *c0,
@@ -7010,12 +7016,18 @@ period_cmp(const void *a, const void *b)
  * @param[out] me Description
  * @param[in] edges,nedges Edges of the geometry (#geom_extract_edges), which
  * the description points to
+ * @param[in] face,nfaces Face each edge bounds, in the order of @p edges, or
+ * -1 for an edge bounding no area, which the description points to, and the
+ * number of faces; NULL and 0 where the region edges bound one face
  */
 void
-motion_edges_init(MotionEdges *me, const Edge *const *edges, int nedges)
+motion_edges_init(MotionEdges *me, const Edge *const *edges, int nedges,
+  const int *face, int nfaces)
 {
   me->edges = edges;
   me->nedges = nedges;
+  me->face = face;
+  me->nfaces = nfaces;
   me->region = false;
   /* The box of the region edges, the ones the ray casts read */
   me->rx0 = me->ry0 = DBL_MAX;
@@ -7070,8 +7082,9 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
  * reach of the swept box contributing none. Periods no whole microsecond
  * separates are merged, which holds the same microseconds. Every other gap,
  * before the first period, between two, after the last, or the whole segment
- * where there is none, is wholly inside or wholly outside the area the region
- * edges bound, the centre crossing no edge where the disc is within of none,
+ * where there is none, is wholly inside or wholly outside the union of the
+ * faces the region edges bound, the centre crossing no edge, the edges inside
+ * another face included, where the disc is within of none,
  * and is read at a whole microsecond of it (#motion_point_inside_segms),
  * where the centre lies on no edge: inside, the gap is within too. The bounds
  * are microseconds from the start of the segment, dated as
@@ -7087,8 +7100,7 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
  * @param[out] lo,hi Bounds of the periods, room for #MOTION_EDGE_PERIODS
  * times the number of candidates plus one each
  * @return The number of periods
- * @pre The radii and the distance are finite and not negative, `D > 0`, and
- * the region edges bound areas that do not overlap
+ * @pre The radii and the distance are finite and not negative and `D > 0`
  */
 int
 motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
@@ -7108,8 +7120,6 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   bool region = me->region &&
     ! (Max(c0[0], c1[0]) < me->rx0 || Min(c0[0], c1[0]) > me->rx1 ||
        Max(c0[1], c1[1]) < me->ry0 || Min(c0[1], c1[1]) > me->ry1);
-  const Edge *const *edges = me->edges;
-  int nedges = me->nedges;
   int64 *per = palloc(sizeof(int64) * 2 * (MOTION_EDGE_PERIODS * ncand + 1));
   int np = 0;
   for (int k = 0; k < ncand; k++)
@@ -7148,7 +7158,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   if (np == 0)
   {
     pfree(per);
-    if (region && motion_point_inside_segms(c0, c1, D, 0, edges, nedges))
+    if (region && motion_point_inside_segms(c0, c1, D, 0, me))
     {
       lo[0] = 0;
       hi[0] = D;
@@ -7162,14 +7172,14 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   int64 cur_lo = per[0], cur_hi = per[1];
   /* The microsecond 0 lies in the gap before the first period */
   if (cur_lo > 0 && region &&
-      motion_point_inside_segms(c0, c1, D, 0, edges, nedges))
+      motion_point_inside_segms(c0, c1, D, 0, me))
     cur_lo = 0;
   for (int i = 1; i < np; i++)
   {
     int64 nlo = per[2 * i], nhi = per[2 * i + 1];
     /* The microsecond after the current period lies in the gap, if any */
     if (nlo <= cur_hi + 1 || (region &&
-        motion_point_inside_segms(c0, c1, D, cur_hi + 1, edges, nedges)))
+        motion_point_inside_segms(c0, c1, D, cur_hi + 1, me)))
     {
       cur_hi = Max(cur_hi, nhi);
       continue;
@@ -7181,7 +7191,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     cur_hi = nhi;
   }
   if (cur_hi < D && region &&
-      motion_point_inside_segms(c0, c1, D, cur_hi + 1, edges, nedges))
+      motion_point_inside_segms(c0, c1, D, cur_hi + 1, me))
     cur_hi = D;
   lo[count] = cur_lo;
   hi[count] = cur_hi;
@@ -8041,9 +8051,9 @@ point_segment_offset_filter(const double *dw, const double *ew,
       maxu <= 0x1p120 && r < 0x1p122))
     return false;
   /* The nearest point of the segment: the start, the end or the foot */
-  double dmag = fabs(dw[0] * du[0]) + fabs(dw[1] * du[1]);
+  double dmag;
+  double dot = dbl_dot2(dw[0], dw[1], du[0], du[1], &dmag);
   double l = du[0] * du[0] + du[1] * du[1];
-  double dot = dw[0] * du[0] + dw[1] * du[1];
   if (ndims == 3)
   {
     dmag += fabs(dw[2] * du[2]);
@@ -8690,16 +8700,14 @@ dist_cands_free(DistCands *s)
 }
 
 /**
- * @brief Make room for one more candidate in a running minimum
- * @details The candidates whose lower bound exceeds an upper bound of the
- * least are dropped first, since none of them is less than it; only where
- * they leave no room is the room doubled, on the heap
+ * @brief Drop from a running minimum the candidates whose lower bound exceeds
+ * an upper bound of the least, since none of them is less than it
+ * @pre The candidates are not sorted: they lie in the order held, each
+ * payload at their place
  */
 void
-dist_cands_grow(DistCands *s)
+dist_cands_drop(DistCands *s)
 {
-  /* Before a sort the candidates lie in the order held, each payload at
-   * their place */
   double bound = dist_cands_bound(s);
   int k = 0;
   for (int i = 0; i < s->ncand; i++)
@@ -8714,7 +8722,20 @@ dist_cands_grow(DistCands *s)
       k++;
     }
   s->ncand = k;
-  if (k < s->maxcand)
+  return;
+}
+
+/**
+ * @brief Make room for one more candidate in a running minimum
+ * @details The candidates whose lower bound exceeds an upper bound of the
+ * least are dropped first (#dist_cands_drop); only where they leave no room
+ * is the room doubled, on the heap
+ */
+void
+dist_cands_grow(DistCands *s)
+{
+  dist_cands_drop(s);
+  if (s->ncand < s->maxcand)
     return;
   int max = 2 * s->maxcand;
   DistCand *cand = palloc(sizeof(DistCand) * max);
@@ -9295,19 +9316,16 @@ segment_interior_signs(const double *a, const double *b, const double *c,
   const double u[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
   const double v[3] = {d[0] - c[0], d[1] - c[1], d[2] - c[2]};
   const double e[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+  /* The three cross products with their bounds (#dbl_cross3_of) */
   double n[3], en[3], ev[3], eev[3], eu[3], eeu[3];
+  dbl_cross3_of(u, v, n, en);
+  dbl_cross3_of(e, v, ev, eev);
+  dbl_cross3_of(e, u, eu, eeu);
   for (int k = 0; k < 3; k++)
   {
-    int i = (k + 1) % 3, j = (k + 2) % 3;
-    double l = u[i] * v[j], r = u[j] * v[i];
-    n[k] = l - r;
-    en[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * v[j]; r = e[j] * v[i];
-    ev[k] = l - r;
-    eev[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * u[j]; r = e[j] * u[i];
-    eu[k] = l - r;
-    eeu[k] = eps * (fabs(l) + fabs(r)) + tiny;
+    en[k] = eps * en[k] + tiny;
+    eev[k] = eps * eev[k] + tiny;
+    eeu[k] = eps * eeu[k] + tiny;
   }
   double nn = 0.0, ns = 0.0, nt = 0.0, enn = tiny, ens = tiny, ent = tiny;
   double dot = 0.0, edot = tiny;
@@ -9516,9 +9534,9 @@ axis_offset_sign(double p, double a, double d)
  * `(b - a) x (c - a)`, and return true where every difference, every product
  * and every component is a double held exactly; return false otherwise
  * @details Each difference and each component is exact where #two_diff
- * leaves no error, and each product where #two_product leaves none and it
- * lies within the normal doubles, not below #DDB_EXACT_PRODUCT, under which
- * the error of the product is not exact
+ * leaves no error, and each product where #two_product leaves none and splits
+ * it exactly (#two_product_exact): a product that underflows, to zero
+ * included, is not exact
  * @param[in] a,b,c Points, three coordinates each
  * @param[out] n The normal, three coordinates
  */
@@ -9543,8 +9561,7 @@ plane_normal_exact(const double *a, const double *b, const double *c,
     two_product(u[i], w[j], &p, &pe);
     two_product(u[j], w[i], &q, &qe);
     if (pe != 0.0 || qe != 0.0 || ! isfinite(p) || ! isfinite(q) ||
-        (p != 0.0 && fabs(p) < DDB_EXACT_PRODUCT) ||
-        (q != 0.0 && fabs(q) < DDB_EXACT_PRODUCT))
+        ! two_product_exact(u[i], w[j]) || ! two_product_exact(u[j], w[i]))
       return false;
     two_diff(p, q, &n[k], &e);
     if (e != 0.0 || ! isfinite(n[k]))
@@ -9561,8 +9578,8 @@ plane_normal_exact(const double *a, const double *b, const double *c,
  * `n` of `a`, `b` and `c`, as `u . (w x x) = (u x w) . x`, with the cross
  * product formed once for every vertex of a face. The differences `v - a`
  * are exact where #two_diff leaves no error, and the three products then split
- * exactly into six doubles (#two_product) where each lies within the normal
- * doubles. Their sum is read first in doubles: rounded three times and each
+ * exactly into six doubles (#two_product) where #two_product_exact says each
+ * does. Their sum is read first in doubles: rounded three times and each
  * product once, it lies within `4 * 2^-53` of the sum of the magnitudes of the
  * products, read within 2^-50 of it where that sum lies inside 2^-900 and
  * 2^900; otherwise exactly, as an expansion of the six doubles
@@ -9594,8 +9611,7 @@ plane_normal_offset_sign(const double *n, const double *a, const double *v)
     if (e != 0.0)
       return 2;
     two_product(n[k], d, &x[2 * k], &x[2 * k + 1]);
-    if (! isfinite(x[2 * k]) ||
-        (x[2 * k] != 0.0 && fabs(x[2 * k]) < DDB_EXACT_PRODUCT))
+    if (! isfinite(x[2 * k]) || ! two_product_exact(n[k], d))
       return 2;
   }
   double s = x[0] + x[2] + x[4];
@@ -9635,18 +9651,18 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
   static const double origin[3] = {0.0, 0.0, 0.0};
   static const double axis[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0},
     {0.0, 0.0, 1.0}};
-  /* In doubles first, as #triple_product_sign filters its determinant: each
-   * component is the difference of two products of differences each rounded
-   * once, within four units of rounding of the sum of the magnitudes of the
-   * products, read within 2^-50 of it where they lie inside 2^-900 and 2^900 */
+  /* In doubles first: each component lies within 2^-50 of its bound
+   * (#dbl_cross3_of), so a component exceeding 2^-50 of its bound has the
+   * sign of its exact value, which is final, where the bound lies inside
+   * 2^-900 and 2^900 */
   const double vs[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
   const double ws[3] = {c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]};
   double xs[3], ms[3];
   dbl_cross3_of(vs, ws, xs, ms);
   /* A component the bound does not tell is an exact zero where its two
-   * differences and its two products are exact, the products not below the
-   * least magnitude #two_product splits exactly, and the products are equal,
-   * as a face whose plane holds an axis has */
+   * differences and its two products are exact, each product split exactly
+   * (#two_product_exact), a product that underflows to zero included, and the
+   * products are equal, as a face whose plane holds an axis has */
   int exact = -1;     /* Read at the first component the bound leaves open */
   static const int ia[3][2] = {{1, 2}, {2, 0}, {0, 1}};
   bool told = true;
@@ -9675,8 +9691,8 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
       double pp, pe, qq, qe;
       two_product(vs[i], ws[j], &pp, &pe);
       two_product(vs[j], ws[i], &qq, &qe);
-      if (pe == 0.0 && qe == 0.0 && pp == qq &&
-          (pp == 0.0 || fabs(pp) >= DDB_EXACT_PRODUCT))
+      if (two_product_exact(vs[i], ws[j]) && two_product_exact(vs[j], ws[i]) &&
+          pe == 0.0 && qe == 0.0 && pp == qq)
       {
         sn[k] = 0;
         continue;
@@ -10195,11 +10211,7 @@ static bool
 segment_end_held(DistCands *s, const void *payload)
 {
   const SegmentEnd *e = payload;
-  double v = point_segment_distance_offset_exact(e->p, e->a, e->b, e->ndims,
-    0.0);
-  if (v < s->best)
-    s->best = v;
-  return false;
+  return dist_cands_point_segment(s, e->p, e->a, e->b, e->ndims);
 }
 
 /**
@@ -13173,6 +13185,8 @@ tower_of_roots(DyadicCtx *ctx, Tower *t, const DyadicX *h, int n)
   t->depth = n;
   for (int i = 0; i < n; i++)
   {
+    /* h holds n values: a caller passing the address of one value passes 1 */
+    /* cppcheck-suppress objectIndex */
     tower_set(ctx, h[i], i, t->h[i].c);
     t->key[i] = NULL;
   }
@@ -13347,6 +13361,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
 #define ARC_FILTER_MIN 0x1p-400
 #define ARC_FILTER_MAX 0x1p400
 
+/* The least square of a chord from the middle point of an arc that its circle
+ * is read on in doubles: a product of the centre that underflows then moves
+ * the centre by less than the error the circle is read with */
+#define ARC_CHORD2_MIN 0x1p-600
+
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
@@ -13355,7 +13374,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
  * rounds by a few epsilon of its size, so that D holds to 8 epsilon of |a| |b| and
  * N / D to 16 epsilon of |a| times |a| |b| / |D|. Where |a| |b| / |D| is at most
  * 2^20 the centre so lies within 2^-27 of the radius, with what the sums add;
- * otherwise, as outside #ARC_FILTER_MAX, nothing is read in doubles. The box
+ * otherwise, as outside #ARC_FILTER_MAX or where the square of a chord lies
+ * below #ARC_CHORD2_MIN, nothing is read in doubles. The squares and the cross
+ * product of the chords are read with their bounds (#dbl_dot2, #dbl_cross2),
+ * which carry DBL_MIN, so a square that underflows to 0 declines, and the side
+ * of the chord the arc lies on is the sign of `a x b`, which `D` holds. The box
  * holds the three points, and each extreme of the circle along an axis that
  * lies, or may lie, on the side of the chord the arc lies on
  * @param[in,out] arc Arc, its points set
@@ -13388,18 +13411,19 @@ exact_arc_bound(ExactArc *arc, double box[4])
     big = fmax(big, fmax(fabs(arc->m[0]), fabs(arc->m[1])));
     double ax = arc->s[0] - arc->m[0], ay = arc->s[1] - arc->m[1];
     double bx = arc->e[0] - arc->m[0], by = arc->e[1] - arc->m[1];
-    double a2 = ax * ax + ay * ay, b2 = bx * bx + by * by;
-    double d = 2.0 * (ax * by - ay * bx);
-    if (big <= ARC_FILTER_MAX && fabs(d) * 0x1p20 >= sqrt(a2) * sqrt(b2) &&
-        d != 0.0)
+    double ma, mb, md;
+    double a2 = dbl_dot2(ax, ay, ax, ay, &ma);
+    double b2 = dbl_dot2(bx, by, bx, by, &mb);
+    double d = 2.0 * dbl_cross2(ax, ay, bx, by, &md);
+    if (big <= ARC_FILTER_MAX && a2 >= ARC_CHORD2_MIN &&
+        b2 >= ARC_CHORD2_MIN && fabs(d) * 0x1p20 >= sqrt(ma) * sqrt(mb))
     {
       arc->cx = arc->m[0] + (a2 * by - b2 * ay) / d;
       arc->cy = arc->m[1] + (b2 * ax - a2 * bx) / d;
       arc->r = sqrt((arc->s[0] - arc->cx) * (arc->s[0] - arc->cx) +
         (arc->s[1] - arc->cy) * (arc->s[1] - arc->cy));
       err = 0x1p-27 * arc->r + 0x1p-50 * (big + arc->r);
-      side = ((arc->e[0] - arc->s[0]) * (arc->m[1] - arc->s[1]) -
-        (arc->e[1] - arc->s[1]) * (arc->m[0] - arc->s[0]) > 0.0) ? 1.0 : -1.0;
+      side = (d > 0.0) ? 1.0 : -1.0;
     }
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
@@ -20351,7 +20375,7 @@ vertex_canon(double *coords, int n, bool geodetic)
  * @param[in] gs Point
  * @param[out] coords Its coordinates, the Z coordinate last where it has one
  */
-static int
+static inline int
 geopoint_coords(const GSERIALIZED *gs, double *coords)
 {
   assert(! gserialized_is_empty(gs));
@@ -20441,112 +20465,441 @@ geopoint_hash_extended(const GSERIALIZED *gs, uint64 seed)
  *****************************************************************************/
 
 /**
- * @brief Write a count as four bytes most significant first, or count them
- * when the buffer is NULL
+ * @brief Read the type and the count of the geometry serialized at a
+ * position, and what it holds
+ * @details The one reading of a part that the walk of a serialized geometry
+ * (#gs_walk_coords) and the reader of its sort key (#geo_key_next) share: a
+ * point, a line, a circular string and a triangle hold their points after
+ * their type and number of points, a polygon holds its rings as
+ * #gs_poly_coords places them, and a type #lwtype_is_collection names holds
+ * its geometries one after the other. A type word is one byte wide, so a
+ * wider one names no type
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type
+ * @param[out] num Its number of points, rings or geometries
+ * @param[out] kind What it holds
+ * @return false with an error for a type word naming no geometry type
  */
-static size_t
-geo_sortkey_count(uint32_t count, uint8_t *out)
+bool
+gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind)
 {
-  if (out)
-  {
-    for (int i = 0; i < 4; i++)
-      out[i] = (uint8_t) (count >> (8 * (3 - i)));
-  }
-  return 4;
-}
-
-/**
- * @brief Write the key of a point array, or count its bytes when the buffer
- * is NULL
- * @details The key is the number of vertices, then each vertex as its
- * coordinates in the order x, y, z, m, each read by #vertex_canon and
- * written as #datum_sortkey_put writes a float
- */
-static size_t
-geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
-{
-  size_t result = geo_sortkey_count(pa->npoints, out);
-  bool hasz = FLAGS_GET_Z(pa->flags), hasm = FLAGS_GET_M(pa->flags);
-  int n = 2 + (hasz ? 1 : 0) + (hasm ? 1 : 0);
-  size_t d = datum_sortkey_size(T_FLOAT8);
-  for (uint32_t i = 0; i < pa->npoints; i++)
-  {
-    POINT4D p;
-    getPoint4d_p(pa, i, &p);
-    double coords[4] = {p.x, p.y, 0.0, 0.0};
-    int k = 2;
-    if (hasz)
-      coords[k++] = p.z;
-    if (hasm)
-      coords[k++] = p.m;
-    vertex_canon(coords, n, geodetic);
-    for (int j = 0; j < n; j++)
-    {
-      if (out)
-        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
-      result += d;
-    }
-  }
-  return result;
-}
-
-/**
- * @brief Write the key of a geometry below its SRID and flags, or count its
- * bytes when the buffer is NULL
- * @details The key is the geometry type as a byte, then the counts of its
- * parts, rings or vertices, each before the elements it governs, down to the
- * vertices, which #geo_sortkey_ptarray writes
- */
-static size_t
-geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
-{
-  size_t result = 1;
-  if (out)
-    out[0] = geom->type;
-  switch (geom->type)
+  assert(p); assert(type); assert(num); assert(kind);
+  gs_part_head(p, type, num);
+  switch (*type)
   {
     case POINTTYPE:
-      return result + geo_sortkey_ptarray(((const LWPOINT *) geom)->point,
-        geodetic, out ? out + result : NULL);
     case LINETYPE:
-      return result + geo_sortkey_ptarray(((const LWLINE *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case CIRCSTRINGTYPE:
-      return result + geo_sortkey_ptarray(((const LWCIRCSTRING *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case TRIANGLETYPE:
-      return result + geo_sortkey_ptarray(((const LWTRIANGLE *) geom)->points,
-        geodetic, out ? out + result : NULL);
+      *kind = GS_PART_POINTS;
+      return true;
     case POLYGONTYPE:
-    {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_ptarray(poly->rings[i], geodetic,
-          out ? out + result : NULL);
-      return result;
-    }
-    case CURVEPOLYTYPE:
-    {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_lwgeom(poly->rings[i], geodetic,
-          out ? out + result : NULL);
-      return result;
-    }
+      *kind = GS_PART_RINGS;
+      return true;
     default:
+      if (*type <= UINT8_MAX && lwtype_is_collection((uint8_t) *type))
+      {
+        *kind = GS_PART_GEOMS;
+        return true;
+      }
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown geometry type: %d", *type);
+      return false;
+  }
+}
+
+/**
+ * @brief Frame of a #GeoKeyIter: the elements left of one part of a
+ * serialized geometry
+ */
+typedef struct
+{
+  GsPartKind kind;
+  const uint8_t *p;     /**< Next point, the points of the next ring, or the
+                             next geometry; past the last one at the end */
+  const uint8_t *poly;  /**< Polygon whose rings a #GS_PART_RINGS frame reads */
+  uint32_t ring;        /**< Next ring of a #GS_PART_RINGS frame */
+  uint32_t left;        /**< Points, rings or geometries left */
+  uint32_t type;        /**< Type of the collection whose geometries a
+                             #GS_PART_GEOMS frame reads, 0 at the top */
+} GeoKeyFrame;
+
+/** Number of bytes of the piece of a geometry: its type as a byte and its
+ * count */
+#define GEOKEY_PART 5
+
+/** Number of frames of a #GeoKeyIter held in place */
+#define GEOKEY_FRAMES 8
+
+/** Number of bytes of the largest piece of a sort key, a point of four
+ * coordinates */
+#define GEOKEY_PIECE 32
+
+/**
+ * @brief Reader of the sort key of a serialized geometry, one piece at a time
+ * @details The pieces, in the order of the key, are: for each geometry, its
+ * type as a byte and the count of its points, rings or geometries; for each
+ * ring of a polygon, the count of its points; and for each point, its
+ * coordinates in the order x, y, z, m, each read by #vertex_canon and written
+ * as #datum_sortkey_put writes a float. The geometry is read in place, as
+ * #geo_walk_points reads it: a point, a line, a circular string and a
+ * triangle hold their points after their type and number of points, a
+ * polygon holds its rings as #gs_poly_coords places them, and every other
+ * type holds its geometries one after the other
+ */
+typedef struct
+{
+  int ndims;
+  bool geodetic;
+  size_t ptsize;
+  int depth;
+  const uint8_t *end;                  /**< End of the serialized form */
+  bool failed;                         /**< A type word named no type, or a
+                                            count ran past the end */
+  GeoKeyFrame inplace[GEOKEY_FRAMES];  /**< The first frames */
+  MeosArray *more;                     /**< The frames past them, or NULL */
+} GeoKeyIter;
+
+/**
+ * @brief Return true if a number of points of a size fit in the serialized
+ * form between a position and its end
+ * @details The test every count of points of a sort key is read against, so
+ * that its key, which takes no more bytes than what it reads
+ * (#geo_sortkey_buf), is read and written within its value and its buffer
+ */
+static inline bool
+gs_points_fit(const uint8_t *pts, const uint8_t *end, uint32_t npoints,
+  size_t ptsize)
+{
+  return pts <= end && (size_t) (end - pts) / ptsize >= npoints;
+}
+
+/**
+ * @brief Return the frame of a reader of a sort key at a depth
+ */
+static GeoKeyFrame *
+geo_key_frame(GeoKeyIter *it, int i)
+{
+  return (i < GEOKEY_FRAMES) ? &it->inplace[i] :
+    (GeoKeyFrame *) meos_array_get_intl(it->more, i - GEOKEY_FRAMES);
+}
+
+/**
+ * @brief Start reading the sort key of a geometry or a geography below its
+ * SRID and flags
+ */
+static void
+geo_key_init(GeoKeyIter *it, const GSERIALIZED *gs)
+{
+  it->ndims = (int) G2FLAGS_NDIMS(gs->gflags);
+  it->geodetic = FLAGS_GET_GEODETIC(gs->gflags);
+  it->ptsize = (size_t) it->ndims * sizeof(double);
+  it->more = NULL;
+  it->depth = 1;
+  it->end = (const uint8_t *) gs + VARSIZE(gs);
+  it->failed = false;
+  GeoKeyFrame *f = &it->inplace[0];
+  f->kind = GS_PART_GEOMS;
+  f->p = gs_geometry_ptr(gs);
+  f->poly = NULL;
+  f->ring = 0;
+  f->left = 1;
+  f->type = 0;
+}
+
+/**
+ * @brief Free the frames past the first ones of a reader of a sort key
+ */
+static void
+geo_key_free(GeoKeyIter *it)
+{
+  meos_array_destroy(it->more);
+}
+
+/**
+ * @brief Add a frame on top of a reader of a sort key and return it
+ * @details A geometry nested deeper than #GEOKEY_FRAMES keeps its further
+ * frames in a #MeosArray, which grows as #meos_array_add_intl grows it
+ */
+static GeoKeyFrame *
+geo_key_push(GeoKeyIter *it)
+{
+  int i = it->depth++;
+  if (i >= GEOKEY_FRAMES)
+  {
+    if (! it->more)
+      it->more = meos_array_create(sizeof(GeoKeyFrame));
+    if (meos_array_count_intl(it->more) == i - GEOKEY_FRAMES)
     {
-      /* Every other type is a collection of geometries */
-      assert(lwgeom_is_collection(geom));
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      result += geo_sortkey_count(coll->ngeoms, out ? out + result : NULL);
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        result += geo_sortkey_lwgeom(coll->geoms[i], geodetic,
-          out ? out + result : NULL);
-      return result;
+      GeoKeyFrame blank = { 0 };
+      meos_array_add_intl(it->more, &blank);
     }
   }
+  return geo_key_frame(it, i);
+}
+
+/**
+ * @brief End a reader of a sort key on a geometry that cannot be read,
+ * stating the failure apart from the end of the key
+ */
+static void
+geo_key_stop(GeoKeyIter *it)
+{
+  it->failed = true;
+  it->depth = 0;
+}
+
+/**
+ * @brief Raise the error of a geometry whose points, rings or geometries run
+ * past the end of its serialized form, end a reader of its sort key and
+ * return 0
+ */
+static size_t
+geo_key_past_end(GeoKeyIter *it)
+{
+  geo_key_stop(it);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "The serialized geometry ends before its points, rings or geometries");
+  return 0;
+}
+
+/**
+ * @brief Raise the error of a collection holding a geometry of a type it may
+ * not hold, as #lwcollection_from_gserialized raises it, end a reader of its
+ * sort key and return 0
+ */
+static size_t
+geo_key_bad_subtype(GeoKeyIter *it, uint32_t coltype, uint32_t type)
+{
+  geo_key_stop(it);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    "Invalid subtype (%s) for collection type (%s)",
+    lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
+  return 0;
+}
+
+/**
+ * @brief Return the number of bytes of the pieces of a number of points of a
+ * number of coordinates, each written as #datum_sortkey_put writes a float
+ */
+static inline size_t
+geo_key_points_size(int ndims, size_t npoints)
+{
+  return npoints * (size_t) ndims * datum_sortkey_size(T_FLOAT8);
+}
+
+/**
+ * @brief Write the next piece of a sort key and return its number of bytes,
+ * 0 at the end of the key and, with @p it->failed set, where a type word
+ * names no type
+ * @param[in,out] it Reader
+ * @param[out] out Buffer of #GEOKEY_PIECE bytes
+ */
+static size_t
+geo_key_next(GeoKeyIter *it, uint8_t *out)
+{
+  while (it->depth > 0)
+  {
+    GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+    if (f->left == 0)
+    {
+      /* The next geometry of a collection starts where this part ends */
+      const uint8_t *end = f->p;
+      it->depth--;
+      if (it->depth > 0)
+      {
+        GeoKeyFrame *parent = geo_key_frame(it, it->depth - 1);
+        if (parent->kind == GS_PART_GEOMS)
+          parent->p = end;
+      }
+      continue;
+    }
+    f->left--;
+    if (f->kind == GS_PART_POINTS)
+    {
+      /* The serialized form stores the coordinates as doubles aligned on 8
+       * bytes, in the order x, y, z, m, as the point arrays of PostGIS read
+       * them */
+      double coords[4];
+      memcpy(coords, f->p, it->ptsize);
+      f->p += it->ptsize;
+      vertex_canon(coords, it->ndims, it->geodetic);
+      size_t d = datum_sortkey_size(T_FLOAT8);
+      for (int j = 0; j < it->ndims; j++)
+        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8,
+          out + (size_t) j * d);
+      return geo_key_points_size(it->ndims, 1);
+    }
+    if (f->kind == GS_PART_RINGS)
+    {
+      uint32_t npoints = gs_poly_ring_npoints(f->poly, f->ring++);
+      if (! gs_points_fit(f->p, it->end, npoints, it->ptsize))
+        return geo_key_past_end(it);
+      const uint8_t *pts = f->p;
+      f->p += npoints * it->ptsize;
+      /* The push may move the frames, so that f is not read after it */
+      GeoKeyFrame *c = geo_key_push(it);
+      c->kind = GS_PART_POINTS;
+      c->p = pts;
+      c->poly = NULL;
+      c->ring = 0;
+      c->left = npoints;
+      sortkey_put_uint64(npoints, 4, out);
+      return 4;
+    }
+    /* A frame of geometries: the type and the count of the next one */
+    const uint8_t *p = f->p;
+    /* The type and the count, then each count, are read against the bytes
+     * left (#gs_points_fit): those of a polygon are 4 bytes each, before the
+     * padding #gs_poly_coords passes over */
+    if (! gs_points_fit(p, it->end, 1, 8))
+      return geo_key_past_end(it);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (! gs_part_read(p, &type, &num, &kind))
+    {
+      /* The error is raised */
+      geo_key_stop(it);
+      return 0;
+    }
+    if (f->type && ! lwcollection_allows_subtype((int) f->type, (int) type))
+      return geo_key_bad_subtype(it, f->type, type);
+    if ((kind == GS_PART_POINTS &&
+         ! gs_points_fit(p + 8, it->end, num, it->ptsize)) ||
+        (kind == GS_PART_RINGS &&
+         (! gs_points_fit(p + 8, it->end, num, 4) ||
+          gs_poly_coords(p, num) > it->end)))
+      return geo_key_past_end(it);
+    out[0] = (uint8_t) type;
+    sortkey_put_uint64(num, 4, out + 1);
+    GeoKeyFrame *c = geo_key_push(it);
+    c->kind = kind;
+    c->p = (kind == GS_PART_RINGS) ? gs_poly_coords(p, num) : p + 8;
+    c->poly = (kind == GS_PART_RINGS) ? p : NULL;
+    c->ring = 0;
+    c->left = num;
+    c->type = type;
+    return GEOKEY_PART;
+  }
+  return 0;
+}
+
+/**
+ * @brief Pass over the points a reader of a sort key is at without reading
+ * their coordinates and return the number of bytes of their pieces
+ * @details The pieces of the points of a part have one size, and the reader
+ * read their count against the end of the value when it reached the part
+ */
+static size_t
+geo_key_skip_points(GeoKeyIter *it)
+{
+  if (it->depth == 0)
+    return 0;
+  GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+  if (f->kind != GS_PART_POINTS)
+    return 0;
+  size_t n = f->left;
+  f->p += n * it->ptsize;
+  f->left = 0;
+  return geo_key_points_size(it->ndims, n);
+}
+
+/**
+ * @brief Pass over the rest of the key of a reader, its types and its counts
+ * read and its coordinates not, and return its number of bytes, the reader
+ * stating a value that cannot be read to its end (@p it->failed)
+ */
+static size_t
+geo_key_count(GeoKeyIter *it)
+{
+  uint8_t scratch[GEOKEY_PIECE];
+  size_t result = 0;
+  while (true)
+  {
+    result += geo_key_skip_points(it);
+    size_t n = geo_key_next(it, scratch);
+    if (n == 0)
+      return result;
+    result += n;
+  }
+}
+
+/**
+ * @brief Return true if a reader of a sort key has geometries or rings left
+ * whose counts it has not read
+ * @details The count of the points of a part is read when the reader reaches
+ * the part, so that the points left are read against the end of the value
+ */
+static bool
+geo_key_unread(GeoKeyIter *it)
+{
+  for (int i = 0; i < it->depth; i++)
+  {
+    const GeoKeyFrame *f = geo_key_frame(it, i);
+    if (f->kind != GS_PART_POINTS && f->left > 0)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Pass over the points that two readers of sort keys at the same place
+ * of their keys hold in the same bytes, whose pieces are the same
+ * @details The piece of a point is written from its bytes alone, so that two
+ * points stored in the same bytes have the same piece; the bytes are compared
+ * a word at a time, a coordinate taking one
+ */
+static void
+geo_key_skip_same(GeoKeyIter *it1, GeoKeyIter *it2)
+{
+  if (it1->depth == 0 || it2->depth == 0)
+    return;
+  GeoKeyFrame *f1 = geo_key_frame(it1, it1->depth - 1);
+  GeoKeyFrame *f2 = geo_key_frame(it2, it2->depth - 1);
+  if (f1->kind != GS_PART_POINTS || f2->kind != GS_PART_POINTS)
+    return;
+  size_t nwords = (size_t) Min(f1->left, f2->left) * (size_t) it1->ndims;
+  size_t w = 0;
+  /* The words are compared sixteen at a time, then one at a time from the
+   * run holding the first that differs */
+  while (w + 16 <= nwords && memcmp(f1->p + w * 8, f2->p + w * 8, 128) == 0)
+    w += 16;
+  for (; w < nwords; w++)
+  {
+    uint64_t a, b;
+    memcpy(&a, f1->p + w * 8, 8);
+    memcpy(&b, f2->p + w * 8, 8);
+    if (a != b)
+      break;
+  }
+  uint32_t same = (uint32_t) (w / (size_t) it1->ndims);
+  f1->p += same * it1->ptsize;
+  f1->left -= same;
+  f2->p += same * it2->ptsize;
+  f2->left -= same;
+}
+
+/** Number of bytes of the head of the sort key of a geometry
+ * (#geo_sortkey_head): its SRID, written as an integer, and three flags */
+#define GEO_SORTKEY_HEAD (datum_sortkey_size(T_INT4) + 3)
+
+/**
+ * @brief Write the SRID and the flags that open the sort key of a geometry or
+ * a geography and return their number of bytes
+ * @details The head of the key #geo_sortkey_write writes: the SRID, written
+ * as #datum_sortkey_put writes an integer, then whether the value has a Z
+ * coordinate, an M coordinate and whether it is geodetic, one byte each
+ */
+static size_t
+geo_sortkey_head(const GSERIALIZED *gs, uint8_t *out)
+{
+  size_t i4 = datum_sortkey_size(T_INT4);
+  datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
+  out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
+  out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
+  out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+  return GEO_SORTKEY_HEAD;
 }
 
 /**
@@ -20554,32 +20907,87 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
  * when the buffer is NULL
  * @details The key holds the fields in the order #geo_cmp compares them: the
  * SRID, written as an integer, whether the value has a Z coordinate, an M
- * coordinate and whether it is geodetic, one byte each, then the geometry as
- * #geo_sortkey_lwgeom writes it: its type, the counts of its parts, rings and
- * vertices each before what it governs, and its coordinates as numbers, a
- * zero of either sign being 0 and a geography read on the sphere
- * (#vertex_canon). Every field ends where its bytes say it does, so two keys
- * compared byte by byte order the values as #geo_cmp does and two values have
- * the same key exactly when #geo_eq holds
+ * coordinate and whether it is geodetic, one byte each (#geo_sortkey_head),
+ * then the pieces a #GeoKeyIter reads in place: the type of each geometry,
+ * the counts of its parts, rings and vertices each before what it governs,
+ * and its coordinates as numbers, a zero of either sign being 0 and a
+ * geography read on the sphere (#vertex_canon). Every field ends where its
+ * bytes say it does, so two keys compared byte by byte order the values as
+ * #geo_cmp does and two values have the same key exactly when #geo_eq holds
  */
 static size_t
 geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
 {
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  if (! geom)
-    return 0;
-  size_t i4 = datum_sortkey_size(T_INT4);
+  if (! out)
+  {
+    /* A geometry holding points alone is counted from its type and its count
+     * of points, read against the end of the value (#gs_points_fit) */
+    const uint8_t *p = gs_geometry_ptr(gs);
+    const uint8_t *end = (const uint8_t *) gs + VARSIZE(gs);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (gs_points_fit(p, end, 1, 8))
+    {
+      if (! gs_part_read(p, &type, &num, &kind))
+        return 0;
+      size_t ndims = (size_t) G2FLAGS_NDIMS(gs->gflags);
+      if (kind == GS_PART_POINTS &&
+          gs_points_fit(p + 8, end, num, ndims * sizeof(double)))
+        return GEO_SORTKEY_HEAD + GEOKEY_PART +
+          geo_key_points_size((int) ndims, num);
+    }
+  }
+  GeoKeyIter it;
+  geo_key_init(&it, gs);
+  size_t result;
   if (out)
   {
-    datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
-    out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
-    out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
-    out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+    result = geo_sortkey_head(gs, out);
+    size_t n;
+    while ((n = geo_key_next(&it, out + result)) > 0)
+      result += n;
   }
-  size_t result = i4 + 3;
-  result += geo_sortkey_lwgeom(geom, FLAGS_GET_GEODETIC(gs->gflags),
-    out ? out + result : NULL);
-  lwgeom_free(geom);
+  else
+    /* Counted without a buffer, the points are passed over unread */
+    result = GEO_SORTKEY_HEAD + geo_key_count(&it);
+  geo_key_free(&it);
+  /* A geometry that cannot be read raises the error and answers 0, as
+   * #lwgeom_from_gserialized answers NULL for it */
+  return it.failed ? 0 : result;
+}
+
+/** Number of bytes of a sort key held on the stack */
+#define GEO_SORTKEY_STACK 512
+
+/**
+ * @brief Write the sort key of a geometry or a geography in one pass, in the
+ * stack buffer given when it fits in it and in an allocated one otherwise
+ * @details A key takes no more bytes than the serialized form of its value: a
+ * coordinate takes 8 bytes in both, a geometry 5 bytes for its type and its
+ * count where the serialized form takes 8, and a ring of a polygon 4 bytes for
+ * its count in both, so the key takes at most the bytes of the SRID and flags
+ * and of the serialized geometry
+ * @param[in] gs Geometry or geography
+ * @param[in] stack Buffer of #GEO_SORTKEY_STACK bytes
+ * @param[out] key Key, @p stack or a buffer the caller frees
+ * @return Number of bytes of the key, 0 with the error raised and no buffer
+ * to free for a geometry that cannot be read (#geo_sortkey_write)
+ */
+static size_t
+geo_sortkey_buf(const GSERIALIZED *gs, uint8_t *stack, uint8_t **key)
+{
+  size_t size = VARSIZE(gs);
+  size_t offset = (size_t) (gs_geometry_ptr(gs) - (const uint8_t *) gs);
+  /* A value too short for its geometry is refused by the reader at once */
+  size_t bound = GEO_SORTKEY_HEAD + (offset < size ? size - offset : 0);
+  *key = (bound <= GEO_SORTKEY_STACK) ? stack : palloc(bound);
+  size_t result = geo_sortkey_write(gs, *key);
+  assert(result <= bound);
+  if (! result && *key != stack)
+  {
+    pfree(*key);
+    *key = stack;
+  }
   return result;
 }
 
@@ -20613,6 +21021,37 @@ geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 }
 
 /**
+ * @brief Return true if two geometries or geographies have one SRID and one
+ * set of flags
+ * @details The SRID and the flags are stored in the four bytes after the size
+ * word (#GSERIALIZED), so that the same bytes state the same SRID and flags
+ * without the SRID being read
+ */
+static inline bool
+gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  uint32_t a, b;
+  memcpy(&a, (const uint8_t *) gs1 + offsetof(GSERIALIZED, srid), 4);
+  memcpy(&b, (const uint8_t *) gs2 + offsetof(GSERIALIZED, srid), 4);
+  return a == b;
+}
+
+/**
+ * @brief Return true if a geometry is a point, setting its number of points,
+ * 0 where it is empty, read where the geometry starts (#gs_part_head)
+ * @details A point holds one point or none: a point stating more is read by
+ * its sort key, which reads its count against the end of its value and
+ * raises the error of a value that cannot be read
+ */
+static inline bool
+geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
+{
+  uint32_t type;
+  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
+  return type == POINTTYPE && *npoints <= 1;
+}
+
+/**
  * @brief Return true if a geometry is a point read by its coordinates: a
  * point that is not empty and has no M coordinate, which #geopoint_cmp,
  * #geopoint_eq and #geopoint_hash read as #geo_sortkey_write orders it
@@ -20622,8 +21061,9 @@ geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 static bool
 geo_point_by_coords(const GSERIALIZED *gs)
 {
-  return gserialized_get_type(gs) == POINTTYPE &&
-    ! FLAGS_GET_M(gs->gflags) && ! gserialized_is_empty(gs);
+  uint32_t npoints;
+  return ! FLAGS_GET_M(gs->gflags) && geo_point_npoints(gs, &npoints) &&
+    npoints > 0;
 }
 
 /**
@@ -20633,8 +21073,7 @@ geo_point_by_coords(const GSERIALIZED *gs)
 static bool
 geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  return gs1->gflags == gs2->gflags &&
-    gserialized_get_srid(gs1) == gserialized_get_srid(gs2) &&
+  return gs_same_srid_flags(gs1, gs2) &&
     geo_point_by_coords(gs1) && geo_point_by_coords(gs2);
 }
 
@@ -20647,7 +21086,13 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * the parts, rings and vertices before what they govern, so that an empty
  * geometry precedes a non-empty one of its type, and the coordinates as
  * numbers. Two points of one SRID and one set of flags are ordered by their
- * coordinates (#geopoint_cmp), which is the same order
+ * coordinates (#geopoint_cmp), which is the same order. Any other two values
+ * are compared by their sort keys, read a piece at a time by two
+ * #GeoKeyIter: the first piece that differs orders them, and the points both
+ * hold in the same bytes are passed over, their pieces being the same. Two
+ * keys whose pieces before a place are the same describe the same types and
+ * counts up to it, so that their pieces at that place are of one kind and one
+ * size
  * @param[in] gs1,gs2 Geometries or geographies
  * @errval INT_MAX
  */
@@ -20656,31 +21101,85 @@ geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
-  size_t n1 = geo_sortkey_write(gs1, NULL);
-  size_t n2 = n1 ? geo_sortkey_write(gs2, NULL) : 0;
-  if (! n2)
-    return INT_MAX;
-  uint8_t *k1 = palloc(n1), *k2 = palloc(n2);
-  geo_sortkey_write(gs1, k1);
-  geo_sortkey_write(gs2, k2);
-  int c = memcmp(k1, k2, Min(n1, n2));
-  pfree(k1); pfree(k2);
-  if (c)
-    return c < 0 ? -1 : 1;
-  return (n1 > n2) - (n1 < n2);
+  /* Two values stored in the same bytes have the same sort key, which
+   * #geo_sortkey_write writes from those bytes alone; counting it reads the
+   * types and the counts of the value, not its coordinates, so that a value
+   * that cannot be read raises the error here too */
+  size_t size = VARSIZE(gs1);
+  if (size == VARSIZE(gs2) && memcmp(gs1, gs2, size) == 0)
+    return geo_sortkey_write(gs1, NULL) ? 0 : INT_MAX;
+  uint8_t piece1[GEOKEY_PIECE], piece2[GEOKEY_PIECE];
+  size_t n1;
+  int c;
+  /* The head of a key is written from the SRID and the flags alone */
+  if (! gs_same_srid_flags(gs1, gs2))
+  {
+    n1 = geo_sortkey_head(gs1, piece1);
+    geo_sortkey_head(gs2, piece2);
+    c = memcmp(piece1, piece2, n1);
+    /* The heads order the values before either is read: counting both raises
+     * the error of a value that cannot be read */
+    if (c)
+      return (geo_sortkey_write(gs1, NULL) && geo_sortkey_write(gs2, NULL)) ?
+        (c < 0 ? -1 : 1) : INT_MAX;
+  }
+  GeoKeyIter it1, it2;
+  geo_key_init(&it1, gs1);
+  geo_key_init(&it2, gs2);
+  int result = 0;
+  while (true)
+  {
+    geo_key_skip_same(&it1, &it2);
+    n1 = geo_key_next(&it1, piece1);
+    size_t n2 = geo_key_next(&it2, piece2);
+    if (n1 == 0 || n2 == 0)
+    {
+      result = (n1 > 0) - (n2 > 0);
+      break;
+    }
+    assert(n1 == n2);
+    c = memcmp(piece1, piece2, Min(n1, n2));
+    if (c)
+    {
+      result = c < 0 ? -1 : 1;
+      break;
+    }
+  }
+  /* The first difference may come before a part that cannot be read: each
+   * reader passes over the rest of its value as the count of its key reads
+   * it, so that a geometry that cannot be read anywhere raises the error and
+   * the comparison answers its error value */
+  if (geo_key_unread(&it1))
+    geo_key_count(&it1);
+  if (geo_key_unread(&it2))
+    geo_key_count(&it2);
+  geo_key_free(&it1);
+  geo_key_free(&it2);
+  return (it1.failed || it2.failed) ? INT_MAX : result;
 }
 
 /**
  * @brief Return true if two geometries or geographies are equal by value,
  * which #geo_cmp answers 0 for
+ * @details Two points of one SRID and one set of flags, as #geo_point_pair
+ * reads them, are answered on their number of points and their coordinates
  * @param[in] gs1,gs2 Geometries or geographies
  * @errval false
  */
 bool
 geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  if (geo_point_pair(gs1, gs2))
-    return geopoint_eq(gs1, gs2);
+  uint32_t n1, n2;
+  if (gs_same_srid_flags(gs1, gs2) &&
+      geo_point_npoints(gs1, &n1) && geo_point_npoints(gs2, &n2))
+  {
+    /* Two such points have the same sort key where both are empty, and
+     * different ones where one alone is, their counts of points differing */
+    if (n1 == 0 || n2 == 0)
+      return n1 == n2;
+    if (! FLAGS_GET_M(gs1->gflags))
+      return geopoint_eq(gs1, gs2);
+  }
   return geo_cmp(gs1, gs2) == 0;
 }
 
@@ -20697,13 +21196,13 @@ geo_hash(const GSERIALIZED *gs)
 {
   if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
-  size_t n = geo_sortkey_write(gs, NULL);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
   if (! n)
     return UINT32_MAX;
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
   uint32 result = hash_bytes(key, (int) n);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
 }
 
@@ -20722,14 +21221,32 @@ geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 {
   if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
-  size_t n = geo_sortkey_write(gs, NULL);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
   if (! n)
     return UINT64_MAX;
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
   uint64 result = hash_bytes_extended(key, (int) n, seed);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
+}
+
+/**
+ * @brief Return true if two geography points are equal on their coordinates
+ * as #geopoint_coords reads them, in 2D unless both have a Z coordinate
+ */
+static pg_noinline bool
+geogpoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  double c1[3], c2[3];
+  int n1 = geopoint_coords(gs1, c1), n2 = geopoint_coords(gs2, c2);
+  int n = Min(n1, n2);
+  for (int i = 0; i < n; i++)
+  {
+    if (! float8_eq(c1[i], c2[i]))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -20743,16 +21260,19 @@ geopoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   assert(gserialized_get_srid(gs1) == gserialized_get_srid(gs2));
   assert(FLAGS_GET_GEODETIC(gs1->gflags) == FLAGS_GET_GEODETIC(gs2->gflags));
-  /* The coordinates as #geopoint_coords reads them, in 2D unless both points
-   * have a Z coordinate */
-  double c1[3], c2[3];
-  int n = Min(geopoint_coords(gs1, c1), geopoint_coords(gs2, c2));
-  for (int i = 0; i < n; i++)
+  /* A geometry point is compared on its coordinates as they are stored, in 2D
+   * unless both points have a Z coordinate: #vertex_canon only reads a zero
+   * of negative sign as 0, which #float8_eq already holds equal */
+  if (! FLAGS_GET_GEODETIC(gs1->gflags))
   {
-    if (! float8_eq(c1[i], c2[i]))
-      return false;
+    const POINT2D *p1 = GSERIALIZED_POINT2D_P(gs1);
+    const POINT2D *p2 = GSERIALIZED_POINT2D_P(gs2);
+    return float8_eq(p1->x, p2->x) && float8_eq(p1->y, p2->y) &&
+      (! FLAGS_GET_Z(gs1->gflags) || ! FLAGS_GET_Z(gs2->gflags) ||
+       float8_eq(GSERIALIZED_POINT3DZ_P(gs1)->z,
+         GSERIALIZED_POINT3DZ_P(gs2)->z));
   }
-  return true;
+  return geogpoint_eq(gs1, gs2);
 }
 /**
  * @brief Return true if the two temporal points have the same spatial
@@ -21238,50 +21758,39 @@ gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
 {
   assert(p); assert(fn); assert(size);
   uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
+  GsPartKind kind;
+  if (! gs_part_read(p, &type, &num, &kind))
+    return -1;
   const uint8_t *coords;
   size_t npoints;
-  switch (type)
+  if (kind == GS_PART_POINTS)
   {
-    case POINTTYPE:
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case TRIANGLETYPE:
-      coords = p + 8;
-      npoints = num;
-      break;
-    case POLYGONTYPE:
-      coords = gs_poly_coords(p, num);
-      npoints = 0;
-      for (uint32_t r = 0; r < num; r++)
-        npoints += gs_poly_ring_npoints(p, r);
-      break;
-    default:
+    coords = p + 8;
+    npoints = num;
+  }
+  else if (kind == GS_PART_RINGS)
+  {
+    coords = gs_poly_coords(p, num);
+    npoints = 0;
+    for (uint32_t r = 0; r < num; r++)
+      npoints += gs_poly_ring_npoints(p, r);
+  }
+  else
+  {
+    int result = fn(type, NULL, 0, ndims, arg);
+    if (result != 0)
+      return result;
+    size_t off = 8;
+    for (uint32_t i = 0; i < num; i++)
     {
-      /* A word wider than a byte names no type, and is refused before
-       * #lwtype_is_collection reads the type as a byte */
-      if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
-      {
-        meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-          "Unknown geometry type: %d", type);
-        return -1;
-      }
-      int result = fn(type, NULL, 0, ndims, arg);
+      size_t subsize;
+      result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
       if (result != 0)
         return result;
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
-        if (result != 0)
-          return result;
-        off += subsize;
-      }
-      *size = off;
-      return 0;
+      off += subsize;
     }
+    *size = off;
+    return 0;
   }
   /* The serialized form stores the coordinates as doubles aligned on 8
    * bytes, as the point arrays of PostGIS read them */
@@ -24985,25 +25494,18 @@ relate_area_boundary_edge(const Edge *e)
  * band. The bound is computed FROM THE OPERANDS and decides only whether the
  * double is trustworthy, never what the answer is -- a wrong tolerance returns
  * a WRONG answer where a wrong filter returns NO answer, and it is that
- * asymmetry that makes the filter safe where a band is not. It is Shewchuk's
- * bound, written in terms of @p DBL_EPSILON so that it is arithmetic rather
- * than a constant anyone is invited to tune
+ * asymmetry that makes the filter safe where a band is not. It is the first
+ * stage of #cross_product_sign (#dbl_cross2_sign): Shewchuk's bound, written
+ * in terms of @p DBL_EPSILON so that it is arithmetic rather than a constant
+ * anyone is invited to tune, on the magnitude of the products plus DBL_MIN,
+ * which covers a product that underflows
  * @return 1 or -1 for the two sides, 0 for collinear or unable to tell
  */
 static int
 relate_orientation(double ax, double ay, double bx, double by, double cx,
   double cy)
 {
-  double left = (bx - ax) * (cy - ay);
-  double right = (by - ay) * (cx - ax);
-  double det = left - right;
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON *
-    (fabs(left) + fabs(right));
-  if (det > bound)
-    return 1;
-  if (det < - bound)
-    return -1;
-  return 0;
+  return dbl_cross2_sign(bx - ax, by - ay, cx - ax, cy - ay);
 }
 
 /**
@@ -26810,10 +27312,10 @@ typedef struct
  * and 0 where the sum of doubles cannot be trusted to carry the sign
  * @details The sign of the shoelace sum over the input vertices, each term
  * read relative to the first vertex. A term carries a rounding error of at
- * most 4 DBL_EPSILON times the magnitudes of its two products, and each
- * addition at most DBL_EPSILON times the partial sum, so the sign holds
- * wherever the sum exceeds (n + 8) DBL_EPSILON times the magnitudes of all
- * the products
+ * most 4 DBL_EPSILON times the magnitudes of its two products plus DBL_MIN,
+ * which covers a product that underflows (#dbl_cross2), and each addition at
+ * most DBL_EPSILON times the partial sum, so the sign holds wherever the sum
+ * exceeds (n + 8) DBL_EPSILON times the sum of those magnitudes
  */
 static int
 ring_orientation_sign(const POINTARRAY *pa)
@@ -26826,10 +27328,10 @@ ring_orientation_sign(const POINTARRAY *pa)
   {
     const POINT2D *p = getPoint2d_cp(pa, i);
     const POINT2D *q = getPoint2d_cp(pa, i + 1);
-    double left = (p->x - p0->x) * (q->y - p0->y);
-    double right = (p->y - p0->y) * (q->x - p0->x);
-    sum += left - right;
-    mag += fabs(left) + fabs(right);
+    double m;
+    sum += dbl_cross2(p->x - p0->x, p->y - p0->y, q->x - p0->x, q->y - p0->y,
+      &m);
+    mag += m;
   }
   double bound = ((double) pa->npoints + 8.0) * DBL_EPSILON * mag;
   return (sum > bound) - (sum < - bound);
@@ -29972,7 +30474,8 @@ meos_relate_pattern(const LWGEOM *g1, const LWGEOM *g2, const char *pattern,
   /* A pattern reads the cells it does not mark `*`, and those are the cells
    * the matrix is computed for */
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   char matrix[10];
   if (! relate_matrix(g1, g2, NULL, &q, false, matrix))
     return false;
@@ -30076,7 +30579,8 @@ meos_relate_pattern_ctx(const void *ctx1, const void *ctx2,
     return false;
 
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   RelateOperands ops;
   ops.op[0] = c1->op;
   ops.op[1] = c2->op;
@@ -31279,9 +31783,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
 {
   /* The value in doubles first, the tier 0 #cross_product_sign reads ahead of
    * its exact stage: each rounded difference, product and sum is within a
-   * unit in the last place of the magnitude of its terms, so the value is
-   * within 16 epsilon of that magnitude where every term stays between 2^-300
-   * and 2^300 */
+   * unit in the last place of the magnitude of its terms, the magnitude of a
+   * dot product carrying DBL_MIN for a product that underflows before the
+   * ordinate scales it (#dbl_dot2), so the value is within 16 epsilon of that
+   * magnitude where it stays between 2^-300 and 2^300 */
   {
     double rx = b->x - a->x, ry = b->y - a->y, wx = p->x - a->x,
       wy = p->y - a->y, dob = lift_ord(b, o) - lift_ord(a, o),
@@ -31291,8 +31796,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
      * everywhere */
     if (dp == 0.0 && dob == 0.0)
       return 0;
-    double rr = rx * rx + ry * ry, wr = wx * rx + wy * ry;
-    double mag = fabs(dp) * rr + fabs(dob) * (fabs(wx * rx) + fabs(wy * ry));
+    double mrr, mwr;
+    double rr = dbl_dot2(rx, ry, rx, ry, &mrr),
+      wr = dbl_dot2(wx, wy, rx, ry, &mwr);
+    double mag = fabs(dp) * mrr + fabs(dob) * mwr;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = dp * rr - dob * wr;
@@ -31340,8 +31847,9 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
 {
   /* Two segments whose lines cross, the sign of D decided exactly
    * (#cross_product_sign): the numerator in doubles first, within 16 epsilon
-   * of the magnitude of its terms, as #lift_cmp_vertex_segment bounds its
-   * value */
+   * of the magnitude of its terms, each cross product's carrying DBL_MIN for
+   * a product that underflows before the ordinate scales it (#dbl_cross2), as
+   * #lift_cmp_vertex_segment bounds its value */
   /* Two segments holding one ordinate at all four ends hold it everywhere, a
    * difference of two doubles being zero exactly where they are equal */
   if (lift_ord(a, o) == lift_ord(b, o) && lift_ord(a, o) == lift_ord(c, o) &&
@@ -31355,11 +31863,11 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
     double doac = lift_ord(a, o) - lift_ord(c, o),
       dob = lift_ord(b, o) - lift_ord(a, o),
       dod = lift_ord(d, o) - lift_ord(c, o);
-    double den = rx * sy - ry * sx, n1 = wx * sy - wy * sx,
-      n2 = wx * ry - wy * rx;
-    double mag = fabs(doac) * (fabs(rx * sy) + fabs(ry * sx)) +
-      fabs(dob) * (fabs(wx * sy) + fabs(wy * sx)) +
-      fabs(dod) * (fabs(wx * ry) + fabs(wy * rx));
+    double mden, mn1, mn2;
+    double den = dbl_cross2(rx, ry, sx, sy, &mden),
+      n1 = dbl_cross2(wx, wy, sx, sy, &mn1),
+      n2 = dbl_cross2(wx, wy, rx, ry, &mn2);
+    double mag = fabs(doac) * mden + fabs(dob) * mn1 + fabs(dod) * mn2;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = doac * den + dob * n1 - dod * n2;
@@ -32717,10 +33225,16 @@ double
 geo_magnitude(const GSERIALIZED *gs)
 {
   assert(gs);
+  /* A point is told in place (#geo_point_npoints), its emptiness with it,
+   * and walked at once */
+  uint32_t npoints;
+  if (geo_point_npoints(gs, &npoints))
+    return geo_walk_magnitude(gs);
   if (gserialized_is_empty(gs))
     return 0.0;
   switch (gserialized_get_type(gs))
   {
+    case POINTTYPE:
     case POLYGONTYPE:
     case CURVEPOLYTYPE:
     case MULTIPOLYGONTYPE:

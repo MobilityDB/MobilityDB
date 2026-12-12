@@ -51,6 +51,10 @@
 #define WKT_SFSQL 0x02
 #define WKT_EXTENDED 0x04
 
+/* The SRID block of the liblwgeom.h this build configures, SRID_MAXIMUM to
+ * SRID_INVALID, as meos/CMakeLists.txt writes it into the installed header */
+@LIBLWGEOM_SRID_DEFS@
+
 typedef uint16_t lwflags_t;
 
 /******************************************************************/

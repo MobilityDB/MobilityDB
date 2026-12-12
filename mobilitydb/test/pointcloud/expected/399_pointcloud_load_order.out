@@ -26,3 +26,13 @@ SELECT getX(pcpoint(1, 1, 2, 3)), getY(pcpoint(1, 1, 2, 3)),
     1 |    2 |    3
 (1 row)
 
+-- An X of 1e8 is truncated to the largest int32_t of scale 0.01, which libpc
+-- reports as a warning, at the level 399_pointcloud_message_level reads it
+-- with the extension loaded first
+SELECT pcpoint(1, 1e8, 0, 0) IS NOT NULL;
+WARNING:  Value 1e+10 truncated to 2147483647 to fit in int32
+ ?column? 
+----------
+ t
+(1 row)
+

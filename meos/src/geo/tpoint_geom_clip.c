@@ -934,7 +934,7 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
   assert(inst); assert(edges); assert(nedges > 0);
   assert(inst->temptype == T_TGEOMPOINT);
 
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst));
+  const POINT2D *a = tpointinst_point2d(inst);
 
   /* Edges to process: all of them (default) or those filtered by an R-tree */
   Edge **sel_edges = edges;
@@ -1013,7 +1013,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
 
   /* Initialize variables for the loop */
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   bool lower_inc = seq->period.lower_inc;
   /* Edges to process: either all of them or those filtered by an R-tree */
   Edge **sel_edges = edges;
@@ -1022,7 +1022,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
 
     /* Filter the edges to process by a R-tree, if any */
@@ -2109,53 +2109,6 @@ geo_edge_ctx_free(void *ctxv)
 /*****************************************************************************/
 
 /**
- * @brief Return true if two geometry edges intersect
- * @details Dispatches on the edge-type pair, reusing the straight-segment
- * (#linesegm_intersect), segment/arc (#arcsegm_intersect), and arc/arc
- * (#arcarc_intersect) primitives. A point edge (#EDGE_POINT) has no extent,
- * so it meets another edge iff it lies on it.
- */
-static bool
-edge_intersect(const Edge *e1, const Edge *e2)
-{
-  /* Bounding-box reject */
-  if (e1->xmax < e2->xmin - MEOS_GEOM_TOLERANCE || e2->xmax < e1->xmin - MEOS_GEOM_TOLERANCE ||
-      e1->ymax < e2->ymin - MEOS_GEOM_TOLERANCE || e2->ymax < e1->ymin - MEOS_GEOM_TOLERANCE)
-    return false;
-
-  bool arc1 = (e1->etype == EDGE_LINEARC || e1->etype == EDGE_POLYARC);
-  bool arc2 = (e2->etype == EDGE_LINEARC || e2->etype == EDGE_POLYARC);
-
-  /* A point edge meets another edge only by lying on it */
-  if (e1->etype == EDGE_POINT && e2->etype == EDGE_POINT)
-    return fabs(e1->x1 - e2->x1) < MEOS_GEOM_TOLERANCE &&
-      fabs(e1->y1 - e2->y1) < MEOS_GEOM_TOLERANCE;
-  if (e1->etype == EDGE_POINT)
-    return arc2 ? point_on_arc(e1->x1, e1->y1, e2) :
-      point_on_segment(e1->x1, e1->y1, e2->x1, e2->y1, e2->x2, e2->y2);
-  if (e2->etype == EDGE_POINT)
-    return arc1 ? point_on_arc(e2->x1, e2->y1, e1) :
-      point_on_segment(e2->x1, e2->y1, e1->x1, e1->y1, e1->x2, e1->y2);
-
-  /* Arc/arc, segment/arc, or segment/segment */
-  if (arc1 && arc2)
-    return arcarc_intersect(e1, e2);
-  if (arc1)
-  {
-    double out[2];
-    return arcsegm_intersect(e2->x1, e2->y1, e2->dx, e2->dy, e1, out) > 0;
-  }
-  if (arc2)
-  {
-    double out[2];
-    return arcsegm_intersect(e1->x1, e1->y1, e1->dx, e1->dy, e2, out) > 0;
-  }
-  IntersectResult r = linesegm_intersect(e1->x1, e1->y1, e1->x2, e1->y2,
-    e2->x1, e2->y1, e2->x2, e2->y2);
-  return r.type != INTERSECT_NONE;
-}
-
-/**
  * @brief Return true if the edge array contains a polygon (area) edge
  */
 static bool
@@ -2165,100 +2118,6 @@ edges_have_area(Edge **edges, int nedges)
     if (edges[i]->etype == EDGE_POLYSEG || edges[i]->etype == EDGE_POLYARC)
       return true;
   return false;
-}
-
-/**
- * @brief Return true if a 2D geometry intersects the geometry of a clip
- * context, computed natively
- * @details Native counterpart of PostGIS `ST_Intersects` for the geometry
- * types the clip engine extracts into edges: two geometries meet when a
- * boundary edge of one crosses a boundary edge of the other, or when a
- * vertex of one lies inside the polygonal interior of the other. Points,
- * (multi)lines, (multi)polygons with holes, triangles, circular strings,
- * curve polygons, and collections of these are supported. The candidate edge
- * pairs are pruned with the R-tree the context keeps over its edges, mirroring
- * #tpoint_linear_inter_geom_ctx. Testing many geometries against one geometry
- * builds that index once, since the context outlives the call
- * @pre The arguments have the same SRID
- */
-bool
-geo_intersects2d_ctx(const GSERIALIZED *gs, const void *ctxv)
-{
-  /* The per-thread arrays this function reads, read once: each reading
-   * of a per-thread variable is a lookup of the thread */
-  MeosArray *rrs = rtree_results;
-  assert(gs); assert(ctxv);
-  const GeoEdgeCtx *ctx = (const GeoEdgeCtx *) ctxv;
-  /* An empty geometry intersects nothing, matching PostGIS ST_Intersects.
-   * Callers such as the touches predicates pass the (possibly empty) boundary
-   * of a geometry or trajectory, so the leaf must tolerate empty input. */
-  if (gserialized_is_empty(gs))
-    return false;
-  /* Bounding box test */
-  STBox box;
-  if (! geo_set_stbox(gs, &box))
-    return false;
-  if (! overlaps_stbox_stbox(&box, &ctx->box))
-    return false;
-
-  /* Extract the edges of the geometry given, those of the context geometry
-   * being already extracted and indexed */
-  LWGEOM *lw = lwgeom_from_gserialized(gs);
-  if (! lw)
-    return false;
-  MeosArray *edges = geom_extract_edges(lw);
-  lwgeom_free(lw);
-  int n = (int) edges->count;
-  Edge **ptr = palloc(sizeof(Edge *) * n);
-  for (int i = 0; i < n; i++)
-    ptr[i] = (Edge *) meos_array_get_intl(edges, i);
-
-  bool result = false;
-
-  /* Phase 1: a boundary edge of the geometry crosses a boundary edge of the
-   * context geometry */
-  for (int i = 0; i < n && ! result; i++)
-  {
-    const Edge *e = ptr[i];
-    if (ctx->rtree)
-    {
-      STBox query;
-      stbox_set(true, false, false, ctx->srid, e->xmin, e->xmax, e->ymin,
-        e->ymax, 0, 0, NULL, &query);
-      int nc = rtree_search_intl(ctx->rtree, INDEX_OVERLAPS, &query, rrs);
-      for (int j = 0; j < nc; j++)
-        ctx->cand_edges[j] =
-          ctx->edge_ptrs[INDEX_RESULT_ID_N(rrs, j)];
-      for (int j = 0; j < nc && ! result; j++)
-        if (edge_intersect(e, ctx->cand_edges[j]))
-          result = true;
-    }
-    else
-    {
-      for (int j = 0; j < ctx->nedges && ! result; j++)
-        if (edge_intersect(e, ctx->edge_ptrs[j]))
-          result = true;
-    }
-  }
-
-  /* Phase 2: containment -- a vertex of one geometry inside the other's
-   * polygonal interior (only meaningful when the other has area) */
-  if (! result && edges_have_area(ctx->edge_ptrs, ctx->nedges))
-    for (int i = 0; i < n && ! result; i++)
-      if (point_in_polygon_impl(ptr[i]->x1, ptr[i]->y1, ctx->edge_ptrs,
-            ctx->nedges, ctx->rtree, ctx->box.xmax, 0.0, rrs, true,
-            NULL))
-        result = true;
-  if (! result && edges_have_area(ptr, n))
-    for (int i = 0; i < ctx->nedges && ! result; i++)
-      if (point_in_polygon(ctx->edge_ptrs[i]->x1, ctx->edge_ptrs[i]->y1, ptr,
-            n))
-        result = true;
-
-  /* Clean up */
-  meos_array_destroy(edges);
-  pfree(ptr);
-  return result;
 }
 
 /*****************************************************************************
@@ -2912,7 +2771,7 @@ tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
 {
   assert(inst); assert(edges); assert(nedges > 0);
   assert(inst->temptype == T_TGEOMPOINT);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst));
+  const POINT2D *a = tpointinst_point2d(inst);
   if (! point_geom_within(a->x, a->y, edges, nedges, dist, rtree, srid,
         xmax))
     return;
@@ -2949,7 +2808,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   bool use_index = (rtree != NULL && cand_edges != NULL);
   int32_t srid = tspatial_srid((Temporal *) seq);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   bool lower_inc = seq->period.lower_inc;
   Edge **sel_edges = edges;
   int sel_nedges = nedges;
@@ -2957,12 +2816,12 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   int64 *exact_lo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   MotionEdges me;
-  motion_edges_init(&me, (const Edge *const *) edges, nedges);
+  motion_edges_init(&me, (const Edge *const *) edges, nedges, NULL, 0);
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
 
     /* Filter the edges by an R-tree, querying the box of the reach of the
@@ -3461,7 +3320,7 @@ tpointseq_distance_geom(const TSequence *seq, const DistGeomCtx *ctx)
   if (seq->count == 1)
   {
     const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
-    const POINT2D *p = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *p = tpointinst_point2d(inst);
     double d = tpoint_distance_geom_at(p, p, inst->t, inst->t, inst->t, ctx);
     TInstant *resinst = tinstant_make(Float8GetDatum(d), T_TFLOAT, inst->t);
     TSequence *res = tsequence_make(&resinst, 1, true, true, LINEAR, NORMALIZE);
@@ -3484,18 +3343,18 @@ tpointseq_distance_geom(const TSequence *seq, const DistGeomCtx *ctx)
   TInstant **instants = palloc(sizeof(TInstant *) * maxinsts);
   int ninsts = 0;
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = DATUM_POINT2D_P(tinstant_value_p(inst1));
+  const POINT2D *a = tpointinst_point2d(inst1);
   {
     const TInstant *instb = TSEQUENCE_INST_N(seq, 1);
     instants[ninsts++] = tinstant_make(Float8GetDatum(tpoint_distance_geom_at(
-      a, DATUM_POINT2D_P(tinstant_value_p(instb)), inst1->t, instb->t,
+      a, tpointinst_point2d(instb), inst1->t, instb->t,
       inst1->t, ctx)), T_TFLOAT, inst1->t);
   }
   /* Loop for each segment */
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = DATUM_POINT2D_P(tinstant_value_p(inst2));
+    const POINT2D *b = tpointinst_point2d(inst2);
     const double ax = ldexp(a->x, scale), ay = ldexp(a->y, scale),
       rx = ldexp(b->x, scale) - ax, ry = ldexp(b->y, scale) - ay;
 

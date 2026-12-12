@@ -1328,11 +1328,34 @@ FROM w;
 (1 row)
 
 DELETE FROM pointcloud_schemas WHERE pcid = 95;
+-- Each point of a significant-bits dimension is read in place at its offset
+-- in bits, which outgrows the word of the dimension: the X of the 100 points
+-- of a patch, 4 unique bits in a uint8 each, are read back as written
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (98, 4326, 'dimensional');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
+  VALUES (98, 1, 'X', 'uint8_t', 1, 0), (98, 2, 'Y', 'uint8_t', 1, 0);
+WITH p AS (
+  SELECT pcpatch(98, ARRAY(SELECT v FROM generate_series(0, 99) AS i,
+    LATERAL (VALUES (1, i % 13), (2, 3)) AS d(k, v) ORDER BY i, k)::float[])
+    AS pa)
+SELECT get_byte(asBinary(pa, 'NDR'), 13) AS x_compression,
+  count(*) FILTER (WHERE getX(pointN(pa, i + 1)) <> i % 13) AS wrong
+FROM p, generate_series(0, 99) AS i
+GROUP BY pa;
+ x_compression | wrong 
+---------------+-------
+             2 |     0
+(1 row)
+
+DELETE FROM pointcloud_schemas WHERE pcid = 98;
 -- Each dimension of a dimensionally compressed patch holds the bytes its
 -- compression reads for the points of the patch: a run-length one runs that
 -- cover them, a significant-bits one its two words and the unique bits of
 -- each point, and a zlib one a stream inflating to a value per point. A
--- patch of three points whose dimensions hold fewer, or more, is refused.
+-- patch of three points whose dimensions hold fewer, or more, is refused,
+-- as is one stating 4294967295 points over the streams of three.
 INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
   (97, 4326, 'dimensional');
 INSERT INTO pointcloud_dimensions
@@ -1356,6 +1379,18 @@ SELECT numPoints(pcpatchFromHexWKB('016100000001000000030000000312000000789C4B61
          3
 (1 row)
 
+-- A significant-bits dimension holding no unique bit states one value, its
+-- common one, for every point, whatever its word of values holds
+SELECT n, getX(pointN(pa, n)) AS x, getY(pointN(pa, n)) AS y
+FROM (SELECT pcpatchFromHexWKB('01610000000100000003000000020C000000000000006400000001000000020C00000000000000C8000000FFFFFFFF') AS pa) AS p,
+  generate_series(1, 3) AS n;
+ n |  x  |  y  
+---+-----+-----
+ 1 | 100 | 200
+ 2 | 100 | 200
+ 3 | 100 | 200
+(3 rows)
+
 /* Errors */
 SELECT pcpatchFromHexWKB('016100000001000000030000000105000000016400000001050000000164000000');
 ERROR:  Could not parse pcpatch value: invalid dimension 0
@@ -1371,6 +1406,32 @@ SELECT pcpatchFromHexWKB('01610000000100000003000000030C000000789C4B616060000001
 ERROR:  Could not parse pcpatch value: invalid dimension 0
 SELECT pcpatchFromHexWKB('016100000001000000030000000315000000789C4B6160603801C43A8C0C0C13801800135A01EB0315000000789C4B6160603801C43A8C0C0C13801800135A01EB');
 ERROR:  Could not parse pcpatch value: invalid dimension 0
+SELECT pcpatchFromHexWKB('016100000001000000FFFFFFFF0312000000789C4B6160603801C43A8C0C0C000BAF015A0312000000789C4B6160603801C43A8C0C0C000BAF015A');
+ERROR:  Could not parse pcpatch value: invalid dimension 0
+-- An invalid WKB is an invalid binary representation to the constructors from
+-- WKB and HexWKB, and its hex an invalid text representation to the input of
+-- the temporal type
+DO $$
+BEGIN
+  BEGIN
+    PERFORM pcpatchFromHexWKB('016100000001000000030000000105000000016400000001050000000164000000');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpatchFromHexWKB: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM pcpatchFromBinary('\x016100000001000000030000000105000000016400000001050000000164000000'::bytea);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpatchFromBinary: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM '016100000001000000030000000105000000016400000001050000000164000000@2024-01-01'::tpcpatch;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'tpcpatch input: %', SQLSTATE;
+  END;
+END $$;
+NOTICE:  pcpatchFromHexWKB: 22P03
+NOTICE:  pcpatchFromBinary: 22P03
+NOTICE:  tpcpatch input: 22P02
 DELETE FROM pointcloud_schemas WHERE pcid = 97;
 -------------------------------------------------------------------------------
 -- A value whose pcid names no schema

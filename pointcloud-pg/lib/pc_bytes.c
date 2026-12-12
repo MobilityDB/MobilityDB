@@ -397,7 +397,10 @@ uint32_t pc_bytes_sigbits_count_32(const PCBYTES *pcb, uint32_t *nsigbits)
     elem_or >>= 1;
     commonbits -= 1;
   }
-  elem_and <<= nbits - commonbits;
+  /* With no common bit the loop leaves zero, and a shift by the width is
+   * undefined */
+  if (commonbits > 0) /* MEOS */
+    elem_and <<= nbits - commonbits;
   if (nsigbits)
     *nsigbits = commonbits;
   return elem_and;
@@ -424,7 +427,10 @@ uint64_t pc_bytes_sigbits_count_64(const PCBYTES *pcb, uint32_t *nsigbits)
     elem_or >>= 1;
     commonbits -= 1;
   }
-  elem_and <<= nbits - commonbits;
+  /* With no common bit the loop leaves zero, and a shift by the width is
+   * undefined */
+  if (commonbits > 0) /* MEOS */
+    elem_and <<= nbits - commonbits;
   if (nsigbits)
     *nsigbits = commonbits;
   return elem_and;
@@ -672,7 +678,9 @@ pc_bytes_sigbits_encode_32(const PCBYTES pcb, uint32_t commonvalue,
   size_t size_out = size_out_raw + (4 - (size_out_raw % 4));
   uint8_t *bytes_out = pcalloc(size_out);
   /* Use this to zero out the parts that are common */
-  uint32_t mask = (0xFFFFFFFF >> commonbits);
+  /* A shift by the width is undefined: with every bit common nothing is
+   * unique */
+  uint32_t mask = commonbits < 32 ? (0xFFFFFFFF >> commonbits) : 0; /* MEOS */
   /* Write head */
   uint32_t *byte_ptr = (uint32_t *)bytes_out;
   /* What bit are we writing to now? */
@@ -767,7 +775,10 @@ pc_bytes_sigbits_encode_64(const PCBYTES pcb, uint64_t commonvalue,
   size_t size_out = size_out_raw + (8 - (size_out_raw % 8));
   uint8_t *bytes_out = pcalloc(size_out);
   /* Use this to zero out the parts that are common */
-  uint64_t mask = (0xFFFFFFFFFFFFFFFF >> commonbits);
+  /* A shift by the width is undefined: with every bit common nothing is
+   * unique */
+  uint64_t mask =
+    commonbits < 64 ? (0xFFFFFFFFFFFFFFFF >> commonbits) : 0; /* MEOS */
   /* Write head */
   uint64_t *byte_ptr = (uint64_t *)bytes_out;
   /* What bit are we writing to now? */
@@ -1074,7 +1085,9 @@ pc_bytes_sigbits_decode_32(const PCBYTES pcb)
   commonvalue = *bytes_ptr;
   bytes_ptr++;
   /* Calculate mask */
-  mask = (0xFFFFFFFF >> (bit - nbits));
+  /* With no unique bit every value is the common one, and a shift by the
+   * width is undefined */
+  mask = nbits > 0 ? (0xFFFFFFFF >> (bit - nbits)) : 0; /* MEOS */
 
   for (i = 0; i < (int) (pcb.npoints); i++)
   {
@@ -1082,7 +1095,7 @@ pc_bytes_sigbits_decode_32(const PCBYTES pcb)
     uint32_t val = *bytes_ptr;
     if (shift >= 0)
     {
-      val >>= shift;
+      val = shift < bitwidth ? val >> shift : 0; /* MEOS */
       val &= mask;
       val |= commonvalue;
       obytes[i] = val;
@@ -1140,7 +1153,9 @@ pc_bytes_sigbits_decode_64(const PCBYTES pcb)
   commonvalue = *bytes_ptr;
   bytes_ptr++;
   /* Calculate mask */
-  mask = (0xFFFFFFFFFFFFFFFF >> (bit - nbits));
+  /* With no unique bit every value is the common one, and a shift by the
+   * width is undefined */
+  mask = nbits > 0 ? (0xFFFFFFFFFFFFFFFF >> (bit - nbits)) : 0; /* MEOS */
 
   for (i = 0; i < (int) (pcb.npoints); i++)
   {
@@ -1148,7 +1163,7 @@ pc_bytes_sigbits_decode_64(const PCBYTES pcb)
     uint64_t val = *bytes_ptr;
     if (shift >= 0)
     {
-      val >>= shift;
+      val = shift < bitwidth ? val >> shift : 0; /* MEOS */
       val &= mask;
       val |= commonvalue;
       obytes[i] = val;
@@ -1389,6 +1404,99 @@ int pc_bytes_serialize(const PCBYTES *pcb, uint8_t *buf, size_t *size)
   /* Return total size */
   *size = compression_num_size + size_num_size + pcbsize;
   return PC_SUCCESS;
+}
+
+/* A word of a significant-bits dimension as its WKB states it */
+static uint64_t pc_bytes_wkb_word(const uint8_t *bytes, size_t size,
+                                  int flip_endian)
+{
+  uint64_t result = 0;
+  int little = (machine_endian() == PC_NDR) != (flip_endian != 0);
+  for (size_t i = 0; i < size; i++)
+  {
+    size_t j = little ? size - 1 - i : i;
+    result = (result << 8) | bytes[j];
+  }
+  return result;
+}
+
+#define PC_BYTES_WKB_INFLATE_CHUNK 16384
+
+/*
+ * The bytes of a dimension of a dimensional patch WKB hold what their
+ * compression reads for the points of the patch. An uncompressed dimension
+ * holds a value per point. A run-length one holds runs of a count byte and
+ * a value, which together cover the points. A significant-bits one holds two
+ * words of the size of the value, the number of unique bits, at most the
+ * bits of a word, and the common bits, then the unique bits of the points
+ * packed in words, the first of which is read even when no bit is unique. A
+ * zlib one holds a stream that inflates to a value per point.
+ */
+int pc_bytes_wkb_valid(const uint8_t *bytes, size_t size, uint8_t compression,
+                       size_t valsize, uint32_t npoints, int flip_endian)
+{
+  switch (compression)
+  {
+  case PC_DIM_NONE:
+    return size == (size_t)npoints * valsize;
+  case PC_DIM_RLE:
+  {
+    size_t run = 1 + valsize;
+    size_t covered = 0;
+    if (size % run != 0)
+      return PC_FALSE;
+    for (size_t r = 0; r < size; r += run)
+      covered += bytes[r];
+    return covered == npoints;
+  }
+  case PC_DIM_SIGBITS:
+  {
+    size_t wordbits = 8 * valsize;
+    uint64_t nbits;
+    size_t words;
+    if (valsize != 1 && valsize != 2 && valsize != 4 && valsize != 8)
+      return PC_FALSE;
+    if (size < 2 * valsize)
+      return PC_FALSE;
+    nbits = pc_bytes_wkb_word(bytes, valsize, flip_endian);
+    if (nbits > wordbits)
+      return PC_FALSE;
+    words = npoints == 0
+                ? 0
+                : ((size_t)npoints * nbits + wordbits - 1) / wordbits;
+    if (npoints > 0 && words == 0)
+      words = 1;
+    return size >= (2 + words) * valsize;
+  }
+  case PC_DIM_ZLIB:
+  {
+    /* The stream inflates into a buffer of fixed size while its bytes are
+     * counted, so that the number of points the WKB states sizes no
+     * allocation; the reading stops at the first byte beyond the values,
+     * which tells a stream holding more */
+    size_t expected = (size_t)npoints * valsize;
+    uint8_t out[PC_BYTES_WKB_INFLATE_CHUNK];
+    size_t total = 0;
+    z_stream strm;
+    int ret;
+    memset(&strm, 0, sizeof(z_stream));
+    if (inflateInit(&strm) != Z_OK)
+      return PC_FALSE;
+    strm.next_in = (Bytef *)bytes;
+    strm.avail_in = (uInt)size;
+    do
+    {
+      strm.next_out = out;
+      strm.avail_out = (uInt)sizeof(out);
+      ret = inflate(&strm, Z_NO_FLUSH);
+      total += sizeof(out) - strm.avail_out;
+    } while (ret == Z_OK && total <= expected);
+    inflateEnd(&strm);
+    return ret == Z_STREAM_END && total == expected;
+  }
+  default:
+    return PC_FALSE;
+  }
 }
 
 int pc_bytes_deserialize(const uint8_t *buf, const PCDIMENSION *dim,
@@ -1776,12 +1884,20 @@ void pc_bytes_run_length_to_ptr(uint8_t *buf, PCBYTES pcb, int n)
     uint##N##_t nbits = *bytes_ptr++;                                          \
     /* What is the shared bit value? */                                        \
     uint##N##_t commonvalue = *bytes_ptr++;                                    \
+    /* With no unique bit the value is the common one, and a shift by the     \
+     * width is undefined */                                                   \
+    if (nbits == 0) /* MEOS */                                                 \
+    {                                                                          \
+      memcpy(buf, &commonvalue, sizeof(commonvalue)); /* MEOS */               \
+      return; /* MEOS */                                                       \
+    }                                                                          \
     /* Mask for just the unique parts */                                       \
     uint##N##_t mask = 0xFFFFFFFFFFFFFFFF >> (64 - nbits);                     \
                                                                                \
-    uint##N##_t bitoffset = n * nbits;                                         \
+    /* The offset of a point in bits outgrows a word of the dimension */       \
+    size_t bitoffset = (size_t) n * nbits; /* MEOS */                          \
     bytes_ptr += bitoffset / N;                                                \
-    int shift = N - (bitoffset % N) - nbits;                                   \
+    int shift = N - (int) (bitoffset % N) - (int) nbits; /* MEOS */            \
                                                                                \
     uint##N##_t res = commonvalue;                                             \
     uint##N##_t val = *bytes_ptr;                                              \

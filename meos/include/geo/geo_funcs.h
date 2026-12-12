@@ -56,6 +56,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include <meos_internal_geo.h>
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
 #include "geo/geo_ival.h"
@@ -274,6 +275,11 @@ typedef struct
 {
   const Edge *const *edges;     /**< Edges of the geometry */
   int nedges;                   /**< Number of edges */
+  const int *face;              /**< Face each edge bounds, in the order of
+                                     @p edges, or -1 for an edge bounding no
+                                     area; NULL when the region edges bound
+                                     one face @nullable */
+  int nfaces;                   /**< Number of faces */
   bool region;                  /**< An edge bounds an area */
   double rx0, rx1, ry0, ry1;    /**< Box of the region edges */
 } MotionEdges;
@@ -505,6 +511,53 @@ point_segment_distance_sqr_approx(const double *p, const double *a,
 }
 
 /**
+ * @brief Return true where the box of a segment, given by its least and
+ * greatest coordinates, and the box of another segment lie farther apart than
+ * the root of a bound on the squared distance, and otherwise set @p overlap
+ * to whether they overlap along every coordinate
+ * @details The squared gaps are summed coordinate by coordinate, each partial
+ * sum a lower bound, moved down past its rounding, and a sum below 2^-900
+ * passes over nothing
+ * @pre Every coordinate is finite (#geom_distance_seg_box)
+ */
+static pg_attribute_always_inline bool
+geom_distance_box_beyond(const double *lo, const double *hi,
+  const double *c, const double *d, int ndims, double bound, bool *overlap)
+{
+  double sum = 0.0;
+  *overlap = true;
+  for (int i = 0; i < ndims; i++)
+  {
+    bool less = c[i] < d[i];
+    double clo = less ? c[i] : d[i], chi = less ? d[i] : c[i];
+    double g;
+    if (clo > hi[i])
+      g = clo - hi[i];
+    else if (lo[i] > chi)
+      g = lo[i] - chi;
+    else
+      continue;
+    *overlap = false;
+    sum += g * g;
+    double lb2 = sum * (1.0 - 0x1p-48);
+    if (lb2 >= 0x1p-900 && lb2 > bound)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Return a bound on the square of a distance from a bound on the
+ * distance, moved up past its rounding, as #geom_distance_box_beyond reads it
+ * @details An infinite bound stays infinite
+ */
+static inline double
+geom_distance_bound_sqr(double up)
+{
+  return up * up * (1.0 + 0x1p-48) + 0x1p-1060;
+}
+
+/**
  * @brief A candidate of a running minimum: the lower bound of its distance,
  * and the place of what the minimum reads it from among those held
  */
@@ -558,6 +611,7 @@ typedef struct DistCands
 
 extern void dist_cands_free(DistCands *s);
 extern void dist_cands_grow(DistCands *s);
+extern void dist_cands_drop(DistCands *s);
 
 /**
  * @brief Set up a running minimum of candidates of payloads of @p size bytes,
@@ -649,6 +703,10 @@ static inline void
 dist_cands_settle(DistCands *s, DistCandsAnswer answer, double stop,
   double floor)
 {
+  /* The bound only decreases as candidates are answered, so one whose lower
+   * bound already exceeds it is never answered: it is dropped before the
+   * sort, which orders only the candidates that may be read */
+  dist_cands_drop(s);
   dist_cands_sort(s);
   for (int i = 0; i < s->ncand; i++)
   {
@@ -659,6 +717,47 @@ dist_cands_settle(DistCands *s, DistCandsAnswer answer, double stop,
   }
   s->ncand = 0;
   return;
+}
+
+/**
+ * @brief Answer exactly the distance of a point to a segment of @p ndims
+ * coordinates, lowering the least distance of @p s where it is less
+ * (#DistCandsAnswer)
+ * @details The answer never decides its caller by itself: #dist_cands_settle
+ * stops once the least reaches its floor
+ */
+static inline bool
+dist_cands_point_segment(DistCands *s, const double *p, const double *a,
+  const double *b, int ndims)
+{
+  double v = point_segment_distance_offset_exact(p, a, b, ndims, 0.0);
+  if (v < s->best)
+    s->best = v;
+  return false;
+}
+
+/**
+ * @brief Return the least of a settled running minimum and release it
+ * @details DBL_MAX where no candidate is read
+ */
+static inline double
+dist_cands_answer(DistCands *s)
+{
+  dist_cands_free(s);
+  return (s->best == INFINITY) ? DBL_MAX : s->best;
+}
+
+/**
+ * @brief Return the least of a running minimum, answering exactly by
+ * @p answer the candidates it holds by their bounds down to a floor of 0, and
+ * release it
+ * @details DBL_MAX where no candidate is read
+ */
+static inline double
+dist_cands_exact(DistCands *s, DistCandsAnswer answer)
+{
+  dist_cands_settle(s, answer, -INFINITY, 0.0);
+  return dist_cands_answer(s);
 }
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
@@ -707,7 +806,7 @@ extern int point_motion_dwithin_period_exact(const double *a0,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
   int64 *n1, int64 *n2);
 extern void motion_edges_init(MotionEdges *me, const Edge *const *edges,
-  int nedges);
+  int nedges, const int *face, int nfaces);
 extern void motion_edges_reach_box(const double *c0, const double *c1,
   double r0, double r1, double d, double *box);
 extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
@@ -2123,30 +2222,57 @@ extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
  * Readers of the serialized form, in place
  *****************************************************************************/
 
+/* The position of the geometry in its serialized form is #gs_geometry_ptr,
+ * in meos_internal_geo.h, which #GS_POINT_PTR reads a point by */
+
 /**
- * @brief Return the position of the geometry in its serialized form, after
- * the extended flags and the bounding box the form carries, as
- * #gserialized2_get_geometry_p reads it
- * @details The extended flags state a solid polyhedral surface, so the macro
- * #GS_POINT_PTR, which reads a point, does not account for them
+ * @brief The points of a temporal point sequence read in place: the start of
+ * its instants and their offsets, which #TSEQUENCE_INST_N reads again for
+ * every instant, read once for a walk over its points
+ */
+typedef struct
+{
+  const char *insts;      /**< Start of the instants */
+  const size_t *offsets;  /**< Offset of each instant from their start */
+} TPointSeqReader;
+
+/**
+ * @brief Initialize the reader of the points of a temporal point sequence
+ * @param[out] r Reader
+ * @param[in] seq Temporal point sequence
+ */
+static inline void
+tpointseq_reader_init(TPointSeqReader *r, const TSequence *seq)
+{
+  r->offsets = TSEQUENCE_OFFSETS_PTR(seq);
+  r->insts = (const char *) (r->offsets + seq->maxcount);
+}
+
+/**
+ * @brief Return the n-th instant of a temporal point sequence, read in place
+ * at its offset, as #TSEQUENCE_INST_N reads it
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
+ */
+static inline const TInstant *
+tpointseq_reader_inst(const TPointSeqReader *r, int i)
+{
+  return (const TInstant *) (r->insts + r->offsets[i]);
+}
+
+/**
+ * @brief Return the coordinates of the point of the n-th instant of a temporal
+ * point sequence, read in place (#GS_POINT_PTR)
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
  */
 static inline const uint8_t *
-gs_geometry_ptr(const GSERIALIZED *gs)
+tpointseq_reader_point(const TPointSeqReader *r, int i)
 {
-  /* The offset is set by the five low flags (Z, M, bounding box, geodetic,
-   * extended), so it is read from a table of their 32 combinations */
-#define GS_GEOM_OFFSET(f) ((G2FLAGS_GET_EXTENDED(f) ? 8 : 0) + \
-  (G2FLAGS_GET_BBOX(f) ? 2 * G2FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
-#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
-  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
-  static const uint8_t offsets[32] = {
-    GS_GEOM_OFFSET4(0), GS_GEOM_OFFSET4(4), GS_GEOM_OFFSET4(8),
-    GS_GEOM_OFFSET4(12), GS_GEOM_OFFSET4(16), GS_GEOM_OFFSET4(20),
-    GS_GEOM_OFFSET4(24), GS_GEOM_OFFSET4(28)
-  };
-#undef GS_GEOM_OFFSET4
-#undef GS_GEOM_OFFSET
-  return (const uint8_t *) gs->data + offsets[gs->gflags & 0x1f];
+  return GS_POINT_PTR((const GSERIALIZED *)
+    &tpointseq_reader_inst(r, i)->value);
 }
 
 /**
@@ -2206,6 +2332,34 @@ gs_walk_flags(const GSERIALIZED *gs)
   FLAGS_SET_READONLY(flags, 1);
   return flags;
 }
+
+/** What a part of a serialized geometry holds (#gs_part_read) */
+typedef enum
+{
+  GS_PART_POINTS,  /**< The points of a point, a line, a circular string, a
+                        triangle or a ring */
+  GS_PART_RINGS,   /**< The rings of a polygon */
+  GS_PART_GEOMS,   /**< The geometries of a collection, or the one geometry of
+                        a value */
+} GsPartKind;
+
+/**
+ * @brief Read the type word and the count of the geometry serialized at a
+ * position: its number of points, rings or geometries, as #gs_part_read
+ * reads them before what they govern
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type word
+ * @param[out] num Its count
+ */
+static inline void
+gs_part_head(const uint8_t *p, uint32_t *type, uint32_t *num)
+{
+  memcpy(type, p, 4);
+  memcpy(num, p + 4, 4);
+}
+
+extern bool gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind);
 
 /**
  * @brief Set a point to a view of the non-empty point serialized in a

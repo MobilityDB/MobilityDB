@@ -1573,6 +1573,8 @@ extern uint8_t *temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *s
 extern uint8_t wkb_variant_from_endian(const char *endian);
 extern const char *interptype_name(interpType interp);
 extern interpType interptype_from_string(const char *str);
+extern const char *tempsubtype_name(tempSubtype subtype);
+extern tempSubtype tempsubtype_from_string(const char *str);
 extern Temporal *temporal_from_hexwkb(const char *hexwkb);
 extern Temporal *temporal_from_wkb(const uint8_t *wkb, size_t size);
 extern char *temporal_out(const Temporal *temp, int maxdd, size_t *size_out);

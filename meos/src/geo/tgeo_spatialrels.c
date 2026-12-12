@@ -1383,11 +1383,9 @@ acovers_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  */
 static bool
 ea_disjoint_inst(const TInstant *inst, const GSERIALIZED *gs,
-  datum_func2 func, const void *ctx)
+  datum_func2 func)
 {
-  Datum v = tinstant_value_p(inst);
-  return ctx ? ! geo_intersects2d_ctx(DatumGetGserializedP(v), ctx) :
-    DatumGetBool(func(v, PointerGetDatum(gs)));
+  return DatumGetBool(func(tinstant_value_p(inst), PointerGetDatum(gs)));
 }
 
 /**
@@ -1396,10 +1394,10 @@ ea_disjoint_inst(const TInstant *inst, const GSERIALIZED *gs,
  */
 static bool
 ea_disjoint_seq(const TSequence *seq, const GSERIALIZED *gs,
-  datum_func2 func, const void *ctx)
+  datum_func2 func)
 {
   for (int i = 0; i < seq->count; i++)
-    if (ea_disjoint_inst(TSEQUENCE_INST_N(seq, i), gs, func, ctx))
+    if (ea_disjoint_inst(TSEQUENCE_INST_N(seq, i), gs, func))
       return true;
   return false;
 }
@@ -1477,28 +1475,6 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
 
   /* Temporal geometry case */
   result = 0;
-  /* The planar 2D relationship indexes the edges of the geometry to resolve
-   * one composing value against it. Since the geometry is the same for every
-   * value, its edges are extracted and indexed once, in a edge context the
-   * loop reuses, instead of once per value as calling the relationship
-   * directly would do. The condition selecting the context is the one
-   * #geo_disjoint_fn_geo uses to select the planar 2D relationship */
-  void *ctx = NULL;
-  if (! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-      ! (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags)))
-  {
-    /* Only a geometry the clip engine decomposes into edges gets a context.
-     * A context for another type reports the type as unsupported for the
-     * whole relationship, while resolving the composing values one by one
-     * reaches the decomposition only for a value whose box meets the
-     * geometry, and answers from the boxes alone for the values that do not */
-    LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
-    if (! lwgeom)
-      return -1;
-    if (geom_meos_coverage(lwgeom) == 1)
-      ctx = geo_edge_ctx_make(gs);
-    lwgeom_free(lwgeom);
-  }
   datum_func2 func = geo_disjoint_fn_geo(temp->flags, gs->gflags);
   /* Walk the instants and stop at the first disjoint one, so the work is bounded
    * by the answer rather than by the size of the temporal value */
@@ -1506,23 +1482,22 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   switch (temp->subtype)
   {
     case TINSTANT:
-      result = ea_disjoint_inst((TInstant *) temp, gs, func, ctx) ? 1 : 0;
+      result = ea_disjoint_inst((TInstant *) temp, gs, func) ? 1 : 0;
       break;
     case TSEQUENCE:
-      result = ea_disjoint_seq((TSequence *) temp, gs, func, ctx) ? 1 : 0;
+      result = ea_disjoint_seq((TSequence *) temp, gs, func) ? 1 : 0;
       break;
     default: /* TSEQUENCESET */
     {
       const TSequenceSet *ss = (TSequenceSet *) temp;
       for (int i = 0; i < ss->count; i++)
-        if (ea_disjoint_seq(TSEQUENCESET_SEQ_N(ss, i), gs, func, ctx))
+        if (ea_disjoint_seq(TSEQUENCESET_SEQ_N(ss, i), gs, func))
         {
           result = 1;
           break;
         }
     }
   }
-  geo_edge_ctx_free(ctx);
   return result;
 }
 

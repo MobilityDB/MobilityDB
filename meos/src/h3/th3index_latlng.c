@@ -241,16 +241,6 @@ tpointseq_instants_to_th3index(const TSequence *seq, int32 resolution)
 }
 
 /**
- * @brief Return the 2D point of a temporal point instant, as
- * #tpointinst_point2d of tquadbin_ops.c reads it
- */
-static const POINT2D *
-th3index_inst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
-/**
  * @brief Append to the visits of a trajectory the cell it enters at a
  * timestamp, the previous visit ending there
  * @details As #tquadbin_visit_append appends a tile. A cell holds exactly
@@ -324,8 +314,8 @@ tpointseq_linear_to_th3index(const TSequence *seq, int32 resolution)
   {
     const TInstant *inst1 = TSEQUENCE_INST_N(seq, i);
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i + 1);
-    const POINT2D *p1 = th3index_inst_point2d(inst1);
-    const POINT2D *p2 = th3index_inst_point2d(inst2);
+    const POINT2D *p1 = tpointinst_point2d(inst1);
+    const POINT2D *p2 = tpointinst_point2d(inst2);
     int ncells;
     while ((ncells = h3_segment_cells(p1->x, p1->y, p2->x, p2->y, geodetic,
         resolution, cells, enter, cross, maxout)) == maxout)

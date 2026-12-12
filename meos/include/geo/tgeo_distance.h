@@ -225,6 +225,23 @@ dist_point_quad_coefs(double cx1, double cy1, double dcx, double dcy,
   *c = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
 }
 
+/**
+ * @brief Return the squared distance between two axis-aligned boxes, zero when
+ * they overlap
+ * @details A box contains what it bounds, so this is a lower bound on the
+ * distance between the two bounded objects; the square is compared with a
+ * squared distance, the square root being monotonic and both values
+ * non-negative
+ */
+static inline double
+box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
+  double bxmin, double bymin, double bxmax, double bymax)
+{
+  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
+  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
+  return dx * dx + dy * dy;
+}
+
 extern int dist_stationary_roots(double A, double B, double C, double DR,
   bool vertex, double roots[3]);
 extern int dist_segm_edge_pieces(double cx1, double cy1, double cx2,
@@ -252,6 +269,7 @@ extern int dist_temporal_far_scaled(const Temporal *temp,
   GSERIALIZED **g2);
 extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
+  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result);
 extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,

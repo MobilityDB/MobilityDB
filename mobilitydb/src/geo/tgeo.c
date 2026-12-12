@@ -91,15 +91,14 @@ pg_notice(const char *fmt, va_list ap)
 
 #if POINTCLOUD
 /**
- * @brief Informational handler — libpc.a takes one more callback slot than
- * liblwgeom (notice vs warning vs info)
+ * @brief Output a warning message
  */
 static void
-pg_info(const char *fmt, va_list ap)
+pg_warning(const char *fmt, va_list ap)
 {
   char errmsg[PGC_ERRMSG_MAXLEN];
-  vsnprintf (errmsg, PGC_ERRMSG_MAXLEN, fmt, ap);
-  ereport(INFO, (errmsg_internal("%s", errmsg)));
+  vsnprintf(errmsg, PGC_ERRMSG_MAXLEN, fmt, ap);
+  ereport(WARNING, (errmsg_internal("%s", errmsg)));
   return;
 }
 #endif
@@ -107,15 +106,15 @@ pg_info(const char *fmt, va_list ap)
 /**
  * @brief Set the handlers for initializing the liblwgeom library (and libpc.a
  * when POINTCLOUD=ON, and the raster core when RASTER=ON)
- * @note When both libMobilityDB-1.4.so and pointcloud-1.2.so are
- *   loaded in the same backend, both bundle their own copy of
- *   libpc.a; ELF's global symbol interposition chooses one copy for
- *   the whole process. If our copy wins and we never called
- *   @c pc_set_handlers, the first time any libpc entry point
- *   (pc_schema_from_xml, pc_point_get_x, …) hits an error or warning
- *   it dereferences a NULL handler pointer and the backend crashes.
- *   Calling @c pc_set_handlers here makes us symmetric with
- *   pgpointcloud's own @c _PG_init so either copy is safe.
+ * @note libMobilityDB-1.4.so and pointcloud-1.2.so each carry a copy of
+ *   libpc.a. The calls of this library bind to its own copy, which
+ *   meos/src/pointcloud/CMakeLists.txt gives protected visibility, while
+ *   the calls of pointcloud-1.2.so bind to this copy when this library is
+ *   loaded first, its @c _PG_init included, which then installs the
+ *   handlers of pgPointCloud in this copy. The handlers installed here
+ *   report at the levels pgPointCloud's own report, errors at ERROR,
+ *   warnings at WARNING and information at NOTICE, so that a message of
+ *   libpc reads the same whichever library is loaded first.
  */
 void
 mobilitydb_init(void)
@@ -125,8 +124,8 @@ mobilitydb_init(void)
   pc_set_handlers((pc_allocator) palloc, (pc_reallocator) repalloc,
     (pc_deallocator) pfree,
     (pc_message_handler) pg_error,
-    (pc_message_handler) pg_info,
-    (pc_message_handler) pg_notice);
+    (pc_message_handler) pg_notice,
+    (pc_message_handler) pg_warning);
   /* Install the PCSCHEMA lookup hook so MEOS-layer bbox computation
    * (tpointcloudinst_set_tpcbox and friends) can resolve a pcid to
    * its parsed schema without touching PG catalogs directly. */
@@ -256,7 +255,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   if (n == 3)
   {
     /* Type_modifier is (TempSubType, Geometry, SRID) */
-    if (tempsubtype_from_string(s[0], &tempsubtype) == false)
+    if (tempsubtype_parse(s[0], &tempsubtype) == false)
       ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
         errmsg("Invalid temporal subtype modifier: %s", s[0])));
     if (geometry_type_from_string(s[1], &geometry_type, &hasZ, &hasM) == LW_FAILURE)
@@ -270,7 +269,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   {
     /* Type modifier is either (TempSubType, Geometry), (TempSubType, SRID) or
       (Geometry, SRID) */
-    if (tempsubtype_from_string(s[0], &tempsubtype))
+    if (tempsubtype_parse(s[0], &tempsubtype))
     {
       if (geometry_type_from_string(s[1], &geometry_type, &hasZ, &hasM) == LW_FAILURE)
       {
@@ -295,7 +294,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   {
     /* Type modifier: either (TempSubType), (Geometry), or (SRID) */
     has_srid = false;
-    if (tempsubtype_from_string(s[0], &tempsubtype))
+    if (tempsubtype_parse(s[0], &tempsubtype))
       ;
     else if (geometry_type_from_string(s[0], &geometry_type, &hasZ, &hasM))
       has_geo = true;

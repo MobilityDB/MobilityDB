@@ -267,6 +267,9 @@ pc_point_from_hexwkb(const char *hexwkb, size_t hexlen, FunctionCallInfo fcinfo)
   uint32 pcid;
   uint8 *wkb = pc_bytes_from_hexbytes(hexwkb, hexlen);
   size_t wkblen = hexlen / 2;
+  /* Endian flag and pcid */
+  if (wkblen < 1 + 4)
+    elog(ERROR, "%s: wkb shorter than its header", __func__);
   pcid = pc_wkb_get_pcid(wkb);
   schema = pc_schema_from_pcid(pcid, fcinfo);
   pt = pc_point_from_wkb(schema, wkb, wkblen);
@@ -303,6 +306,9 @@ pc_patch_from_hexwkb(const char *hexwkb, size_t hexlen, FunctionCallInfo fcinfo)
   uint32 pcid;
   uint8 *wkb = pc_bytes_from_hexbytes(hexwkb, hexlen);
   size_t wkblen = hexlen / 2;
+  /* Endian flag, pcid, compression and number of points */
+  if (wkblen < 1 + 4 + 4 + 4)
+    elog(ERROR, "%s: wkb shorter than its header", __func__);
   pcid = pc_wkb_get_pcid(wkb);
   if (!pcid)
     elog(ERROR, "%s: pcid is zero", __func__);

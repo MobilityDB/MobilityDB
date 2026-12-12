@@ -59,6 +59,7 @@
 #include <meos.h>
 #include <meos_cbuffer.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 #include <meos_h3.h>
 #include <meos_json.h>
 #include <meos_npoint.h>

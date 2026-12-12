@@ -1066,6 +1066,30 @@ SELECT pcpointFromHexWKB('020100000064000000C80000002C010000');
 ERROR:  Could not parse pcpoint value: invalid endian flag 2
 SELECT pcpointFromHexWKB('010100000064000000C8000000');
 ERROR:  Could not parse pcpoint value: 8 bytes of data where the schema 1 states 12
+-- An invalid WKB is an invalid binary representation to the constructors from
+-- WKB and HexWKB, and its hex an invalid text representation to the input of
+-- the temporal type
+DO $$
+BEGIN
+  BEGIN
+    PERFORM pcpointFromHexWKB('010100000064000000C8000000');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpointFromHexWKB: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM pcpointFromBinary('\x010100000064000000c8000000'::bytea);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpointFromBinary: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM '010100000064000000C8000000@2024-01-01'::tpcpoint;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'tpcpoint input: %', SQLSTATE;
+  END;
+END $$;
+NOTICE:  pcpointFromHexWKB: 22P03
+NOTICE:  pcpointFromBinary: 22P03
+NOTICE:  tpcpoint input: 22P02
 -- asBinary and asHexWKB write the WKB of pgPointCloud in the byte order the
 -- endian argument states, the big-endian one being the one pgPointCloud
 -- writes on a big-endian machine, and pcpointFromBinary reads either one

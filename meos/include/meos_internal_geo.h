@@ -56,6 +56,22 @@
 
 
 /*****************************************************************************
+ * Type definitions
+ *****************************************************************************/
+
+/**
+ * @brief Enumeration that defines the spatial relationships answered by
+ * #geom_spatialrel
+ */
+typedef enum
+{
+  INTERSECTS =     0,
+  CONTAINS =       1,
+  TOUCHES =        2,
+  COVERS =         3,
+} spatialRel;
+
+/*****************************************************************************
  * Direct access to a single point in the GSERIALIZED struct
  *****************************************************************************/
 
@@ -81,17 +97,52 @@
 #define GserializedPGetDatum(X)      PointerGetDatum(X)
 
 /**
- * @brief Definition for the internal aspects of  the GSERIALIZED struct
+ * @brief Flag of the serialized form stating that eight bytes of extended
+ * flags follow its SRID, as the vendored liblwgeom's gserialized2.h names it
  */
-// #define LWFLAG_EXTFLAGS    0x20
-#define LWFLAG_VERSBIT2    0x80
+#ifndef G2FLAG_EXTENDED
+#define G2FLAG_EXTENDED  0x10
+#endif
 
-// #define FLAGS_GET_EXTFLAGS(flags)     (((flags) & LWFLAG_EXTFLAGS)>>5)
-#define FLAGS_GET_VERSBIT2(flags)     (((flags) & LWFLAG_VERSBIT2)>>7)
+/**
+ * @brief Return the position of the geometry in its serialized form, after
+ * the extended flags and the bounding box the form carries, as
+ * #gserialized2_get_geometry_p reads it
+ * @details The offset is set by the five low flags (Z, M, bounding box,
+ * geodetic, extended), so it is read from a table indexed by the whole byte
+ * of the flags, whose higher bits leave the offset as it is, which spares
+ * every read the mask of the five. Any geometry, a point included, carries
+ * the extended flags where its own flags hold more than Z, M, a bounding box
+ * and the geodetic flag
+ */
+static inline const uint8_t *
+gs_geometry_ptr(const GSERIALIZED *gs)
+{
+#define GS_GEOM_OFFSET(f) ((((f) & G2FLAG_EXTENDED) ? 8 : 0) + \
+  (FLAGS_GET_BBOX(f) ? 2 * FLAGS_NDIMS_BOX(f) * sizeof(float) : 0))
+#define GS_GEOM_OFFSET4(f) GS_GEOM_OFFSET(f), GS_GEOM_OFFSET(f + 1), \
+  GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
+#define GS_GEOM_OFFSET16(f) GS_GEOM_OFFSET4(f), GS_GEOM_OFFSET4(f + 4), \
+  GS_GEOM_OFFSET4(f + 8), GS_GEOM_OFFSET4(f + 12)
+  static const uint8_t offsets[256] = {
+    GS_GEOM_OFFSET16(0), GS_GEOM_OFFSET16(16), GS_GEOM_OFFSET16(32),
+    GS_GEOM_OFFSET16(48), GS_GEOM_OFFSET16(64), GS_GEOM_OFFSET16(80),
+    GS_GEOM_OFFSET16(96), GS_GEOM_OFFSET16(112), GS_GEOM_OFFSET16(128),
+    GS_GEOM_OFFSET16(144), GS_GEOM_OFFSET16(160), GS_GEOM_OFFSET16(176),
+    GS_GEOM_OFFSET16(192), GS_GEOM_OFFSET16(208), GS_GEOM_OFFSET16(224),
+    GS_GEOM_OFFSET16(240)
+  };
+#undef GS_GEOM_OFFSET16
+#undef GS_GEOM_OFFSET4
+#undef GS_GEOM_OFFSET
+  return (const uint8_t *) gs->data + offsets[gs->gflags];
+}
 
-#define GS_POINT_PTR(gs)    ( (uint8_t *) ((gs)->data) + 8 + \
-  FLAGS_GET_BBOX((gs)->gflags) * FLAGS_NDIMS_BOX((gs)->gflags) * 8 + \
-  FLAGS_GET_VERSBIT2((gs)->gflags) * 8 )
+/**
+ * @brief Return the coordinates of the non-empty point serialized in a
+ * geometry, after its type and its number of points (#gs_geometry_ptr)
+ */
+#define GS_POINT_PTR(gs)    ( (uint8_t *) gs_geometry_ptr(gs) + 8 )
 
 /**
  * @brief Return a pointer to a 2D/3DZ point from the datum/GSERIALIZED
@@ -103,6 +154,19 @@
 #define GSERIALIZED_POINT3DZ_P(gs) ( (POINT3DZ *) GS_POINT_PTR((gs)) )
 #define GSERIALIZED_POINT3DM_P(gs) ( (POINT3DM *) GS_POINT_PTR((gs)) )
 #define GSERIALIZED_POINT4D_P(gs)  ( (POINT4D *) GS_POINT_PTR((gs)) )
+
+/**
+ * @brief Return the coordinates of the point of an instant of a temporal
+ * point, read in place on the serialized point the instant carries
+ * @details The value of a temporal point is passed by reference, so it is the
+ * point serialized in the instant, as #tinstant_value_p reads it
+ */
+static inline const POINT2D *
+tpointinst_point2d(const TInstant *inst)
+{
+  assert(! MEOS_FLAGS_GET_BYVAL(inst->flags));
+  return GSERIALIZED_POINT2D_P((const GSERIALIZED *) &inst->value);
+}
 
 /*****************************************************************************
  * Internal function accessing the PROJ library
@@ -119,24 +183,48 @@ extern GSERIALIZED *point_round(const GSERIALIZED *gs, int maxdd);
 
 /*****************************************************************************
  * Base geometry functions a public function chooses between: the planar
- * and the geodetic computation of geo_area, geo_centroid, geo_length,
- * geo_perimeter and geo_shortestline, and the 2D and the 3D computation of
- * geom_dwithin, geom_intersects and geom_max_distance
+ * and the geodetic computation of geo_area, geo_centroid, geo_contains,
+ * geo_covers, geo_disjoint, geo_distance, geo_dwithin, geo_intersects,
+ * geo_length, geo_perimeter, geo_shortestline and geo_touches, the planar one
+ * of geo_max_distance, geo_relate and geo_relate_pattern, and the 2D and the
+ * 3D computation of the planar ones
  *****************************************************************************/
 
 extern GSERIALIZED *geog_centroid(const GSERIALIZED *gs, bool use_spheroid);
 extern GSERIALIZED *geog_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
 extern GSERIALIZED *geom_centroid(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern GSERIALIZED *geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern GSERIALIZED *geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
+extern bool geog_dwithin(const GSERIALIZED *g1, const GSERIALIZED *g2, double tolerance, bool use_spheroid);
+extern bool geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
+extern bool geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
 extern bool geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
 extern bool geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
+extern bool geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern bool geom_intersects3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern char *geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out);
+extern bool geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2, const char *patt);
+extern bool geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geog_area(const GSERIALIZED *gs, bool use_spheroid);
+extern double geog_distance(const GSERIALIZED *g1, const GSERIALIZED *g2, bool use_spheroid);
 extern double geog_length(const GSERIALIZED *gs, bool use_spheroid);
 extern double geog_perimeter(const GSERIALIZED *gs, bool use_spheroid);
 extern double geom_area(const GSERIALIZED *gs);
+extern double geom_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern double geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern double geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_length(const GSERIALIZED *gs);
+extern double geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_perimeter(const GSERIALIZED *gs);
@@ -315,7 +403,6 @@ extern GSERIALIZED *geo_points_covered(const GSERIALIZED *pts,
 extern GSERIALIZED *geo_clip_linear_geom(const GSERIALIZED *line,
   const GSERIALIZED *gs, bool inside);
 extern void geo_edge_ctx_free(void *ctx);
-extern bool geo_intersects2d_ctx(const GSERIALIZED *gs, const void *ctx);
 extern bool geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern Temporal *tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs, bool clip);
 extern Temporal *tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctx, bool clip);

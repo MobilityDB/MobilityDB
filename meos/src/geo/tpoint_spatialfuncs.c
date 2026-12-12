@@ -3192,13 +3192,13 @@ tpointseq_remove_repeated_points(const TSequence *seq, double tolerance,
 
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   instants[0] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *last = DATUM_POINT2D_P(tinstant_value_p(instants[0]));
+  const POINT2D *last = tpointinst_point2d(instants[0]);
   int npoints = 1;
   for (int i = 1; i < seq->count; i++)
   {
     bool last_point = (i == seq->count - 1);
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *pt = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *pt = tpointinst_point2d(inst);
 
     /* Don't drop points if we are running short of points */
     if (seq->count - i > min_points - npoints)
@@ -3770,16 +3770,34 @@ tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32_t extent,
 static double
 tpointseq_length_2d(const TSequence *seq)
 {
-  double result = 0.0;
-  Datum start = tinstant_value_p(TSEQUENCE_INST_N(seq, 0));
-  const POINT2D *p1 = DATUM_POINT2D_P(start);
-  for (int i = 1; i < seq->count; i++)
+  /* Four segments per iteration, then one at a time, added in their order */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, seq);
+  const POINT2D *p1 = (const POINT2D *) tpointseq_reader_point(&r, 0);
+  double x1 = p1->x, y1 = p1->y, result = 0.0;
+  int i = 1;
+  for (; i + 3 < seq->count; i += 4)
   {
-    Datum end = tinstant_value_p(TSEQUENCE_INST_N(seq, i));
-    const POINT2D *p2 = DATUM_POINT2D_P(end);
-    result += sqrt( ((p1->x - p2->x) * (p1->x - p2->x)) +
-      ((p1->y - p2->y) * (p1->y - p2->y)) );
-    p1 = p2;
+    const POINT2D *pa = (const POINT2D *) tpointseq_reader_point(&r, i);
+    const POINT2D *pb = (const POINT2D *) tpointseq_reader_point(&r, i + 1);
+    const POINT2D *pc = (const POINT2D *) tpointseq_reader_point(&r, i + 2);
+    const POINT2D *pd = (const POINT2D *) tpointseq_reader_point(&r, i + 3);
+    double xa = pa->x, ya = pa->y, xb = pb->x, yb = pb->y;
+    double xc = pc->x, yc = pc->y, xd = pd->x, yd = pd->y;
+    result += sqrt( ((x1 - xa) * (x1 - xa)) + ((y1 - ya) * (y1 - ya)) );
+    result += sqrt( ((xa - xb) * (xa - xb)) + ((ya - yb) * (ya - yb)) );
+    result += sqrt( ((xb - xc) * (xb - xc)) + ((yb - yc) * (yb - yc)) );
+    result += sqrt( ((xc - xd) * (xc - xd)) + ((yc - yd) * (yc - yd)) );
+    x1 = xd;
+    y1 = yd;
+  }
+  for (; i < seq->count; i++)
+  {
+    const POINT2D *p2 = (const POINT2D *) tpointseq_reader_point(&r, i);
+    result += sqrt( ((x1 - p2->x) * (x1 - p2->x)) +
+      ((y1 - p2->y) * (y1 - p2->y)) );
+    x1 = p2->x;
+    y1 = p2->y;
   }
   return result;
 }
@@ -3791,17 +3809,32 @@ tpointseq_length_2d(const TSequence *seq)
 static double
 tpointseq_length_3d(const TSequence *seq)
 {
-  double result = 0.0;
-  Datum start = tinstant_value_p(TSEQUENCE_INST_N(seq, 0));
-  const POINT3DZ *p1 = DATUM_POINT3DZ_P(start);
-  for (int i = 1; i < seq->count; i++)
+  /* Two segments per iteration, added in their order, as
+   * #tpointseq_length_2d adds them */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, seq);
+  const POINT3DZ *p1 = (const POINT3DZ *) tpointseq_reader_point(&r, 0);
+  double x1 = p1->x, y1 = p1->y, z1 = p1->z, result = 0.0;
+  int i = 1;
+  for (; i + 1 < seq->count; i += 2)
   {
-    Datum end = tinstant_value_p(TSEQUENCE_INST_N(seq, i));
-    const POINT3DZ *p2 = DATUM_POINT3DZ_P(end);
-    result += sqrt( ((p1->x - p2->x)*(p1->x - p2->x)) +
-      ((p1->y - p2->y)*(p1->y - p2->y)) +
-      ((p1->z - p2->z)*(p1->z - p2->z)) );
-    p1 = p2;
+    const POINT3DZ *pa = (const POINT3DZ *) tpointseq_reader_point(&r, i);
+    const POINT3DZ *pb = (const POINT3DZ *) tpointseq_reader_point(&r, i + 1);
+    double xa = pa->x, ya = pa->y, za = pa->z,
+      xb = pb->x, yb = pb->y, zb = pb->z;
+    result += sqrt( ((x1 - xa) * (x1 - xa)) + ((y1 - ya) * (y1 - ya)) +
+      ((z1 - za) * (z1 - za)) );
+    result += sqrt( ((xa - xb) * (xa - xb)) + ((ya - yb) * (ya - yb)) +
+      ((za - zb) * (za - zb)) );
+    x1 = xb;
+    y1 = yb;
+    z1 = zb;
+  }
+  if (i < seq->count)
+  {
+    const POINT3DZ *p2 = (const POINT3DZ *) tpointseq_reader_point(&r, i);
+    result += sqrt( ((x1 - p2->x) * (x1 - p2->x)) +
+      ((y1 - p2->y) * (y1 - p2->y)) + ((z1 - p2->z) * (z1 - p2->z)) );
   }
   return result;
 }
@@ -5190,7 +5223,7 @@ tpointseq_linear_find_splits(const TSequence *seq, int *count)
   assert(seq->count >= 2);
   const POINT2D **points = palloc(sizeof(POINT2D *) * seq->count);
   for (int i = 0; i < seq->count; i++)
-    points[i] = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
+    points[i] = tpointinst_point2d(TSEQUENCE_INST_N(seq, i));
   bool *result = pointarr_find_splits(points, seq->count, count);
   pfree(points);
   return result;

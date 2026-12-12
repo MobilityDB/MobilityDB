@@ -2480,16 +2480,6 @@ tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, const POINT2D *p1,
 }
 
 /**
- * @brief Return the longitude and latitude of the point of an instant of a
- * temporal geography point
- */
-static inline const POINT2D *
-tgeogpointinst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
-/**
  * @brief Return a temporal Boolean that states whether a temporal geography
  * point and a geography point, or two synchronized temporal geography points,
  * are within a distance, from the crossings of their geodetic distance
@@ -2555,8 +2545,8 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       if (seq1->count == 1)
       {
         bool within;
-        ok = tdwithin_geogpoints_at_rest(&sp, tgeogpointinst_point2d(inst1),
-          inst2 ? tgeogpointinst_point2d(inst2) : pt, dist, &within);
+        ok = tdwithin_geogpoints_at_rest(&sp, tpointinst_point2d(inst1),
+          inst2 ? tpointinst_point2d(inst2) : pt, dist, &within);
         if (ok)
           tdwithin_run_add(&run, BoolGetDatum(within), inst1->t, inst1->t,
             true, true);
@@ -2569,17 +2559,17 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
         break;
       const TInstant *end1 = TSEQUENCE_INST_N(seq1, i + 1);
       const TInstant *end2 = seq2 ? TSEQUENCE_INST_N(seq2, i + 1) : NULL;
-      sp.s1 = *tgeogpointinst_point2d(inst1);
-      sp.e1 = linear1 ? *tgeogpointinst_point2d(end1) : sp.s1;
-      sp.s2 = inst2 ? *tgeogpointinst_point2d(inst2) : *pt;
-      sp.e2 = (inst2 && linear2) ? *tgeogpointinst_point2d(end2) : sp.s2;
+      sp.s1 = *tpointinst_point2d(inst1);
+      sp.e1 = linear1 ? *tpointinst_point2d(end1) : sp.s1;
+      sp.s2 = inst2 ? *tpointinst_point2d(inst2) : *pt;
+      sp.e2 = (inst2 && linear2) ? *tpointinst_point2d(end2) : sp.s2;
       bool upper_inc = (i == seq1->count - 2) ? seq1->period.upper_inc : false;
       /* The distance at the end of the last segment is the one of the values
        * of the two instants, which a step segment reaches only there */
       bool inend = false;
       if (upper_inc && ! tdwithin_geogpoints_at_rest(&sp,
-          tgeogpointinst_point2d(end1),
-          end2 ? tgeogpointinst_point2d(end2) : pt, dist, &inend))
+          tpointinst_point2d(end1),
+          end2 ? tpointinst_point2d(end2) : pt, dist, &inend))
       {
         meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
           "The distance of two geography points could not be decided");
@@ -3260,7 +3250,7 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
     if (seq->count == 1)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
-      sg.s = sg.e = *tgeogpointinst_point2d(inst);
+      sg.s = sg.e = *tpointinst_point2d(inst);
       tdwithin_run_add(&run, BoolGetDatum(geogsegmgeog_within(&sg, 0.0,
         dist)), inst->t, inst->t, true, true);
       tdwithin_run_flush(&run);
@@ -3270,8 +3260,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
       const TInstant *end = TSEQUENCE_INST_N(seq, i + 1);
-      sg.s = *tgeogpointinst_point2d(inst);
-      sg.e = *tgeogpointinst_point2d(end);
+      sg.s = *tpointinst_point2d(inst);
+      sg.e = *tpointinst_point2d(end);
       bool upper_inc = (i == seq->count - 2) ? seq->period.upper_inc : false;
       /* The end of the last segment is the value of its last instant */
       bool inend = false;

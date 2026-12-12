@@ -179,8 +179,8 @@ static bool
 tpointsegm_timestamp_at_value_2d_iter(const TInstant *inst1,
   const TInstant *inst2, const GSERIALIZED *gs, TimestampTz *t)
 {
-  const POINT2D *p1 = DATUM_POINT2D_P(tinstant_value_p(inst1));
-  const POINT2D *p2 = DATUM_POINT2D_P(tinstant_value_p(inst2));
+  const POINT2D *p1 = tpointinst_point2d(inst1);
+  const POINT2D *p2 = tpointinst_point2d(inst2);
   const POINT2D *p  = GSERIALIZED_POINT2D_P(gs);
   if (MEOS_FP_EQ(p->x, p1->x) && MEOS_FP_EQ(p->y, p1->y))
   {
@@ -2583,8 +2583,7 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      const POINT2D *q = GSERIALIZED_POINT2D_P(
-        DatumGetGserializedP(tinstant_value_p(inst)));
+      const POINT2D *q = tpointinst_point2d(inst);
       int loc = geog_polys_locate_lonlat(covers, npolys, q->x, q->y);
       if (loc == INT_MAX)
         return false;
@@ -2774,8 +2773,7 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
   if (temp->subtype == TINSTANT)
   {
     const TInstant *inst = (const TInstant *) temp;
-    const POINT2D *q = GSERIALIZED_POINT2D_P(
-      DatumGetGserializedP(tinstant_value_p(inst)));
+    const POINT2D *q = tpointinst_point2d(inst);
     int loc = geog_polys_locate_lonlat(covers, npolys, q->x, q->y);
     if (loc == INT_MAX)
       ok = false;
