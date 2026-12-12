@@ -60,6 +60,7 @@
 #include "geo/geo_arrange.h"
 #include "geo/postgis_funcs.h"
 #include "geo/meos_transform.h"
+#include "temporal/tsequence.h"
 #include "temporal/type_util.h"
 
 /*****************************************************************************
@@ -6607,6 +6608,72 @@ segm_within_sign(const void *ctx, int64 n)
 }
 
 /**
+ * @brief Set the quadratic and the projection whose signs say whether a disc
+ * moving linearly over a segment is within a distance of the line of a
+ * segment `a b` where its foot lies on the segment, exactly
+ * @details Over the fraction f of the segment the disc is within of the line
+ * where `k(f)^2 - l2 L(f)^2 = A f^2 + 2 B f + C` is not positive, with
+ * `u = b - a`, `l2 = |u|^2`, `k(f) = u x (c(f) - a)` and `L(f)` the radius
+ * plus the distance, and its foot lies on the segment where the projection
+ * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar
+ * @param[in] ar Arena of the values set
+ * @param[in] c0,c1 Centre of the disc at the start and at the end
+ * @param[in] r0,r1 Radius of the disc at the start and at the end
+ * @param[in] a,b Ends of the segment
+ * @param[in] d Distance
+ * @param[out] A,B,C Coefficients of the quadratic
+ * @param[out] s0,s1,l2 Coefficients of the projection and its upper bound
+ */
+static void
+segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
+  double r0, double r1, const double *a, const double *b, double d,
+  DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **s0,
+  const DyadicWide **s1, const DyadicWide **l2)
+{
+  /* u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact, with
+   * l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
+  const DyadicWide *p, *k0, *k1, *L0, *dL, *sq;
+  DyadicWide *u[2], *w0[2], *dc[2], *q, *l2L;
+  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, s0, l2);
+  wide_diff(ar, c1, c0, dc, 2);
+  /* k0 = u x w0, k1 = u x dc */
+  p = dyadic_wide_mul(ar, u[0], w0[1]);
+  q = dyadic_wide_mul(ar, u[1], w0[0]);
+  q->sign = - q->sign;
+  k0 = dyadic_wide_add(ar, p, q);
+  p = dyadic_wide_mul(ar, u[0], dc[1]);
+  q = dyadic_wide_mul(ar, u[1], dc[0]);
+  q->sign = - q->sign;
+  k1 = dyadic_wide_add(ar, p, q);
+  /* L0 = r0 + d, dL = r1 - r0 */
+  L0 = dyadic_wide_zero(ar);
+  L0 = dyadic_wide_add_double(ar, L0, r0, 1);
+  L0 = dyadic_wide_add_double(ar, L0, d, 1);
+  dL = dyadic_wide_zero(ar);
+  dL = dyadic_wide_add_double(ar, dL, r1, 1);
+  dL = dyadic_wide_add_double(ar, dL, r0, -1);
+  /* A = k1^2 - l2 dL^2, B = k0 k1 - l2 L0 dL, C = k0^2 - l2 L0^2 */
+  *A = dyadic_wide_mul(ar, k1, k1);
+  sq = dyadic_wide_mul(ar, dL, dL);
+  l2L = dyadic_wide_mul(ar, *l2, sq);
+  l2L->sign = - l2L->sign;
+  *A = dyadic_wide_add(ar, *A, l2L);
+  *B = dyadic_wide_mul(ar, k0, k1);
+  sq = dyadic_wide_mul(ar, L0, dL);
+  l2L = dyadic_wide_mul(ar, *l2, sq);
+  l2L->sign = - l2L->sign;
+  *B = dyadic_wide_add(ar, *B, l2L);
+  *C = dyadic_wide_mul(ar, k0, k0);
+  sq = dyadic_wide_mul(ar, L0, L0);
+  l2L = dyadic_wide_mul(ar, *l2, sq);
+  l2L->sign = - l2L->sign;
+  *C = dyadic_wide_add(ar, *C, l2L);
+  /* s1 = dc . u */
+  *s1 = wide_dot(ar, dc, u, 2);
+  return;
+}
+
+/**
  * @brief Return the answer of #point_motion_segm_dwithin_period_exact for a
  * segment its filter does not settle, on the exact quadratics in @p ar
  * @details Kept out of line, as #point_motion_dwithin_period_wide is
@@ -6630,49 +6697,12 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
     &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
   k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
-  /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact,
-   * with l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
-  const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq, *s0;
-  DyadicWide *u[2], *w0[2], *dc[2], *q, *l2L;
-  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, &s0, &l2);
-  wide_diff(ar, c1, c0, dc, 2);
-  /* k0 = u x w0, k1 = u x dc */
-  p = dyadic_wide_mul(ar, u[0], w0[1]);
-  q = dyadic_wide_mul(ar, u[1], w0[0]);
-  q->sign = - q->sign;
-  k0 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, u[0], dc[1]);
-  q = dyadic_wide_mul(ar, u[1], dc[0]);
-  q->sign = - q->sign;
-  k1 = dyadic_wide_add(ar, p, q);
-  /* L0 = r0 + d, dL = r1 - r0 */
-  L0 = dyadic_wide_zero(ar);
-  L0 = dyadic_wide_add_double(ar, L0, r0, 1);
-  L0 = dyadic_wide_add_double(ar, L0, d, 1);
-  dL = dyadic_wide_zero(ar);
-  dL = dyadic_wide_add_double(ar, dL, r1, 1);
-  dL = dyadic_wide_add_double(ar, dL, r0, -1);
-  /* A = k1^2 - l2 dL^2, B = k0 k1 - l2 L0 dL, C = k0^2 - l2 L0^2 */
-  A = dyadic_wide_mul(ar, k1, k1);
-  sq = dyadic_wide_mul(ar, dL, dL);
-  l2L = dyadic_wide_mul(ar, l2, sq);
-  l2L->sign = - l2L->sign;
-  A = dyadic_wide_add(ar, A, l2L);
-  B = dyadic_wide_mul(ar, k0, k1);
-  sq = dyadic_wide_mul(ar, L0, dL);
-  l2L = dyadic_wide_mul(ar, l2, sq);
-  l2L->sign = - l2L->sign;
-  B = dyadic_wide_add(ar, B, l2L);
-  C = dyadic_wide_mul(ar, k0, k0);
-  sq = dyadic_wide_mul(ar, L0, L0);
-  l2L = dyadic_wide_mul(ar, l2, sq);
-  l2L->sign = - l2L->sign;
-  C = dyadic_wide_add(ar, C, l2L);
+  /* The line and the projection (#segm_line_coeffs) */
+  const DyadicWide *s0, *l2, *wD;
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, d, &A, &B, &C, &s0, &s.s1, &l2);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
   k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
-  /* The projection: s0 = w0 . u, s1 = dc . u, held times D where read */
-  const DyadicWide *wD;
-  s.s1 = wide_dot(ar, dc, u, 2);
+  /* The projection, held times D where read */
   wD = dyadic_wide_of_int64(ar, D);
   s.s0D = dyadic_wide_mul(ar, s0, wD);
   s.l2D = dyadic_wide_mul(ar, l2, wD);
@@ -6745,6 +6775,25 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   return (*n1 == *n2) ? 1 : 2;
 }
 
+/* Whether a disc whose centre runs along the segment from c0 to c1 stays
+ * farther than @p reach from the edge from a to b, as the doubles prove it:
+ * the least squared distance of the two segments, bounded from below by
+ * #segment_distance_range, exceeds the square of the reach. The reach and
+ * its square in doubles lie within 2^-50 of the exact ones relatively, which
+ * the margin covers */
+static bool
+motion_segm_beyond(const double *c0, const double *c1, const double *a,
+  const double *b, double reach)
+{
+  const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
+  const double ev[2] = {b[0] - a[0], b[1] - a[1]};
+  double lo2, hi2;
+  double reach2 = geom_distance_bound_sqr(reach);
+  return isfinite(reach2) && segment_distance_range(c0, pu,
+    pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1], 2,
+    0.0, &lo2, &hi2) && lo2 > reach2;
+}
+
 /**
  * @brief Return 2, 1 or 0 where a disc moving linearly over a segment of
  * @p D microseconds is within a distance of a segment during a period of it,
@@ -6778,18 +6827,7 @@ point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
   if (point_eq(a, b, 2))
     return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
       0.0, d, D, n1, n2);
-  /* A filter: the centre runs along the segment from c0 to c1, so where the
-   * least squared distance of that segment to the edge, bounded from below
-   * by #segment_distance_range, exceeds the square of the largest reach,
-   * the disc is never within. The reach and its square in doubles lie
-   * within 2^-50 of the exact ones relatively, which the margin covers */
-  const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
-  const double ev[2] = {b[0] - a[0], b[1] - a[1]};
-  double reach = Max(r0, r1) + d, lo2, hi2;
-  double reach2 = geom_distance_bound_sqr(reach);
-  if (isfinite(reach2) && segment_distance_range(c0, pu,
-        pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1],
-        2, 0.0, &lo2, &hi2) && lo2 > reach2)
+  if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1) + d))
     return 0;
   DyadicWideArena arena;
   dyadic_wide_arena_init(&arena);
@@ -6857,11 +6895,13 @@ static bool motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
  * #point_arc_ray_parity reads it (#motion_arc_ray_crosses), every sign held
  * exactly. The crossings of each face are counted apart and the centre is
  * inside where those of some face are odd, so faces that overlap read as
- * their union, as #dist_geom_point_inside reads them
+ * their union, as #dist_geom_point_inside reads them. Where @p x is not
+ * NULL, the centre is read at the fraction @p x of the segment instead,
+ * `P = c0 + x (c1 - c0)` with `D` read as 1, a dyadic point
  */
 static bool
 motion_point_inside_segms(const double *c0, const double *c1, int64 D,
-  int64 n, const MotionEdges *me)
+  int64 n, const DyadicWide *x, const MotionEdges *me)
 {
   const Edge *const *edges = me->edges;
   int nedges = me->nedges;
@@ -6884,7 +6924,7 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
   double Pymag = fabs(c0[1]) * dD + dn * (fabs(c1[1]) + fabs(c0[1]));
   double Pxd = c0[0] * dD + dn * (c1[0] - c0[0]);
   double Pxmag = fabs(c0[0]) * dD + dn * (fabs(c1[0]) + fabs(c0[0]));
-  bool filter = isfinite(Pyd) && isfinite(Pymag) && isfinite(Pxd) &&
+  bool filter = ! x && isfinite(Pyd) && isfinite(Pymag) && isfinite(Pxd) &&
     isfinite(Pxmag) && D <= DWITHIN_GRID_EXACT_N && n <= DWITHIN_GRID_EXACT_N;
   bool inside = false;
   for (int k = 0; k < nedges; k++)
@@ -6921,8 +6961,8 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
     if (! exact)
     {
       dyadic_wide_arena_init(ar);
-      wD = dyadic_wide_of_int64(ar, D);
-      const DyadicWide *wn = dyadic_wide_of_int64(ar, n), *t;
+      wD = dyadic_wide_of_int64(ar, x ? 1 : D);
+      const DyadicWide *wn = x ? x : dyadic_wide_of_int64(ar, n), *t;
       DyadicWide *w0[2], *dc[2];
       wide_vec_of_double(ar, c0, w0, 2);
       wide_diff_from(ar, c1, w0, dc, 2);
@@ -7072,6 +7112,36 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
   return;
 }
 
+/* The candidate edges of a walk of a moving disc, all the edges where
+ * @p cand is NULL, the box of what the disc reaches within the distance
+ * @p d written in @p box, and whether the centre can lie inside the area of
+ * the edges: it stays in the box it sweeps, so where that box lies apart
+ * from the box of the region edges, it is outside the area throughout and no
+ * gap is read */
+static bool
+motion_edges_walk_init(const double *c0, const double *c1, double r0,
+  double r1, const MotionEdges *me, double d, const Edge *const **cand,
+  int *ncand, double *box)
+{
+  if (! *cand)
+  {
+    *cand = me->edges;
+    *ncand = me->nedges;
+  }
+  motion_edges_reach_box(c0, c1, r0, r1, d, box);
+  return me->region &&
+    ! (Max(c0[0], c1[0]) < me->rx0 || Min(c0[0], c1[0]) > me->rx1 ||
+       Max(c0[1], c1[1]) < me->ry0 || Min(c0[1], c1[1]) > me->ry1);
+}
+
+/* Whether the box of an edge lies apart from the box @p box */
+static inline bool
+motion_edge_out_of_box(const Edge *e, const double *box)
+{
+  return e->xmax < box[0] || e->xmin > box[1] || e->ymax < box[2] ||
+    e->ymin > box[3];
+}
+
 /**
  * @brief Return the number of periods during which a disc moving linearly
  * over a segment is within a distance of a geometry, decided exactly
@@ -7107,26 +7177,15 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   double r1, const MotionEdges *me, const Edge *const *cand, int ncand,
   double d, int64 D, int64 *lo, int64 *hi)
 {
-  if (! cand)
-  {
-    cand = me->edges;
-    ncand = me->nedges;
-  }
   double box[4];
-  motion_edges_reach_box(c0, c1, r0, r1, d, box);
-  /* The centre stays in the swept box, so where that box lies apart from the
-   * box of the region edges, the centre is outside the area they bound
-   * throughout and no gap is read */
-  bool region = me->region &&
-    ! (Max(c0[0], c1[0]) < me->rx0 || Min(c0[0], c1[0]) > me->rx1 ||
-       Max(c0[1], c1[1]) < me->ry0 || Min(c0[1], c1[1]) > me->ry1);
+  bool region = motion_edges_walk_init(c0, c1, r0, r1, me, d, &cand, &ncand,
+    box);
   int64 *per = palloc(sizeof(int64) * 2 * (MOTION_EDGE_PERIODS * ncand + 1));
   int np = 0;
   for (int k = 0; k < ncand; k++)
   {
     const Edge *e = cand[k];
-    if (e->xmax < box[0] || e->xmin > box[1] || e->ymax < box[2] ||
-        e->ymin > box[3])
+    if (motion_edge_out_of_box(e, box))
       continue;
     if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
     {
@@ -7158,7 +7217,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   if (np == 0)
   {
     pfree(per);
-    if (region && motion_point_inside_segms(c0, c1, D, 0, me))
+    if (region && motion_point_inside_segms(c0, c1, D, 0, NULL, me))
     {
       lo[0] = 0;
       hi[0] = D;
@@ -7172,14 +7231,14 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
   int64 cur_lo = per[0], cur_hi = per[1];
   /* The microsecond 0 lies in the gap before the first period */
   if (cur_lo > 0 && region &&
-      motion_point_inside_segms(c0, c1, D, 0, me))
+      motion_point_inside_segms(c0, c1, D, 0, NULL, me))
     cur_lo = 0;
   for (int i = 1; i < np; i++)
   {
     int64 nlo = per[2 * i], nhi = per[2 * i + 1];
     /* The microsecond after the current period lies in the gap, if any */
     if (nlo <= cur_hi + 1 || (region &&
-        motion_point_inside_segms(c0, c1, D, cur_hi + 1, me)))
+        motion_point_inside_segms(c0, c1, D, cur_hi + 1, NULL, me)))
     {
       cur_hi = Max(cur_hi, nhi);
       continue;
@@ -7191,7 +7250,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     cur_hi = nhi;
   }
   if (cur_hi < D && region &&
-      motion_point_inside_segms(c0, c1, D, cur_hi + 1, me))
+      motion_point_inside_segms(c0, c1, D, cur_hi + 1, NULL, me))
     cur_hi = D;
   lo[count] = cur_lo;
   hi[count] = cur_hi;
@@ -13681,6 +13740,26 @@ wide_sturm_set(DyadicWideArena *ar, const WidePoly *p, WideSturm *st)
   return;
 }
 
+/* Whether p is of degree 1 at least, and then the Sturm chain of its
+ * square-free part in @p st: p divided by the last term of its own chain,
+ * gcd(p, p'), where that is not a constant, p itself being square-free where
+ * it is (#wide_sturm_set) */
+static bool
+wide_sturm_squarefree(DyadicWideArena *ar, const WidePoly *p, WideSturm *st)
+{
+  if (p->deg < 1)
+    return false;
+  wide_sturm_set(ar, p, st);
+  const WidePoly *g = &st->s[st->n - 1];
+  if (g->deg >= 1)
+  {
+    WidePoly q;
+    (void) wide_poly_prem(ar, p, g, &q);
+    wide_sturm_set(ar, &q, st);
+  }
+  return true;
+}
+
 /* The number of variations of the signs of a Sturm chain at x, its zero
  * terms skipped: where its square-free polynomial is zero at x, the count
  * is that just right of x, its sign there being that of its derivative,
@@ -13727,6 +13806,16 @@ wide_frac_grid_sign(const void *ctx, int64 n)
   return wide_frac_cmp(g->ar, &v, g->x);
 }
 
+/* A fraction as a double, read from the fraction and the exponent of each of
+ * its terms so that neither overflows where their quotient does not */
+static double
+wide_frac_approx(const WideFrac *x)
+{
+  int ep, eq;
+  double mp = dyadic_wide_frexp(x->p, &ep), mq = dyadic_wide_frexp(x->q, &eq);
+  return x->p->sign * ldexp(mp / mq, ep - eq);
+}
+
 /* The truncation of D x, for x in [0, 1]: the last n with n / D <= x, found
  * by #grid_sign_last from an estimate in doubles */
 static int64
@@ -13735,9 +13824,7 @@ wide_frac_floor(DyadicWideArena *ar, const WideFrac *x, int64 D)
   WideFracGrid g = {ar, x, D};
   if (wide_frac_grid_sign(&g, D) <= 0)
     return D;
-  int ep, eq;
-  double mp = dyadic_wide_frexp(x->p, &ep), mq = dyadic_wide_frexp(x->q, &eq);
-  double est = x->p->sign * ldexp(mp / mq, ep - eq) * (double) D;
+  double est = wide_frac_approx(x) * (double) D;
   return grid_sign_last(&g, wide_frac_grid_sign, 0, D, est);
 }
 
@@ -13989,6 +14076,111 @@ cell_cmp(const void *a, const void *b)
 }
 
 /**
+ * @brief Set the quartic and the wedge whose signs say whether a disc moving
+ * linearly over a segment is within a distance of the circle of an arc where
+ * its centre lies in the wedge of the arc, exactly, and return the number of
+ * intervals of the wedge, 1 or 2
+ * @details The circle of the arc and its radii to the ends, from the end the
+ * arc starts at to the one it ends at turning counterclockwise, as
+ * #tower_arc_read reads them for every exact question about an arc, taken
+ * from the start a of the arc: the centre O is a + N / den, den > 0, and
+ * @p R2 is the square of the radius times den^2. The quartic @p G is that of
+ * #point_motion_arc_dwithin_periods, built from @p S, the squared distance of
+ * the centre to O, and @p Ls, the reach, each times den, and @p wedge holds
+ * the fractions at which the centre lies in the closed wedge of the arc
+ * @param[in] ctx Context whose arena holds the values set
+ * @param[in] c0,c1 Centre of the disc at the start and at the end
+ * @param[in] r0,r1 Radius of the disc at the start and at the end
+ * @param[in] e Arc
+ * @param[in] d Distance
+ * @param[out] S,Ls,R2,G The polynomials and the squared radius
+ * @param[out] wedge The intervals of the wedge
+ */
+static int
+arc_band_poly(DyadicCtx *ctx, const double *c0, const double *c1, double r0,
+  double r1, const Edge *e, double d, WidePoly *S, WidePoly *Ls,
+  const DyadicWide **R2, WidePoly *G, WideSpan *wedge)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  const double a[2] = {e->x1, e->y1};
+  ExactArc ea;
+  exact_arc_from_edge(e, &ea);
+  TowerArc ta;
+  tower_arc_read(ctx, &ea, a[0], a[1], &ta);
+  const DyadicWide *den = ta.w.w, *N[2] = {ta.cx.w, ta.cy.w};
+  const DyadicWide *ua[2] = {ta.ax.w, ta.ay.w}, *ub[2] = {ta.bx.w, ta.by.w};
+  *R2 = ta.r2.w;
+  /* V(f) = den (c(f) - O) = den (c0 - a) - N + f den (c1 - c0) */
+  WidePoly V[2];
+  DyadicWide *wc0[2], *wa[2], *ca[2], *dc[2];
+  wide_vec_of_double(ar, c0, wc0, 2);
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_sub(ar, wc0, wa, ca, 2);
+  wide_diff_from(ar, c1, wc0, dc, 2);
+  for (int i = 0; i < 2; i++)
+  {
+    const DyadicWide *v0 = dyadic_wide_sub(ar,
+      dyadic_wide_mul(ar, den, ca[i]), N[i]);
+    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, dc[i]));
+  }
+  /* The wedge: ua x V >= 0 and V x ub >= 0 where the arc turns less than a
+   * half circle, either of them where it turns more, the first alone for a
+   * half circle */
+  WidePoly la, lb, t1, t2;
+  t1 = wide_poly_scale(ar, &V[1], ua[0]);
+  t2 = wide_poly_scale(ar, &V[0], ua[1]);
+  la = wide_poly_add(ar, &t1, &t2, -1);
+  t1 = wide_poly_scale(ar, &V[0], ub[1]);
+  t2 = wide_poly_scale(ar, &V[1], ub[0]);
+  lb = wide_poly_add(ar, &t1, &t2, -1);
+  int x = ta.sab;
+  WideSpan sa = wide_span_nonneg(ar, &la), sb = wide_span_nonneg(ar, &lb);
+  int nw = 0;
+  if (x == 0)
+    wedge[nw++] = sa;
+  else if (x > 0)
+  {
+    WideSpan s;
+    s.empty = sa.empty || sb.empty;
+    s.lo = sa.lo;
+    s.hi = sa.hi;
+    if (! s.empty)
+    {
+      s.lo = *wide_frac_max(ar, &sa.lo, &sb.lo, true);
+      s.hi = *wide_frac_max(ar, &sa.hi, &sb.hi, false);
+      s.empty = wide_frac_cmp(ar, &s.lo, &s.hi) > 0;
+    }
+    wedge[nw++] = s;
+  }
+  else
+  {
+    wedge[nw++] = sa;
+    wedge[nw++] = sb;
+  }
+
+  /* G = (S - R2 - Ls^2)^2 - 4 R2 Ls^2, with S = |V|^2, R2 = |N|^2 and
+   * Ls = den (r0 + d + f (r1 - r0)) */
+  *S = wide_poly_mul(ar, &V[0], &V[0]);
+  t1 = wide_poly_mul(ar, &V[1], &V[1]);
+  *S = wide_poly_add(ar, S, &t1, 1);
+  const DyadicWide *L0 = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, r0), d, 1);
+  const DyadicWide *dL = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, r1), r0, -1);
+  *Ls = wide_poly_linear(dyadic_wide_mul(ar, den, L0),
+    dyadic_wide_mul(ar, den, dL));
+  WidePoly Ls2 = wide_poly_mul(ar, Ls, Ls);
+  WidePoly cR2 = wide_poly_linear(*R2, dyadic_wide_zero(ar));
+  WidePoly T = wide_poly_add(ar, S, &cR2, -1);
+  T = wide_poly_add(ar, &T, &Ls2, -1);
+  *G = wide_poly_mul(ar, &T, &T);
+  t1 = wide_poly_scale(ar, &Ls2, dyadic_wide_mul(ar, *R2,
+    dyadic_wide_of_int64(ar, 4)));
+  *G = wide_poly_add(ar, G, &t1, -1);
+  return nw;
+}
+
+/**
  * @brief Return the number of periods during which a disc moving linearly
  * over a segment of @p D microseconds is within a distance of an arc,
  * decided exactly, the twin of #point_motion_segm_dwithin_period_exact for an
@@ -14040,107 +14232,17 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
       &n2) > 0 && n1 <= n2)
     arc_periods_add(per, &np, n1, n2);
 
-  /* The circle of the arc and its radii to the ends, from the end the arc
-   * starts at to the one it ends at turning counterclockwise, as
-   * #tower_arc_read reads them for every exact question about an arc,
-   * taken from the start a of the arc: the centre O is a + N / den, den > 0,
-   * and R2 is the square of the radius times den^2 */
   DyadicCtx ctx;
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
-  ExactArc ea;
-  exact_arc_from_edge(e, &ea);
-  TowerArc ta;
-  tower_arc_read(&ctx, &ea, a[0], a[1], &ta);
-  const DyadicWide *den = ta.w.w, *N[2] = {ta.cx.w, ta.cy.w};
-  const DyadicWide *ua[2] = {ta.ax.w, ta.ay.w}, *ub[2] = {ta.bx.w, ta.by.w};
-  const DyadicWide *R2 = ta.r2.w;
-  /* V(f) = den (c(f) - O) = den (c0 - a) - N + f den (c1 - c0) */
-  WidePoly V[2];
-  DyadicWide *wc0[2], *wa[2], *ca[2], *dc[2];
-  wide_vec_of_double(ar, c0, wc0, 2);
-  wide_vec_of_double(ar, a, wa, 2);
-  wide_sub(ar, wc0, wa, ca, 2);
-  wide_diff_from(ar, c1, wc0, dc, 2);
-  for (int i = 0; i < 2; i++)
-  {
-    const DyadicWide *v0 = dyadic_wide_sub(ar,
-      dyadic_wide_mul(ar, den, ca[i]), N[i]);
-    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, dc[i]));
-  }
-  /* The wedge: ua x V >= 0 and V x ub >= 0 where the arc turns less than a
-   * half circle, either of them where it turns more, the first alone for a
-   * half circle */
-  WidePoly la, lb, t1, t2;
-  t1 = wide_poly_scale(ar, &V[1], ua[0]);
-  t2 = wide_poly_scale(ar, &V[0], ua[1]);
-  la = wide_poly_add(ar, &t1, &t2, -1);
-  t1 = wide_poly_scale(ar, &V[0], ub[1]);
-  t2 = wide_poly_scale(ar, &V[1], ub[0]);
-  lb = wide_poly_add(ar, &t1, &t2, -1);
-  int x = ta.sab;
-  WideSpan sa = wide_span_nonneg(ar, &la), sb = wide_span_nonneg(ar, &lb);
+  WidePoly S, Ls, G;
+  const DyadicWide *R2;
   WideSpan wedge[2];
-  int nw = 0;
-  if (x == 0)
-    wedge[nw++] = sa;
-  else if (x > 0)
-  {
-    WideSpan s;
-    s.empty = sa.empty || sb.empty;
-    s.lo = sa.lo;
-    s.hi = sa.hi;
-    if (! s.empty)
-    {
-      s.lo = *wide_frac_max(ar, &sa.lo, &sb.lo, true);
-      s.hi = *wide_frac_max(ar, &sa.hi, &sb.hi, false);
-      s.empty = wide_frac_cmp(ar, &s.lo, &s.hi) > 0;
-    }
-    wedge[nw++] = s;
-  }
-  else
-  {
-    wedge[nw++] = sa;
-    wedge[nw++] = sb;
-  }
+  int nw = arc_band_poly(&ctx, c0, c1, r0, r1, e, d, &S, &Ls, &R2, &G, wedge);
 
-  /* G = (S - R2 - Ls^2)^2 - 4 R2 Ls^2, with S = |V|^2, R2 = |N|^2 and
-   * Ls = den (r0 + d + f (r1 - r0)) */
-  WidePoly S = wide_poly_mul(ar, &V[0], &V[0]);
-  t1 = wide_poly_mul(ar, &V[1], &V[1]);
-  S = wide_poly_add(ar, &S, &t1, 1);
-  const DyadicWide *L0 = dyadic_wide_add_double(ar,
-    dyadic_wide_of_double(ar, r0), d, 1);
-  const DyadicWide *dL = dyadic_wide_add_double(ar,
-    dyadic_wide_of_double(ar, r1), r0, -1);
-  WidePoly Ls = wide_poly_linear(dyadic_wide_mul(ar, den, L0),
-    dyadic_wide_mul(ar, den, dL));
-  WidePoly Ls2 = wide_poly_mul(ar, &Ls, &Ls);
-  WidePoly cR2 = wide_poly_linear(R2, dyadic_wide_zero(ar));
-  WidePoly T = wide_poly_add(ar, &S, &cR2, -1);
-  T = wide_poly_add(ar, &T, &Ls2, -1);
-  WidePoly G = wide_poly_mul(ar, &T, &T);
-  t1 = wide_poly_scale(ar, &Ls2, dyadic_wide_mul(ar, R2,
-    dyadic_wide_of_int64(ar, 4)));
-  G = wide_poly_add(ar, &G, &t1, -1);
-
-  /* The Sturm chain of the square-free part of G, G over its greatest
-   * common divisor with its derivative, the last term of its own chain */
+  /* The Sturm chain of the square-free part of G */
   WideSturm st;
-  bool chain = G.deg >= 1;
-  if (chain)
-  {
-    /* Where the divisor is a constant, G is square-free and its chain the
-     * one read */
-    wide_sturm_set(ar, &G, &st);
-    const WidePoly *g = &st.s[st.n - 1];
-    if (g->deg >= 1)
-    {
-      WidePoly Gs;
-      (void) wide_poly_prem(ar, &G, g, &Gs);
-      wide_sturm_set(ar, &Gs, &st);
-    }
-  }
+  bool chain = wide_sturm_squarefree(ar, &G, &st);
   double est[4];
   int nest = chain ? arc_band_estimates(&S, &Ls, R2, est) : 0;
 
@@ -14172,6 +14274,802 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   dyadic_ctx_free(&ctx);
   return np;
 }
+
+/*****************************************************************************
+ * Contact instants of a moving disc
+ *****************************************************************************/
+
+/**
+ * @brief A root of a square-free polynomial, the one it has in `(lo, hi]`,
+ * which is @p hi itself where @p exact is set
+ * @details The intervals are narrowed by halving on the count of the Sturm
+ * chain of the polynomial (#wide_sturm_var), as #arc_band_roots finds the
+ * cells holding a root
+ */
+typedef struct
+{
+  const WideSturm *st;   /**< Chain of the polynomial, its first term */
+  WideFrac lo, hi;       /**< The interval */
+  bool exact;            /**< The root is @p hi */
+} PolyRoot;
+
+/**
+ * @brief A fraction of a segment held exactly: the root @p pr of a
+ * polynomial where it is not NULL, else `(P + s sqrt(H)) / Q`, with `Q` not
+ * zero, `H` not negative and @p s 1 or -1
+ * @details A root of a quadratic `A f^2 + 2 B f + C` is `P = -B`, `Q = A`,
+ * `H = B^2 - A C`; a root of an affine `2 B f + C` is `P = -C`, `Q = 2 B`,
+ * `H = 0`; a quotient `P / Q` has `H = 0`
+ */
+typedef struct
+{
+  const DyadicWide *P, *Q, *H;
+  int s;
+  PolyRoot *pr;
+} WideRoot;
+
+/** @brief A closed interval of fractions, its ends #WideRoot */
+typedef struct
+{
+  WideRoot lo, hi;
+} RootSpan;
+
+/* The sign of X + Y sqrt(H1) + Z sqrt(H2), H1 and H2 not negative, Z and H2
+ * NULL for one root: a number of a tower of one or two roots, its sign read
+ * by #tower_sign_k */
+static int
+wide_root_sign(DyadicCtx *ctx, const DyadicWide *X, const DyadicWide *Y,
+  const DyadicWide *H1, const DyadicWide *Z, const DyadicWide *H2)
+{
+  int k = Z ? 2 : 1;
+  DyadicX h[2] = {dx_of_wide(H1), dx_of_wide(Z ? H2 : H1)};
+  Tower t;
+  tower_of_roots(ctx, &t, h, k);
+  DyadicX x[4];
+  tower_set(ctx, dx_of_wide(X), k, x);
+  x[1] = dx_of_wide(Y);
+  if (Z)
+    x[2] = dx_of_wide(Z);
+  return tower_sign_k(ctx, &t, x, k);
+}
+
+/* The fraction P / Q */
+static WideRoot
+wide_root_quot(DyadicCtx *ctx, const DyadicWide *P, const DyadicWide *Q)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WideRoot r = {P, Q, dyadic_wide_zero(ar), 1, NULL};
+  return r;
+}
+
+/* The sign of a polynomial at `(P + s sqrt(H)) / Q`: that of
+ * `Q^deg p((P + s sqrt(H)) / Q)`, read by Horner's rule on the homogeneous
+ * form as #wide_poly_sign_at reads it, each step a number of the tower of
+ * the one root sqrt(H) (#tower_mul_k, #tower_add_k, #tower_sign_k), times
+ * the sign of `Q^deg` */
+static int
+wide_poly_sign_at_root(DyadicCtx *ctx, const WidePoly *p,
+  const WideRoot *r)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  if (p->deg < 0)
+    return 0;
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  DyadicX h = dx_of_wide(r->H);
+  Tower t;
+  tower_of_roots(ctx, &t, &h, 1);
+  DyadicX root[2], acc[2], prod[2], term[2];
+  root[0] = dx_of_wide(r->P);
+  root[1] = dx_of_wide(dyadic_wide_of_int64(ar, r->s));
+  tower_set(ctx, dx_of_wide(p->c[p->deg]), 1, acc);
+  const DyadicWide *qk = r->Q;
+  for (int i = p->deg - 1; i >= 0; i--)
+  {
+    /* acc (P + s sqrt(H)) + c_i Q^(deg - i) */
+    tower_mul_k(ctx, &t, acc, root, 1, prod);
+    tower_set(ctx, dx_of_wide(dyadic_wide_mul(ar, p->c[i], qk)), 1, term);
+    tower_add_k(ctx, prod, term, 1, acc);
+    if (i > 0)
+      qk = dyadic_wide_mul(ar, qk, r->Q);
+  }
+  int sign = tower_sign_k(ctx, &t, acc, 1);
+  if (p->deg % 2 != 0)
+    sign *= r->Q->sign;
+  dyadic_wide_arena_release(ar, m);
+  return sign;
+}
+
+/* A fraction strictly between two fractions a < b, dyadic where one is at
+ * hand, as #wide_root_between halves on dyadic points, so that halving an
+ * interval keeps its ends small: the half of their sum where both are
+ * dyadic, else the double nearest their midpoint where it lies strictly
+ * between them, else their midpoint, whose denominator is the product of
+ * theirs */
+static WideFrac
+wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WideFrac r;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  r.q = one;
+  if (dyadic_wide_cmp(a->q, one) == 0 && dyadic_wide_cmp(b->q, one) == 0)
+  {
+    r.p = dyadic_wide_mul(ar, dyadic_wide_add(ar, a->p, b->p),
+      dyadic_wide_of_double(ar, 0.5));
+    return r;
+  }
+  double m = (wide_frac_approx(a) + wide_frac_approx(b)) / 2.0;
+  if (isfinite(m))
+  {
+    r.p = dyadic_wide_of_double(ar, m);
+    if (wide_frac_cmp(ar, a, &r) < 0 && wide_frac_cmp(ar, &r, b) < 0)
+      return r;
+  }
+  r.p = dyadic_wide_add(ar, dyadic_wide_mul(ar, a->p, b->q),
+    dyadic_wide_mul(ar, b->p, a->q));
+  const DyadicWide *q = dyadic_wide_mul(ar, a->q, b->q);
+  r.q = dyadic_wide_add(ar, q, q);
+  return r;
+}
+
+/* Halve the interval of a root on the count of its Sturm chain */
+static void
+poly_root_halve(DyadicCtx *ctx, PolyRoot *pr)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WideFrac m = wide_frac_mid(ctx, &pr->lo, &pr->hi);
+  if (wide_poly_sign_at(ar, &pr->st->s[0], &m) == 0)
+  {
+    /* The root is m, the only one in (lo, hi] */
+    pr->hi = m;
+    pr->exact = true;
+  }
+  else if (wide_sturm_var(ar, pr->st, &pr->lo) -
+      wide_sturm_var(ar, pr->st, &m) > 0)
+    pr->hi = m;
+  else
+    pr->lo = m;
+  return;
+}
+
+static int wide_root_cmp(DyadicCtx *ctx, const WideRoot *a,
+  const WideRoot *b);
+
+/* The sign of `pr - b`, b no root of a polynomial */
+static int
+poly_root_cmp_root(DyadicCtx *ctx, PolyRoot *pr, const WideRoot *b)
+{
+  /* Where b lies in (lo, hi], it is the root where the polynomial vanishes
+   * at it, read once */
+  int at = 2;
+  for (;;)
+  {
+    WideRoot hi = wide_root_quot(ctx, pr->hi.p, pr->hi.q);
+    if (pr->exact)
+      return wide_root_cmp(ctx, &hi, b);
+    WideRoot lo = wide_root_quot(ctx, pr->lo.p, pr->lo.q);
+    if (wide_root_cmp(ctx, b, &lo) <= 0)
+      return 1;
+    if (wide_root_cmp(ctx, b, &hi) > 0)
+      return -1;
+    if (at == 2)
+      at = wide_poly_sign_at_root(ctx, &pr->st->s[0], b);
+    if (at == 0)
+      return 0;
+    poly_root_halve(ctx, pr);
+  }
+}
+
+/* The greatest common divisor of two polynomials of degree 1 at least, up
+ * to a constant, by pseudo-remainders (#wide_poly_prem) */
+static WidePoly
+wide_poly_gcd(DyadicCtx *ctx, const WidePoly *a, const WidePoly *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WidePoly x = *a, y = *b;
+  while (y.deg >= 0)
+  {
+    WidePoly r = wide_poly_prem(ar, &x, &y, NULL);
+    x = y;
+    y = r;
+  }
+  return x;
+}
+
+/* The sign of `a - b`, both roots of polynomials */
+static int
+poly_root_cmp_poly(DyadicCtx *ctx, PolyRoot *a, PolyRoot *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  bool checked = false;
+  for (;;)
+  {
+    if (a->exact)
+    {
+      WideRoot ha = wide_root_quot(ctx, a->hi.p, a->hi.q);
+      return - poly_root_cmp_root(ctx, b, &ha);
+    }
+    if (b->exact)
+    {
+      WideRoot hb = wide_root_quot(ctx, b->hi.p, b->hi.q);
+      return poly_root_cmp_root(ctx, a, &hb);
+    }
+    if (wide_frac_cmp(ar, &a->hi, &b->lo) <= 0)
+      return -1;
+    if (wide_frac_cmp(ar, &b->hi, &a->lo) <= 0)
+      return 1;
+    /* The intervals meet: the roots are one where the greatest common
+     * divisor of the polynomials has a root where they meet */
+    if (! checked)
+    {
+      checked = true;
+      WidePoly g = wide_poly_gcd(ctx, &a->st->s[0], &b->st->s[0]);
+      if (g.deg >= 1)
+      {
+        WideSturm sg;
+        wide_sturm_set(ar, &g, &sg);
+        const WideFrac *lo = wide_frac_max(ar, &a->lo, &b->lo, true);
+        const WideFrac *hi = wide_frac_max(ar, &a->hi, &b->hi, false);
+        if (wide_sturm_var(ar, &sg, lo) - wide_sturm_var(ar, &sg, hi) > 0)
+          return 0;
+      }
+    }
+    poly_root_halve(ctx, a);
+    poly_root_halve(ctx, b);
+  }
+}
+
+/**
+ * @brief Return the sign of `a - b`, exactly
+ * @details Times `Qa Qb` the difference of two quadratic roots is
+ * `(Pa Qb - Pb Qa) + sa Qb sqrt(Ha) - sb Qa sqrt(Hb)` (#wide_root_sign); a
+ * root of a polynomial is compared by narrowing its interval
+ * (#poly_root_cmp_root, #poly_root_cmp_poly)
+ */
+static int
+wide_root_cmp(DyadicCtx *ctx, const WideRoot *a, const WideRoot *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  if (a->pr && b->pr)
+    return poly_root_cmp_poly(ctx, a->pr, b->pr);
+  if (a->pr)
+    return poly_root_cmp_root(ctx, a->pr, b);
+  if (b->pr)
+    return - poly_root_cmp_root(ctx, b->pr, a);
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  const DyadicWide *X = dyadic_wide_sub(ar, dyadic_wide_mul(ar, a->P, b->Q),
+    dyadic_wide_mul(ar, b->P, a->Q));
+  const DyadicWide *Y = dyadic_wide_signed(ar, b->Q, a->s);
+  const DyadicWide *Z = dyadic_wide_signed(ar, a->Q, - b->s);
+  int sign = wide_root_sign(ctx, X, Y, a->H, Z, b->H) * a->Q->sign *
+    b->Q->sign;
+  dyadic_wide_arena_release(ar, m);
+  return sign;
+}
+
+/* The fraction in doubles, a filter only */
+static double
+wide_root_approx(const WideRoot *r)
+{
+  if (r->pr)
+    return (wide_frac_approx(&r->pr->lo) + wide_frac_approx(&r->pr->hi)) / 2.0;
+  double h = dyadic_wide_approx(r->H);
+  return (dyadic_wide_approx(r->P) + r->s * sqrt(Max(h, 0.0))) /
+    dyadic_wide_approx(r->Q);
+}
+
+/**
+ * @brief Return a dyadic fraction strictly between @p a and @p b
+ * @details The midpoint of the doubles of the two where it lies strictly
+ * between them, else the first point of halving `[0, 1]` that does
+ * @pre `0 <= a < b <= 1`
+ */
+static const DyadicWide *
+wide_root_between(DyadicCtx *ctx, const WideRoot *a, const WideRoot *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  double xd = (wide_root_approx(a) + wide_root_approx(b)) / 2.0;
+  const DyadicWide *x = isfinite(xd) ? dyadic_wide_of_double(ar, xd) :
+    dyadic_wide_zero(ar);
+  WideRoot rx = wide_root_quot(ctx, x, one);
+  if (wide_root_cmp(ctx, &rx, a) > 0 && wide_root_cmp(ctx, &rx, b) < 0)
+    return x;
+  const DyadicWide *l = dyadic_wide_zero(ar), *h = one,
+    *half = dyadic_wide_of_double(ar, 0.5);
+  for (;;)
+  {
+    x = dyadic_wide_mul(ar, dyadic_wide_add(ar, l, h), half);
+    rx = wide_root_quot(ctx, x, one);
+    if (wide_root_cmp(ctx, &rx, a) <= 0)
+      l = x;
+    else if (wide_root_cmp(ctx, &rx, b) >= 0)
+      h = x;
+    else
+      return x;
+  }
+}
+
+/**
+ * @brief Write in @p out the intervals of fractions of `[jl, jh]` at which a
+ * quadratic `q(f) = A f^2 + 2 B f + C` is not positive, and return their
+ * number, at most 2
+ * @details Where `A > 0` they lie between the roots, where `A < 0` outside
+ * them, and an affine or constant `q` is not positive on one side of its root
+ * or everywhere or nowhere, each end compared exactly (#wide_root_cmp)
+ * @pre `jl <= jh`
+ */
+static int
+quadratic_nonpos_spans(DyadicCtx *ctx, const DyadicWide *A,
+  const DyadicWide *B, const DyadicWide *C, const WideRoot *jl,
+  const WideRoot *jh, RootSpan *out)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WideRoot lo = *jl, hi = *jh;
+  if (A->sign == 0)
+  {
+    if (B->sign != 0)
+    {
+      /* The root -C / (2 B): q rises through it where B > 0 */
+      WideRoot r = wide_root_quot(ctx, dyadic_wide_neg(ar, C),
+        dyadic_wide_add(ar, B, B));
+      if (B->sign > 0 && wide_root_cmp(ctx, &r, &hi) < 0)
+        hi = r;
+      else if (B->sign < 0 && wide_root_cmp(ctx, &r, &lo) > 0)
+        lo = r;
+    }
+    else if (C->sign > 0)
+      return 0;
+    if (wide_root_cmp(ctx, &lo, &hi) > 0)
+      return 0;
+    out[0].lo = lo;
+    out[0].hi = hi;
+    return 1;
+  }
+  const DyadicWide *H = dyadic_wide_sub(ar, dyadic_wide_mul(ar, B, B),
+    dyadic_wide_mul(ar, A, C));
+  if (H->sign < 0)
+  {
+    /* No root: q keeps the sign of A */
+    if (A->sign > 0)
+      return 0;
+    out[0].lo = lo;
+    out[0].hi = hi;
+    return 1;
+  }
+  /* The smaller root r1 and the larger r2 */
+  int ss = (A->sign > 0) ? -1 : 1;
+  const DyadicWide *nB = dyadic_wide_neg(ar, B);
+  WideRoot r1 = {nB, A, H, ss, NULL}, r2 = {nB, A, H, - ss, NULL};
+  if (A->sign > 0)
+  {
+    if (wide_root_cmp(ctx, &r1, &lo) > 0)
+      lo = r1;
+    if (wide_root_cmp(ctx, &r2, &hi) < 0)
+      hi = r2;
+    if (wide_root_cmp(ctx, &lo, &hi) > 0)
+      return 0;
+    out[0].lo = lo;
+    out[0].hi = hi;
+    return 1;
+  }
+  int n = 0;
+  if (wide_root_cmp(ctx, jl, &r1) <= 0)
+  {
+    out[n].lo = *jl;
+    out[n].hi = (wide_root_cmp(ctx, &r1, jh) < 0) ? r1 : *jh;
+    n++;
+  }
+  if (wide_root_cmp(ctx, &r2, jh) <= 0)
+  {
+    out[n].lo = (wide_root_cmp(ctx, &r2, jl) > 0) ? r2 : *jl;
+    out[n].hi = *jh;
+    n++;
+  }
+  return n;
+}
+
+/* Write in @p out the interval of fractions of [0, 1] at which a disc moving
+ * linearly over a segment meets the point @p a, and return 1, or 0 where it
+ * never does: its distance to the point less its radius is convex */
+static int
+point_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
+  double r0, double r1, const double *a, const WideRoot *f0,
+  const WideRoot *f1, RootSpan *out)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  DyadicWide *A, *B, *C;
+  point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, 0.0, 0.0, ar,
+    &A, &B, &C, NULL, NULL);
+  return quadratic_nonpos_spans(ctx, A, B, C, f0, f1, out);
+}
+
+/**
+ * @brief Write in @p out the intervals of fractions of a segment at which a
+ * disc moving linearly over it meets a segment `a b`, and return their
+ * number, at most 3
+ * @details It meets it where it is within a zero distance of an end
+ * (#point_contact_spans) or of the line where its foot lies on the segment
+ * (#segm_line_coeffs), each quadratic read by #quadratic_nonpos_spans; the
+ * distance to each less the radius is convex, so each gives one interval
+ */
+static int
+segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
+  double r0, double r1, const double *a, const double *b, const WideRoot *f0,
+  const WideRoot *f1, RootSpan *out)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, f0, f1, out);
+  if (point_eq(a, b, 2))
+    return n;
+  n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
+  DyadicWide *A, *B, *C;
+  const DyadicWide *s0, *s1, *l2;
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 0.0, &A, &B, &C, &s0, &s1, &l2);
+  /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
+  WideRoot jl = *f0, jh = *f1;
+  if (s1->sign == 0)
+  {
+    if (s0->sign < 0 || dyadic_wide_cmp(s0, l2) > 0)
+      return n;
+  }
+  else
+  {
+    WideRoot pa = wide_root_quot(ctx, dyadic_wide_neg(ar, s0), s1),
+      pb = wide_root_quot(ctx, dyadic_wide_sub(ar, l2, s0), s1);
+    if (s1->sign < 0)
+    {
+      WideRoot t = pa;
+      pa = pb;
+      pb = t;
+    }
+    if (wide_root_cmp(ctx, &pa, &jl) > 0)
+      jl = pa;
+    if (wide_root_cmp(ctx, &pb, &jh) < 0)
+      jh = pb;
+    if (wide_root_cmp(ctx, &jl, &jh) > 0)
+      return n;
+  }
+  return n + quadratic_nonpos_spans(ctx, A, B, C, &jl, &jh, &out[n]);
+}
+
+/* Append to @p out the roots of a square-free polynomial in (lo, hi], each
+ * alone in its interval, by halving on the count of its chain */
+static void
+poly_roots_isolate(DyadicCtx *ctx, const WideSturm *st,
+  const WideFrac *lo, const WideFrac *hi, PolyRoot *out, int *n)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  int k = wide_sturm_var(ar, st, lo) - wide_sturm_var(ar, st, hi);
+  if (k <= 0)
+    return;
+  if (k == 1)
+  {
+    PolyRoot *pr = &out[(*n)++];
+    pr->st = st;
+    pr->lo = *lo;
+    pr->hi = *hi;
+    pr->exact = wide_poly_sign_at(ar, &st->s[0], hi) == 0;
+    return;
+  }
+  WideFrac m = wide_frac_mid(ctx, lo, hi);
+  poly_roots_isolate(ctx, st, lo, &m, out, n);
+  poly_roots_isolate(ctx, st, &m, hi, out, n);
+  return;
+}
+
+/**
+ * @brief Write in @p out the intervals of fractions of a segment at which a
+ * disc moving linearly over it meets an arc, and return their number, at
+ * most #MOTION_EDGE_PERIODS
+ * @details It meets it where it meets an end (#point_contact_spans), or
+ * where its centre lies in the closed wedge of the arc and the quartic G of
+ * #arc_band_poly is not positive. In each interval of the wedge, the roots
+ * of the square-free part of G are isolated (#poly_roots_isolate), G keeps
+ * its sign between two of them, read at a dyadic fraction strictly between
+ * (#wide_root_between), and is zero at each, so the fractions at which G is
+ * not positive are runs of those roots and of the stretches between them.
+ * The chain is held in @p st and the roots in @p pool, room for 8, which the
+ * intervals point to
+ */
+static int
+arc_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
+  double r0, double r1, const Edge *e, const WideRoot *f0, const WideRoot *f1,
+  WideSturm *st, PolyRoot *pool, RootSpan *out)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, f0, f1, out);
+  n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
+  WidePoly S, Ls, G;
+  const DyadicWide *R2;
+  WideSpan wedge[2];
+  int nw = arc_band_poly(ctx, c0, c1, r0, r1, e, 0.0, &S, &Ls, &R2, &G,
+    wedge);
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  /* The chain of the square-free part of G, as
+   * #point_motion_arc_dwithin_periods forms it */
+  bool chain = wide_sturm_squarefree(ar, &G, st);
+  for (int j = 0; j < nw; j++)
+  {
+    const WideSpan *w = &wedge[j];
+    if (w->empty)
+      continue;
+    /* The points of the interval: its ends and the roots between */
+    PolyRoot *pr = &pool[4 * j];
+    int nr = 0;
+    if (chain)
+      poly_roots_isolate(ctx, st, &w->lo, &w->hi, pr, &nr);
+    WideRoot pts[7];
+    int np = 0;
+    pts[np++] = wide_root_quot(ctx, w->lo.p, w->lo.q);
+    for (int i = 0; i < nr; i++)
+    {
+      WideRoot r = {NULL, NULL, NULL, 1, &pr[i]};
+      pts[np++] = r;
+    }
+    WideRoot whi = wide_root_quot(ctx, w->hi.p, w->hi.q);
+    if (wide_root_cmp(ctx, &pts[np - 1], &whi) < 0)
+      pts[np++] = whi;
+    /* The elements in order, a point at an even index 2 i, the stretch
+     * after it at 2 i + 1, each not positive or positive */
+    bool in = false;
+    WideRoot start = pts[0], last = pts[0];
+    for (int k = 0; k < 2 * np - 1; k++)
+    {
+      int i = k / 2;
+      int sign;
+      if (k % 2 == 0)
+      {
+        if (pts[i].pr)
+          sign = 0;
+        else
+        {
+          WideFrac x = {pts[i].P, pts[i].Q};
+          sign = wide_poly_sign_at(ar, &G, &x);
+        }
+      }
+      else
+      {
+        WideFrac x = {wide_root_between(ctx, &pts[i], &pts[i + 1]), one};
+        sign = wide_poly_sign_at(ar, &G, &x);
+      }
+      if (sign <= 0)
+      {
+        if (! in)
+        {
+          start = pts[i];
+          in = true;
+        }
+        last = pts[(k % 2 == 0) ? i : i + 1];
+      }
+      else if (in)
+      {
+        out[n].lo = start;
+        out[n].hi = last;
+        n++;
+        in = false;
+      }
+    }
+    if (in)
+    {
+      out[n].lo = start;
+      out[n].hi = last;
+      n++;
+    }
+  }
+  return n;
+}
+
+/* Sort the intervals by their start, exactly */
+static int
+root_span_cmp(const void *a, const void *b, void *arg)
+{
+  return wide_root_cmp((DyadicCtx *) arg, &((const RootSpan *) a)->lo,
+    &((const RootSpan *) b)->lo);
+}
+
+/* Whether the centre of a disc moving linearly over a segment lies inside
+ * the area of a geometry at a fraction strictly between @p a and @p b, at
+ * which it lies on no edge, read at a dyadic fraction (#wide_root_between,
+ * #motion_point_inside_segms) */
+static bool
+motion_point_inside_between(DyadicCtx *ctx, const double *c0,
+  const double *c1, const MotionEdges *me, const WideRoot *a,
+  const WideRoot *b)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  const DyadicWide *x = wide_root_between(ctx, a, b);
+  bool result = motion_point_inside_segms(c0, c1, 1, 0, x, me);
+  dyadic_wide_arena_release(ar, m);
+  return result;
+}
+
+/* A fraction of a segment of D microseconds, the operands of the sign
+ * #wide_root_offset_sign reads */
+typedef struct
+{
+  DyadicCtx *ctx;
+  const WideRoot *r;
+  int64 D;
+} WideRootOffset;
+
+/* The sign of the offset `m + half` less `D r`, the function linear in the
+ * offset whose crossing #linear_crossing_nearest dates. The arena is kept:
+ * comparing with the root of a polynomial narrows its interval in place
+ * (#poly_root_cmp_root), and the narrowed ends live in the arena */
+static int
+wide_root_offset_sign(const void *arg, int64 m, double half)
+{
+  const WideRootOffset *o = (const WideRootOffset *) arg;
+  DyadicCtx *ctx = o->ctx;
+  DyadicWideArena *ar = &ctx->warena;
+  WideRoot w = wide_root_quot(ctx, dyadic_wide_add(ar,
+    dyadic_wide_of_int64(ar, m), dyadic_wide_of_double(ar, half)),
+    dyadic_wide_of_int64(ar, o->D));
+  return - wide_root_cmp(ctx, o->r, &w);
+}
+
+/**
+ * @brief Return the number of contact instants of a disc moving linearly over
+ * a segment of @p D microseconds with a geometry, decided exactly
+ * @details The disc touches the geometry where it meets it while their
+ * interiors stay apart: the fractions at which it meets an edge form
+ * intervals whose ends are exact roots (#segm_contact_spans,
+ * #arc_contact_spans), and their union with the stretches its centre spends
+ * inside the area of the geometry is the set at which it meets the geometry.
+ * A gap between two intervals of the union, before the first or after the
+ * last, is wholly inside or wholly outside that area, the centre crossing no
+ * edge there, and is read at a fraction of it (#motion_point_inside_between):
+ * inside, it joins the union. Each end of an interval of the union strictly
+ * inside the segment, the disc coming from or going into a gap outside, is a
+ * contact, and an interval reduced to a point is one. Each contact is dated
+ * to the nearest microsecond (#linear_crossing_nearest); one dated at a bound
+ * of the segment belongs to the bound and is not written. The microseconds
+ * are written in @p out in ascending order, each once; where @p first is
+ * set, the sweep stops at the first, the answer of the ever touches
+ * @param[in] c0,c1 Centre of the disc at the start and at the end
+ * @param[in] r0,r1 Radius of the disc at the start and at the end
+ * @param[in] me Edges of the geometry (#motion_edges_init)
+ * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
+ * @p me whose box meets the box of #motion_edges_reach_box at a zero
+ * distance, or NULL to read all the edges
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
+ * @param[in] first True to stop at the first contact
+ * @param[out] out Microseconds from the start, room for twice
+ * #MOTION_EDGE_PERIODS times the number of candidates
+ * @return The number of contacts
+ * @pre The radii are finite and not negative and `D > 0`
+ */
+int
+motion_edges_contacts(const double *c0, const double *c1, double r0,
+  double r1, const MotionEdges *me, const Edge *const *cand, int ncand,
+  int64 D, TimestampTz lower, bool first, int64 *out)
+{
+  double box[4];
+  bool region = motion_edges_walk_init(c0, c1, r0, r1, me, 0.0, &cand,
+    &ncand, box);
+  DyadicCtx dctx;
+  dyadic_ctx_init(&dctx, true);
+  DyadicCtx *ctx = &dctx;
+  DyadicWideArena *ar = &dctx.warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
+    f1 = wide_root_quot(ctx, one, one);
+  RootSpan *sp = palloc(sizeof(RootSpan) *
+    (MOTION_EDGE_PERIODS * ncand + 1));
+  /* The chains and the roots of the arcs, which the intervals point to */
+  WideSturm *st = NULL;
+  PolyRoot *pool = NULL;
+  int narcs = 0;
+  int nsp = 0;
+  for (int k = 0; k < ncand; k++)
+  {
+    const Edge *e = cand[k];
+    if (motion_edge_out_of_box(e, box))
+      continue;
+    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+    if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
+    {
+      if (! st)
+      {
+        st = palloc(sizeof(WideSturm) * ncand);
+        pool = palloc(sizeof(PolyRoot) * 8 * ncand);
+      }
+      nsp += arc_contact_spans(&dctx, c0, c1, r0, r1, e, &f0, &f1,
+        &st[narcs], &pool[8 * narcs], &sp[nsp]);
+      narcs++;
+      continue;
+    }
+    /* A segment the path of the centre stays farther from than the larger
+     * radius is never met (#motion_segm_beyond) */
+    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
+      continue;
+    nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, &f0, &f1, &sp[nsp]);
+  }
+  int count = 0;
+  if (nsp == 0)
+  {
+    pfree(sp);
+    if (st)
+    {
+      pfree(st);
+      pfree(pool);
+    }
+    dyadic_ctx_free(&dctx);
+    return 0;
+  }
+  if (nsp > 1)
+    qsort_arg(sp, (size_t) nsp, sizeof(RootSpan), root_span_cmp, ctx);
+  /* The gap before the first interval, inside the area, joins the union */
+  WideRoot lo = sp[0].lo, hi = sp[0].hi;
+  bool open = wide_root_cmp(ctx, &lo, &f0) > 0;
+  if (open && region &&
+      motion_point_inside_between(ctx, c0, c1, me, &f0, &lo))
+    open = false;
+  int64 last = 0;
+  for (int i = 1; i <= nsp && ! (first && count > 0); i++)
+  {
+    if (i < nsp)
+    {
+      if (wide_root_cmp(ctx, &sp[i].lo, &hi) <= 0)
+      {
+        if (wide_root_cmp(ctx, &sp[i].hi, &hi) > 0)
+          hi = sp[i].hi;
+        continue;
+      }
+      if (region &&
+          motion_point_inside_between(ctx, c0, c1, me, &hi, &sp[i].lo))
+      {
+        hi = sp[i].hi;
+        continue;
+      }
+    }
+    /* An interval of the union [lo, hi], a gap outside after it unless it
+     * ends at the end of the segment, or the gap there inside */
+    bool close = wide_root_cmp(ctx, &hi, &f1) < 0;
+    if (i == nsp && close && region &&
+        motion_point_inside_between(ctx, c0, c1, me, &hi, &f1))
+      close = false;
+    const WideRoot *ends[2] = {open ? &lo : NULL, close ? &hi : NULL};
+    for (int j = 0; j < 2; j++)
+    {
+      if (! ends[j])
+        continue;
+      /* An end strictly inside the segment, dated by
+       * #linear_crossing_nearest; one dated at a bound belongs to it */
+      WideRootOffset wo = {ctx, ends[j], D};
+      TimestampTz t;
+      if (! linear_crossing_nearest(&wide_root_offset_sign, &wo, -1, 1,
+            wide_root_approx(ends[j]) * (double) D, -1.0, lower, lower + D,
+            &t))
+        continue;
+      int64 mu = t - lower;
+      if (mu > last)
+      {
+        out[count++] = mu;
+        last = mu;
+      }
+    }
+    if (i < nsp)
+    {
+      lo = sp[i].lo;
+      hi = sp[i].hi;
+      open = true;
+    }
+  }
+  pfree(sp);
+  if (st)
+  {
+    pfree(st);
+    pfree(pool);
+  }
+  dyadic_ctx_free(&dctx);
+  return count;
+}
+
 
 /* Whether the ray to the right of the centre `P / D` crosses an arc an odd
  * number of times, as #point_arc_ray_parity reads it for a point of doubles:

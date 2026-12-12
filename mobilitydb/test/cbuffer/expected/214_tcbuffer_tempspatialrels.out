@@ -967,6 +967,31 @@ SELECT tTouches(geometry 'CircularString(5 0, 4 3, 0 5)', tcbuffer '[Cbuffer(Poi
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:12:00 2001 PST], (f@Mon Jan 01 19:12:00 2001 PST, t@Tue Jan 02 04:48:00 2001 PST], (f@Tue Jan 02 04:48:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- A disc crossing a square touches it at the two instants it is externally
+-- tangent, its centre at x = -1 and x = 3, and overlaps it in between
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-3 1),1)@2001-01-01, Cbuffer(Point(5 1),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+                                                                                                ttouches                                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST], (f@Wed Jan 03 00:00:00 2001 PST, t@Sun Jan 07 00:00:00 2001 PST], (f@Sun Jan 07 00:00:00 2001 PST, f@Tue Jan 09 00:00:00 2001 PST]}
+(1 row)
+
+-- A disc tangent to the circle of radius 1 at (1 0), where its two arcs meet
+SELECT tTouches(tcbuffer '[Cbuffer(Point(1.5 -2),0.5)@2001-01-01, Cbuffer(Point(1.5 3),0.5)@2001-01-06]', geometry 'CurvePolygon(CircularString(1 0,0 1,-1 0,0 -1,1 0))');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST], (f@Wed Jan 03 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+-- A disc passing an arc of the circle of radius 1 along y = 0.5 is tangent to
+-- it at the four instants its centre is at distance 1.25 and 0.75 from the
+-- origin, irrational fractions of the segment, each dated to the nearest
+-- microsecond
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-2 0.5),0.25)@2001-01-01, Cbuffer(Point(2 0.5),0.25)@2001-01-02]', geometry 'CircularString(1 0,0 1,-1 0)');
+                                                                                                                                                                                              ttouches                                                                                                                                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 05:07:34.091247 2001 PST], (f@Mon Jan 01 05:07:34.091247 2001 PST, t@Mon Jan 01 08:38:45.232922 2001 PST], (f@Mon Jan 01 08:38:45.232922 2001 PST, t@Mon Jan 01 15:21:14.767078 2001 PST], (f@Mon Jan 01 15:21:14.767078 2001 PST, t@Mon Jan 01 18:52:25.908753 2001 PST], (f@Mon Jan 01 18:52:25.908753 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
 /* Errors */
 SELECT tTouches(geometry 'SRID=5676;Point(1 1)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
 ERROR:  Operation on mixed SRID

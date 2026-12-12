@@ -1665,7 +1665,7 @@ tintersects_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *
  * A moving disk touches a geometry at the INSTANTS where its boundary meets the
  * geometry boundary with disjoint interiors (#tcbuffer_disc_touch_ctx /
- * #tcbufferseg_touch_roots). For linear interpolation these are isolated contact
+ * #tcbufferseg_contacts_ctx). For linear interpolation these are isolated contact
  * instants; for step interpolation the constant disk touches over a whole
  * sub-period. The temporal touches Boolean is thus true exactly on the contact
  * set and false elsewhere, the moving-disk analogue of the temporal-point
@@ -1926,21 +1926,19 @@ tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
   }
   int maxo = tcbufferseg_roots_max(ctx);
   double *rt = palloc(sizeof(double) * maxo);
+  /* The room of #tcbufferseg_contacts_ctx */
+  int64 *mu = palloc(sizeof(int64) *
+    (2 * MOTION_EDGE_PERIODS * tcbuffer_geo_ctx_nsegs(ctx) + 1));
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
     const Cbuffer *cb2 = DatumGetCbufferP(tinstant_value_p(inst2));
-    double dur = (double) (inst2->t - inst1->t);
-    int nr = tcbufferseg_touch_roots(cb1, cb2, ctx, rt, maxo);
+    int nr = tcbufferseg_contacts_ctx(cb1, cb2, ctx, inst2->t - inst1->t,
+      inst1->t, false, mu);
     for (int j = 0; j < nr; j++)
-    {
-      TimestampTz t = inst1->t + (TimestampTz) llround(rt[j] * dur);
-      if (t <= inst1->t || t >= inst2->t)
-        continue;
-      ss = tcbuffer_touch_union_instant(ss, t);
-    }
+      ss = tcbuffer_touch_union_instant(ss, inst1->t + mu[j]);
     /* A disc sliding tangent to the boundary touches it over the stretch
      * between two roots of either side */
     nr = tcbufferseg_boundary_roots(cb1, cb2, ctx, rt, maxo);
@@ -1949,6 +1947,7 @@ tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
     inst1 = inst2;
   }
   pfree(rt);
+  pfree(mu);
   return ss;
 }
 
@@ -2320,19 +2319,21 @@ tcbufferseq_ever_touches_native(const TSequence *seq, const void *ctx)
    * (the disk is constant over each step), already covered above */
   if (seq->count == 1 || ! MEOS_FLAGS_LINEAR_INTERP(seq->flags))
     return false;
-  int maxo = tcbufferseg_roots_max(ctx);
-  double *rt = palloc(sizeof(double) * maxo);
+  /* The room of #tcbufferseg_contacts_ctx */
+  int64 *mu = palloc(sizeof(int64) *
+    (2 * MOTION_EDGE_PERIODS * tcbuffer_geo_ctx_nsegs(ctx) + 1));
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   bool found = false;
   for (int i = 1; i < seq->count && ! found; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    if (tcbufferseg_touch_roots(DatumGetCbufferP(tinstant_value_p(inst1)),
-        DatumGetCbufferP(tinstant_value_p(inst2)), ctx, rt, maxo) > 0)
-      found = true;
+    const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
+    const Cbuffer *cb2 = DatumGetCbufferP(tinstant_value_p(inst2));
+    found = tcbufferseg_contacts_ctx(cb1, cb2, ctx, inst2->t - inst1->t,
+      inst1->t, true, mu) > 0;
     inst1 = inst2;
   }
-  pfree(rt);
+  pfree(mu);
   return found;
 }
 
