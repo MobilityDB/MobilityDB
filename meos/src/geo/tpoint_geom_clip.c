@@ -1119,6 +1119,7 @@ typedef struct
   int nfaces;          /**< Number of faces */
   uint8 *par;          /**< Parity of each face, zero between two calls of
                             #point_in_polygon_impl; NULL with @p face */
+  bool area;           /**< Whether every edge bounds an area */
 } GeoEdgeCtx;
 
 /**
@@ -1177,8 +1178,14 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
   ctx->nedges = (int) ctx->edges->count;
   /* Transform the edge array into an edge pointer array */
   ctx->edge_ptrs = palloc(sizeof(Edge *) * ctx->nedges);
+  ctx->area = true;
   for (int i = 0; i < ctx->nedges; i++)
+  {
     ctx->edge_ptrs[i] = (Edge *) meos_array_get_intl(ctx->edges, i);
+    int etype = ctx->edge_ptrs[i]->etype;
+    if (etype != EDGE_POLYSEG && etype != EDGE_POLYARC)
+      ctx->area = false;
+  }
 
   /* Index the edges only when there are enough of them to compensate the
    * overhead of the tree construction and destruction */
@@ -2381,6 +2388,10 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   return result;
 }
 
+static void tpointseq_dwithin_edges(const TSequence *seq, Edge **edges,
+  int nedges, const RTree *rtree, Edge **cand_edges, double dist, double xmax,
+  const int *face, int nfaces, uint8 *par);
+
 /**
  * @brief Return the temporal intersection/intersects of a temporal geometric
  * point with linear interpolation and the geometry of a edge context
@@ -2423,27 +2434,24 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   intervals = meos_array_create(sizeof(Span));
   periods = meos_array_create(sizeof(Span));
 
-  /* Collect the clipping periods */
+  /* Collect the clipping periods. Against an area they are the periods
+   * within a distance of 0 of it, which the exact engine dates at the first
+   * and last microseconds whose exact positions lie in the area */
   assert(temptype_subtype(temp->subtype));
-  switch (temp->subtype)
+  int nseqs = (temp->subtype == TSEQUENCE) ? 1 :
+    ((const TSequenceSet *) temp)->count;
+  for (int i = 0; i < nseqs; i++)
   {
-    case TINSTANT:
-      tpointinst_clip_edges((TInstant *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
-      break;
-    case TSEQUENCE:
-      tpointseq_clip_edges((TSequence *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
-      break;
-    default: /* TSEQUENCESET */
-    {
-      /* Loop for each segment */
-      TSequenceSet *ss = (TSequenceSet *) temp;
-      for (int i = 0; i < ss->count; i++)
-        tpointseq_clip_edges(TSEQUENCESET_SEQ_N(ss, i), ctx->edge_ptrs,
-          ctx->nedges, ctx->rtree, ctx->cand_edges, ctx->box.xmax, ctx->face,
-          ctx->par);
-    }
+    const TSequence *seq = (temp->subtype == TSEQUENCE) ?
+      (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+    if (ctx->area)
+      tpointseq_dwithin_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
+        ctx->cand_edges, 0.0, ctx->box.xmax, ctx->face, ctx->nfaces,
+        ctx->par);
+    else
+      tpointseq_clip_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
+        ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
   }
 
   SpanSet *ss;

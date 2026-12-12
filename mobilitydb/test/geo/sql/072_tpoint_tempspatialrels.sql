@@ -197,6 +197,12 @@ SELECT tIntersects(geometry 'MultiSurface(CurvePolygon(CircularString(5 0, 0 5, 
 -- Two polygons of a collection that overlap: the point is in their union
 -- from where it enters the first to where it leaves the second
 SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+-- The point enters the area between two microseconds: it is in the area from
+-- the first microsecond whose position lies in it, the third, to the fourth
+SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))');
+-- The point leaves a disc an arc bounds between two microseconds
+SELECT tIntersects(tgeompoint '[Point(-3 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:00.00001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+SELECT tIntersects(tgeompoint '[Point(0 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:03.000001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
 
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
 SELECT tIntersects(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty');
