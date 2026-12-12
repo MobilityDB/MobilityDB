@@ -30,6 +30,9 @@ document.
 ## 2. Notation
 
 *SRID 0* is the unknown reference system. *Known* means a positive SRID.
+`meos_geo.h` names the first `SRID_UNKNOWN`, and names `SRID_INVALID` the SRID
+above the maximum that a function answering an SRID answers on a miss, as
+`meos_pc_schema_srid` does for a pcid naming no schema.
 A function is named by its SQL name; the MEOS function that answers it is
 given with its source file.
 

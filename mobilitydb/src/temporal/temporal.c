@@ -174,7 +174,7 @@ Temporal_typmod_in(PG_FUNCTION_ARGS)
       errmsg("Empty temporal type modifier")));
 
   int16 tempsubtype = ANYTEMPSUBTYPE;
-  if (! tempsubtype_from_string(s, &tempsubtype))
+  if (! tempsubtype_parse(s, &tempsubtype))
     ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
       errmsg("Invalid temporal type modifier: %s", s)));
 
