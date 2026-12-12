@@ -286,7 +286,11 @@ all 1,716; `fix/pointcloud-warning-level`, MobilityDB #4155, merged as `4a61ccb2
 to 176 names of the extension's libpc when the extension loads first, pc_set_handlers among them,
 and none the other way, the handlers of the extension reporting at the levels of pgPointCloud, so
 that pcpoint(1, 1e8, 0, 0) reports its truncation at WARNING in every load order, where it read
-NOTICE before pgPointCloud loads and WARNING after) and
+NOTICE before pgPointCloud loads and WARNING after; the three fixes of the vendored library offered to
+pgPointCloud itself, each with its CUnit test, failing on its master: pgpointcloud/pointcloud #392 (no unique
+bit, `fix/sigbits-zero-unique-bits`), #393 (point offset, `fix/sigbits-point-offset`) and #394 (malformed
+dimensional patch, `fix/dimensional-wkb-validate`, with SQL cases, ending the backend at signal 6 on its master),
+their CI awaiting a maintainer's approval) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
 the error set, where geo_as_ewkb, geo_num_geometries, geo_points, geo_reverse, geo_cmp, geo_hash and
