@@ -278,8 +278,11 @@ dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong;
 `fix/pointcloud-input-refuses-malformed-patch`, MobilityDB #4152, merged as `e11dbe5889`: the vendored dimensional WKB reader testing each
 dimension against what its compression reads, the pcpatch input of the extension built from the
 tree ending the backend on 410 of 1,716 malformed patches and reading 1,298 as a patch, refusing
-all 1,716; left: whether the
-symbols shared by the point cloud library and MobilityDB interpose when both are loaded) and
+all 1,716; `fix/pointcloud-warning-level`, MobilityDB #4155: the calls of pointcloud-1.2.so binding
+to 176 names of the extension's libpc when the extension loads first, pc_set_handlers among them,
+and none the other way, the handlers of the extension reporting at the levels of pgPointCloud, so
+that pcpoint(1, 1e8, 0, 0) reports its truncation at WARNING in every load order, where it read
+NOTICE before pgPointCloud loads and WARNING after) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
 the error set, where geo_as_ewkb, geo_num_geometries, geo_points, geo_reverse, geo_cmp, geo_hash and
