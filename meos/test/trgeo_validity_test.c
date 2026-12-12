@@ -43,7 +43,10 @@
  * #meos_errno and leaving the count at zero, and that a valid call still
  * answers with no error left behind. It also verifies that
  * #trgeometry_space_boxes reports a size that is not positive in the same way,
- * and that a positive size still answers.
+ * and that a positive size still answers. It verifies as well that the
+ * temporal distance of a value in three dimensions, a case the type does not
+ * yet answer, returns NULL with #meos_errno set to
+ * MEOS_ERR_FEATURE_NOT_SUPPORTED, while a value in two dimensions answers.
  *
  * The program can be build as follows
  * @code
@@ -176,6 +179,51 @@ int main(void)
   free(boxes);
   free(duration);
   free(origin);
+
+  /* The distance of a value in three dimensions is a case the type does not
+   * yet answer: the function answers NULL with the code of a feature not
+   * supported, and the same body in two dimensions answers */
+  Temporal *trgeo3d = trgeometry_in("Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));"
+    "[Pose(Point(0 0 0),1,0,0,0)@2001-01-01, "
+    "Pose(Point(5 0 0),1,0,0,0)@2001-01-02]");
+  GSERIALIZED *point3d = geom_in("Point(1 1 1)", -1);
+  assert(trgeo3d && point3d);
+  meos_errno_reset();
+  Temporal *dist = tdistance_trgeometry_geo(trgeo3d, point3d);
+  printf("tdistance_trgeometry_geo(3D value, 3D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist == NULL);
+  assert(meos_errno() == MEOS_ERR_FEATURE_NOT_SUPPORTED);
+  meos_errno_reset();
+  /* The same body in step interpolation keeps its pose between its instants,
+   * so it is at the static distance at each instant: the point lies on the
+   * square at the first instant and 4 from its edge at the second */
+  Temporal *step3d = trgeometry_in("Interp=Step;"
+    "Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));"
+    "[Pose(Point(0 0 0),1,0,0,0)@2001-01-01, "
+    "Pose(Point(5 0 0),1,0,0,0)@2001-01-02]");
+  assert(step3d);
+  dist = tdistance_trgeometry_geo(step3d, point3d);
+  printf("tdistance_trgeometry_geo(3D step value, 3D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist != NULL);
+  assert(meos_errno() == 0);
+  assert(tfloat_start_value(dist) == 0.0);
+  assert(tfloat_end_value(dist) == 4.0);
+  free(dist);
+  free(step3d);
+  meos_errno_reset();
+  GSERIALIZED *point = geom_in("Point(1 3)", -1);
+  assert(point);
+  dist = tdistance_trgeometry_geo(trgeo, point);
+  printf("tdistance_trgeometry_geo(2D value, 2D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist != NULL);
+  assert(meos_errno() == 0);
+  free(dist);
+  free(point);
+  free(point3d);
+  free(trgeo3d);
 
   free(trgeo);
   free(tint);
