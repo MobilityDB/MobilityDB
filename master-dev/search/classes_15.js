@@ -13,9 +13,11 @@ var searchData=
   ['wideinterval_10',['WideInterval',['../structWideInterval.html',1,'']]],
   ['widepoint_11',['WidePoint',['../structWidePoint.html',1,'']]],
   ['widepoly_12',['WidePoly',['../structWidePoly.html',1,'']]],
-  ['widespan_13',['WideSpan',['../structWideSpan.html',1,'']]],
-  ['widesturm_14',['WideSturm',['../structWideSturm.html',1,'']]],
-  ['wkb_5fparse_5fstate_15',['wkb_parse_state',['../structwkb__parse__state.html',1,'']]],
-  ['worker_5farg_16',['worker_arg',['../structworker__arg.html',1,'']]],
-  ['woundseg_17',['WoundSeg',['../structWoundSeg.html',1,'']]]
+  ['wideroot_13',['WideRoot',['../structWideRoot.html',1,'']]],
+  ['widerootoffset_14',['WideRootOffset',['../structWideRootOffset.html',1,'']]],
+  ['widespan_15',['WideSpan',['../structWideSpan.html',1,'']]],
+  ['widesturm_16',['WideSturm',['../structWideSturm.html',1,'']]],
+  ['wkb_5fparse_5fstate_17',['wkb_parse_state',['../structwkb__parse__state.html',1,'']]],
+  ['worker_5farg_18',['worker_arg',['../structworker__arg.html',1,'']]],
+  ['woundseg_19',['WoundSeg',['../structWoundSeg.html',1,'']]]
 ];

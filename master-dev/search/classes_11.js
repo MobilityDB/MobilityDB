@@ -38,9 +38,10 @@ var searchData=
   ['rigidmotion_35',['RigidMotion',['../structRigidMotion.html',1,'']]],
   ['rigidplaced_36',['RigidPlaced',['../structRigidPlaced.html',1,'']]],
   ['ringrow_37',['RingRow',['../structRingRow.html',1,'']]],
-  ['row_38',['Row',['../structRow.html',1,'']]],
-  ['rtree_39',['RTree',['../structRTree.html',1,'']]],
-  ['rtreenncursor_40',['RTreeNNCursor',['../structRTreeNNCursor.html',1,'']]],
-  ['rtreennentry_41',['RTreeNNEntry',['../structRTreeNNEntry.html',1,'']]],
-  ['rtreenode_42',['RTreeNode',['../structRTreeNode.html',1,'']]]
+  ['rootspan_38',['RootSpan',['../structRootSpan.html',1,'']]],
+  ['row_39',['Row',['../structRow.html',1,'']]],
+  ['rtree_40',['RTree',['../structRTree.html',1,'']]],
+  ['rtreenncursor_41',['RTreeNNCursor',['../structRTreeNNCursor.html',1,'']]],
+  ['rtreennentry_42',['RTreeNNEntry',['../structRTreeNNEntry.html',1,'']]],
+  ['rtreenode_43',['RTreeNode',['../structRTreeNode.html',1,'']]]
 ];

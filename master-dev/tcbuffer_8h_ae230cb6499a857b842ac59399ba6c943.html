@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tcbufferseg_touch_roots</title>
+<title>MobilityDB: tcbufferseg_contacts_ctx</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -97,8 +97,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a88a3f5236bc9306e77d82a0a05361f94.html#a88a3f5236bc9306e77d82a0a05361f94">tcbufferinst_disc</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a3615f677322e602562454b432c4ac054.html#a3615f677322e602562454b432c4ac054">tcbufferseg_boundary_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_add598780458ab6ab202ab66829b410eb.html#add598780458ab6ab202ab66829b410eb">tcbufferseg_clear_of_box_ctx</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tcbuffer_8h_ae230cb6499a857b842ac59399ba6c943.html#ae230cb6499a857b842ac59399ba6c943">tcbufferseg_contacts_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_aca2c7fbba1b62f7e63d7884881157926.html#aca2c7fbba1b62f7e63d7884881157926">tcbufferseg_roots_max</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tcbuffer_8h_a47735124ca40df2927b9c43bab54952f.html#a47735124ca40df2927b9c43bab54952f">tcbufferseg_touch_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a5419f5d8f3f08a1b8427d150341cbbf5.html#a5419f5d8f3f08a1b8427d150341cbbf5">tcbufferseg_within_exact_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a1f3c7cff35a9787d8fb30ccc7d8ca746.html#a1f3c7cff35a9787d8fb30ccc7d8ca746">tcbuffersegm_contains_inside</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a1e77393d3bc8833cbe4d2734f5fdbb18.html#a1e77393d3bc8833cbe4d2734f5fdbb18">tcbuffersegm_contains_turnpt</a></td></tr>
@@ -116,14 +116,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a47735124ca40df2927b9c43bab54952f" name="a47735124ca40df2927b9c43bab54952f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a47735124ca40df2927b9c43bab54952f">&#9670;&#160;</a></span>tcbufferseg_touch_roots()</h2>
+<a id="ae230cb6499a857b842ac59399ba6c943" name="ae230cb6499a857b842ac59399ba6c943"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae230cb6499a857b842ac59399ba6c943">&#9670;&#160;</a></span>tcbufferseg_contacts_ctx()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int tcbufferseg_touch_roots </td>
+          <td class="memname">int tcbufferseg_contacts_ctx </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structCbuffer.html">Cbuffer</a> *&#160;</td>
           <td class="paramname"><em>cb1</em>, </td>
@@ -143,14 +143,26 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>outt</em>, </td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>D</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>maxout</em>&#160;</td>
+          <td class="paramtype">TimestampTz&#160;</td>
+          <td class="paramname"><em>lower</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>first</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64 *&#160;</td>
+          <td class="paramname"><em>out</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -160,8 +172,18 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Append to <code>outt</code> the normalized times in (0,1) at which a linearly moving disk touches the geometry. </p>
-<p >A touch requires the interiors to be disjoint, so a vanishing signed boundary distance reached with the centre inside a polygon — the disk grazing the boundary from within — is not a contact and is left out. Returns the number of contact times written (at most <code>maxout</code>) </p>
+<p>Return the number of contact instants of one linear moving disc segment of <code>D</code> microseconds with the geometry of a context, decided exactly. </p>
+<p >The single contact engine (<a class="el" href="geo__funcs_8h_a9361156332270cf5d284a7b24ac8394a.html#a9361156332270cf5d284a7b24ac8394a" title="Return the number of contact instants of a disc moving linearly over a segment of D microseconds with...">motion_edges_contacts</a>), each contact dated to the nearest microsecond from the start of the segment </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">cb1,cb2</td><td>Disc at the start and at the end of the segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ctxv</td><td>Geometry context (<a class="el" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a9d15592055842f59e3a15d9be64a9d7b.html#a9d15592055842f59e3a15d9be64a9d7b" title="Build the reusable geometry context for the native within kernel.">tcbuffer_geo_ctx_make</a>) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">D</td><td>Duration of the segment in microseconds </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">lower</td><td>Timestamp of the start of the segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">first</td><td>True to stop at the first contact, for the ever touches </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">out</td><td>Microseconds of the contacts, room for twice <a class="el" href="geo__funcs_8h_a70c3987a1b8da093548b11ea2eefcf47.html#a70c3987a1b8da093548b11ea2eefcf47" title="Most periods one edge gives motion_edges_dwithin_periods: an arc gives one for each of its ends and t...">MOTION_EDGE_PERIODS</a> times the number of edges of the context </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
