@@ -13,3 +13,8 @@ SELECT pointCloudSchemaNDims(1);
 
 SELECT getX(pcpoint(1, 1, 2, 3)), getY(pcpoint(1, 1, 2, 3)),
   getZ(pcpoint(1, 1, 2, 3));
+
+-- An X of 1e8 is truncated to the largest int32_t of scale 0.01, which libpc
+-- reports as a warning, at the level 399_pointcloud_message_level reads it
+-- with the extension loaded first
+SELECT pcpoint(1, 1e8, 0, 0) IS NOT NULL;
