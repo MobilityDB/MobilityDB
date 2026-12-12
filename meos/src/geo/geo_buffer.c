@@ -10968,10 +10968,8 @@ buffer_curve_npoints(const LWGEOM *geom)
 static void
 buffer_walk_arc(const BufferWalkElem *w, ExactArc *ea)
 {
-  *ea = (ExactArc) {{w->p[0][0], w->p[0][1]}, {w->p[1][0], w->p[1][1]},
-    {w->p[2][0], w->p[2][1]}, w->half != 0, 0.0, 0.0, 0.0, 0.0};
   double box[4];
-  exact_arc_bound(ea, box);
+  exact_arc_set(ea, w->p[0], w->half ? NULL : w->p[1], w->p[2], box);
   return;
 }
 

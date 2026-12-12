@@ -426,6 +426,10 @@ extern double point_segment_distance_offset_exact(const double *p,
 
 extern void exact_arc_bound(ExactArc *arc, double box[4]);
 extern void exact_arc_from_edge(const Edge *e, ExactArc *arc);
+extern void exact_arc_set(ExactArc *arc, const double *s, const double *m,
+  const double *e, double box[4]);
+extern bool exact_arc_chord_box(const double *s, const double *m,
+  const double *e, double box[4]);
 
 extern bool arc_within_exact(const double *a, const double *b,
   const ExactArc *arc, double dist);
@@ -435,6 +439,13 @@ extern bool arc_distance_offset_lower(const double *a, const double *b,
   const Edge *e, double r, double *lo);
 extern bool arcarc_within_exact(const ExactArc *p, const ExactArc *q,
   double dist);
+extern double arc_distance_exact(const double *a, const double *b,
+  const ExactArc *arc);
+extern bool arc_distance_lower(const double *a, const double *b,
+  const ExactArc *arc, double *lo);
+extern bool arcarc_distance_lower(const ExactArc *p, const ExactArc *q,
+  double *lo);
+extern double arcarc_distance_exact(const ExactArc *p, const ExactArc *q);
 extern bool point_segm_ray_parity(const double *p, const double *a,
   const double *b);
 extern bool point_arc_ray_parity(const double *p, const ExactArc *arc);
@@ -520,7 +531,10 @@ point_segment_distance_sqr_approx(const double *p, const double *a,
  * @details The squared gaps are summed coordinate by coordinate, each partial
  * sum a lower bound, moved down past its rounding, and a sum below 2^-900
  * passes over nothing
- * @pre Every coordinate is finite (#geom_distance_seg_box)
+ * @pre No coordinate is NaN, and a box infinite along a coordinate is so on
+ * both of its sides, as #exact_arc_bound sets the box of an arc whose circle
+ * doubles do not read: such a box passes over nothing along it
+ * (#geom_distance_seg_box)
  */
 static pg_attribute_always_inline bool
 geom_distance_box_beyond(const double *lo, const double *hi,
@@ -557,6 +571,84 @@ static inline double
 geom_distance_bound_sqr(double up)
 {
   return up * up * (1.0 + 0x1p-48) + 0x1p-1060;
+}
+
+/* The range of coordinates and radii where the squares and the products of a
+ * double evaluation neither overflow nor underflow */
+#define ARC_FILTER_MIN 0x1p-400
+#define ARC_FILTER_MAX 0x1p400
+
+/**
+ * @brief Return true where the largest magnitude of the coordinates lies in
+ * the range where a distance read in doubles neither overflows nor
+ * underflows (#ARC_FILTER_MIN, #ARC_FILTER_MAX), setting in @p margin the
+ * margin of its rounding
+ */
+static inline bool
+geom_distance_filter(double big, double *margin)
+{
+  *margin = 0x1p-40 * big;
+  return big >= ARC_FILTER_MIN && big <= ARC_FILTER_MAX;
+}
+
+/**
+ * @brief Set the circle on the diameter from @p a to @p b in doubles: its
+ * centre the middle of the two points and its radius half their distance
+ * @details Each rounds by a few epsilon of the magnitude of the points where
+ * they lie in the range of #geom_distance_filter (#exact_arc_bound,
+ * #exact_arc_chord_box)
+ */
+static inline void
+diameter_circle(const double *a, const double *b, double *cx, double *cy,
+  double *r)
+{
+  *cx = (a[0] + b[0]) / 2.0;
+  *cy = (a[1] + b[1]) / 2.0;
+  *r = hypot(b[0] - a[0], b[1] - a[1]) / 2.0;
+  return;
+}
+
+/**
+ * @brief Extend a box by a point, on its first @p ndims coordinates, a NaN
+ * comparing false and leaving the box as it is
+ * @details Every box of the distance kernel: that of an arc (#exact_arc_bound,
+ * #exact_arc_chord_box), of a face, of the geometries of the distance walk
+ * and of the curve model, its least coordinates at @p lo and its greatest at
+ * @p hi
+ */
+static inline void
+geom_box_extend(double *lo, double *hi, const double *v, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    if (v[k] < lo[k])
+      lo[k] = v[k];
+    if (v[k] > hi[k])
+      hi[k] = v[k];
+  }
+  return;
+}
+
+/**
+ * @brief Read a point into the largest magnitude of a coordinate and the sum
+ * of each coordinate less itself, on its first @p ndims coordinates
+ * @details The largest magnitude sizes the margin of a double evaluation
+ * (#geom_distance_filter), a NaN comparing false as `fmax` leaves it; a value
+ * less itself is 0, or NaN where it is NaN or infinite, so a sum of 0 tells
+ * that every coordinate is finite (#exact_arc_chord_box, and the distance
+ * walks, whose boxes may then prune a pair)
+ */
+static inline void
+geom_coord_scan(const double *p, int ndims, double *big, double *z)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    double m = fabs(p[k]);
+    if (m > *big)
+      *big = m;
+    *z += p[k] - p[k];
+  }
+  return;
 }
 
 /**
