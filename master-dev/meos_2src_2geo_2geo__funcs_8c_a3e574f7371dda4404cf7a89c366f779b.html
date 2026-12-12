@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: motion_edges_init</title>
+<title>MobilityDB: motion_point_inside_segms</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -502,13 +502,13 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aa728384d19ca3f96812a9fe2f3bec87d.html#aa728384d19ca3f96812a9fe2f3bec87d">mline_type</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aba3b57ee52475316aa46389ef489b7f4.html#aba3b57ee52475316aa46389ef489b7f4">motion_arc_ray_crosses</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1">motion_edges_dwithin_periods</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af7847da75b6810fffd6a31eea0e36125.html#af7847da75b6810fffd6a31eea0e36125">motion_edges_init</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aec7852c514911cad30d74ab7feb334fe.html#aec7852c514911cad30d74ab7feb334fe">motion_edges_init</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ae7fe4e10df36bc3dcb72e3597ea39a92.html#ae7fe4e10df36bc3dcb72e3597ea39a92">motion_edges_reach_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a55d863c47fa63a20f1e73c23d1f8dd9d.html#a55d863c47fa63a20f1e73c23d1f8dd9d">MOTION_FILTER_MAXMAG</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ad0c09addfadf923a0c66ce04f714cd5f.html#ad0c09addfadf923a0c66ce04f714cd5f">MOTION_FILTER_MINMAG</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0de4d3963740243ada9dfcf55e9a384f.html#a0de4d3963740243ada9dfcf55e9a384f">MOTION_FILTER_SLACK</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aea1fd25607ffd48796dc3473143e396f.html#aea1fd25607ffd48796dc3473143e396f">MOTION_FILTER_TINY</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9aa4f0000317248b82400b11917bf04d.html#a9aa4f0000317248b82400b11917bf04d">motion_point_inside_segms</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a3e574f7371dda4404cf7a89c366f779b.html#a3e574f7371dda4404cf7a89c366f779b">motion_point_inside_segms</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9fba2b2e13a7f8019410a6d5945a43bb.html#a9fba2b2e13a7f8019410a6d5945a43bb">motion_segm_ray_crosses</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a148cae15c245e67847e40ebdcfd8a766.html#a148cae15c245e67847e40ebdcfd8a766">mrr_add_edge_directions</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac22ae71f1e717a5d93c8c8c967c2a5bc.html#ac22ae71f1e717a5d93c8c8c967c2a5bc">mrr_arc</a></td></tr>
@@ -1028,29 +1028,44 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="af7847da75b6810fffd6a31eea0e36125" name="af7847da75b6810fffd6a31eea0e36125"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af7847da75b6810fffd6a31eea0e36125">&#9670;&#160;</a></span>motion_edges_init()</h2>
+<a id="a3e574f7371dda4404cf7a89c366f779b" name="a3e574f7371dda4404cf7a89c366f779b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3e574f7371dda4404cf7a89c366f779b">&#9670;&#160;</a></span>motion_point_inside_segms()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void motion_edges_init </td>
+          <td class="memname">static bool motion_point_inside_segms </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structMotionEdges.html">MotionEdges</a> *&#160;</td>
-          <td class="paramname"><em>me</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>c0</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structEdge.html">Edge</a> *const *&#160;</td>
-          <td class="paramname"><em>edges</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>c1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nedges</em>&#160;</td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>D</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>n</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structMotionEdges.html">MotionEdges</a> *&#160;</td>
+          <td class="paramname"><em>me</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -1058,16 +1073,15 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Describe the edges of a geometry for <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a>. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[out]</td><td class="paramname">me</td><td>Description </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">edges,nedges</td><td>Edges of the geometry (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac611242c7cb2e5344500615fdda1c9fc.html#ac611242c7cb2e5344500615fdda1c9fc" title="Return the edges of a geometry in a dynamic array.">geom_extract_edges</a>), which the description points to </td></tr>
-  </table>
-  </dd>
-</dl>
+<p>Return true if the centre of a disc moving linearly over a segment of <code>D</code> microseconds lies inside a face the region edges of a geometry bound at the microsecond <code>n</code> of it, the centre lying on none of them, decided exactly. </p>
+<p >The centre is <code>P / D</code> with <code>P = D c0 + n (c1 - c0)</code>, a rational point. A ray cast to its right crosses a segment by the half-open rule of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a582825c1761f97d6fb8bd5afcc4cf432.html#a582825c1761f97d6fb8bd5afcc4cf432" title="Return 1 if an input vertex lies in the interior of the area some rings bound, 0 if it lies outside i...">point_in_rings_exact</a> (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a9fba2b2e13a7f8019410a6d5945a43bb.html#a9fba2b2e13a7f8019410a6d5945a43bb">motion_segm_ray_crosses</a>) and an arc as <a class="el" href="meos_2src_2geo_2geo__funcs_8c_abe95d2feb3760e3285d6e477febce454.html#abe95d2feb3760e3285d6e477febce454" title="Return true if the ray to the right of a point crosses an arc an odd number of times.">point_arc_ray_parity</a> reads it (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_aba3b57ee52475316aa46389ef489b7f4.html#aba3b57ee52475316aa46389ef489b7f4">motion_arc_ray_crosses</a>), every sign held exactly. The crossings of each face are counted apart and the centre is inside where those of some face are odd, so faces that overlap read as their union, as <a class="el" href="tgeo__distance_8h_ad77c174005c65ff0e543c31118dc966e.html#ad77c174005c65ff0e543c31118dc966e" title="Ray-casting interior test.">dist_geom_point_inside</a> reads them </p>
 
 </div>
 </div>

@@ -281,7 +281,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aa728384d19ca3f96812a9fe2f3bec87d.html#aa728384d19ca3f96812a9fe2f3bec87d">mline_type</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a70c3987a1b8da093548b11ea2eefcf47.html#a70c3987a1b8da093548b11ea2eefcf47">MOTION_EDGE_PERIODS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1">motion_edges_dwithin_periods</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_af7847da75b6810fffd6a31eea0e36125.html#af7847da75b6810fffd6a31eea0e36125">motion_edges_init</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_aec7852c514911cad30d74ab7feb334fe.html#aec7852c514911cad30d74ab7feb334fe">motion_edges_init</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_ae7fe4e10df36bc3dcb72e3597ea39a92.html#ae7fe4e10df36bc3dcb72e3597ea39a92">motion_edges_reach_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_abb0712d27bebbc4969bd2697dff8e7bc.html#abb0712d27bebbc4969bd2697dff8e7bc">offset_x_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a188e17037bdda3cdf0634f9ee28cb8c4.html#a188e17037bdda3cdf0634f9ee28cb8c4">plane_normal_exact</a></td></tr>
@@ -415,8 +415,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="af7847da75b6810fffd6a31eea0e36125" name="af7847da75b6810fffd6a31eea0e36125"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af7847da75b6810fffd6a31eea0e36125">&#9670;&#160;</a></span>motion_edges_init()</h2>
+<a id="aec7852c514911cad30d74ab7feb334fe" name="aec7852c514911cad30d74ab7feb334fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec7852c514911cad30d74ab7feb334fe">&#9670;&#160;</a></span>motion_edges_init()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -437,7 +437,19 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>nedges</em>&#160;</td>
+          <td class="paramname"><em>nedges</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const int *&#160;</td>
+          <td class="paramname"><em>face</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nfaces</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -452,6 +464,7 @@ $(function() {
   <table class="params">
     <tr><td class="paramdir">[out]</td><td class="paramname">me</td><td>Description </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">edges,nedges</td><td>Edges of the geometry (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac611242c7cb2e5344500615fdda1c9fc.html#ac611242c7cb2e5344500615fdda1c9fc" title="Return the edges of a geometry in a dynamic array.">geom_extract_edges</a>), which the description points to </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">face,nfaces</td><td>Face each edge bounds, in the order of <code>edges</code>, or -1 for an edge bounding no area, which the description points to, and the number of faces; NULL and 0 where the region edges bound one face </td></tr>
   </table>
   </dd>
 </dl>

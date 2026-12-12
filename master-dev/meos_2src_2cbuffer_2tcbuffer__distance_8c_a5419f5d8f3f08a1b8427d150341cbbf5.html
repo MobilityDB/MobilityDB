@@ -136,7 +136,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_ade609fa06e4dbaab9418c718692f01ea.html#ade609fa06e4dbaab9418c718692f01ea">tcbufferseg_sg_roots</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_aaa591e8a5476c22d3d2d7afa4c741539.html#aaa591e8a5476c22d3d2d7afa4c741539">tcbufferseg_solver_scale</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a20b795086a57e9230b5e6b6b016beb0e.html#a20b795086a57e9230b5e6b6b016beb0e">tcbufferseg_touch_roots</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a693666ea2de7b1e2c2c816f13143a8b3.html#a693666ea2de7b1e2c2c816f13143a8b3">tcbufferseg_within_ctx</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a5419f5d8f3f08a1b8427d150341cbbf5.html#a5419f5d8f3f08a1b8427d150341cbbf5">tcbufferseg_within_exact_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a6d3777cf635480386d7a2c9246c8e547.html#a6d3777cf635480386d7a2c9246c8e547">tcbuffersegbox_cmp_minx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2cbuffer_2tcbuffer__distance_8c_a3f28a009a149d5b3441b3c38faec4218.html#a3f28a009a149d5b3441b3c38faec4218">tcbuffersegm_arc_dist_turnpts</a></td></tr>
@@ -208,8 +207,8 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the number of periods during which one linear moving disc segment of <code>D</code> microseconds is within a distance of the geometry of a context, decided exactly, or -1 for a geometry it does not answer. </p>
-<p >The single within engine (<a class="el" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a>), which does not answer faces that overlap; the bounds are microseconds from the start of the segment </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return the number of periods during which one linear moving disc segment of <code>D</code> microseconds is within a distance of the geometry of a context, decided exactly. </p>
+<p >The single within engine (<a class="el" href="geo__funcs_8h_a2abd11e852e30811b63d83d615d446c1.html#a2abd11e852e30811b63d83d615d446c1" title="Return the number of periods during which a disc moving linearly over a segment is within a distance ...">motion_edges_dwithin_periods</a>), which reads the faces of the geometry apart, so faces that overlap are read as their union; the bounds are microseconds from the start of the segment </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">cb1,cb2</td><td>Disc at the start and at the end of the segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance </td></tr>
