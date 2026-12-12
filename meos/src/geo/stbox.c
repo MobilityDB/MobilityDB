@@ -1007,7 +1007,7 @@ geo_set_stbox(const GSERIALIZED *gs, STBox *result)
   /* Short-circuit the case where the geometry/geography is a point */
   if (gserialized_get_type(gs) == POINTTYPE)
   {
-    double x, y, z;
+    double x, y, z = 0.0;
     point_get_coords(gs, hasz, &x, &y, &z);
     result->xmin = result->xmax = x;
     result->ymin = result->ymax = y;

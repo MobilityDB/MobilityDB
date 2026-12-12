@@ -66,6 +66,7 @@
 #include "temporal/tsequence.h"     /* float_collinear, floatsegm_interpolate,
                                        tnumbersegm_crossing */
 #include "temporal/type_inout.h"
+#include "temporal/type_parser.h"   /* p_whitespace */
 #include "pointcloud/meos_schema_hook.h"
 #include "pointcloud/pgsql_compat.h"
 #include "pointcloud/tpcbox.h"
@@ -209,23 +210,27 @@ meos_pc_point_ensure_finite(const PCPOINT *pcpt)
  * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
  * representation, as pgPointCloud's @c pc_point_from_hexwkb reads it
  * @details The header and the size are tested here, so that an invalid WKB
- * is reported as a text input error before the library reads it
+ * is reported with the error code of the entry before the library reads it
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
+ * @param[in] errcode Error code of the entry reading the WKB, the text input
+ * error for the text input of the type and the WKB input error for the
+ * constructors from (Hex)WKB, as #temporal_from_wkb and #raster_from_wkb
+ * raise it
  */
 static Pcpoint *
-pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
+pcpoint_wkb_read(const uint8_t *wkb, size_t size, int errcode)
 {
   /* Endian flag and pcid */
   if (size < 1 + sizeof(uint32_t))
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse pcpoint value: too short");
     return NULL;
   }
   if (wkb[0] > 1)
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse pcpoint value: invalid endian flag %d", wkb[0]);
     return NULL;
   }
@@ -239,7 +244,7 @@ pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
   }
   if (size - 1 - sizeof(uint32_t) != schema->size)
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse pcpoint value: %zu bytes of data where the schema %u "
       "states %zu", size - 1 - sizeof(uint32_t), pcid, schema->size);
     return NULL;
@@ -261,18 +266,36 @@ pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
 }
 
 /**
- * @brief Parse a pcpoint from its hex-encoded representation in a cursor
+ * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
+ * representation, refusing an invalid one as a WKB input error, as
+ * #pcpoint_wkb_read reads it for the constructors from WKB
+ * @param[in] wkb WKB bytes
+ * @param[in] size Number of bytes
  */
-Pcpoint *
-pcpoint_parse(const char **str, bool end)
+static Pcpoint *
+pcpoint_from_wkb_bytes(const uint8_t *wkb, size_t size)
 {
-  const char *type_str = "pcpoint";
-  const char *p = *str;
-  /* Skip leading whitespace */
-  while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+  return pcpoint_wkb_read(wkb, size, MEOS_ERR_WKB_INPUT);
+}
 
-  /* Scan contiguous hex chars */
-  const char *hex_start = p;
+/**
+ * @brief Return the bytes of the hex-encoded Well-Known Binary (WKB) of a
+ * point cloud value read from a cursor, advancing the cursor past the hex
+ * @details Leading whitespace is skipped, as #p_whitespace skips it; an empty
+ * or odd-length run of hexadecimal digits is reported with the error code of
+ * the entry, as #pcpoint_parse_hex and #pcpatch_parse_hex pass it
+ * @param[in,out] str Cursor
+ * @param[in] type_str Name of the type, for the message
+ * @param[in] errcode Error code of the entry reading the value
+ * @param[out] size Number of bytes
+ */
+uint8_t *
+pc_hexwkb_scan(const char **str, const char *type_str, int errcode,
+  size_t *size)
+{
+  p_whitespace(str);
+  const char *hex_start = *str;
+  const char *p = *str;
   while ((*p >= '0' && *p <= '9') ||
          (*p >= 'a' && *p <= 'f') ||
          (*p >= 'A' && *p <= 'F'))
@@ -280,35 +303,67 @@ pcpoint_parse(const char **str, bool end)
   size_t hex_len = p - hex_start;
   if (hex_len == 0 || (hex_len % 2) != 0)
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse %s value: empty or odd-length hex", type_str);
     return NULL;
   }
-
-  size_t byte_len = hex_len / 2;
-  uint8_t *wkb = palloc(byte_len);
+  *size = hex_len / 2;
+  uint8_t *result = palloc(*size);
   /* The scan above admits hexadecimal digits alone, so each pair decodes */
-  for (size_t i = 0; i < byte_len; i++)
-    wkb[i] = parse_hex((char *) hex_start + 2 * i);
-  Pcpoint *result = pcpoint_from_wkb_bytes(wkb, byte_len);
-  pfree(wkb);
-  if (! result)
-    return NULL;
-
+  for (size_t i = 0; i < *size; i++)
+    result[i] = parse_hex((char *) hex_start + 2 * i);
   *str = p;
-  if (end)
+  return result;
+}
+
+/**
+ * @brief Return true when only whitespace follows a point cloud value in a
+ * cursor, reporting trailing data with the error code of the entry
+ * @param[in,out] str Cursor
+ * @param[in] type_str Name of the type, for the message
+ * @param[in] errcode Error code of the entry reading the value
+ */
+bool
+pc_hexwkb_end(const char **str, const char *type_str, int errcode)
+{
+  p_whitespace(str);
+  if (**str != '\0')
   {
-    while (**str == ' ' || **str == '\t' || **str == '\n' || **str == '\r')
-      (*str)++;
-    if (**str != '\0')
-    {
-      pfree(result);
-      meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
-        "Could not parse %s value: trailing data", type_str);
-      return NULL;
-    }
+    meos_error(ERROR, errcode,
+      "Could not parse %s value: trailing data", type_str);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * @brief Parse a pcpoint from its hex-encoded representation in a cursor,
+ * reporting an invalid value with the error code of the entry
+ */
+static Pcpoint *
+pcpoint_parse_hex(const char **str, bool end, int errcode)
+{
+  size_t size;
+  uint8_t *wkb = pc_hexwkb_scan(str, "pcpoint", errcode, &size);
+  if (! wkb)
+    return NULL;
+  Pcpoint *result = pcpoint_wkb_read(wkb, size, errcode);
+  pfree(wkb);
+  if (result && end && ! pc_hexwkb_end(str, "pcpoint", errcode))
+  {
+    pfree(result);
+    return NULL;
   }
   return result;
+}
+
+/**
+ * @brief Parse a pcpoint from its hex-encoded representation in a cursor
+ */
+Pcpoint *
+pcpoint_parse(const char **str, bool end)
+{
+  return pcpoint_parse_hex(str, end, MEOS_ERR_TEXT_INPUT);
 }
 
 /**
@@ -459,7 +514,9 @@ pcpoint_from_wkb(const uint8_t *wkb, size_t size)
 Pcpoint *
 pcpoint_from_hexwkb(const char *hexwkb)
 {
-  return pcpoint_hex_in(hexwkb);
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(hexwkb, NULL);
+  return pcpoint_parse_hex(&hexwkb, true, MEOS_ERR_WKB_INPUT);
 }
 
 /**
