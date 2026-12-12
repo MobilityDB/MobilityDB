@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v0.4.3 |
+| Version | v0.4.4 |
 | Scope | What the native geometry engine of MEOS answers, how it computes the answer, and what lies outside it; this version covers distances, predicates, relationships, areas and buffers |
 | Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/src/geo/tspatial_tempspatialrels.c` (the relationships of a temporal point), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
 
@@ -162,9 +162,31 @@ power of two, which is exact, so that their squares and products neither
 overflow nor underflow. The same answer comes out at every scale.
 
 A filter never changes an answer: a filter that cannot decide only costs time.
-The speed of the engine is measured against GEOS called directly, operation by
-operation, and a slower cell is answered by adding a filter in front of the
-exact layer, never by giving up exactness.
+A slower operation is answered by adding a filter in front of the exact layer,
+never by giving up exactness.
+
+### 4.1 Speed and parity
+
+The speed of a MEOS operation is the cost of a reference divided by the cost of
+MEOS on the same rows, both counted in instructions in one process, so that
+above `1` MEOS is faster and below `1` slower. Two references are used:
+
+- the **kernel speed**, against GEOS called directly on geometries already
+  converted to it, which is GEOS's own computation;
+- the **route speed**, against GEOS called on a MEOS geometry, the conversion
+  to GEOS and back included, which is what a user of MEOS would pay to reach the
+  answer through GEOS.
+
+An operation is at **parity** when its kernel speed is at least `1` on every set
+of rows it is measured on: for the same question on the same data, the exact
+answer of MEOS costs no more than the answer of GEOS itself, so choosing the
+exact answer never makes a query slower. Instructions are counted rather than
+time, so that other work on the machine does not move the figure.
+
+A set of rows whose geometries carry circular arcs has a kernel speed stated
+for information only: GEOS strokes each arc into straight segments, so the two
+sides answer different questions on different geometries, and only the answer
+of MEOS is the exact one.
 
 ## 5. Distances
 
@@ -420,14 +442,7 @@ answering:
 
 ### 7.3 Its cost
 
-The speed of a MEOS operation is stated against two references, each as the
-cost of the reference divided by the cost of MEOS, counted in instructions, so
-that above `1` MEOS is faster and below `1` slower:
-
-- the **kernel speed**, against GEOS called directly on geometries already
-  converted to it;
-- the **route speed**, against GEOS called on a MEOS geometry, the conversion
-  to GEOS and back included.
+In the kernel speed and the route speed of section 4.1:
 
 | geometries | kernel speed | route speed |
 |---|---|---|
@@ -604,8 +619,7 @@ wrong.
 
 ### 8.4 Its cost
 
-Against GEOS called directly, in the kernel speed of section 7.3 (above `1`
-MEOS is faster):
+In the kernel speed of section 4.1:
 
 | Buffers | Distance 1 | Distance 50 | Distance 500 |
 |---|---|---|---|
