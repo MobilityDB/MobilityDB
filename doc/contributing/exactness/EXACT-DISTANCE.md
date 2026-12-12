@@ -232,6 +232,11 @@ empty geometries and lines), `perf/tpnad-point-step` (MobilityDB #4142, merged a
 running minimum of the geometry distance, at 0.997 times `GEOSDistance` against 7.40 through the general engine; its
 closed-form path ruled a specialisation by the owner, and the folding of the remaining siblings of
 `tpointinst_point2d`, `dist_cands_exact` and the box gap left to a PR of its own),
+`perf/tpnad-point-margin` (MobilityDB #4146, merged as `446d6a2861`: the largest coordinate of a point told in place
+by `geo_point_npoints`, the nearest approach of a temporal point and a point at 0.9906 times `GEOSDistance`),
+`refactor/fold-point-siblings` (MobilityDB #4153, merged as `e2709b72c8`: the 49 reads of the point of a temporal
+point instant through `tpointinst_point2d`, the settled running minimum, the squared distance of two boxes and the
+moved-up square of a distance bound each through one function, answers and the 0.9906 unchanged),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
 ED35), two speed levers of MobilityDB #4039 after ED37 and ED38, as its commits (a tier in
 doubles settling the ties of the exact segment distance, and a cheaper
