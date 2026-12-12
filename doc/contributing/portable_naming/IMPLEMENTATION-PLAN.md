@@ -618,6 +618,8 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/tcbuffer-touch-instants` rewrites `6e73328c18` and rewrites `88bb092e9d` (the owner, 2026-12-12: "go"): the contact instants of a circular buffer touching a geometry are dated exactly to the nearest microsecond, arcs included, and the blocks these commits wrote move unchanged into the shared helpers `segm_line_coeffs`, `arc_band_poly`, `motion_edges_walk_init`, `motion_segm_beyond` and `wide_sturm_squarefree`; its state is #3287's.
 - `fix/plane-sign-underflow` rewrites `88bb092e9d` (the owner, 2026-12-11: "accept rewriting"); its state is #3287's.
 - `refactor/dwithin-walk-engine` rewrites `687f768c8d` (the owner, 2026-12-12: "could you please try the shared engine?", then "go"): the crossing step of the sphere within walk moves into the one within walk of `geo_funcs.c`; its state is #3287's.
+- `fix/tpoint-area-exact` rewrites `c0771bf826` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
+- `clean/dwithin-dead-fallback` rewrites `2f8f723099`, rewrites `6e22d6c736`, rewrites `6e73328c18` and rewrites `96a4b889dd` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
