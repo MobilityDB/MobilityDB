@@ -195,10 +195,12 @@ tangent to an edge touches it over the whole stretch, the touches walk reading h
 closed bounds between every candidate root of `tcbufferseg_boundary_roots`, at most
 `tcbufferseg_roots_max`, eight per edge, which also sizes the within walks; CGAL's exact judge agrees on
 600 of 600 slides at 2^-20 to 2^20, the flip control refused on the 240 it moves; relate and distance at
-parity with GEOS; left: isolated contact instants kept by the absolute 1e-9 band, queue item 16), `fix/tcbuffer-within-overlap-narrow` (TAKEN: the within fallback for overlapping
-faces of `tcbufferseg_within_ctx` loses a period narrower than its candidate merge, so a disc within the
-distance of two overlapping polygons for less than a microsecond reads false where the single polygon they
-cover reads true), the far arc distance, carried by `fix/tcbuffer-distance-large-coordinates` (the distance of a circular buffer to a geometry with an arc
+parity with GEOS; left: isolated contact instants kept by the absolute 1e-9 band, queue item 16), `fix/tcbuffer-within-overlap-narrow` (PUSHED as #4148, `f0c21bdf5b`: the period engine of `geo_funcs.c`
+reads the faces of a geometry apart, one parity per face, so a geometry of overlapping faces is answered by the
+exact engine and the within fallback in doubles `tcbufferseg_within_ctx` is removed; a disc within the
+distance of two overlapping polygons for less than a microsecond at 1e20 reads true at the instant the single
+polygon they cover does; CGAL 240 of 240 on the faces corpus, the exact control accepted and the flipped one
+refused on every row, 25 of 26 speed cells at parity with GEOS, the 26th an arc corpus GEOS strokes), the far arc distance, carried by `fix/tcbuffer-distance-large-coordinates` (the distance of a circular buffer to a geometry with an arc
 past 2^510 reads DBL_MAX at the segment bounds, the arc kernels squaring distances that overflow; the arc
 distances are read on the difference to the circle centre, scaled per pair by a power of two, in both engines,
 the 2^510 arc refusal of `tpoint_geom_clip.c` is lifted and the DBL_MAX of `dist_nad_exact` for a geometry
