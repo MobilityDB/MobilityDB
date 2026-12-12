@@ -131,13 +131,14 @@ rtree_query_srid(const RTree *rtree)
  * @param[in] edges,nedges Edges of the polygon
  * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
  * @param[in] xmax Greatest x the edges reach, which bounds the ray
- * @param[in] reach Widest distance at which an end of an edge is read as
- * lying on the ray, 0 for a caller that reads the index along the ray alone
+ * @param[in] reach Widest distance at which the point is read as lying on an
+ * edge, by which the index query is grown so that it answers every edge the
+ * scan would read the point on, 0 for a caller that reads the index along
+ * the ray alone
  * @param[in] results Array the index search collects its ids into, made by
  * #index_result_create, or @p NULL when @p rtree is @p NULL @nullable
  * @param[in] vertex True if the point is an input vertex, which lies on an
- * edge, and on either side of the crossing of a ray cast at its own height,
- * exactly where its coordinates say so
+ * edge exactly where its coordinates say so
  * @param[in] index Index over the boxes of the edges read in place of
  * @p rtree, which is then @p NULL, or @p NULL
  */
@@ -148,215 +149,114 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
 {
   /* Every caller passes @p vertex as a constant, and the function is inlined
    * into each, so a caller asking about a constructed point runs a loop that
-   * holds no test of an input vertex at all */
+   * holds no test of an input vertex at all.
+   * The ray is cast towards +x at the height of the point, and the parity of
+   * its crossings with each edge is decided exactly on the doubles of the
+   * point and of the input points of the edge, the point standing for itself
+   * moved right by an infinitesimal and up by a far smaller one
+   * (#point_segm_ray_parity, #point_arc_ray_parity). A crossing at an end two
+   * edges share, a segment or an arc, is then given to one of them and only
+   * one, and the point, off the boundary once the boundary test has passed
+   * over it, is located as it lies */
   int inside = 0;
-  /* The height the ray is cast at. A ray at the height of a vertex meets the
-   * two edges sharing it in the one point they share, and which of the two
-   * owns that crossing is decided by one rule for a segment and another for an
-   * arc: the two can both claim it, counting it twice, or both disclaim it,
-   * counting it not at all, and either way the parity, and with it the answer,
-   * turns over. A boundary point is answered above without casting anything,
-   * so the point here lies off the boundary and the ray may be cast at any
-   * height near its own: it is moved until no vertex sits on it, which leaves
-   * no crossing for two edges to share and no rule to reconcile */
-  double ry = y;
-  double bump = 0.0;
-  for (int attempt = 0; attempt < 8; attempt++)
+  const double p[2] = {x, y};
+  int n = nedges;
+  /* An index is read into the array the caller gives for its ids, and a
+   * caller giving none has every edge scanned */
+  bool indexed = (rtree != NULL || index != NULL) && results != NULL;
+  if (indexed)
   {
-    bool shared = false;
-    inside = 0;
-    /* The ray is cast at the height of an input vertex, which places it
-     * against each crossing exactly */
-    const bool at_vertex = vertex && ry == y;
-    int n = nedges;
-    /* An index is read into the array the caller gives for its ids, and a
-     * caller giving none has every edge scanned */
-    bool indexed = (rtree != NULL || index != NULL) && results != NULL;
-    if (indexed)
+    /* Only edges whose bounding box meets the +x ray from the point can cross
+     * it or contain the point; querying the R-tree for those instead of
+     * scanning every edge turns the O(nedges) test into
+     * O(log nedges + candidates). The even-odd parity is order-independent
+     * and every excluded edge lies left of x or off the ray's height, so it
+     * can neither cross the +x ray nor contain the point -- the result is
+     * identical to the full scan. A caller giving the reach has the index
+     * also answer every edge the point lies within its rounding of, as the
+     * scan reads every edge: the box of the ray grown by the reach */
+    STBox query;
+    double xhi = (x > xmax) ? x : xmax;
+    double xlo = x, ylo = y, yhi = y;
+    if (reach > 0.0)
     {
-      /* Only edges whose bounding box meets the +x ray from (x,ry) can cross
-       * it or contain the point; querying the R-tree for those instead of
-       * scanning every edge turns the O(nedges) test into
-       * O(log nedges + candidates). The even-odd parity is order-independent
-       * and every excluded edge lies left of x or off the ray's height, so it
-       * can neither cross the +x ray nor contain the point -- the result is
-       * identical to the full scan. */
-      STBox query;
-      double xhi = (x > xmax) ? x : xmax;
-      /* The ray is moved wherever an end of ANY edge lies within its reach of
-       * it, and the point is read as lying on any edge within its rounding of
-       * it, as the scan reads every edge. A caller giving the reach therefore
-       * has the index answer every edge that can lie that near the ray or the
-       * point, which the ray leaves once it is moved: the band spanning both
-       * heights, grown by the reach, from both sides of the point */
-      double xlo = x, ylo = ry, yhi = ry;
-      if (reach > 0.0)
-      {
-        xlo = -DBL_MAX;
-        ylo = ((y < ry) ? y : ry) - reach;
-        yhi = ((y > ry) ? y : ry) + reach;
-      }
-      if (index)
-        n = edge_index_query(index, edges, xlo, xhi, ylo, yhi, results);
+      xlo = x - reach;
+      ylo = y - reach;
+      yhi = y + reach;
+    }
+    if (index)
+      n = edge_index_query(index, edges, xlo, xhi, ylo, yhi, results);
+    else
+    {
+      stbox_set(true, false, false, rtree_query_srid(rtree), xlo, xhi, ylo,
+        yhi, 0, 0, NULL, &query);
+      n = rtree_search_intl(rtree, INDEX_OVERLAPS, &query, results);
+    }
+    /* A search that cannot answer reports INT_MAX rather than a count, and
+     * reading that as one walks the result array two billion entries past
+     * its end. Scanning every edge answers the same question */
+    if (n == INT_MAX)
+    {
+      n = nedges;
+      indexed = false;
+    }
+  }
+  /* The ids an index answered, or none where every edge is read */
+  const MeosArray *ids = indexed ? results : NULL;
+  for (int i = 0; i < n; i++)
+  {
+    const Edge *restrict e = ids ?
+      edges[INDEX_RESULT_ID_N(ids, i)] : edges[i];
+
+    /* Only polygon boundary edges bound a region. Point, line, and
+     * standalone (1D) arc edges are ignored by the even-odd containment
+     * test */
+    if (e->etype != EDGE_POLYARC && e->etype != EDGE_POLYSEG)
+      continue;
+
+    if (e->etype == EDGE_POLYARC)
+    {
+      /* Boundary check, which reads the point itself rather than the ray.
+       * An input vertex lies on the circle of the arc exactly where its
+       * coordinates say so (#point_on_arc_circle) */
+      if (vertex ? (point_on_arc_circle(e, x, y) &&
+            arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
+          point_on_arc(x, y, e))
+        return 1;
+      /* A whole circle is a ring of its own, which the ray crosses once
+       * where the point lies inside it, the exact side of its circle
+       * (#arc_circle_side); an arc is read as the input points that define
+       * it, and the ray crosses it an odd number of times where it crosses
+       * its chord and the part of the disk the two bound holds the point
+       * one way and not the other (#point_arc_ray_parity) */
+      if (e->centred)
+        inside ^= (arc_circle_side(e, x, y) > 0);
       else
       {
-        stbox_set(true, false, false, rtree_query_srid(rtree), xlo, xhi, ylo,
-          yhi, 0, 0, NULL, &query);
-        n = rtree_search_intl(rtree, INDEX_OVERLAPS, &query, results);
+        ExactArc arc;
+        exact_arc_from_edge(e, &arc);
+        inside ^= point_arc_ray_parity(p, &arc);
       }
-      /* A search that cannot answer reports INT_MAX rather than a count, and
-       * reading that as one walks the result array two billion entries past
-       * its end. Scanning every edge answers the same question */
-      if (n == INT_MAX)
-      {
-        n = nedges;
-        indexed = false;
-      }
+      continue;
     }
-    /* The ids an index answered, or none where every edge is read */
-    const MeosArray *ids = indexed ? results : NULL;
-    for (int i = 0; i < n && ! shared; i++)
-    {
-      const Edge *restrict e = ids ?
-        edges[INDEX_RESULT_ID_N(ids, i)] : edges[i];
 
-      /* Only polygon boundary edges bound a region. Point, line, and
-       * standalone (1D) arc edges are ignored by the even-odd containment
-       * test */
-      if (e->etype != EDGE_POLYARC && e->etype != EDGE_POLYSEG)
-        continue;
+    /* Boundary check, which reads the point itself rather than the ray. The
+     * test is the one #point_on_segment_within makes, taking the tolerance
+     * the edge carries: a cross product is an AREA, so bounding it by a
+     * distance reads a point as lying on a segment far from it once the
+     * coordinates are large, and reads a point as lying off a short segment
+     * it does lie on. A repeated vertex draws an edge of no length, whose
+     * cross and dot products are BOTH zero wherever the point is, and the
+     * bounding-box rejection the shared test opens with is what keeps such
+     * an edge from claiming every point of the plane as its own */
+    if (vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
+        point_on_segment_within(x, y, e->x1, e->y1, e->x2, e->y2, e->tol))
+      return 1;
 
-      /* An end of this edge sits on the ray, so the crossing there is shared
-       * with the edge that follows it round the ring.
-       * How near is near enough is read at the scale of the edge: an arc is
-       * held within its span to an angular tolerance, which at a radius of
-       * r stands for a distance of r times that tolerance, so an end of a
-       * large arc reaches the ray from far further off than an end of a
-       * segment does, and an end of a small arc from less far. An end of a
-       * segment reaches it within the rounding of the edge's own coordinates.
-       * Neither is a fixed length: a fixed one reads, for a small geometry,
-       * the end of every edge near the ray as lying on it */
-      double tol = e->tol;
-      if (e->etype == EDGE_POLYARC)
-        tol = fmax(tol, MEOS_GEOM_TOLERANCE * e->radius);
-      /* An input vertex is placed against a segment by the half-open rule
-       * below, read exactly, which gives a crossing at an end two segments
-       * share to one of them and only one, so for it the ray is moved only
-       * where an arc has an end on it */
-      if ((fabs(e->y1 - ry) <= tol || fabs(e->y2 - ry) <= tol) &&
-          (! at_vertex || e->etype == EDGE_POLYARC))
-      {
-        shared = true;
-        /* The ray has to clear the end by more than that same distance, and
-         * by at least a few units in the last place of its own height where
-         * that distance is none */
-        if (bump < 4.0 * tol)
-          bump = 4.0 * tol;
-        if (bump < 4.0 * DBL_EPSILON * fabs(ry))
-          bump = 4.0 * DBL_EPSILON * fabs(ry);
-        if (bump == 0.0)
-          bump = DBL_MIN;
-        break;
-      }
-
-      if (e->etype == EDGE_POLYARC)
-      {
-        /* Boundary check, which reads the point itself rather than the ray.
-         * An input vertex lies on the circle of the arc exactly where its
-         * coordinates say so (#point_on_arc_circle) */
-        if (vertex ? (point_on_arc_circle(e, x, y) &&
-              arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-            point_on_arc(x, y, e))
-          return 1;
-        /* Cast a ray towards +x. The horizontal line at height ry meets the
-         * supporting circle at cx +/- sqrt(r^2 - (ry - cy)^2); flip the parity
-         * for each crossing that lies strictly to the right of the point and
-         * within the arc's angular span. A ray that misses the circle or only
-         * grazes it (h2 <= 0) does not cross the boundary. h2 is the square of
-         * a half-chord, as #arcarc_cross reads it: a bound on it in length
-         * units drops every ray within the square root of that bound of the
-         * top or bottom of a circle, which for a small circle is a ray well
-         * inside it */
-        const double dyc = ry - e->cy;
-        const double h2 = e->radius * e->radius - dyc * dyc;
-        if (h2 <= 0.0)
-          continue;
-        const double h = sqrt(h2);
-        const double xhit[2] = {e->cx - h, e->cx + h};
-        /* A ray cast at the height of an input vertex meets the circle right
-         * of the vertex past the centre where the vertex lies inside the
-         * circle, and before the centre where it lies outside it and left of
-         * the centre. Where a crossing, a constructed value, falls within the
-         * tolerance of the arc from the vertex, that side is decided exactly
-         * (#arc_circle_side), and read once for the edge; farther off, the
-         * comparison of the two decides it. The side of the centre is read
-         * from the constructed centre, which errs only where the ray grazes
-         * the circle */
-        int side = 2;
-        for (int k = 0; k < 2; k++)
-        {
-          const double xi = xhit[k];
-          if (at_vertex && fabs(xi - x) <= tol)
-          {
-            if (side == 2)
-              side = arc_circle_side(e, x, y);
-            if (k == 1 ? (x >= e->cx && side <= 0) :
-                (x >= e->cx || side >= 0))
-              continue;
-          }
-          else if (xi <= x)
-            continue;
-          const double phi = atan2(dyc, xi - e->cx);
-          if (! arc_contains_angle(e, phi))
-            continue;
-          inside ^= 1;
-        }
-        continue;
-      }
-
-      const double dx  = e->dx;
-      const double dy  = e->dy;
-      const double x1  = e->x1;
-      const double y1  = e->y1;
-
-      const double dxp = x - x1;
-
-      /* Boundary check, which reads the point itself rather than the ray. The
-       * test is the one #point_on_segment_within makes, taking the tolerance
-       * the edge carries: a cross product is an AREA, so bounding it by a
-       * distance reads a point as lying on a segment far from it once the
-       * coordinates are large, and reads a point as lying off a short segment
-       * it does lie on. A repeated vertex draws an edge of no length, whose
-       * cross and dot products are BOTH zero wherever the point is, and the
-       * bounding-box rejection the shared test opens with is what keeps such
-       * an edge from claiming every point of the plane as its own */
-      if (vertex ? point_on_segment_exact(x, y, x1, y1, e->x2, e->y2) :
-          point_on_segment_within(x, y, x1, y1, e->x2, e->y2, e->tol))
-        return 1;
-
-      /* Ray casting. At the height of an input vertex the side of the edge
-       * the vertex lies on is the sign of a cross product of input
-       * coordinates, decided exactly (#cross_product_sign) */
-      if (at_vertex)
-      {
-        if ((y1 > y) != (e->y2 > y))
-        {
-          int s = cross_product_sign(x1, y1, e->x2, e->y2, x1, y1, x, y);
-          inside ^= ((e->y2 > y1) ? (s > 0) : (s < 0));
-        }
-      }
-      else if ((y1 > ry) != ((y1 + dy) > ry))
-      {
-        const double rhs = dx * (ry - y1);
-        const double lhs = dxp * dy;
-        inside ^= ((dy > 0) ? (rhs > lhs) : (rhs < lhs));
-      }
-    }
-    if (! shared)
-      return inside;
-    /* Move the ray off the vertex it meets and cast it again */
-    ry = y + bump;
-    bump *= 3.0;
+    /* Ray casting, by the half-open rule read exactly
+     * (#point_segm_ray_parity) */
+    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+    inside ^= point_segm_ray_parity(p, a, b);
   }
   return inside;
 }
@@ -422,9 +322,9 @@ point_in_polygon_index(double x, double y, Edge **edges, int nedges,
  * @param[in] edges,nedges Edges the index is built over, in its own order
  * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
  * @param[in] xmax Greatest x the edges reach, which bounds the ray
- * @param[in] reach Widest distance at which an end of an edge is read as
- * lying on the ray, which makes the answer the one the scan gives: the widest
- * rounding of an edge, or of the radius of an arc, the edges carry
+ * @param[in] reach Widest distance at which the point is read as lying on an
+ * edge, which makes the answer the one the scan gives: the widest rounding of
+ * an edge, or of the radius of an arc, the edges carry
  * @param[in] results Array the search collects its ids into, made by
  * #index_result_create, or @p NULL when @p rtree is @p NULL @nullable
  * @param[in] vertex True if the point is an input vertex

@@ -3137,6 +3137,20 @@ SELECT eIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', 
  t
 (1 row)
 
+-- A point one unit in the last place right of the easternmost vertex of a
+-- disk of two arcs, at its height, lies outside the disk; the vertex lies on it
+SELECT eIntersects(tgeompoint 'Point(4172.87563914993 22.371326551468442)@2001-01-01', geometry 'CurvePolygon(CircularString(4172.875639149929 22.371326551468442,4111.022978394324 149.54934492513257,3983.84496002066 87.69668416952757,4045.6976207762646 -39.481334204136445,4172.875639149929 22.371326551468442))');
+ eintersects 
+-------------
+ f
+(1 row)
+
+SELECT eIntersects(tgeompoint 'Point(4172.875639149929 22.371326551468442)@2001-01-01', geometry 'CurvePolygon(CircularString(4172.875639149929 22.371326551468442,4111.022978394324 149.54934492513257,3983.84496002066 87.69668416952757,4045.6976207762646 -39.481334204136445,4172.875639149929 22.371326551468442))');
+ eintersects 
+-------------
+ t
+(1 row)
+
 SELECT tgeogpoint '[Point(10 0)@2001-01-01, Point(10 4)@2001-01-02]' #= tgeogpoint '[Point(10 1)@2001-01-01, Point(10 2)@2001-01-02]';
                                                                ?column?                                                               
 --------------------------------------------------------------------------------------------------------------------------------------

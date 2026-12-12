@@ -23261,7 +23261,6 @@ relate_edges_init(RelateEdges *re, Edge **edges, int nedges, bool index)
   re->xmin = re->ymin = DBL_MAX;
   re->xmax = re->ymax = -DBL_MAX;
   re->tol = 0.0;
-  re->reach = 0.0;
   for (int i = 0; i < nedges; i++)
   {
     const Edge *e = edges[i];
@@ -23273,11 +23272,6 @@ relate_edges_init(RelateEdges *re, Edge **edges, int nedges, bool index)
       re->tol = e->tol;
     /* The reach a point location reads an end of the edge within, as
      * #point_in_polygon_impl reads it */
-    double reach = e->tol;
-    if (e->etype == EDGE_POLYARC)
-      reach = fmax(reach, MEOS_GEOM_TOLERANCE * e->radius);
-    if (reach > re->reach)
-      re->reach = reach;
   }
   re->index = index ? relate_edges_index(edges, nedges) : NULL;
   re->results = index ? index_result_create() : NULL;
@@ -23378,7 +23372,7 @@ relate_point_in_area_index(double x, double y, const RelateEdges *re,
     return (vertex ? point_in_polygon_vertex(x, y, re->edges, re->nedges) :
       point_in_polygon(x, y, re->edges, re->nedges)) ? 0 : 2;
   return point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-    re->xmax, re->reach, re->results, vertex) ? 0 : 2;
+    re->xmax, re->tol, re->results, vertex) ? 0 : 2;
 }
 
 /**
@@ -23401,7 +23395,7 @@ relate_point_in_area_parity(double x, double y, const RelateEdges *re)
   if (! re->index)
     return point_in_polygon(x, y, re->edges, re->nedges) ? 0 : 2;
   return point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-    re->xmax, re->reach, re->results, false) ? 0 : 2;
+    re->xmax, re->tol, re->results, false) ? 0 : 2;
 }
 
 /*****************************************************************************
@@ -29885,7 +29879,7 @@ relate_edge_inside_area(const Edge *e, const RelateEdges *other)
       point_in_polygon_vertex(x, y, other->edges, other->nedges) :
       point_in_polygon(x, y, other->edges, other->nedges)) != 0;
   return point_in_polygon_index_into(x, y, other->edges, other->nedges,
-    other->index, other->xmax, other->reach, other->results, vertex) != 0;
+    other->index, other->xmax, other->tol, other->results, vertex) != 0;
 }
 
 /**
@@ -30091,7 +30085,7 @@ relate_point_in_edges(double x, double y, const RelateEdges *re, bool vertex)
     return false;
   }
   if (point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-        re->xmax, re->reach, re->results, false))
+        re->xmax, re->tol, re->results, false))
     return true;
   int nc = relate_edges_candidates(re, x, x, y, y, re->results);
   for (int c = 0; c < nc; c++)

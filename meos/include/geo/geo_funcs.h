@@ -1157,9 +1157,6 @@ typedef struct
   double ymin;    /**< Least y the edges reach */
   double ymax;    /**< Greatest y the edges reach */
   double tol;     /**< Widest tolerance any of the edges asks for */
-  double reach;   /**< Widest distance at which an end of an edge is read as
-                       lying on a ray cast to locate a point: the tolerance of
-                       a segment, and that of the radius of an arc */
 } RelateEdges;
 
 extern void relate_edges_init(RelateEdges *re, Edge **edges, int nedges,
