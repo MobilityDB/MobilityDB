@@ -264,8 +264,7 @@ form, bit for bit `ST_Area`, `ST_Perimeter`, `ST_Length` (`ST_3DLength` with Z),
 agrees with every answer over the AIS and geo fixtures: 270239 point and polygon pairs located
 exactly, 280091 point and line or polygon distances and 9695 areas, lengths and perimeters within
 the error bound of the PostGIS formula. Against GEOS 3.14.1 called directly, under callgrind, the
-native answer runs 0.51 to 0.56 of the instructions of GEOS for the point location, 0.54 for the
-distance, 0.97 for the area, 0.80 for the perimeter and 0.33 for the length.
+native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 for the distance, 1.0 for the area, 1.2 for the perimeter and 3.0 for the length.
 
 `feat/geodetic-covers-surface` (MobilityDB #4024) rewrites `2334c439ab` (the owner, 2026-12-03: "approve"); its state is #3287's.
 
