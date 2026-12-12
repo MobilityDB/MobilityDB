@@ -701,6 +701,14 @@ SELECT tIntersects(geometry 'MultiSurface(CurvePolygon(CircularString(5 0, 0 5, 
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST], (f@Wed Jan 03 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
+-- Two polygons of a collection that overlap: the point is in their union
+-- from where it enters the first to where it leaves the second
+SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+                                                                             tintersects                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
           tintersects           
 --------------------------------
@@ -1139,6 +1147,20 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
                                                                tdwithin                                                               
 --------------------------------------------------------------------------------------------------------------------------------------
  {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST], [f@Thu Jan 04 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+-- Two polygons of a collection that overlap: a point in their overlap is
+-- within any distance of them, and the union is grown by the distance
+SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.5);
+                                                                               tdwithin                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST, t@Fri Jan 05 12:00:00 2001 PST], (f@Fri Jan 05 12:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
 (1 row)
 
 --3D

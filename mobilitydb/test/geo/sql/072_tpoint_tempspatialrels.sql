@@ -194,6 +194,9 @@ SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]', 
 -- Multisurface combining a straight polygon and a curve polygon (disjoint regions the trajectory crosses in turn)
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]', geometry 'MultiSurface(Polygon((2 5, 6 5, 6 9, 2 9, 2 5)), CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0)))');
 SELECT tIntersects(geometry 'MultiSurface(CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0)))', tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]');
+-- Two polygons of a collection that overlap: the point is in their union
+-- from where it enters the first to where it leaves the second
+SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
 
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
 SELECT tIntersects(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty');
@@ -315,6 +318,10 @@ SELECT tDwithin(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03], [Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', geometry 'Point empty', 2);
+-- Two polygons of a collection that overlap: a point in their overlap is
+-- within any distance of them, and the union is grown by the distance
+SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+SELECT tDwithin(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.5);
 
 --3D
 SELECT tDwithin(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1 1)@2001-01-01', 2);

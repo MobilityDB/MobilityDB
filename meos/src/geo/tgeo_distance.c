@@ -200,7 +200,7 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
  * the plane. The parts of a multipolygon or a multisurface do not overlap, so
  * together they are one face. An edge bounding no region is of no face, -1
  */
-static void
+void
 dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
   int *nfaces)
 {
