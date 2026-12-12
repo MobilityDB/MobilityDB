@@ -289,7 +289,9 @@ that pcpoint(1, 1e8, 0, 0) reports its truncation at WARNING in every load order
 NOTICE before pgPointCloud loads and WARNING after; the three fixes of the vendored library offered to
 pgPointCloud itself, each with its CUnit test, failing on its master: pgpointcloud/pointcloud #392 (no unique
 bit, `fix/sigbits-zero-unique-bits`), #393 (point offset, `fix/sigbits-point-offset`) and #394 (malformed
-dimensional patch, `fix/dimensional-wkb-validate`, with SQL cases, ending the backend at signal 6 on its master),
+dimensional patch, `fix/dimensional-wkb-validate`, with SQL cases, ending the backend at signal 6 on its master)
+and #395 (a dimensional patch in the other byte order, `fix/flip-endian-every-dimension`, the port of MobilityDB
+`0d01dcc785`, with an SQL case of a big-endian patch ending the backend at signal 6 on its master),
 their CI awaiting a maintainer's approval) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
