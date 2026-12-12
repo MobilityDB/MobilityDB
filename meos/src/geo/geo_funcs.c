@@ -6726,12 +6726,13 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
      * the segment the line and that end are as near, so the disc is within
      * of an end there, which is answered above. The disc is within there
      * over continuous time and no microsecond dates it, the empty range
-     * n + 1 > n after its microsecond n stating so */
+     * n + 1 > n after its microsecond n stating so, as the period of the end
+     * or of the line answers it (#dwithin_quadratic_period) */
     for (int i = 0; i < 2; i++)
       if (k[i] != 0)
       {
-        *n1 = lo[i] + 1;
-        *n2 = lo[i];
+        *n1 = lo[i];
+        *n2 = hi[i];
         return 1;
       }
     if (k[2] != 1)
@@ -6741,8 +6742,8 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
       dyadic_wide_mul(ar, s.s1, B));
     if (vs->sign < 0 || dyadic_wide_cmp(vs, dyadic_wide_mul(ar, l2, A)) > 0)
       return 0;
-    *n1 = lo[2] + 1;
-    *n2 = lo[2];
+    *n1 = lo[2];
+    *n2 = hi[2];
     return 1;
   }
   /* The first whole microsecond within */
@@ -7177,8 +7178,12 @@ motion_edge_out_of_box(const Edge *e, const double *box)
  * being a disc of radius 0. Each segment contributes the period of
  * #point_motion_segm_dwithin_period_exact, each arc those of
  * #point_motion_arc_dwithin_periods, an edge whose box lies beyond the
- * reach of the swept box contributing none. Periods no whole microsecond
- * separates are merged, which holds the same microseconds. Every other gap,
+ * reach of the swept box contributing none. A period holding no whole
+ * microsecond, `n1 = n2 + 1`, is kept as the instant between the
+ * microseconds n2 and n1 at which the centre may cross an edge, so that no
+ * gap holds a crossing, and gives no period of its own. Periods no whole
+ * microsecond separates are merged, which holds the same microseconds. Every
+ * other gap,
  * before the first period, between two, after the last, or the whole segment
  * where there is none, is wholly inside or wholly outside the union of the
  * faces the region edges bound, the centre crossing no edge, the edges inside
@@ -7232,7 +7237,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
     int64 n1, n2;
     if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, d, D,
-        &n1, &n2) > 0 && n1 <= n2)
+        &n1, &n2) > 0)
     {
       per[2 * np] = n1;
       per[2 * np + 1] = n2;
@@ -7268,18 +7273,24 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
       cur_hi = Max(cur_hi, nhi);
       continue;
     }
-    lo[count] = cur_lo;
-    hi[count] = cur_hi;
-    count++;
+    if (cur_lo <= cur_hi)
+    {
+      lo[count] = cur_lo;
+      hi[count] = cur_hi;
+      count++;
+    }
     cur_lo = nlo;
     cur_hi = nhi;
   }
   if (cur_hi < D && region &&
       motion_point_inside_segms(c0, c1, D, cur_hi + 1, NULL, me))
     cur_hi = D;
-  lo[count] = cur_lo;
-  hi[count] = cur_hi;
-  count++;
+  if (cur_lo <= cur_hi)
+  {
+    lo[count] = cur_lo;
+    hi[count] = cur_hi;
+    count++;
+  }
   pfree(per);
   return count;
 }
@@ -14395,9 +14406,11 @@ arc_band_poly(DyadicCtx *ctx, const double *c0, const double *c1, double r0,
  * (#point_motion_dwithin_period_exact): the cells holding a root of G are
  * found by halving the cells on the count of the Sturm chain of its
  * square-free part, and between two of them G keeps its sign, so each run of
- * microseconds between roots is read at its first. A part holding no whole
- * microsecond gives no period, and the periods of the parts are merged where
- * no whole microsecond separates them.
+ * microseconds between roots is read at its first. The cell [n, n + 1] of
+ * each root and an end within during no whole microsecond are kept as the
+ * empty period `n + 1 > n`, the instant at which the centre may cross the
+ * arc, and the periods of the parts are merged where no whole microsecond
+ * separates them.
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] e Arc, an edge of type #EDGE_LINEARC or #EDGE_POLYARC
@@ -14415,10 +14428,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   int64 n1, n2;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
   if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, d, D, &n1,
-      &n2) > 0 && n1 <= n2)
+      &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
   if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, d, D, &n1,
-      &n2) > 0 && n1 <= n2)
+      &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
 
   DyadicCtx ctx;
@@ -14459,6 +14472,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
     }
     if (ka <= kb)
       arc_band_cells(ar, &G, D, roots, nroots, ka, kb, per, &np);
+    /* The cell of each root, where the centre may cross the arc */
+    for (int i = 0; i < nroots; i++)
+      if (roots[i] >= 0 && roots[i] < D)
+        arc_periods_add(per, &np, roots[i] + 1, roots[i]);
   }
   dyadic_ctx_free(&ctx);
   return np;
