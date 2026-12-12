@@ -262,7 +262,7 @@ a pcpatch WKB bounded by the bytes its compression reads, MobilityDB #4110, merg
 clean on its 13 point-cloud programs; then `fix/pointcloud-zlib-check-bound`, MobilityDB #4134,
 merged as `8840d7f309`: the zlib check inflating in chunks of 16384 bytes while counting, 3,580
 WKBs answering the same verdicts and the largest allocation falling from 34359738361 bytes to
-262144; `fix/pointcloud-wkb-binary-errcode`: the WKB and HexWKB constructors of pcpoint and
+262144; `fix/pointcloud-wkb-binary-errcode`, MobilityDB #4151: the WKB and HexWKB constructors of pcpoint and
 pcpatch refusing an invalid WKB with MEOS_ERR_WKB_INPUT (22P03) and the text input with
 MEOS_ERR_TEXT_INPUT (22P02), 3,100 WKBs and 15 hex strings accepted and refused as before;
 `fix/pointcloud-sigbits-full-width-shift`, MobilityDB #4141, merged as `e4baf55826`: the vendored significant-bits codec stating the common
@@ -270,7 +270,11 @@ value where it shifted a word by its width, 12 sites under -fsanitize=shift fall
 holding no unique bit read as its common values 8 and 16 where libmeos read 9 and 17, the encoder
 writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`, MobilityDB #4147: the reader of
 one point holding its offset in bits in a size_t, pcpatch_point_n reading every X of a uint8
-dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong; left: whether the
+dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong;
+`fix/pointcloud-input-refuses-malformed-patch`: the vendored dimensional WKB reader testing each
+dimension against what its compression reads, the pcpatch input of the extension built from the
+tree ending the backend on 410 of 1,716 malformed patches and reading 1,298 as a patch, refusing
+all 1,716; left: whether the
 symbols shared by the point cloud library and MobilityDB interpose when both are loaded) and
 MobilityDB #4128, merged as `bb5cbf58e5` (each read of a serialized geometry in `meos/src` tests the NULL
 `lwgeom_from_gserialized` answers for a type word naming no type, and answers the function's error value with
