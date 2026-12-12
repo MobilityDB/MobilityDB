@@ -510,6 +510,10 @@ SELECT tCovers(tcbuffer '{Cbuffer(Point(0 0),3.2)@2001-01-01, Cbuffer(Point(9 9)
 SELECT tCovers(tcbuffer '{[Cbuffer(Point(0 0),3.2)@2001-01-01, Cbuffer(Point(0 0),3.2)@2001-01-02],[Cbuffer(Point(9 9),1)@2001-01-04, Cbuffer(Point(9 9),1)@2001-01-05]}', geometry 'Linestring(3 0,3 1)');
 -- A disc touching a line it is tangent to
 SELECT tTouches(tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-01', geometry 'Linestring(1 -5,1 5)');
+-- A disc moving inside the overlap of two polygons is within their union
+-- throughout
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(1.5 1),0.1)@2001-01-01, Cbuffer(Point(1.6 1),0.1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(0.5 3),0.1)@2001-01-01, Cbuffer(Point(0.6 3),0.1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))', 0);
 
 -------------------------------------------------------------------------------
 -- Coordinates far from magnitude 1 are dated as at magnitude 1
@@ -544,5 +548,11 @@ SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 -0.5),1)@2001-01-01, Cbuffer(Point
 -- Centres whose coordinates differ by more than the largest double: the disc
 -- touches the polygon at the middle of the segment
 SELECT tTouches(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+-- Centres near 1e20 passing two overlapping polygons in less than a
+-- microsecond: within the distance of their union at the middle of the
+-- segment, as of the single polygon they cover
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1e20 0),1)@2001-01-01, Cbuffer(Point(1e20 0),1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))', 2);
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1e20 0),1)@2001-01-01, Cbuffer(Point(1e20 0),1)@2001-01-03]', geometry 'Polygon((-1 3,2 3,2 4,-1 4,-1 3))', 2);
+SELECT tIntersects(tcbuffer '[Cbuffer(Point(-1e20 3.5),1)@2001-01-01, Cbuffer(Point(1e20 3.5),1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))');
 
 -------------------------------------------------------------------------------
