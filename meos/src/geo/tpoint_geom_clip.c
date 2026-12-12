@@ -2629,180 +2629,6 @@ add_within_quad_roots(double A, double B, double C, MeosArray *ev)
 }
 
 /**
- * @brief Append to @p ev the trajectory-segment times at which the moving
- * point crosses the distance-@p dist boundary of one edge
- * @details The boundary of the edge's within region is composed of: for a
- * point, the disc of radius @p dist; for a segment, the two endpoint caps and
- * the two parallel offset lines; for an arc, the inner/outer offset circles
- * and the two endpoint caps. The candidate set is a superset (offset lines are
- * infinite, offset circles ignore the angular span); spurious candidates are
- * filtered out by the exact midpoint distance classification
- */
-static void
-within_roots_from_edge(double ax, double ay, double rx, double ry,
-  const Edge *e, double dist, MeosArray *ev)
-{
-  const double A = rx * rx + ry * ry;
-  const double d2 = dist * dist;
-  switch (e->etype)
-  {
-    case EDGE_POINT:
-    {
-      const double wx = ax - e->x1, wy = ay - e->y1;
-      add_within_quad_roots(A, 2.0 * (wx * rx + wy * ry),
-        wx * wx + wy * wy - d2, ev);
-      return;
-    }
-    case EDGE_LINESEG:
-    case EDGE_POLYSEG:
-    {
-      /* Endpoint caps: discs of radius dist around each segment endpoint */
-      const double w0x = ax - e->x1, w0y = ay - e->y1;
-      add_within_quad_roots(A, 2.0 * (w0x * rx + w0y * ry),
-        w0x * w0x + w0y * w0y - d2, ev);
-      const double w1x = ax - e->x2, w1y = ay - e->y2;
-      add_within_quad_roots(A, 2.0 * (w1x * rx + w1y * ry),
-        w1x * w1x + w1y * w1y - d2, ev);
-      /* Parallel offset lines at distance dist on both sides. The signed
-       * perpendicular distance is (k0 + t k1) / sqrt(l2) */
-      const double ux = e->x2 - e->x1, uy = e->y2 - e->y1;
-      const double l2 = ux * ux + uy * uy;
-      if (l2 > MEOS_GEOM_TOLERANCE)
-      {
-        const double k0 = w0x * uy - w0y * ux;
-        const double k1 = rx * uy - ry * ux;
-        if (fabs(k1) > MEOS_GEOM_TOLERANCE)
-        {
-          const double off = dist * sqrt(l2);
-          add_within_root((off - k0) / k1, ev);
-          add_within_root((-off - k0) / k1, ev);
-        }
-      }
-      return;
-    }
-    case EDGE_LINEARC:
-    case EDGE_POLYARC:
-    {
-      const double wx = ax - e->cx, wy = ay - e->cy;
-      const double B = 2.0 * (wx * rx + wy * ry);
-      const double C0 = wx * wx + wy * wy;
-      const double ro = e->radius + dist;
-      add_within_quad_roots(A, B, C0 - ro * ro, ev);
-      const double ri = e->radius - dist;
-      if (ri > 0.0)
-        add_within_quad_roots(A, B, C0 - ri * ri, ev);
-      /* Endpoint caps: discs of radius dist around each arc endpoint */
-      const double e0x = ax - e->x1, e0y = ay - e->y1;
-      add_within_quad_roots(A, 2.0 * (e0x * rx + e0y * ry),
-        e0x * e0x + e0y * e0y - d2, ev);
-      const double e1x = ax - e->x2, e1y = ay - e->y2;
-      add_within_quad_roots(A, 2.0 * (e1x * rx + e1y * ry),
-        e1x * e1x + e1y * e1y - d2, ev);
-      return;
-    }
-  }
-}
-
-/**
- * @brief Collect into the interval array the [0,1] sub-intervals of one
- * trajectory segment within @p dist of the geometry
- * @details These are the sub-intervals along which the moving point is within
- * @p dist of the geometry.
- * @param[in] a,b Endpoints of the trajectory segment
- * @param[in] sel_edges,sel_nedges Edges to gather crossing candidates from
- * (possibly R-tree filtered)
- * @param[in] all_edges,all_nedges Full edge array, used for the interior-aware
- * midpoint classification (the polygon ray-cast needs every edge)
- * @param[in] dist Distance threshold
- * @param[in] rtree R-tree over @p all_edges, or NULL to scan them all @nullable
- * @param[in] srid,xmax SRID and geometry bounding-box maximum abscissa, used
- * to query @p rtree
- * @param[in] face,par Face each edge of @p all_edges bounds and the parity
- * of each face, or @p NULL for one face (#point_in_polygon_impl)
- * @param[in] evs,ivs The per-thread arrays #events and #intervals, which the
- * caller reads once for all its segments
- */
-static void
-intervals_within_edges(const POINT2D *a, const POINT2D *b, Edge **sel_edges,
-  int sel_nedges, Edge **all_edges, int all_nedges, double dist,
-  const RTree *rtree, int32_t srid, double xmax, const int *face, uint8 *par,
-  MeosArray *evs, MeosArray *ivs)
-{
-  evs->count = 0;
-  const double ax = a->x, ay = a->y;
-  const double rx = b->x - ax, ry = b->y - ay;
-  const double seg_xmin = Min(a->x, b->x), seg_xmax = Max(a->x, b->x);
-  const double seg_ymin = Min(a->y, b->y), seg_ymax = Max(a->y, b->y);
-
-  /* Gather boundary crossing candidates from the (filtered) edges */
-  for (int i = 0; i < sel_nedges; i++)
-  {
-    const Edge *e = sel_edges[i];
-    /* Bounding-box filter expanded by dist: the moving point may be within
-     * dist of an edge whose own box does not overlap the segment box */
-    if (e->xmax + dist < seg_xmin || e->xmin - dist > seg_xmax ||
-        e->ymax + dist < seg_ymin || e->ymin - dist > seg_ymax)
-      continue;
-    within_roots_from_edge(ax, ay, rx, ry, e, dist, evs);
-  }
-  /* Add the segment endpoints */
-  double t0 = 0.0, t1 = 1.0;
-  meos_array_add_intl(evs, &t0);
-  meos_array_add_intl(evs, &t1);
-
-  /* Sort and deduplicate the candidates */
-  qsort(evs->elems, evs->count, sizeof(double), float8_qsort_cmp);
-  int newcount = 0;
-  double *ev = (double *) evs->elems;
-  for (int i = 0; i < (int) evs->count; i++)
-    if (i == 0 || fabs(ev[i] - ev[newcount - 1]) > MEOS_GEOM_TOLERANCE)
-      ev[newcount++] = ev[i];
-  evs->count = newcount;
-
-  /* Keep each sub-interval whose midpoint is within dist of the geometry */
-  for (int i = 0; i < (int) evs->count - 1; i++)
-  {
-    const double ta = ev[i], tb = ev[i + 1];
-    if (tb - ta <= MEOS_GEOM_TOLERANCE)
-      continue;
-    const double tm = 0.5 * (ta + tb);
-    const double x = ax + tm * rx, y = ay + tm * ry;
-    if (point_geom_within(x, y, all_edges, all_nedges, dist, rtree,
-          srid, xmax, face, par))
-    {
-      Span in;
-      span_set(Float8GetDatum(ta), Float8GetDatum(tb), true, true,
-        T_FLOAT8, T_FLOATSPAN, &in);
-      meos_array_add_intl(ivs, &in);
-    }
-  }
-
-  /* Isolated within instants: a trajectory that only grazes the distance
-   * boundary tangentially touches the within region at a single time (a double
-   * root, where the distance equals dist exactly) which the midpoint test
-   * above cannot see. Emit a degenerate interval for each candidate time that
-   * is within dist (inclusive). The span normalization absorbs the ones that
-   * coincide with an interval endpoint, leaving only the genuine isolated
-   * touches. This is what keeps the distance-inclusive semantics exact and, at
-   * a zero distance, matches the isolated contact points of the intersection
-   * engine (which the zero-distance path delegates to anyway). */
-  for (int i = 0; i < (int) evs->count; i++)
-  {
-    const double t = ev[i];
-    const double x = ax + t * rx, y = ay + t * ry;
-    if (point_geom_within(x, y, all_edges, all_nedges, dist, rtree,
-          srid, xmax, face, par))
-    {
-      Span in;
-      span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
-        T_FLOAT8, T_FLOATSPAN, &in);
-      meos_array_add_intl(ivs, &in);
-    }
-  }
-  return;
-}
-
-/**
  * @brief Add the within-distance instantaneous period of a temporal instant
  * point to the period array
  */
@@ -2854,8 +2680,6 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
-  MeosArray *evs = events;
-  MeosArray *ivs = intervals;
   MeosArray *pds = periods;
   MeosArray *rrs = rtree_results;
   assert(seq); assert(edges); assert(nedges > 0);
@@ -2893,92 +2717,24 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
       sel_edges = segm_cand_edges(rtree, rrs, edges, cand_edges, srid, c0,
         c1, dist, &sel_nedges);
 
-    /* The exact engine dates the periods in whole microseconds; a geometry
-     * it does not answer, an area an arc bounds, takes the roots below */
+    /* The exact engine dates the periods in whole microseconds */
     int64 D = inst2->t - inst1->t;
     int np = motion_edges_dwithin_periods(c0, c1, 0.0, 0.0, &me,
       use_index ? (const Edge *const *) sel_edges : NULL, sel_nedges, dist, D,
       exact_lo, exact_hi);
-    if (np >= 0)
+    for (int j = 0; j < np; j++)
     {
-      for (int j = 0; j < np; j++)
-      {
-        /* A single instant on an exclusive bound is not in the sequence */
-        if (exact_lo[j] == exact_hi[j] &&
-            ((exact_lo[j] == 0 && ! lower_inc) ||
-             (exact_hi[j] == D && ! upper_inc)))
-          continue;
-        Span s;
-        span_set(TimestampTzGetDatum(inst1->t + exact_lo[j]),
-          TimestampTzGetDatum(inst1->t + exact_hi[j]), true, true,
-          T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-        meos_array_add_intl(pds, &s);
-      }
-      inst1 = inst2;
-      a = b;
-      continue;
-    }
-
-    /* Reset and compute the within intervals for this segment */
-    ivs->count = 0;
-    intervals_within_edges(a, b, sel_edges, sel_nedges, edges, nedges, dist,
-      rtree, srid, xmax, face, par, evs, ivs);
-    /* The array is declared before the jump below, which would otherwise skip
-     * its initializer while `next_segment` reads it */
-    Span *intervarr = NULL;
-    if (ivs->count == 0)
-      goto next_segment;
-
-    /* Normalize the intervals (sort: the midpoint intervals and the isolated
-     * within points are appended in two separate passes, not globally sorted) */
-    int count;
-    if (ivs->count > 1)
-      intervarr = spanarr_normalize(ivs->elems, ivs->count,
-        ORDER, &count);
-    else
-    {
-      intervarr = ivs->elems;
-      count = 1;
-    }
-
-    /* Generate the periods from the float spans taking into account exclusive
-     * temporal bounds */
-    double duration = (double) (inst2->t - inst1->t);
-    for (int j = 0; j < count; j++)
-    {
+      /* A single instant on an exclusive bound is not in the sequence */
+      if (exact_lo[j] == exact_hi[j] &&
+          ((exact_lo[j] == 0 && ! lower_inc) ||
+           (exact_hi[j] == D && ! upper_inc)))
+        continue;
       Span s;
-      double lower = DatumGetFloat8(intervarr[j].lower);
-      double upper = DatumGetFloat8(intervarr[j].upper);
-      if (fabs(upper - lower) < MEOS_GEOM_TOLERANCE)
-      {
-        /* Remove within points on exclusive lower and upper bounds */
-        if (! lower_inc && fabs(lower) < MEOS_GEOM_TOLERANCE &&
-            fabs(upper) < MEOS_GEOM_TOLERANCE)
-          continue;
-        if (! upper_inc && fabs(lower - 1.0) < MEOS_GEOM_TOLERANCE &&
-            fabs(upper - 1.0) < MEOS_GEOM_TOLERANCE)
-          continue;
-        TimestampTz t = (lower == 0.0) ?
-          inst1->t : inst1->t + (TimestampTz) (duration * lower);
-        span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t), true, true,
-          T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-        meos_array_add_intl(pds, &s);
-      }
-      else
-      {
-        TimestampTz t1 = (lower == 0.0) ?
-          inst1->t : inst1->t + (TimestampTz) (duration * lower);
-        TimestampTz t2 = (upper == 1.0) ?
-          inst2->t : inst1->t + (TimestampTz) (duration * upper);
-        span_set(TimestampTzGetDatum(t1), TimestampTzGetDatum(t2), true, true,
-          T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-        meos_array_add_intl(pds, &s);
-      }
+      span_set(TimestampTzGetDatum(inst1->t + exact_lo[j]),
+        TimestampTzGetDatum(inst1->t + exact_hi[j]), true, true,
+        T_TIMESTAMPTZ, T_TSTZSPAN, &s);
+      meos_array_add_intl(pds, &s);
     }
-
-next_segment:
-    if (intervarr && ivs->count > 1)
-      pfree(intervarr);
     inst1 = inst2;
     a = b;
   }
