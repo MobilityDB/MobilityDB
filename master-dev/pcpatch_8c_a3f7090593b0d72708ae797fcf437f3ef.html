@@ -106,6 +106,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__base__comp_ga830f588e9b62539ba3ca6e49f3a3ba88.html#ga830f588e9b62539ba3ca6e49f3a3ba88">pcpatch_ne</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__base__accessor_ga39cd81b2eef613bcce8f8b5c69046bbb.html#ga39cd81b2eef613bcce8f8b5c69046bbb">pcpatch_num_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_a783a57f156f6a97061eba0c23b89402b.html#a783a57f156f6a97061eba0c23b89402b">pcpatch_parse</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_ae25de0fd75d08d2972fe3bf2d4d3f988.html#ae25de0fd75d08d2972fe3bf2d4d3f988">pcpatch_parse_hex</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__base__accessor_gad94dad11cb5d1a8acc64790229367804.html#gad94dad11cb5d1a8acc64790229367804">pcpatch_point_n</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__base__accessor_ga99a06a5f7fd52f28d43c150c675a6cab.html#ga99a06a5f7fd52f28d43c150c675a6cab">pcpatch_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_af84e335720f4900150892a04e60e3840.html#af84e335720f4900150892a04e60e3840">pcpatch_sortkey_put</a></td></tr>
@@ -116,7 +117,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_a52b4a2f6c6e50698fc0bd21f3de30626.html#a52b4a2f6c6e50698fc0bd21f3de30626">pcpatch_wkb_dim_valid</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_a4c08d12bbb7f27f3db654c9f3c18ec2e.html#a4c08d12bbb7f27f3db654c9f3c18ec2e">pcpatch_wkb_flip</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_af5ab43b13c61c89432587fd1f1a69945.html#af5ab43b13c61c89432587fd1f1a69945">PCPATCH_WKB_INFLATE_CHUNK</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="pcpatch_8c_a4f37f066ec4a70aa2ec86de85273c1ce.html#a4f37f066ec4a70aa2ec86de85273c1ce">pcpatch_wkb_valid</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_a46c1c87c85be80a281b60a5a53251686.html#a46c1c87c85be80a281b60a5a53251686">pcpatch_wkb_read</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="pcpatch_8c_a3f7090593b0d72708ae797fcf437f3ef.html#a3f7090593b0d72708ae797fcf437f3ef">pcpatch_wkb_valid</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_af870472db309f0320ed772822d5a15f3.html#af870472db309f0320ed772822d5a15f3">pcpatch_wkb_word</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_aa59c787ae5ec43e07059c466416cb120.html#aa59c787ae5ec43e07059c466416cb120">pcpoint_serialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch_8c_a96e50e831b060ebaf4d8589f33dcf836.html#a96e50e831b060ebaf4d8589f33dcf836">pg_pcpatch_transform</a></td></tr>
@@ -124,8 +126,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a4f37f066ec4a70aa2ec86de85273c1ce" name="a4f37f066ec4a70aa2ec86de85273c1ce"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4f37f066ec4a70aa2ec86de85273c1ce">&#9670;&#160;</a></span>pcpatch_wkb_valid()</h2>
+<a id="a3f7090593b0d72708ae797fcf437f3ef" name="a3f7090593b0d72708ae797fcf437f3ef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3f7090593b0d72708ae797fcf437f3ef">&#9670;&#160;</a></span>pcpatch_wkb_valid()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -149,7 +151,13 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const <a class="el" href="meos__pointcloud_8h_a2ddd866faf8fced9f7400b1810bf8b69.html#a2ddd866faf8fced9f7400b1810bf8b69">PCSCHEMA</a> *&#160;</td>
-          <td class="paramname"><em>schema</em>&#160;</td>
+          <td class="paramname"><em>schema</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>errcode</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -165,11 +173,12 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Test the pgPointCloud Well-Known Binary (WKB) of a pcpatch against the schema of its pcid before the library reads it. </p>
-<p >The WKB is the endian flag, the pcid, the compression, the number of points and the data. An uncompressed patch holds the points one after another; a dimensional one holds per dimension its compression byte, its size and its bytes, which <a class="el" href="pcpatch_8c_a52b4a2f6c6e50698fc0bd21f3de30626.html#a52b4a2f6c6e50698fc0bd21f3de30626" title="Test the bytes of a dimension of a dimensional pcpatch WKB against the bytes its compression reads fo...">pcpatch_wkb_dim_valid</a> tests against what the compression reads for the points of the patch. The library reads a dimensional patch without testing its size, so each size is tested here, and an invalid WKB is reported as a text input error before the library reads it. LazPerf is not in the bundled library. </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The WKB is the endian flag, the pcid, the compression, the number of points and the data. An uncompressed patch holds the points one after another; a dimensional one holds per dimension its compression byte, its size and its bytes, which <a class="el" href="pcpatch_8c_a52b4a2f6c6e50698fc0bd21f3de30626.html#a52b4a2f6c6e50698fc0bd21f3de30626" title="Test the bytes of a dimension of a dimensional pcpatch WKB against the bytes its compression reads fo...">pcpatch_wkb_dim_valid</a> tests against what the compression reads for the points of the patch. The library reads a dimensional patch without testing its size, so each size is tested here, and an invalid WKB is reported with the error code of the entry before the library reads it. LazPerf is not in the bundled library. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">wkb</td><td>WKB bytes </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">size</td><td>Number of bytes </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">schema</td><td>Schema of the pcid </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">errcode</td><td>Error code of the entry reading the WKB </td></tr>
   </table>
   </dd>
 </dl>
