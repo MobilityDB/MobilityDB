@@ -24,7 +24,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   right.
 - **A decline is a failure.** A change that turns an answer into a decline does not merge on the
   strength of the answers it keeps, and every data set states its decline floor.
-- **Speed is measured against GEOS called directly**, in instructions, in one process, and a speed
+- **Speed is the kernel speed** of section 4.1 of `doc/specs/meos-exact-geometry.md`: the instructions of GEOS called directly over those of MEOS, in one process, at parity from 1, and a speed
   figure counts only when both sides answer the same rows.
 - **Every number in a pull-request message is measured on its head**, and names its data set and
   its probe.
@@ -64,8 +64,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   Its shuffle (`mec_shuffle` of `meos/src/geo/postgis_funcs.c`) draws from the C library's
   `rand()` on master; MobilityDB #3292 (branch `fix/enclosing-circle-shuffle-own-generator`,
   `e7ecbb2163`) draws from a `pg_prng` generator of its own call. CGAL agrees with every circle of
-  its head over the 1400 geometries of the corpus, and the circle cells cost 0.42, 0.90, 0.79 and
-  0.27 of GEOS called directly.
+  its head over the 1400 geometries of the corpus, and the circle cells read a kernel speed of 2.4, 1.1, 1.3 and 3.7.
 - **The buffer drops a hole by the exact radius of the smallest circle enclosing it**:
   `mec_radius_cmp` of `meos/src/geo/postgis_funcs.c` compares that radius with the distance from the
   points defining the circle, which it never constructs.
@@ -93,7 +92,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   writes the tangent and circle edges in their place.
 - **The written buffer keeps the exact topology where a rounding certificate says so**: every one
   of its decisions is an exact sign, CGAL finds no answer it certifies wrong (1 199 of 1 199
-  natural areas certified), and it owes its speed (1.045 of GEOS called directly at distance 1);
+  natural areas certified), and it owes its speed (kernel speed 0.9569 at distance 1);
   [Exact buffer](EXACT-BUFFER.md), where these steps stand.
 - **The area of a geometry is the double nearest its exact value**: `geom_area` answers it at
   every magnitude, an area beyond the largest double raising "value out of range" and a geometry
@@ -152,16 +151,14 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   point in one function of the relate engine, `relate_is_one_point`, which `geo_is_one_point`
   calls, and answers a temporal point containing or covering a geometry in one function,
   `tpoint_contains_geo`, with its ever and always twin `ea_tpoint_contains_geo`; CGAL agrees on
-  its 752 rows, and contains and covers take 0.619 and 0.620 of GEOS called directly.
+  its 752 rows, and contains and covers read a kernel speed of 1.62 and 1.61.
   MobilityDB #4054 (branch `perf/read-in-place-hot-paths`, MERGED as `8835a8f2a0`) reads two
   geography points in place, through `gs_lwpoint_view`, for the geodetic azimuth and distance;
-  CGAL finds the views of 4000 geography points equal to their extended WKB, and the azimuth and
-  distance take 0.897 and 0.911 of PostGIS 3.6.4 called directly.
+  CGAL finds the views of 4000 geography points equal to their extended WKB, and the azimuth and distance read a speed of 1.11 and 1.10 against PostGIS 3.6.4 called directly.
   MobilityDB #4077 (MERGED as `62ed2d50c5`) answers an empty geometry at
   the entry of the ever/always covers, as contains answers it, and asserts a geometry that is
   not empty in `ea_spatialrel_tspatial_geo`; 7,872 empty-geometry calls and 80,000 random pairs
-  answer as before, CGAL agrees on the 986 rows of g95-geometry, and covers takes 0.531 and
-  0.620 of GEOS called directly.
+  answer as before, CGAL agrees on the 986 rows of g95-geometry, and covers reads a kernel speed of 1.88 and 1.61.
   MobilityDB #4080 (MERGED as `dfb75b5982`) builds the geometry of a box with Z from
   its eight corners, set once (`box3d_corners`), and every polygon of four of them through one
   function (`box3d_face`); CGAL agrees on the 4,000 boxes of box3d (the eight shapes, planar and
@@ -171,18 +168,17 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   straight edge (`dist_segm_edge_pieces`), the arc (`dist_segm_arc_dt`), the walk of the witness
   (`dist_segm_witness_walk`), the entry of a unit (`dist_unit_enter`) and the squared distance
   to a point (`dist_point_quad_coefs`); CGAL agrees on 30,704 rows of the nearest approach of a
-  moving point and of a point or buffer at rest, and the distance of geometries takes 0.176 of GEOS called directly.
+  moving point and of a point or buffer at rest, and the distance of geometries reads a kernel speed of 5.68.
   MobilityDB #4082 (MERGED as `8247705dc8`) reads the nearest approach
   distance, instant and shortest line of a planar temporal point and of a temporal circular
   buffer against a geometry through one function each (`dist_temporal_nad`, `dist_temporal_nai`,
   `dist_temporal_shortestline`), which walk the units of the value once
   (`dist_temporal_units`), and scales far operands in one place
-  (`dist_temporal_far_scaled`); CGAL agrees on the same 30,704 rows, and the distance of
-  geometries takes 0.176 of GEOS called directly.
+  (`dist_temporal_far_scaled`); CGAL agrees on the same 30,704 rows, and the distance of geometries reads a kernel speed of 5.68.
   MobilityDB #4083 (MERGED as `679dca98d8`) keeps the mask of the dimensions
   an operand of a relationship draws with its edges (`relate_operand_dim_mask`), so a geometry a
   context holds walks its rings for it once; CGAL agrees on 342 pairs of areas and trips, and the
-  touches of areal pairs takes 0.947 of GEOS called directly, every relate cell at parity. The
+  touches of areal pairs reads a kernel speed of 1.06, every relate cell at parity. The
   mask the extents test reads (`relate_extents_apart`) moves with the exact deciding of two
   geometries apart.
   MobilityDB #4084 (MERGED as `23978435a6`) reads the position of a
@@ -196,6 +192,4 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
   the nearest approach and the visit of the walk of the units take (`dist_unit_at_rest` sets the
   unit of an instant), and the distance of a disc at rest through one function,
   `dist_disc_nad`, in place of the two copies in `cbuffer.c` and `tcbuffer_distance.c`; CGAL
-  agrees on the same 30,704 rows, and the distance of geometries takes 0.176 of GEOS called
-  directly.
-- **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
+  agrees on the same 30,704 rows, and the distance of geometries reads a kernel speed of 5.68. - **Open pull requests** of this plan on 2026-11-20: this one, MobilityDB #3859, #3861 and #3862.
