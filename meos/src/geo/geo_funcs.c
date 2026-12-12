@@ -6862,6 +6862,22 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
 static bool motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   DyadicWide *const *P, const DyadicWide *negPy, const Edge *e);
 
+/* The centre of a disc moving linearly over a segment at its fraction n / D,
+ * in doubles scaled by D, P = c0 D + n (c1 - c0), each coordinate within
+ * 2^-50 of the magnitude written beside it in @p mag */
+static inline void
+motion_point_scaled(const double *c0, const double *c1, int64 D, int64 n,
+  double *P, double *mag)
+{
+  double dD = (double) D, dn = (double) n;
+  for (int i = 0; i < 2; i++)
+  {
+    P[i] = c0[i] * dD + dn * (c1[i] - c0[i]);
+    mag[i] = fabs(c0[i]) * dD + dn * (fabs(c1[i]) + fabs(c0[i]));
+  }
+  return;
+}
+
 /**
  * @brief Return true if the centre of a disc moving linearly over a segment
  * of @p D microseconds lies inside a face the region edges of a geometry
@@ -6897,11 +6913,9 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
    * crosses no ray; one both of whose ends stand to the right of `P_x`, one
    * on either side of `P_y`, crosses it. Only the edges the doubles leave
    * are read exactly */
-  double dD = (double) D, dn = (double) n;
-  double Pyd = c0[1] * dD + dn * (c1[1] - c0[1]);
-  double Pymag = fabs(c0[1]) * dD + dn * (fabs(c1[1]) + fabs(c0[1]));
-  double Pxd = c0[0] * dD + dn * (c1[0] - c0[0]);
-  double Pxmag = fabs(c0[0]) * dD + dn * (fabs(c1[0]) + fabs(c0[0]));
+  double dD = (double) D, Pd[2], Pmag[2];
+  motion_point_scaled(c0, c1, D, n, Pd, Pmag);
+  double Pxd = Pd[0], Pyd = Pd[1], Pxmag = Pmag[0], Pymag = Pmag[1];
   bool filter = ! x && isfinite(Pyd) && isfinite(Pymag) && isfinite(Pxd) &&
     isfinite(Pxmag) && D <= DWITHIN_GRID_EXACT_N && n <= DWITHIN_GRID_EXACT_N;
   bool inside = false;
@@ -7017,6 +7031,19 @@ point_segm_within_approx(const double *c, double R, double x1, double y1,
     cr * cr + 0x1p-1070 < R2 * ul * (1.0 - 0x1p-44) - 0x1p-1070;
 }
 
+/* Whether a point moving linearly from @p c0 to @p c1 is within a segment
+ * edge @p e by doubles at every fraction, the radius growing linearly from
+ * @p R0 to @p R1: within at both ends (#point_segm_within_approx), since the
+ * distance of the point to a segment less a linear radius is convex in the
+ * fraction */
+static inline bool
+motion_segm_within_ends(const double *c0, double R0, const double *c1,
+  double R1, const Edge *e)
+{
+  return point_segm_within_approx(c0, R0, e->x1, e->y1, e->x2, e->y2) &&
+    point_segm_within_approx(c1, R1, e->x1, e->y1, e->x2, e->y2);
+}
+
 static int point_motion_arc_dwithin_periods(const double *c0,
   const double *c1, double r0, double r1, const Edge *e, double d, int64 D,
   int64 *per);
@@ -7088,6 +7115,29 @@ motion_edges_reach_box(const double *c0, const double *c1, double r0,
   box[2] = by0 - pad;
   box[3] = by1 + pad;
   return;
+}
+
+/**
+ * @brief Return the number of the edges whose box meets the box a disc moving
+ * linearly reaches within a distance (#motion_edges_reach_box), found by the
+ * R-tree of the boxes of the edges, their identifiers written in @p result
+ * @param[in] rtree R-tree of the boxes of the edges
+ * @param[out] result Identifiers of the edges found
+ * @param[in] srid SRID of the boxes of the R-tree
+ * @param[in] c0,c1 Centre of the disc at the start and at the end
+ * @param[in] r0,r1 Radius of the disc at the start and at the end
+ * @param[in] d Distance
+ */
+int
+motion_edges_reach_search(const RTree *rtree, MeosArray *result, int32 srid,
+  const double *c0, const double *c1, double r0, double r1, double d)
+{
+  double box[4];
+  motion_edges_reach_box(c0, c1, r0, r1, d, box);
+  STBox query;
+  stbox_set(true, false, false, srid, box[0], box[1], box[2], box[3], 0, 0,
+    NULL, &query);
+  return rtree_search_intl(rtree, INDEX_OVERLAPS, &query, result);
 }
 
 /* The candidate edges of a walk of a moving disc, all the edges where
@@ -7171,11 +7221,8 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
         &per[2 * np]);
       continue;
     }
-    /* The distance of the centre to the edge less the radius is convex in
-     * the fraction of the segment, so a disc within of the edge at both ends
-     * is within of it throughout, and the segment is one period */
-    if (point_segm_within_approx(c0, r0 + d, e->x1, e->y1, e->x2, e->y2) &&
-        point_segm_within_approx(c1, r1 + d, e->x1, e->y1, e->x2, e->y2))
+    /* Within of the edge throughout, and the segment is one period */
+    if (motion_segm_within_ends(c0, r0 + d, c1, r1 + d, e))
     {
       pfree(per);
       lo[0] = 0;
@@ -15053,6 +15100,140 @@ wide_root_offset_sign(const void *arg, int64 m, double half)
   return - wide_root_cmp(ctx, o->r, &w);
 }
 
+/* The intervals of fractions of [0, 1] at which a disc moving linearly over
+ * a segment meets the candidate edges of a walk (#motion_edges_walk_init),
+ * each end an exact root (#segm_contact_spans, #arc_contact_spans), sorted by
+ * their start, and the arrays they point to */
+typedef struct
+{
+  RootSpan *sp;          /**< The intervals */
+  int nsp;               /**< Their number */
+  WideSturm *st;         /**< The chains of the arcs, or NULL */
+  PolyRoot *pool;        /**< The roots of the arcs, or NULL */
+} MeetSpans;
+
+/* Write in @p ms the intervals of fractions at which a disc moving linearly
+ * over a segment meets the candidate edges in the box of the walk */
+static void
+motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
+  double r0, double r1, const Edge *const *cand, int ncand,
+  const double *box, const WideRoot *f0, const WideRoot *f1, MeetSpans *ms)
+{
+  ms->sp = palloc(sizeof(RootSpan) * (MOTION_EDGE_PERIODS * ncand + 1));
+  ms->nsp = 0;
+  ms->st = NULL;
+  ms->pool = NULL;
+  int narcs = 0;
+  for (int k = 0; k < ncand; k++)
+  {
+    const Edge *e = cand[k];
+    if (motion_edge_out_of_box(e, box))
+      continue;
+    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+    if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
+    {
+      if (! ms->st)
+      {
+        ms->st = palloc(sizeof(WideSturm) * ncand);
+        ms->pool = palloc(sizeof(PolyRoot) * 8 * ncand);
+      }
+      ms->nsp += arc_contact_spans(ctx, c0, c1, r0, r1, e, f0, f1,
+        &ms->st[narcs], &ms->pool[8 * narcs], &ms->sp[ms->nsp]);
+      narcs++;
+      continue;
+    }
+    /* A segment the path of the centre stays farther from than the larger
+     * radius is never met (#motion_segm_beyond) */
+    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
+      continue;
+    ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, f0, f1,
+      &ms->sp[ms->nsp]);
+  }
+  if (ms->nsp > 1)
+    qsort_arg(ms->sp, (size_t) ms->nsp, sizeof(RootSpan), root_span_cmp, ctx);
+  return;
+}
+
+/* Free the arrays of #motion_edges_meet_spans */
+static void
+meet_spans_free(MeetSpans *ms)
+{
+  pfree(ms->sp);
+  if (ms->st)
+  {
+    pfree(ms->st);
+    pfree(ms->pool);
+  }
+  return;
+}
+
+/* The walk over the union of the intervals of #motion_edges_meet_spans and
+ * of the stretches the centre spends inside the area of the geometry, which
+ * is the set of fractions at which the disc meets the geometry: a gap
+ * between two intervals, before the first or after the last, lies wholly
+ * inside or wholly outside the area, the centre crossing no edge there, and
+ * is read at a fraction of it (#motion_point_inside_between) */
+typedef struct
+{
+  DyadicCtx *ctx;
+  const double *c0, *c1;
+  const MotionEdges *me;
+  bool region;           /**< The centre can lie inside the area */
+  const MeetSpans *ms;
+  const WideRoot *f0, *f1;
+  int i;                 /**< The next interval to read */
+} SpanUnion;
+
+/* Set the next interval [lo, hi] of the union, and whether a gap outside the
+ * area comes before it (@p open) and after it (@p close), the ends of the
+ * segment holding no gap; false where none is left */
+static bool
+span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
+  bool *close)
+{
+  DyadicCtx *ctx = u->ctx;
+  const RootSpan *sp = u->ms->sp;
+  int nsp = u->ms->nsp;
+  if (u->i >= nsp)
+    return false;
+  *lo = sp[u->i].lo;
+  *hi = sp[u->i].hi;
+  if (u->i == 0)
+  {
+    /* The gap before the first interval, inside the area, joins it */
+    *open = wide_root_cmp(ctx, lo, u->f0) > 0;
+    if (*open && u->region &&
+        motion_point_inside_between(ctx, u->c0, u->c1, u->me, u->f0, lo))
+      *open = false;
+  }
+  else
+    *open = true;
+  for (u->i++; u->i < nsp; u->i++)
+  {
+    if (wide_root_cmp(ctx, &sp[u->i].lo, hi) <= 0)
+    {
+      if (wide_root_cmp(ctx, &sp[u->i].hi, hi) > 0)
+        *hi = sp[u->i].hi;
+      continue;
+    }
+    if (u->region &&
+        motion_point_inside_between(ctx, u->c0, u->c1, u->me, hi,
+          &sp[u->i].lo))
+    {
+      *hi = sp[u->i].hi;
+      continue;
+    }
+    break;
+  }
+  /* A gap outside after it unless it ends at the end of the segment, or the
+   * gap there lies inside */
+  *close = wide_root_cmp(ctx, hi, u->f1) < 0;
+  if (u->i == nsp && *close && u->region &&
+      motion_point_inside_between(ctx, u->c0, u->c1, u->me, hi, u->f1))
+    *close = false;
+  return true;
+}
+
 /**
  * @brief Return the number of contact instants of a disc moving linearly over
  * a segment of @p D microseconds with a geometry, decided exactly
@@ -15100,81 +15281,17 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
   WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
     f1 = wide_root_quot(ctx, one, one);
-  RootSpan *sp = palloc(sizeof(RootSpan) *
-    (MOTION_EDGE_PERIODS * ncand + 1));
-  /* The chains and the roots of the arcs, which the intervals point to */
-  WideSturm *st = NULL;
-  PolyRoot *pool = NULL;
-  int narcs = 0;
-  int nsp = 0;
-  for (int k = 0; k < ncand; k++)
-  {
-    const Edge *e = cand[k];
-    if (motion_edge_out_of_box(e, box))
-      continue;
-    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
-    {
-      if (! st)
-      {
-        st = palloc(sizeof(WideSturm) * ncand);
-        pool = palloc(sizeof(PolyRoot) * 8 * ncand);
-      }
-      nsp += arc_contact_spans(&dctx, c0, c1, r0, r1, e, &f0, &f1,
-        &st[narcs], &pool[8 * narcs], &sp[nsp]);
-      narcs++;
-      continue;
-    }
-    /* A segment the path of the centre stays farther from than the larger
-     * radius is never met (#motion_segm_beyond) */
-    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
-      continue;
-    nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, &f0, &f1, &sp[nsp]);
-  }
+  MeetSpans ms;
+  motion_edges_meet_spans(ctx, c0, c1, r0, r1, cand, ncand, box, &f0, &f1,
+    &ms);
+  SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
   int count = 0;
-  if (nsp == 0)
-  {
-    pfree(sp);
-    if (st)
-    {
-      pfree(st);
-      pfree(pool);
-    }
-    dyadic_ctx_free(&dctx);
-    return 0;
-  }
-  if (nsp > 1)
-    qsort_arg(sp, (size_t) nsp, sizeof(RootSpan), root_span_cmp, ctx);
-  /* The gap before the first interval, inside the area, joins the union */
-  WideRoot lo = sp[0].lo, hi = sp[0].hi;
-  bool open = wide_root_cmp(ctx, &lo, &f0) > 0;
-  if (open && region &&
-      motion_point_inside_between(ctx, c0, c1, me, &f0, &lo))
-    open = false;
   int64 last = 0;
-  for (int i = 1; i <= nsp && ! (first && count > 0); i++)
+  WideRoot lo, hi;
+  bool open, close;
+  while (! (first && count > 0) &&
+         span_union_next(&u, &lo, &hi, &open, &close))
   {
-    if (i < nsp)
-    {
-      if (wide_root_cmp(ctx, &sp[i].lo, &hi) <= 0)
-      {
-        if (wide_root_cmp(ctx, &sp[i].hi, &hi) > 0)
-          hi = sp[i].hi;
-        continue;
-      }
-      if (region &&
-          motion_point_inside_between(ctx, c0, c1, me, &hi, &sp[i].lo))
-      {
-        hi = sp[i].hi;
-        continue;
-      }
-    }
-    /* An interval of the union [lo, hi], a gap outside after it unless it
-     * ends at the end of the segment, or the gap there inside */
-    bool close = wide_root_cmp(ctx, &hi, &f1) < 0;
-    if (i == nsp && close && region &&
-        motion_point_inside_between(ctx, c0, c1, me, &hi, &f1))
-      close = false;
     const WideRoot *ends[2] = {open ? &lo : NULL, close ? &hi : NULL};
     for (int j = 0; j < 2; j++)
     {
@@ -15195,21 +15312,199 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
         last = mu;
       }
     }
-    if (i < nsp)
-    {
-      lo = sp[i].lo;
-      hi = sp[i].hi;
-      open = true;
-    }
   }
-  pfree(sp);
-  if (st)
-  {
-    pfree(st);
-    pfree(pool);
-  }
+  meet_spans_free(&ms);
   dyadic_ctx_free(&dctx);
   return count;
+}
+
+/* The fractions #always_within_cover reads are n / ALWAYS_WITHIN_D, a power
+ * of 2, so that the point at each is read with the bound of
+ * #motion_point_scaled and the inside test reads it on its filter */
+#define ALWAYS_WITHIN_D 1048576
+/* The stretches #always_within_cover reads in doubles for one segment at
+ * most, before the exact sweep answers the rest of it: where the distance
+ * meets d along a stretch no halving proves it, and each stretch the doubles
+ * read there costs more than a sweep of the edges near the rest */
+#define ALWAYS_WITHIN_STEPS 8
+
+/* The point at the fraction n / D of a segment in doubles, D a power of 2 so
+ * that the division is exact, and a bound on its distance to the exact
+ * point, from the bound of #motion_point_scaled on each coordinate */
+static void
+always_within_point(const double *c0, const double *c1, int64 D, int64 n,
+  double *q, double *err)
+{
+  double P[2], mag[2];
+  motion_point_scaled(c0, c1, D, n, P, mag);
+  q[0] = P[0] / (double) D;
+  q[1] = P[1] / (double) D;
+  *err = 0x1p-50 * (mag[0] + mag[1]) / (double) D;
+  return;
+}
+
+/* Read in doubles the stretch [n0 / D, n1 / D] of a point moving linearly
+ * from @p c0 to @p c1: its ends in @p q0 and @p q1 (#always_within_point),
+ * and in @p sbox the box of what it reaches within @p d
+ * (#motion_edges_reach_box) inside the box @p box of the segment; return
+ * the bound of the doubles, within which every point of the stretch lies of
+ * the segment from q0 to q1 */
+static double
+always_within_stretch(const double *c0, const double *c1, int64 D, int64 n0,
+  int64 n1, double d, const double *box, double *q0, double *q1, double *sbox)
+{
+  double e0, e1;
+  always_within_point(c0, c1, D, n0, q0, &e0);
+  always_within_point(c0, c1, D, n1, q1, &e1);
+  double err = Max(e0, e1);
+  motion_edges_reach_box(q0, q1, 0.0, 0.0, d + err, sbox);
+  for (int j = 0; j < 4; j += 2)
+  {
+    sbox[j] = Max(sbox[j], box[j]);
+    sbox[j + 1] = Min(sbox[j + 1], box[j + 1]);
+  }
+  return err;
+}
+
+/* Return 1 if a point moving linearly over a segment is within @p d of a
+ * geometry at every fraction of [n0 / D, n1 / D], 0 otherwise, decided
+ * exactly: the union of #span_union_next over that stretch, the intervals of
+ * a disc of radius @p d (#motion_edges_meet_spans) bounded by its ends, is
+ * one interval with no gap outside the area at either end; with no interval,
+ * the stretch is within only inside the area. The sweep reads the edges the
+ * stretch can reach within @p d, in the box of the segment @p box */
+static int
+always_within_exact(const double *c0, const double *c1, const MotionEdges *me,
+  const Edge *const *cand, int ncand, const double *box, bool region, double d,
+  int64 D, int64 n0, int64 n1)
+{
+  double q0[2], q1[2], sbox[4];
+  always_within_stretch(c0, c1, D, n0, n1, d, box, q0, q1, sbox);
+  DyadicCtx dctx;
+  dyadic_ctx_init(&dctx, true);
+  DyadicCtx *ctx = &dctx;
+  DyadicWideArena *ar = &dctx.warena;
+  const DyadicWide *wD = dyadic_wide_of_int64(ar, D);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_of_int64(ar, n0), wD),
+    f1 = wide_root_quot(ctx, dyadic_wide_of_int64(ar, n1), wD);
+  MeetSpans ms;
+  motion_edges_meet_spans(ctx, c0, c1, d, d, cand, ncand, sbox, &f0, &f1,
+    &ms);
+  int result;
+  if (ms.nsp == 0)
+    result = region && motion_point_inside_between(ctx, c0, c1, me, &f0,
+      &f1);
+  else
+  {
+    SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
+    WideRoot lo, hi;
+    bool open, close;
+    result = span_union_next(&u, &lo, &hi, &open, &close) && ! open &&
+      ! close;
+  }
+  meet_spans_free(&ms);
+  dyadic_ctx_free(&dctx);
+  return result;
+}
+
+/* Read in doubles whether a point moving linearly over a segment is within
+ * @p d of a geometry at every fraction of [n0 / D, n1 / D], on the edges the
+ * stretch can reach within @p d (#motion_edges_reach_box): 1 where they prove
+ * it, 0 where they prove it farther at one fraction. Within: of one segment
+ * at both ends of the stretch, its distance to it convex
+ * (#point_segm_within_approx), or inside the area at the start of a stretch
+ * that comes near no edge (#motion_segm_beyond, #motion_point_inside_segms).
+ * Farther: at the middle, farther than @p d from every edge and outside the
+ * area there. Otherwise each half is read in turn, from the left, so that
+ * every fraction before @p n0 is proven within when the doubles stop: at an
+ * arc, whose distance is not convex, at a stretch of one fraction, or past
+ * @p steps stretches, which each stretch read spends. The exact sweep then
+ * answers the rest of the segment, [n0 / D, 1], at once
+ * (#always_within_exact), and its answer, 0 or 2, ends the reading */
+static int
+always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
+  const Edge *const *cand, int ncand, const double *box, bool region, double d,
+  int64 D, int64 n0, int64 n1, int *steps)
+{
+  if (--(*steps) < 0)
+    return 2 * always_within_exact(c0, c1, me, cand, ncand, box, region, d, D,
+      n0, D);
+  double q0[2], q1[2], sbox[4];
+  double err = always_within_stretch(c0, c1, D, n0, n1, d, box, q0, q1,
+    sbox);
+  bool arcs = false, apart = true;
+  for (int k = 0; k < ncand; k++)
+  {
+    const Edge *e = cand[k];
+    if (motion_edge_out_of_box(e, sbox))
+      continue;
+    if (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC)
+    {
+      arcs = true;
+      continue;
+    }
+    if (motion_segm_within_ends(q0, d - err, q1, d - err, e))
+      return 1;
+    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+    if (apart && ! motion_segm_beyond(q0, q1, a, b, err))
+      apart = false;
+  }
+  if (! arcs && apart && region &&
+      motion_point_inside_segms(c0, c1, D, n0, NULL, me))
+    return 1;
+  if (arcs || n1 - n0 < 2)
+    return 2 * always_within_exact(c0, c1, me, cand, ncand, box, region, d, D,
+      n0, D);
+  int64 m = (n0 + n1) / 2;
+  double qm[2], em;
+  always_within_point(c0, c1, D, m, qm, &em);
+  bool beyond = true;
+  for (int k = 0; k < ncand && beyond; k++)
+  {
+    const Edge *e = cand[k];
+    if (motion_edge_out_of_box(e, sbox))
+      continue;
+    const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
+    beyond = motion_segm_beyond(qm, qm, a, b, d + em);
+  }
+  if (beyond && ! (region && motion_point_inside_segms(c0, c1, D, m, NULL, me)))
+    return 0;
+  int left = always_within_cover(c0, c1, me, cand, ncand, box, region, d, D,
+    n0, m, steps);
+  if (left != 1)
+    return left;
+  return always_within_cover(c0, c1, me, cand, ncand, box, region, d, D,
+    m, n1, steps);
+}
+
+/**
+ * @brief Return 1 if a point moving linearly over a segment stays within a
+ * distance of a geometry at every fraction of it, 0 otherwise, decided
+ * exactly
+ * @details The point is within @p d of the geometry where a disc of radius
+ * @p d centred on it meets the geometry, so it is within throughout where the
+ * union of #span_union_next is one interval with no gap outside the area at
+ * either end, the intervals those of a disc of constant radius @p d
+ * (#motion_edges_meet_spans). Before it, the doubles answer where they
+ * prove it (#always_within_cover)
+ * @param[in] c0,c1 The point at the start and at the end
+ * @param[in] me Edges of the geometry (#motion_edges_init)
+ * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
+ * @p me whose box meets the box of #motion_edges_reach_box, or NULL to read
+ * all the edges
+ * @param[in] d Distance, finite and positive
+ */
+int
+motion_edges_always_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d)
+{
+  assert(d > 0.0);
+  double box[4];
+  bool region = motion_edges_walk_init(c0, c1, d, d, me, 0.0, &cand,
+    &ncand, box);
+  int steps = ALWAYS_WITHIN_STEPS;
+  return always_within_cover(c0, c1, me, cand, ncand, box, region, d,
+    ALWAYS_WITHIN_D, 0, ALWAYS_WITHIN_D, &steps) != 0;
 }
 
 

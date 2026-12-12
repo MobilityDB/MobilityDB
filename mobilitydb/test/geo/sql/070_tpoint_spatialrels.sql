@@ -822,3 +822,10 @@ SELECT aIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', 
 SELECT aDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
 SELECT aDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(1 1)@2001-01-02}', geometry 'Point(1 1)', 0);
 SELECT aDwithin(tgeompoint 'Interp=Step;[Point(0.5 0)@2001-01-01, Point(0.7 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
+/* The always quantifier reads the value over continuous time: a single instant farther than the distance makes it false */
+SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.49999999999999994);
+SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.6 0.5)@2001-01-02]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 1);
+SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 0.99);

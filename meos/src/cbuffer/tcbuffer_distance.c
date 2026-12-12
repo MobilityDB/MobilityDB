@@ -1338,13 +1338,8 @@ tcbufferseg_edges_ctx(const Cbuffer *cb1, const Cbuffer *cb2, double dist,
   c1[1] = p2->y;
   /* The R-tree holds the boxes of the edges and meets the box of the reach
    * wherever the engine's own test does, so it gives every candidate */
-  double box[4];
-  motion_edges_reach_box(c0, c1, cb1->radius, cb2->radius, dist, box);
-  STBox query;
-  stbox_set(true, false, false, 0, box[0], box[1], box[2], box[3], 0, 0,
-    NULL, &query);
-  int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
-    dist_pip_results);
+  int ncand = motion_edges_reach_search(ctx->g.rtree, dist_pip_results, 0, c0,
+    c1, cb1->radius, cb2->radius, dist);
   for (int j = 0; j < ncand; j++)
     ctx->cand[j] = &ctx->g.segs[INDEX_RESULT_ID_N(dist_pip_results, j)];
   return ncand;
