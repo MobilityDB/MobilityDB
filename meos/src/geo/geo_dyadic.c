@@ -3542,6 +3542,27 @@ plane_cross_dot_sign(const double *a, const double *b, const double *c,
   return sign;
 }
 
+/* The values `n . (p - a)` and `n . n` in doubles, with
+ * `n = (b - a) x (c - a)`, each component of n within 2^-50 of its bound
+ * (#dbl_cross3), and the sums E1 and S2 within 2^-48 of which the two values
+ * lie where they lie inside 2^-900 and 2^900, a product that underflows
+ * included: E1 the sum of those bounds times |p - a|, and S2 the sum of their
+ * squares plus DBL_MIN, which covers the squares that underflow
+ * (#plane_point_offset_sign, #plane_point_distance_range) */
+static inline void
+plane_point_dbl_values(const double *a, const double *b, const double *c,
+  const double *p, double *en, double *nn, double *e1, double *s2)
+{
+  double xn[3], mn[3];
+  dbl_cross3(a, b, a, c, xn, mn);
+  double w0 = p[0] - a[0], w1 = p[1] - a[1], w2 = p[2] - a[2];
+  *en = xn[0] * w0 + xn[1] * w1 + xn[2] * w2;
+  *nn = xn[0] * xn[0] + xn[1] * xn[1] + xn[2] * xn[2];
+  *e1 = mn[0] * fabs(w0) + mn[1] * fabs(w1) + mn[2] * fabs(w2);
+  *s2 = mn[0] * mn[0] + mn[1] * mn[1] + mn[2] * mn[2] + DBL_MIN;
+  return;
+}
+
 /**
  * @brief Return the sign of the distance of a point to a plane less a
  * distance, computed exactly for any finite doubles
@@ -3561,31 +3582,21 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
   const double *p, double d)
 {
   assert(d >= 0.0);
-  /* In doubles first: with each component of n within 2^-50 of its bound
-   * (#dbl_cross3), n . (p - a) lies within 2^-48 of E1, the sum of those
-   * bounds times |p - a|, and n . n within 2^-48 of S2, the sum of their
-   * squares plus DBL_MIN, which covers the squares that underflow before d^2
-   * scales them, so the value lies within 2^-46 of E1^2 + d^2 S2 where that
-   * sum lies inside 2^-900 and 2^900 and d^2 is normal or zero */
+  /* In doubles first: n . (p - a) lies within 2^-48 of E1 and n . n within
+   * 2^-48 of S2 (#plane_point_dbl_values), S2 covering the squares that
+   * underflow before d^2 scales them, so the value lies within 2^-46 of
+   * E1^2 + d^2 S2 where that sum lies inside 2^-900 and 2^900 and d^2 is
+   * normal or zero */
   if (d == 0.0 || d >= 0x1p-450)
   {
-    double xn[3], mn[3];
-    dbl_cross3(a, b, a, c, xn, mn);
-    double w0 = p[0] - a[0], w1 = p[1] - a[1], w2 = p[2] - a[2];
-    double en = xn[0] * w0 + xn[1] * w1 + xn[2] * w2;
-    double nn = xn[0] * xn[0] + xn[1] * xn[1] + xn[2] * xn[2];
-    double e1 = mn[0] * fabs(w0) + mn[1] * fabs(w1) + mn[2] * fabs(w2);
-    double s2 = mn[0] * mn[0] + mn[1] * mn[1] + mn[2] * mn[2] + DBL_MIN;
+    double en, nn, e1, s2;
+    plane_point_dbl_values(a, b, c, p, &en, &nn, &e1, &s2);
     double val = en * en - d * d * nn, mag = e1 * e1 + d * d * s2;
     if (mag >= 0x1p-900 && mag <= 0x1p900 && fabs(val) > 0x1p-46 * mag)
       return (val > 0.0) ? 1 : -1;
   }
-  DDBound u[3], v[3], w[3], n[3], dd;
-  ddb_diff3(b, a, u);
-  ddb_diff3(c, a, v);
-  ddb_diff3(p, a, w);
-  ddb_cross3(u, v, n);
-  DDBound en = ddb_dot3(n, w), nn = ddb_dot3(n, n);
+  DDBound en, nn, dd;
+  plane_point_ddb_values(a, b, c, p, &en, &nn);
   dd.hi = d; dd.lo = 0.0; dd.e = 0.0;
   /* An exact zero, which the filter does not tell (#vector_triple_sign) */
   DDBound val = ddb_sub(ddb_mul(en, en), ddb_mul(ddb_mul(dd, dd), nn));
@@ -3596,18 +3607,123 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
     return sign;
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
-  DyadicWide *wu[3], *wv[3], *ww[3], *wn[3];
-  wide_diff(&ar, b, a, wu, 3);
-  wide_diff(&ar, c, a, wv, 3);
-  wide_diff(&ar, p, a, ww, 3);
-  wide_cross3(&ar, wu, wv, wn);
-  const DyadicWide *wen = wide_dot(&ar, wn, ww, 3),
-    *wnn = wide_dot(&ar, wn, wn, 3);
+  DyadicWide *wen, *wnn;
+  plane_point_wide_values(&ar, a, b, c, p, &wen, &wnn);
   const DyadicWide *wd = dyadic_wide_of_double(&ar, d);
   sign = dyadic_wide_product_cmp(&ar, wen, wen, dyadic_wide_mul(&ar, wd, wd),
     wnn);
   dyadic_wide_arena_free(&ar);
   return sign;
+}
+
+/**
+ * @brief Set in @p en and @p nn the values `n . (p - a)` and `n . n`, with
+ * `n = (b - a) x (c - a)`, formed on pairs of doubles carrying a bound on
+ * their error (#DDBound), the tier of #plane_point_offset_sign and
+ * #plane_point_distance_exact ahead of #DyadicWide
+ * @param[in] a,b,c Three points spanning the plane, three coordinates each
+ * @param[in] p Point, three coordinates
+ * @param[out] en,nn The two values
+ */
+void
+plane_point_ddb_values(const double *a, const double *b, const double *c,
+  const double *p, DDBound *en, DDBound *nn)
+{
+  DDBound u[3], v[3], w[3], n[3];
+  ddb_diff3(b, a, u);
+  ddb_diff3(c, a, v);
+  ddb_diff3(p, a, w);
+  ddb_cross3(u, v, n);
+  *en = ddb_dot3(n, w);
+  *nn = ddb_dot3(n, n);
+}
+
+/**
+ * @brief Set in @p en and @p nn the values `n . (p - a)` and `n . n`, with
+ * `n = (b - a) x (c - a)`, read on #DyadicWide in @p ar for any finite
+ * coordinates, as #segment_interior_wide_values forms the values of two
+ * segments
+ * @param[in] ar Arena
+ * @param[in] a,b,c Three points spanning the plane, three coordinates each
+ * @param[in] p Point, three coordinates
+ * @param[out] en,nn The two values
+ */
+void
+plane_point_wide_values(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *p, DyadicWide **en, DyadicWide **nn)
+{
+  DyadicWide *u[3], *v[3], *w[3], *n[3];
+  wide_diff(ar, b, a, u, 3);
+  wide_diff(ar, c, a, v, 3);
+  wide_diff(ar, p, a, w, 3);
+  wide_cross3(ar, u, v, n);
+  *en = wide_dot(ar, n, w, 3);
+  *nn = wide_dot(ar, n, n, 3);
+}
+
+/**
+ * @brief Return true if the doubles bound the distance of a point to a
+ * plane, setting in the last two arguments a lower and an upper bound of it,
+ * as #segment_distance_range bounds the distance of two segments
+ * @details With `n = (b - a) x (c - a)`, the distance is
+ * `|n . (p - a)| / sqrt(n . n)`. Its two values in doubles lie within 2^-48 of
+ * E1 and of S2 (#plane_point_dbl_values), a product that underflows included,
+ * where E1^2 and S2 lie inside 2^-900 and 2^900, so each is read within
+ * 2^-44 of E1 and of S2, the margin past 2^-48 holding their own rounding,
+ * and the distance is bounded as the distance of the lines of two segments is
+ * (#segment_interior_bounds), a lower bound below 0 read as 0
+ * @param[in] a,b,c Three points spanning the plane, three coordinates each
+ * @param[in] p Point, three coordinates
+ * @param[out] lo,hi Bounds of the distance
+ */
+bool
+plane_point_distance_range(const double *a, const double *b, const double *c,
+  const double *p, double *lo, double *hi)
+{
+  double en, nn, e1, s2;
+  plane_point_dbl_values(a, b, c, p, &en, &nn, &e1, &s2);
+  double e2 = e1 * e1;
+  if (! (e2 >= 0x1p-900 && e2 <= 0x1p900 && s2 >= 0x1p-900 &&
+      s2 <= 0x1p900))
+    return false;
+  const double est[4] = {en, 0x1p-44 * e1, nn, 0x1p-44 * s2};
+  if (! segment_interior_bounds(est, lo, hi))
+    return false;
+  if (*lo < 0.0)
+    *lo = 0.0;
+  return true;
+}
+
+/**
+ * @brief Return the double nearest the distance of a point to a plane, a tie
+ * going to the even double
+ * @details With `n = (b - a) x (c - a)`, the squared distance is the rational
+ * `(n . (p - a))^2 / (n . n)`, its root rounded once from its values on pairs
+ * of doubles where their bound decides the double (#plane_point_ddb_values,
+ * #ddb_nearest_root), and otherwise from its values held exactly on
+ * #DyadicWide (#plane_point_wide_values, #dyadic_wide_nearest_root), as
+ * #segment_interior_distance rounds the distance of two lines, so no rounded
+ * value decides the answer
+ * @param[in] a,b,c Three points spanning the plane, not collinear, three
+ * coordinates each
+ * @param[in] p Point, three coordinates
+ */
+double
+plane_point_distance_exact(const double *a, const double *b, const double *c,
+  const double *p)
+{
+  DDBound en, nn;
+  plane_point_ddb_values(a, b, c, p, &en, &nn);
+  double result;
+  if (ddb_nearest_root(ddb_mul(en, en), nn, &result))
+    return result;
+  DyadicWideArena ar;
+  dyadic_wide_arena_init(&ar);
+  DyadicWide *wen, *wnn;
+  plane_point_wide_values(&ar, a, b, c, p, &wen, &wnn);
+  result = dyadic_wide_nearest_root(&ar, dyadic_wide_mul(&ar, wen, wen), wnn);
+  dyadic_wide_arena_free(&ar);
+  return result;
 }
 
 /**

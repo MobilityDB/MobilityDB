@@ -1872,6 +1872,15 @@ typedef struct
   uint32_t count;                /**< Number of pairs read */
 } GeomDistanceCands;
 
+/**
+ * @brief Return the least of @p bound and of a distance two geometries reach,
+ * found apart from their segments and read with @p arg, as #DistCandsAnswer
+ * answers a candidate with its caller's payload (#geom_distance_walk), given
+ * the boxes of their point arrays where the walk reads them, NULL otherwise
+ */
+typedef double (*GeomDistanceUpper)(void *arg, double bound,
+  const double *boxes1, const double *boxes2);
+
 static bool geom_distance_cands_held(DistCands *t, const void *payload);
 
 /* Set up the candidates of a walk, @p minhi seeding the least upper bound */
@@ -2151,13 +2160,21 @@ geom_distance_visit(const double *a, const double *b, const double *c,
  * by its distance, and the answer is above @p cut where none is within it. A
  * pair kept is the only one whose distance can reach @p cut, so no other is
  * read
+ * @param[in] upper,arg Where not NULL, a distance the two geometries reach
+ * found apart (#GeomDistanceUpper), read with @p arg once the pairs are
+ * bounded and before any is answered: it lowers the least upper bound of the
+ * pairs, so a pair whose lower bound lies above it is never answered, and the
+ * answer is then the double nearest the least distance of two segments where
+ * that distance is at most the distance found, and otherwise a value not
+ * below it
  * @return DBL_MAX where a list holds no point, an infinity where the distance
  * exceeds the largest double
  */
 static pg_attribute_always_inline double
 geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
   const POINTARRAY *const *arr2, uint32_t n2, int ndims,
-  const double *bounds, const double *cut, bool *within)
+  const double *bounds, const double *cut, bool *within,
+  GeomDistanceUpper upper, void *arg)
 {
   /* Two single segments, a point being one of no length, are the kernel's
    * own question */
@@ -2334,8 +2351,18 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       -INFINITY);
   }
   else
+  {
+    /* A distance the geometries reach, found apart below the least upper
+     * bound of the pairs, is the bound the pairs start from */
+    if (upper)
+    {
+      double u = upper(arg, dist_cands_bound(&s.t), boxes[0], boxes[1]);
+      if (u < s.t.minhi)
+        s.t.minhi = u;
+    }
     dist_cands_settle(&s.t, &geom_distance_cands_held,
       cut ? *cut : -INFINITY, 0.0);
+  }
   double best = s.t.best;
   dist_cands_free(&s.t);
   for (int g = 0; g < 2; g++)
@@ -2481,7 +2508,7 @@ geom_distance3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double best = geom_distance_walk(
     (const POINTARRAY *const *) faces[0].arrs, faces[0].narrs,
     (const POINTARRAY *const *) faces[1].arrs, faces[1].narrs, 3, pbounds, cut,
-    within);
+    within, NULL, NULL);
   geom_faces_free(&faces[0]);
   geom_faces_free(&faces[1]);
   return best;
@@ -3008,6 +3035,9 @@ geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     geom_max_distance3d(gs1, gs2) : geom_max_distance2d(gs1, gs2);
 }
 
+static bool geom_distance3d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
+
 /**
  * @ingroup meos_internal_geo_base_dist
  * @brief Return the 3D distance between two geometries
@@ -3074,6 +3104,13 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return dl.distance;
   }
 
+  /* Two geometries of points, segments and faces lying exactly in a plane,
+   * a solid among them: the double nearest their distance */
+  double faces;
+  if (geom_distance3d_faces(gs1, gs2, &faces))
+    return ensure_finite_result(faces) ? faces : -1.0;
+
+  /* A polygon not lying in a plane, a solid inside a collection or an arc */
   LWGEOM *geom1, *geom2;
   if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1.0;
@@ -4256,7 +4293,8 @@ geom_faces_distance2d(GeomFaces *g1, GeomFaces *g2,
 {
   double best = geom_distance_walk(
     (const POINTARRAY *const *) g1->arrs, g1->narrs,
-    (const POINTARRAY *const *) g2->arrs, g2->narrs, 2, NULL, cut, within);
+    (const POINTARRAY *const *) g2->arrs, g2->narrs, 2, NULL, cut, within,
+    NULL, NULL);
   /* Where no segment meets the other geometry, a point of one inside a face
    * of the other makes the distance 0 */
   if (! (best == 0.0 || best == DBL_MAX || (cut && best < *cut)) &&
@@ -4424,24 +4462,45 @@ geom_face_inside(const GeomFace *f, const double *p, const double *q)
 }
 
 /**
+ * @brief Return true if no point of a box, its least coordinates @p lo and its
+ * greatest @p hi, has its foot on the plane of a face inside the face within a
+ * distance of it
+ * @details Across an axis the foot of a point is the point on the two other
+ * axes, outside the face where it lies outside its box; and a gap of the box
+ * to the box of the face along an axis above the distance puts every point
+ * farther than it, the gap rounded once lying above a double only where the
+ * gap does, rounding being monotone. A box of one point is that point
+ */
+static inline bool
+geom_face_box_beyond(const GeomFace *f, const double *lo, const double *hi,
+  double dist)
+{
+  for (int j = 0; j < 3; j++)
+  {
+    if (f->naxis >= 0 && j != f->naxis)
+    {
+      if (hi[j] < f->lo[j] || lo[j] > f->hi[j])
+        return true;
+    }
+    else if (f->lo[j] - hi[j] > dist || lo[j] - f->hi[j] > dist)
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return true if the foot of a point on the plane of a face lies inside
  * the face and the point lies within a distance of that plane
  * @details The point lies within the distance of the plane exactly
  * (#plane_point_offset_sign), and its foot inside the face (#geom_face_inside).
- * A gap of the point to the box of the face along an axis above the distance
- * in doubles lies above it exactly, past the rounding of the gap, which passes
- * over a far face
+ * A point beyond the face, as its box of one point reads it
+ * (#geom_face_box_beyond), is passed over
  */
-static bool
+static pg_attribute_always_inline bool
 geom_face_point_within(const GeomFace *f, const double *p, double dist)
 {
-  for (int k = 0; k < 3; k++)
-  {
-    double gap = (p[k] < f->lo[k]) ? f->lo[k] - p[k] :
-      ((p[k] > f->hi[k]) ? p[k] - f->hi[k] : 0.0);
-    if (gap > dist * (1.0 + 0x1p-50) + 0x1p-1060)
-      return false;
-  }
+  if (geom_face_box_beyond(f, p, p, dist))
+    return false;
   /* A plane across an axis reads the gap on that axis (#axis_offset_sign) */
   int s = (f->naxis >= 0) ?
     axis_offset_sign(p[f->naxis], f->a[f->naxis], dist) :
@@ -4457,7 +4516,7 @@ geom_face_point_within(const GeomFace *f, const double *p, double dist)
  * (#geom_face_inside). Boxes that do not overlap pass over the pair, a
  * comparison of coordinates
  */
-static bool
+static pg_attribute_always_inline bool
 geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
 {
   for (int k = 0; k < 3; k++)
@@ -4469,11 +4528,22 @@ geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
 }
 
 /**
- * @brief Return true if a vertex of one geometry is within a distance of a face
- * of the other, or a segment of one crosses a face of the other
+ * @brief Return true if a vertex of one geometry lies within a distance of the
+ * plane of a face of the other with its foot inside the face
+ * (#geom_face_point_within) where @p within is asked, or a segment of one
+ * crosses a face of the other strictly inside it (#geom_face_segment_cross)
+ * where @p cross is asked, each segment read at the vertex that ends it
+ * @details The walk stops at the first vertex or segment so found. The flags
+ * are constants at each caller, which the inlining specializes
+ * @param[in] g1 Geometry whose faces are read, its planes read
+ * @param[in] g2 Geometry whose vertices and segments are read
+ * @param[in] dist Distance
+ * @param[in] within Whether to read the vertices within the distance
+ * @param[in] cross Whether to read the segments crossing a face
  */
-static bool
-geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+static pg_attribute_always_inline bool
+geom_faces_walk(const GeomFaces *g1, const GeomFaces *g2, double dist,
+  bool within, bool cross)
 {
   for (uint32_t i = 0; i < g1->nfaces; i++)
   {
@@ -4485,18 +4555,157 @@ geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
       for (uint32_t v = 0; v < pa->npoints; v++)
       {
         const double *p = geom_pa_point(pa, st, v);
-        if (geom_face_point_within(f, p, dist))
+        if (within && geom_face_point_within(f, p, dist))
           return true;
-        if (v > 0)
-        {
-          const double *o = geom_pa_point(pa, st, v - 1);
-          if (geom_face_segment_cross(f, o, p))
-            return true;
-        }
+        if (cross && v > 0 &&
+            geom_face_segment_cross(f, geom_pa_point(pa, st, v - 1), p))
+          return true;
       }
     }
   }
   return false;
+}
+
+/** A vertex of one geometry and a face of the other its foot lies inside
+ * (#GeomFacesCands) */
+typedef struct
+{
+  const GeomFace *f;         /**< The face */
+  const double *p;           /**< The vertex */
+} GeomFaceCand;
+
+/**
+ * @brief The vertices of two geometries in 3D over the inside of a face of the
+ * other, the candidates of their distance that the segments do not read
+ * (#DistCands), as #GeomDistanceCands holds the pairs of segments
+ */
+typedef struct
+{
+  DistCands t;               /**< The running minimum, first */
+  const GeomFaces *g1, *g2;  /**< The geometries, their planes read */
+  bool read;                 /**< Whether the vertices are read */
+} GeomFacesCands;
+
+/**
+ * @brief Hold each vertex of one geometry whose foot on the plane of a face of
+ * the other lies inside the face (#geom_face_inside), by the bounds in doubles
+ * of its distance to the plane, where its lower bound reaches the least upper
+ * bound held
+ * @details The bounds of a face across an axis are the difference of the
+ * coordinates on that axis moved out past its rounding, and otherwise
+ * #plane_point_distance_range, and the foot is read only where the lower bound
+ * reaches the least upper bound. A point array whose box, or a vertex, lies
+ * beyond a face is passed over (#geom_face_box_beyond). A foot on the boundary
+ * of the face lies on one of its segments, at the same distance
+ * @param[in,out] u Candidates
+ * @param[in] g1 Geometry whose faces are read, its planes read
+ * @param[in] g2 Geometry whose vertices are read
+ * @param[in] boxes Boxes of the point arrays of @p g2, as #geom_distance_walk
+ * reads them, NULL where it does not
+ */
+static void
+geom_faces_vertices_hold(GeomFacesCands *u, const GeomFaces *g1,
+  const GeomFaces *g2, const double *boxes)
+{
+  for (uint32_t i = 0; i < g1->nfaces; i++)
+  {
+    const GeomFace *f = &g1->faces[i];
+    for (uint32_t k = 0; k < g2->narrs; k++)
+    {
+      if (boxes && geom_face_box_beyond(f, &boxes[6 * k], &boxes[6 * k + 3],
+          dist_cands_bound(&u->t)))
+        continue;
+      const POINTARRAY *pa = g2->arrs[k];
+      size_t st = geom_pa_stride(pa);
+      for (uint32_t v = 0; v < pa->npoints; v++)
+      {
+        const double *p = geom_pa_point(pa, st, v);
+        double up = dist_cands_bound(&u->t);
+        if (geom_face_box_beyond(f, p, p, up))
+          continue;
+        double lo = 0.0, hi = INFINITY;
+        if (f->naxis >= 0)
+        {
+          double d = fabs(p[f->naxis] - f->a[f->naxis]);
+          lo = d * (1.0 - 0x1p-50);
+          hi = d * (1.0 + 0x1p-50);
+        }
+        else if (! plane_point_distance_range(f->a, f->b, f->c, p, &lo, &hi))
+        {
+          lo = 0.0;
+          hi = INFINITY;
+        }
+        if (lo > up || ! geom_face_inside(f, p, NULL))
+          continue;
+        GeomFaceCand *c = dist_cands_push(&u->t, lo, hi);
+        *c = (GeomFaceCand) {f, p};
+      }
+    }
+  }
+  return;
+}
+
+/**
+ * @brief Hold the vertices of two geometries over the inside of a face of the
+ * other below @p bound (#geom_faces_vertices_hold), and return the least of
+ * @p bound and of their upper bounds, as #geom_distance_walk reads a
+ * #GeomDistanceUpper
+ * @param[in,out] arg Candidates, a #GeomFacesCands
+ * @param[in] bound Distance the geometries reach
+ * @param[in] boxes1,boxes2 Boxes of the point arrays of the geometries, NULL
+ * where the walk does not read them
+ */
+static double
+geom_faces_upper(void *arg, double bound, const double *boxes1,
+  const double *boxes2)
+{
+  GeomFacesCands *u = (GeomFacesCands *) arg;
+  if (bound < u->t.minhi)
+    u->t.minhi = bound;
+  geom_faces_vertices_hold(u, u->g1, u->g2, boxes2);
+  geom_faces_vertices_hold(u, u->g2, u->g1, boxes1);
+  u->read = true;
+  return u->t.minhi;
+}
+
+/**
+ * @brief Answer exactly a vertex held over a face (#GeomFaceCand), its
+ * distance to a face across an axis the difference of the coordinates on that
+ * axis, rounded once, and to any other face the double nearest its distance to
+ * the plane (#plane_point_distance_exact), as #geom_distance_cands_held answers
+ * a pair of segments (#dist_cands_settle)
+ */
+static bool
+geom_faces_cands_held(DistCands *t, const void *payload)
+{
+  const GeomFaceCand *c = payload;
+  const GeomFace *f = c->f;
+  double d = (f->naxis >= 0) ? fabs(c->p[f->naxis] - f->a[f->naxis]) :
+    plane_point_distance_exact(f->a, f->b, f->c, c->p);
+  if (d < t->best)
+    t->best = d;
+  return false;
+}
+
+/**
+ * @brief Return true if a segment of one geometry crosses a face of the other
+ * strictly inside it (#geom_faces_walk)
+ */
+static bool
+geom_faces_segments_cross(const GeomFaces *g1, const GeomFaces *g2)
+{
+  return geom_faces_walk(g1, g2, 0.0, false, true);
+}
+
+/**
+ * @brief Return true if a vertex of one geometry is within a distance of a face
+ * of the other, or a segment of one crosses a face of the other
+ * (#geom_faces_walk)
+ */
+static bool
+geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+{
+  return geom_faces_walk(g1, g2, dist, true, true);
 }
 
 /** Directions of the rays of #geom_faces_solid_point, none along an axis */
@@ -4822,6 +5031,31 @@ geom_faces_gs_beyond(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return 1 if a part of one of two geometries lies inside a solid the
+ * other is, 0 if none does, and -1, raising an error, where no ray decides
+ * (#geom_faces_solid_contains)
+ * @param[in] gs1,gs2 Geometries, read for whether each is a solid
+ * @param[in] g1,g2 Their faces, the planes read (#geom_faces_planes)
+ */
+static int
+geom_faces_solids_contain(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  const GeomFaces *g1, const GeomFaces *g2)
+{
+  int in = 0;
+  if (geom_is_solid(gs1))
+    in = geom_faces_solid_contains(g1, g2);
+  if (in == 0 && geom_is_solid(gs2))
+    in = geom_faces_solid_contains(g2, g1);
+  if (in < 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "No ray decides whether a geometry lies inside a solid");
+    return -1;
+  }
+  return in;
+}
+
+/**
  * @brief Return true if two geometries with Z of points, segments and faces
  * lying exactly in a plane are within a distance, exactly, setting the answer
  * in the last argument, and false where a geometry is not of these
@@ -4861,7 +5095,8 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     bool within = false;
     double nearest = geom_distance_walk(
       (const POINTARRAY *const *) g1.arrs, g1.narrs,
-      (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, &dist, &within);
+      (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, &dist, &within,
+      NULL, NULL);
     if (nearest != dist)
       *result = nearest < dist;
     else
@@ -4889,21 +5124,102 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     {
       if (! planes)
         ok = geom_faces_planes(&g1) && geom_faces_planes(&g2);
-      if (ok && geom_is_solid(gs1))
-        in = geom_faces_solid_contains(&g1, &g2);
-      if (ok && in == 0 && geom_is_solid(gs2))
-        in = geom_faces_solid_contains(&g2, &g1);
+      if (ok)
+        in = geom_faces_solids_contain(gs1, gs2, &g1, &g2);
     }
     if (in < 0)
     {
       geom_faces_free(&g1);
       geom_faces_free(&g2);
       *result = false;
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
-        "No ray decides whether a geometry lies inside a solid");
       return true;
     }
     *result = *result || in > 0;
+  }
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Return true if two geometries with Z are of points, segments and
+ * faces lying exactly in a plane, setting in the last argument the double
+ * nearest their distance, and false where a geometry is not of these
+ * (#geom_faces_init, #geom_faces_planes)
+ * @details Two such geometries are nearest at two points of their segments, at
+ * a vertex of one and its foot inside a face of the other, or meet where a
+ * segment of one crosses a face of the other, as #geom_dwithin3d_faces reads
+ * them: two points inside two faces are nearest only where the faces are
+ * parallel, and the distance is then also reached at the boundary of one of
+ * them. Rounding is monotone, so the least of the doubles nearest the
+ * distances of these pairs is the double nearest the least distance, as
+ * #geom_distance_walk reads the segments and #geom_faces_cands_held the
+ * vertices. A segment crossing a face answers 0 (#geom_faces_segments_cross).
+ * The faces are read before any pair is answered exactly: the vertices over
+ * the inside of a face are held by the bounds in doubles of their distance
+ * (#geom_faces_upper) once the pairs of segments are bounded, and the least
+ * upper bound of all is the bound their exact answers start from, so a pair
+ * or a vertex farther than it is never answered. A solid also holds what lies
+ * inside it, at a distance of 0 (#geom_faces_solids_contain)
+ * @param[in] gs1,gs2 Geometries with Z, not empty
+ * @param[out] result The double nearest their distance, -1 where an error is
+ * raised
+ */
+static bool
+geom_distance3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1, false);
+  ok = geom_faces_init(&g2, gs2, false) && ok;
+  if (ok)
+  {
+    /* The faces are read before any pair of segments is answered exactly: a
+     * segment crossing a face answers 0, and a vertex over the inside of a
+     * face bounds the distance, so that a pair of segments whose lower bound
+     * lies above it is never answered (#geom_faces_upper). Where a face does
+     * not lie in a plane, the segments still answer where they meet */
+    bool planes = geom_faces_planes(&g1) && geom_faces_planes(&g2);
+    double best;
+    if (planes && (geom_faces_segments_cross(&g1, &g2) ||
+        geom_faces_segments_cross(&g2, &g1)))
+      best = 0.0;
+    else
+    {
+      GeomFacesCands u = {.g1 = &g1, .g2 = &g2, .read = false};
+      dist_cands_init(&u.t, sizeof(GeomFaceCand), 0.0, INFINITY);
+      best = geom_distance_walk(
+        (const POINTARRAY *const *) g1.arrs, g1.narrs,
+        (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, NULL, NULL,
+        planes ? &geom_faces_upper : NULL, &u);
+      if (best > 0.0 && best != DBL_MAX)
+      {
+        ok = planes;
+        /* The vertices held, by increasing lower bound, each answered
+         * exactly while it reaches the least found */
+        if (ok)
+        {
+          if (! u.read)
+            geom_faces_upper(&u, best, NULL, NULL);
+          u.t.best = best;
+          dist_cands_settle(&u.t, &geom_faces_cands_held, -INFINITY, 0.0);
+          best = u.t.best;
+        }
+      }
+      dist_cands_free(&u.t);
+    }
+    int in = (ok && best > 0.0 && best != DBL_MAX) ?
+      geom_faces_solids_contain(gs1, gs2, &g1, &g2) : 0;
+    if (in < 0)
+    {
+      geom_faces_free(&g1);
+      geom_faces_free(&g2);
+      *result = -1.0;
+      return true;
+    }
+    if (in > 0)
+      best = 0.0;
+    *result = best;
   }
   geom_faces_free(&g1);
   geom_faces_free(&g2);

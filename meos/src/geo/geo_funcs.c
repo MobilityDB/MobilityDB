@@ -9419,25 +9419,6 @@ segment_interior_signs(const double *a, const double *b, const double *c,
 }
 
 /**
- * @brief Set in @p lo and @p hi bounds of the distance of the lines of two
- * segments, `|e . n| / sqrt(n . n)`, from the evaluation of
- * #segment_interior_signs, and return false where it bounds nothing
- * @details Each value lies within its error bound of the one read, and each
- * of the four operations forming a bound errs by half a unit in the last
- * place, which the factors `1 -+ 2^-50` cover
- */
-static pg_attribute_always_inline bool
-segment_interior_bounds(const double *est, double *lo, double *hi)
-{
-  double x = fabs(est[0]), ex = est[1], nn = est[2], enn = est[3];
-  if (! (nn - enn > 0.0) || ! isfinite(x + ex) || ! isfinite(nn + enn))
-    return false;
-  *lo = (x - ex) / sqrt(nn + enn) * (1.0 - 0x1p-50);
-  *hi = (x + ex) / sqrt(nn - enn) * (1.0 + 0x1p-50);
-  return isfinite(*hi);
-}
-
-/**
  * @brief Return true where the double nearest the distance of the lines of
  * two segments is certified by the evaluation of #segment_interior_signs,
  * setting it in @p result
