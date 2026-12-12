@@ -1951,7 +1951,7 @@
 						<para><link linkend="pose_geopose_frames_fn"><varname>geoPoseFrames</varname></link>: Return every frame the standard and the encoders name</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or <varname>NULL</varname> if the frame is parametric (LTP, BODY)</para>
+						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or 0 if the frame is parametric (LTP, BODY)</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="pose_geopose_frame_name"><varname>geoPoseFrameName</varname></link>: Return the human-readable name of a frame MEOS registers</para>
