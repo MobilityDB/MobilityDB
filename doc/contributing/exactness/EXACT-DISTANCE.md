@@ -236,6 +236,11 @@ by `geo_point_npoints`, the nearest approach of a temporal point and a point at 
 `refactor/fold-point-siblings` (MobilityDB #4153, merged as `e2709b72c8`: the 49 reads of the point of a temporal
 point instant through `tpointinst_point2d`, the settled running minimum, the squared distance of two boxes and the
 moved-up square of a distance bound each through one function, answers and the 0.9906 unchanged),
+`refactor/fold-point-engine` (MobilityDB #4158, merged as `4551c24e22`: the nearest approach of a temporal point or
+circular buffer to a point answered by the one swept-disc engine, a point its degenerate edge and its separate walk
+removed, the walk seeded by the instant nearest the geometry; CGAL agrees on every row of the point, line, polygon,
+far and buffer corpora, at a kernel speed of 0.976, 0.692 and 0.651 against `GEOSDistance` on points, lines and
+polygons),
 `fix/distance-far-liblwgeom-families` (the liblwgeom distances of far and tiny geometries, under
 ED35), two speed levers of MobilityDB #4039 after ED37 and ED38, as its commits (a tier in
 doubles settling the ties of the exact segment distance, and a cheaper
