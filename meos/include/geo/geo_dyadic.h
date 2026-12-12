@@ -518,6 +518,53 @@ typedef int (*NearestBitsSide)(uint64 bits, void *arg);
 /* The bit pattern of infinity, above that of every double */
 #define NEAREST_INF_BITS UINT64CONST(0x7FF0000000000000)
 
+static inline int double_lowest_bit(double a);
+
+/**
+ * @brief Return the double of bit pattern @p bits, setting in @p gap the gap
+ * to the double above it
+ * @details The bits are those of a candidate of #nearest_double_search or
+ * #nearest_double_search_exact or of a computed estimate a certificate
+ * checks, both not negative, so the gap is the unit in the last place of the
+ * double (#double_lowest_bit). At the largest double it is 2^971, the gap
+ * below it, so the upper midpoint of the largest double is where a value
+ * rounds to infinity. Defined here so that every side and certificate
+ * expands it
+ */
+static inline double
+double_bits_upper_gap(uint64 bits, double *gap)
+{
+  double c;
+  memcpy(&c, &bits, sizeof(c));
+  *gap = ldexp(1.0, double_lowest_bit(c));
+  return c;
+}
+
+/**
+ * @brief Set in @p mid the upper midpoint of the double @p c times 2^k, as
+ * two doubles whose sum is exact, and return k
+ * @details @p g is the gap above @p c (#double_bits_upper_gap), a power of
+ * two, whose half is a double but for the least gap, 2^-1074: its half,
+ * 2^-1075, no double holds. There the midpoint is read at twice its value,
+ * `2 c + g`, and k is 1; @p c is then below 2^-1021 in magnitude, so `2 c` is
+ * exact. Elsewhere it is `c + g / 2`, and k is 0. A reader of #DyadicWide
+ * halves the sum by its exponent; a reader of exact sums of doubles reads its
+ * polynomial at twice the midpoint
+ */
+static inline int
+double_upper_midpoint(double c, double g, double *mid)
+{
+  if (g == 0x1p-1074)
+  {
+    mid[0] = 2.0 * c;
+    mid[1] = g;
+    return 1;
+  }
+  mid[0] = c;
+  mid[1] = g / 2.0;
+  return 0;
+}
+
 #define NEAREST_ASK(b, res) \
   do { \
     if (budget > 0 && asked++ >= budget) \
@@ -695,6 +742,45 @@ typedef union
 /* A question about meetings, answered in the arithmetic of @p ctx: its
  * answer, or 2 where it is not told there */
 typedef int (*DyadicPred)(DyadicCtx *ctx, const void *arg);
+
+/* The part of a question asked many times of one witness that the asks share:
+ * it reads what does not change into @p state in the arithmetic of @p ctx,
+ * and answers 2 where that tier cannot read it */
+typedef int (*DyadicPrepFn)(DyadicCtx *ctx, const void *arg, void *state);
+
+/* The rest of the question, read from @p state in the same arithmetic: its
+ * answer, or 2 where it is not told there */
+typedef int (*DyadicAskFn)(DyadicCtx *ctx, const void *arg,
+  const void *state);
+
+/* Number of tiers of #dyadic_pred_run: doubles, pairs of doubles,
+ * expansions and #DyadicWide */
+#define DYADIC_TIERS 4
+
+/** @brief A point the arenas of a #DyadicCtx reached, which a release
+ * returns them to */
+typedef struct
+{
+  int used;               /**< Doubles taken of the buffer of the expansions */
+  int nblocks;            /**< Blocks of the expansions in use */
+  DyadicWideMark wmark;   /**< Point of the wide arena */
+} DyadicCtxMark;
+
+/**
+ * @brief A question asked many times of one witness through the tiers of
+ * #dyadic_pred_run, the part the asks share read once in each tier one of
+ * them reaches and kept there, each ask releasing what it takes
+ */
+typedef struct
+{
+  DyadicPrepFn prep;
+  DyadicAskFn ask;
+  DyadicCtx *ctx[DYADIC_TIERS];  /**< The arithmetic of each tier read */
+  int read[DYADIC_TIERS];        /**< 0 not read, 1 read, 2 declined */
+  DyadicCtxMark mark[DYADIC_TIERS]; /**< Point its arenas reached */
+  char *states;                  /**< The shared parts, @p size bytes each */
+  size_t size;
+} DyadicPrepared;
 
 /* A polynomial in exact sums, the question #polynomial_sign_pred reads */
 typedef struct
@@ -900,13 +986,19 @@ extern ArcsegFilter
 dx_filter(const DyadicCtx *ctx, DyadicX a);
 extern int
 dyadic_pred_run(DyadicPred fn, const void *arg);
+extern void
+dyadic_prepared_init(DyadicPrepared *p, DyadicPrepFn prep, DyadicAskFn ask,
+  void *states, size_t size);
+extern int
+dyadic_prepared_run(DyadicPrepared *p, const void *arg);
+extern void
+dyadic_prepared_free(DyadicPrepared *p);
 extern DyadicWide *
 dyadic_wide_sum(DyadicWideArena *ar, const double *t, int k);
 
 static inline void two_product(double a, double b, double *x, double *y);
 static inline int grow_expansion(int elen, const double *e, double b,
   double *h);
-static inline int double_lowest_bit(double a);
 static inline int double_lowest_set_bit(double a);
 static inline int double_lowest_set_bit(double a);
 

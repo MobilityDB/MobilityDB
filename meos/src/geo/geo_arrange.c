@@ -6443,21 +6443,14 @@ static pg_attribute_always_inline void arr_piece_write(const Arr *a,
 static inline double
 cert_ulp_up(double x)
 {
-  /* The spacing above |x|: 2^(e - 52) for a normal x of exponent e, the
-   * smallest subnormal below the normal range */
-  uint64_t u;
-  memcpy(&u, &x, sizeof(u));
-  int e = (int) ((u >> 52) & 0x7ff);
-  if (e == 0)
-    return 0x1p-1074;
-  if (e == 0x7ff)
+  /* The spacing above |x|, as #double_bits_upper_gap gives it */
+  double ax = fabs(x), gap;
+  uint64 bits;
+  if (! isfinite(ax))
     return INFINITY;
-  uint64_t r = (uint64_t) (e > 52 ? e - 52 : 0) << 52;
-  double d;
-  if (e <= 52)
-    return ldexp(1.0, e - 1075);
-  memcpy(&d, &r, sizeof(d));
-  return d;
+  memcpy(&bits, &ax, sizeof(bits));
+  (void) double_bits_upper_gap(bits, &gap);
+  return gap;
 }
 
 static inline double

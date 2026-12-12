@@ -427,10 +427,10 @@ extern double point_segment_distance_offset_exact(const double *p,
 extern void exact_arc_bound(ExactArc *arc, double box[4]);
 extern void exact_arc_from_edge(const Edge *e, ExactArc *arc);
 
-extern bool point_arc_within_exact(const double *p, const ExactArc *arc,
-  double dist);
-extern bool arcsegm_within_exact(const double *a, const double *b,
+extern bool arc_within_exact(const double *a, const double *b,
   const ExactArc *arc, double dist);
+extern double arc_distance_offset_exact(const double *a, const double *b,
+  const Edge *e, double r, double est);
 extern bool arcarc_within_exact(const ExactArc *p, const ExactArc *q,
   double dist);
 extern bool point_segm_ray_parity(const double *p, const double *a,
