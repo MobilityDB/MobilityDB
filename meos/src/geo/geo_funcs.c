@@ -119,12 +119,7 @@ emit_ring_edges(const POINTARRAY *pa, MeosArray *edges, EdgeType etype)
   {
     const POINT2D *a = getPoint2d_cp(pa, i);
     const POINT2D *b = getPoint2d_cp(pa, i + 1);
-    Edge e;
-    e.centred = false;
-    e.offset = false;
-    e.side = 0;
-    e.from = e.to = NULL;
-    e.cut = false;
+    Edge e = {0};
     e.x1 = a->x; e.y1 = a->y;
     e.x2 = b->x; e.y2 = b->y;
     e.xmin = Min(e.x1, e.x2); e.xmax = Max(e.x1, e.x2);
@@ -173,12 +168,7 @@ extract_point(const LWPOINT *pt, MeosArray *edges)
   if (! pt->point || pt->point->npoints < 1)
     return;
   const POINT2D *p = getPoint2d_cp(pt->point, 0);
-  Edge e;
-  e.centred = false;
-  e.offset = false;
-  e.side = 0;
-  e.from = e.to = NULL;
-  e.cut = false;
+  Edge e = {0};
   e.x1 = e.x2 = e.xmin = e.xmax = p->x;
   e.y1 = e.y2 = e.ymin = e.ymax = p->y;
   e.dx = e.dy = e.length = 0;
@@ -514,12 +504,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     const double t0[2] = {theta_a, theta_b}, t1[2] = {theta_b, theta_a};
     for (int i = 0; i < 2; i++)
     {
-      Edge e;
-      e.centred = false;
-      e.offset = false;
-      e.side = 0;
-      e.from = e.to = NULL;
-      e.cut = false;
+      Edge e = {0};
       e.cx = mx; e.cy = my; e.radius = radius;
       /* Both halves lie on the circle on the diameter between the two input
        * points, which an exact question about it reads */
@@ -557,12 +542,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     const double py[3] = {pa->y, pb->y, pc->y};
     for (int i = 0; i < 2; i++)
     {
-      Edge e;
-      e.centred = false;
-      e.offset = false;
-      e.side = 0;
-      e.from = e.to = NULL;
-      e.cut = false;
+      Edge e = {0};
       e.x1 = px[i]; e.y1 = py[i];
       e.x2 = px[i + 1]; e.y2 = py[i + 1];
       e.xmin = Min(e.x1, e.x2); e.xmax = Max(e.x1, e.x2);
@@ -579,12 +559,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   double a2 = ax * ax + ay * ay;
   double b2 = bx * bx + by * by;
   double c2 = cx * cx + cy * cy;
-  Edge e;
-  e.centred = false;
-  e.offset = false;
-  e.side = 0;
-  e.from = e.to = NULL;
-  e.cut = false;
+  Edge e = {0};
   /* Circumcenter of the three points */
   e.cx = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
   e.cy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
