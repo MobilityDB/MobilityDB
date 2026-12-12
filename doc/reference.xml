@@ -810,6 +810,14 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Bounding Box Operators</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="ttype_time_distance"><varname>spanDistance</varname>, <varname>spansetDistance</varname></link>: Return the distance between a timestamptz span or span set and the time span of a temporal value or a box</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Comparisons</title>
 			<sect3>
 				<title>Traditional Comparisons</title>
@@ -1278,10 +1286,10 @@
 			<title>Ever and Always Relationships</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tgeo_eContains"><varname>eContains</varname>, <varname>aContains</varname>, <varname>eContainsPairs</varname>, <varname>aContainsPairs</varname></link>: Ever or always contains</para>
+					<para><link linkend="tgeo_eContains"><varname>eContains</varname>, <varname>aContains</varname>, <varname>eContainsPairs</varname>, <varname>aContainsPairs</varname></link>: Ever or always contains &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_eCovers"><varname>eCovers</varname>, <varname>aCovers</varname>, <varname>eCoversPairs</varname>, <varname>aCoversPairs</varname></link>: Ever or always covers</para>
+					<para><link linkend="tgeo_eCovers"><varname>eCovers</varname>, <varname>aCovers</varname>, <varname>eCoversPairs</varname>, <varname>aCoversPairs</varname></link>: Ever or always covers &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_eDisjoint"><varname>eDisjoint</varname>, <varname>aDisjoint</varname>, <varname>eDisjointPairs</varname>, <varname>aDisjointPairs</varname></link>: Is ever or always disjoint &Z_support; &geography_support;</para>
@@ -1293,7 +1301,7 @@
 					<para><link linkend="tgeo_eIntersects"><varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eIntersectsPairs</varname>, <varname>aIntersectsPairs</varname></link>: Ever or always intersects &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_eTouches"><varname>eTouches</varname>, <varname>aTouches</varname>, <varname>eTouchesPairs</varname>, <varname>aTouchesPairs</varname></link>: Ever or always touches</para>
+					<para><link linkend="tgeo_eTouches"><varname>eTouches</varname>, <varname>aTouches</varname>, <varname>eTouchesPairs</varname>, <varname>aTouchesPairs</varname></link>: Ever or always touches &geography_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1301,10 +1309,10 @@
 			<title>Spatiotemporal Relationships</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tgeo_tContains"><varname>tContains</varname>, <varname>tContainsPairs</varname></link>: Temporal contains</para>
+					<para><link linkend="tgeo_tContains"><varname>tContains</varname>, <varname>tContainsPairs</varname></link>: Temporal contains &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_tCovers"><varname>tCovers</varname>, <varname>tCoversPairs</varname></link>: Temporal covers</para>
+					<para><link linkend="tgeo_tCovers"><varname>tCovers</varname>, <varname>tCoversPairs</varname></link>: Temporal covers &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_tDisjoint"><varname>tDisjoint</varname>, <varname>tDisjointPairs</varname></link>: Temporal disjoint &Z_support; &geography_support;</para>
@@ -1316,7 +1324,7 @@
 					<para><link linkend="tgeo_tIntersects"><varname>tIntersects</varname>, <varname>tIntersectsPairs</varname></link>: Temporal intersects &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_tTouches"><varname>tTouches</varname>, <varname>tTouchesPairs</varname></link>: Temporal touches</para>
+					<para><link linkend="tgeo_tTouches"><varname>tTouches</varname>, <varname>tTouchesPairs</varname></link>: Temporal touches &geography_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1943,7 +1951,7 @@
 						<para><link linkend="pose_geopose_frames_fn"><varname>geoPoseFrames</varname></link>: Return every frame the standard and the encoders name</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or <varname>NULL</varname> if the frame is parametric (LTP, BODY)</para>
+						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or 0 if the frame is parametric (LTP, BODY)</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="pose_geopose_frame_name"><varname>geoPoseFrameName</varname></link>: Return the human-readable name of a frame MEOS registers</para>

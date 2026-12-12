@@ -49,6 +49,7 @@
 #include "meos.h"
 #include "meos_internal_geo.h"
 #include "temporal/span.h"
+#include "temporal/tbool_ops.h"
 #include "temporal/temporal.h"
 #include "temporal/temporal_restrict.h"
 #include "temporal/temporal_rtree.h"
@@ -469,10 +470,10 @@ point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
  * (#point_on_segment_exact), as #linesegm_intersect_at decides the meeting of
  * the segment and a linear edge. A segment that does not move holds the point
  * for the whole of its extent where it stands exactly at it. A moving segment
- * holds it at the position #linesegm_param_wide reads, exactly 0 or 1 where
- * the point is one of its ends, at any magnitude of the coordinates. The
- * caller passes the per-thread array #intervals in @p ivs, read once for all
- * its segments
+ * holds it at the position #point_segment_param_exact reads, the double
+ * nearest it, exactly 0 or 1 where the point is one of its ends, at any
+ * magnitude of the coordinates. The caller passes the per-thread array
+ * #intervals in @p ivs, read once for all its segments
  */
 static void
 intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
@@ -514,7 +515,7 @@ intervals_from_points(const POINT2D *a, const POINT2D *b, Edge **edges,
     /* The position of a point the segment holds, exactly 0 or 1 at its ends,
      * at any magnitude of the coordinates */
     const double pc[2] = {px, py};
-    double t = linesegm_param_wide(ac, bc, pc);
+    double t = point_segment_param_exact(pc, ac, bc, 2, NULL);
     span_set(Float8GetDatum(t), Float8GetDatum(t), true, true,
       T_FLOAT8, T_FLOATSPAN, &in);
     meos_array_add_intl(ivs, &in);
@@ -1160,10 +1161,19 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
     return NULL;
 
   GeoEdgeCtx *ctx = palloc0(sizeof(GeoEdgeCtx));
-  geo_set_stbox(gs, &ctx->box);
+  if (! geo_set_stbox(gs, &ctx->box))
+  {
+    pfree(ctx);
+    return NULL;
+  }
   ctx->srid = gserialized_get_srid(gs);
   /* Extract the edges */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+  {
+    pfree(ctx);
+    return NULL;
+  }
   ctx->edges = geom_extract_edges(geom);
   lwgeom_free(geom);
   ctx->nedges = (int) ctx->edges->count;
@@ -1201,12 +1211,15 @@ geo_edge_ctx_make(const GSERIALIZED *gs)
  * caller holding only the serialized one would otherwise deserialize twice
  * @return As #geom_meos_coverage reports it: 1 covered, 0 a known type left
  * uncovered, -1 a type this build does not enumerate
+ * @errval INT_MAX
  */
 int
 geo_meos_coverage(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return INT_MAX;
   int result = geom_meos_coverage(geom);
   lwgeom_free(geom);
   return result;
@@ -1259,6 +1272,8 @@ geo_every_part_bounds_area(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result = geom_every_part_bounds_area(geom);
   lwgeom_free(geom);
   return result;
@@ -1295,6 +1310,8 @@ geo_points_covered(const GSERIALIZED *pts, const GSERIALIZED *gs, bool covered)
   bool hasz = (bool) FLAGS_GET_Z(pts->gflags);
   int count;
   GSERIALIZED **elems = geo_extract_elements(pts, &count);
+  if (! elems)
+    return NULL;
   LWGEOM **kept = palloc(sizeof(LWGEOM *) * Max(count, 1));
   int nkept = 0;
   for (int i = 0; i < count; i++)
@@ -1564,21 +1581,20 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
 
 /**
  * @brief Return true if a point lies on the segment two points draw
+ * @details The point is a constructed one, so it lies on the segment where
+ * it is within the tolerance of the nearest point of the segment
+ * (#point_segment_param_exact) in each coordinate; a segment of equal ends
+ * is its first end
  */
 static bool
 point_on_segment_pts(const POINT2D *p, const POINT2D *a, const POINT2D *b)
 {
-  double dx = b->x - a->x, dy = b->y - a->y;
-  double len2 = dx * dx + dy * dy;
-  if (len2 <= MEOS_GEOM_TOLERANCE * MEOS_GEOM_TOLERANCE)
-    return fabs(p->x - a->x) <= MEOS_GEOM_TOLERANCE &&
-      fabs(p->y - a->y) <= MEOS_GEOM_TOLERANCE;
-  double t = ((p->x - a->x) * dx + (p->y - a->y) * dy) / len2;
-  if (t < 0.0) t = 0.0;
-  if (t > 1.0) t = 1.0;
-  double qx = a->x + t * dx, qy = a->y + t * dy;
-  return fabs(p->x - qx) <= MEOS_GEOM_TOLERANCE &&
-    fabs(p->y - qy) <= MEOS_GEOM_TOLERANCE;
+  const double cp[2] = {p->x, p->y}, ca[2] = {a->x, a->y},
+    cb[2] = {b->x, b->y};
+  double q[2];
+  (void) point_segment_param_exact(cp, ca, cb, 2, q);
+  return fabs(p->x - q[0]) <= MEOS_GEOM_TOLERANCE &&
+    fabs(p->y - q[1]) <= MEOS_GEOM_TOLERANCE;
 }
 
 /**
@@ -1908,6 +1924,11 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
     return NULL;
 
   LWGEOM *lw = lwgeom_from_gserialized(line);
+  if (! lw)
+  {
+    geo_edge_ctx_free(ctx);
+    return NULL;
+  }
   int32_t srid = gserialized_get_srid(line);
   MeosArray *pieces = meos_array_create(sizeof(POINT2D));
   MeosArray *touches = meos_array_create(sizeof(POINT2D));
@@ -2088,53 +2109,6 @@ geo_edge_ctx_free(void *ctxv)
 /*****************************************************************************/
 
 /**
- * @brief Return true if two geometry edges intersect
- * @details Dispatches on the edge-type pair, reusing the straight-segment
- * (#linesegm_intersect), segment/arc (#arcsegm_intersect), and arc/arc
- * (#arcarc_intersect) primitives. A point edge (#EDGE_POINT) has no extent,
- * so it meets another edge iff it lies on it.
- */
-static bool
-edge_intersect(const Edge *e1, const Edge *e2)
-{
-  /* Bounding-box reject */
-  if (e1->xmax < e2->xmin - MEOS_GEOM_TOLERANCE || e2->xmax < e1->xmin - MEOS_GEOM_TOLERANCE ||
-      e1->ymax < e2->ymin - MEOS_GEOM_TOLERANCE || e2->ymax < e1->ymin - MEOS_GEOM_TOLERANCE)
-    return false;
-
-  bool arc1 = (e1->etype == EDGE_LINEARC || e1->etype == EDGE_POLYARC);
-  bool arc2 = (e2->etype == EDGE_LINEARC || e2->etype == EDGE_POLYARC);
-
-  /* A point edge meets another edge only by lying on it */
-  if (e1->etype == EDGE_POINT && e2->etype == EDGE_POINT)
-    return fabs(e1->x1 - e2->x1) < MEOS_GEOM_TOLERANCE &&
-      fabs(e1->y1 - e2->y1) < MEOS_GEOM_TOLERANCE;
-  if (e1->etype == EDGE_POINT)
-    return arc2 ? point_on_arc(e1->x1, e1->y1, e2) :
-      point_on_segment(e1->x1, e1->y1, e2->x1, e2->y1, e2->x2, e2->y2);
-  if (e2->etype == EDGE_POINT)
-    return arc1 ? point_on_arc(e2->x1, e2->y1, e1) :
-      point_on_segment(e2->x1, e2->y1, e1->x1, e1->y1, e1->x2, e1->y2);
-
-  /* Arc/arc, segment/arc, or segment/segment */
-  if (arc1 && arc2)
-    return arcarc_intersect(e1, e2);
-  if (arc1)
-  {
-    double out[2];
-    return arcsegm_intersect(e2->x1, e2->y1, e2->dx, e2->dy, e1, out) > 0;
-  }
-  if (arc2)
-  {
-    double out[2];
-    return arcsegm_intersect(e1->x1, e1->y1, e1->dx, e1->dy, e2, out) > 0;
-  }
-  IntersectResult r = linesegm_intersect(e1->x1, e1->y1, e1->x2, e1->y2,
-    e2->x1, e2->y1, e2->x2, e2->y2);
-  return r.type != INTERSECT_NONE;
-}
-
-/**
  * @brief Return true if the edge array contains a polygon (area) edge
  */
 static bool
@@ -2144,129 +2118,6 @@ edges_have_area(Edge **edges, int nedges)
     if (edges[i]->etype == EDGE_POLYSEG || edges[i]->etype == EDGE_POLYARC)
       return true;
   return false;
-}
-
-/**
- * @brief Return true if a 2D geometry intersects the geometry of a clip
- * context, computed natively
- * @details Native counterpart of PostGIS `ST_Intersects` for the geometry
- * types the clip engine extracts into edges: two geometries meet when a
- * boundary edge of one crosses a boundary edge of the other, or when a
- * vertex of one lies inside the polygonal interior of the other. Points,
- * (multi)lines, (multi)polygons with holes, triangles, circular strings,
- * curve polygons, and collections of these are supported. The candidate edge
- * pairs are pruned with the R-tree the context keeps over its edges, mirroring
- * #tpoint_linear_inter_geom_ctx. Testing many geometries against one geometry
- * builds that index once, since the context outlives the call
- * @pre The arguments have the same SRID
- */
-bool
-geo_intersects2d_ctx(const GSERIALIZED *gs, const void *ctxv)
-{
-  /* The per-thread arrays this function reads, read once: each reading
-   * of a per-thread variable is a lookup of the thread */
-  MeosArray *rrs = rtree_results;
-  assert(gs); assert(ctxv);
-  const GeoEdgeCtx *ctx = (const GeoEdgeCtx *) ctxv;
-  /* An empty geometry intersects nothing, matching PostGIS ST_Intersects.
-   * Callers such as the touches predicates pass the (possibly empty) boundary
-   * of a geometry or trajectory, so the leaf must tolerate empty input. */
-  if (gserialized_is_empty(gs))
-    return false;
-  /* Bounding box test */
-  STBox box;
-  geo_set_stbox(gs, &box);
-  if (! overlaps_stbox_stbox(&box, &ctx->box))
-    return false;
-
-  /* Extract the edges of the geometry given, those of the context geometry
-   * being already extracted and indexed */
-  LWGEOM *lw = lwgeom_from_gserialized(gs);
-  MeosArray *edges = geom_extract_edges(lw);
-  lwgeom_free(lw);
-  int n = (int) edges->count;
-  Edge **ptr = palloc(sizeof(Edge *) * n);
-  for (int i = 0; i < n; i++)
-    ptr[i] = (Edge *) meos_array_get_intl(edges, i);
-
-  bool result = false;
-
-  /* Phase 1: a boundary edge of the geometry crosses a boundary edge of the
-   * context geometry */
-  for (int i = 0; i < n && ! result; i++)
-  {
-    const Edge *e = ptr[i];
-    if (ctx->rtree)
-    {
-      STBox query;
-      stbox_set(true, false, false, ctx->srid, e->xmin, e->xmax, e->ymin,
-        e->ymax, 0, 0, NULL, &query);
-      int nc = rtree_search_intl(ctx->rtree, INDEX_OVERLAPS, &query, rrs);
-      for (int j = 0; j < nc; j++)
-        ctx->cand_edges[j] =
-          ctx->edge_ptrs[INDEX_RESULT_ID_N(rrs, j)];
-      for (int j = 0; j < nc && ! result; j++)
-        if (edge_intersect(e, ctx->cand_edges[j]))
-          result = true;
-    }
-    else
-    {
-      for (int j = 0; j < ctx->nedges && ! result; j++)
-        if (edge_intersect(e, ctx->edge_ptrs[j]))
-          result = true;
-    }
-  }
-
-  /* Phase 2: containment -- a vertex of one geometry inside the other's
-   * polygonal interior (only meaningful when the other has area) */
-  if (! result && edges_have_area(ctx->edge_ptrs, ctx->nedges))
-    for (int i = 0; i < n && ! result; i++)
-      if (point_in_polygon_impl(ptr[i]->x1, ptr[i]->y1, ctx->edge_ptrs,
-            ctx->nedges, ctx->rtree, ctx->box.xmax, 0.0, rrs, true,
-            NULL))
-        result = true;
-  if (! result && edges_have_area(ptr, n))
-    for (int i = 0; i < ctx->nedges && ! result; i++)
-      if (point_in_polygon(ctx->edge_ptrs[i]->x1, ctx->edge_ptrs[i]->y1, ptr,
-            n))
-        result = true;
-
-  /* Clean up */
-  meos_array_destroy(edges);
-  pfree(ptr);
-  return result;
-}
-
-/**
- * @brief Return true if two 2D geometries intersect, computed natively
- * @details Builds the edge context of the second geometry, which is the one
- * whose edges are indexed, and resolves the relationship with
- * #geo_intersects2d_ctx
- * @pre The arguments have the same SRID
- */
-bool
-geo_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
-{
-  assert(gs1); assert(gs2);
-  /* An empty geometry intersects nothing, matching PostGIS ST_Intersects.
-   * Callers such as the touches predicates pass the (possibly empty) boundary
-   * of a geometry or trajectory, so the leaf must tolerate empty input. */
-  if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return false;
-  /* Bounding box test, made before extracting the edges of the second
-   * geometry so that a rejected pair does not pay for its decomposition */
-  STBox box1, box2;
-  geo_set_stbox(gs1, &box1);
-  geo_set_stbox(gs2, &box2);
-  if (! overlaps_stbox_stbox(&box1, &box2))
-    return false;
-
-  void *ctx = geo_edge_ctx_make(gs2);
-  if (! ctx)
-    return false;
-  bool result = geo_intersects2d_ctx(gs1, ctx);
-  geo_edge_ctx_free(ctx);
-  return result;
 }
 
 /*****************************************************************************
@@ -2463,7 +2314,14 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
   /* Extract the edges of both geometries */
   LWGEOM *lw1 = lwgeom_from_gserialized(gs1);
+  if (! lw1)
+    return false;
   LWGEOM *lw2 = lwgeom_from_gserialized(gs2);
+  if (! lw2)
+  {
+    lwgeom_free(lw1);
+    return false;
+  }
   MeosArray *edges1 = geom_extract_edges(lw1);
   MeosArray *edges2 = geom_extract_edges(lw2);
   lwgeom_free(lw1); lwgeom_free(lw2);
@@ -2574,42 +2432,15 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   }
 
   SpanSet *ss;
-  if (periods->count == 0)
-  {
-    if (clip)
-      goto cleanup_return;
-    ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  if (periods->count == 0 && clip)
+    goto cleanup_return;
+  ss = periods->count ? spanset_make_exp(periods->elems, periods->count,
+    periods->count, NORMALIZE, ORDER) : NULL;
+  result = clip ? temporal_restrict_tstzspanset(temp, ss, REST_AT) :
+    tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    if (clip)
-      result = temporal_restrict_tstzspanset(temp, ss, REST_AT);
-    else
-    {
-      SpanSet *ss1 = temporal_time(temp);
-      Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(false), T_TBOOL, ss1, STEP);
-      Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-      if (temp2)
-      {
-        Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss, STEP);
-        result = temporal_merge(temp2, temp3);
-        pfree(temp2); pfree(temp3);
-      }
-      else
-        result = (Temporal *) tsequenceset_from_base_tstzspanset(
-          BoolGetDatum(true), T_TBOOL, ss1, STEP);
-      pfree(ss1); pfree(temp1);
-    }
-    pfree(ss);
-  }
-  
+
   /* Clean up and return */
 cleanup_return:
   meos_array_destroy(events);
@@ -3172,34 +3003,11 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   }
 
   /* Assemble the temporal Boolean over the whole time of the temporal point */
-  Temporal *result;
-  if (periods->count == 0)
-  {
-    SpanSet *ss = temporal_time(temp);
-    result = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss, STEP);
+  SpanSet *ss = periods->count ? spanset_make_exp(periods->elems,
+    periods->count, periods->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
     pfree(ss);
-  }
-  else
-  {
-    SpanSet *ss = spanset_make_exp(periods->elems, periods->count,
-      periods->count, NORMALIZE, ORDER);
-    SpanSet *ss1 = temporal_time(temp);
-    Temporal *temp1 = (Temporal *) tsequenceset_from_base_tstzspanset(
-      BoolGetDatum(false), T_TBOOL, ss1, STEP);
-    Temporal *temp2 = temporal_restrict_tstzspanset(temp1, ss, REST_MINUS);
-    if (temp2)
-    {
-      Temporal *temp3 = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss, STEP);
-      result = temporal_merge(temp2, temp3);
-      pfree(temp2); pfree(temp3);
-    }
-    else
-      result = (Temporal *) tsequenceset_from_base_tstzspanset(
-        BoolGetDatum(true), T_TBOOL, ss1, STEP);
-    pfree(ss1); pfree(temp1); pfree(ss);
-  }
 
   /* Clean up and return */
   meos_array_destroy(events);
@@ -3621,6 +3429,8 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
 
   /* Extract the edges */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   MeosArray *edges = geom_extract_edges(geom);
   lwgeom_free(geom);
   Edge **edge_ptrs = palloc(sizeof(Edge *) * edges->count);

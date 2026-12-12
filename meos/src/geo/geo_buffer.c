@@ -9893,15 +9893,17 @@ cert_ring_keeps_sense(const MeosArray *ring, int sgn)
   /* twice the bulge, with room for the rounding of each operation */
   double bb = nextafter(2.0 * bulge * (1.0 + 1e-10), INFINITY);
   /* First in doubles: each product is off by eps/2 of itself and the sum
-   * by (2n) eps of the sum of the magnitudes, a bound taken twice over */
+   * by (2n) eps of the sum of the magnitudes, a bound taken twice over, each
+   * term read with its bound by #dbl_cross2, whose DBL_MIN covers a product
+   * that underflows */
   {
     double v = 0.0, mag = 0.0;
     for (uint32_t i = 0; i < n; i++)
     {
       uint32_t j = (i + 1 == n) ? 0 : i + 1;
-      double t1 = e[i].x1 * e[j].y1, t2 = e[j].x1 * e[i].y1;
-      v += t1 - t2;
-      mag += fabs(t1) + fabs(t2);
+      double m;
+      v += dbl_cross2(e[i].x1, e[i].y1, e[j].x1, e[j].y1, &m);
+      mag += m;
     }
     double err = 4.0 * (double) (2 * n + 2) * DBL_EPSILON * mag + DBL_MIN;
     double w = (double) sgn * v;
@@ -10301,9 +10303,10 @@ buffer_cert_a(MeosArray **rings, uint32_t nrings, double scale,
       {
       /* The turn at the shared vertex is a right angle or more where
        * (P1 - W).(Q2 - W) = -(u . v) <= 0: filtered by Shewchuk's bound,
-       * exactly where it cannot tell */
-      double t1 = ux * vx, t2 = uy * vy, dot = t1 + t2;
-      double eb = k * (fabs(t1) + fabs(t2));
+       * on the magnitude of #dbl_dot2, exactly where it cannot tell */
+      double mdot;
+      double dot = dbl_dot2(ux, uy, vx, vy, &mdot);
+      double eb = k * mdot;
       int turn = (dot > eb) ? -1 : (-dot > eb) ? 1 :
         certa_sum2_sign(p->x1, p->x2, q->x2, q->x1, p->y1, p->y2, q->y2,
           q->y1);
@@ -12833,6 +12836,8 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   }
 
   lwg = lwgeom_from_gserialized(gs);
+  if (! lwg)
+    return NULL;
   if (! lwgeom_isfinite(lwg))
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,

@@ -14,8 +14,8 @@ NAD_{BASE}_{TSIDE}(PG_FUNCTION_ARGS)
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_{TSIDE}_{BASE}(temp, value);
   PG_FREE_IF_COPY(temp, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
+  /* A number has no time, so the operands share the time of the temporal
+   * value and always have a nearest approach */
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -35,8 +35,8 @@ NAD_{TSIDE}_{BASE}(PG_FUNCTION_ARGS)
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_{TSIDE}_{BASE}(temp, value);
   PG_FREE_IF_COPY(temp, 0);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
+  /* A number has no time, so the operands share the time of the temporal
+   * value and always have a nearest approach */
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -54,9 +54,26 @@ NAD_{BOX}_{BOX}(PG_FUNCTION_ARGS)
   {BOXC} *box1 = {GETARG}(0);
   {BOXC} *box2 = {GETARG}(1);
   double result = nad_{BOX}_{BOX}(box1, box2);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
+}
+
+/**
+ * @brief Return true when a {VALDESC} and a {BOXDESC} share time, the
+ * condition on which #nad_{TSIDE}_{BOX} answers a distance rather than the
+ * sentinel of the base type, a value a distance also reaches
+ */
+static bool
+NAD_{TSIDE}_{BOX}_share_time(const Temporal *temp, const {BOXC} *box)
+{
+  if (! MEOS_FLAGS_GET_T(box->flags))
+    return true;
+  Temporal *at = temporal_restrict_tstzspan(temp, &box->period, REST_AT);
+  if (! at)
+    return false;
+  pfree(at);
+  return true;
 }
 
 PGDLLEXPORT Datum NAD_{BOX}_{TSIDE}(PG_FUNCTION_ARGS);
@@ -83,8 +100,12 @@ NAD_{BOX}_{TSIDE}(PG_FUNCTION_ARGS)
   }
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_{TSIDE}_{BOX}(temp, box);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time */
+  bool none = datum_eq(result, distance_sentinel(basetype), basetype) &&
+    ! NAD_{TSIDE}_{BOX}_share_time(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
@@ -113,22 +134,24 @@ NAD_{TSIDE}_{BOX}(PG_FUNCTION_ARGS)
   }
   MeosType basetype = temptype_basetype(temp->temptype);
   Datum result = nad_{TSIDE}_{BOX}(temp, box);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time */
+  bool none = datum_eq(result, distance_sentinel(basetype), basetype) &&
+    ! NAD_{TSIDE}_{BOX}_share_time(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
 /**
- * @brief Return the SQL answer of a nearest approach distance of a number span:
- * NULL for the sentinel of the base type, else the distance as a float, as
- * #NAD_{BOX}_{BOX} answers
+ * @brief Return the SQL answer of a nearest approach distance of a number span,
+ * the distance as a float: the box of a span has no period, so the operands
+ * share their time and always have a nearest approach
  */
 static Datum
-NAD_{VSBOX}_result(FunctionCallInfo fcinfo, Datum result, MeosType basetype)
+NAD_{VSBOX}_result(Datum result, MeosType basetype)
 {
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }
 
@@ -152,7 +175,7 @@ NAD_{SPAN}_{BOX}(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_{VSBOX}_{BOX}(s, box);
-  return NAD_{VSBOX}_result(fcinfo, result, s->basetype);
+  return NAD_{VSBOX}_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_{BOX}_{SPAN}(PG_FUNCTION_ARGS);
@@ -175,7 +198,7 @@ NAD_{BOX}_{SPAN}(PG_FUNCTION_ARGS)
       ! ensure_same_span_type(s, &box->span))
     PG_RETURN_NULL();
   Datum result = nad_{VSBOX}_{BOX}(s, box);
-  return NAD_{VSBOX}_result(fcinfo, result, s->basetype);
+  return NAD_{VSBOX}_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_{TNUM}_{SPAN}(PG_FUNCTION_ARGS);
@@ -195,7 +218,7 @@ NAD_{TNUM}_{SPAN}(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_{TSIDE}_{VSBOX}(temp, s);
   PG_FREE_IF_COPY(temp, 0);
-  return NAD_{VSBOX}_result(fcinfo, result, s->basetype);
+  return NAD_{VSBOX}_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_{SPAN}_{TNUM}(PG_FUNCTION_ARGS);
@@ -215,7 +238,7 @@ NAD_{SPAN}_{TNUM}(PG_FUNCTION_ARGS)
   assert(temptype_basetype(temp->temptype) == s->basetype);
   Datum result = nad_{TSIDE}_{VSBOX}(temp, s);
   PG_FREE_IF_COPY(temp, 1);
-  return NAD_{VSBOX}_result(fcinfo, result, s->basetype);
+  return NAD_{VSBOX}_result(result, s->basetype);
 }
 
 PGDLLEXPORT Datum NAD_{TSIDE}_{TSIDE}(PG_FUNCTION_ARGS);
@@ -236,9 +259,20 @@ NAD_{TSIDE}_{TSIDE}(PG_FUNCTION_ARGS)
   Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
   MeosType basetype = temptype_basetype(temp1->temptype);
   Datum result = nad_{TSIDE}_{TSIDE}(temp1, temp2);
+  /* The sentinel of the base type, a value a distance also reaches, states no
+   * answer only where the operands share no time, where their temporal
+   * distance is NULL */
+  bool none = false;
+  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  {
+    Temporal *dist = tdistance_{TSIDE}_{TSIDE}(temp1, temp2);
+    none = (dist == NULL);
+    if (dist)
+      pfree(dist);
+  }
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
+  if (none)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(distance_double(result, basetype));
 }

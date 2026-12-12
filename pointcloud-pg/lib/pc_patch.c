@@ -130,6 +130,7 @@ PCPATCH *pc_patch_compress(const PCPATCH *patch, void *userdata)
       if (!pcdu)
       {
         pcerror("%s: dimensional compression failed", __func__);
+        return NULL; /* MEOS */
       }
 
       PCPATCH_DIMENSIONAL *pcdd =
@@ -147,7 +148,11 @@ PCPATCH *pc_patch_compress(const PCPATCH *patch, void *userdata)
     {
       PCPATCH_UNCOMPRESSED *pcu =
           pc_patch_uncompressed_from_lazperf((PCPATCH_LAZPERF *)patch);
+      if (!pcu) /* MEOS */
+        return NULL;
       PCPATCH_DIMENSIONAL *pal = pc_patch_dimensional_from_uncompressed(pcu);
+      if (!pal) /* MEOS */
+        return NULL;
       PCPATCH_DIMENSIONAL *palc = pc_patch_dimensional_compress(pal, NULL);
       pc_patch_dimensional_free(pal);
       return (PCPATCH *)palc;
@@ -266,6 +271,7 @@ PCPATCH *pc_patch_from_wkb(const PCSCHEMA *s, uint8_t *wkb, size_t wkbsize)
   if (!wkbsize)
   {
     pcerror("%s: zero length wkb", __func__);
+    return NULL; /* MEOS */
   }
 
   /*
@@ -280,6 +286,7 @@ PCPATCH *pc_patch_from_wkb(const PCSCHEMA *s, uint8_t *wkb, size_t wkbsize)
   {
     pcerror("%s: wkb pcid (%d) not consistent with schema pcid (%d)", __func__,
             pcid, s->pcid);
+    return NULL; /* MEOS */
   }
 
   switch (compression)
@@ -307,11 +314,22 @@ PCPATCH *pc_patch_from_wkb(const PCSCHEMA *s, uint8_t *wkb, size_t wkbsize)
   }
   }
 
+  if (!patch) /* MEOS */
+    return NULL;
+
   if (PC_FAILURE == pc_patch_compute_extent(patch))
+  {
     pcerror("%s: pc_patch_compute_extent failed", __func__);
+    pc_patch_free(patch); /* MEOS */
+    return NULL;          /* MEOS */
+  }
 
   if (PC_FAILURE == pc_patch_compute_stats(patch))
+  {
     pcerror("%s: pc_patch_compute_stats failed", __func__);
+    pc_patch_free(patch); /* MEOS */
+    return NULL;          /* MEOS */
+  }
 
   return patch;
 }
@@ -420,6 +438,11 @@ PCPATCH *pc_patch_from_patchlist(PCPATCH **palist, int numpatches)
     {
       PCPATCH_UNCOMPRESSED *pu =
           pc_patch_uncompressed_from_lazperf((const PCPATCH_LAZPERF *)pa);
+      if (!pu) /* MEOS */
+      {
+        pc_patch_free((PCPATCH *)paout);
+        return NULL;
+      }
       size_t sz = pu->schema->size * pu->npoints;
       memcpy(buf, pu->data, sz);
       buf += sz;
@@ -429,7 +452,8 @@ PCPATCH *pc_patch_from_patchlist(PCPATCH **palist, int numpatches)
     default:
     {
       pcerror("%s: unknown compression type (%d)", __func__, pa->type);
-      break;
+      pc_patch_free((PCPATCH *)paout); /* MEOS */
+      return NULL;                     /* MEOS */
     }
     }
   }

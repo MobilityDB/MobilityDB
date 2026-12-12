@@ -238,9 +238,11 @@ void
 meos_initialize_error_handler(error_handler_fn err_handler)
 {
   /* Publish with release semantics so a thread that acquire-loads the handler
-   * (in meos_error) sees a fully-published value — concurrent host worker
-   * threads each call meos_initialize() (restore #815's thread-safety, which the
-   * pgtypes vendoring reverted). */
+   * (in meos_error) sees a fully-published value. meos_initialize() installs
+   * the default handler, and a program then installs its own once, with
+   * meos_initialize_noexit_error_handler() or this function, before its
+   * threads start; each thread initializes its collation, and its time zone
+   * only when it names one, see doc/specs/meos-caches.md */
   __atomic_store_n(&MEOS_ERROR_HANDLER,
     err_handler ? err_handler : &default_error_handler, __ATOMIC_RELEASE);
   return;

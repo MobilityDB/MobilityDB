@@ -127,16 +127,106 @@ extern int incircle_sign(double ax, double ay, double bx, double by,
   double cx, double cy, double dx, double dy);
 
 /**
+ * @brief Return the cross product of two vectors in the plane in doubles
+ * @details The value is `u x v`, and @p mag is set to the sum of the
+ * magnitudes of its two products plus DBL_MIN. A product rounds within a unit
+ * of DBL_EPSILON of its magnitude where it is normal and errs by at most
+ * 2^-1075 where it underflows, which DBL_EPSILON DBL_MIN covers, so a filter
+ * bounding the value by a multiple of DBL_EPSILON @p mag covers an underflow,
+ * and a later factor scaling the value scales that bound with it
+ */
+static inline double
+dbl_cross2(double ux, double uy, double vx, double vy, double *mag)
+{
+  *mag = fabs(ux * vy) + fabs(uy * vx) + DBL_MIN;
+  return ux * vy - uy * vx;
+}
+
+/**
+ * @brief Return the dot product of two vectors in the plane in doubles
+ * @details The value is `u . v`, and @p mag is set to the sum of the
+ * magnitudes of its two products plus DBL_MIN, as #dbl_cross2 bounds a cross
+ * product
+ */
+static inline double
+dbl_dot2(double ux, double uy, double vx, double vy, double *mag)
+{
+  *mag = fabs(ux * vx) + fabs(uy * vy) + DBL_MIN;
+  return ux * vx + uy * vy;
+}
+
+/**
+ * @brief Return the sign of a cross product in the plane where doubles tell it
+ * @details The operands are differences of input coordinates, each rounded
+ * once. The value and its bound are read by #dbl_cross2, and Shewchuk's bound,
+ * `(3 + 16 DBL_EPSILON) DBL_EPSILON` of it, covers the rounding of the two
+ * differences, of the two products and of their difference, the DBL_MIN of
+ * the bound a product that underflows
+ * @return 1 or -1 for the sign of the exact cross product of the differences,
+ * 0 where the bound does not tell it
+ */
+static inline int
+dbl_cross2_sign(double ux, double uy, double vx, double vy)
+{
+  double mag;
+  double det = dbl_cross2(ux, uy, vx, vy, &mag);
+  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag;
+  if (det > bound)
+    return 1;
+  if (det < - bound)
+    return -1;
+  return 0;
+}
+
+/**
+ * @brief Set the cross product of two vectors in 3D in doubles
+ * @details Each component is set with its bound, the sum of the magnitudes of
+ * its two products plus DBL_MIN (#dbl_cross2). Where each vector is the
+ * difference of two points rounded once, a component lies within 2^-50 of its
+ * bound for any finite doubles below the overflow: the roundings of its
+ * products and of its difference stay within 4 DBL_EPSILON of the bound, and a
+ * product that underflows errs by at most 2^-1075, which 2^-50 DBL_MIN covers,
+ * as #ddb_mul covers it by DDB_TINY, so a later product that scales the
+ * component scales its bound with it
+ * @param[in] u,v Vectors, three coordinates each
+ * @param[out] x,mx Components and their bounds
+ */
+static inline void
+dbl_cross3_of(const double *u, const double *v, double *x, double *mx)
+{
+  x[0] = dbl_cross2(u[1], u[2], v[1], v[2], &mx[0]);
+  x[1] = dbl_cross2(u[2], u[0], v[2], v[0], &mx[1]);
+  x[2] = dbl_cross2(u[0], u[1], v[0], v[1], &mx[2]);
+  return;
+}
+
+/**
+ * @brief Set the cross product of two differences of points in 3D in doubles
+ * @details Each difference is rounded once and the cross product is read on
+ * them with its bounds (#dbl_cross3_of)
+ * @param[in] a0,a1 Ends of the first vector, three coordinates each
+ * @param[in] b0,b1 Ends of the second vector, three coordinates each
+ * @param[out] x,mx Components and their bounds
+ */
+static inline void
+dbl_cross3(const double *a0, const double *a1, const double *b0,
+  const double *b1, double *x, double *mx)
+{
+  const double u[3] = {a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]};
+  const double v[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
+  dbl_cross3_of(u, v, x, mx);
+  return;
+}
+
+/**
  * @brief Return the sign of the cross product of the vectors B - A and D - C
  * @details The operands are coordinates of input vertices, and every double is
  * an exact rational, so the sign has one answer. A filter gives it where the
- * double evaluation carries it: Shewchuk's bound on the rounding of a
- * difference of two products of rounded differences, computed from the
- * operands. The bound is relative, so it holds where the products lie clear
- * of the subnormal range, whose rounding is absolute; a product of two
- * nonzero differences can also underflow to zero. Two products each with a
- * zero difference need no more: a rounded difference is zero only where the
- * two coordinates are equal. Where the filter cannot tell otherwise,
+ * double evaluation carries it (#dbl_cross2_sign): Shewchuk's bound on the
+ * rounding of a difference of two products of rounded differences, computed
+ * from the operands, with DBL_MIN for a product that underflows. Two products
+ * each with a zero difference need no more: a rounded difference is zero only
+ * where the two coordinates are equal. Where the filter cannot tell otherwise,
  * #cross_product_sign_exact decides the same cross product exactly, for any
  * finite coordinates. With C = A the sign is the side of the line AB that D
  * lies on
@@ -147,17 +237,9 @@ cross_product_sign(double ax, double ay, double bx, double by, double cx,
   double cy, double dx, double dy)
 {
   double l1 = bx - ax, l2 = dy - cy, r1 = by - ay, r2 = dx - cx;
-  double left = l1 * l2, right = r1 * r2;
-  double mag = fabs(left) + fabs(right);
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag;
-  if (mag >= 0x1p-969)
-  {
-    double det = left - right;
-    if (det > bound)
-      return 1;
-    if (det < - bound)
-      return -1;
-  }
+  int sign = dbl_cross2_sign(l1, r1, r2, l2);
+  if (sign != 0)
+    return sign;
   if ((l1 == 0.0 || l2 == 0.0) && (r1 == 0.0 || r2 == 0.0))
     return 0;
   return cross_product_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
@@ -273,9 +355,6 @@ extern int dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid,
 extern void wide_cross3(DyadicWideArena *ar, DyadicWide *const *u,
   DyadicWide *const *v, DyadicWide **r);
 
-extern DyadicWide *wide_dot3(DyadicWideArena *ar, DyadicWide *const *u,
-  DyadicWide *const *v);
-
 /**
  * @brief Return the sum of two values, exactly
  */
@@ -292,6 +371,72 @@ static inline DyadicWide *
 dyadic_wide_sub(DyadicWideArena *ar, const DyadicWide *a, const DyadicWide *b)
 {
   return dyadic_wide_add_signed(ar, a, 1, b, -1);
+}
+
+/**
+ * @brief Set the @p ndims coordinates of a vector of doubles, exactly, in
+ * @p ar
+ */
+static inline void
+wide_vec_of_double(DyadicWideArena *ar, const double *v, DyadicWide **r,
+  int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_of_double(ar, v[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar, both
+ * held exactly
+ */
+static inline void
+wide_sub(DyadicWideArena *ar, DyadicWide *const *q, DyadicWide *const *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, q[k], p[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar, with
+ * @p p held exactly
+ */
+static inline void
+wide_diff_from(DyadicWideArena *ar, const double *q, DyadicWide *const *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, q[k]), p[k]);
+  return;
+}
+
+/**
+ * @brief Set the @p ndims coordinates of `q - p`, exactly, in @p ar
+ */
+static inline void
+wide_diff(DyadicWideArena *ar, const double *q, const double *p,
+  DyadicWide **r, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    r[k] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, q[k]),
+      dyadic_wide_of_double(ar, p[k]));
+  return;
+}
+
+/**
+ * @brief Return the dot product of two vectors of @p ndims #DyadicWide,
+ * exactly, in @p ar
+ */
+static inline DyadicWide *
+wide_dot(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v,
+  int ndims)
+{
+  DyadicWide *r = dyadic_wide_mul(ar, u[0], v[0]);
+  for (int k = 1; k < ndims; k++)
+    r = dyadic_wide_add(ar, r, dyadic_wide_mul(ar, u[k], v[k]));
+  return r;
 }
 
 /**
@@ -354,7 +499,13 @@ typedef struct
 #define DDB_TINY 0x1p-1060
 
 /* The least magnitude of a product of two doubles that #two_product splits
- * exactly: below it the part that rounding leaves out may itself round */
+ * exactly: below it the part that rounding leaves out may itself round. It is
+ * a sufficient test, kept beside #two_product_exact, which reads the lowest set
+ * bits: over 8 million pairs of doubles placing the product from 2^-1180 to
+ * 2^-900, half of them within two binades of this bound, neither test reads an
+ * inexact split as exact, and this one declines about 936 thousand of each 4
+ * million exact splits that #two_product_exact accepts, which the next tier
+ * decides, for one comparison where #two_product_exact takes two bit scans */
 #define DDB_EXACT_PRODUCT 0x1p-969
 
 /**
@@ -1071,6 +1222,30 @@ ddb_sign(DDBound a)
   return (a.hi > 0.0) ? 1 : -1;
 }
 
+/**
+ * @brief Return the sign of det[u, v, w] of three vectors in doubles where its
+ * evaluation in doubles decides it, 0 where it does not
+ * @details Shewchuk's bound: of coordinates each rounded once at most, the
+ * determinant in doubles lies within 2^-48 of its permanent, the sum of the
+ * magnitudes of its six products and of DBL_MIN for each component of
+ * `v x w`, which covers a product that underflows (#dbl_cross3_of), where that
+ * permanent lies inside 2^-900 and 2^900; @p extra is added to that bound for
+ * coordinates known only within an error of their own
+ */
+static inline int
+triple_product_filter(const double *u, const double *v, const double *w,
+  double extra)
+{
+  double x[3], mx[3];
+  dbl_cross3_of(v, w, x, mx);
+  double det = u[0] * x[0] + u[1] * x[1] + u[2] * x[2];
+  double perm = fabs(u[0]) * mx[0] + fabs(u[1]) * mx[1] + fabs(u[2]) * mx[2];
+  if (perm >= 0x1p-900 && perm <= 0x1p900 &&
+      fabs(det) > 0x1p-48 * perm + extra)
+    return (det > 0.0) ? 1 : -1;
+  return 0;
+}
+
 extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
 
@@ -1092,7 +1267,10 @@ static inline int
 polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
   int nterms)
 {
-  /* The value in doubles and a bound on its error */
+  /* The value in doubles and a bound on its error. A product that underflows
+   * errs by at most 2^-1075, which the absolute term DBL_MIN of each product
+   * covers, and a later factor scales that term with the product, as
+   * #dbl_cross2 bounds its products */
   double val = 0.0, err = 0.0;
   for (int i = 0; i < nterms; i++)
   {
@@ -1102,7 +1280,7 @@ polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
       const ExactSum *s = &sums[terms[i].sum[k]];
       double nv = v * s->approx;
       e = fabs(v) * s->err + fabs(s->approx) * e + e * s->err +
-        DBL_EPSILON * fabs(nv);
+        DBL_EPSILON * fabs(nv) + DBL_MIN;
       v = nv;
     }
     double nval = val + v;
@@ -1110,7 +1288,9 @@ polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
     val = nval;
   }
   /* The bound itself is computed in doubles, hence the margin; the absolute
-   * term covers a product that underflows */
+   * term covers the products of the bound that underflow, whose sums are exact
+   * where they are subnormal, as the DBL_MIN of each term covers the
+   * products of the value */
   double bound = err * (1.0 + 1e-6) + DBL_MIN;
   if (isfinite(val) && isfinite(bound) && fabs(val) > bound)
     return (val > 0.0) ? 1 : -1;
@@ -1558,6 +1738,39 @@ ddb_dot3(const DDBound *a, const DDBound *b)
   }
   return ddb_add(ddb_add(ddb_mul(a[0], b[0]), ddb_mul(a[1], b[1])),
     ddb_mul(a[2], b[2]));
+}
+
+/**
+ * @brief Set the dot products `N = (p - a) . (b - a)` and
+ * `D = (b - a) . (b - a)` of a point and a segment as bounded values, and the
+ * differences they are formed of
+ * @details Each difference is exact as two doubles (#two_diff), a coordinate
+ * past @p ndims read as 0, and each dot product is #ddb_dot3's, the
+ * double-double twin of #point_segment_wide_dot
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] u,w `b - a` and `p - a`, three values each
+ * @param[out] N,D The two dot products
+ */
+static pg_attribute_always_inline void
+point_segment_dd_dot(const double *p, const double *a, const double *b,
+  int ndims, DDBound *u, DDBound *w, DDBound *N, DDBound *D)
+{
+  for (int k = 0; k < 3; k++)
+  {
+    if (k < ndims)
+    {
+      two_diff(b[k], a[k], &u[k].hi, &u[k].lo);
+      two_diff(p[k], a[k], &w[k].hi, &w[k].lo);
+    }
+    else
+      u[k].hi = u[k].lo = w[k].hi = w[k].lo = 0.0;
+    u[k].e = w[k].e = 0.0;
+  }
+  *N = ddb_dot3(w, u);
+  *D = ddb_dot3(u, u);
+  return;
 }
 
 /**

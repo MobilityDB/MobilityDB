@@ -51,7 +51,7 @@ CREATE FUNCTION convexHull(geometry)
 
 CREATE FUNCTION relate(geometry, geometry)
   RETURNS text
-  AS 'MODULE_PATHNAME', 'Geom_relate'
+  AS 'MODULE_PATHNAME', 'Geo_relate'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************
@@ -60,31 +60,31 @@ CREATE FUNCTION relate(geometry, geometry)
 
 CREATE FUNCTION relate(geometry, geometry, text)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_relate_pattern'
+  AS 'MODULE_PATHNAME', 'Geo_relate_pattern'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION contains(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_contains'
+  AS 'MODULE_PATHNAME', 'Geo_contains'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION covers(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_covers'
+  AS 'MODULE_PATHNAME', 'Geo_covers'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION disjoint(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_disjoint'
+  AS 'MODULE_PATHNAME', 'Geo_disjoint'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION intersects(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_intersects'
+  AS 'MODULE_PATHNAME', 'Geo_intersects'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION touches(geometry, geometry)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_touches'
+  AS 'MODULE_PATHNAME', 'Geo_touches'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dwithin(geometry, geometry, float)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geom_dwithin'
+  AS 'MODULE_PATHNAME', 'Geo_dwithin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION geoEquals(geometry, geometry)
   RETURNS boolean
@@ -95,17 +95,29 @@ CREATE FUNCTION orderingEquals(geometry, geometry)
   AS 'MODULE_PATHNAME', 'Geo_same'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION contains(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geo_contains'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION covers(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geo_covers'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION touches(geography, geography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Geo_touches'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION disjoint(geography, geography)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geog_disjoint'
+  AS 'MODULE_PATHNAME', 'Geo_disjoint'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION intersects(geography, geography)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geog_intersects'
+  AS 'MODULE_PATHNAME', 'Geo_intersects'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION dwithin(geography, geography, float, spheroid boolean DEFAULT true)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Geog_dwithin'
+  AS 'MODULE_PATHNAME', 'Geo_dwithin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************
@@ -159,7 +171,7 @@ CREATE FUNCTION shortestLine(geography, geography, spheroid boolean DEFAULT true
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION maxDistance(geometry, geometry)
   RETURNS float
-  AS 'MODULE_PATHNAME', 'Geom_max_distance'
+  AS 'MODULE_PATHNAME', 'Geo_max_distance'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************

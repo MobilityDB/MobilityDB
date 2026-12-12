@@ -174,7 +174,7 @@ Temporal_typmod_in(PG_FUNCTION_ARGS)
       errmsg("Empty temporal type modifier")));
 
   int16 tempsubtype = ANYTEMPSUBTYPE;
-  if (! tempsubtype_from_string(s, &tempsubtype))
+  if (! tempsubtype_parse(s, &tempsubtype))
     ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
       errmsg("Invalid temporal type modifier: %s", s)));
 
@@ -2756,8 +2756,6 @@ Tnumber_integral(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double result = tnumber_integral(temp);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -2774,8 +2772,6 @@ Tnumber_twavg(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   double result = tnumber_twavg(temp);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 

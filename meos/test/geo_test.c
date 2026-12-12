@@ -2415,7 +2415,7 @@ int main(void)
   meos_errno_reset();
   double aov = geom_area(aover);
   printf("area beyond the doubles: %g, errno %d\n", aov, meos_errno());
-  assert(aov == DBL_MAX);
+  assert(aov == -1.0);
   assert(meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
   free(aover);
   meos_errno_reset();
@@ -2426,7 +2426,7 @@ int main(void)
   meos_errno_reset();
   double gar = geom_area(ageog);
   printf("area of a geography: %g, errno %d\n", gar, meos_errno());
-  assert(gar == DBL_MAX);
+  assert(gar == -1.0);
   assert(meos_errno() != 0);
   free(ageog);
   meos_errno_reset();
@@ -4473,30 +4473,30 @@ int main(void)
   assert(geom_distance(dpt, dvert) == 1.0 &&
     geom_distance(dvert, dpt) == 1.0);
   free(dpt); free(dvert);
-  /* A distance answers DBL_MAX where its operands have no distance, an empty
-   * geometry or values sharing no time, with no error, and -1.0 where it
-   * raises one, a value no distance has */
+  /* A distance answers -1.0, a value no distance has, where its operands have
+   * no distance, an empty geometry or values sharing no time, with no error,
+   * and where it raises one, which meos_errno() tells apart */
   GSERIALIZED *dempty = geom_in("Point empty", -1);
-  assert(geom_distance(dempty, d2) == DBL_MAX && meos_errno() == 0);
+  assert(geom_distance(dempty, d2) == -1.0 && meos_errno() == 0);
   STBox *dbox = stbox_in("STBOX X((1,1),(2,2))");
-  assert(nad_stbox_geo(dbox, dempty, true) == DBL_MAX && meos_errno() == 0);
+  assert(nad_stbox_geo(dbox, dempty, true) == -1.0 && meos_errno() == 0);
   free(dbox);
   Temporal *tjan = tgeompoint_in("[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
   Temporal *tjun = tgeompoint_in("[Point(1 1)@2001-06-01, Point(2 2)@2001-06-02]");
   Temporal *t3857 = tgeompoint_in(
     "SRID=3857;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
-  assert(nad_tgeo_tgeo(tjan, tjun, true) == DBL_MAX && meos_errno() == 0);
+  assert(nad_tgeo_tgeo(tjan, tjun, true) == -1.0 && meos_errno() == 0);
   assert(nad_tgeo_tgeo(tjan, t3857, true) == -1.0 && meos_errno() != 0);
   meos_errno_reset();
-  assert(temporal_lcss_distance(tjan, tjan, -1.0, true) == DBL_MAX &&
+  assert(temporal_lcss_distance(tjan, tjan, -1.0, true) == -1.0 &&
     meos_errno() == 0);
   Temporal *tnum = tint_in("1@2001-01-01");
   assert(temporal_lcss_distance(tjan, tnum, 1.0, true) == -1.0 &&
     meos_errno() != 0);
   meos_errno_reset();
   free(tnum);
-  printf("a distance with no answer: DBL_MAX, a distance raising an error: "
-    "-1.0\n");
+  printf("a distance with no answer: -1.0 with no error, a distance raising "
+    "an error: -1.0 with an error\n");
   free(dempty); free(tjan); free(tjun); free(t3857);
   GSERIALIZED *dmix = geom_shortestline(dz1, d2);
   assert(dmix && ! FLAGS_GET_Z(dmix->gflags) && meos_errno() == 0);
@@ -4620,6 +4620,26 @@ int main(void)
   assert(nad_tgeo_stbox(c2, b3, true) == 3.0);
   assert(nad_stbox_geo(b3, r2, true) == 4.0);
   assert(nad_stbox_geo(b2, r3, true) == 4.0);
+  /* The time distance of a timestamptz span or span set and a box is the one
+   * to the time span of the box, and a box without time has none */
+  Span *ts = tstzspan_in("[2001-01-05, 2001-01-06]");
+  SpanSet *tss = tstzspanset_in("{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}");
+  STBox *bt = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
+  Span *bp = stbox_to_tstzspan(bt);
+  Interval *di1 = distance_tstzspan_stbox(ts, bt);
+  Interval *di2 = distance_tstzspanset_stbox(tss, bt);
+  Interval *di0 = distance_tstzspan_tstzspan(ts, bp);
+  assert(di1 && di2 && di0 && memcmp(di1, di0, sizeof(Interval)) == 0 &&
+    memcmp(di2, di0, sizeof(Interval)) == 0 &&
+    (di0->time != 0 || di0->day != 0));
+  free(di1); free(di2); free(di0); free(bp); free(bt);
+  STBox *bx = stbox_in("STBOX X((1,1),(2,2))");
+  meos_errno_reset();
+  assert(distance_tstzspan_stbox(ts, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  assert(distance_tstzspanset_stbox(tss, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  free(bx); free(ts); free(tss);
   /* The geometries, and the greatest distance */
   GSERIALIZED *o2 = geom_in("Point(0 0)", -1);
   assert(geom_max_distance(r3, o2) == sqrt(2.0));

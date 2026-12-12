@@ -60,6 +60,7 @@ extern int tposesegm_intersection(Datum start1, Datum end1, Datum start2,
 /* Rigid motion functions */
 
 extern Temporal *tpose_motion(const Temporal *temp, const Pose *frame);
+extern bool tpose_turns_about_vertical(const Temporal *temp);
 
 /*****************************************************************************/
 

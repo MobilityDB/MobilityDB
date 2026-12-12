@@ -53,22 +53,6 @@
 
 
 /*****************************************************************************
- * Type definitions
- *****************************************************************************/
-
-/**
- * @brief Enumeration that defines the spatial relationships answered by
- * #geom_spatialrel
- */
-typedef enum
-{
-  INTERSECTS =     0,
-  CONTAINS =       1,
-  TOUCHES =        2,
-  COVERS =         3,
-} spatialRel;
-
-/*****************************************************************************
  * Validity macros
  *****************************************************************************/
 
@@ -437,8 +421,6 @@ extern GSERIALIZED *geom_intersection2d(const GSERIALIZED *gs1, const GSERIALIZE
 extern GSERIALIZED *geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius);
 extern GSERIALIZED *geom_oriented_envelope(const GSERIALIZED *gs);
-extern GSERIALIZED *geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_symdifference2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_unary_union(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_union2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
@@ -448,18 +430,14 @@ extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double 
 
 /* Spatial relationship functions */
 
-extern bool geog_dwithin(const GSERIALIZED *g1, const GSERIALIZED *g2, double tolerance, bool use_spheroid);
-extern bool geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
-extern bool geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool use_spheroid);
-extern bool geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern bool geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern bool geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern bool geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern bool geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist);
-extern bool geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern char *geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out);
-extern bool geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2, const char *patt);
-extern bool geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+extern bool geo_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern bool geo_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist, bool spheroid);
+extern bool geo_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern char *geo_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out);
+extern bool geo_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2, const char *patt);
+extern bool geo_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 
 /* Bounding box functions */
 
@@ -473,12 +451,8 @@ extern STBox *geo_split_n_stboxes(const GSERIALIZED *gs, int box_count, int *cou
 /* Distance functions */
 
 extern double geo_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern double geo_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geo_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
-extern double geog_distance(const GSERIALIZED *g1, const GSERIALIZED *g2, bool use_spheroid);
-extern double geom_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern double geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern double geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern double geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 
 /* Comparison functions */
 
@@ -645,6 +619,54 @@ extern bool overfront_stbox_stbox(const STBox *box1, const STBox *box2);
 extern bool overleft_stbox_stbox(const STBox *box1, const STBox *box2);
 extern bool overright_stbox_stbox(const STBox *box1, const STBox *box2);
 extern bool right_stbox_stbox(const STBox *box1, const STBox *box2);
+
+/* Topological functions for a span and a spatiotemporal box */
+
+extern bool adjacent_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool adjacent_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool contained_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool contained_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool contains_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool contains_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overlaps_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overlaps_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool same_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool same_tstzspan_stbox(const Span *s, const STBox *bbox);
+
+/* Position functions for a span and a spatiotemporal box */
+
+extern bool after_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool after_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool before_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool before_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overafter_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overafter_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern bool overbefore_stbox_tstzspan(const STBox *bbox, const Span *s);
+extern bool overbefore_tstzspan_stbox(const Span *s, const STBox *bbox);
+
+/* Topological functions for a span set and a spatiotemporal box */
+
+extern bool adjacent_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool adjacent_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool contained_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool contained_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool contains_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool contains_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool overlaps_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool overlaps_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool same_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool same_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+
+/* Position functions for a span set and a spatiotemporal box */
+
+extern bool after_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool after_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool before_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool before_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool overafter_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool overafter_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
+extern bool overbefore_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss);
+extern bool overbefore_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
 
 /* Set functions */
 
@@ -979,6 +1001,8 @@ extern int *tdisjoint_tgeoarr_tgeoarr(const Temporal **arr1, int count1, const T
 
 extern Temporal *tdistance_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid);
 extern Temporal *tdistance_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid);
+extern Interval *distance_tstzspan_stbox(const Span *s, const STBox *bbox);
+extern Interval *distance_tstzspanset_stbox(const SpanSet *ss, const STBox *bbox);
 extern double nad_stbox_geo(const STBox *bbox, const GSERIALIZED *gs, bool spheroid);
 extern double nad_stbox_stbox(const STBox *box1, const STBox *box2, bool spheroid);
 extern double stbox_spatial_distance(const STBox *box1, const STBox *box2);

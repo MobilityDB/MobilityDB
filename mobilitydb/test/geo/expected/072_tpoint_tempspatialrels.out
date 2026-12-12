@@ -68,6 +68,46 @@ SELECT tContains(geometry 'Linestring(1 1,2 2)', tgeompoint '[Point(1 1)@2001-01
  {[f@Mon Jan 01 00:00:00 2001 PST], (t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
+-- A geography contains a temporal geography point where the point lies inside
+-- it and not on its boundary, exactly on the degrees, dated as the restriction
+-- of the point to the geography dates its crossings: false up to the noon at
+-- which the path crosses the meridian edge, true after it
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]');
+                                                              tcontains                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 12:00:00 2001 PST], (t@Mon Jan 01 12:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '[Point(5 2)@2001-01-01, Point(5 8)@2001-01-02]');
+                                                                                         tcontains                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 08:00:08.745607 2001 PST, f@Mon Jan 01 16:00:13.065113 2001 PST], (t@Mon Jan 01 16:00:13.065113 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(0 5)@2001-01-01, Point(5 5)@2001-01-02]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{Point(0 5)@2001-01-01, Point(5 5)@2001-01-02, Point(20 20)@2001-01-03}');
+                                            tcontains                                             
+--------------------------------------------------------------------------------------------------
+ {f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT tContains(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+           tcontains            
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 /* Errors */
 SELECT tContains(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 ERROR:  Operation on mixed SRID
@@ -77,6 +117,72 @@ SELECT tContains(geometry 'Point(1 1)', tgeompoint 'Point(1 1 1)@2001-01-01');
 ERROR:  The tgeompoint cannot have Z dimension
 SELECT tContains(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 ERROR:  The geometry cannot have Z dimension
+SELECT tContains(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
+-------------------------------------------------------------------------------
+-- tCovers
+-------------------------------------------------------------------------------
+-- A geography covers a temporal geography point exactly on the degrees, its
+-- edges the great-circle arcs between its vertices: true where the point lies
+-- in the square or on its boundary, and false elsewhere
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.03742304591071)@2001-01-01');
+            tcovers             
+--------------------------------
+ t@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Point(5 10.037423045910714)@2001-01-01');
+            tcovers             
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '{Point(4 5)@2001-01-01, Point(5 5)@2001-01-02, Point(8 8)@2001-01-03}');
+                                             tcovers                                              
+--------------------------------------------------------------------------------------------------
+ {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
+                                                                      tcovers                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 08:00:00.562767 2001 PST], (f@Mon Jan 01 08:00:00.562767 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
+                                                                                          tcovers                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:01.278403 2001 PST, t@Mon Jan 01 17:59:58.721596 2001 PST], (f@Mon Jan 01 17:59:58.721596 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
+                                                               tcovers                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [f@Wed Jan 03 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
+                              tcovers                               
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+-- The point leaves the square from its edge, covered at its first instant
+SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(10 5)@2001-01-01, Point(20 5)@2001-01-02]');
+                                               tcovers                                                
+------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+            tcovers             
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+/* Errors */
+SELECT tCovers(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
 -------------------------------------------------------------------------------
 -- tDisjoint
 -------------------------------------------------------------------------------
@@ -677,7 +783,7 @@ ERROR:  Operation on mixed SRID
 -------------------------------------------------------------------------------
 -- tTouches
 -------------------------------------------------------------------------------
--- The function does not support 3D or geographies
+-- The function does not support 3D
 -- Test for NULL inputs since the function is not STRICT
 SELECT tTouches(NULL::geometry, tgeompoint 'Point(1 1)@2001-01-01');
  ttouches 
@@ -826,9 +932,57 @@ SELECT tTouches(geometry 'MultiSurface(((1 1,3 1,3 3,1 3,1 1)),CurvePolygon(Circ
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 18:00:00 2001 PST], (f@Mon Jan 01 18:00:00 2001 PST, t@Wed Jan 03 06:00:00 2001 PST], (f@Wed Jan 03 06:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
 (1 row)
 
+-- A geography touches a temporal geography point where the point lies on its
+-- boundary, exactly on the degrees, in either order: at the noon at which the
+-- path crosses the meridian edge, and from the noon at which the path along
+-- the equator reaches the vertex (0 0)
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST], (f@Mon Jan 01 12:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeogpoint '[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]', geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST], (f@Mon Jan 01 12:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]');
+                                              ttouches                                              
+----------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '[Point(5 2)@2001-01-01, Point(5 8)@2001-01-02]');
+                                                                                                              ttouches                                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 08:00:08.745607 2001 PST], (f@Mon Jan 01 08:00:08.745607 2001 PST, t@Mon Jan 01 16:00:13.065113 2001 PST], (f@Mon Jan 01 16:00:13.065113 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(0 5)@2001-01-01, Point(5 5)@2001-01-02]');
+                              ttouches                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeogpoint '{Point(0 5)@2001-01-01, Point(5 5)@2001-01-02, Point(20 20)@2001-01-03}', geography 'Polygon((0 0,10 0,10 10,0 10,0 0))');
+                                             ttouches                                             
+--------------------------------------------------------------------------------------------------
+ {t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST}
+(1 row)
+
+SELECT tTouches(geography 'Point empty', tgeogpoint 'Point(1 1)@2001-01-01');
+            ttouches            
+--------------------------------
+ f@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 /* Errors */
 SELECT tTouches(geometry 'SRID=5676;Point(1 1)', tgeompoint 'Point(1 1)@2001-01-01');
 ERROR:  Operation on mixed SRID
+SELECT tTouches(geography 'Linestring(0 0,10 0)', tgeogpoint '[Point(5 -1)@2001-01-01, Point(5 1)@2001-01-02]');
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
 SELECT tTouches(tgeompoint 'Point(1 1)@2001-01-01', geometry 'SRID=5676;Point(1 1)');
 ERROR:  Operation on mixed SRID
 SELECT tTouches(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1)@2001-01-01');

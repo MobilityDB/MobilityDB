@@ -85,6 +85,13 @@ SELECT tDwithin(tgeompoint '[Point(579857.891 6033318.651)@2025-01-01 16:35:22+0
 SELECT tCovers(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),20000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),20000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),100)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),100)@2025-01-01 16:35:32+01]');
 SELECT tContains(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),20000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),20000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),100)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),100)@2025-01-01 16:35:32+01]');
 SELECT tDwithin(tgeompoint '[Point(579857.891 6033318.651)@2025-01-01 16:35:22+01, Point(907012.682 6077040.908)@2025-01-01 16:35:26+01]', tgeompoint '[Point(861632.965 6071043.606)@2025-01-01 16:35:21+01, Point(861552.021 6071027.955)@2025-01-01 16:35:32+01]', 19900);
+-- A step sequence takes the value of its last instant at it: the disc
+-- contains the first value up to that instant and not the last one there
+SELECT tContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;(Cbuffer(Point(-56.5 -8.375),0)@2001-01-01, Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01 00:00:02]');
+SELECT aContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;(Cbuffer(Point(-56.5 -8.375),0)@2001-01-01, Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01 00:00:02]');
+-- A period excluding its last instant does not take its value: the disc
+-- contains the second value up to that instant, which the result excludes
+SELECT tContains(cbuffer 'Cbuffer(Point(-70.625 -14.25),17.125)', tcbuffer 'Interp=Step;[Cbuffer(Point(-98.125 -25.625),12.75)@2001-01-01, Cbuffer(Point(-56.5 -8.375),0)@2001-01-01 00:00:01, Cbuffer(Point(-56.5 -8.375),0)@2001-01-01 00:00:02)');
 
 -------------------------------------------------------------------------------
 -- tDisjoint
@@ -503,5 +510,39 @@ SELECT tCovers(tcbuffer '{Cbuffer(Point(0 0),3.2)@2001-01-01, Cbuffer(Point(9 9)
 SELECT tCovers(tcbuffer '{[Cbuffer(Point(0 0),3.2)@2001-01-01, Cbuffer(Point(0 0),3.2)@2001-01-02],[Cbuffer(Point(9 9),1)@2001-01-04, Cbuffer(Point(9 9),1)@2001-01-05]}', geometry 'Linestring(3 0,3 1)');
 -- A disc touching a line it is tangent to
 SELECT tTouches(tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-01', geometry 'Linestring(1 -5,1 5)');
+
+-------------------------------------------------------------------------------
+-- Coordinates far from magnitude 1 are dated as at magnitude 1
+-------------------------------------------------------------------------------
+
+-- Coordinates near 2^-66: the disc comes within the distance of two
+-- overlapping polygons from 21:36 to 04:48, and slides tangent to the edge
+-- of a polygon from 21:36 to 02:24
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1.3552527156068805e-20 4.0657581468206416e-20,1.3552527156068805e-20 4.0657581468206416e-20,1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 4.0657581468206416e-20)),Polygon((0 4.0657581468206416e-20,2.710505431213761e-20 4.0657581468206416e-20,2.710505431213761e-20 5.421010862427522e-20,0 5.421010862427522e-20,0 4.0657581468206416e-20)))', 2.710505431213761e-20);
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-03]', geometry 'Polygon((-1.3552527156068805e-20 1.3552527156068805e-20,1.3552527156068805e-20 1.3552527156068805e-20,1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 5.421010862427522e-20,-1.3552527156068805e-20 1.3552527156068805e-20))');
+
+-- A disc sliding tangent to an edge touches it over the whole stretch
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 0),1)@2001-01-01, Cbuffer(Point(0.5 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+SELECT aTouches(tcbuffer '[Cbuffer(Point(-0.5 0),1)@2001-01-01, Cbuffer(Point(0.5 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+-- Tangent to the top edge while the centre lies under it, up to 12:00
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 0),1)@2001-01-01, Cbuffer(Point(1.5 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+-- Tangent to the edge from (0 0) to (6 8), of direction (3 4)/5
+SELECT tTouches(tcbuffer '[Cbuffer(Point(2 1),1)@2001-01-01, Cbuffer(Point(5 5),1)@2001-01-03]', geometry 'Polygon((0 0,6 8,0 8,0 0))');
+-- Growing away from a circle at the rate it moves away: tangent at (5 0)
+SELECT aTouches(tcbuffer '[Cbuffer(Point(6 0),1)@2001-01-01, Cbuffer(Point(8 0),3)@2001-01-03]', geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))');
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 0),1)@2001-01-01, Cbuffer(Point(0.5 0),1)@2001-01-03]', geometry 'Linestring(-1 1,1 1)');
+-- At coordinates of 2^20 to 2^25, growing and shrinking at the rate the centre
+-- moves away from the edge of direction (3 4)/5: tangent from 08:00 on the
+-- first day to 16:00 on the second
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-6291456 -3145728),5242880)@2001-01-01, Cbuffer(Point(8388608 25165824),10485760)@2001-01-03]', geometry 'Polygon((1048576 -2097152,13631488 14680064,30408704 2097152,17825792 -14680064,1048576 -2097152))');
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-10485760 0),10485760)@2001-01-01, Cbuffer(Point(12582912 22020096),5242880)@2001-01-03]', geometry 'Polygon((1048576 -2097152,13631488 14680064,30408704 2097152,17825792 -14680064,1048576 -2097152))');
+-- Sliding tangent, then leaving the edge
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-02, Cbuffer(Point(0 -1),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+-- Tangent inside the polygon, and passing clear of the edge: never touches
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 2),1)@2001-01-01, Cbuffer(Point(0.5 2),1)@2001-01-03]', geometry 'Polygon((-3 1,3 1,3 4,-3 4,-3 1))');
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-0.5 -0.5),1)@2001-01-01, Cbuffer(Point(0.5 -0.5),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
+-- Centres whose coordinates differ by more than the largest double: the disc
+-- touches the polygon at the middle of the segment
+SELECT tTouches(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Polygon((-1 1,1 1,1 4,-1 4,-1 1))');
 
 -------------------------------------------------------------------------------

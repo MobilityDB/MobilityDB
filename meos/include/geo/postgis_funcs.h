@@ -60,12 +60,35 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 /* Functions borrowed from lwgeom_pg.c */
 
 extern GSERIALIZED* geom_serialize(LWGEOM *lwgeom);
 extern GSERIALIZED* geog_serialize(LWGEOM *lwgeom);
 extern bool ensure_valid_geography(const LWGEOM *geom);
+
+/* The cover of a position by a geography polygon, exact on the degrees */
+typedef struct GeogPolyCover GeogPolyCover;
+/* Where a geography places a position: outside it, inside it or on its
+ * boundary (#geog_gs_locate_lonlat) */
+#define GEOG_LOCATE_OUTSIDE 0
+#define GEOG_LOCATE_INTERIOR 1
+#define GEOG_LOCATE_BOUNDARY 2
+extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
+extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
+  double lat);
+extern int geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon,
+  double lat);
+extern int geog_edge_holds_lonlat(const POINT2D *a, const POINT2D *b,
+  const POINT2D *p);
+extern bool geog_poly_covers_lonlat(const LWPOLY *poly, double lon,
+  double lat);
+extern int geog_gs_cover_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
+extern int geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon,
+  double lat);
 
 /* Functions adapted from gserialized_typmod.c */
 

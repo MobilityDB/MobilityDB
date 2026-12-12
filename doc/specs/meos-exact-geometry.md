@@ -172,8 +172,8 @@ exact layer, never by giving up exactness.
 
 The distance between two geometries of points and straight edges is the
 double nearest the exact distance, in two and three dimensions. In MobilityDB,
-`distance(geometry, geometry)` answers it; in MEOS, `geom_distance2d` and
-`geom_distance3d`.
+`distance(geometry, geometry)` answers it; in MEOS, `geo_distance`, which
+reads it through the internal `geom_distance2d` and `geom_distance3d`.
 
 | Operands | Answer | Why it needs care |
 |---|---|---|

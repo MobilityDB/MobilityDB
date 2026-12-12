@@ -98,9 +98,15 @@ boxtypes:
     # (templates/boxbox.sql.tmpl) is the region of `sqlfile`, a function over two
     # boxes carrying the `support` function and an operator the `sel` selectivity;
     # a span side declares its functions over each type of its `sqltypes`
-    boxbox:    {file: mobilitydb/src/geo/stbox.c, group: mobilitydb_geo_box,
-                sqlfile: mobilitydb/sql/geo/051_stbox.in.sql, sel: tspatial,
-                support: span_supportfn}
+    boxbox:
+      file:  mobilitydb/src/geo/stbox.c
+      group: mobilitydb_geo_box
+      sqlfile: mobilitydb/sql/geo/051_stbox.in.sql
+      sel:   tspatial
+      support: span_supportfn
+      sides:
+        - {box: tstzspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a timestamptz span, posaxes: [t]}
+        - {box: tstzspanset, c: SpanSet, var: ss, getarg: PG_GETARG_SPANSET_P, desc: the box of a timestamptz span set, posaxes: [t]}
     # nearest approach distance wrappers (templates/nadpairs.c.tmpl): one per
     # pair [left, right, kernel], the kernel naming the order of its arguments,
     # a side marked `free` released after the call; `nadearth` adds the earth
@@ -436,6 +442,24 @@ boxtypes:
   - box:       tstzspan
     tside:     temporal
     prim:      span
+    # the span set of the box's values: the operators over the box also take it,
+    # through the span bounding it, and the ever and always overlaps read it exactly
+    spanset:   tstzspanset
+    # its wrappers: the span set read by PG_GETARG_SPANSET_P and answered by
+    # boxop_temporal_tstzspanset through the span bounding it, the kernel the
+    # one of two spans (overlaps_span_span), the position ones on the time axis
+    spansetside:
+      box:        tstzspanset
+      boxc:       Span
+      argc:       SpanSet
+      prim:       span
+      getarg:     PG_GETARG_SPANSET_P
+      dispbox:    boxop_temporal_tstzspanset
+      boxdesc:    timestamptz span set
+      boxdescpl:  timestamptz span sets
+      posaxes:    [t]
+      posprimaxes: {t: x}
+      possqlclasses: [span, tbox, stbox, tpcbox]
     boxc:      Span
     getarg:    PG_GETARG_SPAN_P
     dispbox:   boxop_temporal_tstzspan
@@ -585,6 +609,7 @@ boxtypes:
         - {box: numspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a number span, posaxes: [x],
            sqltypes: [intspan, bigintspan, floatspan]}
         - {box: tstzspan, c: Span, var: s, getarg: PG_GETARG_SPAN_P, desc: the box of a timestamptz span, posaxes: [t]}
+        - {box: tstzspanset, c: SpanSet, var: ss, getarg: PG_GETARG_SPANSET_P, desc: the box of a timestamptz span set, posaxes: [t]}
     # nearest approach distance wrappers (templates/nadops.c.tmpl): the base value
     # by the temporal value both ways (nadbase), the box's directions and, per
     # number type of the value span, its span directions

@@ -150,7 +150,14 @@ spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   /* Extract the elements of the arguments, if they are collections */
   int count1, count2;
   GSERIALIZED **elems1 = geo_extract_elements(gs1, &count1);
+  if (! elems1)
+    return -1;
   GSERIALIZED **elems2 = geo_extract_elements(gs2, &count2);
+  if (! elems2)
+  {
+    pfree_array((void *) elems1, count1);
+    return -1;
+  }
   /* The quantifiers apply to the arguments of the relationship, which are the
    * two geometries in the order they are passed to it */
   bool allarg1, allarg2;
@@ -372,6 +379,8 @@ ea_spatialrel_tcbufferinst_geo(const TInstant *inst, const GSERIALIZED *gs,
   GSERIALIZED *trav = cbuffer_to_geom(cb);
   int result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
   pfree(trav);
+  if (result < 0)
+    return -1;
   return result ? 1 : 0;
 }
 
@@ -412,9 +421,11 @@ ea_spatialrel_tcbufferseq_discstep_geo(const TSequence *seq,
     {
       const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p(inst));
       GSERIALIZED *trav = cbuffer_to_geom(cb);
-      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert) ?
-        1 : 0;
+      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
+      result = result ? 1 : 0;
     }
     if (result == 1 && ever)
       return 1;
@@ -476,6 +487,8 @@ ea_spatialrel_tcbufferseq_linear_geo(const TSequence *seq,
       GSERIALIZED *trav = tcbuffersegm_traversed_area(inst1, inst2);
       result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
     }
     if (result == 1 && ever)
       return 1;
@@ -679,10 +692,9 @@ ea_spatialrel_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
   lfinfo.ever = ever;
   lfinfo.param[0] = Float8GetDatum(param);
   lfinfo.tpfn_temp = tpfn;
-  /* The containment turning point function states exactly where the
-   * relationship holds inside a segment */
+  /* Containment is decided strictly inside a segment over continuous time */
   if (tpfn == &tcbuffersegm_contains_turnpt)
-    lfinfo.tpfn_temp_bound = &tcbuffersegm_contains_bound;
+    lfinfo.tpfn_inside = &tcbuffersegm_contains_inside;
   return eafunc_temporal_temporal(temp1, temp2, &lfinfo);
 }
 
@@ -2566,20 +2578,6 @@ adwithin_cbuffer_tcbuffer(const Cbuffer *cb, const Temporal *temp, double dist)
 /*****************************************************************************/
 
 /**
- * @brief Set the centre and the radius of the circular buffer of an instant
- */
-static void
-tcbufferinst_disc(const TInstant *inst, double *c, double *r)
-{
-  const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p(inst));
-  const POINT2D *pt = cbuffer_point2d_p(cb);
-  c[0] = pt->x;
-  c[1] = pt->y;
-  *r = cb->radius;
-  return;
-}
-
-/**
  * @brief Return true if two discs are within a distance, decided exactly as a
  * segment at rest (#point_motion_dwithin_period_exact)
  */
@@ -2626,12 +2624,12 @@ tcbufferseq_segm_discs(const TSequence *seq1, const TSequence *seq2, int i,
   bool linear2 = MEOS_FLAGS_LINEAR_INTERP(seq2->flags);
   const TInstant *s1 = TSEQUENCE_INST_N(seq1, i);
   const TInstant *s2 = TSEQUENCE_INST_N(seq2, i);
-  tcbufferinst_disc(s1, seg[0], &rad[0]);
-  tcbufferinst_disc(linear1 ? TSEQUENCE_INST_N(seq1, i + 1) : s1, seg[1],
-    &rad[1]);
-  tcbufferinst_disc(s2, seg[2], &rad[2]);
-  tcbufferinst_disc(linear2 ? TSEQUENCE_INST_N(seq2, i + 1) : s2, seg[3],
-    &rad[3]);
+  const TInstant *e1 = linear1 ? TSEQUENCE_INST_N(seq1, i + 1) : s1;
+  const TInstant *e2 = linear2 ? TSEQUENCE_INST_N(seq2, i + 1) : s2;
+  tcbuffersegm_discs(DatumGetCbufferP(tinstant_value_p(s1)),
+    DatumGetCbufferP(tinstant_value_p(e1)),
+    DatumGetCbufferP(tinstant_value_p(s2)),
+    DatumGetCbufferP(tinstant_value_p(e2)), seg, rad);
   return;
 }
 
@@ -2665,8 +2663,8 @@ tcbufferinst_dwithin_exact(const TInstant *inst1, const TInstant *inst2,
   double dist)
 {
   double c1[2], c2[2], r1, r2;
-  tcbufferinst_disc(inst1, c1, &r1);
-  tcbufferinst_disc(inst2, c2, &r2);
+  tcbufferinst_disc(inst1, &c1[0], &c1[1], &r1);
+  tcbufferinst_disc(inst2, &c2[0], &c2[1], &r2);
   return tcbuffer_discs_dwithin_exact(c1, r1, c2, r2, dist);
 }
 
@@ -2779,21 +2777,21 @@ tcbufferseq_disc_at(const TSequence *seq, int k, TimestampTz t, double *c,
   const TInstant *inst0 = TSEQUENCE_INST_N(seq, k);
   if (seq->count == 1 || t == inst0->t)
   {
-    tcbufferinst_disc(inst0, c, r);
+    tcbufferinst_disc(inst0, &c[0], &c[1], r);
     return;
   }
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, k + 1);
   if (t == inst1->t)
   {
-    tcbufferinst_disc(inst1, c, r);
+    tcbufferinst_disc(inst1, &c[0], &c[1], r);
     return;
   }
   const Cbuffer *cb0 = DatumGetCbufferP(tinstant_value_p(inst0));
   const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
   long double ratio = (long double) (t - inst0->t) /
     (long double) (inst1->t - inst0->t);
-  c[0] = cb0->x + (double) ((long double) (cb1->x - cb0->x) * ratio);
-  c[1] = cb0->y + (double) ((long double) (cb1->y - cb0->y) * ratio);
+  c[0] = floatsegm_interpolate(cb0->x, cb1->x, ratio);
+  c[1] = floatsegm_interpolate(cb0->y, cb1->y, ratio);
   *r = floatsegm_interpolate(cb0->radius, cb1->radius, ratio);
   return;
 }
@@ -2825,8 +2823,8 @@ static bool
 tcbufferinst_touch_exact(const TInstant *inst1, const TInstant *inst2)
 {
   double c1[2], c2[2], r1, r2;
-  tcbufferinst_disc(inst1, c1, &r1);
-  tcbufferinst_disc(inst2, c2, &r2);
+  tcbufferinst_disc(inst1, &c1[0], &c1[1], &r1);
+  tcbufferinst_disc(inst2, &c2[0], &c2[1], &r2);
   return tcbuffer_discs_touch_exact(c1, r1, c2, r2);
 }
 

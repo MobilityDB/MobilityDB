@@ -49,7 +49,6 @@
 #include <string.h>
 /* PostGIS */
 #include <liblwgeom.h>
-#include <lwgeodetic.h>  /* lwpoly_covers_point2d */
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
@@ -57,6 +56,7 @@
 #include <meos_internal_geo.h>  /* GSERIALIZED_POINT2D_P */
 #include <meos_s2cell.h>
 #include "geo/geo_funcs.h"  /* ensure_geodetic_geo */
+#include "geo/postgis_funcs.h"  /* geog_poly_cover_lonlat */
 #include "geo/tgeo_spatialfuncs.h"
 #include "temporal/set.h"  /* ensure_set_isof_type */
 #include "temporal/temporal.h"  /* ORDER macro for set_make_free */
@@ -346,14 +346,14 @@ s2cell_ids_in_range(const S2CellId *ids, int count, S2CellId lo, S2CellId hi)
  * cell holds a boundary cell of the level exactly when one lies in that
  * range. A cell holding none meets no boundary point: it lies wholly inside
  * the polygon or wholly outside it, and its centre decides which
- * @param[in] poly Polygon, carrying its geodetic bounding box
+ * @param[in] cover Polygon, read for the positions it covers
  * @param[in] cell Cell to read
  * @param[in] level Level of the cover
  * @param[in] bnd,nbnd Sorted cells of the rings at the level
  * @param[in,out] out Accumulator
  */
 static void
-polygon_fill_cell(const LWPOLY *poly, S2CellId cell, int32 level,
+polygon_fill_cell(const GeogPolyCover *cover, S2CellId cell, int32 level,
   const S2CellId *bnd, int nbnd, s2cell_buf *out)
 {
   if (out->overflow)
@@ -367,14 +367,12 @@ polygon_fill_cell(const LWPOLY *poly, S2CellId cell, int32 level,
       return;
     S2CellId child = cell - lsb + (lsb >> 2);
     for (int k = 0; k < 4; k++, child += lsb >> 1)
-      polygon_fill_cell(poly, child, level, bnd, nbnd, out);
+      polygon_fill_cell(cover, child, level, bnd, nbnd, out);
     return;
   }
   double lon, lat;
   s2cell_cell_point(cell, &lon, &lat);
-  POINT2D pt;
-  pt.x = lon; pt.y = lat;
-  if (! lwpoly_covers_point2d(poly, &pt))
+  if (geog_poly_cover_lonlat(cover, lon, lat) != 1)
     return;
   uint64 lsb_level = s2cell_lsb_for_level((uint32_t) level);
   long count = (long) (lsb / lsb_level);
@@ -406,11 +404,13 @@ polygon_to_cells_into(LWPOLY *poly, int32 level, s2cell_buf *out)
   S2CellId *bnd = palloc(sizeof(S2CellId) * (size_t) nbnd);
   memcpy(bnd, out->cells + first, sizeof(S2CellId) * (size_t) nbnd);
   qsort(bnd, (size_t) nbnd, sizeof(S2CellId), s2cell_id_compare);
-  /* The point-in-polygon test reads the box of the polygon, computed once */
-  lwgeom_add_bbox(lwpoly_as_lwgeom(poly));
-  for (uint64 face = 0; face < 6 && ! out->overflow; face++)
-    polygon_fill_cell(poly, (face << S2_FACE_SHIFT) + s2cell_lsb_for_level(0),
-      level, bnd, nbnd, out);
+  /* The polygon is read once for the centres of the cells it is asked to
+   * cover */
+  GeogPolyCover *cover = geog_poly_cover_make(poly);
+  for (uint64 face = 0; face < 6 && cover && ! out->overflow; face++)
+    polygon_fill_cell(cover, (face << S2_FACE_SHIFT) +
+      s2cell_lsb_for_level(0), level, bnd, nbnd, out);
+  geog_poly_cover_free(cover);
   pfree(bnd);
 }
 

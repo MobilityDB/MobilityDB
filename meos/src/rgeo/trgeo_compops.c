@@ -430,7 +430,8 @@ tcomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   {
     const TInstant *inst = (const TInstant *) temp;
     Datum mat;
-    trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat);
+    if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
+      return NULL;
     bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
     pfree(DatumGetPointer(mat));
     return (Temporal *) tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);
@@ -445,7 +446,11 @@ tcomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
       Datum mat;
-      trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat);
+      if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
+      {
+        pfree_array((void **) instants, i);
+        return NULL;
+      }
       bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
       pfree(DatumGetPointer(mat));
       instants[i] = tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);
@@ -475,7 +480,12 @@ tcomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, j);
       Datum mat;
-      trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat);
+      if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
+      {
+        pfree_array((void **) instants, j);
+        pfree_array((void **) sequences, i);
+        return NULL;
+      }
       bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
       pfree(DatumGetPointer(mat));
       instants[j] = tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);

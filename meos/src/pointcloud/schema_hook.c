@@ -809,6 +809,29 @@ meos_pc_schema(uint32_t pcid)
   return result;
 }
 
+/* The handlers reporting an error and a notice of liblwgeom through the MEOS
+ * error channel (meos/src/temporal/meos.c), whose signature the point cloud
+ * library's handlers share */
+extern void meos_lwerror_handler(const char *fmt, va_list ap);
+extern void meos_lwnotice_handler(const char *fmt, va_list ap);
+
+/* Bound for a formatted information message of the point cloud library, the
+ * bound of the shared handlers */
+#define MEOS_PC_MSG_MAXLEN 256
+
+/**
+ * @brief Report an information message of the point cloud library at level
+ * @p INFO, as the PG backend's @c pg_info reports it
+ */
+static void
+meos_pcinfo_handler(const char *fmt, va_list ap)
+{
+  char msg[MEOS_PC_MSG_MAXLEN + 1];
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  msg[MEOS_PC_MSG_MAXLEN] = '\0';
+  meos_error(INFO, MEOS_SUCCESS, "%s", msg);
+}
+
 /**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Install the pgPointCloud library handlers for standalone MEOS
@@ -818,14 +841,21 @@ meos_pc_schema(uint32_t pcid)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. Installing the default system allocator/message
- *   handlers here makes a standalone MEOS process symmetric with the PG
- *   backend. Called from @c meos_initialize under @c #if POINTCLOUD.
+ *   handler and crashes. The allocators are the library's defaults, and
+ *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   routes those of the raster core: errors and warnings through
+ *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
+ *   installs for liblwgeom, and information messages at level INFO. The
+ *   library answers its failure value after an error report where a site
+ *   would otherwise go on, the sites marked MEOS in pointcloud-pg/lib.
+ *   Called from @c meos_initialize under @c #if POINTCLOUD.
  */
 void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
+  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+    meos_lwnotice_handler);
 }
 
 /*****************************************************************************/

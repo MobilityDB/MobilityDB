@@ -719,14 +719,15 @@ tcbufferseq_space_time_volume(const TSequence *seq)
  * microseconds. A temporal circular buffer of instants holds no disc over an
  * interval and has no volume
  * @param[in] temp Temporal circular buffer
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tcbuffer_space_time_volume()
  */
 double
 tcbuffer_space_time_volume(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TCBUFFER(temp, DBL_MAX);
+  VALIDATE_TCBUFFER(temp, -1.0);
 
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
@@ -769,40 +770,6 @@ tcbuffer_is_tpoint(const Temporal *temp)
   return result;
 }
 
-/**
- * @brief Return true if some composing circular buffer of a temporal circular
- * buffer has a zero radius, that is, the value is a point at some instant
- * @details The twin of #tcbuffer_is_tpoint for some composing buffer instead
- * of every one. A disc contains a disc of a positive radius wherever it covers
- * it, so a value whose radius is never zero needs no other reading of the
- * containment than its covering
- * @param[in] temp Temporal circular buffer
- */
-bool
-tcbuffer_has_point(const Temporal *temp)
-{
-  assert(temp); assert(temp->temptype == T_TCBUFFER);
-  /* A circular buffer is passed by reference, held in the instant from its
-   * value on, as #tinstant_value_p reads it */
-  if (temp->subtype == TINSTANT)
-    return ((const Cbuffer *) &((const TInstant *) temp)->value)->radius ==
-      0.0;
-  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
-    (const TSequenceSet *) temp : NULL;
-  int nseqs = ss ? ss->count : 1;
-  for (int i = 0; i < nseqs; i++)
-  {
-    const TSequence *seq = ss ? TSEQUENCESET_SEQ_N(ss, i) :
-      (const TSequence *) temp;
-    for (int j = 0; j < seq->count; j++)
-    {
-      if (((const Cbuffer *) &TSEQUENCE_INST_N(seq, j)->value)->radius == 0.0)
-        return true;
-    }
-  }
-  return false;
-}
-
 /*****************************************************************************/
 
 /**
@@ -822,7 +789,7 @@ cbuffer_covers_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   GSERIALIZED *centre = cbuffer_point(cb);
   double maxdist = geom_max_distance2d(centre, gs);
   pfree(centre);
-  if (maxdist < 0.0 || maxdist == DBL_MAX)
+  if (maxdist < 0.0)
     return -1;
   return (maxdist <= cb->radius) ? 1 : 0;
 }
@@ -844,7 +811,7 @@ cbuffer_contains_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   GSERIALIZED *centre = cbuffer_point(cb);
   double maxdist = geom_max_distance2d(centre, gs);
   int result = -1;
-  if (maxdist >= 0.0 && maxdist != DBL_MAX)
+  if (maxdist >= 0.0)
   {
     double mindist = geom_distance2d(centre, gs);
     if (mindist >= 0.0)

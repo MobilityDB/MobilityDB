@@ -82,6 +82,8 @@ trgeoinst_set_stbox(const GSERIALIZED *geom, const TInstant *inst, STBox *box)
     true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &box->period);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(geom);
+  if (! lwgeom)
+    return;
   LWGEOM *lwgeom_copy = lwgeom_clone_deep(lwgeom);
   lwgeom_apply_pose(pose, lwgeom_copy);
 

@@ -131,7 +131,7 @@ int main(void)
   double nad = nad_tpcpoint_geo(tpcpoint, line);
   bool inter = eintersects_tpcpoint_geo(tpcpoint, line);
   printf("nad_tpcpoint_geo: %g, eintersects_tpcpoint_geo: %d\n", nad, inter);
-  assert(nad != DBL_MAX && meos_errno() == 0);
+  assert(nad >= 0.0 && meos_errno() == 0);
   Temporal *pcseq_tgp = tpcpoint_to_tgeompoint(pcseq);
   assert(pcseq_tgp != NULL);
   double seqnad = nad_tpcpoint_geo(pcseq, line);
@@ -364,7 +364,7 @@ int main(void)
   assert(nad_boxes == 5.0);
   assert(nad_point_box > 6.9282 && nad_point_box < 6.9283);
   assert(nad_points > 3.4641 && nad_points < 3.4642);
-  assert(nad_tpcbox_tpcbox(near1, later) == DBL_MAX);
+  assert(nad_tpcbox_tpcbox(near1, later) == -1.0 && meos_errno() == 0);
   free(near1); free(near2); free(later); free(cube); free(at1); free(at3);
 
   /* A box built from a pcid takes the SRID the schema of the pcid states;
@@ -487,6 +487,65 @@ int main(void)
   assert(tpcpatch_num_points(tpcpoint) == -1);
   assert(meos_errno() != 0);
   meos_errno_reset();
+
+  /* Each dimension of a dimensionally compressed patch holds the bytes its
+   * compression reads for the points of the patch: a patch of three points
+   * whose run-length, significant-bits or zlib dimensions hold fewer, or
+   * more, is refused, and one holding them is read */
+  PCDimensionSpec xy[2] = {
+    { "X", NULL, 1, "int32_t", 1, 0, true },
+    { "Y", NULL, 2, "int32_t", 1, 0, true }
+  };
+  assert(meos_pc_schema_register_dims(97, 4326, "dimensional", xy, 2));
+  const char *bound_ok[3] = {
+    /* runs covering the three points */
+    "016100000001000000030000000105000000036400000001050000000364000000",
+    /* 32 unique bits and three words */
+    "016100000001000000030000000214000000200000000000000064000000C8000000"
+    "2C0100000214000000200000000000000064000000C80000002C010000",
+    /* a stream of three values */
+    "016100000001000000030000000312000000789C4B6160603801C43A8C0C0C000BAF01"
+    "5A0312000000789C4B6160603801C43A8C0C0C000BAF015A"
+  };
+  for (int i = 0; i < 3; i++)
+  {
+    Pcpatch *pb = pcpatch_from_hexwkb(bound_ok[i]);
+    assert(pb != NULL && pcpatch_num_points(pb) == 3 && meos_errno() == 0);
+    free(pb);
+  }
+  const char *bound_bad[7] = {
+    /* a run covering one point */
+    "016100000001000000030000000105000000016400000001050000000164000000",
+    /* a run whose value holds two of its four bytes */
+    "0161000000010000000300000001030000000364000103000000036400",
+    /* 32 unique bits and no word */
+    "016100000001000000030000000208000000200000000000000002080000002000000000"
+    "000000",
+    /* 33 unique bits in words of 32 */
+    "016100000001000000030000000214000000210000000000000001000000020000000300"
+    "000002140000002100000000000000010000000200000003000000",
+    /* 33 unique bits in words of 32, in the other byte order */
+    "000000006100000001000000030200000014000000210000000000000001000000020000"
+    "000302000000140000002100000000000000010000000200000003",
+    /* a stream of one value */
+    "01610000000100000003000000030C000000789C4B616060000001940065030C000000"
+    "789C4B616060000001940065",
+    /* a stream of four values */
+    "016100000001000000030000000315000000789C4B6160603801C43A8C0C0C13801800"
+    "135A01EB0315000000789C4B6160603801C43A8C0C0C13801800135A01EB"
+  };
+  int nrefused = 0;
+  for (int i = 0; i < 7; i++)
+  {
+    Pcpatch *pb = pcpatch_from_hexwkb(bound_bad[i]);
+    if (pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT)
+      nrefused++;
+    free(pb);
+    meos_errno_reset();
+  }
+  printf("patches whose dimensions hold other bytes than they read refused: "
+    "%d of 7\n", nrefused);
+  assert(nrefused == 7);
 
   /* The pcid and the point counts are read from the values themselves, so
    * with no schema registered they are answered all the same */

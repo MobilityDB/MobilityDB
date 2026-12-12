@@ -2910,6 +2910,10 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
   return sign > 0 || (sign == 0 && odd);
 }
 
+static int point_segment_square_diff(DyadicWideArena *ar,
+  DyadicWide *const *u, DyadicWide *const *w, int ndims, int *xsign,
+  const DyadicWide **sqn, const DyadicWide **sqd);
+
 /**
  * @brief Set the exact squared distances of two points moving linearly over
  * the interval [ta, tb], as quotients over a common denominator
@@ -2923,9 +2927,9 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
  * sums of products of integer timestamps and input doubles, held exactly. No
  * position between the instants of an operand is formed. The least squared
  * distance over the interval is that of the origin to the segment from `V0`
- * to `V0 + L E`, `L = tb - ta`: the squared cross product of `V0` and `E`
- * over `|E|^2` where the foot falls inside, an end otherwise, all over
- * `(Dp Dq)^2`.
+ * to `V0 + L E`, `L = tb - ta`, the square of #point_segment_square_exact
+ * read on the differences `L E` and `- V0` (#point_segment_square_diff), all
+ * over `(Dp Dq)^2`.
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
@@ -2941,12 +2945,13 @@ point_segment_beyond(ExactSum *sums, int ndims, double r, double c, double h,
 static int
 point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   const double *q0, const double *q1, int64 r0, int64 r1, int64 ta, int64 tb,
-  DyadicWideArena *ar, DyadicWide **nmin, DyadicWide **dmin,
-  DyadicWide **nend0, DyadicWide **nend1, DyadicWide **dend)
+  DyadicWideArena *ar, const DyadicWide **nmin, const DyadicWide **dmin,
+  const DyadicWide **nend0, const DyadicWide **nend1, const DyadicWide **dend)
 {
   int64 dp = s1 - s0, dq = r1 - r0, a = ta - s0, b = ta - r0;
-  const DyadicWide *Ka, *Kb, *t1;
-  DyadicWide *Dp, *Dq, *k[4], *t2, *acc, *sum;
+  const DyadicWide *Ka, *Kb;
+  const DyadicWide *Dp, *Dq;
+  DyadicWide *k[4];
   Dp = dyadic_wide_of_int64(ar, dp);
   Dq = dyadic_wide_of_int64(ar, dq);
   /* The coefficients of p0, p1, q0, q1 in V0 */
@@ -2958,84 +2963,51 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   k[2] = dyadic_wide_mul(ar, Dp, Kb);
   Kb = dyadic_wide_of_int64(ar, - b);
   k[3] = dyadic_wide_mul(ar, Dp, Kb);
+  /* E = Dq (p1 - p0) - Dp (q1 - q0) */
   DyadicWide *v[2], *e[2];
   for (int c = 0; c < 2; c++)
   {
     const double val[4] = {p0[c], p1[c], q0[c], q1[c]};
-    /* V0 */
-    acc = dyadic_wide_zero(ar);
-    for (int i = 0; i < 4; i++)
-    {
-      t1 = dyadic_wide_of_double(ar, val[i]);
-      t2 = dyadic_wide_mul(ar, k[i], t1);
-      sum = dyadic_wide_add(ar, acc, t2);
-      acc = sum;
-    }
-    v[c] = acc;
-    /* E: Dq p1 - Dq p0 - Dp q1 + Dp q0 */
-    acc = dyadic_wide_zero(ar);
-    for (int i = 0; i < 4; i++)
-    {
-      t1 = dyadic_wide_of_double(ar, val[i]);
-      const DyadicWide *f = (i < 2) ? Dq : Dp;
-      t2 = dyadic_wide_mul(ar, f, t1);
-      /* p0 and q1 enter negated */
-      if (i == 0 || i == 3)
-        t2->sign = - t2->sign;
-      sum = dyadic_wide_add(ar, acc, t2);
-      acc = sum;
-    }
-    e[c] = acc;
+    DyadicWide *x[4], *dpq[2];
+    wide_vec_of_double(ar, val, x, 4);
+    v[c] = wide_dot(ar, k, x, 4);
+    /* p1 - p0 and q1 - q0 */
+    DyadicWide *const ends1[2] = {x[1], x[3]}, *const ends0[2] = {x[0], x[2]};
+    wide_sub(ar, ends1, ends0, dpq, 2);
+    e[c] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, Dq, dpq[0]),
+      dyadic_wide_mul(ar, Dp, dpq[1]));
   }
   /* The common denominator of the squared distances at the ends */
   const DyadicWide *dpdq;
   dpdq = dyadic_wide_mul(ar, Dp, Dq);
   *dend = dyadic_wide_mul(ar, dpdq, dpdq);
   /* |V0|^2 and |V0 + L E|^2 */
-  const DyadicWide *L, *sq0;
-  DyadicWide *v1[2], *sq1;
+  const DyadicWide *L;
+  DyadicWide *v1[2], *u[2], *w[2];
   L = dyadic_wide_of_int64(ar, tb - ta);
   for (int c = 0; c < 2; c++)
   {
-    t1 = dyadic_wide_mul(ar, L, e[c]);
-    v1[c] = dyadic_wide_add(ar, v[c], t1);
+    u[c] = dyadic_wide_mul(ar, L, e[c]);
+    v1[c] = dyadic_wide_add(ar, v[c], u[c]);
+    w[c] = dyadic_wide_neg(ar, v[c]);
   }
-  sq0 = dyadic_wide_mul(ar, v[0], v[0]);
-  sq1 = dyadic_wide_mul(ar, v[1], v[1]);
-  *nend0 = dyadic_wide_add(ar, sq0, sq1);
-  sq0 = dyadic_wide_mul(ar, v1[0], v1[0]);
-  sq1 = dyadic_wide_mul(ar, v1[1], v1[1]);
-  *nend1 = dyadic_wide_add(ar, sq0, sq1);
-  /* |E|^2 and V0 . E */
-  const DyadicWide *ee, *ve;
-  sq0 = dyadic_wide_mul(ar, e[0], e[0]);
-  sq1 = dyadic_wide_mul(ar, e[1], e[1]);
-  ee = dyadic_wide_add(ar, sq0, sq1);
-  sq0 = dyadic_wide_mul(ar, v[0], e[0]);
-  sq1 = dyadic_wide_mul(ar, v[1], e[1]);
-  ve = dyadic_wide_add(ar, sq0, sq1);
-  /* The foot lies inside where V0 . E < 0 and -V0 . E < L |E|^2 */
-  bool inside = false;
-  if (ee->sign > 0 && ve->sign < 0)
+  *nend0 = wide_dot(ar, v, v, 2);
+  *nend1 = wide_dot(ar, v1, v1, 2);
+  /* The least square, that of the origin to the segment from V0 to V0 + L E,
+   * u = L E and w = - V0 (#point_segment_square_diff): at the foot, or at the
+   * nearer end, whose square is |V0|^2 or |V0 + L E|^2 */
+  const DyadicWide *sqn, *sqd;
+  int side = point_segment_square_diff(ar, u, w, 2, NULL, &sqn, &sqd);
+  if (side == 0)
   {
-    t1 = dyadic_wide_mul(ar, L, ee);
-    inside = dyadic_wide_cmp(dyadic_wide_neg(ar, ve), t1) < 0;
-  }
-  if (inside)
-  {
-    const DyadicWide *cross;
-    sq0 = dyadic_wide_mul(ar, v[0], e[1]);
-    sq1 = dyadic_wide_mul(ar, v[1], e[0]);
-    sq1->sign = - sq1->sign;
-    cross = dyadic_wide_add(ar, sq0, sq1);
-    *nmin = dyadic_wide_mul(ar, cross, cross);
-    *dmin = dyadic_wide_mul(ar, ee, *dend);
+    *nmin = sqn;
+    *dmin = dyadic_wide_mul(ar, sqd, *dend);
     return 0;
   }
-  int c = dyadic_wide_cmp(*nend0, *nend1);
-  *nmin = (c <= 0) ? *nend0 : *nend1;
+  *nmin = (side < 0) ? *nend0 : *nend1;
   *dmin = *dend;
-  return (c < 0) ? -1 : ((c > 0) ? 1 : 0);
+  /* An end, unless the segment is a point, both ends then */
+  return (dyadic_wide_cmp(*nend0, *nend1) == 0) ? 0 : side;
 }
 
 /*****************************************************************************
@@ -3061,17 +3033,182 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
  */
 
 /**
+ * @brief Set the dot products `N = (p - a) . (b - a)` and
+ * `D = (b - a) . (b - a)` of a point and a segment, held exactly as
+ * #DyadicWide in an arena (#wide_diff, #wide_dot), and the vectors they are
+ * formed of where asked
+ * @param[in] ar Arena of the exact values
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] wa NULL, or the coordinates of @p a, of @p ndims values
+ * @param[out] u NULL, or `b - a`, of @p ndims values
+ * @param[out] w NULL, or `p - a`, of @p ndims values
+ * @param[out] N,D The two dot products
+ */
+void
+point_segment_wide_dot(DyadicWideArena *ar, const double *p, const double *a,
+  const double *b, int ndims, DyadicWide **wa, DyadicWide **u,
+  DyadicWide **w, const DyadicWide **N, const DyadicWide **D)
+{
+  DyadicWide *aa[3] = {NULL}, *uu[3] = {NULL}, *ww[3] = {NULL};
+  wide_vec_of_double(ar, a, aa, ndims);
+  wide_diff_from(ar, b, aa, uu, ndims);
+  wide_diff_from(ar, p, aa, ww, ndims);
+  *N = wide_dot(ar, ww, uu, ndims);
+  *D = wide_dot(ar, uu, uu, ndims);
+  for (int i = 0; i < ndims; i++)
+  {
+    if (wa)
+      wa[i] = aa[i];
+    if (u)
+      u[i] = uu[i];
+    if (w)
+      w[i] = ww[i];
+  }
+  return;
+}
+
+/**
+ * @brief Set the double nearest each coordinate of the point
+ * `a + u N / D` given as a rational, `(a D + u N) / D`, a tie going to the
+ * even double (#dyadic_wide_nearest_quotient)
+ * @param[in] ar Arena of the exact values
+ * @param[in] a,u The start and the direction, of @p ndims values
+ * @param[in] N,D The position `N / D`, with `D` positive
+ * @param[in] ndims Number of coordinates
+ * @param[out] out The point, of @p ndims coordinates
+ */
+static void
+point_rational_nearest(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *u, const DyadicWide *N, const DyadicWide *D,
+  int ndims, double *out)
+{
+  for (int i = 0; i < ndims; i++)
+    out[i] = dyadic_wide_nearest_quotient(dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, a[i], D), dyadic_wide_mul(ar, u[i], N)), D);
+  return;
+}
+
+/**
+ * @brief Return where the point of a segment nearest a point lies, -1 at its
+ * first end, 1 at its second and 0 inside, from the exact differences
+ * `u = b - a` and `w = p - a`, and set at the foot the square of their
+ * distance, `|w x u|^2 / D`, see #point_segment_square_exact
+ * @param[in] ar Arena of the exact values
+ * @param[in] u,w The differences, of @p ndims values
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] xsign NULL, or the sign of `w x u` in 2D, set where the result
+ * is 0
+ * @param[out] sqn,sqd The square at the foot, `sqn / sqd`, set where the
+ * result is 0
+ */
+static int
+point_segment_square_diff(DyadicWideArena *ar, DyadicWide *const *u,
+  DyadicWide *const *w, int ndims, int *xsign, const DyadicWide **sqn,
+  const DyadicWide **sqd)
+{
+  const DyadicWide *N = wide_dot(ar, w, u, ndims);
+  const DyadicWide *D = wide_dot(ar, u, u, ndims);
+  if (D->sign == 0 || N->sign <= 0)
+    return -1;
+  if (dyadic_wide_cmp(N, D) >= 0)
+    return 1;
+  /* The foot of the perpendicular */
+  if (ndims == 2)
+  {
+    const DyadicWide *x = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0],
+      u[1]), dyadic_wide_mul(ar, w[1], u[0]));
+    if (xsign)
+      *xsign = x->sign;
+    *sqn = dyadic_wide_mul(ar, x, x);
+  }
+  else
+  {
+    DyadicWide *x[3];
+    wide_cross3(ar, w, u, x);
+    *sqn = wide_dot(ar, x, x, 3);
+  }
+  *sqd = D;
+  return 0;
+}
+
+static int point_segment_square_side(DyadicWideArena *ar,
+  DyadicWide *const *p, DyadicWide *const *a, DyadicWide *const *b, int ndims,
+  DyadicWide **u, int *xsign, const DyadicWide **sqn, const DyadicWide **sqd);
+static double point_segment_param_inside(const double *p, const double *a,
+  const double *b, int ndims, double *foot);
+
+/**
+ * @brief Return where the point of a segment nearest a point lies, -1 at its
+ * first end, 1 at its second and 0 inside, as #linesegm_param_side reads it,
+ * and set the square of their distance exactly
+ * @details With `u = b - a`, `w = p - a`, `N = w . u` and `D = u . u`
+ * (#wide_dot), the nearest point is the first end where `D` or `N` is not
+ * positive, the second where `N >= D`, and the foot of the perpendicular, at
+ * the position #point_segment_param_exact reads, otherwise; a segment of no
+ * length is its first end. The square is `w . w` at the first end,
+ * `(p - b) . (p - b)` at the second and `|w x u|^2 / D` at the foot, each a
+ * rational of the coordinates held exactly. The coordinates are exact values,
+ * input doubles (#dyadic_wide_of_double) or points scaled by a common factor
+ * @param[in] ar Arena of the exact values
+ * @param[in] p The point, of @p ndims values
+ * @param[in] a,b The two ends of the segment, of @p ndims values
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] sqn,sqd The square of the distance, `sqn / sqd`, with `sqd`
+ * positive
+ */
+static int
+point_segment_square_exact(DyadicWideArena *ar, DyadicWide *const *p,
+  DyadicWide *const *a, DyadicWide *const *b, int ndims,
+  const DyadicWide **sqn, const DyadicWide **sqd)
+{
+  return point_segment_square_side(ar, p, a, b, ndims, NULL, NULL, sqn, sqd);
+}
+
+/* #point_segment_square_exact, also setting @p u to `b - a` where it is not
+ * NULL and, at the foot in 2D, @p xsign to the sign of `w x u` where it is not
+ * NULL, for #point_segment_shortestline_exact */
+static int
+point_segment_square_side(DyadicWideArena *ar, DyadicWide *const *p,
+  DyadicWide *const *a, DyadicWide *const *b, int ndims, DyadicWide **u,
+  int *xsign, const DyadicWide **sqn, const DyadicWide **sqd)
+{
+  assert(ndims == 2 || ndims == 3);
+  DyadicWide *uu[3] = {NULL}, *w[3] = {NULL};
+  wide_sub(ar, b, a, uu, ndims);
+  wide_sub(ar, p, a, w, ndims);
+  if (u)
+  {
+    for (int i = 0; i < ndims; i++)
+      u[i] = uu[i];
+  }
+  int side = point_segment_square_diff(ar, uu, w, ndims, xsign, sqn, sqd);
+  if (side == 0)
+    return 0;
+  /* At the second end, the offset p - b */
+  if (side > 0)
+    wide_sub(ar, p, b, w, ndims);
+  *sqn = wide_dot(ar, w, w, ndims);
+  *sqd = dyadic_wide_of_double(ar, 1.0);
+  return side;
+}
+
+/**
  * @brief Set the shortest line from a point or a disc at rest to a segment,
  * each end the double nearest its exact value
  * @details The nearest point Q of the segment ab to the centre c is
  * `a + t (b - a)`, `t = N / D` with `N = (c - a).(b - a)` and
  * `D = |b - a|^2` clamped to [0, 1], so each coordinate of Q is the rational
- * `(a D + (b - a) N) / D`, rounded once to its nearest double. The line
+ * `(a D + (b - a) N) / D`, rounded once to its nearest double
+ * (#point_segment_param_exact). The line
  * starts at the centre for a point (@p r = 0), at Q for a disc meeting the
  * segment (`|Q - c| <= r`), and otherwise at the point of the circle towards
  * Q, `c + r (Q - c) / |Q - c|`. At an end `Q - c` is `a - c` or `b - c`; at
  * the foot it is `X (-uy, ux) / D`, with `X = w x u`, perpendicular to the
  * segment, so the point of the circle is `c + r sign(X) (-uy, ux) / |u|`.
+ * Where Q lies, the square `|Q - c|^2`, `u` and the sign of `X` are those of
+ * #point_segment_square_exact.
  * Either way each coordinate is `c + b / sqrt(s)`, with `b` and `s` of degree
  * two in the input doubles, decided by exact signs of squares; no root is
  * taken in doubles. Every test has degree at most four, held exactly in
@@ -3086,86 +3223,64 @@ void
 point_segment_shortestline_exact(const double *c, double r, const double *a,
   const double *b, double *sx, double *sy, double *ex, double *ey)
 {
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *wcx, *wcy, *ux, *uy, *wx, *wy, *t2, *n;
-  const DyadicWide *wax, *way, *wbx, *wby, *t1;
-  const DyadicWide *d;
-  wcx = dyadic_wide_of_double(ar, c[0]); wcy = dyadic_wide_of_double(ar, c[1]);
-  wax = dyadic_wide_of_double(ar, a[0]); way = dyadic_wide_of_double(ar, a[1]);
-  wbx = dyadic_wide_of_double(ar, b[0]); wby = dyadic_wide_of_double(ar, b[1]);
-  /* u = b - a, w = c - a, N = w.u, D = u.u, all exact */
-  ux = dyadic_wide_sub(ar, wbx, wax); uy = dyadic_wide_sub(ar, wby, way);
-  wx = dyadic_wide_sub(ar, wcx, wax); wy = dyadic_wide_sub(ar, wcy, way);
-  t1 = dyadic_wide_mul(ar, wx, ux); t2 = dyadic_wide_mul(ar, wy, uy);
-  n = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, ux, ux); t2 = dyadic_wide_mul(ar, uy, uy);
-  d = dyadic_wide_add(ar, t1, t2);
-  /* Q = (qxn, qyn) / den */
-  const DyadicWide *qxn, *qyn, *den;
-  bool foot = false;
-  if (d->sign == 0 || n->sign <= 0)
-  {
-    qxn = wax; qyn = way;
-    den = dyadic_wide_of_double(ar, 1.0);
-  }
-  else if (dyadic_wide_cmp(n, d) >= 0)
-  {
-    qxn = wbx; qyn = wby;
-    den = dyadic_wide_of_double(ar, 1.0);
-  }
-  else
-  {
-    t1 = dyadic_wide_mul(ar, wax, d); t2 = dyadic_wide_mul(ar, ux, n);
-    qxn = dyadic_wide_add(ar, t1, t2);
-    t1 = dyadic_wide_mul(ar, way, d); t2 = dyadic_wide_mul(ar, uy, n);
-    qyn = dyadic_wide_add(ar, t1, t2);
-    den = d;
-    foot = true;
-  }
-  *ex = dyadic_wide_nearest_quotient(qxn, den);
-  *ey = dyadic_wide_nearest_quotient(qyn, den);
+  double q[2];
   if (r == 0.0)
   {
+    (void) point_segment_param_exact(c, a, b, 2, q);
+    /* An end of the line is a rounded rational, whose zero is +0, also where
+     * it is an end of the segment written -0 */
+    *ex = q[0] + 0.0;
+    *ey = q[1] + 0.0;
     *sx = c[0]; *sy = c[1];
-    dyadic_wide_arena_free(ar);
     return;
   }
-  /* The direction from c to Q, (dx, dy) / sqrt(s), and the square it is
-   * compared with: at the foot (-uy, ux) X / D, |Q - c|^2 = X^2 / D, against
-   * r^2 as X^2 against r^2 D; at an end Q - c, against r^2 */
-  const DyadicWide *dx, *dy, *lhs, *rhs, *wr, *bx, *by;
-  const DyadicWide *s;
-  wr = dyadic_wide_of_double(ar, r);
-  t1 = dyadic_wide_mul(ar, wr, wr);
-  if (foot)
-  {
-    const DyadicWide *x;
-    DyadicWide *t3;
-    t2 = dyadic_wide_mul(ar, wx, uy); t3 = dyadic_wide_mul(ar, wy, ux);
-    t3->sign = - t3->sign;
-    x = dyadic_wide_add(ar, t2, t3);
-    dx = dyadic_wide_signed(ar, uy, - x->sign);
-    dy = dyadic_wide_signed(ar, ux, x->sign);
-    s = d;
-    lhs = dyadic_wide_mul(ar, x, x);
-    rhs = dyadic_wide_mul(ar, t1, d);
-  }
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* Where Q lies and |Q - c|^2 = sqn / sqd (#point_segment_square_exact),
+   * against r^2 as sqn against r^2 sqd */
+  DyadicWide *wc[2], *wa[2], *wb[2], *u[2];
+  wide_vec_of_double(ar, c, wc, 2);
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_vec_of_double(ar, b, wb, 2);
+  const DyadicWide *sqn, *sqd;
+  int xs = 0;
+  int side = point_segment_square_side(ar, wc, wa, wb, 2, u, &xs, &sqn,
+    &sqd);
+  /* Q is the end where the side says so, as #linesegm_param_side reads it,
+   * and inside the rounded rational of #point_segment_param_inside */
+  if (side == 0)
+    (void) point_segment_param_inside(c, a, b, 2, q);
   else
-  {
-    dx = dyadic_wide_sub(ar, qxn, wcx); dy = dyadic_wide_sub(ar, qyn, wcy);
-    t2 = dyadic_wide_mul(ar, dx, dx); lhs = dyadic_wide_mul(ar, dy, dy);
-    s = dyadic_wide_add(ar, t2, lhs);
-    lhs = s;
-    rhs = t1;
-  }
-  if (dyadic_wide_cmp(lhs, rhs) <= 0)
+    memcpy(q, (side < 0) ? a : b, sizeof(q));
+  *ex = q[0] + 0.0;
+  *ey = q[1] + 0.0;
+  const DyadicWide *dx, *dy, *wr, *bx, *by, *s;
+  wr = dyadic_wide_of_double(ar, r);
+  if (dyadic_wide_cmp(sqn, dyadic_wide_mul(ar, dyadic_wide_mul(ar, wr, wr),
+      sqd)) <= 0)
   {
     /* The disc meets the segment: the line collapses to Q */
     *sx = *ex; *sy = *ey;
     dyadic_wide_arena_free(ar);
     return;
   }
+  /* The direction from c to Q, (dx, dy) / sqrt(s): at the foot
+   * sign(X) (-uy, ux), X = w x u, over sqrt(D); at an end Q - c, an input
+   * vertex less c */
+  if (side == 0)
+  {
+    dx = dyadic_wide_signed(ar, u[1], - xs);
+    dy = dyadic_wide_signed(ar, u[0], xs);
+  }
+  else
+  {
+    DyadicWide *const *e = (side < 0) ? wa : wb;
+    dx = dyadic_wide_sub(ar, e[0], wc[0]);
+    dy = dyadic_wide_sub(ar, e[1], wc[1]);
+  }
+  s = sqd;
+  if (side != 0)
+    s = sqn;
   bx = dyadic_wide_mul(ar, wr, dx); by = dyadic_wide_mul(ar, wr, dy);
   *sx = dyadic_wide_nearest_offset_root(ar, c[0], bx, s);
   *sy = dyadic_wide_nearest_offset_root(ar, c[1], by, s);
@@ -3347,25 +3462,20 @@ linesegm_crossing_exact(const double *a, const double *b, const double *c,
  * `(b - a) x (d - c)`, signed so that the denominator is positive */
 static void
 linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
-  const double *c, const double *d, const DyadicWide **wa,
-  const DyadicWide **r, const DyadicWide **num, const DyadicWide **den)
+  const double *c, const double *d, DyadicWide **wa, DyadicWide **r,
+  const DyadicWide **num, const DyadicWide **den)
 {
-  const DyadicWide *wcx = dyadic_wide_of_double(ar, c[0]),
-    *wcy = dyadic_wide_of_double(ar, c[1]);
-  wa[0] = dyadic_wide_of_double(ar, a[0]);
-  wa[1] = dyadic_wide_of_double(ar, a[1]);
-  /* r = b - a, s = d - c, w = c - a, all exact */
-  r[0] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[0]), wa[0]);
-  r[1] = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b[1]), wa[1]);
-  const DyadicWide
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[0]), wcx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d[1]), wcy),
-    *wx = dyadic_wide_sub(ar, wcx, wa[0]),
-    *wy = dyadic_wide_sub(ar, wcy, wa[1]);
-  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], sy),
-    dyadic_wide_mul(ar, r[1], sx));
-  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-    dyadic_wide_mul(ar, wy, sx));
+  /* r = b - a, s = d - c, w = c - a, all exact, each end converted once */
+  DyadicWide *wc[2], *s[2], *w[2];
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_vec_of_double(ar, c, wc, 2);
+  wide_diff_from(ar, b, wa, r, 2);
+  wide_diff_from(ar, d, wc, s, 2);
+  wide_sub(ar, wc, wa, w, 2);
+  const DyadicWide *dn = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+    dyadic_wide_mul(ar, r[1], s[0]));
+  const DyadicWide *nm = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+    dyadic_wide_mul(ar, w[1], s[0]));
   assert(dn->sign != 0);
   int sign = dn->sign;
   *den = dyadic_wide_signed(ar, dn, sign);
@@ -3374,21 +3484,20 @@ linesegm_crossing_terms(DyadicWideArena *ar, const double *a, const double *b,
 }
 
 /* The crossing of #linesegm_crossing_exact, each coordinate the nearest double
- * of its exact quotient (#dyadic_wide_nearest_quotient) */
+ * of its exact quotient (#point_rational_nearest) */
 static void
 linesegm_crossing_quotient(const double *a, const double *b, const double *c,
   const double *d, double *x, double *y)
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wa[2], *r[2], *num, *den;
+  DyadicWide *wa[2], *r[2];
+  const DyadicWide *num, *den;
   linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
-  const DyadicWide *qx = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[0], den),
-    dyadic_wide_mul(ar, r[0], num));
-  const DyadicWide *qy = dyadic_wide_add(ar, dyadic_wide_mul(ar, wa[1], den),
-    dyadic_wide_mul(ar, r[1], num));
-  *x = dyadic_wide_nearest_quotient(qx, den);
-  *y = dyadic_wide_nearest_quotient(qy, den);
+  double q[2];
+  point_rational_nearest(ar, wa, r, num, den, 2, q);
+  *x = q[0];
+  *y = q[1];
   dyadic_wide_arena_free(ar);
   return;
 }
@@ -3410,11 +3519,137 @@ linesegm_cross_param_wide(const double *a, const double *b, const double *c,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *wa[2], *r[2], *num, *den;
+  DyadicWide *wa[2], *r[2];
+  const DyadicWide *num, *den;
   linesegm_crossing_terms(ar, a, b, c, d, wa, r, &num, &den);
   double t = dyadic_wide_nearest_quotient(num, den);
   dyadic_wide_arena_free(ar);
   return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
+}
+
+/* The parameter `((p - a) . u) / (u . u)` of the projection of a point on the
+ * line of a segment, u = b - a, in double-double with the bound of its error
+ * (#crossing_param_dd), the two dot products those of #point_segment_dd_dot,
+ * as #point_segment_side_sign_filter reads them; and, where asked, u as high
+ * and low parts. False where a coordinate exceeds 2^400 or a difference is too
+ * small for its products to stay normal, so the bound cannot tell */
+static pg_attribute_always_inline bool
+point_segment_param_dd(const double *p, const double *a, const double *b,
+  int ndims, double *th, double *tl, double *terr, DDBound *u)
+{
+  for (int i = 0; i < ndims; i++)
+  {
+    if (! (fabs(p[i]) <= 0x1p400 && fabs(a[i]) <= 0x1p400 &&
+           fabs(b[i]) <= 0x1p400))
+      return false;
+    /* The high parts of the differences of #point_segment_dd_dot */
+    double du = b[i] - a[i], dw = p[i] - a[i];
+    if ((du != 0.0 && fabs(du) < 0x1p-400) ||
+        (dw != 0.0 && fabs(dw) < 0x1p-400))
+      return false;
+  }
+  DDBound uu[3], w[3], n, d;
+  point_segment_dd_dot(p, a, b, ndims, uu, w, &n, &d);
+  if (u)
+    memcpy(u, uu, sizeof(uu));
+  return crossing_param_dd(n.hi, n.lo, n.e, d.hi, d.lo, d.e, th, tl, terr);
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact inside the
+ * segment, from the parameter in double-double (#point_segment_param_dd),
+ * each kept where its bound proves it the double nearest the exact value, as
+ * #linesegm_crossing_filter keeps a crossing: false where it cannot tell */
+static bool
+point_segment_param_filter(const double *p, const double *a, const double *b,
+  int ndims, double *t, double *foot)
+{
+  DDBound u[3];
+  double th, tl, terr, out[3] = {0};
+  if (! point_segment_param_dd(p, a, b, ndims, &th, &tl, &terr, u) ||
+      ! crossing_ordinate_dd(0.0, 1.0, 0.0, th, tl, terr, t))
+    return false;
+  if (! foot)
+    return true;
+  for (int i = 0; i < ndims; i++)
+    if (! crossing_ordinate_dd(a[i], u[i].hi, u[i].lo, th, tl, terr,
+        &out[i]))
+      return false;
+  memcpy(foot, out, sizeof(double) * ndims);
+  return true;
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact inside the
+ * segment, each the nearest double of its exact quotient
+ * (#dyadic_wide_nearest_quotient, #point_rational_nearest) on the dot
+ * products of #point_segment_wide_dot, as #linesegm_crossing_quotient rounds a
+ * crossing */
+static double
+point_segment_param_quotient(const double *p, const double *a,
+  const double *b, int ndims, double *foot)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *wa[3], *u[3];
+  const DyadicWide *num, *den;
+  point_segment_wide_dot(ar, p, a, b, ndims, wa, u, NULL, &num, &den);
+  double t = dyadic_wide_nearest_quotient(num, den);
+  if (foot)
+    point_rational_nearest(ar, wa, u, num, den, ndims, foot);
+  dyadic_wide_arena_free(ar);
+  return t;
+}
+
+/**
+ * @brief Return the position of the nearest point of a segment to a point
+ * and set that point, in two or three coordinates
+ * @details The position along the segment AB is 0 at A and 1 at B, and it
+ * and the nearest point are each the double nearest its exact value. The
+ * nearest point is `a + t (b - a)` with the parameter `t` the
+ * quotient of `N = (p - a) . (b - a)` by `D = (b - a) . (b - a)` clamped to
+ * [0, 1]. It is 0 where `N <= 0` and 1 where `(p - b) . (b - a) >= 0`, signs
+ * read exactly on the input coordinates (#linesegm_param_side), and
+ * a segment of exactly equal ends, whose `N` is exactly 0, is the point A.
+ * The nearest point is then that end, an input vertex passed through. Inside,
+ * the parameter is the rational `N / D` and each coordinate of the nearest
+ * point the rational `(a D + (b - a) N) / D`, rounded once to its nearest
+ * double, the end #point_segment_shortestline_exact gives its line. A filter
+ * reads them first in double-double with a bound of its error
+ * (#point_segment_param_filter), and the exact quotients of `N` and `D`
+ * (#point_segment_wide_dot, #point_segment_param_quotient) answer where it
+ * cannot tell
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] foot NULL, or the nearest point of the segment, of @p ndims
+ * coordinates
+ */
+double
+point_segment_param_exact(const double *p, const double *a, const double *b,
+  int ndims, double *foot)
+{
+  assert(ndims == 2 || ndims == 3);
+  int side = linesegm_param_side(a, b, p, ndims);
+  if (side != 0)
+  {
+    if (foot)
+      memcpy(foot, (side < 0) ? a : b, sizeof(double) * ndims);
+    return (side < 0) ? 0.0 : 1.0;
+  }
+  return point_segment_param_inside(p, a, b, ndims, foot);
+}
+
+/* The parameter and the nearest point of #point_segment_param_exact where the
+ * nearest point lies inside the segment: the filter first
+ * (#point_segment_param_filter), the exact quotients where it cannot tell
+ * (#point_segment_param_quotient) */
+static double
+point_segment_param_inside(const double *p, const double *a, const double *b,
+  int ndims, double *foot)
+{
+  double t;
+  if (! point_segment_param_filter(p, a, b, ndims, &t, foot))
+    t = point_segment_param_quotient(p, a, b, ndims, foot);
+  return t;
 }
 
 /**
@@ -3435,7 +3670,7 @@ point_motion_nad_exact(const double *p0, const double *p1, int64 s0,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  DyadicWide *nmin, *dmin, *n0, *n1, *dend;
+  const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
   point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar, &nmin,
     &dmin, &n0, &n1, &dend);
   double result = dyadic_wide_nearest_root(ar, nmin, dmin);
@@ -3515,52 +3750,9 @@ wide_segment_meet(DyadicWideArena *ar, const WidePoint *a, const WidePoint *b,
 }
 
 /**
- * @brief Set the exact squared distance of the point @p p to the closed
- * segment from @p a to @p b as the quotient @p n over @p d
- * @details With `w = p - a` and `u = b - a`, the nearest point is the end
- * `a` where `w . u <= 0` or `u` is zero, the end `b` where `w . u >= u . u`,
- * and otherwise the foot of the perpendicular, at the squared distance
- * `(w x u)^2 / (u . u)`. Each is a rational of degree at most four in the
- * exact coordinates
- */
-static void
-wide_point_segment_square(DyadicWideArena *ar, const WidePoint *p,
-  const WidePoint *a, const WidePoint *b, DyadicWide **n, DyadicWide **d)
-{
-  const DyadicWide *ux, *uy, *wx, *wy, *t1, *t2, *dot;
-  DyadicWide *len2;
-  ux = dyadic_wide_sub(ar, b->x, a->x); uy = dyadic_wide_sub(ar, b->y, a->y);
-  wx = dyadic_wide_sub(ar, p->x, a->x); wy = dyadic_wide_sub(ar, p->y, a->y);
-  t1 = dyadic_wide_mul(ar, wx, ux); t2 = dyadic_wide_mul(ar, wy, uy);
-  dot = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, ux, ux); t2 = dyadic_wide_mul(ar, uy, uy);
-  len2 = dyadic_wide_add(ar, t1, t2);
-  if (len2->sign != 0 && dot->sign > 0 && dyadic_wide_cmp(dot, len2) >= 0)
-  {
-    /* The nearest point is the end b */
-    wx = dyadic_wide_sub(ar, p->x, b->x); wy = dyadic_wide_sub(ar, p->y, b->y);
-  }
-  else if (len2->sign != 0 && dot->sign > 0)
-  {
-    /* The nearest point is the foot of the perpendicular */
-    const DyadicWide *x;
-    t1 = dyadic_wide_mul(ar, wx, uy); t2 = dyadic_wide_mul(ar, wy, ux);
-    x = dyadic_wide_sub(ar, t1, t2);
-    *n = dyadic_wide_mul(ar, x, x);
-    *d = len2;
-    return;
-  }
-  /* The nearest point is an end, at the offset (wx, wy) */
-  t1 = dyadic_wide_mul(ar, wx, wx); t2 = dyadic_wide_mul(ar, wy, wy);
-  *n = dyadic_wide_add(ar, t1, t2);
-  *d = dyadic_wide_of_double(ar, 1.0);
-  return;
-}
-
-/**
  * @brief Return the double nearest the distance of the point @p p to the
  * closed segment from @p a to @p b
- * @details The exact square of #wide_point_segment_square, answered as the
+ * @details The exact square of #point_segment_square_exact, answered as the
  * double nearest its root (#dyadic_wide_nearest_root), as
  * #point_segment_shortestline_exact reads it
  */
@@ -3569,8 +3761,10 @@ wide_point_segment_distance(DyadicWideArena *ar, const WidePoint *p,
   const WidePoint *a, const WidePoint *b)
 {
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  DyadicWide *n, *d;
-  wide_point_segment_square(ar, p, a, b, &n, &d);
+  DyadicWide *wp[2] = {p->x, p->y}, *wa[2] = {a->x, a->y},
+    *wb[2] = {b->x, b->y};
+  const DyadicWide *n, *d;
+  (void) point_segment_square_exact(ar, wp, wa, wb, 2, &n, &d);
   double result = dyadic_wide_nearest_root(ar, n, d);
   dyadic_wide_arena_release(ar, m);
   return result;
@@ -3619,7 +3813,7 @@ point_motion_at_scaled(DyadicWideArena *ar, const double *p0,
  * @p s1 to the edges of a geometry of segments
  * @details The point at @p t is `Q / D` (#point_motion_at_scaled), and its
  * distance to a segment `[a, b]` that of `Q` to `[D a, D b]` over `D`: the
- * exact square `n / d` of #wide_point_segment_square divided by `D^2`,
+ * exact square `n / d` of #point_segment_square_exact divided by `D^2`,
  * answered as the double nearest its root (#dyadic_wide_nearest_root).
  * Rounding to the nearest is monotone, so the least of those doubles is the
  * double nearest the least distance. The interior of a polygon is not read
@@ -3638,8 +3832,8 @@ point_motion_edges_distance_at(const double *p0, const double *p1, int64 s0,
   assert(s0 < s1); assert(s0 <= t); assert(t <= s1);
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *D2;
-  DyadicWide *D, *n, *d;
+  const DyadicWide *D2, *n, *d;
+  DyadicWide *D;
   WidePoint q, a, b;
   point_motion_at_scaled(ar, p0, p1, s0, s1, t, &q, &D);
   D2 = dyadic_wide_mul(ar, D, D);
@@ -3657,7 +3851,9 @@ point_motion_edges_distance_at(const double *p0, const double *p1, int64 s0,
       b = a;
     else
       wide_point_scaled(ar, &b, e->x2, e->y2, D);
-    wide_point_segment_square(ar, &q, &a, &b, &n, &d);
+    DyadicWide *wq[2] = {q.x, q.y}, *wa[2] = {a.x, a.y},
+      *wb[2] = {b.x, b.y};
+    (void) point_segment_square_exact(ar, wq, wa, wb, 2, &n, &d);
     double v = (n->sign == 0) ? 0.0 :
       dyadic_wide_nearest_root(ar, n, dyadic_wide_mul(ar, d, D2));
     if (v < best)
@@ -4298,7 +4494,7 @@ point_motion_dwithin_exact(const double *p0, const double *p1, int64 s0,
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   const DyadicWide *wd, *dd, *rhs;
-  DyadicWide *nmin, *dmin, *n0, *n1, *dend;
+  const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
   int at = point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar,
     &nmin, &dmin, &n0, &n1, &dend);
   wd = dyadic_wide_of_double(ar, d);
@@ -5054,36 +5250,30 @@ area_sum_nearest(const AreaSum *acc, double *result)
  * `C = |w0|^2 - L0^2`, each a sum of products of the input doubles, held
  * exactly as #point_motion_squares holds its sums, in @p ar. The distance is
  * the sum @p d + @p dlo, exactly, so that the midpoint of two doubles can be
- * one
+ * one. Where @p L0 and @p dL are not NULL, the exact `L0` and `dL` are set in
+ * them
  */
 static void
 point_motion_dwithin_coeffs(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
   double rb0, double rb1, double d, double dlo, DyadicWideArena *ar,
-  DyadicWide **A, DyadicWide **B, DyadicWide **C)
+  DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **L0,
+  const DyadicWide **dL)
 {
-  const DyadicWide *w0, *w1, *l0, *dl;
-  DyadicWide *sq;
-  *A = dyadic_wide_zero(ar);
-  *B = dyadic_wide_zero(ar);
-  *C = dyadic_wide_zero(ar);
-  for (int c = 0; c < ndims; c++)
-  {
-    w0 = dyadic_wide_zero(ar);
-    w0 = dyadic_wide_add_double(ar, w0, a0[c], 1);
-    w0 = dyadic_wide_add_double(ar, w0, b0[c], -1);
-    w1 = dyadic_wide_zero(ar);
-    w1 = dyadic_wide_add_double(ar, w1, a1[c], 1);
-    w1 = dyadic_wide_add_double(ar, w1, a0[c], -1);
-    w1 = dyadic_wide_add_double(ar, w1, b1[c], -1);
-    w1 = dyadic_wide_add_double(ar, w1, b0[c], 1);
-    sq = dyadic_wide_mul(ar, w1, w1);
-    *A = dyadic_wide_add(ar, *A, sq);
-    sq = dyadic_wide_mul(ar, w0, w1);
-    *B = dyadic_wide_add(ar, *B, sq);
-    sq = dyadic_wide_mul(ar, w0, w0);
-    *C = dyadic_wide_add(ar, *C, sq);
-  }
+  assert(ndims == 2 || ndims == 3);
+  const DyadicWide *l0, *dl;
+  DyadicWide *sq, *wa0[3] = {NULL}, *wb0[3] = {NULL}, *w0[3] = {NULL},
+    *w1[3] = {NULL}, *ua[3] = {NULL}, *ub[3] = {NULL};
+  /* w0 = a0 - b0, w1 = (a1 - a0) - (b1 - b0) */
+  wide_vec_of_double(ar, a0, wa0, ndims);
+  wide_vec_of_double(ar, b0, wb0, ndims);
+  wide_sub(ar, wa0, wb0, w0, ndims);
+  wide_diff_from(ar, a1, wa0, ua, ndims);
+  wide_diff_from(ar, b1, wb0, ub, ndims);
+  wide_sub(ar, ua, ub, w1, ndims);
+  *A = wide_dot(ar, w1, w1, ndims);
+  *B = wide_dot(ar, w0, w1, ndims);
+  *C = wide_dot(ar, w0, w0, ndims);
   l0 = dyadic_wide_zero(ar);
   l0 = dyadic_wide_add_double(ar, l0, ra0, 1);
   l0 = dyadic_wide_add_double(ar, l0, rb0, 1);
@@ -5103,6 +5293,10 @@ point_motion_dwithin_coeffs(const double *a0, const double *a1,
   sq = dyadic_wide_mul(ar, l0, l0);
   sq->sign = - sq->sign;
   *C = dyadic_wide_add(ar, *C, sq);
+  if (L0)
+    *L0 = l0;
+  if (dL)
+    *dL = dl;
   return;
 }
 
@@ -5117,7 +5311,10 @@ typedef struct
   const DyadicWide *B2D; /**< 2 B D */
   const DyadicWide *CD2; /**< C D^2 */
   const DyadicWide *BD;  /**< B D, for the vertex test A n + B D */
-  DyadicWideArena *ar;   /**< Arena of the four and of each sign read */
+  const DyadicWide *B, *C; /**< B and C, for the estimates of the roots and
+                                the sign at the vertex */
+  int64 D;               /**< D */
+  DyadicWideArena *ar;   /**< Arena of the values and of each sign read */
   double a, b2d, cd2, bd; /**< The four in doubles (#dyadic_wide_approx) */
   bool approx;      /**< Whether the doubles are set and each lies within
                          2^-51 of its exact value, relatively */
@@ -5129,17 +5326,20 @@ typedef struct
 /**
  * @brief Return the sign of `D^2 q(n / D)` (@p vertex false) or of
  * `A n + B D` (@p vertex true), exactly
- * @details A filter reads it first in doubles where #dwithin_grid_set holds
- * them. Each coefficient in doubles lies within 2^-51 of the exact one
- * relatively, and the evaluation rounds at most five times, so the value in
- * doubles lies within `2^-49 M` of the exact one, with `M` the sum of the
- * magnitudes of its terms; a value beyond `2^-47 M` carries the exact sign.
+ * @details A filter reads it first in doubles where #dwithin_grid_set or
+ * #dwithin_grid_set_affine holds them. Each coefficient in doubles lies
+ * within 2^-51 of the exact one relatively, and the evaluation rounds at most
+ * five times, so the value in doubles lies within `2^-49 M` of the exact one,
+ * with `M` the sum of the magnitudes of its terms; a value beyond `2^-47 M`
+ * carries the exact sign.
  * The exact sign on #DyadicWide answers the rest, and wherever a double
  * overflows, or `M` is not a normal double
  */
 static int
 dwithin_grid_sign(const DWithinGrid *g, int64 n, bool vertex)
 {
+  /* The quadratic is read only on a grid set by #dwithin_grid_set */
+  assert(vertex || g->B2D);
   if (g->approx && n >= 0 && n <= DWITHIN_GRID_EXACT_N)
   {
     double dn = (double) n, v, M;
@@ -5313,44 +5513,43 @@ dwithin_grid_last(const DWithinGrid *g, int64 lo, int64 hi, double est,
 }
 
 /**
- * @brief Return the smallest @p n in (@p lo, @p hi] at which the sign of
- * `D^2 q(n / D)` is not positive (#grid_sign_first)
- */
-static int64
-dwithin_grid_first(const DWithinGrid *g, int64 lo, int64 hi, double est)
-{
-  return grid_sign_first(g, dwithin_grid_sign_q, lo, hi, est);
-}
-
-/**
  * @brief Return the microsecond, from the start of a segment of @p D
- * microseconds, that bounds a period at a root of the quadratic of
- * #point_motion_dwithin_coeffs: the last whole microsecond within before a
- * root at which the discs leave, the first one within after a root at which
- * they come within, so that the period holds exactly the whole microseconds
- * at which they are within
- * @param[in] g The quadratic at the whole microseconds
+ * microseconds, that bounds a period at a root of a quadratic
+ * @details The period is that at which the sign @p fn, read on the quadratic
+ * of #point_motion_dwithin_coeffs, is not positive: the bound is the last
+ * whole microsecond at which it is not positive before a root at which it
+ * turns positive, the first one after a root at which it stops being
+ * positive, so that the period holds exactly the whole microseconds at which
+ * the sign is not positive
+ * @param[in] ctx,fn The sign and its operands
  * @param[in] root A double estimate of the root, a fraction of the segment
  * @param[in] D Duration of the segment
- * @param[in] rising True for a root at which the quadratic turns positive,
- * false for one at which it stops being positive
- * @param[in] lo,hi Microseconds bracketing the root: the quadratic is not
+ * @param[in] rising True for a root at which the sign turns positive, false
+ * for one at which it stops being positive
+ * @param[in] lo,hi Microseconds bracketing the root: the sign is not
  * positive at @p lo and positive at @p hi where @p rising, and the reverse
  * otherwise
  */
 static int64
-dwithin_grid_root(const DWithinGrid *g, double root, int64 D, bool rising,
-  int64 lo, int64 hi)
+dwithin_grid_root(const void *ctx, GridSignFn fn, double root, int64 D,
+  bool rising, int64 lo, int64 hi)
 {
   double est = root * (double) D;
-  /* A root at which the quadratic turns positive: the last n at which it is
-   * not positive */
+  /* A root at which the sign turns positive: the last n at which it is not
+   * positive */
   if (rising)
-    return dwithin_grid_last(g, lo, hi, est, false);
+    return grid_sign_last(ctx, fn, lo, hi, est);
   /* A root at which it stops being positive: the first m at which it is not
    * positive */
-  return dwithin_grid_first(g, lo, hi, est);
+  return grid_sign_first(ctx, fn, lo, hi, est);
 }
+
+/* The signs of the quadratic of #point_motion_dwithin_coeffs at the ends of
+ * a segment that #point_motion_dwithin_period_filter_ends decides */
+#define FILTER_Q0_NEG 1   /**< q(0) certainly negative */
+#define FILTER_Q0_POS 2   /**< q(0) certainly positive */
+#define FILTER_Q1_NEG 4   /**< q(1) certainly negative */
+#define FILTER_Q1_POS 8   /**< q(1) certainly positive */
 
 /**
  * @brief Return 1, 2 or 0 where two discs moving linearly over a segment are
@@ -5373,12 +5572,18 @@ dwithin_grid_root(const DWithinGrid *g, double root, int64 D, bool rising,
  * certainly concave, or certainly convex with its vertex certainly outside,
  * and at the vertex where `A C - B^2` is certainly positive. Each bound is
  * widened by #MOTION_FILTER_SLACK and each comparison read by
- * #point_motion_filter_exceeds
+ * #point_motion_filter_exceeds. A second radius may be negated with a zero
+ * distance, `L` then the difference of the radii, which may be negative, as
+ * #point_motion_contains_period_exact reads it: the magnitudes of the radii
+ * enter `M`, an `L` certainly negative throughout is never within, and the
+ * discs are within throughout only where `L` is not negative at both ends.
+ * Where @p ends is not NULL, the signs of `q` that doubles decide at the ends
+ * are set in it (#FILTER_Q0_NEG and its siblings), 0 where none is read.
  */
 static int
-point_motion_dwithin_period_filter(const double *a0, const double *a1,
+point_motion_dwithin_period_filter_ends(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
-  double rb0, double rb1, double d)
+  double rb0, double rb1, double d, int *ends)
 {
   double A = 0.0, B = 0.0, C = 0.0, T = 0.0, M = 0.0, G = 0.0;
   for (int c = 0; c < ndims; c++)
@@ -5404,7 +5609,7 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   B -= L0 * dL;
   C -= L0 * L0;
   T += fabs(L0) + fabs(dL);
-  M = Max(M, Max(Max(Max(ra0, ra1), Max(rb0, rb1)), d));
+  M = Max(M, Max(Max(Max(ra0, ra1), Max(fabs(rb0), fabs(rb1))), d));
   /* The negations also refuse a NaN, which T carries from any input */
   if (! (T <= MOTION_FILTER_MAXMAG) || ! (M <= MOTION_FILTER_MAXMAG) ||
       M < MOTION_FILTER_MINMAG)
@@ -5418,8 +5623,10 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
    * a sum of gaps of at most T in all, exceeds G less 8 e (T + 4 e); the
    * largest L is within 4 e of the exact one, and taken above it */
   double Lmax = Max(L0, L0 + dL) + 4.0 * e;
-  if (point_motion_filter_exceeds(G - sl * 8.0 * e * (T + 4.0 * e),
-      sl * Lmax * Lmax))
+  /* L negative throughout, which only a negated radius makes: never within */
+  if (Lmax < 0.0 ||
+      point_motion_filter_exceeds(G - sl * 8.0 * e * (T + 4.0 * e),
+        sl * Lmax * Lmax))
     return 0;
   const double E = sl * (e * (2.0 * T + 4.0 * e) + 0x1p-50 * T * T);
   double q1 = (A + 2.0 * B) + C;
@@ -5429,7 +5636,13 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   bool out0 = point_motion_filter_exceeds(C - E, 0.0);
   bool in1 = point_motion_filter_exceeds(0.0, q1 + e1);
   bool out1 = point_motion_filter_exceeds(q1 - e1, 0.0);
-  if (in0 && in1)
+  if (ends)
+    *ends = (in0 ? FILTER_Q0_NEG : 0) | (out0 ? FILTER_Q0_POS : 0) |
+      (in1 ? FILTER_Q1_NEG : 0) | (out1 ? FILTER_Q1_POS : 0);
+  /* Within throughout where L is not negative at both ends, the signs of the
+   * rounded sums being exact for a zero distance, the only one a negated
+   * radius comes with */
+  if (in0 && in1 && L0 >= 0.0 && (ra1 + rb1) + d >= 0.0)
     return 1;
   /* Within at an end, so within at some instant */
   if (! out0 || ! out1)
@@ -5464,9 +5677,26 @@ point_motion_dwithin_period_filter(const double *a0, const double *a1,
   return -1;
 }
 
-static int dwithin_quadratic_period(DyadicWideArena *ar,
+/**
+ * @brief Return #point_motion_dwithin_period_filter_ends without the end signs
+ */
+static inline int
+point_motion_dwithin_period_filter(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, double d)
+{
+  return point_motion_dwithin_period_filter_ends(a0, a1, b0, b1, ndims, ra0,
+    ra1, rb0, rb1, d, NULL);
+}
+
+static int dwithin_quadratic_segment(DyadicWideArena *ar,
   const DyadicWide *Aq, const DyadicWide *Bq, const DyadicWide *Cq, int64 D,
   int64 *n1, int64 *n2);
+static int dwithin_quadratic_period(const DWithinGrid *g, const void *ctx,
+  GridSignFn fn, int64 lo, int64 hi, bool inlo, bool inhi, int64 *n1,
+  int64 *n2);
+static void dwithin_grid_set_affine(DyadicWideArena *ar, DWithinGrid *g,
+  const DyadicWide *A, const DyadicWide *B, int64 D);
 static void dwithin_grid_set(DyadicWideArena *ar, DWithinGrid *g,
   const DyadicWide *A, const DyadicWide *B, const DyadicWide *C, int64 D);
 static int point_motion_dwithin_period_wide(const double *a0,
@@ -5557,7 +5787,7 @@ point_motion_dwithin_at_exact(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &g, A, B, C, D);
   bool result = dwithin_grid_sign(&g, n, false) <= 0;
   dyadic_wide_arena_free(ar);
@@ -5565,39 +5795,559 @@ point_motion_dwithin_at_exact(const double *a0, const double *a1,
 }
 
 /**
- * @brief Return the sign of the discriminant of the quadratic whose sign says
- * whether a disc moving linearly over a segment covers another one, exactly
- * @details The first disc covers the second one where the distance of their
- * centres is at most the difference L of their radii, where
- * `q(f) = |w(f)|^2 - L(f)^2 = A f^2 + 2 B f + C` is not positive and L is not
- * negative: the quadratic of #point_motion_dwithin_coeffs with the radius of
- * the second disc negated and a zero distance. Its discriminant `B^2 - A C`
- * is a sign of degree four in the input doubles, read on the exact
- * coefficients by #dyadic_wide_product_cmp: zero where the two roots are one,
- * the discs grazing at a single instant
+ * @brief Grids of the contains and covers of two discs for #contains_grid_sign
+ * @details The quadratic of #point_motion_dwithin_coeffs with the radius of
+ * the second disc negated, read at the whole microseconds of a segment, and
+ * the difference of the radii
+ */
+typedef struct
+{
+  DWithinGrid g;          /**< The quadratic */
+  DWithinGrid l;          /**< The difference L of the radii negated, read
+                               as the vertex test of a grid (#dwithin_grid_sign
+                               with vertex): `A n + B D` is `- D L(n / D)`,
+                               with A = -(L1 - L0) and B = -L0 */
+  bool point0, point1;    /**< Whether the relation is contains and the
+                               second disc a point at the start, at the end */
+} ContainsGrid;
+
+/**
+ * @brief Return the sign of the gap of a #ContainsGrid at the microsecond @p n
+ * @details The sign is not positive where the first disc contains or covers the
+ * second one there, exactly. Read where the difference L of the radii is not
+ * negative. The first disc covers the second one where the gap `|w| - L` is not
+ * positive, where `D^2 q(n / D)` is not positive (#dwithin_grid_sign). It
+ * contains it there too, save at an instant at which the second disc is a point
+ * and the gap vanishes, a point on the boundary of the first disc, contained
+ * only where L vanishes too, a point on a point (#cbuffer_contains). The radius
+ * of the second disc is affine and not negative, so it is zero inside the
+ * segment only where it is zero at both ends
+ */
+static int
+contains_grid_sign(const void *ctx, int64 n)
+{
+  const ContainsGrid *c = (const ContainsGrid *) ctx;
+  int sign = dwithin_grid_sign(&c->g, n, false);
+  if (sign != 0)
+    return sign;
+  bool point = (n == 0) ? c->point0 :
+    ((n == c->g.D) ? c->point1 : (c->point0 && c->point1));
+  if (! point)
+    return 0;
+  return (dwithin_grid_sign(&c->l, n, true) == 0) ? 0 : 1;
+}
+
+static int point_motion_contains_period_wide(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, int64 D,
+  int64 *n1, int64 *n2);
+
+/**
+ * @brief Return the period of a segment during which a disc contains another
+ * @details The function returns 2, 1 or 0 where a disc moving linearly over a
+ * segment of @p D microseconds contains or covers another one during a period
+ * of it, at a single whole microsecond of it, or at none. The microseconds from
+ * the start of the segment that bound the period are set in @p n1 and @p n2.
+ * The first disc covers the second one where the gap `|w(f)| - L(f)` is not
+ * positive, `w` the difference of the centres and `L` that of the radii, which
+ * may be negative: where the quadratic of #point_motion_dwithin_coeffs, with
+ * the radius of the second disc negated and a zero distance, is not positive
+ * and `L` is not negative. It contains it there too, save at an instant at
+ * which the second disc is a point on the boundary of the first one
+ * (#contains_grid_sign): contains differs from covers only at an instant at
+ * which the second disc is a point. `L` is affine, so the whole microseconds at
+ * which it is not negative form a bracket, whose bounds a search on its exact
+ * sign finds. The gap is convex, so the microseconds of the bracket at which
+ * the relation holds form one interval. The period holds exactly them, the rule
+ * of a within period: its bounds are found by the engine of the within periods
+ * (#dwithin_quadratic_period) on the exact sign of the relation, and a period
+ * holding no whole microsecond gives 0. The filter of the within periods
+ * (#point_motion_dwithin_period_filter) answers where doubles decide that the
+ * relation holds over the whole segment or never.
  * @param[in] a0,a1 Centre of the first disc at the start and at the end
  * @param[in] b0,b1 Centre of the second disc at the start and at the end
  * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] ra0,ra1 Radius of the first disc at the start and at the end
  * @param[in] rb0,rb1 Radius of the second disc at the start and at the end
- * @param[out] asign Sign of the leading coefficient A
- * @return 1, 0 or -1 for a discriminant positive, zero or negative
+ * @param[in] contains True for contains, false for covers
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ * @pre The radii are finite and not negative, `D > 0`
  */
 int
-point_motion_contains_disc_sign(const double *a0, const double *a1,
+point_motion_contains_period_exact(const double *a0, const double *a1,
   const double *b0, const double *b1, int ndims, double ra0, double ra1,
-  double rb0, double rb1, int *asign)
+  double rb0, double rb1, bool contains, int64 D, int64 *n1, int64 *n2)
 {
-  assert(ndims == 2 || ndims == 3); assert(asign);
+  assert(D > 0); assert(ndims == 2 || ndims == 3);
+  assert(ra0 >= 0.0 && ra1 >= 0.0 && rb0 >= 0.0 && rb1 >= 0.0);
+  int filter = point_motion_dwithin_period_filter(a0, a1, b0, b1, ndims, ra0,
+    ra1, - rb0, - rb1, 0.0);
+  if (filter == 1)
+  {
+    *n1 = 0;
+    *n2 = D;
+    return 2;
+  }
+  if (filter == 0)
+    return 0;
+  return point_motion_contains_period_wide(a0, a1, b0, b1, ndims, ra0, ra1,
+    rb0, rb1, contains, D, n1, n2);
+}
+
+/**
+ * @brief Return #point_motion_contains_period_exact on the exact quadratic
+ * @details It answers a segment the filter does not settle. Kept out of line,
+ * as #point_motion_dwithin_period_wide is
+ */
+static pg_noinline int
+point_motion_contains_period_wide(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, int64 D, int64 *n1, int64 *n2)
+{
+  /* L negative at both ends, the signs of the rounded differences being
+   * exact, is negative throughout */
+  double l0 = ra0 - rb0, l1 = ra1 - rb1;
+  if (l0 < 0.0 && l1 < 0.0)
+    return 0;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
+  const DyadicWide *l0x, *dlx;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, - rb0, - rb1,
-    0.0, 0.0, ar, &A, &B, &C);
-  *asign = A->sign;
-  int sign = dyadic_wide_product_cmp(ar, B, B, A, C);
+    0.0, 0.0, ar, &A, &B, &C, &l0x, &dlx);
+  ContainsGrid c;
+  dwithin_grid_set(ar, &c.g, A, B, C, D);
+  /* The difference of the radii negated, -L0 and -(L1 - L0), with
+   * L = ra - rb, from the exact L0 and dL of the quadratic */
+  dwithin_grid_set_affine(ar, &c.l, dyadic_wide_neg(ar, dlx),
+    dyadic_wide_neg(ar, l0x), D);
+  c.point0 = contains && rb0 == 0.0;
+  c.point1 = contains && rb1 == 0.0;
+  /* The bracket of the whole microseconds at which L is not negative, from
+   * the root of L in doubles */
+  int64 lo = 0, hi = D;
+  if (l0 < 0.0)
+    lo = grid_sign_first(&c.l, &dwithin_grid_sign_v, 0, D,
+      l0 / (l0 - l1) * (double) D);
+  else if (l1 < 0.0)
+    hi = grid_sign_last(&c.l, &dwithin_grid_sign_v, 0, D,
+      l0 / (l0 - l1) * (double) D);
+  bool inlo = contains_grid_sign(&c, lo) <= 0;
+  bool inhi = (hi == lo) ? inlo : contains_grid_sign(&c, hi) <= 0;
+  int result = dwithin_quadratic_period(&c.g, &c, &contains_grid_sign, lo, hi,
+    inlo, inhi, n1, n2);
+  /* A period holding no whole microsecond gives none */
+  if (result == 1 && *n1 > *n2)
+    result = 0;
   dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief A polynomial of degree at most 4 in the fraction of a segment, its
+ * coefficients exact, the lowest first, @p deg -1 for the zero polynomial,
+ * the quadratic of #dwithin_grid_set read to the fourth degree
+ */
+typedef struct
+{
+  int deg;
+  const DyadicWide *c[5];
+} WidePoly;
+
+/** @brief An interval of the fractions of a segment, @p empty or [lo, hi] */
+typedef struct
+{
+  bool empty;
+  WideFrac lo, hi;
+} WideSpan;
+
+static int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
+  const WideFrac *x);
+static WideSpan wide_span_nonneg(DyadicWideArena *ar, const WidePoly *l);
+static WideFrac wide_frac_grid(DyadicWideArena *ar, int64 n, int64 D);
+
+/**
+ * @brief Return true if a convex quadratic has its vertex inside an interval
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C`, convex where `A > 0`,
+ * with its vertex at `-B / A`. The vertex is compared exactly with the ends of
+ * the interval of fractions and is inside where it lies strictly between them
+ */
+static bool
+quadratic_vertex_inside(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const WideSpan *J)
+{
+  if (A->sign <= 0)
+    return false;
+  WideFrac v = {dyadic_wide_neg(ar, B), A};
+  return wide_frac_cmp(ar, &J->lo, &v) < 0 && wide_frac_cmp(ar, &v, &J->hi) < 0;
+}
+
+/**
+ * @brief Return the sign of a convex quadratic at its vertex, exactly
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C` with `A > 0`, whose
+ * value at the vertex `-B / A` is `(A C - B^2) / A`
+ */
+static int
+quadratic_vertex_sign(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const DyadicWide *C)
+{
+  assert(A->sign > 0);
+  return dyadic_wide_product_cmp(ar, A, C, B, B);
+}
+
+/**
+ * @brief Return the sign of the least of a quadratic over an interval, exactly
+ * @details The quadratic is `q(f) = A f^2 + 2 B f + C` and the interval of
+ * fractions @p J is not empty. The least is at an end of @p J
+ * (#wide_poly_sign_at), or at the vertex where the parabola is convex and the
+ * vertex lies strictly inside (#quadratic_vertex_inside,
+ * #quadratic_vertex_sign). The signs at the ends are set in @p s1 and @p s2,
+ * and that at the vertex in @p sv, 2 where the vertex is not read
+ */
+static int
+quadratic_least_sign(DyadicWideArena *ar, const DyadicWide *A,
+  const DyadicWide *B, const DyadicWide *C, const WideSpan *J, int *s1,
+  int *s2, int *sv)
+{
+  WidePoly q = {2, {C, dyadic_wide_add(ar, B, B), A}};
+  *s1 = wide_poly_sign_at(ar, &q, &J->lo);
+  *s2 = wide_poly_sign_at(ar, &q, &J->hi);
+  *sv = 2;
+  int sign = Min(*s1, *s2);
+  if (quadratic_vertex_inside(ar, A, B, J))
+  {
+    *sv = quadratic_vertex_sign(ar, A, B, C);
+    sign = Min(sign, *sv);
+  }
   return sign;
+}
+
+/**
+ * @brief Return the filtered sign of a quadratic at an end of a segment
+ * @details The sign is that of the quadratic of #point_motion_dwithin_coeffs
+ * at the start (@p end false) or at the end of a segment where the filters of
+ * #polynomial_sign_filter carry it, and 2 where they cannot tell. The sums are
+ * those of #quadratic_least_sign_filter, and the signs those of
+ * `q(0) = C = u . u - L0^2` and of
+ * `q(1) = A + 2 B + C = |u + v|^2 - (L0 + dL)^2`
+ */
+static int
+quadratic_end_sign_filter(const ExactSum *sums, int ndims, bool end)
+{
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  PolyTerm t[3 * 3 + 3];
+  int n = 0;
+  for (int i = 0; i < ndims; i++)
+  {
+    if (end)
+    {
+      t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+      t[n++] = (PolyTerm) {2.0, 2, {i, ndims + i}};
+    }
+    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
+  }
+  if (end)
+  {
+    t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+    t[n++] = (PolyTerm) {-2.0, 2, {L, R}};
+  }
+  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
+  return polynomial_sign_filter(sums, t, n);
+}
+
+/**
+ * @brief Return the sign of the least of a quadratic over [0, 1] in doubles
+ * @details The sign is that of the least over [0, 1] of the quadratic of
+ * #point_motion_dwithin_coeffs where the filters of #polynomial_sign_filter
+ * carry it, and 2 where they cannot tell. The quadratic
+ * `q(f) = A f^2 + 2 B f + C` is read as polynomials in exact sums of the input
+ * doubles, set in @p sums: `u` in the coordinates 0 to `ndims - 1`, `v` in
+ * `ndims` to `2 ndims - 1`, `L0` at `2 ndims` and
+ * `dL` at `2 ndims + 1`, with `A = v . v - dL^2`, `B = u . v - L0 dL` and
+ * `C = u . u - L0^2`. The least of `q` is the least of `C` and
+ * `A + 2 B + C`, and of the value at the vertex where `A > 0`, `B < 0` and
+ * `A + B > 0`, whose sign is that of
+ * `A C - B^2 = |u|^2 |v|^2 - (u . v)^2 - L0^2 |v|^2 - dL^2 |u|^2 +
+ * 2 L0 dL (u . v)`, the terms of the two first products in one coordinate
+ * cancelling, as #quadratic_least_sign reads it exactly
+ */
+static int
+quadratic_least_sign_filter(const ExactSum *sums, int ndims)
+{
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  /* The ends, C and A + 2 B + C */
+  for (int end = 0; end <= 1; end++)
+  {
+    int se = quadratic_end_sign_filter(sums, ndims, end);
+    if (se == 2)
+      return 2;
+    if (se < 0)
+      return -1;
+  }
+  /* Both ends are clear: the vertex decides where it lies inside */
+  PolyTerm t[21];
+  int n = 0;
+  for (int i = 0; i < ndims; i++)
+    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+  int sa = polynomial_sign_filter(sums, t, n);
+  if (sa == 2)
+    return 2;
+  if (sa < 0)
+    return 1;
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
+  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
+  int sb = polynomial_sign_filter(sums, t, n);
+  if (sb == 2)
+    return 2;
+  if (sb > 0)
+    return 1;
+  /* A + B */
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+  {
+    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
+    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
+  }
+  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
+  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
+  int sab = polynomial_sign_filter(sums, t, n);
+  if (sab == 2)
+    return 2;
+  if (sab < 0)
+    return 1;
+  /* A C - B^2 */
+  n = 0;
+  for (int i = 0; i < ndims; i++)
+    for (int j = 0; j < ndims; j++)
+    {
+      if (i == j)
+        continue;
+      t[n++] = (PolyTerm) {1.0, 4, {ndims + i, ndims + i, j, j}};
+      t[n++] = (PolyTerm) {-1.0, 4, {i, ndims + i, j, ndims + j}};
+    }
+  for (int i = 0; i < ndims; i++)
+  {
+    t[n++] = (PolyTerm) {-1.0, 4, {L, L, ndims + i, ndims + i}};
+    t[n++] = (PolyTerm) {-1.0, 4, {R, R, i, i}};
+    t[n++] = (PolyTerm) {2.0, 4, {L, R, i, ndims + i}};
+  }
+  int sv = polynomial_sign_filter(sums, t, n);
+  if (sv == 2)
+    return 2;
+  return (sv < 0) ? -1 : 1;
+}
+
+/**
+ * @brief Return the filtered answer of #point_motion_contains_inside_wide
+ * @details The answer is 1 or 0 where the filters of #polynomial_sign_filter
+ * decide it, and 2 where they cannot tell. The quadratic of
+ * #point_motion_dwithin_coeffs, with the radius of the second disc negated and
+ * a zero distance, is read in exact sums of the input doubles as
+ * #quadratic_least_sign_filter reads it, with
+ * `u = a0 - b0`, `v = (a1 - b1) - (a0 - b0)`, `L0 = ra0 - rb0` and
+ * `dL = (ra1 - rb1) - (ra0 - rb0)`. The filters never answer a zero, so a
+ * sign they carry is never that of a tangency, at which strictness is read.
+ * Always, with `L` not negative at both ends, holds where `q(0)` and `q(1)`
+ * are negative and fails where one is positive (#quadratic_end_sign_filter).
+ * Ever, with `L` not negative at both ends, holds where the least of `q` over
+ * [0, 1] is negative and fails where it is positive; where `L` changes sign
+ * inside the segment the exact route reads it, `q` being
+ * `|v L0 - u dL|^2 / dL^2`, never negative, at the root of `L`.
+ */
+static int
+point_motion_contains_inside_filter(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool ever)
+{
+  /* The signs of the rounded differences of the radii are exact */
+  if (ra0 - rb0 < 0.0 || ra1 - rb1 < 0.0)
+    return 2;
+  ExactSum sums[8];
+  for (int i = 0; i < ndims; i++)
+  {
+    const double tu[2] = {a0[i], - b0[i]};
+    const double tv[4] = {a1[i], - b1[i], - a0[i], b0[i]};
+    exact_sum_set(&sums[i], tu, 2);
+    exact_sum_set(&sums[ndims + i], tv, 4);
+  }
+  const int L = 2 * ndims, R = 2 * ndims + 1;
+  const double tl[2] = {ra0, - rb0}, tr[4] = {ra1, - rb1, - ra0, rb0};
+  exact_sum_set(&sums[L], tl, 2);
+  exact_sum_set(&sums[R], tr, 4);
+  if (ever)
+  {
+    int s = quadratic_least_sign_filter(sums, ndims);
+    return (s == 2) ? 2 : (s < 0) ? 1 : 0;
+  }
+  /* Always: q(0) and q(1) negative, or one positive */
+  for (int end = 0; end <= 1; end++)
+  {
+    int se = quadratic_end_sign_filter(sums, ndims, end);
+    if (se == 2)
+      return 2;
+    if (se > 0)
+      return 0;
+  }
+  return 1;
+}
+
+static bool point_motion_contains_inside_wide(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, bool ever);
+
+/**
+ * @brief Return true if a moving disc contains another one inside a segment
+ * @details The answer is decided exactly over continuous time: whether the
+ * relation holds at some instant strictly inside the segment (@p ever) or at
+ * every one. The relation is that of #point_motion_contains_period_exact:
+ * the first disc covers the second one where the gap `|w(f)| - L(f)` is not
+ * positive, `w` the difference of the centres and `L` that of the radii, and
+ * contains it there too, save at an instant at which the second disc is a
+ * point on the boundary of the first one. The callers read the ends of the
+ * segment as instants, so only the open segment is answered here, as
+ * #point_motion_dwithin_exact answers the within distance over continuous
+ * time. The filter of the within periods
+ * (#point_motion_dwithin_period_filter_ends) answers where doubles prove the
+ * gap negative at both ends, so negative throughout, the gap being convex,
+ * or the relation false over the whole segment, and the signs it proves at
+ * the ends answer next to them; the filters of the exact sums
+ * (#point_motion_contains_inside_filter) answer where they carry the signs
+ * the answer reads, and the wide dyadics the rest.
+ * @param[in] a0,a1 Centre of the first disc at the start and at the end
+ * @param[in] b0,b1 Centre of the second disc at the start and at the end
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[in] ra0,ra1 Radius of the first disc at the start and at the end
+ * @param[in] rb0,rb1 Radius of the second disc at the start and at the end
+ * @param[in] contains True for contains, false for covers
+ * @param[in] ever True for the ever semantics, false for the always one
+ * @pre The radii are finite and not negative
+ */
+bool
+point_motion_contains_inside_exact(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, bool ever)
+{
+  assert(ndims == 2 || ndims == 3);
+  assert(ra0 >= 0.0 && ra1 >= 0.0 && rb0 >= 0.0 && rb1 >= 0.0);
+  int ends = 0;
+  int filter = point_motion_dwithin_period_filter_ends(a0, a1, b0, b1, ndims,
+    ra0, ra1, - rb0, - rb1, 0.0, &ends);
+  /* The gap is certainly negative at both ends, so throughout, where even a
+   * point is contained, or the relation holds nowhere on the segment */
+  if (filter == 1 || filter == 0)
+    return filter == 1;
+  /* The signs of the rounded differences of the radii are exact. Ever holds
+   * where the gap is negative at an end, so next to it inside; always fails
+   * where it is positive at an end or L negative there, so next to it */
+  double l0 = ra0 - rb0, l1 = ra1 - rb1;
+  if (ever && (((ends & FILTER_Q0_NEG) && l0 > 0.0) ||
+      ((ends & FILTER_Q1_NEG) && l1 > 0.0)))
+    return true;
+  if (! ever && ((ends & (FILTER_Q0_POS | FILTER_Q1_POS)) || l0 < 0.0 ||
+      l1 < 0.0))
+    return false;
+  int sign = point_motion_contains_inside_filter(a0, a1, b0, b1, ndims, ra0,
+    ra1, rb0, rb1, ever);
+  if (sign != 2)
+    return sign == 1;
+  return point_motion_contains_inside_wide(a0, a1, b0, b1, ndims, ra0, ra1,
+    rb0, rb1, contains, ever);
+}
+
+/**
+ * @brief Return #point_motion_contains_inside_exact on the exact quadratic
+ * @details The relation is read on the quadratic `q(f) = |w(f)|^2 - L(f)^2`
+ * of #point_motion_dwithin_coeffs, with the radius of the second disc
+ * negated and a zero distance, and on the affine `L`: the first disc covers
+ * the second one at `f` where `q(f)` is not positive and `L(f)` is not
+ * negative. The gap is convex, so the instants at which it covers it form
+ * one closed interval.
+ * - Always: it covers it at every instant of the open segment where it
+ *   covers it at both ends, by convexity and continuity, whether or not the
+ *   segment holds its ends. Contains then fails inside only where the second
+ *   disc is a point throughout and the gap vanishes throughout, save a point
+ *   on a point, `L` zero throughout.
+ * - Ever: over the interval `J` of the fractions of [0, 1] at which `L` is
+ *   not negative, bounded by the exact root of `L` (#wide_span_nonneg), the
+ *   least of `q` is read
+ *   at the ends of `J` and at the vertex of `q` where it is convex and its
+ *   vertex lies inside `J`, each a fraction of exact values. A negative least
+ *   is a negative gap, held over an open interval, which meets the open
+ *   segment as `J` has an interior. A least of zero is held over an interval
+ *   only where `q` vanishes throughout, and otherwise at a single fraction,
+ *   strictly inside the segment where it is the vertex or a root of `L`
+ *   inside it. There, contains fails only where the second disc is a point
+ *   throughout, save where `L` vanishes too, a point on a point.
+ */
+static pg_noinline bool
+point_motion_contains_inside_wide(const double *a0, const double *a1,
+  const double *b0, const double *b1, int ndims, double ra0, double ra1,
+  double rb0, double rb1, bool contains, bool ever)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *A, *B, *C;
+  const DyadicWide *L0, *dL, *L1;
+  point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, - rb0, - rb1,
+    0.0, 0.0, ar, &A, &B, &C, &L0, &dL);
+  L1 = dyadic_wide_add(ar, L0, dL);
+  /* The second disc is a point throughout, its radius being affine and not
+   * negative */
+  bool point = contains && rb0 == 0.0 && rb1 == 0.0;
+  bool qzero = A->sign == 0 && B->sign == 0 && C->sign == 0;
+  bool lzero = L0->sign == 0 && dL->sign == 0;
+  bool result;
+  if (! ever)
+  {
+    /* q(1) = A + 2 B + C */
+    result = L0->sign >= 0 && L1->sign >= 0 && C->sign <= 0 &&
+      dyadic_wide_add(ar, dyadic_wide_add(ar, A, B),
+        dyadic_wide_add(ar, B, C))->sign <= 0 &&
+      ! (point && qzero && ! lzero);
+    dyadic_wide_arena_free(ar);
+    return result;
+  }
+  /* The interval J of [0, 1] at which L is not negative; an end of J other
+   * than 0 or 1 is a root of L strictly inside the segment */
+  WidePoly l = {1, {L0, dL}};
+  if (dL->sign == 0)
+    l.deg = (L0->sign == 0) ? -1 : 0;
+  WideSpan J = wide_span_nonneg(ar, &l);
+  result = false;
+  /* J empty or a single end of the segment holds no instant inside */
+  if (J.empty || wide_frac_cmp(ar, &J.lo, &J.hi) == 0)
+    goto done;
+  bool root1 = J.lo.p->sign != 0;
+  bool root2 = dyadic_wide_cmp(J.hi.p, J.hi.q) != 0;
+  if (qzero)
+  {
+    /* The gap vanishes over J, which has an interior: contains holds there
+     * where the second disc is not a point throughout, and otherwise where L
+     * vanishes, throughout or at a root of L strictly inside the segment */
+    result = ! point || lzero || root1 || root2;
+    goto done;
+  }
+  /* The least of q over J, at its ends and at the vertex -B / A where q is
+   * convex and the vertex lies strictly inside J */
+  int s1, s2, sv;
+  if (quadratic_least_sign(ar, A, B, C, &J, &s1, &s2, &sv) < 0)
+    result = true;
+  else if (sv == 0)
+    /* A single fraction strictly inside the segment at which the gap
+     * vanishes: a point is contained there only where L vanishes too,
+     * L(-B / A) = (L0 A - B dL) / A */
+    result = ! point || dyadic_wide_product_cmp(ar, L0, A, B, dL) == 0;
+  else
+    /* A single fraction at which the gap vanishes, an end of J: strictly
+     * inside the segment where it is a root of L, at which L vanishes */
+    result = (s1 == 0 && root1) || (s2 == 0 && root2);
+done:
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**
@@ -5616,8 +6366,8 @@ point_motion_dwithin_period_wide(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
-  int result = dwithin_quadratic_period(ar, A, B, C, D, n1, n2);
+    ar, &A, &B, &C, NULL, NULL);
+  int result = dwithin_quadratic_segment(ar, A, B, C, D, n1, n2);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -5630,22 +6380,22 @@ point_motion_dwithin_period_wide(const double *a0, const double *a1,
  * #point_motion_dwithin_coeffs forms it, so the fractions at which it is not
  * positive form one interval of [0, 1]. The microseconds from the start of
  * the segment of @p D microseconds that bound the period are set in @p n1 and
- * @p n2, each dated as #point_motion_dwithin_period_exact dates it
+ * @p n2, each dated as #point_motion_dwithin_period_exact dates it, by the
+ * engine of the within periods (#dwithin_quadratic_period) on the whole
+ * segment and the sign of `q`
  */
 static int
-dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
+dwithin_quadratic_segment(DyadicWideArena *ar, const DyadicWide *Aq,
   const DyadicWide *Bq, const DyadicWide *Cq, int64 D, int64 *n1, int64 *n2)
 {
   DWithinGrid g;
-  const DyadicWide *B = Bq, *C = Cq;
   const DyadicWide *B2, *t, *q1;
-  g.A = Aq;
   /* q(1) = A + 2 B + C */
   t = dyadic_wide_of_int64(ar, 2);
-  B2 = dyadic_wide_mul(ar, B, t);
-  q1 = dyadic_wide_add(ar, g.A, B2);
-  q1 = dyadic_wide_add(ar, q1, C);
-  bool in0 = C->sign <= 0, in1 = q1->sign <= 0;
+  B2 = dyadic_wide_mul(ar, Bq, t);
+  q1 = dyadic_wide_add(ar, Aq, B2);
+  q1 = dyadic_wide_add(ar, q1, Cq);
+  bool in0 = Cq->sign <= 0, in1 = q1->sign <= 0;
   /* Within at both ends, within throughout, the gap being convex */
   if (in0 && in1)
   {
@@ -5653,12 +6403,59 @@ dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
     *n2 = D;
     return 2;
   }
-  dwithin_grid_set(ar, &g, Aq, B, C, D);
+  dwithin_grid_set(ar, &g, Aq, Bq, Cq, D);
+  return dwithin_quadratic_period(&g, &g, &dwithin_grid_sign_q, 0, D, in0,
+    in1, n1, n2);
+}
+
+/**
+ * @brief Return the period of a bracket during which a quadratic relation holds
+ * @details The function returns 2, 1 or 0 where a relation read on a
+ * quadratic of the fraction of a segment holds during a period of a bracket
+ * of its whole microseconds, at a single instant, or never. It is the engine
+ * of the within periods. The quadratic of @p g,
+ * `D^2 q(n / D)` at the microsecond `n` of a segment of `D` microseconds, is
+ * `|w|^2 - L^2`, with `w` and `L` affine, as #point_motion_dwithin_coeffs
+ * forms it, and the relation holds where the sign @p fn reads on it is not
+ * positive: within a distance where `q` is not positive (#dwithin_grid_sign),
+ * contains or covers where `q` is not positive and `L` is not negative, save
+ * the instants of the boundary #contains_grid_sign leaves out. Over the
+ * bracket [@p lo, @p hi], `L` is not negative, so the gap `|w| - L` is convex
+ * and the microseconds at which the relation holds form one interval. It
+ * holds at @p lo where @p inlo and at @p hi where @p inhi. Its period holds
+ * exactly the whole microseconds of the bracket at which it holds: its
+ * bounds are the first and the last of them, found by galloping searches on
+ * the sign @p fn from a double estimate (#dwithin_grid_root), and no root of
+ * a rounded value decides one. Held at neither end, the relation holds in
+ * between only where `q` is convex, its vertex lies strictly inside the
+ * bracket and its value there is not positive (#quadratic_vertex_sign), and
+ * then at a microsecond next to the vertex where it holds at any. A period
+ * holding no whole microsecond is answered 1 with the empty range
+ * `n1 = n2 + 1`, stating that no microsecond dates it.
+ * @param[in] g The quadratic at the whole microseconds
+ * @param[in] ctx,fn The sign of the relation and its operands
+ * @param[in] lo,hi Bracket of microseconds from the start of the segment
+ * @param[in] inlo,inhi Whether the relation holds at @p lo, at @p hi
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ */
+static int
+dwithin_quadratic_period(const DWithinGrid *g, const void *ctx,
+  GridSignFn fn, int64 lo, int64 hi, bool inlo, bool inhi, int64 *n1,
+  int64 *n2)
+{
+  const int64 D = g->D;
+  /* Held at both ends, held throughout, the gap being convex */
+  if (inlo && inhi)
+  {
+    *n1 = lo;
+    *n2 = hi;
+    return (lo == hi) ? 1 : 2;
+  }
   /* Estimates of the roots of A x^2 + 2 B x + C, which only start the
    * searches, the one a difference of close values would form taken from
    * their product C / A */
-  double a = dyadic_wide_approx(g.A), b = dyadic_wide_approx(B),
-    c = dyadic_wide_approx(C);
+  double a = dyadic_wide_approx(g->A), b = dyadic_wide_approx(g->B),
+    c = dyadic_wide_approx(g->C);
   double disc = b * b - a * c;
   double sq = (disc > 0.0) ? sqrt(disc) : 0.0;
   double qq = (b >= 0.0) ? -(b + sq) : -(b - sq);
@@ -5666,56 +6463,84 @@ dwithin_quadratic_period(DyadicWideArena *ar, const DyadicWide *Aq,
   double rb = (qq != 0.0) ? c / qq : ra;
   double rlo = fmin(ra, rb), rhi = fmax(ra, rb);
 
-  /* Within at the start, not at the end: one root, at which q turns
+  /* Held at the start, not at the end: one root, at which the sign turns
    * positive */
-  if (in0)
+  if (inlo)
   {
-    *n1 = 0;
-    *n2 = dwithin_grid_root(&g, (rlo >= 0.0) ? rlo : rhi, D, true, 0, D);
-    return (*n2 == 0) ? 1 : 2;
+    *n1 = lo;
+    *n2 = dwithin_grid_root(ctx, fn, (rlo >= 0.0) ? rlo : rhi, D, true, lo,
+      hi);
+    return (*n2 == lo) ? 1 : 2;
   }
-  /* Within at the end, not at the start: one root, at which q stops being
+  /* Held at the end, not at the start: one root, at which the sign stops
+   * being positive */
+  if (inhi)
+  {
+    *n1 = dwithin_grid_root(ctx, fn, (rhi <= 1.0) ? rhi : rlo, D, false, lo,
+      hi);
+    *n2 = hi;
+    return (*n1 == hi) ? 1 : 2;
+  }
+  /* Held at neither end: held in between only where the parabola is convex,
+   * its vertex lies strictly inside the bracket, A lo + B D < 0 < A hi + B D,
+   * read on the grid with its filter in doubles, and its value there is not
    * positive */
-  if (in1)
-  {
-    *n1 = dwithin_grid_root(&g, (rhi <= 1.0) ? rhi : rlo, D, false, 0, D);
-    *n2 = D;
-    return (*n1 == D) ? 1 : 2;
-  }
-  /* Within at neither end: within in between only where the parabola is
-   * convex, its vertex -B / A lies inside, and its discriminant B^2 - A C is
-   * not negative */
-  const DyadicWide *bb, *dw, *apb;
-  DyadicWide *ac;
-  bb = dyadic_wide_mul(ar, B, B);
-  ac = dyadic_wide_mul(ar, g.A, C);
-  ac->sign = - ac->sign;
-  dw = dyadic_wide_add(ar, bb, ac);
-  apb = dyadic_wide_add(ar, g.A, B);
-  if (g.A->sign <= 0 || B->sign >= 0 || apb->sign <= 0 || dw->sign < 0)
+  if (g->A->sign <= 0 || dwithin_grid_sign(g, lo, true) >= 0 ||
+      dwithin_grid_sign(g, hi, true) <= 0 ||
+      quadratic_vertex_sign(g->ar, g->A, g->B, g->C) > 0)
     return 0;
   /* The microsecond the vertex truncates to, the last n with A n + B D <= 0,
-   * which is 0 < -B D / A < D */
+   * which is lo <= -B D / A < hi */
   double v = (a != 0.0) ? - b / a : 0.5;
-  int64 nv = dwithin_grid_last(&g, 0, D, v * (double) D, true);
-  /* A whole microsecond within the period, if any, lies next to the vertex */
+  int64 nv = dwithin_grid_last(g, lo, hi, v * (double) D, true);
+  /* A whole microsecond at which the relation holds, if any, lies next to the
+   * vertex */
   int64 inside = -1;
-  if (dwithin_grid_sign(&g, nv, false) <= 0)
+  if (fn(ctx, nv) <= 0)
     inside = nv;
-  else if (nv + 1 <= D && dwithin_grid_sign(&g, nv + 1, false) <= 0)
+  else if (nv + 1 <= hi && fn(ctx, nv + 1) <= 0)
     inside = nv + 1;
-  /* A period holding no whole microsecond lies inside (nv, nv + 1): the two
-   * are within there, over continuous time, and no microsecond dates it, the
-   * empty range nv + 1 > nv stating so (a caller dating periods skips it) */
+  /* A period holding no whole microsecond lies inside (nv, nv + 1): no
+   * microsecond dates it, the empty range nv + 1 > nv stating so (a caller
+   * dating periods skips it) */
   if (inside < 0)
   {
     *n1 = nv + 1;
     *n2 = nv;
     return 1;
   }
-  *n1 = dwithin_grid_root(&g, rlo, D, false, 0, inside);
-  *n2 = dwithin_grid_root(&g, rhi, D, true, inside, D);
+  *n1 = dwithin_grid_root(ctx, fn, rlo, D, false, lo, inside);
+  *n2 = dwithin_grid_root(ctx, fn, rhi, D, true, inside, hi);
   return (*n1 == *n2) ? 1 : 2;
+}
+
+/**
+ * @brief Set the affine part of a #DWithinGrid, its values in @p ar
+ * @details The affine part is what the vertex test `A n + B D` of
+ * #dwithin_grid_sign reads. A grid of an affine sign alone, such as the
+ * difference of the radii of #ContainsGrid, is set by this function only;
+ * its quadratic is never read, and it is never passed to the engine
+ * #dwithin_quadratic_period, whose estimates read the `A`, `B`, `C` and `D`
+ * of a quadratic grid
+ */
+static void
+dwithin_grid_set_affine(DyadicWideArena *ar, DWithinGrid *g,
+  const DyadicWide *A, const DyadicWide *B, int64 D)
+{
+  g->ar = ar;
+  g->A = A;
+  g->B = B;
+  g->C = g->B2D = g->CD2 = NULL;
+  g->D = D;
+  g->BD = dyadic_wide_mul(ar, B, dyadic_wide_of_int64(ar, D));
+  /* The doubles of the filter of #dwithin_grid_sign: the top two limbs of
+   * each, within 2^-51 of it relatively where the double is normal; one
+   * that is not, or that overflows, leaves the filter off */
+  g->a = dyadic_wide_approx(A);
+  g->bd = dyadic_wide_approx(g->BD);
+  g->approx = (A->sign == 0 || isnormal(g->a)) &&
+    (g->BD->sign == 0 || isnormal(g->bd));
+  return;
 }
 
 /**
@@ -5727,28 +6552,22 @@ static void
 dwithin_grid_set(DyadicWideArena *ar, DWithinGrid *g, const DyadicWide *A,
   const DyadicWide *B, const DyadicWide *C, int64 D)
 {
+  dwithin_grid_set_affine(ar, g, A, B, D);
   const DyadicWide *t, *wD, *B2;
-  g->ar = ar;
-  g->A = A;
+  g->C = C;
   t = dyadic_wide_of_int64(ar, 2);
   B2 = dyadic_wide_mul(ar, B, t);
   wD = dyadic_wide_of_int64(ar, D);
   g->B2D = dyadic_wide_mul(ar, B2, wD);
   t = dyadic_wide_mul(ar, C, wD);
   g->CD2 = dyadic_wide_mul(ar, t, wD);
-  g->BD = dyadic_wide_mul(ar, B, wD);
-  /* The doubles of the filter of #dwithin_grid_sign: the top two limbs of
-   * each, within 2^-51 of it relatively where the double is normal; one
-   * that is not, or that overflows, leaves the filter off */
-  const DyadicWide *w[4] = {g->A, g->B2D, g->CD2, g->BD};
-  double *v[4] = {&g->a, &g->b2d, &g->cd2, &g->bd};
-  g->approx = true;
-  for (int i = 0; i < 4; i++)
-  {
-    *v[i] = dyadic_wide_approx(w[i]);
-    if (w[i]->sign != 0 && ! isnormal(*v[i]))
-      g->approx = false;
-  }
+  /* The doubles of the quadratic terms, as #dwithin_grid_set_affine sets
+   * those of the affine ones */
+  g->b2d = dyadic_wide_approx(g->B2D);
+  g->cd2 = dyadic_wide_approx(g->CD2);
+  if ((g->B2D->sign != 0 && ! isnormal(g->b2d)) ||
+      (g->CD2->sign != 0 && ! isnormal(g->cd2)))
+    g->approx = false;
   return;
 }
 
@@ -5829,29 +6648,20 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   int k[3];
   /* The ends */
   point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C);
+    &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qa, A, B, C, D);
-  k[0] = dwithin_quadratic_period(ar, A, B, C, D, &lo[0], &hi[0]);
+  k[0] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[0], &hi[0]);
   point_motion_dwithin_coeffs(c0, c1, b, b, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C);
+    &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
-  k[1] = dwithin_quadratic_period(ar, A, B, C, D, &lo[1], &hi[1]);
-  /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact */
-  const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq;
+  k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
+  /* The line: u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact,
+   * with l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
+  const DyadicWide *p, *k0, *k1, *l2, *L0, *dL, *sq, *s0;
   DyadicWide *u[2], *w0[2], *dc[2], *q, *l2L;
-  for (int i = 0; i < 2; i++)
-  {
-    u[i] = dyadic_wide_zero(ar);
-    u[i] = dyadic_wide_add_double(ar, u[i], b[i], 1);
-    u[i] = dyadic_wide_add_double(ar, u[i], a[i], -1);
-    w0[i] = dyadic_wide_zero(ar);
-    w0[i] = dyadic_wide_add_double(ar, w0[i], c0[i], 1);
-    w0[i] = dyadic_wide_add_double(ar, w0[i], a[i], -1);
-    dc[i] = dyadic_wide_zero(ar);
-    dc[i] = dyadic_wide_add_double(ar, dc[i], c1[i], 1);
-    dc[i] = dyadic_wide_add_double(ar, dc[i], c0[i], -1);
-  }
-  /* k0 = u x w0, k1 = u x dc, l2 = |u|^2 */
+  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, &s0, &l2);
+  wide_diff(ar, c1, c0, dc, 2);
+  /* k0 = u x w0, k1 = u x dc */
   p = dyadic_wide_mul(ar, u[0], w0[1]);
   q = dyadic_wide_mul(ar, u[1], w0[0]);
   q->sign = - q->sign;
@@ -5860,9 +6670,6 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   q = dyadic_wide_mul(ar, u[1], dc[0]);
   q->sign = - q->sign;
   k1 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, u[0], u[0]);
-  q = dyadic_wide_mul(ar, u[1], u[1]);
-  l2 = dyadic_wide_add(ar, p, q);
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -5887,15 +6694,10 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   l2L->sign = - l2L->sign;
   C = dyadic_wide_add(ar, C, l2L);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
-  k[2] = dwithin_quadratic_period(ar, A, B, C, D, &lo[2], &hi[2]);
+  k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection: s0 = w0 . u, s1 = dc . u, held times D where read */
-  const DyadicWide *s0, *wD;
-  p = dyadic_wide_mul(ar, w0[0], u[0]);
-  q = dyadic_wide_mul(ar, w0[1], u[1]);
-  s0 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, dc[0], u[0]);
-  q = dyadic_wide_mul(ar, dc[1], u[1]);
-  s.s1 = dyadic_wide_add(ar, p, q);
+  const DyadicWide *wD;
+  s.s1 = wide_dot(ar, dc, u, 2);
   wD = dyadic_wide_of_int64(ar, D);
   s.s0D = dyadic_wide_mul(ar, s0, wD);
   s.l2D = dyadic_wide_mul(ar, l2, wD);
@@ -6033,12 +6835,10 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   double x2, double y2)
 {
   /* The signs of D a_y - P_y and D b_y - P_y */
-  const DyadicWide *ay, *by, *ax, *ux, *uy, *qx, *qy, *p, *s;
-  DyadicWide *q;
-  ay = dyadic_wide_zero(ar);
-  ay = dyadic_wide_add_double(ar, ay, y1, 1);
-  by = dyadic_wide_zero(ar);
-  by = dyadic_wide_add_double(ar, by, y2, 1);
+  const DyadicWide *qx, *qy, *p, *s;
+  DyadicWide *q, *u[2], *wa[2], *wb[2];
+  DyadicWide *ay = dyadic_wide_of_double(ar, y1),
+    *by = dyadic_wide_of_double(ar, y2);
   q = dyadic_wide_mul(ar, ay, wD);
   p = dyadic_wide_add(ar, q, negPy);
   int sa = p->sign;
@@ -6050,22 +6850,19 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   if (! up && ! down)
     return false;
   /* (b - a) x (P - D a) */
-  ux = dyadic_wide_zero(ar);
-  ux = dyadic_wide_add_double(ar, ux, x2, 1);
-  ux = dyadic_wide_add_double(ar, ux, x1, -1);
-  uy = dyadic_wide_zero(ar);
-  uy = dyadic_wide_add_double(ar, uy, y2, 1);
-  uy = dyadic_wide_add_double(ar, uy, y1, -1);
-  ax = dyadic_wide_zero(ar);
-  ax = dyadic_wide_add_double(ar, ax, x1, 1);
-  q = dyadic_wide_mul(ar, ax, wD);
+  wa[0] = dyadic_wide_of_double(ar, x1);
+  wa[1] = ay;
+  wb[0] = dyadic_wide_of_double(ar, x2);
+  wb[1] = by;
+  wide_sub(ar, wb, wa, u, 2);
+  q = dyadic_wide_mul(ar, wa[0], wD);
   q->sign = - q->sign;
   qx = dyadic_wide_add(ar, P[0], q);
   q = dyadic_wide_mul(ar, ay, wD);
   q->sign = - q->sign;
   qy = dyadic_wide_add(ar, P[1], q);
-  p = dyadic_wide_mul(ar, ux, qy);
-  q = dyadic_wide_mul(ar, uy, qx);
+  p = dyadic_wide_mul(ar, u[0], qy);
+  q = dyadic_wide_mul(ar, u[1], qx);
   q->sign = - q->sign;
   s = dyadic_wide_add(ar, p, q);
   return (up && s->sign > 0) || (down && s->sign < 0);
@@ -6140,16 +6937,13 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
       dyadic_wide_arena_init(ar);
       wD = dyadic_wide_of_int64(ar, D);
       const DyadicWide *wn = dyadic_wide_of_int64(ar, n), *t;
+      DyadicWide *w0[2], *dc[2];
+      wide_vec_of_double(ar, c0, w0, 2);
+      wide_diff_from(ar, c1, w0, dc, 2);
       for (int i = 0; i < 2; i++)
       {
-        const DyadicWide *c, *dc;
-        c = dyadic_wide_zero(ar);
-        c = dyadic_wide_add_double(ar, c, c0[i], 1);
-        dc = dyadic_wide_zero(ar);
-        dc = dyadic_wide_add_double(ar, dc, c1[i], 1);
-        dc = dyadic_wide_add_double(ar, dc, c0[i], -1);
-        P[i] = dyadic_wide_mul(ar, c, wD);
-        t = dyadic_wide_mul(ar, dc, wn);
+        P[i] = dyadic_wide_mul(ar, w0[i], wD);
+        t = dyadic_wide_mul(ar, dc[i], wn);
         P[i] = dyadic_wide_add(ar, P[i], t);
       }
       negPy = dyadic_wide_neg(ar, P[1]);
@@ -6173,30 +6967,39 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
 /**
  * @brief Return true where the doubles prove a point nearer than @p R to the
  * segment from (x1, y1) to (x2, y2), false where they leave it
- * @details Each difference of two coordinates is rounded once, so it lies
- * within 2^-53 of the exact one relatively, and each product or sum of them
- * within 2^-50 of the magnitudes it combines, which the margins of 2^-44 on
- * the squares cover. The point is nearer than @p R to an end, or to the line
- * where its projection lies strictly inside the segment
+ * @details The point is nearer than @p R to an end, or to the line where its
+ * projection lies strictly inside the segment. Each difference of two
+ * coordinates is rounded once, within 2^-53 of the exact one, and each dot or
+ * cross product of them is read with its bound (#dbl_dot2, #dbl_cross2), the
+ * sum of the magnitudes of its products plus DBL_MIN, so 2^-48 of that bound
+ * covers the roundings of the differences and of the products, a product that
+ * underflows included. The squares of @p R and of the length of the segment
+ * are taken below their values, by 2^-44 of them and by 2^-1070 for a
+ * product that underflows, and the square of the cross product above it
  */
 static bool
 point_segm_within_approx(const double *c, double R, double x1, double y1,
   double x2, double y2)
 {
-  double R2 = R * R * (1.0 - 0x1p-44);
-  if (! isfinite(R2))
+  double R2 = R * R * (1.0 - 0x1p-44) - 0x1p-1070;
+  if (! isfinite(R2) || ! (R2 > 0.0))
     return false;
   double ax = x1 - c[0], ay = y1 - c[1], bx = x2 - c[0], by = y2 - c[1];
-  if (ax * ax + ay * ay < R2 || bx * bx + by * by < R2)
+  double ma, mb;
+  double a2 = dbl_dot2(ax, ay, ax, ay, &ma), b2 = dbl_dot2(bx, by, bx, by, &mb);
+  if (a2 + 0x1p-48 * ma < R2 || b2 + 0x1p-48 * mb < R2)
     return true;
   double ux = x2 - x1, uy = y2 - y1;
-  double uu = ux * ux + uy * uy;
-  double dot = - (ax * ux + ay * uy);
-  double edot = 0x1p-48 * (fabs(ax * ux) + fabs(ay * uy) + uu);
+  double muu, mdot, mcr;
+  double uu = dbl_dot2(ux, uy, ux, uy, &muu);
+  double dot = - dbl_dot2(ax, ay, ux, uy, &mdot);
+  double edot = 0x1p-48 * (mdot + muu);
   if (! (dot > edot && dot + edot < uu))
     return false;
-  double cr = fabs(ax * uy - ay * ux) + 0x1p-48 * (fabs(ax * uy) + fabs(ay * ux));
-  return isfinite(cr) && cr * cr < R2 * uu * (1.0 - 0x1p-44);
+  double cr = fabs(dbl_cross2(ax, ay, ux, uy, &mcr)) + 0x1p-48 * mcr;
+  double ul = uu - 0x1p-48 * muu;
+  return isfinite(cr) && ul > 0.0 &&
+    cr * cr + 0x1p-1070 < R2 * ul * (1.0 - 0x1p-44) - 0x1p-1070;
 }
 
 static int point_motion_arc_dwithin_periods(const double *c0,
@@ -6420,7 +7223,7 @@ point_motion_dwithin_only_at_end(const double *a0, const double *a1,
   dyadic_wide_arena_init(ar);
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, d, 0.0,
-    ar, &A, &B, &C);
+    ar, &A, &B, &C, NULL, NULL);
   bool result;
   if (start)
     result = C->sign == 0 && (B->sign > 0 || (B->sign == 0 && A->sign > 0));
@@ -6446,10 +7249,10 @@ point_motion_gap_zero_wide(DyadicWideArena *ar, const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, int *s0, int *s1)
 {
-  const DyadicWide *B2, *t, *q1, *y;
-  DyadicWide *A, *B, *C, *x;
+  const DyadicWide *B2, *t, *q1;
+  DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(a0, a1, b0, b1, ndims, ra0, ra1, rb0, rb1, 0.0,
-    0.0, ar, &A, &B, &C);
+    0.0, ar, &A, &B, &C, NULL, NULL);
   t = dyadic_wide_of_int64(ar, 2);
   B2 = dyadic_wide_mul(ar, B, t);
   q1 = dyadic_wide_add(ar, A, B2);
@@ -6469,21 +7272,16 @@ point_motion_gap_zero_wide(DyadicWideArena *ar, const double *a0,
   if (q1->sign == 0)
   {
     /* The other root C / A, inside where C and A - C have the sign of A */
-    y = dyadic_wide_sub(ar, A, C);
+    const DyadicWide *y = dyadic_wide_sub(ar, A, C);
     return (A->sign != 0 && C->sign == A->sign && y->sign == A->sign) ? 1 : 0;
   }
   if (C->sign < 0)
     return 0;
-  /* Positive at both ends: a root inside where the vertex of a convex
-   * parabola lies inside and the parabola reaches zero there */
-  x = dyadic_wide_add(ar, A, B);
-  if (A->sign <= 0 || B->sign >= 0 || x->sign <= 0)
-    return 0;
-  x = dyadic_wide_mul(ar, B, B);
-  x->sign = - x->sign;
-  y = dyadic_wide_mul(ar, A, C);
-  y = dyadic_wide_add(ar, y, x);
-  return (y->sign <= 0) ? 1 : 0;
+  /* Positive at both ends: a root inside where the parabola is convex, its
+   * vertex lies inside and its value there is not positive */
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  return (quadratic_vertex_inside(ar, A, B, &J) &&
+    quadratic_vertex_sign(ar, A, B, C) <= 0) ? 1 : 0;
 }
 
 /**
@@ -6537,7 +7335,7 @@ point_motion_gap_zero_exact(const double *a0, const double *a1,
  * #point_motion_dwithin_coeffs have the same sign at every fraction, `L`
  * being not negative, so the sign of the least gap is that of the least of
  * `q` over [0, 1]: at an end, or at the vertex `-B / A` where the parabola is
- * convex and the vertex lies inside, there `(A C - B^2) / A`
+ * convex and the vertex lies inside (#quadratic_least_sign)
  */
 typedef struct
 {
@@ -6562,7 +7360,7 @@ point_motion_gap_init(PointMotionGap *g, const double *c1, const double *c2,
   dyadic_wide_arena_init(g->ar);
   DyadicWideArena *ar = g->ar;
   point_motion_dwithin_coeffs(c1, c2, p, p, ndims, r1, r2, 0.0, 0.0, 0.0,
-    0.0, ar, &g->A, &g->B0, &g->C0);
+    0.0, ar, &g->A, &g->B0, &g->C0, NULL, NULL);
   g->R1 = dyadic_wide_of_double(ar, r1);
   g->DR = dyadic_wide_add_double(ar, dyadic_wide_neg(ar, g->R1), r2, 1);
   return;
@@ -6596,19 +7394,11 @@ point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo)
   const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
   const DyadicWide *B = dyadic_wide_sub(ar, g->B0,
     dyadic_wide_mul(ar, L, g->DR));
-  DyadicWide *C = dyadic_wide_sub(ar, g->C0, dyadic_wide_mul(ar, L,
+  const DyadicWide *C = dyadic_wide_sub(ar, g->C0, dyadic_wide_mul(ar, L,
     dyadic_wide_add(ar, dyadic_wide_mul(ar, g->R1, two), L)));
-  const DyadicWide *A = g->A;
-  DyadicWide *q1 = dyadic_wide_add(ar, dyadic_wide_add(ar, A,
-    dyadic_wide_mul(ar, B, two)), C);
-  int sign = (C->sign < q1->sign) ? C->sign : q1->sign;
-  const DyadicWide *apb = dyadic_wide_add(ar, A, B);
-  if (A->sign > 0 && B->sign < 0 && apb->sign > 0)
-  {
-    const DyadicWide *v = dyadic_wide_sub(ar, dyadic_wide_mul(ar, A, C), dyadic_wide_mul(ar, B, B));
-    if (v->sign < sign)
-      sign = v->sign;
-  }
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  int s0, s1, sv;
+  int sign = quadratic_least_sign(ar, g->A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_release(ar, m);
   return sign;
 }
@@ -6619,25 +7409,12 @@ point_motion_gap_sign(const double *c1, const double *c2, const double *p,
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *B2, *t, *apb, *ac, *v;
-  DyadicWide *A, *B, *C, *q1, *bb;
+  DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(c1, c2, p, p, ndims, r1, r2, 0.0, 0.0, d, dlo,
-    ar, &A, &B, &C);
-  t = dyadic_wide_of_int64(ar, 2);
-  B2 = dyadic_wide_mul(ar, B, t);
-  q1 = dyadic_wide_add(ar, A, B2);
-  q1 = dyadic_wide_add(ar, q1, C);
-  int sign = (C->sign < q1->sign) ? C->sign : q1->sign;
-  apb = dyadic_wide_add(ar, A, B);
-  if (A->sign > 0 && B->sign < 0 && apb->sign > 0)
-  {
-    ac = dyadic_wide_mul(ar, A, C);
-    bb = dyadic_wide_mul(ar, B, B);
-    bb->sign = - bb->sign;
-    v = dyadic_wide_add(ar, ac, bb);
-    if (v->sign < sign)
-      sign = v->sign;
-  }
+    ar, &A, &B, &C, NULL, NULL);
+  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  int s0, s1, sv;
+  int sign = quadratic_least_sign(ar, A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_free(ar);
   return sign;
 }
@@ -6649,14 +7426,9 @@ point_motion_gap_sign(const double *c1, const double *c2, const double *p,
  * #point_motion_dwithin_coeffs, for a disc moving against a point, is read as
  * polynomials in exact sums of the input doubles: `u = c1 - p` and
  * `v = c2 - c1` in each coordinate, `L0 = r1 + d + dlo` and `dL = r2 - r1`,
- * with `A = v . v - dL^2`, `B = u . v - L0 dL` and `C = u . u - L0^2`. The
- * least of `q` is the least of `C` and `A + 2 B + C`, and of the value at the
- * vertex where `A > 0`, `B < 0` and `A + B > 0`, whose sign is that of
- * `A C - B^2 = |u|^2 |v|^2 - (u . v)^2 - L0^2 |v|^2 - dL^2 |u|^2 +
- * 2 L0 dL (u . v)`, the terms of the two first products in one coordinate
- * cancelling. Each sign is decided as #polynomial_sign_exact decides it but
- * for the expansions, so that the #DyadicWide route of #point_motion_gap_sign
- * is read only for the signs the doubles and their pairs leave open
+ * whose least over the segment #quadratic_least_sign_filter reads, so that
+ * the #DyadicWide route of #point_motion_gap_sign is read only for the signs
+ * the doubles and their pairs leave open
  */
 static int
 point_motion_gap_sign_filter(const double *c1, const double *c2,
@@ -6674,87 +7446,7 @@ point_motion_gap_sign_filter(const double *c1, const double *c2,
   const double tl[3] = {r1, d, dlo}, tr[2] = {r2, - r1};
   exact_sum_set(&sums[L], tl, 3);
   exact_sum_set(&sums[R], tr, 2);
-
-  PolyTerm t[21];
-  int n = 0;
-  /* C = u . u - L0^2 */
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
-  int sc = polynomial_sign_filter(sums, t, n);
-  if (sc == 2)
-    return 2;
-  if (sc < 0)
-    return -1;
-  /* A + 2 B + C */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {2.0, 2, {i, ndims + i}};
-    t[n++] = (PolyTerm) {1.0, 2, {i, i}};
-  }
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  t[n++] = (PolyTerm) {-2.0, 2, {L, R}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, L}};
-  int s1 = polynomial_sign_filter(sums, t, n);
-  if (s1 == 2)
-    return 2;
-  if (s1 < 0)
-    return -1;
-  /* Both ends are clear: the vertex decides where it lies inside */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  int sa = polynomial_sign_filter(sums, t, n);
-  if (sa == 2)
-    return 2;
-  if (sa < 0)
-    return 1;
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
-  int sb = polynomial_sign_filter(sums, t, n);
-  if (sb == 2)
-    return 2;
-  if (sb > 0)
-    return 1;
-  /* A + B */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {1.0, 2, {ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {1.0, 2, {i, ndims + i}};
-  }
-  t[n++] = (PolyTerm) {-1.0, 2, {R, R}};
-  t[n++] = (PolyTerm) {-1.0, 2, {L, R}};
-  int sab = polynomial_sign_filter(sums, t, n);
-  if (sab == 2)
-    return 2;
-  if (sab < 0)
-    return 1;
-  /* A C - B^2 */
-  n = 0;
-  for (int i = 0; i < ndims; i++)
-    for (int j = 0; j < ndims; j++)
-    {
-      if (i == j)
-        continue;
-      t[n++] = (PolyTerm) {1.0, 4, {ndims + i, ndims + i, j, j}};
-      t[n++] = (PolyTerm) {-1.0, 4, {i, ndims + i, j, ndims + j}};
-    }
-  for (int i = 0; i < ndims; i++)
-  {
-    t[n++] = (PolyTerm) {-1.0, 4, {L, L, ndims + i, ndims + i}};
-    t[n++] = (PolyTerm) {-1.0, 4, {R, R, i, i}};
-    t[n++] = (PolyTerm) {2.0, 4, {L, R, i, ndims + i}};
-  }
-  int sv = polynomial_sign_filter(sums, t, n);
-  if (sv == 2)
-    return 2;
-  return (sv < 0) ? -1 : 1;
+  return quadratic_least_sign_filter(sums, ndims);
 }
 
 /**
@@ -7031,22 +7723,8 @@ point_segment_nearest_microsecond(const double *p, const double *a,
     return false;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *N, *A, *t, *wD;
-  N = dyadic_wide_zero(ar);
-  A = dyadic_wide_zero(ar);
-  for (int i = 0; i < ndims; i++)
-  {
-    const DyadicWide *wa, *wb, *wp, *u, *w;
-    wa = dyadic_wide_of_double(ar, a[i]);
-    wb = dyadic_wide_of_double(ar, b[i]);
-    wp = dyadic_wide_of_double(ar, p[i]);
-    u = dyadic_wide_sub(ar, wb, wa);
-    w = dyadic_wide_sub(ar, wp, wa);
-    t = dyadic_wide_mul(ar, w, u);
-    N = dyadic_wide_add(ar, N, t);
-    t = dyadic_wide_mul(ar, u, u);
-    A = dyadic_wide_add(ar, A, t);
-  }
+  const DyadicWide *N, *A, *wD;
+  point_segment_wide_dot(ar, p, a, b, ndims, NULL, NULL, NULL, &N, &A);
   DWithinGrid g;
   memset(&g, 0, sizeof(DWithinGrid));
   g.ar = ar;
@@ -7063,7 +7741,8 @@ point_segment_nearest_microsecond(const double *p, const double *a,
 
 /**
  * @brief Return the side of the position of a point along a segment in two
- * or three coordinates, as #linesegm_param reads it: -1 where it reads 0, 1
+ * or three coordinates, as #point_segment_param_exact reads it: -1 where it
+ * reads 0, 1
  * where it reads 1, 0 inside, decided by the exact signs of
  * #point_segment_dot_sign_inputs; the nearest point of the segment to the
  * point is then its first end, its second end, or a point inside it
@@ -7085,7 +7764,8 @@ linesegm_param_side(const double *a, const double *b, const double *p,
 
 /**
  * @brief Return the sign of the difference of the positions of two points
- * along the segment AB, the positions #linesegm_param reads, compared exactly
+ * along the segment AB, the positions #point_segment_param_exact reads,
+ * compared exactly
  * @details A position is the projection of the point on the segment over its
  * squared length, clamped to [0, 1]. It reads 0 exactly where
  * `(p - a) . (b - a) <= 0` and 1 where `(p - b) . (b - a) >= 0`, and two
@@ -7107,46 +7787,6 @@ linesegm_param_cmp(const double *a, const double *b, const double *p,
   if (sp != 0 || sq != 0)
     return (sp > sq) ? 1 : ((sp < sq) ? -1 : 0);
   return point_segment_dot_sign_inputs(p, q, a, b, 2);
-}
-
-/**
- * @brief Return the position along the segment AB of a point, 0 at A and 1 at
- * B, as #linesegm_param reads it, at any finite coordinates
- * @details Where the position is an end, its sign decides it exactly
- * (#linesegm_param_side). Inside, it is the quotient of `(p - a) . (b - a)`
- * by `(b - a) . (b - a)`, both held exactly as #DyadicWide and divided on
- * their leading limbs (#dyadic_wide_frexp), within a relative 2^-62 of it,
- * where the squared length leaves the doubles #linesegm_param divides by
- * @param[in] a,b The two ends of the segment, distinct
- * @param[in] p The point
- */
-double
-linesegm_param_wide(const double *a, const double *b, const double *p)
-{
-  int side = linesegm_param_side(a, b, p, 2);
-  if (side != 0)
-    return (side < 0) ? 0.0 : 1.0;
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *v1, *v2, *t1, *t2, *dot, *len2;
-  DyadicWide *u[2], *w[2];
-  for (int i = 0; i < 2; i++)
-  {
-    v1 = dyadic_wide_of_double(ar, b[i]);
-    v2 = dyadic_wide_of_double(ar, a[i]);
-    u[i] = dyadic_wide_sub(ar, v1, v2);
-    v1 = dyadic_wide_of_double(ar, p[i]);
-    w[i] = dyadic_wide_sub(ar, v1, v2);
-  }
-  t1 = dyadic_wide_mul(ar, w[0], u[0]); t2 = dyadic_wide_mul(ar, w[1], u[1]);
-  dot = dyadic_wide_add(ar, t1, t2);
-  t1 = dyadic_wide_mul(ar, u[0], u[0]); t2 = dyadic_wide_mul(ar, u[1], u[1]);
-  len2 = dyadic_wide_add(ar, t1, t2);
-  int en, ed;
-  double mn = dyadic_wide_frexp(dot, &en), md = dyadic_wide_frexp(len2, &ed);
-  dyadic_wide_arena_free(ar);
-  double t = ldexp(mn / md, en - ed);
-  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
 }
 
 /* The point, the segment and the radius of
@@ -7410,9 +8050,9 @@ point_segment_offset_filter(const double *dw, const double *ew,
       maxu <= 0x1p120 && r < 0x1p122))
     return false;
   /* The nearest point of the segment: the start, the end or the foot */
-  double dmag = fabs(dw[0] * du[0]) + fabs(dw[1] * du[1]);
+  double dmag;
+  double dot = dbl_dot2(dw[0], dw[1], du[0], du[1], &dmag);
   double l = du[0] * du[0] + du[1] * du[1];
-  double dot = dw[0] * du[0] + dw[1] * du[1];
   if (ndims == 3)
   {
     dmag += fabs(dw[2] * du[2]);
@@ -7637,25 +8277,13 @@ point_segment_distance_offset_exact(const double *p, const double *a,
       return result;
     /* With no radius, two doubles with a bound on their error, an exact zero
      * held as one (#DDBound), place the nearest point by the signs of w . u
-     * and of w . u - u . u, and the distance to the foot is the root of
-     * |w x u|^2 / (u . u), answered wherever they hold it clear of the
-     * midpoints of its rounding (#ddb_nearest_root) */
+     * and of w . u - u . u (#point_segment_dd_dot), and the distance to the
+     * foot is the root of |w x u|^2 / (u . u), answered wherever they hold it
+     * clear of the midpoints of its rounding (#ddb_nearest_root) */
     if (r == 0.0)
     {
-      DDBound fw[3], fu[3];
-      for (int i = 0; i < ndims; i++)
-      {
-        two_diff(p[i], a[i], &fw[i].hi, &fw[i].lo);
-        two_diff(b[i], a[i], &fu[i].hi, &fu[i].lo);
-        fw[i].e = fu[i].e = 0.0;
-      }
-      DDBound fdot = {0.0, 0.0, 0.0}, fl = {0.0, 0.0, 0.0},
-        fq = {0.0, 0.0, 0.0};
-      for (int i = 0; i < ndims; i++)
-      {
-        fdot = ddb_add(fdot, ddb_mul(fw[i], fu[i]));
-        fl = ddb_add(fl, ddb_mul(fu[i], fu[i]));
-      }
+      DDBound fw[3], fu[3], fdot, fl, fq = {0.0, 0.0, 0.0};
+      point_segment_dd_dot(p, a, b, ndims, fu, fw, &fdot, &fl);
       int sdot = ddb_is_zero(fdot) ? 0 : ddb_sign(fdot);
       if (ddb_is_zero(fdot) || sdot < 0)
         return point_distance_offset_exact(p, a, ndims, r);
@@ -8071,16 +8699,14 @@ dist_cands_free(DistCands *s)
 }
 
 /**
- * @brief Make room for one more candidate in a running minimum
- * @details The candidates whose lower bound exceeds an upper bound of the
- * least are dropped first, since none of them is less than it; only where
- * they leave no room is the room doubled, on the heap
+ * @brief Drop from a running minimum the candidates whose lower bound exceeds
+ * an upper bound of the least, since none of them is less than it
+ * @pre The candidates are not sorted: they lie in the order held, each
+ * payload at their place
  */
 void
-dist_cands_grow(DistCands *s)
+dist_cands_drop(DistCands *s)
 {
-  /* Before a sort the candidates lie in the order held, each payload at
-   * their place */
   double bound = dist_cands_bound(s);
   int k = 0;
   for (int i = 0; i < s->ncand; i++)
@@ -8095,7 +8721,20 @@ dist_cands_grow(DistCands *s)
       k++;
     }
   s->ncand = k;
-  if (k < s->maxcand)
+  return;
+}
+
+/**
+ * @brief Make room for one more candidate in a running minimum
+ * @details The candidates whose lower bound exceeds an upper bound of the
+ * least are dropped first (#dist_cands_drop); only where they leave no room
+ * is the room doubled, on the heap
+ */
+void
+dist_cands_grow(DistCands *s)
+{
+  dist_cands_drop(s);
+  if (s->ncand < s->maxcand)
     return;
   int max = 2 * s->maxcand;
   DistCand *cand = palloc(sizeof(DistCand) * max);
@@ -8676,19 +9315,16 @@ segment_interior_signs(const double *a, const double *b, const double *c,
   const double u[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]};
   const double v[3] = {d[0] - c[0], d[1] - c[1], d[2] - c[2]};
   const double e[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+  /* The three cross products with their bounds (#dbl_cross3_of) */
   double n[3], en[3], ev[3], eev[3], eu[3], eeu[3];
+  dbl_cross3_of(u, v, n, en);
+  dbl_cross3_of(e, v, ev, eev);
+  dbl_cross3_of(e, u, eu, eeu);
   for (int k = 0; k < 3; k++)
   {
-    int i = (k + 1) % 3, j = (k + 2) % 3;
-    double l = u[i] * v[j], r = u[j] * v[i];
-    n[k] = l - r;
-    en[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * v[j]; r = e[j] * v[i];
-    ev[k] = l - r;
-    eev[k] = eps * (fabs(l) + fabs(r)) + tiny;
-    l = e[i] * u[j]; r = e[j] * u[i];
-    eu[k] = l - r;
-    eeu[k] = eps * (fabs(l) + fabs(r)) + tiny;
+    en[k] = eps * en[k] + tiny;
+    eev[k] = eps * eev[k] + tiny;
+    eeu[k] = eps * eeu[k] + tiny;
   }
   double nn = 0.0, ns = 0.0, nt = 0.0, enn = tiny, ens = tiny, ent = tiny;
   double dot = 0.0, edot = tiny;
@@ -8897,9 +9533,9 @@ axis_offset_sign(double p, double a, double d)
  * `(b - a) x (c - a)`, and return true where every difference, every product
  * and every component is a double held exactly; return false otherwise
  * @details Each difference and each component is exact where #two_diff
- * leaves no error, and each product where #two_product leaves none and it
- * lies within the normal doubles, not below #DDB_EXACT_PRODUCT, under which
- * the error of the product is not exact
+ * leaves no error, and each product where #two_product leaves none and splits
+ * it exactly (#two_product_exact): a product that underflows, to zero
+ * included, is not exact
  * @param[in] a,b,c Points, three coordinates each
  * @param[out] n The normal, three coordinates
  */
@@ -8924,8 +9560,7 @@ plane_normal_exact(const double *a, const double *b, const double *c,
     two_product(u[i], w[j], &p, &pe);
     two_product(u[j], w[i], &q, &qe);
     if (pe != 0.0 || qe != 0.0 || ! isfinite(p) || ! isfinite(q) ||
-        (p != 0.0 && fabs(p) < DDB_EXACT_PRODUCT) ||
-        (q != 0.0 && fabs(q) < DDB_EXACT_PRODUCT))
+        ! two_product_exact(u[i], w[j]) || ! two_product_exact(u[j], w[i]))
       return false;
     two_diff(p, q, &n[k], &e);
     if (e != 0.0 || ! isfinite(n[k]))
@@ -8942,8 +9577,8 @@ plane_normal_exact(const double *a, const double *b, const double *c,
  * `n` of `a`, `b` and `c`, as `u . (w x x) = (u x w) . x`, with the cross
  * product formed once for every vertex of a face. The differences `v - a`
  * are exact where #two_diff leaves no error, and the three products then split
- * exactly into six doubles (#two_product) where each lies within the normal
- * doubles. Their sum is read first in doubles: rounded three times and each
+ * exactly into six doubles (#two_product) where #two_product_exact says each
+ * does. Their sum is read first in doubles: rounded three times and each
  * product once, it lies within `4 * 2^-53` of the sum of the magnitudes of the
  * products, read within 2^-50 of it where that sum lies inside 2^-900 and
  * 2^900; otherwise exactly, as an expansion of the six doubles
@@ -8975,8 +9610,7 @@ plane_normal_offset_sign(const double *n, const double *a, const double *v)
     if (e != 0.0)
       return 2;
     two_product(n[k], d, &x[2 * k], &x[2 * k + 1]);
-    if (! isfinite(x[2 * k]) ||
-        (x[2 * k] != 0.0 && fabs(x[2 * k]) < DDB_EXACT_PRODUCT))
+    if (! isfinite(x[2 * k]) || ! two_product_exact(n[k], d))
       return 2;
   }
   double s = x[0] + x[2] + x[4];
@@ -9016,20 +9650,18 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
   static const double origin[3] = {0.0, 0.0, 0.0};
   static const double axis[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0},
     {0.0, 0.0, 1.0}};
-  /* In doubles first, as #triple_product_sign filters its determinant: each
-   * component is the difference of two products of differences each rounded
-   * once, within four units of rounding of the sum of the magnitudes of the
-   * products, read within 2^-50 of it where they lie inside 2^-900 and 2^900 */
-  double v0 = b1[0] - b0[0], v1 = b1[1] - b0[1], v2 = b1[2] - b0[2];
-  double w0 = c1[0] - c0[0], w1 = c1[1] - c0[1], w2 = c1[2] - c0[2];
-  const double xs[3] = {v1 * w2 - v2 * w1, v2 * w0 - v0 * w2, v0 * w1 - v1 * w0};
-  const double ms[3] = {fabs(v1 * w2) + fabs(v2 * w1), fabs(v2 * w0) + fabs(v0 * w2),
-    fabs(v0 * w1) + fabs(v1 * w0)};
+  /* In doubles first: each component lies within 2^-50 of its bound
+   * (#dbl_cross3_of), so a component exceeding 2^-50 of its bound has the
+   * sign of its exact value, which is final, where the bound lies inside
+   * 2^-900 and 2^900 */
+  const double vs[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
+  const double ws[3] = {c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]};
+  double xs[3], ms[3];
+  dbl_cross3_of(vs, ws, xs, ms);
   /* A component the bound does not tell is an exact zero where its two
-   * differences and its two products are exact, the products not below the
-   * least magnitude #two_product splits exactly, and the products are equal,
-   * as a face whose plane holds an axis has */
-  const double vs[3] = {v0, v1, v2}, ws[3] = {w0, w1, w2};
+   * differences and its two products are exact, each product split exactly
+   * (#two_product_exact), a product that underflows to zero included, and the
+   * products are equal, as a face whose plane holds an axis has */
   int exact = -1;     /* Read at the first component the bound leaves open */
   static const int ia[3][2] = {{1, 2}, {2, 0}, {0, 1}};
   bool told = true;
@@ -9058,8 +9690,8 @@ vector_cross_signs(const double *b0, const double *b1, const double *c0,
       double pp, pe, qq, qe;
       two_product(vs[i], ws[j], &pp, &pe);
       two_product(vs[j], ws[i], &qq, &qe);
-      if (pe == 0.0 && qe == 0.0 && pp == qq &&
-          (pp == 0.0 || fabs(pp) >= DDB_EXACT_PRODUCT))
+      if (two_product_exact(vs[i], ws[j]) && two_product_exact(vs[j], ws[i]) &&
+          pe == 0.0 && qe == 0.0 && pp == qq)
       {
         sn[k] = 0;
         continue;
@@ -9578,11 +10210,7 @@ static bool
 segment_end_held(DistCands *s, const void *payload)
 {
   const SegmentEnd *e = payload;
-  double v = point_segment_distance_offset_exact(e->p, e->a, e->b, e->ndims,
-    0.0);
-  if (v < s->best)
-    s->best = v;
-  return false;
+  return dist_cands_point_segment(s, e->p, e->a, e->b, e->ndims);
 }
 
 /**
@@ -12730,6 +13358,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
 #define ARC_FILTER_MIN 0x1p-400
 #define ARC_FILTER_MAX 0x1p400
 
+/* The least square of a chord from the middle point of an arc that its circle
+ * is read on in doubles: a product of the centre that underflows then moves
+ * the centre by less than the error the circle is read with */
+#define ARC_CHORD2_MIN 0x1p-600
+
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
@@ -12738,7 +13371,11 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
  * rounds by a few epsilon of its size, so that D holds to 8 epsilon of |a| |b| and
  * N / D to 16 epsilon of |a| times |a| |b| / |D|. Where |a| |b| / |D| is at most
  * 2^20 the centre so lies within 2^-27 of the radius, with what the sums add;
- * otherwise, as outside #ARC_FILTER_MAX, nothing is read in doubles. The box
+ * otherwise, as outside #ARC_FILTER_MAX or where the square of a chord lies
+ * below #ARC_CHORD2_MIN, nothing is read in doubles. The squares and the cross
+ * product of the chords are read with their bounds (#dbl_dot2, #dbl_cross2),
+ * which carry DBL_MIN, so a square that underflows to 0 declines, and the side
+ * of the chord the arc lies on is the sign of `a x b`, which `D` holds. The box
  * holds the three points, and each extreme of the circle along an axis that
  * lies, or may lie, on the side of the chord the arc lies on
  * @param[in,out] arc Arc, its points set
@@ -12771,18 +13408,19 @@ exact_arc_bound(ExactArc *arc, double box[4])
     big = fmax(big, fmax(fabs(arc->m[0]), fabs(arc->m[1])));
     double ax = arc->s[0] - arc->m[0], ay = arc->s[1] - arc->m[1];
     double bx = arc->e[0] - arc->m[0], by = arc->e[1] - arc->m[1];
-    double a2 = ax * ax + ay * ay, b2 = bx * bx + by * by;
-    double d = 2.0 * (ax * by - ay * bx);
-    if (big <= ARC_FILTER_MAX && fabs(d) * 0x1p20 >= sqrt(a2) * sqrt(b2) &&
-        d != 0.0)
+    double ma, mb, md;
+    double a2 = dbl_dot2(ax, ay, ax, ay, &ma);
+    double b2 = dbl_dot2(bx, by, bx, by, &mb);
+    double d = 2.0 * dbl_cross2(ax, ay, bx, by, &md);
+    if (big <= ARC_FILTER_MAX && a2 >= ARC_CHORD2_MIN &&
+        b2 >= ARC_CHORD2_MIN && fabs(d) * 0x1p20 >= sqrt(ma) * sqrt(mb))
     {
       arc->cx = arc->m[0] + (a2 * by - b2 * ay) / d;
       arc->cy = arc->m[1] + (b2 * ax - a2 * bx) / d;
       arc->r = sqrt((arc->s[0] - arc->cx) * (arc->s[0] - arc->cx) +
         (arc->s[1] - arc->cy) * (arc->s[1] - arc->cy));
       err = 0x1p-27 * arc->r + 0x1p-50 * (big + arc->r);
-      side = ((arc->e[0] - arc->s[0]) * (arc->m[1] - arc->s[1]) -
-        (arc->e[1] - arc->s[1]) * (arc->m[0] - arc->s[0]) > 0.0) ? 1.0 : -1.0;
+      side = (d > 0.0) ? 1.0 : -1.0;
     }
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
@@ -12851,17 +13489,6 @@ exact_arc_from_edge(const Edge *e, ExactArc *arc)
 /*****************************************************************************
  * The periods within a distance of an arc
  *****************************************************************************/
-
-/**
- * @brief A polynomial of degree at most 4 in the fraction of a segment, its
- * coefficients exact, the lowest first, @p deg -1 for the zero polynomial,
- * the quadratic of #dwithin_grid_set read to the fourth degree
- */
-typedef struct
-{
-  int deg;
-  const DyadicWide *c[5];
-} WidePoly;
 
 /* Drop the leading coefficients of a polynomial that are zero */
 static void
@@ -13119,13 +13746,6 @@ wide_frac_max(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b,
   int c = wide_frac_cmp(ar, a, b);
   return ((c >= 0) == max) ? a : b;
 }
-
-/** @brief An interval of the fractions of a segment, @p empty or [lo, hi] */
-typedef struct
-{
-  bool empty;
-  WideFrac lo, hi;
-} WideSpan;
 
 /* The fractions of [0, 1] at which c0 + c1 f is not negative */
 static WideSpan
@@ -13434,15 +14054,16 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   const DyadicWide *R2 = ta.r2.w;
   /* V(f) = den (c(f) - O) = den (c0 - a) - N + f den (c1 - c0) */
   WidePoly V[2];
+  DyadicWide *wc0[2], *wa[2], *ca[2], *dc[2];
+  wide_vec_of_double(ar, c0, wc0, 2);
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_sub(ar, wc0, wa, ca, 2);
+  wide_diff_from(ar, c1, wc0, dc, 2);
   for (int i = 0; i < 2; i++)
   {
-    const DyadicWide *t = dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, c0[i]), a[i], -1);
-    const DyadicWide *v0 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, den, t),
-      N[i]);
-    t = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, c1[i]), c0[i],
-      -1);
-    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, t));
+    const DyadicWide *v0 = dyadic_wide_sub(ar,
+      dyadic_wide_mul(ar, den, ca[i]), N[i]);
+    V[i] = wide_poly_linear(v0, dyadic_wide_mul(ar, den, dc[i]));
   }
   /* The wedge: ua x V >= 0 and V x ub >= 0 where the arc turns less than a
    * half circle, either of them where it turns more, the first alone for a
@@ -13569,14 +14190,12 @@ motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
     ea.e[1], ea.s[0], ea.s[1], ea.m[0], ea.m[1]);
   /* The side of the chord the centre lies on, (b - a) x (P - D a) */
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  const DyadicWide *u[2], *q[2];
+  DyadicWide *wa[2], *u[2];
+  const DyadicWide *q[2];
+  wide_vec_of_double(ar, a, wa, 2);
+  wide_diff_from(ar, b, wa, u, 2);
   for (int i = 0; i < 2; i++)
-  {
-    u[i] = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, b[i]), a[i],
-      -1);
-    q[i] = dyadic_wide_sub(ar, P[i],
-      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, a[i]), wD));
-  }
+    q[i] = dyadic_wide_sub(ar, P[i], dyadic_wide_mul(ar, wa[i], wD));
   int sp = dyadic_wide_product_cmp(ar, u[0], q[1], u[1], q[0]);
   if (sp == 0)
     sp = (a[1] != b[1]) ? ((b[1] > a[1]) ? -1 : 1) : ((b[0] > a[0]) ? 1 : -1);
@@ -13589,18 +14208,18 @@ motion_arc_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   dyadic_ctx_init(&ctx, true);
   TowerArc ta;
   tower_arc_read(&ctx, &ea, a[0], a[1], &ta);
-  const DyadicWide *W[2], *c[2] = {ta.cx.w, ta.cy.w};
+  const DyadicWide *c[2] = {ta.cx.w, ta.cy.w};
+  DyadicWide *W[2];
   for (int i = 0; i < 2; i++)
   {
     const DyadicWide *t = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, ta.w.w, dyadic_wide_of_double(ar, a[i])), c[i]);
+      dyadic_wide_mul(ar, ta.w.w, wa[i]), c[i]);
     W[i] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, ta.w.w, P[i]),
       dyadic_wide_mul(ar, wD, t));
   }
   const DyadicWide *D2R2 = dyadic_wide_mul(ar, dyadic_wide_mul(ar, wD, wD),
     ta.r2.w);
-  const DyadicWide *W2 = dyadic_wide_add(ar, dyadic_wide_mul(ar, W[0], W[0]),
-    dyadic_wide_mul(ar, W[1], W[1]));
+  const DyadicWide *W2 = wide_dot(ar, W, W, 2);
   int in = dyadic_wide_cmp(D2R2, W2);
   if (in == 0)
     in = (W[0]->sign != 0) ? - W[0]->sign : - W[1]->sign;
@@ -19073,6 +19692,8 @@ geom_oriented_envelope(const GSERIALIZED *gs)
     return NULL;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *res = meos_oriented_envelope(lwgeom);
   GSERIALIZED *result = geo_serialize(res);
   lwgeom_free(lwgeom); lwgeom_free(res);
@@ -19168,6 +19789,8 @@ geom_convex_hull(const GSERIALIZED *gs)
     return geo_copy(gs);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *res = convex_hull(lwgeom);
   GSERIALIZED *result = geo_serialize(res);
   lwgeom_free(lwgeom); lwgeom_free(res);
@@ -19749,9 +20372,10 @@ vertex_canon(double *coords, int n, bool geodetic)
  * @param[in] gs Point
  * @param[out] coords Its coordinates, the Z coordinate last where it has one
  */
-static int
+static inline int
 geopoint_coords(const GSERIALIZED *gs, double *coords)
 {
+  assert(! gserialized_is_empty(gs));
   int n;
   if (FLAGS_GET_Z(gs->gflags))
   {
@@ -19838,112 +20462,441 @@ geopoint_hash_extended(const GSERIALIZED *gs, uint64 seed)
  *****************************************************************************/
 
 /**
- * @brief Write a count as four bytes most significant first, or count them
- * when the buffer is NULL
+ * @brief Read the type and the count of the geometry serialized at a
+ * position, and what it holds
+ * @details The one reading of a part that the walk of a serialized geometry
+ * (#gs_walk_coords) and the reader of its sort key (#geo_key_next) share: a
+ * point, a line, a circular string and a triangle hold their points after
+ * their type and number of points, a polygon holds its rings as
+ * #gs_poly_coords places them, and a type #lwtype_is_collection names holds
+ * its geometries one after the other. A type word is one byte wide, so a
+ * wider one names no type
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type
+ * @param[out] num Its number of points, rings or geometries
+ * @param[out] kind What it holds
+ * @return false with an error for a type word naming no geometry type
  */
-static size_t
-geo_sortkey_count(uint32_t count, uint8_t *out)
+bool
+gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind)
 {
-  if (out)
-  {
-    for (int i = 0; i < 4; i++)
-      out[i] = (uint8_t) (count >> (8 * (3 - i)));
-  }
-  return 4;
-}
-
-/**
- * @brief Write the key of a point array, or count its bytes when the buffer
- * is NULL
- * @details The key is the number of vertices, then each vertex as its
- * coordinates in the order x, y, z, m, each read by #vertex_canon and
- * written as #datum_sortkey_put writes a float
- */
-static size_t
-geo_sortkey_ptarray(const POINTARRAY *pa, bool geodetic, uint8_t *out)
-{
-  size_t result = geo_sortkey_count(pa->npoints, out);
-  bool hasz = FLAGS_GET_Z(pa->flags), hasm = FLAGS_GET_M(pa->flags);
-  int n = 2 + (hasz ? 1 : 0) + (hasm ? 1 : 0);
-  size_t d = datum_sortkey_size(T_FLOAT8);
-  for (uint32_t i = 0; i < pa->npoints; i++)
-  {
-    POINT4D p;
-    getPoint4d_p(pa, i, &p);
-    double coords[4] = {p.x, p.y, 0.0, 0.0};
-    int k = 2;
-    if (hasz)
-      coords[k++] = p.z;
-    if (hasm)
-      coords[k++] = p.m;
-    vertex_canon(coords, n, geodetic);
-    for (int j = 0; j < n; j++)
-    {
-      if (out)
-        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8, out + result);
-      result += d;
-    }
-  }
-  return result;
-}
-
-/**
- * @brief Write the key of a geometry below its SRID and flags, or count its
- * bytes when the buffer is NULL
- * @details The key is the geometry type as a byte, then the counts of its
- * parts, rings or vertices, each before the elements it governs, down to the
- * vertices, which #geo_sortkey_ptarray writes
- */
-static size_t
-geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
-{
-  size_t result = 1;
-  if (out)
-    out[0] = geom->type;
-  switch (geom->type)
+  assert(p); assert(type); assert(num); assert(kind);
+  gs_part_head(p, type, num);
+  switch (*type)
   {
     case POINTTYPE:
-      return result + geo_sortkey_ptarray(((const LWPOINT *) geom)->point,
-        geodetic, out ? out + result : NULL);
     case LINETYPE:
-      return result + geo_sortkey_ptarray(((const LWLINE *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case CIRCSTRINGTYPE:
-      return result + geo_sortkey_ptarray(((const LWCIRCSTRING *) geom)->points,
-        geodetic, out ? out + result : NULL);
     case TRIANGLETYPE:
-      return result + geo_sortkey_ptarray(((const LWTRIANGLE *) geom)->points,
-        geodetic, out ? out + result : NULL);
+      *kind = GS_PART_POINTS;
+      return true;
     case POLYGONTYPE:
-    {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_ptarray(poly->rings[i], geodetic,
-          out ? out + result : NULL);
-      return result;
-    }
-    case CURVEPOLYTYPE:
-    {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      result += geo_sortkey_count(poly->nrings, out ? out + result : NULL);
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        result += geo_sortkey_lwgeom(poly->rings[i], geodetic,
-          out ? out + result : NULL);
-      return result;
-    }
+      *kind = GS_PART_RINGS;
+      return true;
     default:
+      if (*type <= UINT8_MAX && lwtype_is_collection((uint8_t) *type))
+      {
+        *kind = GS_PART_GEOMS;
+        return true;
+      }
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown geometry type: %d", *type);
+      return false;
+  }
+}
+
+/**
+ * @brief Frame of a #GeoKeyIter: the elements left of one part of a
+ * serialized geometry
+ */
+typedef struct
+{
+  GsPartKind kind;
+  const uint8_t *p;     /**< Next point, the points of the next ring, or the
+                             next geometry; past the last one at the end */
+  const uint8_t *poly;  /**< Polygon whose rings a #GS_PART_RINGS frame reads */
+  uint32_t ring;        /**< Next ring of a #GS_PART_RINGS frame */
+  uint32_t left;        /**< Points, rings or geometries left */
+  uint32_t type;        /**< Type of the collection whose geometries a
+                             #GS_PART_GEOMS frame reads, 0 at the top */
+} GeoKeyFrame;
+
+/** Number of bytes of the piece of a geometry: its type as a byte and its
+ * count */
+#define GEOKEY_PART 5
+
+/** Number of frames of a #GeoKeyIter held in place */
+#define GEOKEY_FRAMES 8
+
+/** Number of bytes of the largest piece of a sort key, a point of four
+ * coordinates */
+#define GEOKEY_PIECE 32
+
+/**
+ * @brief Reader of the sort key of a serialized geometry, one piece at a time
+ * @details The pieces, in the order of the key, are: for each geometry, its
+ * type as a byte and the count of its points, rings or geometries; for each
+ * ring of a polygon, the count of its points; and for each point, its
+ * coordinates in the order x, y, z, m, each read by #vertex_canon and written
+ * as #datum_sortkey_put writes a float. The geometry is read in place, as
+ * #geo_walk_points reads it: a point, a line, a circular string and a
+ * triangle hold their points after their type and number of points, a
+ * polygon holds its rings as #gs_poly_coords places them, and every other
+ * type holds its geometries one after the other
+ */
+typedef struct
+{
+  int ndims;
+  bool geodetic;
+  size_t ptsize;
+  int depth;
+  const uint8_t *end;                  /**< End of the serialized form */
+  bool failed;                         /**< A type word named no type, or a
+                                            count ran past the end */
+  GeoKeyFrame inplace[GEOKEY_FRAMES];  /**< The first frames */
+  MeosArray *more;                     /**< The frames past them, or NULL */
+} GeoKeyIter;
+
+/**
+ * @brief Return true if a number of points of a size fit in the serialized
+ * form between a position and its end
+ * @details The test every count of points of a sort key is read against, so
+ * that its key, which takes no more bytes than what it reads
+ * (#geo_sortkey_buf), is read and written within its value and its buffer
+ */
+static inline bool
+gs_points_fit(const uint8_t *pts, const uint8_t *end, uint32_t npoints,
+  size_t ptsize)
+{
+  return pts <= end && (size_t) (end - pts) / ptsize >= npoints;
+}
+
+/**
+ * @brief Return the frame of a reader of a sort key at a depth
+ */
+static GeoKeyFrame *
+geo_key_frame(GeoKeyIter *it, int i)
+{
+  return (i < GEOKEY_FRAMES) ? &it->inplace[i] :
+    (GeoKeyFrame *) meos_array_get_intl(it->more, i - GEOKEY_FRAMES);
+}
+
+/**
+ * @brief Start reading the sort key of a geometry or a geography below its
+ * SRID and flags
+ */
+static void
+geo_key_init(GeoKeyIter *it, const GSERIALIZED *gs)
+{
+  it->ndims = (int) G2FLAGS_NDIMS(gs->gflags);
+  it->geodetic = FLAGS_GET_GEODETIC(gs->gflags);
+  it->ptsize = (size_t) it->ndims * sizeof(double);
+  it->more = NULL;
+  it->depth = 1;
+  it->end = (const uint8_t *) gs + VARSIZE(gs);
+  it->failed = false;
+  GeoKeyFrame *f = &it->inplace[0];
+  f->kind = GS_PART_GEOMS;
+  f->p = gs_geometry_ptr(gs);
+  f->poly = NULL;
+  f->ring = 0;
+  f->left = 1;
+  f->type = 0;
+}
+
+/**
+ * @brief Free the frames past the first ones of a reader of a sort key
+ */
+static void
+geo_key_free(GeoKeyIter *it)
+{
+  meos_array_destroy(it->more);
+}
+
+/**
+ * @brief Add a frame on top of a reader of a sort key and return it
+ * @details A geometry nested deeper than #GEOKEY_FRAMES keeps its further
+ * frames in a #MeosArray, which grows as #meos_array_add_intl grows it
+ */
+static GeoKeyFrame *
+geo_key_push(GeoKeyIter *it)
+{
+  int i = it->depth++;
+  if (i >= GEOKEY_FRAMES)
+  {
+    if (! it->more)
+      it->more = meos_array_create(sizeof(GeoKeyFrame));
+    if (meos_array_count_intl(it->more) == i - GEOKEY_FRAMES)
     {
-      /* Every other type is a collection of geometries */
-      assert(lwgeom_is_collection(geom));
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      result += geo_sortkey_count(coll->ngeoms, out ? out + result : NULL);
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        result += geo_sortkey_lwgeom(coll->geoms[i], geodetic,
-          out ? out + result : NULL);
-      return result;
+      GeoKeyFrame blank = { 0 };
+      meos_array_add_intl(it->more, &blank);
     }
   }
+  return geo_key_frame(it, i);
+}
+
+/**
+ * @brief End a reader of a sort key on a geometry that cannot be read,
+ * stating the failure apart from the end of the key
+ */
+static void
+geo_key_stop(GeoKeyIter *it)
+{
+  it->failed = true;
+  it->depth = 0;
+}
+
+/**
+ * @brief Raise the error of a geometry whose points, rings or geometries run
+ * past the end of its serialized form, end a reader of its sort key and
+ * return 0
+ */
+static size_t
+geo_key_past_end(GeoKeyIter *it)
+{
+  geo_key_stop(it);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "The serialized geometry ends before its points, rings or geometries");
+  return 0;
+}
+
+/**
+ * @brief Raise the error of a collection holding a geometry of a type it may
+ * not hold, as #lwcollection_from_gserialized raises it, end a reader of its
+ * sort key and return 0
+ */
+static size_t
+geo_key_bad_subtype(GeoKeyIter *it, uint32_t coltype, uint32_t type)
+{
+  geo_key_stop(it);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    "Invalid subtype (%s) for collection type (%s)",
+    lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
+  return 0;
+}
+
+/**
+ * @brief Return the number of bytes of the pieces of a number of points of a
+ * number of coordinates, each written as #datum_sortkey_put writes a float
+ */
+static inline size_t
+geo_key_points_size(int ndims, size_t npoints)
+{
+  return npoints * (size_t) ndims * datum_sortkey_size(T_FLOAT8);
+}
+
+/**
+ * @brief Write the next piece of a sort key and return its number of bytes,
+ * 0 at the end of the key and, with @p it->failed set, where a type word
+ * names no type
+ * @param[in,out] it Reader
+ * @param[out] out Buffer of #GEOKEY_PIECE bytes
+ */
+static size_t
+geo_key_next(GeoKeyIter *it, uint8_t *out)
+{
+  while (it->depth > 0)
+  {
+    GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+    if (f->left == 0)
+    {
+      /* The next geometry of a collection starts where this part ends */
+      const uint8_t *end = f->p;
+      it->depth--;
+      if (it->depth > 0)
+      {
+        GeoKeyFrame *parent = geo_key_frame(it, it->depth - 1);
+        if (parent->kind == GS_PART_GEOMS)
+          parent->p = end;
+      }
+      continue;
+    }
+    f->left--;
+    if (f->kind == GS_PART_POINTS)
+    {
+      /* The serialized form stores the coordinates as doubles aligned on 8
+       * bytes, in the order x, y, z, m, as the point arrays of PostGIS read
+       * them */
+      double coords[4];
+      memcpy(coords, f->p, it->ptsize);
+      f->p += it->ptsize;
+      vertex_canon(coords, it->ndims, it->geodetic);
+      size_t d = datum_sortkey_size(T_FLOAT8);
+      for (int j = 0; j < it->ndims; j++)
+        datum_sortkey_put(Float8GetDatum(coords[j]), T_FLOAT8,
+          out + (size_t) j * d);
+      return geo_key_points_size(it->ndims, 1);
+    }
+    if (f->kind == GS_PART_RINGS)
+    {
+      uint32_t npoints = gs_poly_ring_npoints(f->poly, f->ring++);
+      if (! gs_points_fit(f->p, it->end, npoints, it->ptsize))
+        return geo_key_past_end(it);
+      const uint8_t *pts = f->p;
+      f->p += npoints * it->ptsize;
+      /* The push may move the frames, so that f is not read after it */
+      GeoKeyFrame *c = geo_key_push(it);
+      c->kind = GS_PART_POINTS;
+      c->p = pts;
+      c->poly = NULL;
+      c->ring = 0;
+      c->left = npoints;
+      sortkey_put_uint64(npoints, 4, out);
+      return 4;
+    }
+    /* A frame of geometries: the type and the count of the next one */
+    const uint8_t *p = f->p;
+    /* The type and the count, then each count, are read against the bytes
+     * left (#gs_points_fit): those of a polygon are 4 bytes each, before the
+     * padding #gs_poly_coords passes over */
+    if (! gs_points_fit(p, it->end, 1, 8))
+      return geo_key_past_end(it);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (! gs_part_read(p, &type, &num, &kind))
+    {
+      /* The error is raised */
+      geo_key_stop(it);
+      return 0;
+    }
+    if (f->type && ! lwcollection_allows_subtype((int) f->type, (int) type))
+      return geo_key_bad_subtype(it, f->type, type);
+    if ((kind == GS_PART_POINTS &&
+         ! gs_points_fit(p + 8, it->end, num, it->ptsize)) ||
+        (kind == GS_PART_RINGS &&
+         (! gs_points_fit(p + 8, it->end, num, 4) ||
+          gs_poly_coords(p, num) > it->end)))
+      return geo_key_past_end(it);
+    out[0] = (uint8_t) type;
+    sortkey_put_uint64(num, 4, out + 1);
+    GeoKeyFrame *c = geo_key_push(it);
+    c->kind = kind;
+    c->p = (kind == GS_PART_RINGS) ? gs_poly_coords(p, num) : p + 8;
+    c->poly = (kind == GS_PART_RINGS) ? p : NULL;
+    c->ring = 0;
+    c->left = num;
+    c->type = type;
+    return GEOKEY_PART;
+  }
+  return 0;
+}
+
+/**
+ * @brief Pass over the points a reader of a sort key is at without reading
+ * their coordinates and return the number of bytes of their pieces
+ * @details The pieces of the points of a part have one size, and the reader
+ * read their count against the end of the value when it reached the part
+ */
+static size_t
+geo_key_skip_points(GeoKeyIter *it)
+{
+  if (it->depth == 0)
+    return 0;
+  GeoKeyFrame *f = geo_key_frame(it, it->depth - 1);
+  if (f->kind != GS_PART_POINTS)
+    return 0;
+  size_t n = f->left;
+  f->p += n * it->ptsize;
+  f->left = 0;
+  return geo_key_points_size(it->ndims, n);
+}
+
+/**
+ * @brief Pass over the rest of the key of a reader, its types and its counts
+ * read and its coordinates not, and return its number of bytes, the reader
+ * stating a value that cannot be read to its end (@p it->failed)
+ */
+static size_t
+geo_key_count(GeoKeyIter *it)
+{
+  uint8_t scratch[GEOKEY_PIECE];
+  size_t result = 0;
+  while (true)
+  {
+    result += geo_key_skip_points(it);
+    size_t n = geo_key_next(it, scratch);
+    if (n == 0)
+      return result;
+    result += n;
+  }
+}
+
+/**
+ * @brief Return true if a reader of a sort key has geometries or rings left
+ * whose counts it has not read
+ * @details The count of the points of a part is read when the reader reaches
+ * the part, so that the points left are read against the end of the value
+ */
+static bool
+geo_key_unread(GeoKeyIter *it)
+{
+  for (int i = 0; i < it->depth; i++)
+  {
+    const GeoKeyFrame *f = geo_key_frame(it, i);
+    if (f->kind != GS_PART_POINTS && f->left > 0)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Pass over the points that two readers of sort keys at the same place
+ * of their keys hold in the same bytes, whose pieces are the same
+ * @details The piece of a point is written from its bytes alone, so that two
+ * points stored in the same bytes have the same piece; the bytes are compared
+ * a word at a time, a coordinate taking one
+ */
+static void
+geo_key_skip_same(GeoKeyIter *it1, GeoKeyIter *it2)
+{
+  if (it1->depth == 0 || it2->depth == 0)
+    return;
+  GeoKeyFrame *f1 = geo_key_frame(it1, it1->depth - 1);
+  GeoKeyFrame *f2 = geo_key_frame(it2, it2->depth - 1);
+  if (f1->kind != GS_PART_POINTS || f2->kind != GS_PART_POINTS)
+    return;
+  size_t nwords = (size_t) Min(f1->left, f2->left) * (size_t) it1->ndims;
+  size_t w = 0;
+  /* The words are compared sixteen at a time, then one at a time from the
+   * run holding the first that differs */
+  while (w + 16 <= nwords && memcmp(f1->p + w * 8, f2->p + w * 8, 128) == 0)
+    w += 16;
+  for (; w < nwords; w++)
+  {
+    uint64_t a, b;
+    memcpy(&a, f1->p + w * 8, 8);
+    memcpy(&b, f2->p + w * 8, 8);
+    if (a != b)
+      break;
+  }
+  uint32_t same = (uint32_t) (w / (size_t) it1->ndims);
+  f1->p += same * it1->ptsize;
+  f1->left -= same;
+  f2->p += same * it2->ptsize;
+  f2->left -= same;
+}
+
+/** Number of bytes of the head of the sort key of a geometry
+ * (#geo_sortkey_head): its SRID, written as an integer, and three flags */
+#define GEO_SORTKEY_HEAD (datum_sortkey_size(T_INT4) + 3)
+
+/**
+ * @brief Write the SRID and the flags that open the sort key of a geometry or
+ * a geography and return their number of bytes
+ * @details The head of the key #geo_sortkey_write writes: the SRID, written
+ * as #datum_sortkey_put writes an integer, then whether the value has a Z
+ * coordinate, an M coordinate and whether it is geodetic, one byte each
+ */
+static size_t
+geo_sortkey_head(const GSERIALIZED *gs, uint8_t *out)
+{
+  size_t i4 = datum_sortkey_size(T_INT4);
+  datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
+  out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
+  out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
+  out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+  return GEO_SORTKEY_HEAD;
 }
 
 /**
@@ -19951,30 +20904,87 @@ geo_sortkey_lwgeom(const LWGEOM *geom, bool geodetic, uint8_t *out)
  * when the buffer is NULL
  * @details The key holds the fields in the order #geo_cmp compares them: the
  * SRID, written as an integer, whether the value has a Z coordinate, an M
- * coordinate and whether it is geodetic, one byte each, then the geometry as
- * #geo_sortkey_lwgeom writes it: its type, the counts of its parts, rings and
- * vertices each before what it governs, and its coordinates as numbers, a
- * zero of either sign being 0 and a geography read on the sphere
- * (#vertex_canon). Every field ends where its bytes say it does, so two keys
- * compared byte by byte order the values as #geo_cmp does and two values have
- * the same key exactly when #geo_eq holds
+ * coordinate and whether it is geodetic, one byte each (#geo_sortkey_head),
+ * then the pieces a #GeoKeyIter reads in place: the type of each geometry,
+ * the counts of its parts, rings and vertices each before what it governs,
+ * and its coordinates as numbers, a zero of either sign being 0 and a
+ * geography read on the sphere (#vertex_canon). Every field ends where its
+ * bytes say it does, so two keys compared byte by byte order the values as
+ * #geo_cmp does and two values have the same key exactly when #geo_eq holds
  */
 static size_t
 geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
 {
-  size_t i4 = datum_sortkey_size(T_INT4);
+  if (! out)
+  {
+    /* A geometry holding points alone is counted from its type and its count
+     * of points, read against the end of the value (#gs_points_fit) */
+    const uint8_t *p = gs_geometry_ptr(gs);
+    const uint8_t *end = (const uint8_t *) gs + VARSIZE(gs);
+    uint32_t type, num;
+    GsPartKind kind;
+    if (gs_points_fit(p, end, 1, 8))
+    {
+      if (! gs_part_read(p, &type, &num, &kind))
+        return 0;
+      size_t ndims = (size_t) G2FLAGS_NDIMS(gs->gflags);
+      if (kind == GS_PART_POINTS &&
+          gs_points_fit(p + 8, end, num, ndims * sizeof(double)))
+        return GEO_SORTKEY_HEAD + GEOKEY_PART +
+          geo_key_points_size((int) ndims, num);
+    }
+  }
+  GeoKeyIter it;
+  geo_key_init(&it, gs);
+  size_t result;
   if (out)
   {
-    datum_sortkey_put(Int32GetDatum(gserialized_get_srid(gs)), T_INT4, out);
-    out[i4] = FLAGS_GET_Z(gs->gflags) ? 1 : 0;
-    out[i4 + 1] = FLAGS_GET_M(gs->gflags) ? 1 : 0;
-    out[i4 + 2] = FLAGS_GET_GEODETIC(gs->gflags) ? 1 : 0;
+    result = geo_sortkey_head(gs, out);
+    size_t n;
+    while ((n = geo_key_next(&it, out + result)) > 0)
+      result += n;
   }
-  size_t result = i4 + 3;
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  result += geo_sortkey_lwgeom(geom, FLAGS_GET_GEODETIC(gs->gflags),
-    out ? out + result : NULL);
-  lwgeom_free(geom);
+  else
+    /* Counted without a buffer, the points are passed over unread */
+    result = GEO_SORTKEY_HEAD + geo_key_count(&it);
+  geo_key_free(&it);
+  /* A geometry that cannot be read raises the error and answers 0, as
+   * #lwgeom_from_gserialized answers NULL for it */
+  return it.failed ? 0 : result;
+}
+
+/** Number of bytes of a sort key held on the stack */
+#define GEO_SORTKEY_STACK 512
+
+/**
+ * @brief Write the sort key of a geometry or a geography in one pass, in the
+ * stack buffer given when it fits in it and in an allocated one otherwise
+ * @details A key takes no more bytes than the serialized form of its value: a
+ * coordinate takes 8 bytes in both, a geometry 5 bytes for its type and its
+ * count where the serialized form takes 8, and a ring of a polygon 4 bytes for
+ * its count in both, so the key takes at most the bytes of the SRID and flags
+ * and of the serialized geometry
+ * @param[in] gs Geometry or geography
+ * @param[in] stack Buffer of #GEO_SORTKEY_STACK bytes
+ * @param[out] key Key, @p stack or a buffer the caller frees
+ * @return Number of bytes of the key, 0 with the error raised and no buffer
+ * to free for a geometry that cannot be read (#geo_sortkey_write)
+ */
+static size_t
+geo_sortkey_buf(const GSERIALIZED *gs, uint8_t *stack, uint8_t **key)
+{
+  size_t size = VARSIZE(gs);
+  size_t offset = (size_t) (gs_geometry_ptr(gs) - (const uint8_t *) gs);
+  /* A value too short for its geometry is refused by the reader at once */
+  size_t bound = GEO_SORTKEY_HEAD + (offset < size ? size - offset : 0);
+  *key = (bound <= GEO_SORTKEY_STACK) ? stack : palloc(bound);
+  size_t result = geo_sortkey_write(gs, *key);
+  assert(result <= bound);
+  if (! result && *key != stack)
+  {
+    pfree(*key);
+    *key = stack;
+  }
   return result;
 }
 
@@ -19982,6 +20992,7 @@ geo_sortkey_write(const GSERIALIZED *gs, uint8_t *out)
  * @brief Return the number of bytes of the sort key of a geometry or a
  * geography, which #geo_sortkey_write states
  * @param[in] gs Geometry or geography
+ * @errval 0
  */
 size_t
 geo_sortkey_size(const GSERIALIZED *gs)
@@ -19996,26 +21007,71 @@ geo_sortkey_size(const GSERIALIZED *gs)
  * @param[in] gs Geometry or geography
  * @param[out] out Buffer of #geo_sortkey_size bytes
  * @return The first byte after the key
+ * @errval NULL
  */
 uint8_t *
 geo_sortkey_put(const GSERIALIZED *gs, uint8_t *out)
 {
   assert(gs); assert(out);
-  return out + geo_sortkey_write(gs, out);
+  size_t n = geo_sortkey_write(gs, out);
+  return n ? out + n : NULL;
 }
 
 /**
- * @brief Return true if two geometries are points of one SRID and one set of
- * flags without an M coordinate, which #geopoint_cmp, #geopoint_eq and
- * #geopoint_hash read as #geo_sortkey_write orders them
+ * @brief Return true if two geometries or geographies have one SRID and one
+ * set of flags
+ * @details The SRID and the flags are stored in the four bytes after the size
+ * word (#GSERIALIZED), so that the same bytes state the same SRID and flags
+ * without the SRID being read
+ */
+static inline bool
+gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  uint32_t a, b;
+  memcpy(&a, (const uint8_t *) gs1 + offsetof(GSERIALIZED, srid), 4);
+  memcpy(&b, (const uint8_t *) gs2 + offsetof(GSERIALIZED, srid), 4);
+  return a == b;
+}
+
+/**
+ * @brief Return true if a geometry is a point, setting its number of points,
+ * 0 where it is empty, read where the geometry starts (#gs_part_head)
+ * @details A point holds one point or none: a point stating more is read by
+ * its sort key, which reads its count against the end of its value and
+ * raises the error of a value that cannot be read
+ */
+static inline bool
+geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
+{
+  uint32_t type;
+  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
+  return type == POINTTYPE && *npoints <= 1;
+}
+
+/**
+ * @brief Return true if a geometry is a point read by its coordinates: a
+ * point that is not empty and has no M coordinate, which #geopoint_cmp,
+ * #geopoint_eq and #geopoint_hash read as #geo_sortkey_write orders it
+ * @details An empty point has no coordinates to read, so it is read by its
+ * sort key, as any other geometry
+ */
+static bool
+geo_point_by_coords(const GSERIALIZED *gs)
+{
+  uint32_t npoints;
+  return ! FLAGS_GET_M(gs->gflags) && geo_point_npoints(gs, &npoints) &&
+    npoints > 0;
+}
+
+/**
+ * @brief Return true if two geometries are points read by their coordinates
+ * (#geo_point_by_coords) of one SRID and one set of flags
  */
 static bool
 geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  return gserialized_get_type(gs1) == POINTTYPE &&
-    gserialized_get_type(gs2) == POINTTYPE &&
-    gs1->gflags == gs2->gflags && ! FLAGS_GET_M(gs1->gflags) &&
-    gserialized_get_srid(gs1) == gserialized_get_srid(gs2);
+  return gs_same_srid_flags(gs1, gs2) &&
+    geo_point_by_coords(gs1) && geo_point_by_coords(gs2);
 }
 
 /**
@@ -20027,78 +21083,167 @@ geo_point_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * the parts, rings and vertices before what they govern, so that an empty
  * geometry precedes a non-empty one of its type, and the coordinates as
  * numbers. Two points of one SRID and one set of flags are ordered by their
- * coordinates (#geopoint_cmp), which is the same order
+ * coordinates (#geopoint_cmp), which is the same order. Any other two values
+ * are compared by their sort keys, read a piece at a time by two
+ * #GeoKeyIter: the first piece that differs orders them, and the points both
+ * hold in the same bytes are passed over, their pieces being the same. Two
+ * keys whose pieces before a place are the same describe the same types and
+ * counts up to it, so that their pieces at that place are of one kind and one
+ * size
  * @param[in] gs1,gs2 Geometries or geographies
+ * @errval INT_MAX
  */
 int
 geo_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   if (geo_point_pair(gs1, gs2))
     return geopoint_cmp(gs1, gs2);
-  size_t n1 = geo_sortkey_write(gs1, NULL);
-  size_t n2 = geo_sortkey_write(gs2, NULL);
-  uint8_t *k1 = palloc(n1), *k2 = palloc(n2);
-  geo_sortkey_write(gs1, k1);
-  geo_sortkey_write(gs2, k2);
-  int c = memcmp(k1, k2, Min(n1, n2));
-  pfree(k1); pfree(k2);
-  if (c)
-    return c < 0 ? -1 : 1;
-  return (n1 > n2) - (n1 < n2);
+  /* Two values stored in the same bytes have the same sort key, which
+   * #geo_sortkey_write writes from those bytes alone; counting it reads the
+   * types and the counts of the value, not its coordinates, so that a value
+   * that cannot be read raises the error here too */
+  size_t size = VARSIZE(gs1);
+  if (size == VARSIZE(gs2) && memcmp(gs1, gs2, size) == 0)
+    return geo_sortkey_write(gs1, NULL) ? 0 : INT_MAX;
+  uint8_t piece1[GEOKEY_PIECE], piece2[GEOKEY_PIECE];
+  size_t n1;
+  int c;
+  /* The head of a key is written from the SRID and the flags alone */
+  if (! gs_same_srid_flags(gs1, gs2))
+  {
+    n1 = geo_sortkey_head(gs1, piece1);
+    geo_sortkey_head(gs2, piece2);
+    c = memcmp(piece1, piece2, n1);
+    /* The heads order the values before either is read: counting both raises
+     * the error of a value that cannot be read */
+    if (c)
+      return (geo_sortkey_write(gs1, NULL) && geo_sortkey_write(gs2, NULL)) ?
+        (c < 0 ? -1 : 1) : INT_MAX;
+  }
+  GeoKeyIter it1, it2;
+  geo_key_init(&it1, gs1);
+  geo_key_init(&it2, gs2);
+  int result = 0;
+  while (true)
+  {
+    geo_key_skip_same(&it1, &it2);
+    n1 = geo_key_next(&it1, piece1);
+    size_t n2 = geo_key_next(&it2, piece2);
+    if (n1 == 0 || n2 == 0)
+    {
+      result = (n1 > 0) - (n2 > 0);
+      break;
+    }
+    assert(n1 == n2);
+    c = memcmp(piece1, piece2, Min(n1, n2));
+    if (c)
+    {
+      result = c < 0 ? -1 : 1;
+      break;
+    }
+  }
+  /* The first difference may come before a part that cannot be read: each
+   * reader passes over the rest of its value as the count of its key reads
+   * it, so that a geometry that cannot be read anywhere raises the error and
+   * the comparison answers its error value */
+  if (geo_key_unread(&it1))
+    geo_key_count(&it1);
+  if (geo_key_unread(&it2))
+    geo_key_count(&it2);
+  geo_key_free(&it1);
+  geo_key_free(&it2);
+  return (it1.failed || it2.failed) ? INT_MAX : result;
 }
 
 /**
  * @brief Return true if two geometries or geographies are equal by value,
  * which #geo_cmp answers 0 for
+ * @details Two points of one SRID and one set of flags, as #geo_point_pair
+ * reads them, are answered on their number of points and their coordinates
  * @param[in] gs1,gs2 Geometries or geographies
+ * @errval false
  */
 bool
 geo_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
-  if (geo_point_pair(gs1, gs2))
-    return geopoint_eq(gs1, gs2);
+  uint32_t n1, n2;
+  if (gs_same_srid_flags(gs1, gs2) &&
+      geo_point_npoints(gs1, &n1) && geo_point_npoints(gs2, &n2))
+  {
+    /* Two such points have the same sort key where both are empty, and
+     * different ones where one alone is, their counts of points differing */
+    if (n1 == 0 || n2 == 0)
+      return n1 == n2;
+    if (! FLAGS_GET_M(gs1->gflags))
+      return geopoint_eq(gs1, gs2);
+  }
   return geo_cmp(gs1, gs2) == 0;
 }
 
 /**
  * @brief Return the 32-bit hash of a geometry or a geography, which two values
  * #geo_eq holds equal share
- * @details A point without an M coordinate hashes its coordinates
- * (#geopoint_hash), and any other value the bytes of its sort key
+ * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * them (#geopoint_hash), and any other value the bytes of its sort key
  * @param[in] gs Geometry or geography
+ * @errval UINT32_MAX
  */
 uint32
 geo_hash(const GSERIALIZED *gs)
 {
-  if (gserialized_get_type(gs) == POINTTYPE && ! FLAGS_GET_M(gs->gflags))
+  if (geo_point_by_coords(gs))
     return geopoint_hash(gs);
-  size_t n = geo_sortkey_write(gs, NULL);
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
+  if (! n)
+    return UINT32_MAX;
   uint32 result = hash_bytes(key, (int) n);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
 }
 
 /**
  * @brief Return the 64-bit hash of a geometry or a geography under a seed,
  * which two values #geo_eq holds equal share
- * @details A point without an M coordinate hashes its coordinates
- * (#geopoint_hash_extended), and any other value the bytes of its sort key
+ * @details A point read by its coordinates (#geo_point_by_coords) hashes
+ * them (#geopoint_hash_extended), and any other value the bytes of its sort
+ * key
  * @param[in] gs Geometry or geography
  * @param[in] seed Seed
+ * @errval UINT64_MAX
  */
 uint64
 geo_hash_extended(const GSERIALIZED *gs, uint64 seed)
 {
-  if (gserialized_get_type(gs) == POINTTYPE && ! FLAGS_GET_M(gs->gflags))
+  if (geo_point_by_coords(gs))
     return geopoint_hash_extended(gs, seed);
-  size_t n = geo_sortkey_write(gs, NULL);
-  uint8_t *key = palloc(n);
-  geo_sortkey_write(gs, key);
+  uint8_t stack[GEO_SORTKEY_STACK], *key;
+  size_t n = geo_sortkey_buf(gs, stack, &key);
+  if (! n)
+    return UINT64_MAX;
   uint64 result = hash_bytes_extended(key, (int) n, seed);
-  pfree(key);
+  if (key != stack)
+    pfree(key);
   return result;
+}
+
+/**
+ * @brief Return true if two geography points are equal on their coordinates
+ * as #geopoint_coords reads them, in 2D unless both have a Z coordinate
+ */
+static pg_noinline bool
+geogpoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  double c1[3], c2[3];
+  int n1 = geopoint_coords(gs1, c1), n2 = geopoint_coords(gs2, c2);
+  int n = Min(n1, n2);
+  for (int i = 0; i < n; i++)
+  {
+    if (! float8_eq(c1[i], c2[i]))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -20112,16 +21257,19 @@ geopoint_eq(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   assert(gserialized_get_srid(gs1) == gserialized_get_srid(gs2));
   assert(FLAGS_GET_GEODETIC(gs1->gflags) == FLAGS_GET_GEODETIC(gs2->gflags));
-  /* The coordinates as #geopoint_coords reads them, in 2D unless both points
-   * have a Z coordinate */
-  double c1[3], c2[3];
-  int n = Min(geopoint_coords(gs1, c1), geopoint_coords(gs2, c2));
-  for (int i = 0; i < n; i++)
+  /* A geometry point is compared on its coordinates as they are stored, in 2D
+   * unless both points have a Z coordinate: #vertex_canon only reads a zero
+   * of negative sign as 0, which #float8_eq already holds equal */
+  if (! FLAGS_GET_GEODETIC(gs1->gflags))
   {
-    if (! float8_eq(c1[i], c2[i]))
-      return false;
+    const POINT2D *p1 = GSERIALIZED_POINT2D_P(gs1);
+    const POINT2D *p2 = GSERIALIZED_POINT2D_P(gs2);
+    return float8_eq(p1->x, p2->x) && float8_eq(p1->y, p2->y) &&
+      (! FLAGS_GET_Z(gs1->gflags) || ! FLAGS_GET_Z(gs2->gflags) ||
+       float8_eq(GSERIALIZED_POINT3DZ_P(gs1)->z,
+         GSERIALIZED_POINT3DZ_P(gs2)->z));
   }
-  return true;
+  return geogpoint_eq(gs1, gs2);
 }
 /**
  * @brief Return true if the two temporal points have the same spatial
@@ -20173,6 +21321,10 @@ geopoint_make(double x, double y, double z, bool hasz, bool geodetic,
 }
 /**
  * @brief Extract the first-level elements of a gemetry collection
+ * @param[in] gs Geometry
+ * @param[out] count Number of elements
+ * @errval NULL
+ * @note @p count is 0 where the geometry cannot be read
  */
 GSERIALIZED **
 geo_extract_elements(const GSERIALIZED *gs, int *count)
@@ -20201,6 +21353,11 @@ geo_extract_elements(const GSERIALIZED *gs, int *count)
   else
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+    {
+      *count = 0;
+      return NULL;
+    }
     coll = lwgeom_as_lwcollection(lwgeom);
     *count = coll->ngeoms;
     result = palloc(sizeof(LWGEOM *) * coll->ngeoms);
@@ -20227,12 +21384,15 @@ geo_serialize(const LWGEOM *geom)
  * @brief Return a geometry or a geography with no Z
  * @details The serialized form of #lwgeom_force_2d, serialized by #geo_serialize
  * @param[in] gs Geometry or geography
+ * @errval NULL
  */
 GSERIALIZED *
 geo_force2d_intl(const GSERIALIZED *gs)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWGEOM *flat = lwgeom_force_2d(geom);
   /* The function builds the result from the dimensions alone, so a geodetic
    * value is flagged again; a planar one, which can be of a type such as a
@@ -20250,12 +21410,15 @@ geo_force2d_intl(const GSERIALIZED *gs)
  * @details As #geo_force2d_intl, keeping the geodetic flag. A Z the value has stays.
  * @param[in] gs Geometry/geography
  * @param[in] zvalue Z of a value with none
+ * @errval NULL
  */
 GSERIALIZED *
 geo_force3d_intl(const GSERIALIZED *gs, double zvalue)
 {
   assert(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWGEOM *lifted = lwgeom_force_3dz(geom, zvalue);
   /* The function builds the result from the dimensions alone, so a geodetic
    * value is flagged again; a planar one, which can be of a type such as a
@@ -20592,49 +21755,39 @@ gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn, void *arg,
 {
   assert(p); assert(fn); assert(size);
   uint32_t type, num;
-  memcpy(&type, p, 4);
-  memcpy(&num, p + 4, 4);
+  GsPartKind kind;
+  if (! gs_part_read(p, &type, &num, &kind))
+    return -1;
   const uint8_t *coords;
   size_t npoints;
-  switch (type)
+  if (kind == GS_PART_POINTS)
   {
-    case POINTTYPE:
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case TRIANGLETYPE:
-      coords = p + 8;
-      npoints = num;
-      break;
-    case POLYGONTYPE:
-      coords = gs_poly_coords(p, num);
-      npoints = 0;
-      for (uint32_t r = 0; r < num; r++)
-        npoints += gs_poly_ring_npoints(p, r);
-      break;
-    default:
+    coords = p + 8;
+    npoints = num;
+  }
+  else if (kind == GS_PART_RINGS)
+  {
+    coords = gs_poly_coords(p, num);
+    npoints = 0;
+    for (uint32_t r = 0; r < num; r++)
+      npoints += gs_poly_ring_npoints(p, r);
+  }
+  else
+  {
+    int result = fn(type, NULL, 0, ndims, arg);
+    if (result != 0)
+      return result;
+    size_t off = 8;
+    for (uint32_t i = 0; i < num; i++)
     {
-      /* A type word is one byte wide, so a wider one names no type */
-      if (type > UINT8_MAX || ! lwtype_is_collection((uint8_t) type))
-      {
-        meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-          "Unknown geometry type: %d", type);
-        return -1;
-      }
-      int result = fn(type, NULL, 0, ndims, arg);
+      size_t subsize;
+      result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
       if (result != 0)
         return result;
-      size_t off = 8;
-      for (uint32_t i = 0; i < num; i++)
-      {
-        size_t subsize;
-        result = gs_walk_coords(p + off, ndims, fn, arg, &subsize);
-        if (result != 0)
-          return result;
-        off += subsize;
-      }
-      *size = off;
-      return 0;
+      off += subsize;
     }
+    *size = off;
+    return 0;
   }
   /* The serialized form stores the coordinates as doubles aligned on 8
    * bytes, as the point arrays of PostGIS read them */
@@ -20767,100 +21920,6 @@ lwpointarr_sort(LWPOINT **points, int count)
 }
 
 /**
- * @brief Return the location of the closest point on a 2D segment to a point,
- * as a fraction of the total segment length
- * @details The location is a long double between 0 and 1.
- * @note Function derived from the PostGIS function @p closest_point_on_segment
- */
-long double
-closest_point2d_on_segment_ratio(const POINT2D *p, const POINT2D *A,
-  const POINT2D *B, POINT2D *closest)
-{
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y))
-  {
-    if (closest)
-      *closest = *A;
-    return 0.0;
-  }
-
-  /*
-   * We use comp.graphics.algorithms Frequently Asked Questions method
-   *
-   * (1)          AC dot AB
-   *         r = ----------
-   *              ||AB||^2
-   *  r has the following meaning:
-   *  r=0 P = A
-   *  r=1 P = B
-   *  r<0 P is on the backward extension of AB
-   *  r>1 P is on the forward extension of AB
-   *  0<r<1 P is interior to AB
-   *
-   */
-  long double r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) ) /
-    ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) );
-
-  if (r < 0)
-  {
-    if (closest)
-      *closest = *A;
-    return 0.0;
-  }
-  if (r > 1)
-  {
-    if (closest)
-      *closest = *B;
-    return 1.0;
-  }
-
-  if (closest)
-  {
-    closest->x = (double) (A->x + ( (B->x - A->x) * r ));
-    closest->y = (double) (A->y + ( (B->y - A->y) * r ));
-  }
-  return r;
-}
-
-/**
- * @brief Return the location of the closest point on a 3D segment to a point
- * @details The result is a long double between 0 and 1 representing the
- * location as a fraction of total segment length.
- * @note Function derived from the PostGIS function @p closest_point_on_segment
- */
-long double
-closest_point3dz_on_segment_ratio(const POINT3DZ *p, const POINT3DZ *A,
-  const POINT3DZ *B, POINT3DZ *closest)
-{
-  if (FP_EQUALS(A->x, B->x) && FP_EQUALS(A->y, B->y) && FP_EQUALS(A->z, B->z))
-  {
-    *closest = *A;
-    return 0.0;
-  }
-
-  /* Function #closest_point2d_on_segment_ratio explains how r is computed */
-  long double r = ( (p->x-A->x) * (B->x-A->x) + (p->y-A->y) * (B->y-A->y) +
-      (p->z-A->z) * (B->z-A->z) ) /
-    ( (B->x-A->x) * (B->x-A->x) + (B->y-A->y) * (B->y-A->y) +
-      (B->z-A->z) * (B->z-A->z) );
-
-  if (r < 0)
-  {
-    *closest = *A;
-    return 0.0;
-  }
-  if (r > 1)
-  {
-    *closest = *B;
-    return 1.0;
-  }
-
-  closest->x = (double) (A->x + ( (B->x - A->x) * r ));
-  closest->y = (double) (A->y + ( (B->y - A->y) * r ));
-  closest->z = (double) (A->z + ( (B->z - A->z) * r ));
-  return r;
-}
-
-/**
  * @brief Remove duplicates from an array of LWGEOM points
  */
 LWGEOM **
@@ -20978,6 +22037,8 @@ circle_type(const GSERIALIZED *gs)
   if (gserialized_get_type(gs) != CURVEPOLYTYPE)
     return false;
   LWGEOM *geo = lwgeom_from_gserialized(gs);
+  if (! geo)
+    return false;
   bool result = false;
   if (lwgeom_count_rings(geo) == 1)
   {
@@ -24430,25 +25491,18 @@ relate_area_boundary_edge(const Edge *e)
  * band. The bound is computed FROM THE OPERANDS and decides only whether the
  * double is trustworthy, never what the answer is -- a wrong tolerance returns
  * a WRONG answer where a wrong filter returns NO answer, and it is that
- * asymmetry that makes the filter safe where a band is not. It is Shewchuk's
- * bound, written in terms of @p DBL_EPSILON so that it is arithmetic rather
- * than a constant anyone is invited to tune
+ * asymmetry that makes the filter safe where a band is not. It is the first
+ * stage of #cross_product_sign (#dbl_cross2_sign): Shewchuk's bound, written
+ * in terms of @p DBL_EPSILON so that it is arithmetic rather than a constant
+ * anyone is invited to tune, on the magnitude of the products plus DBL_MIN,
+ * which covers a product that underflows
  * @return 1 or -1 for the two sides, 0 for collinear or unable to tell
  */
 static int
 relate_orientation(double ax, double ay, double bx, double by, double cx,
   double cy)
 {
-  double left = (bx - ax) * (cy - ay);
-  double right = (by - ay) * (cx - ax);
-  double det = left - right;
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON *
-    (fabs(left) + fabs(right));
-  if (det > bound)
-    return 1;
-  if (det < - bound)
-    return -1;
-  return 0;
+  return dbl_cross2_sign(bx - ax, by - ay, cx - ax, cy - ay);
 }
 
 /**
@@ -26255,10 +27309,10 @@ typedef struct
  * and 0 where the sum of doubles cannot be trusted to carry the sign
  * @details The sign of the shoelace sum over the input vertices, each term
  * read relative to the first vertex. A term carries a rounding error of at
- * most 4 DBL_EPSILON times the magnitudes of its two products, and each
- * addition at most DBL_EPSILON times the partial sum, so the sign holds
- * wherever the sum exceeds (n + 8) DBL_EPSILON times the magnitudes of all
- * the products
+ * most 4 DBL_EPSILON times the magnitudes of its two products plus DBL_MIN,
+ * which covers a product that underflows (#dbl_cross2), and each addition at
+ * most DBL_EPSILON times the partial sum, so the sign holds wherever the sum
+ * exceeds (n + 8) DBL_EPSILON times the sum of those magnitudes
  */
 static int
 ring_orientation_sign(const POINTARRAY *pa)
@@ -26271,10 +27325,10 @@ ring_orientation_sign(const POINTARRAY *pa)
   {
     const POINT2D *p = getPoint2d_cp(pa, i);
     const POINT2D *q = getPoint2d_cp(pa, i + 1);
-    double left = (p->x - p0->x) * (q->y - p0->y);
-    double right = (p->y - p0->y) * (q->x - p0->x);
-    sum += left - right;
-    mag += fabs(left) + fabs(right);
+    double m;
+    sum += dbl_cross2(p->x - p0->x, p->y - p0->y, q->x - p0->x, q->y - p0->y,
+      &m);
+    mag += m;
   }
   double bound = ((double) pa->npoints + 8.0) * DBL_EPSILON * mag;
   return (sum > bound) - (sum < - bound);
@@ -28732,6 +29786,10 @@ typedef struct
                           differs from it apart without comparing either */
   uint64_t hits;     /**< Questions answered from this entry */
   int busy;          /**< Calls reading these edges right now */
+  void *cover;       /**< The geography polygon the geometry is read as for
+                          the positions it covers, kept as the edges are
+                          (#relate_ctx_keep_cover) */
+  void (*cover_free)(void *);  /**< Its release */
 } RelateCtxCacheEntry;
 
 /* Entries the cache holds. The working set of a walk is the DISTINCT
@@ -28925,11 +29983,15 @@ relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
 {
   if (e->ctx)
     relate_ctx_free(e->ctx);
+  if (e->cover)
+    e->cover_free(e->cover);
   if (e->geom)
     lwgeom_free(e->geom);
   if (e->key)
     pfree(e->key);
   e->ctx = NULL;
+  e->cover = NULL;
+  e->cover_free = NULL;
   e->geom = NULL;
   e->key = NULL;
   e->hits = 0;
@@ -29088,38 +30150,40 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   return relate_ctx_make(geom);
 }
 
+/* The entry holding a value with its geometry read, counted as answering
+ * one more question and read by one more call, NULL where none holds it
+ * (#relate_ctx_held) */
+static RelateCtxCacheEntry *
+relate_ctx_take(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
+{
+  RelateCtxCacheEntry *held = relate_ctx_held(cache, gs, sig);
+  if (! held || ! held->geom)
+    return NULL;
+  held->hits++;
+  held->busy++;
+  return held;
+}
+
 /**
- * @brief Borrow the GEOMETRY a serialized value reads as, without reading its
- * edges
- * @details A distance predicate -- dwithin, its 3D form, the geodetic pair --
- * hands an LWGEOM to a liblwgeom routine and never looks at an edge, so the
- * edges an entry may hold are of no use to it while the READING is. The entry
- * keeps the geometry either way, so a caller that wants the geometry alone
- * takes it and leaves the edges unbuilt; a later relationship on the same
- * geometry reads them into the entry it already has.
- * THE CALLER READS IT UNDER THE CONTEXT THAT KEEPS IT, as #relate_ctx_borrow
- * builds the edges: liblwgeom attaches boxes to a geometry it measures and to
- * its parts (`measures.c` #lw_dist2d_recursive, `lwgeodetic.c`
- * #lwcollection_calculate_gbox_geodetic), and a box read into the per-tuple
- * context is freed under the entry that still points at it.
+ * @brief Borrow the GEOMETRY an entry of the cache keeps for a serialized
+ * value, admitting the value where it is asked about again, and NULL where no
+ * entry keeps it
+ * @details The reading of #relate_ctx_borrow_geom without the reading of a
+ * value no entry keeps, for a caller that reads such a value in place
  * @param[in] gs Serialized geometry
  * @param[out] entry Entry holding it, NULL where none does
- * @param[out] made Geometry read for this call, which the caller releases
- * @return The geometry, or NULL where it cannot be read
+ * @return The geometry, or NULL where no entry keeps it or it cannot be read
  */
 const LWGEOM *
-relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
+relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
 {
   *entry = NULL;
-  *made = NULL;
 
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   uint64_t sig = relate_ctx_signature(gs);
-  RelateCtxCacheEntry *held = relate_ctx_held(cache, gs, sig);
-  if (held && held->geom)
+  RelateCtxCacheEntry *held = relate_ctx_take(cache, gs, sig);
+  if (held)
   {
-    held->hits++;
-    held->busy++;
     *entry = held;
     return held->geom;
   }
@@ -29168,9 +30232,45 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
 #endif
     return e->geom;
   }
+  /* No entry holds this value, which the caller reads for this call alone */
+#if ! MEOS
+  MemoryContextSwitchTo(oldctx);
+#endif
+  return NULL;
+}
+
+/**
+ * @brief Borrow the GEOMETRY a serialized value reads as, without reading its
+ * edges
+ * @details A distance predicate -- dwithin, its 3D form, the geodetic pair --
+ * hands an LWGEOM to a liblwgeom routine and never looks at an edge, so the
+ * edges an entry may hold are of no use to it while the READING is. The entry
+ * keeps the geometry either way, so a caller that wants the geometry alone
+ * takes it and leaves the edges unbuilt; a later relationship on the same
+ * geometry reads them into the entry it already has.
+ * THE CALLER READS IT UNDER THE CONTEXT THAT KEEPS IT, as #relate_ctx_borrow
+ * builds the edges: liblwgeom attaches boxes to a geometry it measures and to
+ * its parts (`measures.c` #lw_dist2d_recursive, `lwgeodetic.c`
+ * #lwcollection_calculate_gbox_geodetic), and a box read into the per-tuple
+ * context is freed under the entry that still points at it.
+ * @param[in] gs Serialized geometry
+ * @param[out] entry Entry holding it, NULL where none does
+ * @param[out] made Geometry read for this call, which the caller releases
+ * @return The geometry, or NULL where it cannot be read
+ */
+const LWGEOM *
+relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
+{
+  *made = NULL;
+  const LWGEOM *kept = relate_ctx_borrow_kept(gs, entry);
+  if (*entry)
+    return kept;
   /* No entry holds this value, so the caller is handed its own reading and
    * releases it. It is read under the context the kept ones are read under,
    * since liblwgeom attaches boxes to what it measures */
+#if ! MEOS
+  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
+#endif
   LWGEOM *geom = lwgeom_from_gserialized(gs);
 #if ! MEOS
   MemoryContextSwitchTo(oldctx);
@@ -29189,6 +30289,55 @@ relate_ctx_return_geom(void *entry)
 {
   if (entry)
     ((RelateCtxCacheEntry *) entry)->busy--;
+  return;
+}
+
+/**
+ * @brief Return the entry holding a serialized geometry where the cache holds
+ * it, as #relate_ctx_borrow_geom finds it, and NULL where it does not,
+ * reading nothing and recording no question in that case, so that a caller
+ * may answer from what an entry keeps before it decides to read the value
+ * @details An entry answered is given back by #relate_ctx_return_geom
+ * @param[in] gs Serialized geometry
+ */
+void *
+relate_ctx_borrow_held(const GSERIALIZED *gs)
+{
+  return relate_ctx_take(MEOS_RELATE_CTX_CACHE, gs,
+    relate_ctx_signature(gs));
+}
+
+/**
+ * @brief Return the geography polygon an entry keeps for the positions it
+ * covers, NULL where it keeps none
+ * @details The cover is a reading of the geometry alone, as its edges are, so
+ * the entry #relate_ctx_borrow_geom answers keeps it for the calls that
+ * follow (#relate_ctx_keep_cover)
+ * @param[in] entry Entry #relate_ctx_borrow_geom answered
+ */
+void *
+relate_ctx_cover(const void *entry)
+{
+  return ((const RelateCtxCacheEntry *) entry)->cover;
+}
+
+/**
+ * @brief Keep in an entry the geography polygon its geometry is read as for
+ * the positions it covers, released with the entry by @p cover_free
+ * @details The caller reads it under the context that keeps it, as
+ * #relate_ctx_borrow builds the edges
+ * @param[in] entry Entry #relate_ctx_borrow_geom answered
+ * @param[in] cover Cover, which the entry owns from now on
+ * @param[in] cover_free Its release
+ */
+void
+relate_ctx_keep_cover(void *entry, void *cover, void (*cover_free)(void *))
+{
+  RelateCtxCacheEntry *e = (RelateCtxCacheEntry *) entry;
+  if (e->cover && e->cover != cover)
+    e->cover_free(e->cover);
+  e->cover = cover;
+  e->cover_free = cover_free;
   return;
 }
 
@@ -29322,7 +30471,8 @@ meos_relate_pattern(const LWGEOM *g1, const LWGEOM *g2, const char *pattern,
   /* A pattern reads the cells it does not mark `*`, and those are the cells
    * the matrix is computed for */
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   char matrix[10];
   if (! relate_matrix(g1, g2, NULL, &q, false, matrix))
     return false;
@@ -29426,7 +30576,8 @@ meos_relate_pattern_ctx(const void *ctx1, const void *ctx2,
     return false;
 
   RelateQuery q;
-  relate_query_init(&q, &pattern, 1);
+  const char *patterns[1] = { pattern };
+  relate_query_init(&q, patterns, 1);
   RelateOperands ops;
   ops.op[0] = c1->op;
   ops.op[1] = c2->op;
@@ -30530,9 +31681,10 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   double radius = lw_arc_center(&a, &b, &c, &centre);
   if (radius < 0)
   {
-    POINT2D q = { px, py }, closest;
-    f = (double) closest_point2d_on_segment_ratio(&q, &a, &c, &closest);
-    fmid = (double) closest_point2d_on_segment_ratio(&b, &a, &c, &closest);
+    const double ca[2] = { a.x, a.y }, cb[2] = { b.x, b.y },
+      cc[2] = { c.x, c.y };
+    f = point_segment_param_exact(p, ca, cc, 2, NULL);
+    fmid = point_segment_param_exact(cb, ca, cc, 2, NULL);
   }
   else
   {
@@ -30628,9 +31780,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
 {
   /* The value in doubles first, the tier 0 #cross_product_sign reads ahead of
    * its exact stage: each rounded difference, product and sum is within a
-   * unit in the last place of the magnitude of its terms, so the value is
-   * within 16 epsilon of that magnitude where every term stays between 2^-300
-   * and 2^300 */
+   * unit in the last place of the magnitude of its terms, the magnitude of a
+   * dot product carrying DBL_MIN for a product that underflows before the
+   * ordinate scales it (#dbl_dot2), so the value is within 16 epsilon of that
+   * magnitude where it stays between 2^-300 and 2^300 */
   {
     double rx = b->x - a->x, ry = b->y - a->y, wx = p->x - a->x,
       wy = p->y - a->y, dob = lift_ord(b, o) - lift_ord(a, o),
@@ -30640,8 +31793,10 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
      * everywhere */
     if (dp == 0.0 && dob == 0.0)
       return 0;
-    double rr = rx * rx + ry * ry, wr = wx * rx + wy * ry;
-    double mag = fabs(dp) * rr + fabs(dob) * (fabs(wx * rx) + fabs(wy * ry));
+    double mrr, mwr;
+    double rr = dbl_dot2(rx, ry, rx, ry, &mrr),
+      wr = dbl_dot2(wx, wy, rx, ry, &mwr);
+    double mag = fabs(dp) * mrr + fabs(dob) * mwr;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = dp * rr - dob * wr;
@@ -30654,18 +31809,13 @@ lift_cmp_vertex_segment(const POINT4D *p, const POINT4D *a, const POINT4D *b,
   }
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *wx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, p->x), ax),
-    *wy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, p->y), ay),
+  /* r . r and (p - a) . r, the exact D and N of #point_segment_param_exact */
+  const double pp[2] = { p->x, p->y }, pa[2] = { a->x, a->y },
+    pb[2] = { b->x, b->y };
+  const DyadicWide *rr, *wr;
+  point_segment_wide_dot(ar, pp, pa, pb, 2, NULL, NULL, NULL, &wr, &rr);
+  const DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
     *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
-  const DyadicWide *rr = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-    dyadic_wide_mul(ar, ry, ry));
-  const DyadicWide *wr = dyadic_wide_add(ar, dyadic_wide_mul(ar, wx, rx),
-    dyadic_wide_mul(ar, wy, ry));
   /* (op - oa) (r . r) - (ob - oa) ((p - a) . r) */
   const DyadicWide *diff = dyadic_wide_sub(ar,
     dyadic_wide_mul(ar, dyadic_wide_sub(ar,
@@ -30694,8 +31844,9 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
 {
   /* Two segments whose lines cross, the sign of D decided exactly
    * (#cross_product_sign): the numerator in doubles first, within 16 epsilon
-   * of the magnitude of its terms, as #lift_cmp_vertex_segment bounds its
-   * value */
+   * of the magnitude of its terms, each cross product's carrying DBL_MIN for
+   * a product that underflows before the ordinate scales it (#dbl_cross2), as
+   * #lift_cmp_vertex_segment bounds its value */
   /* Two segments holding one ordinate at all four ends hold it everywhere, a
    * difference of two doubles being zero exactly where they are equal */
   if (lift_ord(a, o) == lift_ord(b, o) && lift_ord(a, o) == lift_ord(c, o) &&
@@ -30709,11 +31860,11 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
     double doac = lift_ord(a, o) - lift_ord(c, o),
       dob = lift_ord(b, o) - lift_ord(a, o),
       dod = lift_ord(d, o) - lift_ord(c, o);
-    double den = rx * sy - ry * sx, n1 = wx * sy - wy * sx,
-      n2 = wx * ry - wy * rx;
-    double mag = fabs(doac) * (fabs(rx * sy) + fabs(ry * sx)) +
-      fabs(dob) * (fabs(wx * sy) + fabs(wy * sx)) +
-      fabs(dod) * (fabs(wx * ry) + fabs(wy * rx));
+    double mden, mn1, mn2;
+    double den = dbl_cross2(rx, ry, sx, sy, &mden),
+      n1 = dbl_cross2(wx, wy, sx, sy, &mn1),
+      n2 = dbl_cross2(wx, wy, rx, ry, &mn2);
+    double mag = fabs(doac) * mden + fabs(dob) * mn1 + fabs(dod) * mn2;
     if (isfinite(mag) && mag < 0x1p300 && mag > 0x1p-300)
     {
       double v = doac * den + dob * n1 - dod * n2;
@@ -30726,29 +31877,29 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
   }
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *cx = dyadic_wide_of_double(ar, c->x),
-    *cy = dyadic_wide_of_double(ar, c->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
+  const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y},
+    pc[2] = {c->x, c->y}, pd[2] = {d->x, d->y};
+  DyadicWide *wa[2], *wc[2], *r[2], *s[2];
+  wide_vec_of_double(ar, pa, wa, 2);
+  wide_vec_of_double(ar, pc, wc, 2);
+  const DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o)),
     *oc = dyadic_wide_of_double(ar, lift_ord(c, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->x), cx),
-    *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->y), cy),
+  wide_diff_from(ar, pb, wa, r, 2);
+  wide_diff_from(ar, pd, wc, s, 2);
+  const DyadicWide
     *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa),
     *dod = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(d, o)), oc);
-  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-    dyadic_wide_mul(ar, ry, sx));
+  const DyadicWide *den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+    dyadic_wide_mul(ar, r[1], s[0]));
   int sign;
   if (den->sign != 0)
   {
-    const DyadicWide *wx = dyadic_wide_sub(ar, cx, ax),
-      *wy = dyadic_wide_sub(ar, cy, ay);
-    const DyadicWide *n1 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-      dyadic_wide_mul(ar, wy, sx));
-    const DyadicWide *n2 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, ry),
-      dyadic_wide_mul(ar, wy, rx));
+    DyadicWide *w[2];
+    wide_sub(ar, wc, wa, w, 2);
+    const DyadicWide *n1 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+      dyadic_wide_mul(ar, w[1], s[0]));
+    const DyadicWide *n2 = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], r[1]),
+      dyadic_wide_mul(ar, w[1], r[0]));
     const DyadicWide *num = dyadic_wide_sub(ar, dyadic_wide_add(ar,
       dyadic_wide_mul(ar, dyadic_wide_sub(ar, oa, oc), den),
       dyadic_wide_mul(ar, dob, n1)), dyadic_wide_mul(ar, dod, n2));
@@ -30757,19 +31908,12 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
   else
   {
     /* At the projection of the vertex on each: (oa rr + dob vr) / rr less
-     * (oc ss + dod vs) / ss, both denominators positive */
-    const DyadicWide *vx_ = dyadic_wide_of_double(ar, vx),
-      *vy_ = dyadic_wide_of_double(ar, vy);
-    const DyadicWide *rr = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-      dyadic_wide_mul(ar, ry, ry));
-    const DyadicWide *ss = dyadic_wide_add(ar, dyadic_wide_mul(ar, sx, sx),
-      dyadic_wide_mul(ar, sy, sy));
-    const DyadicWide *vr = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vx_, ax), rx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vy_, ay), ry));
-    const DyadicWide *vs = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vx_, cx), sx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar, vy_, cy), sy));
+     * (oc ss + dod vs) / ss, both denominators positive, the dot products of
+     * #point_segment_wide_dot */
+    const double v[2] = {vx, vy};
+    const DyadicWide *rr, *vr, *ss, *vs;
+    point_segment_wide_dot(ar, v, pa, pb, 2, NULL, NULL, NULL, &vr, &rr);
+    point_segment_wide_dot(ar, v, pc, pd, 2, NULL, NULL, NULL, &vs, &ss);
     const DyadicWide *lhs = dyadic_wide_mul(ar, dyadic_wide_add(ar,
       dyadic_wide_mul(ar, oa, rr), dyadic_wide_mul(ar, dob, vr)), ss);
     const DyadicWide *rhs = dyadic_wide_mul(ar, dyadic_wide_add(ar,
@@ -30787,9 +31931,9 @@ lift_cmp_segments(const POINT4D *a, const POINT4D *b, const POINT4D *c,
  * @details The ordinate is `oa + t (ob - oa)`, t the parameter of the point on
  * ab: `N / D` with `N = w x s` and `D = r x s` at a crossing, as
  * #linesegm_crossing_filter forms it, and `((v - a) . r) / (r . r)` at the
- * projection of the vertex, a dot product being the cross product with the
- * second vector turned a quarter (#crossing_cross_dd); the ordinate is then
- * kept as a coordinate of the crossing is (#crossing_ordinate_dd)
+ * projection of the vertex, as #point_segment_param_exact reads it
+ * (#point_segment_param_dd); the ordinate is then kept as a coordinate of the
+ * crossing is (#crossing_ordinate_dd)
  */
 static bool
 lift_segment_value_filter(const LiftPoint *state, int o, double *result)
@@ -30797,18 +31941,19 @@ lift_segment_value_filter(const LiftPoint *state, int o, double *result)
   const POINT4D *a = &state->r0, *b = &state->r1;
   const POINT4D *c = &state->c0, *d = &state->c1;
   double oa = lift_ord(a, o), ob = lift_ord(b, o);
-  double pts[] = { a->x, a->y, b->x, b->y, state->vx, state->vy, c->x, c->y,
-    d->x, d->y, oa, ob };
-  for (size_t i = 0; i < sizeof(pts) / sizeof(pts[0]); i++)
-    if (! (fabs(pts[i]) <= 0x1p400))
-      return false;
-  double rxh, rxl, ryh, ryl, roh, rol;
-  two_diff(b->x, a->x, &rxh, &rxl);
-  two_diff(b->y, a->y, &ryh, &ryl);
+  if (! (fabs(oa) <= 0x1p400 && fabs(ob) <= 0x1p400))
+    return false;
+  double roh, rol, th, tl, terr;
   two_diff(ob, oa, &roh, &rol);
-  double nh, nl, nerr, dh, dl, derr;
   if (state->crossed)
   {
+    double pts[] = { a->x, a->y, b->x, b->y, c->x, c->y, d->x, d->y };
+    for (size_t i = 0; i < sizeof(pts) / sizeof(pts[0]); i++)
+      if (! (fabs(pts[i]) <= 0x1p400))
+        return false;
+    double rxh, rxl, ryh, ryl, nh, nl, nerr, dh, dl, derr;
+    two_diff(b->x, a->x, &rxh, &rxl);
+    two_diff(b->y, a->y, &ryh, &ryl);
     double sxh, sxl, syh, syl, wxh, wxl, wyh, wyl;
     two_diff(d->x, c->x, &sxh, &sxl);
     two_diff(d->y, c->y, &syh, &syl);
@@ -30820,25 +31965,17 @@ lift_segment_value_filter(const LiftPoint *state, int o, double *result)
         return false;
     crossing_cross_dd(rxh, rxl, ryh, ryl, sxh, sxl, syh, syl, &dh, &dl, &derr);
     crossing_cross_dd(wxh, wxl, wyh, wyl, sxh, sxl, syh, syl, &nh, &nl, &nerr);
+    if (! crossing_param_dd(nh, nl, nerr, dh, dl, derr, &th, &tl, &terr))
+      return false;
   }
   else
   {
-    double vxh, vxl, vyh, vyl;
-    two_diff(state->vx, a->x, &vxh, &vxl);
-    two_diff(state->vy, a->y, &vyh, &vyl);
-    double parts[] = { rxh, ryh, vxh, vyh };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
-      if (parts[i] != 0.0 && fabs(parts[i]) < 0x1p-400)
-        return false;
-    /* p . q is p x (-qy, qx) */
-    crossing_cross_dd(rxh, rxl, ryh, ryl, - ryh, - ryl, rxh, rxl, &dh, &dl,
-      &derr);
-    crossing_cross_dd(vxh, vxl, vyh, vyl, - ryh, - ryl, rxh, rxl, &nh, &nl,
-      &nerr);
+    const double v[2] = { state->vx, state->vy }, pa[2] = { a->x, a->y },
+      pb[2] = { b->x, b->y };
+    if (! point_segment_param_dd(v, pa, pb, 2, &th, &tl, &terr, NULL))
+      return false;
   }
-  double th, tl, terr;
-  return crossing_param_dd(nh, nl, nerr, dh, dl, derr, &th, &tl, &terr) &&
-    crossing_ordinate_dd(oa, roh, rol, th, tl, terr, result);
+  return crossing_ordinate_dd(oa, roh, rol, th, tl, terr, result);
 }
 
 /**
@@ -30857,35 +31994,33 @@ lift_segment_value(const LiftPoint *state, int o)
   const POINT4D *a = &state->r0, *b = &state->r1;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  const DyadicWide *ax = dyadic_wide_of_double(ar, a->x),
-    *ay = dyadic_wide_of_double(ar, a->y),
-    *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
-  const DyadicWide *rx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->x), ax),
-    *ry = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, b->y), ay),
-    *dob = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
+  DyadicWide *oa = dyadic_wide_of_double(ar, lift_ord(a, o));
+  DyadicWide *dob = dyadic_wide_sub(ar,
+    dyadic_wide_of_double(ar, lift_ord(b, o)), oa);
   const DyadicWide *num, *den;
   if (state->crossed)
   {
     const POINT4D *c = &state->c0, *d = &state->c1;
-    const DyadicWide *cx = dyadic_wide_of_double(ar, c->x),
-      *cy = dyadic_wide_of_double(ar, c->y);
-    const DyadicWide *sx = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->x), cx),
-      *sy = dyadic_wide_sub(ar, dyadic_wide_of_double(ar, d->y), cy),
-      *wx = dyadic_wide_sub(ar, cx, ax), *wy = dyadic_wide_sub(ar, cy, ay);
-    den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, rx, sy),
-      dyadic_wide_mul(ar, ry, sx));
-    num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, wx, sy),
-      dyadic_wide_mul(ar, wy, sx));
+    const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y},
+      pc[2] = {c->x, c->y}, pd[2] = {d->x, d->y};
+    DyadicWide *wa[2], *wc[2], *r[2], *s[2], *w[2];
+    wide_vec_of_double(ar, pa, wa, 2);
+    wide_vec_of_double(ar, pc, wc, 2);
+    wide_diff_from(ar, pb, wa, r, 2);
+    wide_diff_from(ar, pd, wc, s, 2);
+    wide_sub(ar, wc, wa, w, 2);
+    den = dyadic_wide_sub(ar, dyadic_wide_mul(ar, r[0], s[1]),
+      dyadic_wide_mul(ar, r[1], s[0]));
+    num = dyadic_wide_sub(ar, dyadic_wide_mul(ar, w[0], s[1]),
+      dyadic_wide_mul(ar, w[1], s[0]));
   }
   else
   {
-    den = dyadic_wide_add(ar, dyadic_wide_mul(ar, rx, rx),
-      dyadic_wide_mul(ar, ry, ry));
-    num = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar,
-        dyadic_wide_of_double(ar, state->vx), ax), rx),
-      dyadic_wide_mul(ar, dyadic_wide_sub(ar,
-        dyadic_wide_of_double(ar, state->vy), ay), ry));
+    /* At the projection of the vertex, the exact N and D of
+     * #point_segment_param_exact */
+    const double v[2] = { state->vx, state->vy }, pa[2] = { a->x, a->y },
+      pb[2] = { b->x, b->y };
+    point_segment_wide_dot(ar, v, pa, pb, 2, NULL, NULL, NULL, &num, &den);
   }
   int sign = den->sign;
   /* A segment of no length is its first end */
@@ -30897,8 +32032,8 @@ lift_segment_value(const LiftPoint *state, int o)
   den = dyadic_wide_signed(ar, den, sign);
   num = dyadic_wide_signed(ar, num, sign);
   /* (oa den + dob num) / den */
-  double result = dyadic_wide_nearest_quotient(dyadic_wide_add(ar,
-    dyadic_wide_mul(ar, oa, den), dyadic_wide_mul(ar, dob, num)), den);
+  double result;
+  point_rational_nearest(ar, &oa, &dob, num, den, 1, &result);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -30939,10 +32074,9 @@ lift_point_read_piece(LiftPoint *state, const POINT4D *p0, const POINT4D *p1)
     double z = p0->z, m = p0->m;
     if (p1)
     {
-      POINT2D pt = { state->vx, state->vy }, a = { p0->x, p0->y },
-        b = { p1->x, p1->y }, closest;
-      double f = (double) closest_point2d_on_segment_ratio(&pt, &a, &b,
-        &closest);
+      const double pt[2] = { state->vx, state->vy }, a[2] = { p0->x, p0->y },
+        b[2] = { p1->x, p1->y };
+      double f = point_segment_param_exact(pt, a, b, 2, NULL);
       z = p0->z + f * (p1->z - p0->z);
       m = p0->m + f * (p1->m - p0->m);
     }
@@ -32092,6 +33226,7 @@ geo_magnitude(const GSERIALIZED *gs)
     return 0.0;
   switch (gserialized_get_type(gs))
   {
+    case POINTTYPE:
     case POLYGONTYPE:
     case CURVEPOLYTYPE:
     case MULTIPOLYGONTYPE:
@@ -32133,6 +33268,8 @@ geo_scale_pow2(const GSERIALIZED *gs, double scale)
   POINT4D b = {.x = 1.0 / scale, .y = 1.0 / scale, .z = 1.0 / scale,
     .m = 1.0};
   GSERIALIZED *result = geo_scale(gs, f.x, f.y, f.z);
+  if (! result)
+    return NULL;
   GSERIALIZED *back = geo_scale(result, b.x, b.y, b.z);
   LWGEOM *g1 = lwgeom_from_gserialized(gs);
   LWGEOM *g2 = lwgeom_from_gserialized(back);
@@ -32182,7 +33319,7 @@ sum_filter(const double *t, int k, double *sum, double *err)
  * @details The sum in doubles decides where it exceeds the bound on its
  * rounding (#sum_filter), and otherwise the sum is read on #DyadicWide
  */
-static int
+int
 sum_sign_exact(const double *t, int k)
 {
   double sum, err;

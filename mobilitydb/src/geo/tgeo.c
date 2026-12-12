@@ -256,7 +256,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   if (n == 3)
   {
     /* Type_modifier is (TempSubType, Geometry, SRID) */
-    if (tempsubtype_from_string(s[0], &tempsubtype) == false)
+    if (tempsubtype_parse(s[0], &tempsubtype) == false)
       ereport(ERROR, (errcode(ERRCODE_INVALID_PARAMETER_VALUE),
         errmsg("Invalid temporal subtype modifier: %s", s[0])));
     if (geometry_type_from_string(s[1], &geometry_type, &hasZ, &hasM) == LW_FAILURE)
@@ -270,7 +270,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   {
     /* Type modifier is either (TempSubType, Geometry), (TempSubType, SRID) or
       (Geometry, SRID) */
-    if (tempsubtype_from_string(s[0], &tempsubtype))
+    if (tempsubtype_parse(s[0], &tempsubtype))
     {
       if (geometry_type_from_string(s[1], &geometry_type, &hasZ, &hasM) == LW_FAILURE)
       {
@@ -295,7 +295,7 @@ tspatial_typmod_in(ArrayType *arr, int is_point, int is_geodetic)
   {
     /* Type modifier: either (TempSubType), (Geometry), or (SRID) */
     has_srid = false;
-    if (tempsubtype_from_string(s[0], &tempsubtype))
+    if (tempsubtype_parse(s[0], &tempsubtype))
       ;
     else if (geometry_type_from_string(s[0], &geometry_type, &hasZ, &hasM))
       has_geo = true;

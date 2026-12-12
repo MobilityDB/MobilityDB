@@ -89,6 +89,7 @@ pc_bytes_encode(PCBYTES pcb, int compression)
   default:
   {
     pcerror("%s: Uh oh", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   return epcb;
@@ -123,6 +124,7 @@ pc_bytes_decode(PCBYTES epcb)
   default:
   {
     pcerror("%s: Uh oh", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   return pcb;
@@ -395,7 +397,10 @@ uint32_t pc_bytes_sigbits_count_32(const PCBYTES *pcb, uint32_t *nsigbits)
     elem_or >>= 1;
     commonbits -= 1;
   }
-  elem_and <<= nbits - commonbits;
+  /* With no common bit the loop leaves zero, and a shift by the width is
+   * undefined */
+  if (commonbits > 0) /* MEOS */
+    elem_and <<= nbits - commonbits;
   if (nsigbits)
     *nsigbits = commonbits;
   return elem_and;
@@ -422,7 +427,10 @@ uint64_t pc_bytes_sigbits_count_64(const PCBYTES *pcb, uint32_t *nsigbits)
     elem_or >>= 1;
     commonbits -= 1;
   }
-  elem_and <<= nbits - commonbits;
+  /* With no common bit the loop leaves zero, and a shift by the width is
+   * undefined */
+  if (commonbits > 0) /* MEOS */
+    elem_and <<= nbits - commonbits;
   if (nsigbits)
     *nsigbits = commonbits;
   return elem_and;
@@ -670,7 +678,9 @@ pc_bytes_sigbits_encode_32(const PCBYTES pcb, uint32_t commonvalue,
   size_t size_out = size_out_raw + (4 - (size_out_raw % 4));
   uint8_t *bytes_out = pcalloc(size_out);
   /* Use this to zero out the parts that are common */
-  uint32_t mask = (0xFFFFFFFF >> commonbits);
+  /* A shift by the width is undefined: with every bit common nothing is
+   * unique */
+  uint32_t mask = commonbits < 32 ? (0xFFFFFFFF >> commonbits) : 0; /* MEOS */
   /* Write head */
   uint32_t *byte_ptr = (uint32_t *)bytes_out;
   /* What bit are we writing to now? */
@@ -765,7 +775,10 @@ pc_bytes_sigbits_encode_64(const PCBYTES pcb, uint64_t commonvalue,
   size_t size_out = size_out_raw + (8 - (size_out_raw % 8));
   uint8_t *bytes_out = pcalloc(size_out);
   /* Use this to zero out the parts that are common */
-  uint64_t mask = (0xFFFFFFFFFFFFFFFF >> commonbits);
+  /* A shift by the width is undefined: with every bit common nothing is
+   * unique */
+  uint64_t mask =
+    commonbits < 64 ? (0xFFFFFFFFFFFFFFFF >> commonbits) : 0; /* MEOS */
   /* Write head */
   uint64_t *byte_ptr = (uint64_t *)bytes_out;
   /* What bit are we writing to now? */
@@ -875,10 +888,11 @@ pc_bytes_sigbits_encode(const PCBYTES pcb)
   {
     pcerror("%s: bits_encode cannot handle interpretation %d", __func__,
             pcb.interpretation);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   pcerror("Uh Oh");
-  return pcb;
+  return (PCBYTES){0}; /* MEOS */
 }
 
 /**
@@ -1071,7 +1085,9 @@ pc_bytes_sigbits_decode_32(const PCBYTES pcb)
   commonvalue = *bytes_ptr;
   bytes_ptr++;
   /* Calculate mask */
-  mask = (0xFFFFFFFF >> (bit - nbits));
+  /* With no unique bit every value is the common one, and a shift by the
+   * width is undefined */
+  mask = nbits > 0 ? (0xFFFFFFFF >> (bit - nbits)) : 0; /* MEOS */
 
   for (i = 0; i < (int) (pcb.npoints); i++)
   {
@@ -1079,7 +1095,7 @@ pc_bytes_sigbits_decode_32(const PCBYTES pcb)
     uint32_t val = *bytes_ptr;
     if (shift >= 0)
     {
-      val >>= shift;
+      val = shift < bitwidth ? val >> shift : 0; /* MEOS */
       val &= mask;
       val |= commonvalue;
       obytes[i] = val;
@@ -1137,7 +1153,9 @@ pc_bytes_sigbits_decode_64(const PCBYTES pcb)
   commonvalue = *bytes_ptr;
   bytes_ptr++;
   /* Calculate mask */
-  mask = (0xFFFFFFFFFFFFFFFF >> (bit - nbits));
+  /* With no unique bit every value is the common one, and a shift by the
+   * width is undefined */
+  mask = nbits > 0 ? (0xFFFFFFFFFFFFFFFF >> (bit - nbits)) : 0; /* MEOS */
 
   for (i = 0; i < (int) (pcb.npoints); i++)
   {
@@ -1145,7 +1163,7 @@ pc_bytes_sigbits_decode_64(const PCBYTES pcb)
     uint64_t val = *bytes_ptr;
     if (shift >= 0)
     {
-      val >>= shift;
+      val = shift < bitwidth ? val >> shift : 0; /* MEOS */
       val &= mask;
       val |= commonvalue;
       obytes[i] = val;
@@ -1207,10 +1225,11 @@ pc_bytes_sigbits_decode(const PCBYTES pcb)
   {
     pcerror("%s: cannot handle interpretation %d", __func__,
             pcb.interpretation);
+    return (PCBYTES){0}; /* MEOS */
   }
   }
   pcerror("%s: got an unhandled errror", __func__);
-  return pcb;
+  return (PCBYTES){0}; /* MEOS */
 }
 
 static voidpf pc_zlib_alloc(voidpf opaque, uInt nitems, uInt sz)
@@ -1340,7 +1359,10 @@ PCBYTES
 pc_bytes_flip_endian(PCBYTES pcb)
 {
   if (pcb.readonly)
+  {
     pcerror("pc_bytes_flip_endian: cannot flip readonly bytes");
+    return pcb; /* MEOS */
+  }
 
   switch (pcb.compression)
   {
@@ -1394,8 +1416,11 @@ int pc_bytes_deserialize(const uint8_t *buf, const PCDIMENSION *dim,
    * of zlib bytes their number from pcb->npoints, which the caller sets */
   pcb->interpretation = dim->interpretation;
   if (readonly && flip_endian)
+  {
     pcerror("pc_bytes_deserialize: cannot create a read-only buffer on "
             "byteswapped input");
+    return PC_FAILURE; /* MEOS */
+  }
   if (readonly)
   {
     pcb->bytes = (uint8_t *)(buf + 5);
@@ -1645,6 +1670,7 @@ pc_bytes_filter(const PCBYTES *pcb, const PCBITMAP *map, PCDOUBLESTAT *stats)
 
   default:
     pcerror("%s: unknown compression", __func__);
+    return (PCBYTES){0}; /* MEOS */
   }
   return *pcb;
 }
@@ -1765,6 +1791,13 @@ void pc_bytes_run_length_to_ptr(uint8_t *buf, PCBYTES pcb, int n)
     uint##N##_t nbits = *bytes_ptr++;                                          \
     /* What is the shared bit value? */                                        \
     uint##N##_t commonvalue = *bytes_ptr++;                                    \
+    /* With no unique bit the value is the common one, and a shift by the     \
+     * width is undefined */                                                   \
+    if (nbits == 0) /* MEOS */                                                 \
+    {                                                                          \
+      memcpy(buf, &commonvalue, sizeof(commonvalue)); /* MEOS */               \
+      return; /* MEOS */                                                       \
+    }                                                                          \
     /* Mask for just the unique parts */                                       \
     uint##N##_t mask = 0xFFFFFFFFFFFFFFFF >> (64 - nbits);                     \
                                                                                \

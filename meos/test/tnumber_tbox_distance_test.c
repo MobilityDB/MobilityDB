@@ -43,20 +43,10 @@
  */
 
 #include <assert.h>
-#include <float.h>
-#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <meos.h>
-
-/* A typed distance read as #nad_tbox_tbox answers it: in doubles, with DBL_MAX
- * where the operands share no time */
-static double
-as_box_distance(double d, double sentinel)
-{
-  return d == sentinel ? DBL_MAX : d;
-}
 
 /* The temporal number restricted to the period of the box, if it has one */
 static Temporal *
@@ -130,9 +120,8 @@ int main(void)
               double ei = nad_tbox_tbox(xi, bi);
               double eb = nad_tbox_tbox(xb, bb);
               double ef = nad_tbox_tbox(xf, bf);
-              double ai = as_box_distance(nad_tint_tbox(ti, bi), INT_MAX);
-              double ab = as_box_distance((double) nad_tbigint_tbox(tb, bb),
-                (double) INT64_MAX);
+              double ai = nad_tint_tbox(ti, bi);
+              double ab = (double) nad_tbigint_tbox(tb, bb);
               double af = nad_tfloat_tbox(tf, bf);
               if (ai != ei || ab != eb || af != ef)
               {

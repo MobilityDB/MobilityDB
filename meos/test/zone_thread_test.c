@@ -33,8 +33,8 @@
  * in the zone the program names last
  * @details The main thread names Asia/Kathmandu (+05:45), a zone no test
  * machine keeps, so that an answer in the zone of the machine shows. A worker
- * thread, which names no zone and calls no initialization, as a goroutine or a
- * thread of a pool runs, writes the input with the offset +05:45. The main
+ * thread, which initializes its collation and names no zone, as a goroutine or
+ * a thread of a pool runs, writes the input with the offset +05:45. The main
  * thread then names America/New_York while the worker waits, and the worker
  * writes it with -05, the last naming winning, as every thread reads the ways
  * file #meos_set_ways_csv names last (ways_thread_test.c). The worker then
@@ -109,6 +109,7 @@ static void *
 worker(void *arg)
 {
   (void) arg;
+  meos_initialize_collation();
   wait_step(1);
   check("worker", "naming none, in the zone the program names",
     "2001-12-06 00:00:00+05:45");
@@ -118,7 +119,7 @@ worker(void *arg)
     "2001-12-06 00:00:00-05");
   meos_initialize_timezone("Europe/Moscow");
   check("worker", "in the zone it names", "2001-12-06 00:00:00+03");
-  meos_finalize_timezone();
+  meos_finalize();
   next_step();
   return NULL;
 }
@@ -127,9 +128,10 @@ static void *
 late_worker(void *arg)
 {
   (void) arg;
+  meos_initialize_collation();
   check("late worker", "naming none, in the zone named last",
     "2001-12-06 00:00:00+03");
-  meos_finalize_timezone();
+  meos_finalize();
   return NULL;
 }
 
@@ -148,6 +150,7 @@ static void *
 arith_worker(void *arg)
 {
   (void) arg;
+  meos_initialize_collation();
   TimestampTz start = ARITH_START_USECS;
   Span *s = tstzspan_make(start, start + ARITH_HOUR_USECS, true, true);
   Interval *day = interval_from_parts(0, 1, 0);
@@ -165,7 +168,7 @@ arith_worker(void *arg)
     (long) (got - start), (long) (to - from));
   pthread_mutex_unlock(&lock);
   free(s); free(day); free(hour); free(r);
-  meos_finalize_timezone();
+  meos_finalize();
   return NULL;
 }
 

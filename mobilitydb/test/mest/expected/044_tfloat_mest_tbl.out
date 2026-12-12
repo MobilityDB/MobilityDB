@@ -128,6 +128,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tfloat_src;
 ANALYZE tbl_tfloat_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tfloat_spanset;
+NOTICE:  table "tbl_tfloat_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tfloat_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tfloat_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tfloat_src;
+ANALYZE tbl_tfloat_spanset;
 DROP TABLE IF EXISTS test_tfloat_mest;
 NOTICE:  table "test_tfloat_mest" does not exist, skipping
 CREATE TEMP TABLE test_tfloat_mest(op text, no_idx text,
@@ -149,6 +164,7 @@ INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&< tbox', (SELECT COUNT(*) FRO
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&< tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&< tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&& floatspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&& tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&& tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp && t2.b)::text);
@@ -162,35 +178,43 @@ INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('>> tbox', (SELECT COUNT(*) FRO
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('>> tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('>> tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= floatspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('~= tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> floatspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('@> tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ floatspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<@ tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp <@ t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- floatspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- tbox x', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('-|- tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&<# tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('&<# tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<<# tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('<<# tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#>> tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#>> tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#&> tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('#&> tfloat', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tfloat_mest(op, no_idx) VALUES ('?&& tbox', (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp ?&& t2.b)::text);
@@ -248,6 +272,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -287,6 +314,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -302,6 +332,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -317,6 +350,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -332,6 +368,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -347,6 +386,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -356,6 +398,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -365,6 +410,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -374,6 +422,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -482,6 +533,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -521,6 +575,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -536,6 +593,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -551,6 +611,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -566,6 +629,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -581,6 +647,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -590,6 +659,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -599,6 +671,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -608,6 +683,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -716,6 +794,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -755,6 +836,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -770,6 +854,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -785,6 +872,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -800,6 +890,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -815,6 +908,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -824,6 +920,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -833,6 +932,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -842,6 +944,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET rtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -950,6 +1055,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -989,6 +1097,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -1004,6 +1115,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -1019,6 +1133,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -1034,6 +1151,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -1049,6 +1169,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -1058,6 +1181,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -1067,6 +1193,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -1076,6 +1205,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -1184,6 +1316,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -1223,6 +1358,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -1238,6 +1376,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -1253,6 +1394,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -1268,6 +1412,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -1283,6 +1430,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -1292,6 +1442,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -1301,6 +1454,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -1310,6 +1466,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -1418,6 +1577,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -1457,6 +1619,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -1472,6 +1637,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -1487,6 +1655,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -1502,6 +1673,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -1517,6 +1691,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -1526,6 +1703,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -1535,6 +1715,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -1544,6 +1727,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET quadtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -1652,6 +1838,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -1691,6 +1880,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -1706,6 +1898,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -1721,6 +1916,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -1736,6 +1934,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -1751,6 +1952,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -1760,6 +1964,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -1769,6 +1976,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -1778,6 +1988,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -1886,6 +2099,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -1925,6 +2141,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -1940,6 +2159,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -1955,6 +2177,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -1970,6 +2195,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -1985,6 +2213,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -1994,6 +2225,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -2003,6 +2237,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -2012,6 +2249,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -2120,6 +2360,9 @@ WHERE op = '&< tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp && t2.v')
 WHERE op = '&& floatspan';
@@ -2159,6 +2402,9 @@ WHERE op = '>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp ~= t2.v')
 WHERE op = '~= floatspan';
@@ -2174,6 +2420,9 @@ WHERE op = '~= tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp @> t2.v')
 WHERE op = '@> floatspan';
@@ -2189,6 +2438,9 @@ WHERE op = '@> tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp <@ t2.v')
 WHERE op = '<@ floatspan';
@@ -2204,6 +2456,9 @@ WHERE op = '<@ tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_vspan t2 WHERE t1.temp -|- t2.v')
 WHERE op = '-|- floatspan';
@@ -2219,6 +2474,9 @@ WHERE op = '-|- tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# tbox';
@@ -2228,6 +2486,9 @@ WHERE op = '&<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# tbox';
@@ -2237,6 +2498,9 @@ WHERE op = '<<# tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> tbox';
@@ -2246,6 +2510,9 @@ WHERE op = '#>> tfloat';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tfloat_mest SET kdtree_tile_idx = (SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_tile_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tfloat_idx t1, tbl_tfloat_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> tbox';
@@ -2330,7 +2597,7 @@ SELECT COUNT(*) FROM tbl_tfloat_idx;
 SELECT COUNT(*) FROM test_tfloat_mest;
  count 
 -------
-    74
+    83
 (1 row)
 
 SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
@@ -2339,15 +2606,18 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  #&> tbox            | 255422
  #&> tfloat          | 143228
  #&> tstzspan        | 264550
+ #&> tstzspanset     | 149639
  #>> tbox            | 254776
  #>> tfloat          | 143144
  #>> tstzspan        | 263919
+ #>> tstzspanset     | 148460
  %&& tbox            | 207
  && floatspan        | 226448
  && tbox             | 523
  && tbox x           | 190844
  && tfloat           | 123
  && tstzspan         | 725
+ && tstzspanset      | 1226
  &< floatspan        | 252931
  &< tbox             | 251557
  &< tbox x           | 211604
@@ -2355,6 +2625,7 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  &<# tbox            | 217447
  &<# tfloat          | 119197
  &<# tstzspan        | 208312
+ &<# tstzspanset     | 113894
  &> floatspan        | 185329
  &> tbox             | 219584
  &> tbox x           | 156577
@@ -2364,6 +2635,7 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  -|- tbox x          | 14
  -|- tfloat          | 14
  -|- tstzspan        | 14
+ -|- tstzspanset     | 2
  << floatspan        | 156069
  << tbox             | 124110
  << tbox x           | 144217
@@ -2371,11 +2643,13 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  <<# tbox            | 216802
  <<# tfloat          | 119122
  <<# tstzspan        | 207676
+ <<# tstzspanset     | 112714
  <@ floatspan        | 75233
  <@ tbox             | 207
  <@ tbox x           | 52054
  <@ tfloat           | 45
  <@ tstzspan         | 597
+ <@ tstzspanset      | 1151
  >> floatspan        | 89803
  >> tbox             | 90415
  >> tbox x           | 84779
@@ -2386,6 +2660,7 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  @> tbox x           | 103725
  @> tfloat           | 38
  @> tstzspan         | 67
+ @> tstzspanset      | 28
  tbox #>> tfloat     | 216802
  tbox && tfloat      | 523
  tbox -|- tfloat     | 16
@@ -2410,7 +2685,8 @@ SELECT op, no_idx FROM test_tfloat_mest ORDER BY op;
  ~= tbox x           | 12
  ~= tfloat           | 17
  ~= tstzspan         | 12
-(74 rows)
+ ~= tstzspanset      | 10
+(83 rows)
 
 SELECT * FROM test_tfloat_mest
 WHERE no_idx IS DISTINCT FROM rtree_equi_idx OR NOT rtree_equi_probe OR
@@ -2429,6 +2705,7 @@ ORDER BY op;
 
 DROP TABLE test_tfloat_mest;
 DROP TABLE tbl_tfloat_span;
+DROP TABLE tbl_tfloat_spanset;
 DROP TABLE tbl_tfloat_vspan;
 DROP TABLE tbl_tfloat_xbox;
 DROP TABLE tbl_tfloat_box;

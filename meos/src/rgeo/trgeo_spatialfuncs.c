@@ -189,6 +189,24 @@ restrict_double_cmp(const void *a, const void *b)
 }
 
 /**
+ * @brief Return true if a body-frame geometry can be read, so that
+ * #pose_apply_geo places it at every pose
+ * @details The geometry, such as the reference geometry of a temporal rigid
+ * geometry, is one geometry for the whole value, so it is read once, as
+ * #trgeometry_ref_is_convex reads it, rather than at each placement
+ * @return False, with the error the reader raises, where it cannot be read
+ */
+static bool
+trgeometry_ref_reads(const GSERIALIZED *ref)
+{
+  LWGEOM *geom = lwgeom_from_gserialized(ref);
+  if (! geom)
+    return false;
+  lwgeom_free(geom);
+  return true;
+}
+
+/**
  * @brief Return true where a body meets a box only along the borders the box
  * leaves out
  * @details A box of a grid is half-open, `[xmin,xmax) x [ymin,ymax)`, so the
@@ -507,6 +525,8 @@ static bool
 trgeometry_walk_reads(const GSERIALIZED *ref, const LWGEOM *target)
 {
   LWGEOM *body = lwgeom_from_gserialized(ref);
+  if (! body)
+    return false;
   DistRefPoly rp;
   bool result = body->type == POLYGONTYPE &&
     distrefpoly_set(&rp, (const LWPOLY *) body);
@@ -584,16 +604,16 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
    * is zero, which the walk of the distance answers exactly, turning
    * included (#tdwithin_trgeometry_geo); the clip below reads the bodies and
    * targets the walk does not, and the upper borders a tile leaves out.  A
-   * body with Z in a plane of constant z that translates, against a target
-   * without Z, is read on the dimensions they share, its projection to the
-   * ground (#trgeometry_force2d), which moves rigidly with it */
+   * body with Z against a target without Z is read on the dimensions they
+   * share, its shadow on the ground (#trgeometry_shadow), where that shadow
+   * is a rigid body (#trgeometry_shadow_rigid); any other body is clipped
+   * placement by placement below */
   bool linear = MEOS_FLAGS_LINEAR_INTERP(temp->flags);
   Temporal *ground = NULL;
   if (linear && ! excl && MEOS_FLAGS_GET_Z(temp->flags) &&
-      ! FLAGS_GET_Z(gs->gflags) && trgeometry_ref_is_flat(ref) &&
-      trgeometry_translates(temp))
+      ! FLAGS_GET_Z(gs->gflags) && trgeometry_shadow_rigid(temp))
   {
-    ground = trgeometry_force2d(temp);
+    ground = trgeometry_shadow(temp);
     if (! ground)
     {
       *err = true;
@@ -619,6 +639,12 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (ground)
     pfree(ground);
+  /* Every placement below is the reference geometry placed by a pose */
+  if (! trgeometry_ref_reads(ref))
+  {
+    *err = true;
+    return NULL;
+  }
   int spancap = 16, nspans = 0;
   Span *spans = palloc((size_t) spancap * sizeof(Span));
 
@@ -797,22 +823,26 @@ trgeometry_restrict_overlap(const Temporal *temp, const SpanSet *ss, bool atfunc
 Temporal *
 trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfunc)
 {
+  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   /* A 2D temporal rigid geometry reads a 3D geometry in 2D, as
-   * #ea_spatialrel_trgeometry_geo does */
-  GSERIALIZED *flat = trgeometry_geo_common_dims(temp, gs);
+   * #tgeo_geo_common_dims reads it. A value with Z keeps its Z, since the
+   * restriction answers the value itself, and reads a geometry with no Z by
+   * its projection to the ground below */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  void *flat = MEOS_FLAGS_GET_Z(temp->flags) ? NULL :
+    tgeo_geo_common_dims(temp, gs, &t, &g);
   if (flat)
   {
-    Temporal *result = trgeometry_restrict_geom(temp, flat, atfunc);
+    Temporal *result = trgeometry_restrict_geom(t, g, atfunc);
     pfree(flat);
     return result;
   }
-  /* Ensure the validity of the arguments. The geometry is read on the
-   * dimensions the value and the geometry both have, as
-   * #trgeometry_restrict_stbox reads a box: a body with Z against a geometry
-   * without Z by its projection to the ground, which the overlap reads
-   * placement by placement and segment by segment
+  /* The geometry is read on the dimensions the value and the geometry both
+   * have, as #trgeometry_restrict_stbox reads a box: a body with Z against a
+   * geometry without Z by its projection to the ground, which the overlap
+   * reads placement by placement and segment by segment
    * (#trgeometry_overlap_spanset) */
-  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
   if (! ensure_same_srid(tspatial_srid(temp), gserialized_get_srid(gs)))
     return NULL;
   /* An empty geometry, which no body meets in any dimension */
@@ -833,6 +863,8 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
   }
 
   LWGEOM *lwgs = lwgeom_from_gserialized(gs);
+  if (! lwgs)
+    return NULL;
   /* A body that holds each pose is restricted by the static intersection of
    * each placement, which reads the holes of the target (#body_meets_target);
    * the clip of a body in linear motion reads the exterior ring of the target
@@ -1027,6 +1059,8 @@ datum_pose_geom_centroid(Datum pose_datum, Datum geom_datum)
 {
   GSERIALIZED *world_geom = pose_apply_geo(DatumGetPoseP(pose_datum),
     DatumGetGserializedP(geom_datum));
+  if (! world_geom)
+    return PointerGetDatum(NULL);
   GSERIALIZED *centroid = geom_centroid(world_geom);
   pfree(world_geom);
   return GserializedPGetDatum(centroid);
@@ -1146,14 +1180,15 @@ trgeometry_body_point_trajectory(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the length traversed by the position of the pose of a
  * temporal rigid geometry
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_length()
  */
 double
 trgeometry_length(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
 
   Temporal *tpoint = trgeometry_to_tgeompoint(temp);
   double result = tpoint_length(tpoint, true);
@@ -1386,6 +1421,8 @@ static bool
 trgeometry_ref_is_convex(const GSERIALIZED *gs)
 {
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return false;
   bool result = false;
   if (lwgeom->type == POLYGONTYPE && ((LWPOLY *) lwgeom)->nrings == 1)
     result = geom_ring_is_convex(((LWPOLY *) lwgeom)->rings[0]);
@@ -1869,6 +1906,12 @@ trgeometry_placement_array(const Temporal *temp, TrgeoPlacements *pl)
    * the radius is the greatest distance of a vertex from the origin */
   pl->radius = 0.0;
   LWGEOM *ref = lwgeom_from_gserialized(trgeometry_geom_p(temp));
+  if (! ref)
+  {
+    pfree(pl->geoms); pfree(pl->times); pfree(pl->turns); pfree(pl->starts);
+    pfree(insts);
+    return false;
+  }
   bool hasz = MEOS_FLAGS_GET_Z(temp->flags);
   LWPOINTITERATOR *it = lwpointiterator_create(ref);
   POINT4D p;
@@ -2118,21 +2161,22 @@ trgeometry_traversed_area(const Temporal *temp, bool unary_union)
  * geometry of instants holds no body over an interval and has no volume; a
  * body with Z has a body of four dimensions in space and time and is refused
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_space_time_volume()
  */
 double
 trgeometry_space_time_volume(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
   if (! ensure_has_not_Z(temp->temptype, temp->flags))
-    return DBL_MAX;
+    return -1.0;
   if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
     return 0.0;
   double area = geo_area(trgeometry_geom_p(temp), false);
-  if (area == DBL_MAX)
-    return DBL_MAX;
+  if (area < 0.0)
+    return -1.0;
   /* The time the value holds, the sum of the durations of its sequences */
   double duration = 0.0;
   if (temp->subtype == TSEQUENCE)
@@ -2187,6 +2231,8 @@ trgeometry_to_tgeometry(const Temporal *temp)
       ! ensure_nonlinear_interp(temp->flags))
     return NULL;
   const GSERIALIZED *ref = trgeometry_geom_p(temp);
+  if (! trgeometry_ref_reads(ref))
+    return NULL;
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype == TINSTANT)
   {

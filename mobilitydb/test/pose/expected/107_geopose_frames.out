@@ -22,12 +22,11 @@ SELECT geoPoseFrameName(2), geoPoseFrameIsGeographic(2);
  WGS-84 ECEF (Earth-Centred Earth-Fixed) | f
 (1 row)
 
--- The parametric frames (LTP, BODY) have no static SRID.
-SELECT geoPoseFrameSRID(3) IS NULL AS ltp_srid_null,
-       geoPoseFrameSRID(4) IS NULL AS body_srid_null;
- ltp_srid_null | body_srid_null 
----------------+----------------
- t             | t
+-- The parametric frames (LTP, BODY) state no reference system: SRID 0.
+SELECT geoPoseFrameSRID(3) AS ltp_srid, geoPoseFrameSRID(4) AS body_srid;
+ ltp_srid | body_srid 
+----------+-----------
+        0 |         0
 (1 row)
 
 -- The three accessors answer, for every frame MEOS registers, what its row of
@@ -39,12 +38,12 @@ FROM geoPoseFrames() ORDER BY frame_id;
 ----------+------------------+----------------------------------------------------+--------------------------
         1 |             4326 | WGS-84 geographic (lat/lon/h)                      | t
         2 |             4978 | WGS-84 ECEF (Earth-Centred Earth-Fixed)            | f
-        3 |                  | Local Tangent Plane (East-North-Up)                | f
-        4 |                  | Right-handed body axes (default inner frame)       | f
-        5 |                  | GeoPose outer frame of a Composite Sequence Series | f
-        6 |                  | GeoPose inner frame of a Composite Sequence Series | f
-        7 |                  | GeoPose outer frame of a Chain                     | f
-        8 |                  | GeoPose inner frame of a Chain                     | f
+        3 |                0 | Local Tangent Plane (East-North-Up)                | f
+        4 |                0 | Right-handed body axes (default inner frame)       | f
+        5 |                0 | GeoPose outer frame of a Composite Sequence Series | f
+        6 |                0 | GeoPose inner frame of a Composite Sequence Series | f
+        7 |                0 | GeoPose outer frame of a Chain                     | f
+        8 |                0 | GeoPose inner frame of a Chain                     | f
 (8 rows)
 
 SELECT count(*) AS accessors_disagreeing_with_the_registry
@@ -115,4 +114,4 @@ SELECT count(*) AS meos_frames_absent_from_the_table FROM (
 -- states every authority and id pair the encoder emits.)
 INSERT INTO geopose_frames(frame_id, authority, name) VALUES (0, 'CUSTOM', 'Zero');
 ERROR:  new row for relation "geopose_frames" violates check constraint "geopose_frames_frame_id_check"
-DETAIL:  Failing row contains (0, CUSTOM, null, Zero, null, f, null).
+DETAIL:  Failing row contains (0, CUSTOM, null, Zero, 0, f, null).

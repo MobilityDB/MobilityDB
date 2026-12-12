@@ -111,6 +111,7 @@
 #include "temporal/type_util.h"     /* pfree_array */
 #include "pose/pose.h"
 #include "pose/pose_geopose.h"
+#include "geo/geo_funcs.h"  /* prime_vertical_radius */
 #if POSE
   #include "pose/posechain.h"
 #endif
@@ -269,9 +270,9 @@ geopose_frame_name(int32_t frame_id, size_t *size_out)
 /**
  * @ingroup meos_pose_base_geopose
  * @brief Return the spatial reference system of a frame of the OGC GeoPose
- * registry, 0 for a frame parameterised at runtime
- * @details The SQL function answers NULL where this function answers 0; an
- * unknown frame answers `SRID_INVALID`, the miss value of #meos_pc_schema_srid
+ * registry, 0 (`SRID_UNKNOWN`) for a frame parameterised at runtime
+ * @details An unknown frame answers `SRID_INVALID`, the miss value of
+ * #meos_pc_schema_srid
  * @param[in] frame_id Identifier of the frame
  * @errval SRID_INVALID
  * @csqlfn #Geopose_frame_srid()
@@ -947,7 +948,7 @@ geopose_geodetic_to_ecef(double lat_rad, double lon_rad, double h,
   double *X, double *Y, double *Z)
 {
   double s = sin(lat_rad), c = cos(lat_rad);
-  double N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+  double N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
   *X = (N + h) * c * cos(lon_rad);
   *Y = (N + h) * c * sin(lon_rad);
   *Z = (N * (1.0 - GEOPOSE_WGS84_E2) + h) * s;
@@ -997,12 +998,12 @@ geopose_ecef_to_geodetic(double X, double Y, double Z,
   for (int i = 0; i < 8; i++)
   {
     double s = sin(lat);
-    N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+    N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
     double height = geopose_ecef_height(p, Z, lat, N);
     lat = atan2(Z, p * (1.0 - GEOPOSE_WGS84_E2 * N / (N + height)));
   }
   double s = sin(lat);
-  N = GEOPOSE_WGS84_A / sqrt(1.0 - GEOPOSE_WGS84_E2 * s * s);
+  N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
   *lat_rad = lat;
   *h = geopose_ecef_height(p, Z, lat, N);
 }

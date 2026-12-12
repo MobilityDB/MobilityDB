@@ -5017,6 +5017,12 @@ SELECT (SELECT array_agg(comp ORDER BY n) FROM d) AS compressions,
     tpcpatch(pa, timestamptz '2024-01-01') AS temporal_roundtrips
 FROM w;
 DELETE FROM pointcloud_schemas WHERE pcid = 95;
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (97, 4326, 'dimensional');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
+  VALUES (97, 1, 'X', 'int32_t', 1, 0), (97, 2, 'Y', 'int32_t', 1, 0);
+DELETE FROM pointcloud_schemas WHERE pcid = 97;
 SELECT tpcpatch '01630000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2024-01-01';
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/430_tpcpatch_tbl.sql
@@ -8443,7 +8449,7 @@ SELECT ttextFromMFJSON(asMFJSON(ttext '[AAA@2001-01-01, BBB@2001-01-02]', 1, 5))
 SELECT ttextFromMFJSON(asMFJSON(ttext '{[AAA@2001-01-01, BBB@2001-01-02], [CCC@2001-01-03, CCC@2001-01-04]}', 1, 5));
 SELECT COUNT(*) FROM tbl_tbool WHERE temp IS NOT NULL AND tboolFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_tint WHERE temp IS NOT NULL AND tintFromMFJSON(asMFJSON(temp)) <> temp;
-SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND asText(tfloatFromMFJSON(asMFJSON(temp))) <> asText(temp);
+SELECT COUNT(*) from tbl_tfloat WHERE temp IS NOT NULL AND tfloatFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_ttext WHERE temp IS NOT NULL AND ttextFromMFJSON(asMFJSON(temp)) <> temp;
 SELECT COUNT(*) FROM tbl_tbool WHERE temp IS NOT NULL AND tboolFromBinary(asBinary(temp, 'NDR')) <> temp;
 SELECT COUNT(*) FROM tbl_tint WHERE temp IS NOT NULL AND tintFromBinary(asBinary(temp, 'NDR')) <> temp;

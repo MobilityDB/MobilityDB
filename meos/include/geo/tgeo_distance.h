@@ -196,6 +196,8 @@ extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
   double dcy, const Edge *e, double *b, double *c);
+extern int dist_arc_crossings(double cx1, double cy1, double dcx, double dcy,
+  const Edge *e, double roots[2]);
 extern bool dist_rest_bounds(double cx, double cy, double r1, double r2,
   const Edge *e, double *lo, double *hi);
 /**
@@ -223,6 +225,8 @@ dist_point_quad_coefs(double cx1, double cy1, double dcx, double dcy,
   *c = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
 }
 
+extern int dist_stationary_roots(double A, double B, double C, double DR,
+  bool vertex, double roots[3]);
 extern int dist_segm_edge_pieces(double cx1, double cy1, double cx2,
   double cy2, const Edge *e, DistEdgePiece *pc, bool *point);
 extern double dist_segm_edge_mindist(double cx1, double cy1, double cx2, double cy2,
@@ -248,6 +252,7 @@ extern int dist_temporal_far_scaled(const Temporal *temp,
   GSERIALIZED **g2);
 extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
+  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result);
 extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,

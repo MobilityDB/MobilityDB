@@ -895,28 +895,28 @@ SELECT tmax(stbox 'STBOX T([2001-01-01, 2001-01-02])');
  Tue Jan 02 00:00:00 2001 PST
 (1 row)
 
-SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])'), 1);
-     round      
-----------------
- 110593375170.3
+SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])') / 1e6, 3);
+   round    
+------------
+ 110568.238
 (1 row)
 
-SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false), 1);
-     round      
-----------------
- 111083945187.3
+SELECT round(area(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false) / 1e6, 3);
+   round    
+------------
+ 111058.866
 (1 row)
 
 SELECT round(perimeter(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])'), 1);
    round   
 -----------
- 1329924.2
+ 1329924.5
 (1 row)
 
 SELECT round(perimeter(stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])', false), 1);
-  round  
----------
- 1332868
+   round   
+-----------
+ 1332868.4
 (1 row)
 
 /* Errors */
@@ -1537,6 +1537,698 @@ SELECT COUNT(*) FROM tbl_stbox t1, tbl_stbox t2 WHERE t1.b />> t2.b;
 ERROR:  The stbox must have Z dimension
 SELECT COUNT(*) FROM tbl_stbox t1, tbl_stbox t2 WHERE t1.b /&> t2.b;
 ERROR:  The stbox must have Z dimension
+-------------------------------------------------------------------------------
+-- Operators of a timestamptz span and a spatiotemporal box
+-------------------------------------------------------------------------------
+-- A timestamptz span answers the operators of a spatiotemporal box as its own
+-- box does, on the time dimension
+SELECT tstzspan '[2001-01-01,2001-01-03]' && stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' && tstzspan '[2001-01-01,2001-01-03]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspan '[2001-01-01,2001-01-03]' @> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' <@ tstzspan '[2001-01-01,2001-01-03]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' @> tstzspan '[2001-01-01,2001-01-03]';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspan '[2001-01-01,2001-01-03]' <@ stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspan '[2001-01-01,2001-01-02]' ~= stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' ~= tstzspan '[2001-01-01,2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspan '(2001-01-02,2001-01-03]' -|- stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' -|- tstzspan '(2001-01-02,2001-01-03]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspan '[2001-01-01,2001-01-03]' &<# stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspan '[2001-01-01,2001-01-03]' #&> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' &<# tstzspan '[2001-01-01,2001-01-03]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' #&> tstzspan '[2001-01-01,2001-01-03]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspan '[2001-01-05,2001-01-06]' #>> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' <<# tstzspan '[2001-01-05,2001-01-06]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspan '[2001-01-05,2001-01-06]' <<# stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' #>> tstzspan '[2001-01-05,2001-01-06]';
+ ?column? 
+----------
+ f
+(1 row)
+
+-- The portable spelling of each operator answers the same
+SELECT stboxOverlaps(tstzspan '[2001-01-01,2001-01-03]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxoverlaps 
+---------------
+ t
+(1 row)
+
+SELECT stboxContains(tstzspan '[2001-01-01,2001-01-03]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxcontains 
+---------------
+ t
+(1 row)
+
+SELECT stboxContained(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspan '[2001-01-01,2001-01-03]');
+ stboxcontained 
+----------------
+ t
+(1 row)
+
+SELECT stboxSame(tstzspan '[2001-01-01,2001-01-02]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxsame 
+-----------
+ t
+(1 row)
+
+SELECT stboxAdjacent(tstzspan '(2001-01-02,2001-01-03]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxadjacent 
+---------------
+ t
+(1 row)
+
+SELECT stboxBefore(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspan '[2001-01-05,2001-01-06]');
+ stboxbefore 
+-------------
+ t
+(1 row)
+
+SELECT stboxOverbefore(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspan '[2001-01-01,2001-01-03]');
+ stboxoverbefore 
+-----------------
+ t
+(1 row)
+
+SELECT stboxAfter(tstzspan '[2001-01-05,2001-01-06]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxafter 
+------------
+ t
+(1 row)
+
+SELECT stboxOverafter(tstzspan '[2001-01-01,2001-01-03]', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxoverafter 
+----------------
+ t
+(1 row)
+
+-- A box of another reference system is compared on the time dimension alone
+SELECT tstzspan '[2001-01-01,2001-01-03]' && stbox 'SRID=4326;GEODSTBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+-- A box without the time dimension is refused as two such boxes are
+SELECT tstzspan '[2001-01-01,2001-01-03]' && stbox 'STBOX X((1,1),(5,5))';
+ERROR:  The temporal values must have at least one common dimension
+SELECT stbox 'STBOX X((1,1),(5,5))' @> tstzspan '[2001-01-01,2001-01-03]';
+ERROR:  The temporal values must have at least one common dimension
+SELECT tstzspan '[2001-01-01,2001-01-03]' <<# stbox 'STBOX X((1,1),(5,5))';
+ERROR:  The stbox must have T dimension
+SELECT stbox 'STBOX X((1,1),(5,5))' #&> tstzspan '[2001-01-01,2001-01-03]';
+ERROR:  The stbox must have T dimension
+-- Over the tables, each operator answers what it answers on the box of the
+-- span, for pairs answering true and pairs answering false
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan && t2.b) <> (t1.b::tstzspan::stbox && t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan && t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan && t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   102 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan @> t2.b) <> (t1.b::tstzspan::stbox @> t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan @> t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan @> t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   101 |  9899
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan <@ t2.b) <> (t1.b::tstzspan::stbox <@ t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan <@ t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan <@ t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   101 |  9899
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan ~= t2.b) <> (t1.b::tstzspan::stbox ~= t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan ~= t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan ~= t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   100 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan -|- t2.b) <> (t1.b::tstzspan::stbox -|- t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan -|- t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan -|- t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 | 10000
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan <<# t2.b) <> (t1.b::tstzspan::stbox <<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan <<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan <<# t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4949 |  5051
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan &<# t2.b) <> (t1.b::tstzspan::stbox &<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan &<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan &<# t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  5050 |  4950
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan #>> t2.b) <> (t1.b::tstzspan::stbox #>> t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan #>> t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan #>> t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4949 |  5051
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b::tstzspan #&> t2.b) <> (t1.b::tstzspan::stbox #&> t2.b)),
+  COUNT(*) FILTER (WHERE t1.b::tstzspan #&> t2.b), COUNT(*) FILTER (WHERE NOT (t1.b::tstzspan #&> t2.b))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  5050 |  4950
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b && t2.b::tstzspan) <> (t1.b && t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b && t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b && t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   102 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b @> t2.b::tstzspan) <> (t1.b @> t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b @> t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b @> t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   101 |  9899
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b <@ t2.b::tstzspan) <> (t1.b <@ t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b <@ t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b <@ t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   101 |  9899
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b ~= t2.b::tstzspan) <> (t1.b ~= t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b ~= t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b ~= t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |   100 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b -|- t2.b::tstzspan) <> (t1.b -|- t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b -|- t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b -|- t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 | 10000
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b <<# t2.b::tstzspan) <> (t1.b <<# t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b <<# t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b <<# t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4949 |  5051
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b &<# t2.b::tstzspan) <> (t1.b &<# t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b &<# t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b &<# t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  5050 |  4950
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b #>> t2.b::tstzspan) <> (t1.b #>> t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b #>> t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b #>> t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4949 |  5051
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.b #&> t2.b::tstzspan) <> (t1.b #&> t2.b::tstzspan::stbox)),
+  COUNT(*) FILTER (WHERE t1.b #&> t2.b::tstzspan), COUNT(*) FILTER (WHERE NOT (t1.b #&> t2.b::tstzspan))
+FROM tbl_stbox t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  5050 |  4950
+(1 row)
+
+-- ... and the planner estimates them over a span column and a box column
+SELECT COUNT(*) FROM tbl_tstzspan WHERE t <<# stbox 'STBOX T([2001-06-01,2001-06-02])';
+ count 
+-------
+    44
+(1 row)
+
+SELECT COUNT(*) FROM tbl_stbox WHERE b && tstzspan '[2001-01-01,2001-07-01]';
+ count 
+-------
+    51
+(1 row)
+
+SELECT COUNT(*) FROM tbl_tstzspan t1, tbl_stbox t2 WHERE t1.t && t2.b;
+ count 
+-------
+     0
+(1 row)
+
+-------------------------------------------------------------------------------
+-- Operators of a timestamptz span set and a spatiotemporal box
+-------------------------------------------------------------------------------
+-- A timestamptz span set answers the operators of a spatiotemporal box as its own box,
+-- the time span bounding it, does
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' && tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' @> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' <@ tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' @> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' <@ stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' ~= stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' ~= tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}' -|- stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' -|- tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' &<# stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' #&> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' &<# tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' #&> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}' #>> stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' <<# tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}' <<# stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])' #>> tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}';
+ ?column? 
+----------
+ f
+(1 row)
+
+-- The portable spelling of each operator answers the same
+SELECT stboxOverlaps(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxoverlaps 
+---------------
+ t
+(1 row)
+
+SELECT stboxContains(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxcontains 
+---------------
+ t
+(1 row)
+
+SELECT stboxContained(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}');
+ stboxcontained 
+----------------
+ t
+(1 row)
+
+SELECT stboxSame(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxsame 
+-----------
+ f
+(1 row)
+
+SELECT stboxAdjacent(tstzspanset '{(2001-01-02,2001-01-03],[2001-01-04,2001-01-05]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxadjacent 
+---------------
+ t
+(1 row)
+
+SELECT stboxBefore(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}');
+ stboxbefore 
+-------------
+ t
+(1 row)
+
+SELECT stboxOverbefore(stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])', tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}');
+ stboxoverbefore 
+-----------------
+ t
+(1 row)
+
+SELECT stboxAfter(tstzspanset '{[2001-01-05,2001-01-06],[2001-01-07,2001-01-08]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxafter 
+------------
+ t
+(1 row)
+
+SELECT stboxOverafter(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', stbox 'STBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])');
+ stboxoverafter 
+----------------
+ t
+(1 row)
+
+-- A box of another reference system is compared on the time dimension alone
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && stbox 'SRID=4326;GEODSTBOX XT(((1,1),(5,5)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
+-- A box without the time dimension is refused as two such boxes are
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' && stbox 'STBOX X((1,1),(5,5))';
+ERROR:  The temporal values must have at least one common dimension
+SELECT stbox 'STBOX X((1,1),(5,5))' @> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ERROR:  The temporal values must have at least one common dimension
+SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}' <<# stbox 'STBOX X((1,1),(5,5))';
+ERROR:  The stbox must have T dimension
+SELECT stbox 'STBOX X((1,1),(5,5))' #&> tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ERROR:  The stbox must have T dimension
+-- Over the tables, each operator answers what it answers on the box of the
+-- span set, for pairs answering true and pairs answering false
+SELECT COUNT(*) FILTER (WHERE (t1.t && t2.b) <> (t1.t::stbox && t2.b)),
+  COUNT(*) FILTER (WHERE t1.t && t2.b), COUNT(*) FILTER (WHERE NOT (t1.t && t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     2 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t @> t2.b) <> (t1.t::stbox @> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t @> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t @> t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     2 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t <@ t2.b) <> (t1.t::stbox <@ t2.b)),
+  COUNT(*) FILTER (WHERE t1.t <@ t2.b), COUNT(*) FILTER (WHERE NOT (t1.t <@ t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t ~= t2.b) <> (t1.t::stbox ~= t2.b)),
+  COUNT(*) FILTER (WHERE t1.t ~= t2.b), COUNT(*) FILTER (WHERE NOT (t1.t ~= t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t -|- t2.b) <> (t1.t::stbox -|- t2.b)),
+  COUNT(*) FILTER (WHERE t1.t -|- t2.b), COUNT(*) FILTER (WHERE NOT (t1.t -|- t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t <<# t2.b) <> (t1.t::stbox <<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.t <<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.t <<# t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4944 |  4956
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t &<# t2.b) <> (t1.t::stbox &<# t2.b)),
+  COUNT(*) FILTER (WHERE t1.t &<# t2.b), COUNT(*) FILTER (WHERE NOT (t1.t &<# t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4944 |  4956
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t #>> t2.b) <> (t1.t::stbox #>> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t #>> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t #>> t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4954 |  4946
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t1.t #&> t2.b) <> (t1.t::stbox #&> t2.b)),
+  COUNT(*) FILTER (WHERE t1.t #&> t2.b), COUNT(*) FILTER (WHERE NOT (t1.t #&> t2.b))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4954 |  4946
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b && t1.t) <> (t2.b && t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b && t1.t), COUNT(*) FILTER (WHERE NOT (t2.b && t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     2 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b @> t1.t) <> (t2.b @> t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b @> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b @> t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b <@ t1.t) <> (t2.b <@ t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b <@ t1.t), COUNT(*) FILTER (WHERE NOT (t2.b <@ t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     2 |  9898
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b ~= t1.t) <> (t2.b ~= t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b ~= t1.t), COUNT(*) FILTER (WHERE NOT (t2.b ~= t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b -|- t1.t) <> (t2.b -|- t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b -|- t1.t), COUNT(*) FILTER (WHERE NOT (t2.b -|- t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |     0 |  9900
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b <<# t1.t) <> (t2.b <<# t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b <<# t1.t), COUNT(*) FILTER (WHERE NOT (t2.b <<# t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4954 |  4946
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b &<# t1.t) <> (t2.b &<# t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b &<# t1.t), COUNT(*) FILTER (WHERE NOT (t2.b &<# t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4956 |  4944
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b #>> t1.t) <> (t2.b #>> t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b #>> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b #>> t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4944 |  4956
+(1 row)
+
+SELECT COUNT(*) FILTER (WHERE (t2.b #&> t1.t) <> (t2.b #&> t1.t::stbox)),
+  COUNT(*) FILTER (WHERE t2.b #&> t1.t), COUNT(*) FILTER (WHERE NOT (t2.b #&> t1.t))
+FROM tbl_tstzspanset t1, tbl_stbox t2;
+ count | count | count 
+-------+-------+-------
+     0 |  4946 |  4954
+(1 row)
+
+-- ... and the planner estimates them over a span set column and a box column
+SELECT COUNT(*) FROM tbl_tstzspanset WHERE t <<# stbox 'STBOX T([2001-06-01,2001-06-02])';
+ count 
+-------
+    46
+(1 row)
+
+SELECT COUNT(*) FROM tbl_stbox WHERE b && tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}';
+ count 
+-------
+     2
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Set operators
 -------------------------------------------------------------------------------

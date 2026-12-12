@@ -833,6 +833,34 @@ datum_pose_force2d(Datum value)
 }
 
 /**
+ * @brief Return true if every pose of a temporal value whose values are poses,
+ * a temporal pose or a temporal rigid geometry, turns only about the
+ * vertical
+ * @details A quaternion turns about the vertical exactly where its X and Y
+ * components are zero, read on the doubles the pose holds. The rotation of a
+ * segment between two such poses is then about the vertical too, where its
+ * projection to the ground agrees with it between the instants
+ * (#tpose_force2d). A pose in two dimensions turns about the vertical
+ * @param[in] temp Temporal value whose values are poses
+ */
+bool
+tpose_turns_about_vertical(const Temporal *temp)
+{
+  if (! MEOS_FLAGS_GET_Z(temp->flags))
+    return true;
+  int count;
+  Datum *values = temporal_values_p(temp, &count);
+  bool result = true;
+  for (int i = 0; result && i < count; i++)
+  {
+    const Pose *pose = DatumGetPoseP(values[i]);
+    result = pose->data[4] == 0.0 && pose->data[5] == 0.0;
+  }
+  pfree(values);
+  return result;
+}
+
+/**
  * @ingroup meos_pose_transf
  * @brief Return a temporal pose projected to the ground: the x and y of each
  * instant and its yaw, as #tgeo_force2d_intl drops the Z of a temporal geo
