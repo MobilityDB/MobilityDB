@@ -195,7 +195,7 @@ tangent to an edge touches it over the whole stretch, the touches walk reading h
 closed bounds between every candidate root of `tcbufferseg_boundary_roots`, at most
 `tcbufferseg_roots_max`, eight per edge, which also sizes the within walks; CGAL's exact judge agrees on
 600 of 600 slides at 2^-20 to 2^20, the flip control refused on the 240 it moves; relate and distance at
-parity with GEOS; left: isolated contact instants kept by the absolute 1e-9 band, queue item 16), `fix/tcbuffer-within-overlap-narrow` (PUSHED as #4148, `f0c21bdf5b`, CI green 50 of 50: the period engine of `geo_funcs.c`
+parity with GEOS; left: isolated contact instants kept by the absolute 1e-9 band, queue item 16), `fix/edges-zero-unset-fields` (PUSHED as #4149, `f56986d22b`: the edges `geom_extract_edges` forms from a ring, a point, the halves of a circle on a diameter, collinear points of a circular string and an arc are formed as `Edge e = {0}`, as `edges_add_segment` forms one, so `tcbuffer_solver_edge` no longer scales fields left unset; valgrind reads 0 errors on 402 contact rows where the parent read 5976, with identical answers; CGAL agrees on the C4 within corpora under the region rule, 360, 48 and 240 of 240, and on 3360 half-circle and 2940 arc contacts; relate and distance at parity with GEOS), `fix/tcbuffer-within-overlap-narrow` (PUSHED as #4148, `f0c21bdf5b`, CI green 50 of 50: the period engine of `geo_funcs.c`
 reads the faces of a geometry apart, one parity per face, so a geometry of overlapping faces is answered by the
 exact engine and the within fallback in doubles `tcbufferseg_within_ctx` is removed; a disc within the
 distance of two overlapping polygons for less than a microsecond at 1e20 reads true at the instant the single
