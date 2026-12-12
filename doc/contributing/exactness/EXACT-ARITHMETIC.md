@@ -124,7 +124,7 @@ asked at the double nearest its distance), on the branch of MobilityDB #3484 ove
 
 | Where | Cost |
 |---|---|
-| The whole cell, native | 3.42M instructions, against 1.67M for `lwgeom_mindistance3d_tolerance` called directly (2.05) |
+| The whole cell, native | 3.42M instructions, against 1.67M for `lwgeom_mindistance3d_tolerance` called directly (speed 0.488) |
 | Tier 3 (`WideDyadic`), every function together | 0.63M, 19% of the cell |
 | One tie of `plane_point_offset_sign` read in tier 3 | about 12K instructions; the 8 of its 32 calls that reach tier 3 take 0.10M |
 | One row of lwgeom, for scale | about 5.2K instructions |
@@ -825,8 +825,7 @@ once nothing reads them, its speed cells judging `pair_mid_sign`.
 EA4 is merged as #3675 (`ea113cd069` on master): the five
 readers read `DDBound`, then `pair_mul` and `pair_add` leave. Its receipts are strict CI,
 cppcheck, valgrind, smoke, the oracle (the 17 ED24 witnesses and `buffer_natural_1313`, with their
-controls, against CGAL) and speed: against GEOS alone the buffer reads 0.94, 0.90, 0.57 and 0.72
-on 1, 50 and 500 natural areas and the joints, and the distance 0.18; 25 of the 26 cells are at
+controls, against CGAL) and speed: the buffer reads a kernel speed of 1.1, 1.1, 1.8 and 1.4 on 1, 50 and 500 natural areas and the joints, and the distance 5.6; 25 of the 26 cells are at
 parity, the 26th being the arcs, which GEOS times as straight segments.
 
 ### EA5. One wide number
@@ -848,9 +847,7 @@ on the ED24 cell "refuting at" 513 calls of `plane_point_offset_sign`, `point_se
 and `segment_interior_offset_sign` reach the exact tiers, 399 of them `WideDyadic` at 11-16K
 instructions each, 6.5M of the cell's 10.5M, while every one's coordinates span at most 6 bits:
 read as integers the tie costs about 100. A tier reading such coordinates as `int64`, built in
-those three signs and `plane_cross_dot_sign` (branch `exp/ed24-stack-tier`), takes the cell from
-2.00 to 1.515 of GEOS, CGAL agreeing on 320/1440/120/6, and costs random "at" 0.82 to 0.877 for
-its span check. It is not added as a tier of three signs: it is what EA5 gives every sign, a
+those three signs and `plane_cross_dot_sign` (branch `exp/ed24-stack-tier`), takes the cell from a speed of 0.500 to 0.6601, CGAL agreeing on 320/1440/120/6, and takes random "at" from 1.2 to 1.14 for its span check. It is not added as a tier of three signs: it is what EA5 gives every sign, a
 value of a few bits costing one limb, so it enters as EA5's measure, the span check taken once
 where the ladder leaves its doubles. What is left of the cell (2.55M against 1.68M) is not
 arithmetic but the walk itself, which a fixed route for a point, segment or triangle against a
@@ -934,8 +931,7 @@ for `incircle_sign`, with a witness past the range of its expansions. `dot_produ
 
 `exp/3576-on-3652` (DESKTOP-B8RRPID's #3576) adds a certificate to `vector_triple_sign`: when the
 first two differences and their cross product are exact in doubles, the determinant is a
-twelve-term expansion of the third vector's exact pairs, taking the hair triangles from 1.25 to
-0.977 of GEOS. It runs ahead of the branch that already settles the all-exact case, and costs
+twelve-term expansion of the third vector's exact pairs, taking the hair triangles from a kernel speed of 0.800 to 1.02. It runs ahead of the branch that already settles the all-exact case, and costs
 the ED24 cell "refuting at" 5.89 to 6.21: it joins that branch as one widened precondition,
 so only a call whose third vector is inexact takes the new path, and is not a second exact
 branch of the same sign.
@@ -1104,8 +1100,7 @@ construction of the buffer's joints.
 `ring_area_sign` takes its first tier about the first vertex, one product a vertex, the form
 GEOS and PostGIS take, on the coordinates read in place (MobilityDB #3815, merged as `23fe8a8a5c`). On the 1147
 rings of the 192 real polygons of the speed cells the tier decides all 1147, where the sum about
-the origin decides 943, and the function costs 0.62 of its instructions; the buffer runs at
-0.956, 0.906 and 0.568 of GEOSBuffer at radius 1, 50 and 500 and at 0.747 on the joints. CGAL
+the origin decides 943, and the function costs 0.62 of its instructions; the buffer runs at kernel speed 1.05, 1.10 and 1.76 against GEOSBuffer at radius 1, 50 and 500 and at 1.34 on the joints. CGAL
 judges every sign, 192 of 192 real rows and 2871 of 2871 polygon rows of the area ledger
 (`oracle-kit`, `cpwork/ringsign`). On the ledger the tier decides 4193 of 5716 rings, where the
 sum about the origin decides 4269: rings joining vertices within 1e-150 of the origin to vertices
