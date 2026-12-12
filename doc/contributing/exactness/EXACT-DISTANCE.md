@@ -209,7 +209,7 @@ product; the filters take their bounds from `dbl_cross2`, `dbl_dot2`, `dbl_cross
 magnitudes carry DBL_MIN; CGAL agrees on every row of its corpora, where master's `point_segm_within_approx`
 answers within wrongly on 7,227 of 300,000 cases and `arr_segment_position` misses the exact parameter on
 10,207 of 60,000; 25 of the 26 distance speed cells at parity with GEOS, `distance_curves` at 5.735 running
-no changed function), `fix/stbox-point-z-init` (PUSHED as MobilityDB #4150, `23edc7432b`: the z that
+no changed function), `fix/stbox-point-z-init` (PUSHED as MobilityDB #4150, `23edc7432b`, CI green 50 of 50: the z that
 `geo_set_stbox` declares for the coordinates of a point starts at 0.0, as in `tgeo_restrict.c`, and the Release
 build of the extension compiles it without a warning; no answer changes, and CGAL agrees
 with every bound of the box of 2000 points with and without Z), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
