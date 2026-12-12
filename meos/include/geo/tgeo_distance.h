@@ -176,6 +176,8 @@ typedef struct
   uint8 *state;     /**< Scratch parity and seen flag of each face, read by
                          #dist_geom_point_inside */
   int *touched;     /**< Scratch list of the faces a point crosses */
+  Edge one;         /**< The edge of a point, which @p segs reads */
+  DistBucket onebk; /**< The bucket of a point, which @p bks reads */
 } DistGeom;
 
 /**
@@ -269,7 +271,6 @@ extern int dist_temporal_far_scaled(const Temporal *temp,
   GSERIALIZED **g2);
 extern bool dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
-  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result);
 extern bool dist_temporal_nai(const Temporal *temp, const GSERIALIZED *gs,
@@ -279,8 +280,6 @@ extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_nad_init(DistCands *n);
 extern void dist_nad_settle(DistCands *n, double floor);
-extern void dist_segm_nad(const DistUnit *u, const DistGeom *g,
-  DistCands *n);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
 extern double dist_nad_exact(DistCands *n);

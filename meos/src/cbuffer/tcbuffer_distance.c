@@ -949,7 +949,7 @@ nad_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs)
 {
   double result;
   dist_temporal_nad(temp, gs, &tcbufferinst_disc, &tcbuffer_scale_pow2,
-    NULL, &nad_tcbuffer_geo_traversed, &result);
+    &nad_tcbuffer_geo_traversed, &result);
   return result;
 }
 

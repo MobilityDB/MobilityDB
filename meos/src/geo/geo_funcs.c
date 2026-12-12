@@ -169,11 +169,8 @@ extract_point(const LWPOINT *pt, MeosArray *edges)
   if (! pt->point || pt->point->npoints < 1)
     return;
   const POINT2D *p = getPoint2d_cp(pt->point, 0);
-  Edge e = {0};
-  e.x1 = e.x2 = e.xmin = e.xmax = p->x;
-  e.y1 = e.y2 = e.ymin = e.ymax = p->y;
-  e.dx = e.dy = e.length = 0;
-  e.etype = EDGE_POINT;
+  Edge e;
+  edge_set_point(&e, p->x, p->y);
   edge_set_tolerance(&e);
   edge_array_add(edges, &e);
   return;
@@ -21932,21 +21929,6 @@ gs_same_srid_flags(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   memcpy(&a, (const uint8_t *) gs1 + offsetof(GSERIALIZED, srid), 4);
   memcpy(&b, (const uint8_t *) gs2 + offsetof(GSERIALIZED, srid), 4);
   return a == b;
-}
-
-/**
- * @brief Return true if a geometry is a point, setting its number of points,
- * 0 where it is empty, read where the geometry starts (#gs_part_head)
- * @details A point holds one point or none: a point stating more is read by
- * its sort key, which reads its count against the end of its value and
- * raises the error of a value that cannot be read
- */
-static inline bool
-geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
-{
-  uint32_t type;
-  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
-  return type == POINTTYPE && *npoints <= 1;
 }
 
 /**

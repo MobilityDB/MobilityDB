@@ -325,8 +325,10 @@ dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g)
   }
   if (faces)
     meos_array_destroy(faces);
-  *g = (DistGeom) { segs, n, has_poly, gxmin, gymin, gxmax, gymax, NULL, 0,
-    NULL, edges, face, nfaces, state, touched };
+  *g = (DistGeom) { .segs = segs, .n = n, .has_poly = has_poly,
+    .xmin = gxmin, .ymin = gymin, .xmax = gxmax, .ymax = gymax,
+    .edges = edges, .face = face, .nfaces = nfaces, .state = state,
+    .touched = touched };
   return true;
 }
 
@@ -934,6 +936,16 @@ dist_segm_edge_mindist_below(double cx1, double cy1, double cx2, double cy2,
   /* A centre at rest against a segment */
   if (dcx == 0.0 && dcy == 0.0)
     return dist_rest_segment(cx1, cy1, r1, r2, e, NULL);
+  /* A centre moving against a point, a degenerate edge, with a constant
+   * radius: the point against the path of the centre, where the disc stands
+   * clear of it */
+  if (ax == bx && ay == by && r1 == r2)
+  {
+    const double p[2] = {ax, ay}, c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+    double clear = point_segment_distance_offset_exact(p, c1, c2, 2, r1);
+    if (clear > 0.0 || r1 == 0.0)
+      return clear;
+  }
   /* A point moving against the edge */
   if (r1 == 0.0 && r2 == 0.0)
     return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL);
@@ -1493,6 +1505,44 @@ dist_unit_thr2(double best, double rmax)
 }
 
 /**
+ * @brief Upper bound of the least of a running minimum (#dist_cands_bound),
+ * which only #dist_segm_nad changes, and the squared threshold of the prunes
+ * of a unit read for it and a largest radius (#dist_unit_thr2)
+ */
+typedef struct
+{
+  double best;   /**< The upper bound of the least, DBL_MAX before the first */
+  double rmax;   /**< The largest radius the threshold is read for */
+  double thr2;   /**< The squared threshold, read where best is not DBL_MAX */
+} DistThr;
+
+/** The bound of a running minimum holding no least (#dist_nad_init) */
+#define DIST_THR_UNSET ((DistThr) {DBL_MAX, 0.0, 0.0})
+
+/**
+ * @brief Read the squared threshold of the prunes for a least and a largest
+ * radius
+ */
+static inline void
+dist_thr_set(DistThr *c, double best, double rmax)
+{
+  c->best = best;
+  c->rmax = rmax;
+  c->thr2 = dist_unit_thr2(best, rmax);
+}
+
+/**
+ * @brief State of the walk of the nearest approach (#dist_nad_visit): the
+ * threshold held apart from the running minimum, whose address its growth
+ * takes, so that the walk keeps the threshold in registers
+ */
+typedef struct
+{
+  DistCands *n;  /**< The running minimum */
+  DistThr c;     /**< The squared threshold of its prunes */
+} DistNadWalk;
+
+/**
  * @brief Return true when the exact swept-disc solve against a straight edge
  * cannot improve the running minimum behind the squared threshold @p thr2
  * @details This reads the same signed-gap lower bound as #dist_unit_thr2 on the
@@ -1597,6 +1647,10 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
   bool bounded;
   if (cx1 == cx2 && cy1 == cy2)
     bounded = dist_rest_bounds(cx1, cy1, r1, r2, e, lo, hi);
+  else if (r1 == r2 && e->x1 == e->x2 && e->y1 == e->y2)
+    /* A point, a degenerate edge, against the path of the centre */
+    bounded = point_segment_bounds(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, lo,
+      hi);
   else if (r1 == r2)
     bounded = dist_moving_bounds(cx1, cy1, cx2, cy2, r1, e, lo, hi);
   else
@@ -1607,10 +1661,10 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
 
 /**
  * @brief Read the entry of a unit of a swept capsule, whose centre moves from
- * (cx1,cy1) to (cx2,cy2) with the largest radius @p rmax, against a geometry
- * and a running minimum @p best, @p set when one is held
+ * (cx1,cy1) to (cx2,cy2), against a geometry and the squared threshold
+ * @p thr2 of the prunes (#dist_unit_thr2), read where @p set
  * @details Sets @p box to the bounding box of the centre, xmin, ymin, xmax,
- * ymax, and @p thr2 to the squared threshold of the prunes. The distance of
+ * ymax. The distance of
  * the box of the centre to the box of the geometry, minus the largest radius,
  * is a lower bound on the unit's nearest approach (a box contains its
  * geometry, and every point of the unit lies within that radius of the
@@ -1622,21 +1676,24 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
  * or at the end of the unit lies inside a polygon of the geometry, so that
  * the swept region overlaps it, and 0 where its edges are to be walked
  */
-static int
-dist_unit_enter(double cx1, double cy1, double cx2, double cy2, double rmax,
-  const DistGeom *g, bool set, double best, double *box, double *thr2)
+static pg_attribute_always_inline int
+dist_unit_enter(double cx1, double cy1, double cx2, double cy2,
+  const DistGeom *g, bool set, double thr2, double *box)
 {
+  if (set)
+  {
+    /* The box of the geometry against the path of the centre, whose box is
+     * read only for a unit that passes */
+    const double glo[2] = {g->xmin, g->ymin}, ghi[2] = {g->xmax, g->ymax},
+      c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+    bool overlap;
+    if (geom_distance_box_beyond(glo, ghi, c1, c2, 2, thr2, &overlap))
+      return -1;
+  }
   box[0] = fmin(cx1, cx2);
   box[1] = fmin(cy1, cy2);
   box[2] = fmax(cx1, cx2);
   box[3] = fmax(cy1, cy2);
-  *thr2 = set ? dist_unit_thr2(best, rmax) : 0.0;
-  if (set)
-  {
-    if (box2d_distance_sqr(g->xmin, g->ymin, g->xmax, g->ymax,
-        box[0], box[1], box[2], box[3]) >= *thr2)
-      return -1;
-  }
   if (g->has_poly)
   {
     bool in1 = dist_geom_point_inside(cx1, cy1, g);
@@ -1651,31 +1708,45 @@ dist_unit_enter(double cx1, double cy1, double cx2, double cy2, double rmax,
 /**
  * @brief Update the running minimum with one swept-capsule unit, read as
  * #dist_segm_witness_walk reads it
+ * @param[in] u The unit
+ * @param[in] g The geometry
+ * @param[in,out] n The running minimum
+ * @param[in,out] c The squared threshold of the prunes, read again only where
+ * the least or the largest radius changes
+ * @return The upper bound of the least after the unit (#dist_cands_bound)
  */
-void
-dist_segm_nad(const DistUnit *u, const DistGeom *g, DistCands *n)
+static pg_attribute_always_inline double
+dist_segm_nad(const DistUnit *u, const DistGeom *g, DistCands *n, DistThr *c)
 {
   const double cx1 = u->cx1, cy1 = u->cy1, r1 = u->r1, cx2 = u->cx2,
     cy2 = u->cy2, r2 = u->r2;
   double rmax = fmax(r1, r2);
-  double box[4], thr2, best = dist_cands_bound(n);
-  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g, best != DBL_MAX,
-    best, box, &thr2);
+  double box[4], best = c->best;
+  bool set = (best != DBL_MAX);
+  if (set && rmax != c->rmax)
+    dist_thr_set(c, best, rmax);
+  double thr2 = set ? c->thr2 : 0.0;
+  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, g, set, thr2, box);
   if (enter < 0)
-    return;
+    return best;
   if (enter > 0)
   {
     n->best = 0.0;
-    return;
+    dist_thr_set(c, dist_cands_bound(n), rmax);
+    return c->best;
   }
   const double cxmin = box[0], cymin = box[1], cxmax = box[2],
     cymax = box[3];
   /* Bucket bounding-volume hierarchy: skip whole buckets of edges that are
    * farther than the running minimum, then the per-edge prune within a bucket */
+  /* A level whose box is that of the level above, one bucket in the
+   * geometry or one edge in a bucket, is read with the threshold that level
+   * was read with, so it prunes nothing more: the box of the geometry was
+   * read against the path of the centre, tighter than its box */
   for (int b = 0; b < g->nbk && best > 0.0; b++)
   {
     const DistBucket *bk = &g->bks[b];
-    if (best != DBL_MAX)
+    if (best != DBL_MAX && g->nbk > 1)
     {
       if (box2d_distance_sqr(bk->xmin, bk->ymin, bk->xmax, bk->ymax,
           cxmin, cymin, cxmax, cymax) >= thr2)
@@ -1687,15 +1758,19 @@ dist_segm_nad(const DistUnit *u, const DistGeom *g, DistCands *n)
       const Edge *ed = &g->segs[k];
       if (best != DBL_MAX)
       {
-        if (box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax,
-          cxmin, cymin, cxmax, cymax) >= thr2)
+        if (bk->n > 1 &&
+            box2d_distance_sqr(ed->xmin, ed->ymin, ed->xmax, ed->ymax,
+              cxmin, cymin, cxmax, cymax) >= thr2)
           continue;
         /* The same lower bound read on the exact centre segment instead of its
          * box, which rejects the survivors the box levels leave. A box bounds a
          * diagonal segment loosely, so the two levels differ at every radius,
          * the zero radius included: there the centre segment is the unit itself
-         * and the bound it gives is the unit's exact distance to the edge. */
-        if (! (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC) &&
+         * and the bound it gives is the unit's exact distance to the edge. A
+         * point is bounded on the centre segment by #dist_unit_nad_bounds,
+         * which reads it at once. */
+        if (! (ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC ||
+              ed->etype == EDGE_POINT) &&
             dist_edge_radius_prune(cx1, cy1, cx2, cy2, ed, thr2))
           continue;
       }
@@ -1724,9 +1799,13 @@ dist_segm_nad(const DistUnit *u, const DistGeom *g, DistCands *n)
       double old = best;
       best = dist_cands_bound(n);
       if (best < old)
-        thr2 = dist_unit_thr2(best, rmax);
+      {
+        dist_thr_set(c, best, rmax);
+        thr2 = c->thr2;
+      }
     }
   }
+  return best;
 }
 
 /**
@@ -1738,8 +1817,9 @@ dist_disc_nad(double cx, double cy, double r, const DistGeom *g)
 {
   DistUnit u = {cx, cy, r, cx, cy, r, 0, 0};
   DistCands n;
+  DistThr c = DIST_THR_UNSET;
   dist_nad_init(&n);
-  dist_segm_nad(&u, g, &n);
+  dist_segm_nad(&u, g, &n, &c);
   return fmax(dist_nad_exact(&n), 0.0);
 }
 
@@ -1772,9 +1852,8 @@ dist_segm_witness_walk(const DistUnit *u, const DistGeom *g, const double *wd,
   if (*wset && *wd <= 0.0)
     return 0;
   double rmax = fmax(u->r1, u->r2);
-  double box[4], thr2;
-  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, rmax, g, *wset, *wd, box,
-    &thr2);
+  double box[4], thr2 = *wset ? dist_unit_thr2(*wd, rmax) : 0.0;
+  int enter = dist_unit_enter(cx1, cy1, cx2, cy2, g, *wset, thr2, box);
   if (enter != 0)
     return enter < 0 ? 0 : enter;
   const double cxmin = box[0], cymin = box[1], cxmax = box[2],
@@ -3291,11 +3370,42 @@ nai_tpointseqset_linear_geo(const TSequenceSet *ss, const LWGEOM *geo,
  * @return False when the geometry has no usable edges (curved beyond circular
  * arcs, or otherwise unsupported), so the caller falls back
  */
+/** Most edges read in one bucket, in the order extracted (#dist_geom_build) */
+#define DIST_BUCKET_FEW 8
+
 bool
 dist_geom_build(const GSERIALIZED *gs, DistGeom *g)
 {
+  /* A point is read in place (#geo_point_npoints): one degenerate edge in
+   * one bucket, both held in the context */
+  uint32_t npoints;
+  if (geo_point_npoints(gs, &npoints) && npoints == 1)
+  {
+    const POINT2D *p = GSERIALIZED_POINT2D_P(gs);
+    memset(g, 0, sizeof(DistGeom));
+    edge_set_point(&g->one, p->x, p->y);
+    g->onebk = (DistBucket) {0, 1, p->x, p->y, p->x, p->y};
+    g->segs = &g->one;
+    g->n = 1;
+    g->xmin = g->xmax = p->x;
+    g->ymin = g->ymax = p->y;
+    g->bks = &g->onebk;
+    g->nbk = 1;
+    return true;
+  }
   if (! dist_geom_decompose(gs, g))
     return false;
+  /* A few edges are read in one bucket in the order extracted: the bucket
+   * level prunes nothing there that the edge boxes do not (#dist_segm_nad),
+   * and the sort would cost more than it saves */
+  if (g->n <= DIST_BUCKET_FEW)
+  {
+    DistBucket *bk = palloc(sizeof(DistBucket));
+    *bk = (DistBucket) {0, g->n, g->xmin, g->ymin, g->xmax, g->ymax};
+    g->bks = bk;
+    g->nbk = 1;
+    return true;
+  }
   int nbk = 0;
   Edge *sorted = palloc(sizeof(Edge) * g->n);
   int *sorted_face = g->face ? palloc(sizeof(int) * g->n) : NULL;
@@ -3320,10 +3430,11 @@ dist_geom_build(const GSERIALIZED *gs, DistGeom *g)
 void
 dist_geom_free(DistGeom *g)
 {
-  if (g->bks) pfree((void *) g->bks);
+  /* A point holds its edge and its bucket in place */
+  if (g->bks && g->bks != &g->onebk) pfree((void *) g->bks);
   if (g->edges)
     meos_array_destroy(g->edges);
-  else if (g->segs)
+  else if (g->segs && g->segs != &g->one)
     pfree((void *) g->segs);
   if (g->face) pfree(g->face);
   if (g->state) pfree(g->state);
@@ -3450,12 +3561,92 @@ dist_temporal_at_rest(const Temporal *temp, DistInstDisc disc, double *c,
 }
 
 /* The visit of #dist_temporal_nad: the running minimum, until it reaches 0 */
-static bool
+static pg_attribute_always_inline bool
 dist_nad_visit(void *w, const DistUnit *u, const DistGeom *g)
 {
-  DistCands *n = (DistCands *) w;
-  dist_segm_nad(u, g, n);
-  return dist_cands_bound(n) > 0.0;
+  DistNadWalk *v = (DistNadWalk *) w;
+  return dist_segm_nad(u, g, v->n, &v->c) > 0.0;
+}
+
+/**
+ * @brief Read first, at rest, the instant of a temporal value nearest the
+ * centre of the box of the geometry, which seeds the least of the walk of the
+ * nearest approach so that its prunes hold from its first unit
+ * @details An instant at rest is a point of the value, so its distance is
+ * never below the nearest approach and the least of the walk stays its exact
+ * value; the instant is chosen by its squared distance to the centre, which
+ * reads no box, among one instant in the square root of their number, which
+ * leaves a bound a few units from the least for the walk to settle
+ */
+static pg_attribute_always_inline void
+dist_nad_seed(const Temporal *temp, DistInstDisc disc, const DistGeom *g,
+  DistNadWalk *v)
+{
+  const double gx = 0.5 * (g->xmin + g->xmax), gy = 0.5 * (g->ymin + g->ymax);
+  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
+    (const TSequenceSet *) temp : NULL;
+  int nseq = ss ? ss->count : 1;
+  const TSequence *nseqp = NULL;
+  int nj = 0, nstep = 1;
+  double nd2 = DBL_MAX;
+  for (int i = 0; i < nseq; i++)
+  {
+    const TSequence *seq = ss ? TSEQUENCESET_SEQ_N(ss, i) :
+      (const TSequence *) temp;
+    TPointSeqReader r;
+    tpointseq_reader_init(&r, seq);
+    int step = (int) sqrt((double) seq->count);
+    for (int j = 0; j < seq->count; j += step)
+    {
+      double x, y, rad;
+      disc(tpointseq_reader_inst(&r, j), &x, &y, &rad);
+      double d2 = (x - gx) * (x - gx) + (y - gy) * (y - gy);
+      if (d2 < nd2)
+      {
+        nd2 = d2;
+        nseqp = seq;
+        nj = j;
+        nstep = step;
+      }
+    }
+  }
+  if (! nseqp)
+    return;
+  /* The instants about the nearest sample, between its two neighbours */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, nseqp);
+  const TInstant *near = tpointseq_reader_inst(&r, nj);
+  int lo = nj - nstep + 1, hi = nj + nstep - 1;
+  if (lo < 0) lo = 0;
+  if (hi > nseqp->count - 1) hi = nseqp->count - 1;
+  for (int j = lo; j <= hi; j++)
+  {
+    const TInstant *inst = tpointseq_reader_inst(&r, j);
+    double x, y, rad;
+    disc(inst, &x, &y, &rad);
+    double d2 = (x - gx) * (x - gx) + (y - gy) * (y - gy);
+    if (d2 < nd2)
+    {
+      nd2 = d2;
+      near = inst;
+    }
+  }
+  /* The instant seeds the walk with what it reads exactly, a distance the
+   * value attains, and with the upper bound of what it holds as candidates,
+   * which it does not pass on: the instant ends the units about it, which the
+   * walk reads, and whose lower bounds stay below that upper bound */
+  DistUnit u;
+  dist_unit_at_rest(near, disc, &u);
+  DistCands s;
+  dist_nad_init(&s);
+  DistNadWalk sv = {&s, DIST_THR_UNSET};
+  dist_nad_visit(&sv, &u, g);
+  if (s.best < v->n->best)
+    v->n->best = s.best;
+  v->n->minhi = ival_fmin(s.minhi, v->n->minhi);
+  dist_cands_free(&s);
+  dist_thr_set(&v->c, dist_cands_bound(v->n), u.r1);
+  return;
 }
 
 /* The visit of #dist_temporal_nai: the running witness, until it meets */
@@ -3509,15 +3700,13 @@ dist_temporal_far_scaled(const Temporal *temp, const GSERIALIZED *gs,
  * @details Operands reaching #GEO_FAR_MAGNITUDE are read scaled by an exact
  * power of two, the temporal value by @p scale, since a difference of two of
  * their coordinates can leave the doubles inside the kernels
- * (#geom_distance2d). A point is answered by @p point where it is given, and
- * a geometry that does not decompose into edges by @p undecomposed where it
- * is given, each at the scale it is read at.
+ * (#geom_distance2d). A geometry that does not decompose into edges is
+ * answered by @p undecomposed where it is given, at the scale it is read at.
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
-bool
-dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
+static pg_attribute_always_inline bool
+dist_temporal_nad_body(const Temporal *temp, const GSERIALIZED *gs,
   DistInstDisc disc, DistTempScale scale,
-  double (*point)(const Temporal *, const POINT2D *),
   double (*undecomposed)(const Temporal *, const GSERIALIZED *),
   double *result)
 {
@@ -3531,19 +3720,13 @@ dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (scaled > 0)
   {
-    bool found = dist_temporal_nad(t2, g2, disc, scale, point, undecomposed,
+    bool found = dist_temporal_nad(t2, g2, disc, scale, undecomposed,
       result);
     pfree(t2); pfree(g2);
     if (found && *result >= 0.0)
       *result /= GEO_FAR_SCALE;
     return found;
   }
-  if (point && gserialized_get_type(gs) == POINTTYPE)
-  {
-    *result = point(temp, GSERIALIZED_POINT2D_P(gs));
-    return true;
-  }
-
   DistGeom g;
   if (! dist_geom_build(gs, &g))
   {
@@ -3553,12 +3736,28 @@ dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
     return true;
   }
   DistCands n;
+  DistNadWalk v = {&n, DIST_THR_UNSET};
   dist_nad_init(&n);
-  dist_temporal_units(temp, disc, &g, &dist_nad_visit, &n);
+  if (temp->subtype != TINSTANT)
+    dist_nad_seed(temp, disc, &g, &v);
+  dist_temporal_units(temp, disc, &g, &dist_nad_visit, &v);
   double best = dist_nad_exact(&n);
   dist_geom_free(&g);
   *result = best < 0.0 ? 0.0 : best;
   return true;
+}
+
+/**
+ * @brief Nearest approach distance between a temporal value read as discs and
+ * a geometry (#dist_temporal_nad_body)
+ */
+bool
+dist_temporal_nad(const Temporal *temp, const GSERIALIZED *gs,
+  DistInstDisc disc, DistTempScale scale,
+  double (*undecomposed)(const Temporal *, const GSERIALIZED *),
+  double *result)
+{
+  return dist_temporal_nad_body(temp, gs, disc, scale, undecomposed, result);
 }
 
 /**
@@ -3668,15 +3867,10 @@ tpointinst_disc(const TInstant *inst, double *x, double *y, double *r)
   *x = p->x; *y = p->y; *r = 0.0;
 }
 
-static double nad_tpoint_point_exact(const Temporal *temp,
-  const POINT2D *pt);
-
 /**
  * @brief Nearest approach distance between a planar temporal point
  * and a geometry; returns false when the geometry does not decompose
  * (#dist_temporal_nad)
- * @details A point is answered by #nad_tpoint_point_exact, the other
- * geometries by the swept-disc engine
  * @note The distance is -1.0 where reading far coordinates raises an error
  */
 static bool
@@ -3686,8 +3880,8 @@ nad_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   assert(temp); assert(gs); assert(result);
   assert(tpoint_type(temp->temptype));
-  return dist_temporal_nad(temp, gs, &tpointinst_disc, &tgeo_scale_pow2,
-    &nad_tpoint_point_exact, NULL, result);
+  return dist_temporal_nad_body(temp, gs, &tpointinst_disc, &tgeo_scale_pow2,
+    NULL, result);
 }
 
 /*****************************************************************************/
@@ -4492,106 +4686,6 @@ nad_tpoint_tpoint_exact(const Temporal *temp1, const Temporal *temp2)
   bool shared;
   double result = tpoint_motion_walk(temp1, temp2, MOTION_NAD, 0.0, &shared);
   return shared ? result : -1.0;
-}
-
-/** State of the walk #tpoint_point_nad_visit */
-typedef struct
-{
-  double p[2];         /**< The point */
-  DistCands s;         /**< Segments held by their bounds, and the least */
-  double up;           /**< The least found (#dist_cands_bound) */
-  double up2;          /**< Its square moved up past its rounding, which
-                            #geom_distance_box_beyond reads */
-} TPointPointNad;
-
-/**
- * @brief Set the least found of #tpoint_point_nad_visit and its square, read
- * again only where a segment is held or an instant answered
- */
-static inline void
-tpoint_point_nad_bound(TPointPointNad *v)
-{
-  v->up = dist_cands_bound(&v->s);
-  v->up2 = geom_distance_bound_sqr(v->up);
-}
-
-/**
- * @brief Answer exactly a segment held by #tpoint_point_nad_visit, whose
- * payload is the point and the two ends of the segment
- * (#point_segment_distance_offset_exact)
- * @return Whether the distance is zero, which decides the least
- */
-static bool
-tpoint_point_nad_answer(DistCands *s, const void *payload)
-{
-  const double *pl = (const double *) payload;
-  return dist_cands_point_segment(s, pl, pl + 2, pl + 4, 2);
-}
-
-/**
- * @brief Read one unit of a temporal point against a point at rest for the
- * nearest approach, as #geom_distance_walk reads a pair of segments: a
- * segment whose box lies beyond the least found (#geom_distance_box_beyond)
- * or whose lower bound (#point_segment_bounds) exceeds it is passed over, the
- * others held by their bounds for #dist_cands_settle; an instant at rest is
- * answered at once (#dist_rest_point)
- * @return Whether the walk goes on, until the distance is zero
- */
-static pg_attribute_always_inline bool
-tpoint_point_nad_visit(void *w, const DistUnit *u, const DistGeom *g UNUSED)
-{
-  TPointPointNad *v = (TPointPointNad *) w;
-  DistCands *s = &v->s;
-  const double *p = v->p;
-  if (u->cx1 == u->cx2 && u->cy1 == u->cy2)
-  {
-    double d = dist_rest_point(u->cx1, u->cy1, 0.0, 0.0, p[0], p[1], NULL);
-    if (d < s->best)
-    {
-      s->best = d;
-      tpoint_point_nad_bound(v);
-    }
-    return s->best > 0.0;
-  }
-  const double a[2] = {u->cx1, u->cy1}, b[2] = {u->cx2, u->cy2};
-  double lo = 0.0, hi = INFINITY;
-  bool overlap;
-  /* The gap of the point and the box of the segment against the square of
-   * the least found moved up past its rounding */
-  if (geom_distance_box_beyond(p, p, a, b, 2, v->up2, &overlap))
-    return true;
-  if (point_segment_bounds(p[0], p[1], a[0], a[1], b[0], b[1], 0.0, &lo,
-        &hi) && lo > v->up)
-    return true;
-  double *pl = (double *) dist_cands_push(s, lo, hi);
-  pl[0] = p[0]; pl[1] = p[1];
-  pl[2] = a[0]; pl[3] = a[1];
-  pl[4] = b[0]; pl[5] = b[1];
-  if (hi < v->up)
-    tpoint_point_nad_bound(v);
-  return true;
-}
-
-/**
- * @brief Return the nearest approach distance between a planar temporal
- * point and a point, the double nearest its exact value
- * @details One walk over the units of the temporal point
- * (#dist_temporal_units, #tpoint_point_nad_visit), then the segments held
- * answered exactly by increasing lower bound (#dist_cands_settle)
- * @pre Neither operand reaches #GEO_FAR_MAGNITUDE (#dist_temporal_far_scaled)
- */
-static double
-nad_tpoint_point_exact(const Temporal *temp, const POINT2D *pt)
-{
-  TPointPointNad v;
-  v.p[0] = pt->x;
-  v.p[1] = pt->y;
-  dist_cands_init(&v.s, 6 * sizeof(double), 0.0, INFINITY);
-  tpoint_point_nad_bound(&v);
-  dist_temporal_units(temp, &tpointinst_disc, NULL, &tpoint_point_nad_visit,
-    &v);
-  double result = dist_cands_exact(&v.s, &tpoint_point_nad_answer);
-  return (result < 0.0) ? 0.0 : result;
 }
 
 /**

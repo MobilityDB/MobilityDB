@@ -2062,6 +2062,19 @@ edge_set_tolerance(Edge *e)
 }
 
 /**
+ * @brief Set an edge to a point, a degenerate edge of no length, with no
+ * tolerance (#edge_set_tolerance)
+ */
+static inline void
+edge_set_point(Edge *e, double x, double y)
+{
+  memset(e, 0, sizeof(Edge));
+  e->x1 = e->x2 = e->xmin = e->xmax = x;
+  e->y1 = e->y2 = e->ymin = e->ymax = y;
+  e->etype = EDGE_POINT;
+}
+
+/**
  * @brief Return true if a point lies within a given distance of a segment
  * @details The tolerance is a DISTANCE. The cross and dot products below are
  * areas, so each is compared against that distance multiplied by the size of
@@ -2363,6 +2376,21 @@ gs_part_head(const uint8_t *p, uint32_t *type, uint32_t *num)
 
 extern bool gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
   GsPartKind *kind);
+
+/**
+ * @brief Return true if a geometry is a point, setting its number of points,
+ * 0 where it is empty, read where the geometry starts (#gs_part_head)
+ * @details A point holds one point or none: a point stating more is read by
+ * its sort key, which reads its count against the end of its value and
+ * raises the error of a value that cannot be read
+ */
+static inline bool
+geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
+{
+  uint32_t type;
+  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
+  return type == POINTTYPE && *npoints <= 1;
+}
 
 /**
  * @brief Set a point to a view of the non-empty point serialized in a
