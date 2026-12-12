@@ -15,5 +15,7 @@ var searchData=
   ['disttempscale_12',['DistTempScale',['../tgeo__distance_8h_ab2bbc70295103d3a09eef47f62f41d6a.html#ab2bbc70295103d3a09eef47f62f41d6a',1,'tgeo_distance.h']]],
   ['distunitimprove_13',['DistUnitImprove',['../meos_2src_2geo_2tgeo__distance_8c_a7df7b6d0f8e5d68d09bf744577a8a28a.html#a7df7b6d0f8e5d68d09bf744577a8a28a',1,'tgeo_distance.c']]],
   ['distunitvisit_14',['DistUnitVisit',['../meos_2src_2geo_2tgeo__distance_8c_a21d02cfed3470193666d2c633b82bb69.html#a21d02cfed3470193666d2c633b82bb69',1,'tgeo_distance.c']]],
-  ['dyadicpred_15',['DyadicPred',['../geo__dyadic_8h_a67a3452b94d693ce444de9e05754e0b4.html#a67a3452b94d693ce444de9e05754e0b4',1,'geo_dyadic.h']]]
+  ['dyadicaskfn_15',['DyadicAskFn',['../geo__dyadic_8h_ae22ba92924772340ca95433ac7e27c51.html#ae22ba92924772340ca95433ac7e27c51',1,'geo_dyadic.h']]],
+  ['dyadicpred_16',['DyadicPred',['../geo__dyadic_8h_a67a3452b94d693ce444de9e05754e0b4.html#a67a3452b94d693ce444de9e05754e0b4',1,'geo_dyadic.h']]],
+  ['dyadicprepfn_17',['DyadicPrepFn',['../geo__dyadic_8h_aaab56c402160842c4f613ad63e7170e3.html#aaab56c402160842c4f613ad63e7170e3',1,'geo_dyadic.h']]]
 ];
