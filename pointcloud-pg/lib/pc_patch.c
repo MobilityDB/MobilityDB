@@ -274,6 +274,13 @@ PCPATCH *pc_patch_from_wkb(const PCSCHEMA *s, uint8_t *wkb, size_t wkbsize)
     return NULL; /* MEOS */
   }
 
+  /* Endian flag, pcid, compression and number of points */
+  if (wkbsize < 1 + 4 + 4 + 4)
+  {
+    pcerror("%s: wkb shorter than its header", __func__);
+    return NULL;
+  }
+
   /*
    * It is possible for the WKB compression to be different from the
    * schema compression at this point. The schema compression is only
