@@ -263,7 +263,7 @@ MEOS_ERR_TEXT_INPUT (22P02), 3,100 WKBs and 15 hex strings accepted and refused 
 `fix/pointcloud-sigbits-full-width-shift`, MobilityDB #4141, merged as `e4baf55826`: the vendored significant-bits codec stating the common
 value where it shifted a word by its width, 12 sites under -fsanitize=shift falling to 0, a patch
 holding no unique bit read as its common values 8 and 16 where libmeos read 9 and 17, the encoder
-writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`: the reader of
+writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`, MobilityDB #4147: the reader of
 one point holding its offset in bits in a size_t, pcpatch_point_n reading every X of a uint8
 dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong; left: whether the
 symbols shared by the point cloud library and MobilityDB interpose when both are loaded) and
