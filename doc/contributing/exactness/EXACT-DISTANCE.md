@@ -216,7 +216,7 @@ with every bound of the box of 2000 points with and without Z), `refactor/lwgeom
 #4154, merged as `904764372f`: fifteen functions read the liblwgeom geometries of two serialized geometries through
 `geom_lwgeom_pair` of `postgis_funcs.c`, `ensure_same_geom` of `trgeo_utils.c` among them, each keeping its own
 answer for a geometry that cannot be read; CGAL agrees with `geom_distance2d` on 1924 of 1924 rows, and
-`distance_geo` reads a kernel speed of 7.04), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
+`distance_geo` reads a kernel speed of 7.052), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
 the negation of the relate engine's intersects, and `geo_intersects2d_ctx` and `edge_intersect`, the last copy of
 the intersects engine, are removed; CGAL's exact circular kernel agrees on all 1200 curve pairs read through
 eDisjoint, the eDisjoint walk at a kernel speed of 1.43 against `GEOSPreparedIntersects`; left: the arc span read in doubles
