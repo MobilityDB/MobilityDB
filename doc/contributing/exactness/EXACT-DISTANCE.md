@@ -271,7 +271,7 @@ holding no unique bit read as its common values 8 and 16 where libmeos read 9 an
 writing the same bytes over 744 dimensions; `fix/pointcloud-sigbits-point-offset`, MobilityDB #4147: the reader of
 one point holding its offset in bits in a size_t, pcpatch_point_n reading every X of a uint8
 dimension of 4 unique bits where it read 36 of 100 and 236 of 300 points wrong;
-`fix/pointcloud-input-refuses-malformed-patch`: the vendored dimensional WKB reader testing each
+`fix/pointcloud-input-refuses-malformed-patch`, MobilityDB #4152: the vendored dimensional WKB reader testing each
 dimension against what its compression reads, the pcpatch input of the extension built from the
 tree ending the backend on 410 of 1,716 malformed patches and reading 1,298 as a patch, refusing
 all 1,716; left: whether the
