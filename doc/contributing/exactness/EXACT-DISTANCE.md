@@ -212,8 +212,8 @@ answers within wrongly on 7,227 of 300,000 cases and `arr_segment_position` miss
 no changed function), `fix/stbox-point-z-init` (PUSHED as MobilityDB #4150, `23edc7432b`, CI green 50 of 50: the z that
 `geo_set_stbox` declares for the coordinates of a point starts at 0.0, as in `tgeo_restrict.c`, and the Release
 build of the extension compiles it without a warning; no answer changes, and CGAL agrees
-with every bound of the box of 2000 points with and without Z), `refactor/lwgeom-pair` (PUSHED as MobilityDB
-#4154, `4898fe5de8`: fifteen functions read the liblwgeom geometries of two serialized geometries through
+with every bound of the box of 2000 points with and without Z), `refactor/lwgeom-pair` (MobilityDB
+#4154, merged as `904764372f`: fifteen functions read the liblwgeom geometries of two serialized geometries through
 `geom_lwgeom_pair` of `postgis_funcs.c`, `ensure_same_geom` of `trgeo_utils.c` among them, each keeping its own
 answer for a geometry that cannot be read; CGAL agrees with `geom_distance2d` on 1924 of 1924 rows, and
 `distance_geo` reads 0.142 of GEOS alone), `fix/arc-edge-underflow`, `fix/etouches-disc-exact` (MobilityDB #4117, merged as `fd9cdc283d`: eDisjoint of a temporal geometry reads `datum_geom_disjoint2d`,
