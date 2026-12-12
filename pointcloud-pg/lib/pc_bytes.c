@@ -1406,6 +1406,99 @@ int pc_bytes_serialize(const PCBYTES *pcb, uint8_t *buf, size_t *size)
   return PC_SUCCESS;
 }
 
+/* A word of a significant-bits dimension as its WKB states it */
+static uint64_t pc_bytes_wkb_word(const uint8_t *bytes, size_t size,
+                                  int flip_endian)
+{
+  uint64_t result = 0;
+  int little = (machine_endian() == PC_NDR) != (flip_endian != 0);
+  for (size_t i = 0; i < size; i++)
+  {
+    size_t j = little ? size - 1 - i : i;
+    result = (result << 8) | bytes[j];
+  }
+  return result;
+}
+
+#define PC_BYTES_WKB_INFLATE_CHUNK 16384
+
+/*
+ * The bytes of a dimension of a dimensional patch WKB hold what their
+ * compression reads for the points of the patch. An uncompressed dimension
+ * holds a value per point. A run-length one holds runs of a count byte and
+ * a value, which together cover the points. A significant-bits one holds two
+ * words of the size of the value, the number of unique bits, at most the
+ * bits of a word, and the common bits, then the unique bits of the points
+ * packed in words, the first of which is read even when no bit is unique. A
+ * zlib one holds a stream that inflates to a value per point.
+ */
+int pc_bytes_wkb_valid(const uint8_t *bytes, size_t size, uint8_t compression,
+                       size_t valsize, uint32_t npoints, int flip_endian)
+{
+  switch (compression)
+  {
+  case PC_DIM_NONE:
+    return size == (size_t)npoints * valsize;
+  case PC_DIM_RLE:
+  {
+    size_t run = 1 + valsize;
+    size_t covered = 0;
+    if (size % run != 0)
+      return PC_FALSE;
+    for (size_t r = 0; r < size; r += run)
+      covered += bytes[r];
+    return covered == npoints;
+  }
+  case PC_DIM_SIGBITS:
+  {
+    size_t wordbits = 8 * valsize;
+    uint64_t nbits;
+    size_t words;
+    if (valsize != 1 && valsize != 2 && valsize != 4 && valsize != 8)
+      return PC_FALSE;
+    if (size < 2 * valsize)
+      return PC_FALSE;
+    nbits = pc_bytes_wkb_word(bytes, valsize, flip_endian);
+    if (nbits > wordbits)
+      return PC_FALSE;
+    words = npoints == 0
+                ? 0
+                : ((size_t)npoints * nbits + wordbits - 1) / wordbits;
+    if (npoints > 0 && words == 0)
+      words = 1;
+    return size >= (2 + words) * valsize;
+  }
+  case PC_DIM_ZLIB:
+  {
+    /* The stream inflates into a buffer of fixed size while its bytes are
+     * counted, so that the number of points the WKB states sizes no
+     * allocation; the reading stops at the first byte beyond the values,
+     * which tells a stream holding more */
+    size_t expected = (size_t)npoints * valsize;
+    uint8_t out[PC_BYTES_WKB_INFLATE_CHUNK];
+    size_t total = 0;
+    z_stream strm;
+    int ret;
+    memset(&strm, 0, sizeof(z_stream));
+    if (inflateInit(&strm) != Z_OK)
+      return PC_FALSE;
+    strm.next_in = (Bytef *)bytes;
+    strm.avail_in = (uInt)size;
+    do
+    {
+      strm.next_out = out;
+      strm.avail_out = (uInt)sizeof(out);
+      ret = inflate(&strm, Z_NO_FLUSH);
+      total += sizeof(out) - strm.avail_out;
+    } while (ret == Z_OK && total <= expected);
+    inflateEnd(&strm);
+    return ret == Z_STREAM_END && total == expected;
+  }
+  default:
+    return PC_FALSE;
+  }
+}
+
 int pc_bytes_deserialize(const uint8_t *buf, const PCDIMENSION *dim,
                          PCBYTES *pcb, int readonly, int flip_endian)
 {

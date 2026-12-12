@@ -171,6 +171,70 @@ static void test_patch_hex_in()
 /*
  * Write an uncompressed patch out to hex
  */
+/* Read a dimensional patch of simpleschema from its hex WKB */
+static PCPATCH *patch_dimensional_from_hex(const char *head, const char *x,
+                                           const char *tail)
+{
+  char hexbuf[256];
+  uint8_t *wkb;
+  PCPATCH *pa;
+  size_t hexsize;
+  snprintf(hexbuf, sizeof(hexbuf), "%s%s%s", head, x, tail);
+  hexsize = strlen(hexbuf);
+  wkb = pc_bytes_from_hexbytes(hexbuf, hexsize);
+  pa = pc_patch_from_wkb(simpleschema, wkb, hexsize / 2);
+  pcfree(wkb);
+  return pa;
+}
+
+static void test_patch_dimensional_wkb_invalid()
+{
+  // Little endian, pcid 0, dimensional, 2 points
+  const char *head = "01000000000100000002000000";
+  // X uncompressed, 8 bytes, the values 2 and 2
+  const char *x = "00080000000200000002000000";
+  // Y, Z and Intensity uncompressed
+  const char *yzi = "00080000000300000003000000"
+                    "00080000000500000005000000"
+                    "000400000006000800";
+  PCPATCH *pa;
+
+  /* The dimensions hold the two points */
+  pa = patch_dimensional_from_hex(head, x, yzi);
+  CU_ASSERT_PTR_NOT_NULL(pa);
+  if (pa)
+  {
+    CU_ASSERT_EQUAL(pa->npoints, 2);
+    pc_patch_free(pa);
+  }
+
+  /* X run-length, 5 bytes, one run of 1 point of the value 2 */
+  pa = patch_dimensional_from_hex(head, "01050000000102000000", yzi);
+  CU_ASSERT_PTR_NULL(pa);
+
+  /* X significant bits, 12 bytes, 40 unique bits of a 32-bit word, the
+   * common bits and a word */
+  pa = patch_dimensional_from_hex(
+      head, "020C000000280000000000000000000000", yzi);
+  CU_ASSERT_PTR_NULL(pa);
+
+  /* The WKB ends within the last dimension */
+  pa = patch_dimensional_from_hex(head, x, "00080000000300000003000000"
+                                           "00080000000500000005000000"
+                                           "0004000000060008");
+  CU_ASSERT_PTR_NULL(pa);
+
+  /* A byte follows the last dimension */
+  pa = patch_dimensional_from_hex(head, x, "00080000000300000003000000"
+                                           "00080000000500000005000000"
+                                           "00040000000600080000");
+  CU_ASSERT_PTR_NULL(pa);
+
+  /* The WKB ends within its header */
+  pa = patch_dimensional_from_hex("0100000000010000", "", "");
+  CU_ASSERT_PTR_NULL(pa);
+}
+
 static void test_patch_hex_out()
 {
   // 00 endian
@@ -1319,6 +1383,7 @@ static void test_patch_transform_compression_none()
 CU_TestInfo patch_tests[] = {
     PC_TEST(test_endian_flip),
     PC_TEST(test_patch_hex_in),
+    PC_TEST(test_patch_dimensional_wkb_invalid),
     PC_TEST(test_patch_hex_out),
     PC_TEST(test_schema_xy),
     PC_TEST(test_patch_dimensional),
