@@ -76,7 +76,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>A pair of segments whose distance may be the least, a point being a segment of no length, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>)  
+<p>A pair of segments whose distance may be the least, a point being a segment of no length, or a pair of edges one of which at least is an arc, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>)  
  <a href="structGeomDistanceCand.html#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -93,9 +93,14 @@ Data Fields</h2></td></tr>
 <tr class="memitem:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_a5fd0b0779e39e2e31bb18bfa237a8fdb.html#a5fd0b0779e39e2e31bb18bfa237a8fdb">idx</a></td></tr>
 <tr class="memdesc:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its place in the walk, which orders the pairs of equal distance where the walk sets the pair answering it, 0 otherwise.  <a href="structGeomDistanceCand_a5fd0b0779e39e2e31bb18bfa237a8fdb.html#a5fd0b0779e39e2e31bb18bfa237a8fdb">More...</a><br /></td></tr>
 <tr class="separator:a5fd0b0779e39e2e31bb18bfa237a8fdb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a189929352637b982ef2c2fbfd43adf24"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structExactArc.html">ExactArc</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_a189929352637b982ef2c2fbfd43adf24.html#a189929352637b982ef2c2fbfd43adf24">p</a></td></tr>
+<tr class="separator:a189929352637b982ef2c2fbfd43adf24"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9382b5e4b195bd98d6f7fdb9ef152384"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structExactArc.html">ExactArc</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomDistanceCand_a9382b5e4b195bd98d6f7fdb9ef152384.html#a9382b5e4b195bd98d6f7fdb9ef152384">q</a></td></tr>
+<tr class="memdesc:a9382b5e4b195bd98d6f7fdb9ef152384"><td class="mdescLeft">&#160;</td><td class="mdescRight">The arc of the first edge and of the second, in place of its ends, or NULL for a point or a segment (<a class="el" href="postgis__funcs_8c_a78fc3adf4c5c0b653fd3e0a977f7562f.html#a78fc3adf4c5c0b653fd3e0a977f7562f" title="Return the double nearest the distance in 2D of two geometries read into their parts.">geom_curve_parts_distance</a>)  <a href="structGeomDistanceCand_a9382b5e4b195bd98d6f7fdb9ef152384.html#a9382b5e4b195bd98d6f7fdb9ef152384">More...</a><br /></td></tr>
+<tr class="separator:a9382b5e4b195bd98d6f7fdb9ef152384"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >A pair of segments whose distance may be the least, a point being a segment of no length, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>) </p>
+<div class="textblock"><p >A pair of segments whose distance may be the least, a point being a segment of no length, or a pair of edges one of which at least is an arc, and its place in the walk (<a class="el" href="structGeomDistanceCands.html" title="The candidates of a distance walk, in two or three coordinates: the pairs of segments its first tier ...">GeomDistanceCands</a>) </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>meos/src/geo/<a class="el" href="postgis__funcs_8c.html">postgis_funcs.c</a></li>
 </ul>

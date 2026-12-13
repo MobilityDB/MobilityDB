@@ -76,26 +76,38 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>The edges and the parts of a geometry.  
+<p>The point arrays and the parts of a geometry (<a class="el" href="postgis__funcs_8c_a4f48156aa57e6ecd745769fed81430b4.html#a4f48156aa57e6ecd745769fed81430b4" title="Return true if a serialized geometry is read in place into its parts (geom_curve_parts),...">geom_curve_parts_init</a>)  
  <a href="structGeomCurveParts.html#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Data Fields</h2></td></tr>
-<tr class="memitem:aabd7f63102423d5e65033222a397e971"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_aabd7f63102423d5e65033222a397e971.html#aabd7f63102423d5e65033222a397e971">capedges</a></td></tr>
-<tr class="separator:aabd7f63102423d5e65033222a397e971"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2f09a077d3f281b5b1546624a27044c6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_a2f09a077d3f281b5b1546624a27044c6.html#a2f09a077d3f281b5b1546624a27044c6">boxed</a></td></tr>
+<tr class="memdesc:a2f09a077d3f281b5b1546624a27044c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether their boxes are read (<a class="el" href="postgis__funcs_8c_a373789423ccf2af3c02e80b6deacf46a.html#a373789423ccf2af3c02e80b6deacf46a" title="Read the boxes of the point arrays and of the parts of a geometry, once: a straight point array is he...">geom_curve_parts_boxes</a>)  <a href="structGeomCurveParts_a2f09a077d3f281b5b1546624a27044c6.html#a2f09a077d3f281b5b1546624a27044c6">More...</a><br /></td></tr>
+<tr class="separator:a2f09a077d3f281b5b1546624a27044c6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adf0f5e0c0ce1bfebd7c914140366e341"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_adf0f5e0c0ce1bfebd7c914140366e341.html#adf0f5e0c0ce1bfebd7c914140366e341">capparts</a></td></tr>
 <tr class="separator:adf0f5e0c0ce1bfebd7c914140366e341"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a55915443ff77ef14d62c6940d3f04ff7"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_a55915443ff77ef14d62c6940d3f04ff7.html#a55915443ff77ef14d62c6940d3f04ff7">capruns</a></td></tr>
+<tr class="separator:a55915443ff77ef14d62c6940d3f04ff7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab7ca4f19ba76baecd52fc8363a4047d8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGeomCurveEdge.html">GeomCurveEdge</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_ab7ca4f19ba76baecd52fc8363a4047d8.html#ab7ca4f19ba76baecd52fc8363a4047d8">edges</a></td></tr>
+<tr class="memdesc:ab7ca4f19ba76baecd52fc8363a4047d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The edges of its point arrays stepped, room for as many as their points, NULL until one is (<a class="el" href="postgis__funcs_8c_abf7fe0770cb9286e0fd9f19593a93bd4.html#abf7fe0770cb9286e0fd9f19593a93bd4" title="Return the edges of a point array of a geometry, stepped once (geom_curve_run_step) into the array of...">geom_curve_run_edges</a>)  <a href="structGeomCurveParts_ab7ca4f19ba76baecd52fc8363a4047d8.html#ab7ca4f19ba76baecd52fc8363a4047d8">More...</a><br /></td></tr>
 <tr class="separator:ab7ca4f19ba76baecd52fc8363a4047d8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa9178867157df2840fd833705ba35e7a"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_aa9178867157df2840fd833705ba35e7a.html#aa9178867157df2840fd833705ba35e7a">nedges</a></td></tr>
-<tr class="separator:aa9178867157df2840fd833705ba35e7a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1e42cb7384ce22bbc855112dc292eb90"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_a1e42cb7384ce22bbc855112dc292eb90.html#a1e42cb7384ce22bbc855112dc292eb90">nedges</a></td></tr>
+<tr class="memdesc:a1e42cb7384ce22bbc855112dc292eb90"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of the edges stepped.  <a href="structGeomCurveParts_a1e42cb7384ce22bbc855112dc292eb90.html#a1e42cb7384ce22bbc855112dc292eb90">More...</a><br /></td></tr>
+<tr class="separator:a1e42cb7384ce22bbc855112dc292eb90"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a5fa3049e5f17399dc2720f69b93bf9"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_a7a5fa3049e5f17399dc2720f69b93bf9.html#a7a5fa3049e5f17399dc2720f69b93bf9">nparts</a></td></tr>
 <tr class="separator:a7a5fa3049e5f17399dc2720f69b93bf9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2acf90258c81874792693f2dd9ce8aab"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_a2acf90258c81874792693f2dd9ce8aab.html#a2acf90258c81874792693f2dd9ce8aab">npoints</a></td></tr>
+<tr class="memdesc:a2acf90258c81874792693f2dd9ce8aab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of the points of its point arrays.  <a href="structGeomCurveParts_a2acf90258c81874792693f2dd9ce8aab.html#a2acf90258c81874792693f2dd9ce8aab">More...</a><br /></td></tr>
+<tr class="separator:a2acf90258c81874792693f2dd9ce8aab"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acc699b0a4931f4b259258f58c9e0455c"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_acc699b0a4931f4b259258f58c9e0455c.html#acc699b0a4931f4b259258f58c9e0455c">nruns</a></td></tr>
+<tr class="separator:acc699b0a4931f4b259258f58c9e0455c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac1c184c56c34dec05707afa504f1408e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGeomCurvePart.html">GeomCurvePart</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_ac1c184c56c34dec05707afa504f1408e.html#ac1c184c56c34dec05707afa504f1408e">parts</a></td></tr>
 <tr class="separator:ac1c184c56c34dec05707afa504f1408e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afb9a52e83ddf4e254f29f2650ce74697"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGeomCurveRun.html">GeomCurveRun</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomCurveParts_afb9a52e83ddf4e254f29f2650ce74697.html#afb9a52e83ddf4e254f29f2650ce74697">runs</a></td></tr>
+<tr class="separator:afb9a52e83ddf4e254f29f2650ce74697"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >The edges and the parts of a geometry. </p>
+<div class="textblock"><p >The point arrays and the parts of a geometry (<a class="el" href="postgis__funcs_8c_a4f48156aa57e6ecd745769fed81430b4.html#a4f48156aa57e6ecd745769fed81430b4" title="Return true if a serialized geometry is read in place into its parts (geom_curve_parts),...">geom_curve_parts_init</a>) </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>meos/src/geo/<a class="el" href="postgis__funcs_8c.html">postgis_funcs.c</a></li>
 </ul>
