@@ -643,9 +643,9 @@ SELECT tIntersects(tgeompoint '[Point(-6 -8)@2001-01-01, Point(6 8)@2001-01-05]'
 
 -- Curve polygon with a mixed ring (arc + line segment): the upper half disk
 SELECT tIntersects(tgeompoint '[Point(0 -2)@2001-01-01, Point(0 8)@2001-01-05]', geometry 'CurvePolygon(CompoundCurve(CircularString(5 0, 0 5, -5 0), (-5 0, 5 0)))');
-                                                                                    tintersects                                                                                     
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:12:00 2001 PST, t@Wed Jan 03 19:11:59.999999 2001 PST], (f@Wed Jan 03 19:11:59.999999 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+                                                                             tintersects                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:12:00 2001 PST, t@Wed Jan 03 19:12:00 2001 PST], (f@Wed Jan 03 19:12:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -- Curve polygon with a circular hole: two inside segments across the annulus
@@ -707,6 +707,27 @@ SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]',
                                                                              tintersects                                                                              
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+-- The point enters the area between two microseconds: it is in the area from
+-- the first microsecond whose position lies in it, the third, to the fourth
+SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))');
+                                                                                           tintersects                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.000007 2001 PST]}
+(1 row)
+
+-- The point leaves a disc an arc bounds between two microseconds
+SELECT tIntersects(tgeompoint '[Point(-3 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:00.00001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST, t@Mon Jan 01 00:00:00.000006 2001 PST], (f@Mon Jan 01 00:00:00.000006 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:03.000001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.866025 2001 PST], (f@Mon Jan 01 00:00:00.866025 2001 PST, f@Mon Jan 01 00:00:03.000001 2001 PST]}
 (1 row)
 
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');

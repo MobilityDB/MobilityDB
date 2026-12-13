@@ -1732,8 +1732,12 @@ geom_distance_seg(const POINTARRAY *pa, uint32_t k, const double **a,
 /**
  * @brief Set the box of a segment, the least and the greatest of its two ends
  * along each coordinate
- * @pre Every coordinate is finite, where a comparison answers as `fmin` and
- * `fmax` do
+ * @details Where every coordinate is finite a comparison answers as `fmin`
+ * and `fmax` do. A NaN coordinate sets NaN on one side of the box along its
+ * axis, which a test of whether two boxes lie apart reads as not apart on
+ * that side, as the dwithin walk of the curve model reads it
+ * (#geom_curve_parts_within); the distance walks prune by boxes only where
+ * every coordinate is finite
  */
 static pg_attribute_always_inline void
 geom_distance_seg_box(const double *a, const double *b, int ndims,
@@ -1814,7 +1818,9 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
     big = fmax(big, fmax(fmax(fabs(a[k]), fabs(b[k])),
       fmax(fabs(c[k]), fabs(d[k]))));
   }
-  double margin = (big >= 0x1p-400 && big <= 0x1p400) ? 0x1p-40 * big : -1.0;
+  double margin;
+  if (! geom_distance_filter(big, &margin))
+    margin = -1.0;
   /* A segment of no length is a point, nearest the other segment at itself:
    * that one end answers the pair */
   if (point_eq(a, b, ndims))
@@ -1832,7 +1838,8 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
 }
 
 /** A pair of segments whose distance may be the least, a point being a
- * segment of no length, and its place in the walk (#GeomDistanceCands) */
+ * segment of no length, or a pair of edges one of which at least is an arc,
+ * and its place in the walk (#GeomDistanceCands) */
 typedef struct
 {
   const double *a, *b, *c, *d;   /**< The ends of the two segments */
@@ -1840,6 +1847,10 @@ typedef struct
                                       the pairs of equal distance where the
                                       walk sets the pair answering it, 0
                                       otherwise */
+  const ExactArc *p, *q;         /**< The arc of the first edge and of the
+                                      second, in place of its ends, or NULL
+                                      for a point or a segment
+                                      (#geom_curve_parts_distance) */
 } GeomDistanceCand;
 
 /**
@@ -1904,17 +1915,19 @@ geom_distance_cands_push(GeomDistanceCands *s, const double *a,
   uint32_t idx)
 {
   GeomDistanceCand *cand = dist_cands_push(&s->t, lo, hi);
-  *cand = (GeomDistanceCand) {a, b, c, d, idx};
+  *cand = (GeomDistanceCand) {a, b, c, d, idx, NULL, NULL};
   return;
 }
 
 /* Set the point and the segment of a pair one of whose segments has no
  * length, the walk handing such a segment as its two ends at one address;
- * return false where neither is a point */
+ * return false where neither is a point, or where the pair holds an arc */
 static inline bool
 geom_distance_cand_point(const GeomDistanceCand *c, const double **p,
   const double **s0, const double **s1)
 {
+  if (c->p || c->q)
+    return false;
   if (c->a == c->b)
   {
     *p = c->a; *s0 = c->c; *s1 = c->d;
@@ -1929,15 +1942,25 @@ geom_distance_cand_point(const GeomDistanceCand *c, const double **p,
 }
 
 /* Answer exactly a pair, the double nearest its distance less the radius, a
- * point and a segment by #point_segment_distance_offset_exact and two
- * segments by #segment_distance_exact_bounded; keep it where it lowers the
- * least found, or equals it at an earlier place in the walk, and return it */
+ * point and a segment by #point_segment_distance_offset_exact, two
+ * segments by #segment_distance_exact_bounded, a point or a segment and an
+ * arc by #arc_distance_exact and two arcs by #arcarc_distance_exact, the
+ * radius then 0; keep it where it lowers the least found, or equals it at an
+ * earlier place in the walk, and return it */
 static pg_attribute_always_inline double
 geom_distance_cands_answer(GeomDistanceCands *s, const GeomDistanceCand *c)
 {
   const double *p, *s0, *s1;
   double v;
-  if (geom_distance_cand_point(c, &p, &s0, &s1))
+  if (c->p && c->q)
+    v = arcarc_distance_exact(c->p, c->q);
+  else if (c->p || c->q)
+  {
+    /* The point or the segment, its ends at one address for a point */
+    const double *e0 = c->p ? c->c : c->a, *e1 = c->p ? c->d : c->b;
+    v = arc_distance_exact(e0, (e0 == e1) ? NULL : e1, c->p ? c->p : c->q);
+  }
+  else if (geom_distance_cand_point(c, &p, &s0, &s1))
     v = point_segment_distance_offset_exact(p, s0, s1, s->ndims, s->t.r);
   else
   {
@@ -2057,7 +2080,7 @@ geom_distance_visit(const double *a, const double *b, const double *c,
    * overflow beyond 2^512 */
   if (! filter && ! keep)
   {
-    GeomDistanceCand pair = {a, b, c, d, 0};
+    GeomDistanceCand pair = {a, b, c, d, 0, NULL, NULL};
     return geom_distance_cands_answer(s, &pair) > 0.0;
   }
   if (filter && ndims == 2 && overlap && linesegm_intersect(a[0], a[1], b[0],
@@ -2193,10 +2216,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
     return segment_distance_exact(a, b, c, d, ndims);
   }
 
-  /* The largest magnitude of a coordinate, which sizes the margin of the
-   * double evaluation, a NaN comparing false as `fmax` leaves it; a value
-   * less itself is 0, or NaN where it is NaN or infinite, so @p finite tells
-   * whether the boxes, read by comparisons, may prune a pair */
+  /* The largest magnitude of a coordinate and whether every one is finite
+   * (#geom_coord_scan), and the box of the two geometries */
   double big = 0.0, z = 0.0;
   double lo[3] = {INFINITY, INFINITY, INFINITY},
     hi[3] = {-INFINITY, -INFINITY, -INFINITY};
@@ -2210,17 +2231,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       for (uint32_t v = 0; v < arr[k]->npoints; v++)
       {
         const double *p = geom_pa_point(arr[k], st, v);
-        for (int dim = 0; dim < ndims; dim++)
-        {
-          double m = fabs(p[dim]);
-          if (m > big)
-            big = m;
-          if (p[dim] < lo[dim])
-            lo[dim] = p[dim];
-          if (p[dim] > hi[dim])
-            hi[dim] = p[dim];
-          z += p[dim] - p[dim];
-        }
+        geom_coord_scan(p, ndims, &big, &z);
+        geom_box_extend(lo, hi, p, ndims);
       }
     }
   }
@@ -2244,8 +2256,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
     if (! isfinite(ext))
       ext = 0.0;
   }
-  bool filter = big >= 0x1p-400 && big <= 0x1p400;
-  double margin = 0x1p-40 * big;
+  double margin;
+  bool filter = geom_distance_filter(big, &margin);
 
   /* With several point arrays, the box of each, its least coordinates then
    * its greatest, which passes over a pair of arrays at once */
@@ -2267,16 +2279,7 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
         }
         size_t st = geom_pa_stride(arr[k]);
         for (uint32_t v = 0; v < arr[k]->npoints; v++)
-        {
-          const double *p = geom_pa_point(arr[k], st, v);
-          for (int dim = 0; dim < ndims; dim++)
-          {
-            if (p[dim] < box[dim])
-              box[dim] = p[dim];
-            if (p[dim] > box[3 + dim])
-              box[3 + dim] = p[dim];
-          }
-        }
+          geom_box_extend(box, box + 3, geom_pa_point(arr[k], st, v), ndims);
       }
     }
 
@@ -2554,7 +2557,7 @@ disc_walk_answer(DiscWalk *w, const POINT2D *a, const POINT2D *b,
   uint32_t idx)
 {
   GeomDistanceCand c = {w->c, w->c, (const double *) a, (const double *) b,
-    idx};
+    idx, NULL, NULL};
   geom_distance_cands_answer(&w->s, &c);
   return w->s.found && w->s.bestcand.idx == idx;
 }
@@ -2809,8 +2812,7 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
   }
   else
     big = INFINITY;
-  w.filter = big >= 0x1p-400 && big <= 0x1p400;
-  w.margin = 0x1p-40 * big;
+  w.filter = geom_distance_filter(big, &w.margin);
   /* No distance found yet: the window and the threshold pass the first
    * segment, which seeds the search */
   geom_distance_cands_init(&w.s, 2, r, big, INFINITY);
@@ -2836,6 +2838,9 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
 }
 
 static bool geom_distance2d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
+
+static bool geom_distance2d_curves(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, double *result);
 
 /**
@@ -2923,13 +2928,14 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (type2 == POINTTYPE && (type1 == LINETYPE || type1 == POLYGONTYPE))
     return pt_linepoly_distance2d(gs2, gs1);
 
-  LWGEOM *geom1, *geom2;
-  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+  /* Any other pair, a geometry carrying an arc among them: the double nearest
+   * their distance, read in place, with no geometry deserialized
+   * (#geom_distance2d_curves) */
+  double result = 0.0;
+  if (! geom_distance2d_curves(gs1, gs2, &result) ||
+      ! ensure_finite_result(result))
     return -1.0;
-  double mindist = lwgeom_mindistance2d(geom1, geom2);
-  lwgeom_free(geom1);
-  lwgeom_free(geom2);
-  return mindist;
+  return result;
 }
 
 /**
@@ -3258,232 +3264,239 @@ geom_dwithin3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist
   return (nearest != dist) ? nearest < dist : within;
 }
 
-/** A point, a segment or an arc of a geometry #geom_curve_parts reads */
+/**
+ * @brief A point, a segment or an arc of a geometry read into its parts, its
+ * points referencing the serialized coordinates (#geom_curve_run_step)
+ */
 typedef struct
 {
-  int npoints;       /**< 1 for a point, 2 for a segment, 3 for an arc */
-  double a[2], b[2]; /**< The point, or the ends of the segment */
-  ExactArc arc;      /**< The arc */
-  double box[4];     /**< A box holding it: least x, least y, greatest x and
-                          greatest y (#exact_arc_bound) */
+  int npoints;          /**< 1 for a point, 2 for a segment, 3 for an arc */
+  const double *a, *b;  /**< The point, its two ends at one address, the ends
+                             of the segment, or the start and the end of the
+                             arc */
+  const double *m;      /**< The middle of an arc of three points, NULL
+                             otherwise */
+  ExactArc arc;         /**< The arc, its circle read only where
+                             #geom_curve_edge_circle reads it */
+  bool circle;          /**< Whether the circle of the arc is read */
+  double box[4];        /**< A box holding it: least x and y at @p box, greatest
+                             x and y at @p box + 2 (#geom_box_extend) */
 } GeomCurveEdge;
 
-/** A part of a geometry, the edges of a surface all of its rings */
+/**
+ * @brief A point array of a geometry read into its parts, in place: the points
+ * of a point, a line, a circular string, a triangle or a ring, or of a member
+ * of a compound curve
+ */
 typedef struct
 {
-  uint32_t first;    /**< Its first edge */
-  uint32_t n;        /**< Number of its edges */
+  const double *pts;    /**< Coordinates of its first point, on the
+                             serialized form */
+  uint32_t npoints;     /**< Number of its points, at least one */
+  uint32_t ndims;       /**< Doubles a point takes */
+  bool arcs;            /**< Whether it is a circular string */
+  double box[4];        /**< A box holding its edges, as #GeomCurveEdge holds
+                             one */
+  GeomCurveEdge *edges; /**< Its edges, NULL until stepped
+                             (#geom_curve_run_edges) */
+  uint32_t nedges;      /**< Number of its edges */
+} GeomCurveRun;
+
+/** A part of a geometry, the point arrays of a surface all of its rings */
+typedef struct
+{
+  uint32_t first;    /**< Its first point array */
+  uint32_t n;        /**< Number of its point arrays */
   bool surface;      /**< Whether it holds the region its rings bound */
+  double box[4];     /**< A box holding its point arrays */
 } GeomCurvePart;
 
-/** The edges and the parts of a geometry */
+/** The point arrays and the parts of a geometry (#geom_curve_parts_init) */
 typedef struct
 {
-  GeomCurveEdge *edges;
-  uint32_t nedges, capedges;
+  GeomCurveRun *runs;
+  uint32_t nruns, capruns;
   GeomCurvePart *parts;
   uint32_t nparts, capparts;
+  uint64_t npoints;  /**< Number of the points of its point arrays */
+  GeomCurveEdge *edges; /**< The edges of its point arrays stepped, room for
+                             as many as their points, NULL until one is
+                             (#geom_curve_run_edges) */
+  uint64_t nedges;   /**< Number of the edges stepped */
+  bool boxed;        /**< Whether their boxes are read
+                          (#geom_curve_parts_boxes) */
 } GeomCurveParts;
 
 /**
- * @brief Add an edge to the parts of a geometry
+ * @brief Set an edge to the segment from @p a to @p b, a point where its ends
+ * are one
+ */
+static inline void
+geom_curve_edge_seg(GeomCurveEdge *e, const double *a, const double *b)
+{
+  bool one = (a[0] == b[0] && a[1] == b[1]);
+  e->npoints = one ? 1 : 2;
+  e->a = a;
+  e->b = one ? a : b;
+  e->m = NULL;
+  geom_distance_seg_box(a, b, 2, e->box, e->box + 2);
+  return;
+}
+
+/**
+ * @brief Set an edge to the arc from @p s through @p m to @p e, the half
+ * circle from @p s to @p e where @p m is NULL, its circle left unread where
+ * the discs on its chords hold it (#exact_arc_chord_box) and read otherwise
+ * with the box holding it (#exact_arc_set)
+ */
+static inline void
+geom_curve_edge_arc(GeomCurveEdge *edge, const double *s, const double *m,
+  const double *e)
+{
+  edge->npoints = 3;
+  edge->a = s;
+  edge->b = e;
+  edge->m = m;
+  edge->circle = ! (m && exact_arc_chord_box(s, m, e, edge->box));
+  exact_arc_set(&edge->arc, s, m, e, edge->circle ? edge->box : NULL);
+  return;
+}
+
+/**
+ * @brief Read the circle of an arc edge in doubles, once (#exact_arc_bound)
+ */
+static inline void
+geom_curve_edge_circle(GeomCurveEdge *e)
+{
+  if (e->npoints == 3 && ! e->circle)
+  {
+    double box[4];
+    exact_arc_bound(&e->arc, box);
+    e->circle = true;
+  }
+  return;
+}
+
+/**
+ * @brief Return the number of steps of a point array, each one edge or the
+ * two edges of #geom_curve_run_step
+ */
+static inline uint32_t
+geom_curve_run_nsteps(const GeomCurveRun *r)
+{
+  if (r->npoints == 1)
+    return 1;
+  return r->arcs ? (r->npoints - 1) / 2 : r->npoints - 1;
+}
+
+/**
+ * @brief Set the edges of the step of rank @p i of a point array and return
+ * their number, one or two
+ * @details As #emit_arc_edge reads a circular string: three points returning
+ * to the first are the full circle on the diameter from the first to the
+ * second, its two halves, and three on one line are the two segments between
+ * them, the side of the middle read exactly (#cross_product_sign)
+ */
+static int
+geom_curve_run_step(const GeomCurveRun *r, uint32_t i, GeomCurveEdge *e)
+{
+  size_t nd = r->ndims;
+  if (r->npoints == 1)
+  {
+    geom_curve_edge_seg(&e[0], r->pts, r->pts);
+    return 1;
+  }
+  if (! r->arcs)
+  {
+    const double *p = r->pts + nd * i;
+    geom_curve_edge_seg(&e[0], p, p + nd);
+    return 1;
+  }
+  const double *p = r->pts + nd * 2 * i, *q = p + nd, *s = q + nd;
+  if (p[0] == s[0] && p[1] == s[1])
+  {
+    if (p[0] == q[0] && p[1] == q[1])
+    {
+      geom_curve_edge_seg(&e[0], p, q);
+      return 1;
+    }
+    geom_curve_edge_arc(&e[0], p, NULL, q);
+    geom_curve_edge_arc(&e[1], q, NULL, p);
+    return 2;
+  }
+  if (cross_product_sign(p[0], p[1], q[0], q[1], p[0], p[1], s[0], s[1]) == 0)
+  {
+    geom_curve_edge_seg(&e[0], p, q);
+    geom_curve_edge_seg(&e[1], q, s);
+    return 2;
+  }
+  geom_curve_edge_arc(&e[0], p, q, s);
+  return 1;
+}
+
+/**
+ * @brief Return the edges of a point array of a geometry, stepped once
+ * (#geom_curve_run_step) into the array of its geometry
+ * @details A point array of @p n points has at most @p n edges: one for a
+ * point, @p n - 1 for a line, and at most two for each two points after the
+ * first of a circular string, so the array of a geometry holds as many edges
+ * as its point arrays hold points
  */
 static GeomCurveEdge *
-geom_curve_edge_add(GeomCurveParts *gp, int npoints)
+geom_curve_run_edges(GeomCurveParts *gp, GeomCurveRun *r)
 {
-  if (gp->nedges == gp->capedges)
-  {
-    gp->capedges = gp->capedges ? 2 * gp->capedges : 32;
-    gp->edges = gp->edges ?
-      repalloc(gp->edges, sizeof(GeomCurveEdge) * gp->capedges) :
-      palloc(sizeof(GeomCurveEdge) * gp->capedges);
-  }
-  GeomCurveEdge *e = &gp->edges[gp->nedges++];
-  e->npoints = npoints;
-  return e;
+  if (r->edges)
+    return r->edges;
+  if (! gp->edges)
+    gp->edges = palloc(sizeof(GeomCurveEdge) * gp->npoints);
+  r->edges = gp->edges + gp->nedges;
+  uint32_t n = geom_curve_run_nsteps(r);
+  for (uint32_t i = 0; i < n; i++)
+    r->nedges += (uint32_t) geom_curve_run_step(r, i, r->edges + r->nedges);
+  gp->nedges += r->nedges;
+  assert(gp->nedges <= gp->npoints);
+  return r->edges;
 }
 
 /**
- * @brief Add a segment to the parts of a geometry, a point where its ends are
- * one
+ * @brief Add a point array of @p npoints points of @p ndims coordinates at
+ * @p coords to the parts of a geometry, none where it holds no point
+ * @details The coordinates are those of the serialized form, which stores
+ * them as doubles aligned on 8 bytes
  */
 static void
-geom_curve_add_seg(GeomCurveParts *gp, const POINT2D *a, const POINT2D *b)
+geom_curve_add_points(GeomCurveParts *gp, const void *coords,
+  uint32_t npoints, uint32_t ndims, bool arcs)
 {
-  bool one = (a->x == b->x && a->y == b->y);
-  GeomCurveEdge *e = geom_curve_edge_add(gp, one ? 1 : 2);
-  e->a[0] = a->x; e->a[1] = a->y;
-  e->b[0] = b->x; e->b[1] = b->y;
-  e->box[0] = fmin(a->x, b->x); e->box[1] = fmin(a->y, b->y);
-  e->box[2] = fmax(a->x, b->x); e->box[3] = fmax(a->y, b->y);
-  return;
-}
-
-/**
- * @brief Add a half circle to the parts of a geometry
- */
-static void
-geom_curve_add_half(GeomCurveParts *gp, const POINT2D *a, const POINT2D *b)
-{
-  GeomCurveEdge *e = geom_curve_edge_add(gp, 3);
-  e->arc.half = true;
-  e->arc.s[0] = a->x; e->arc.s[1] = a->y;
-  e->arc.e[0] = b->x; e->arc.e[1] = b->y;
-  e->arc.m[0] = e->arc.m[1] = 0.0;
-  exact_arc_bound(&e->arc, e->box);
-  return;
-}
-
-/**
- * @brief Add the edges of a point array to the parts of a geometry
- * @details As #emit_arc_edge reads a circular string: three points returning to
- * the first are a full circle on the diameter from the first to the second, and
- * three on one line are the two segments between them
- */
-static void
-geom_curve_add_points(GeomCurveParts *gp, const POINTARRAY *pa, bool arcs)
-{
-  if (pa->npoints == 1)
-  {
-    POINT2D p;
-    getPoint2d_p(pa, 0, &p);
-    geom_curve_add_seg(gp, &p, &p);
+  if (npoints == 0)
     return;
-  }
-  for (uint32_t i = 0; i + (arcs ? 2 : 1) < pa->npoints; i += arcs ? 2 : 1)
+  gp->npoints += npoints;
+  if (gp->nruns == gp->capruns)
   {
-    POINT2D p, q, r;
-    getPoint2d_p(pa, i, &p);
-    getPoint2d_p(pa, i + 1, &q);
-    if (! arcs)
-    {
-      geom_curve_add_seg(gp, &p, &q);
-      continue;
-    }
-    getPoint2d_p(pa, i + 2, &r);
-    if (p.x == r.x && p.y == r.y)
-    {
-      if (p.x == q.x && p.y == q.y)
-        geom_curve_add_seg(gp, &p, &q);
-      else
-      {
-        geom_curve_add_half(gp, &p, &q);
-        geom_curve_add_half(gp, &q, &p);
-      }
-    }
-    else if (cross_product_sign(p.x, p.y, q.x, q.y, p.x, p.y, r.x, r.y) == 0)
-    {
-      geom_curve_add_seg(gp, &p, &q);
-      geom_curve_add_seg(gp, &q, &r);
-    }
-    else
-    {
-      GeomCurveEdge *e = geom_curve_edge_add(gp, 3);
-      e->arc.half = false;
-      e->arc.s[0] = p.x; e->arc.s[1] = p.y;
-      e->arc.m[0] = q.x; e->arc.m[1] = q.y;
-      e->arc.e[0] = r.x; e->arc.e[1] = r.y;
-      exact_arc_bound(&e->arc, e->box);
-    }
+    gp->capruns = gp->capruns ? 2 * gp->capruns : 16;
+    gp->runs = gp->runs ?
+      repalloc(gp->runs, sizeof(GeomCurveRun) * gp->capruns) :
+      palloc(sizeof(GeomCurveRun) * gp->capruns);
   }
+  GeomCurveRun *r = &gp->runs[gp->nruns++];
+  r->pts = coords;
+  r->npoints = npoints;
+  r->ndims = ndims;
+  r->arcs = arcs && npoints > 1;
+  r->edges = NULL;
+  r->nedges = 0;
   return;
 }
 
 /**
- * @brief Add the edges of a curve or a ring to the parts of a geometry
- * @return False for a type that is no curve, with an error raised
+ * @brief Add a part to a geometry, its point arrays those from @p first on,
+ * none where it has none, and the box holding them
  */
-static bool
-geom_curve_add_curve(GeomCurveParts *gp, const LWGEOM *curve)
+static void
+geom_curve_part_add(GeomCurveParts *gp, uint32_t first, bool surface)
 {
-  if (lwgeom_is_empty(curve))
-    return true;
-  switch (curve->type)
-  {
-    case LINETYPE:
-      geom_curve_add_points(gp, ((const LWLINE *) curve)->points, false);
-      return true;
-    case CIRCSTRINGTYPE:
-      geom_curve_add_points(gp, ((const LWCIRCSTRING *) curve)->points, true);
-      return true;
-    case COMPOUNDTYPE:
-    {
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) curve;
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! geom_curve_add_curve(gp, coll->geoms[i]))
-          return false;
-      return true;
-    }
-    default:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown curve type: %s",
-        lwtype_name(curve->type));
-      return false;
-  }
-}
-
-/**
- * @brief Read a geometry into its parts, the members of its collections
- * @return False for a geometry holding an unknown type, with an error raised
- */
-static bool
-geom_curve_parts(GeomCurveParts *gp, const LWGEOM *geom)
-{
-  if (lwgeom_is_empty(geom))
-    return true;
-  bool surface = false;
-  uint32_t first = gp->nedges;
-  switch (geom->type)
-  {
-    case POINTTYPE:
-      geom_curve_add_points(gp, ((const LWPOINT *) geom)->point, false);
-      break;
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case COMPOUNDTYPE:
-      if (! geom_curve_add_curve(gp, geom))
-        return false;
-      break;
-    case POLYGONTYPE:
-    {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        geom_curve_add_points(gp, poly->rings[i], false);
-      surface = true;
-      break;
-    }
-    case CURVEPOLYTYPE:
-    {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        if (! geom_curve_add_curve(gp, poly->rings[i]))
-          return false;
-      surface = true;
-      break;
-    }
-    case TRIANGLETYPE:
-      geom_curve_add_points(gp, ((const LWTRIANGLE *) geom)->points, false);
-      surface = true;
-      break;
-    case MULTIPOINTTYPE:
-    case MULTILINETYPE:
-    case MULTIPOLYGONTYPE:
-    case MULTICURVETYPE:
-    case MULTISURFACETYPE:
-    case POLYHEDRALSURFACETYPE:
-    case TINTYPE:
-    case COLLECTIONTYPE:
-    {
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! geom_curve_parts(gp, coll->geoms[i]))
-          return false;
-      return true;
-    }
-    default:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown geometry type: %s",
-        lwtype_name(geom->type));
-      return false;
-  }
+  if (gp->nruns == first)
+    return;
   if (gp->nparts == gp->capparts)
   {
     gp->capparts = gp->capparts ? 2 * gp->capparts : 8;
@@ -3493,14 +3506,231 @@ geom_curve_parts(GeomCurveParts *gp, const LWGEOM *geom)
   }
   GeomCurvePart *part = &gp->parts[gp->nparts++];
   part->first = first;
-  part->n = gp->nedges - first;
+  part->n = gp->nruns - first;
   part->surface = surface;
+  return;
+}
+
+/**
+ * @brief Read the boxes of the point arrays and of the parts of a geometry,
+ * once: a straight point array is held by the box of its points and a
+ * circular string by those of its edges, stepped (#geom_curve_run_edges)
+ */
+static void
+geom_curve_parts_boxes(GeomCurveParts *gp)
+{
+  if (gp->boxed)
+    return;
+  for (uint32_t k = 0; k < gp->nruns; k++)
+  {
+    GeomCurveRun *r = &gp->runs[k];
+    r->box[0] = r->box[1] = INFINITY;
+    r->box[2] = r->box[3] = -INFINITY;
+    if (! r->arcs)
+    {
+      for (uint32_t i = 0; i < r->npoints; i++)
+        geom_box_extend(r->box, r->box + 2, r->pts + (size_t) r->ndims * i,
+          2);
+      continue;
+    }
+    const GeomCurveEdge *e = geom_curve_run_edges(gp, r);
+    for (uint32_t i = 0; i < r->nedges; i++)
+    {
+      geom_box_extend(r->box, r->box + 2, e[i].box, 2);
+      geom_box_extend(r->box, r->box + 2, e[i].box + 2, 2);
+    }
+  }
+  for (uint32_t i = 0; i < gp->nparts; i++)
+  {
+    GeomCurvePart *part = &gp->parts[i];
+    part->box[0] = part->box[1] = INFINITY;
+    part->box[2] = part->box[3] = -INFINITY;
+    for (uint32_t k = part->first; k < part->first + part->n; k++)
+    {
+      geom_box_extend(part->box, part->box + 2, gp->runs[k].box, 2);
+      geom_box_extend(part->box, part->box + 2, gp->runs[k].box + 2, 2);
+    }
+  }
+  gp->boxed = true;
+  return;
+}
+
+/**
+ * @brief Free the point arrays and the parts of a geometry
+ */
+static void
+geom_curve_parts_free(GeomCurveParts *gp)
+{
+  if (gp->runs)
+    pfree(gp->runs);
+  if (gp->parts)
+    pfree(gp->parts);
+  if (gp->edges)
+    pfree(gp->edges);
+  return;
+}
+
+/**
+ * @brief Return true if a curve serialized at @p p, a line, a circular string
+ * or a compound curve, is read in place, adding its point arrays to the parts
+ * of a geometry (#geom_curve_add_points) and setting in @p size the bytes it
+ * takes
+ */
+static bool
+geom_curve_add_curve(GeomCurveParts *gp, const uint8_t *p, uint32_t ndims,
+  size_t *size)
+{
+  uint32_t type, num;
+  gs_part_head(p, &type, &num);
+  if (type == LINETYPE || type == CIRCSTRINGTYPE)
+  {
+    geom_curve_add_points(gp, p + 8, num, ndims, type == CIRCSTRINGTYPE);
+    *size = 8 + (size_t) num * ndims * sizeof(double);
+    return true;
+  }
+  if (type != COMPOUNDTYPE)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown curve type: %s",
+      lwtype_name(type));
+    return false;
+  }
+  size_t off = 8;
+  for (uint32_t i = 0; i < num; i++)
+  {
+    size_t sub;
+    if (! geom_curve_add_curve(gp, p + off, ndims, &sub))
+      return false;
+    off += sub;
+  }
+  *size = off;
   return true;
 }
 
 /**
+ * @brief Return true if a geometry serialized at @p p is read in place into
+ * its parts, the members of its collections, setting in @p size the bytes it
+ * takes
+ * @details A point, a line, a circular string, a compound curve, a polygon, a
+ * triangle, a curve polygon and the collections of these, a TIN and a
+ * polyhedral surface among them, every coordinate referenced on the
+ * serialized form as #geom_faces_gs_read references it; a part holding no
+ * point adds none
+ * @return False for a geometry holding an unknown type, with an error raised
+ */
+static bool
+geom_curve_parts(GeomCurveParts *gp, const uint8_t *p, uint32_t ndims,
+  size_t *size)
+{
+  uint32_t type, num;
+  gs_part_head(p, &type, &num);
+  size_t ptsize = (size_t) ndims * sizeof(double);
+  uint32_t first = gp->nruns;
+  bool surface = false;
+  switch (type)
+  {
+    case POINTTYPE:
+    case TRIANGLETYPE:
+      geom_curve_add_points(gp, p + 8, num, ndims, false);
+      *size = 8 + (size_t) num * ptsize;
+      surface = (type == TRIANGLETYPE);
+      break;
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+    case COMPOUNDTYPE:
+      if (! geom_curve_add_curve(gp, p, ndims, size))
+        return false;
+      break;
+    case POLYGONTYPE:
+    {
+      const uint8_t *pts = gs_poly_coords(p, num);
+      for (uint32_t k = 0; k < num; k++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, k);
+        geom_curve_add_points(gp, pts, npoints, ndims, false);
+        pts += (size_t) npoints * ptsize;
+      }
+      *size = (size_t) (pts - p);
+      surface = true;
+      break;
+    }
+    case CURVEPOLYTYPE:
+    {
+      size_t off = 8;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        size_t sub;
+        if (! geom_curve_add_curve(gp, p + off, ndims, &sub))
+          return false;
+        off += sub;
+      }
+      *size = off;
+      surface = true;
+      break;
+    }
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+    case COLLECTIONTYPE:
+    {
+      size_t off = 8;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        size_t sub;
+        if (! geom_curve_parts(gp, p + off, ndims, &sub))
+          return false;
+        off += sub;
+      }
+      *size = off;
+      return true;
+    }
+    default:
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown geometry type: %s",
+        lwtype_name(type));
+      return false;
+  }
+  geom_curve_part_add(gp, first, surface);
+  return true;
+}
+
+/**
+ * @brief Return true if a serialized geometry is read in place into its parts
+ * (#geom_curve_parts), as #geom_faces_init reads it into its point arrays and
+ * its faces
+ * @return False for a geometry holding an unknown type, with an error raised
+ */
+static bool
+geom_curve_parts_init(GeomCurveParts *gp, const GSERIALIZED *gs)
+{
+  memset(gp, 0, sizeof(GeomCurveParts));
+  /* Room for a point array in each 40 bytes of the serialized form, a
+   * header of 8 bytes and two points of two doubles, grown where the
+   * geometry holds more (#geom_curve_add_points) */
+  gp->capruns = (uint32_t) (VARSIZE(gs) / 40) + 1;
+  gp->runs = palloc(sizeof(GeomCurveRun) * gp->capruns);
+  size_t size;
+  return geom_curve_parts(gp, gs_geometry_ptr(gs),
+    (uint32_t) FLAGS_NDIMS(gs_walk_flags(gs)), &size);
+}
+
+/**
+ * @brief Return true where two boxes lie farther apart than a distance along
+ * an axis: their gap in doubles lies above it exactly, since rounding is
+ * monotone (#geom_dwithin_segs)
+ */
+static inline bool
+geom_curve_box_apart(const double *b1, const double *b2, double dist)
+{
+  return b2[0] - b1[2] > dist || b1[0] - b2[2] > dist ||
+    b2[1] - b1[3] > dist || b1[1] - b2[3] > dist;
+}
+
+/**
  * @brief Return true if two edges of the parts of geometries are within a
- * distance, exactly
+ * distance, exactly, the circle of each arc read (#geom_curve_edge_circle)
  */
 static bool
 geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
@@ -3526,32 +3756,82 @@ geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
 }
 
 /**
- * @brief Return the first point of an edge
- */
-static inline const double *
-geom_curve_edge_first(const GeomCurveEdge *e)
-{
-  return (e->npoints == 3) ? e->arc.s : e->a;
-}
-
-/**
  * @brief Return true if a point lies inside a surface whose boundary does not
  * reach it: the crossings of a ray along every ring are odd
  */
 static bool
-geom_curve_part_holds(const GeomCurveParts *gp, const GeomCurvePart *part,
+geom_curve_part_holds(GeomCurveParts *gp, const GeomCurvePart *part,
   const double *p)
 {
+  /* The region the rings bound lies inside the box of their edges */
+  if (! (p[0] >= part->box[0] && p[0] <= part->box[2] &&
+         p[1] >= part->box[1] && p[1] <= part->box[3]))
+    return false;
+  /* An arc is read by its points alone, its circle left unread, and a line
+   * or a ring by its points in place */
   bool parity = false;
-  for (uint32_t i = 0; i < part->n; i++)
+  for (uint32_t k = part->first; k < part->first + part->n; k++)
   {
-    const GeomCurveEdge *e = &gp->edges[part->first + i];
-    if (e->npoints == 3)
-      parity ^= point_arc_ray_parity(p, &e->arc);
-    else if (e->npoints == 2)
-      parity ^= point_segm_ray_parity(p, e->a, e->b);
+    GeomCurveRun *r = &gp->runs[k];
+    if (! r->arcs)
+    {
+      for (uint32_t i = 0; i + 1 < r->npoints; i++)
+      {
+        const double *a = r->pts + (size_t) r->ndims * i;
+        parity ^= point_segm_ray_parity(p, a, a + r->ndims);
+      }
+      continue;
+    }
+    const GeomCurveEdge *e = geom_curve_run_edges(gp, r);
+    for (uint32_t i = 0; i < r->nedges; i++)
+    {
+      if (e[i].npoints == 3)
+        parity ^= point_arc_ray_parity(p, &e[i].arc);
+      else if (e[i].npoints == 2)
+        parity ^= point_segm_ray_parity(p, e[i].a, e[i].b);
+    }
   }
   return parity;
+}
+
+/**
+ * @brief Return true if the first point of a point array of one geometry lies
+ * inside a surface of the other (#geom_curve_part_holds)
+ * @details Each such point is a point of its geometry, so one inside makes the
+ * distance 0; where no edge of one meets the other, a part of one lies inside
+ * a surface of the other exactly where its first point does. The points of
+ * the geometry of more points are read first, against the surfaces of the
+ * other, whose boxes are read for it (#geom_curve_parts_boxes)
+ */
+static bool
+geom_curve_parts_inside(GeomCurveParts *g1, GeomCurveParts *g2)
+{
+  GeomCurveParts *g[2] = {g1, g2};
+  if (g2->npoints > g1->npoints)
+  {
+    g[0] = g2;
+    g[1] = g1;
+  }
+  for (int k = 0; k < 2; k++)
+  {
+    const GeomCurveParts *pts = g[k];
+    GeomCurveParts *surfs = g[1 - k];
+    bool any = false;
+    for (uint32_t j = 0; j < surfs->nparts && ! any; j++)
+      any = surfs->parts[j].surface;
+    if (! any)
+      continue;
+    geom_curve_parts_boxes(surfs);
+    for (uint32_t i = 0; i < pts->nruns; i++)
+      for (uint32_t j = 0; j < surfs->nparts; j++)
+      {
+        const GeomCurvePart *part = &surfs->parts[j];
+        if (part->surface && geom_curve_part_holds(surfs, part,
+            pts->runs[i].pts))
+          return true;
+      }
+  }
+  return false;
 }
 
 /**
@@ -3560,64 +3840,242 @@ geom_curve_part_holds(const GeomCurveParts *gp, const GeomCurvePart *part,
  * @details Where no edge of one is within the distance of an edge of the other,
  * no part of one meets a part of the other, so a part of one lies inside a
  * surface of the other exactly where its first point does
+ * (#geom_curve_parts_inside)
  */
 static bool
-geom_curve_parts_within(const GeomCurveParts *g1, const GeomCurveParts *g2,
-  double dist)
+geom_curve_parts_within(GeomCurveParts *g1, GeomCurveParts *g2, double dist)
 {
-  for (uint32_t i = 0; i < g1->nedges; i++)
+  geom_curve_parts_boxes(g1);
+  geom_curve_parts_boxes(g2);
+  for (uint32_t k1 = 0; k1 < g1->nruns; k1++)
   {
-    const GeomCurveEdge *e = &g1->edges[i];
-    for (uint32_t j = 0; j < g2->nedges; j++)
+    GeomCurveRun *r1 = &g1->runs[k1];
+    for (uint32_t k2 = 0; k2 < g2->nruns; k2++)
     {
-      const GeomCurveEdge *f = &g2->edges[j];
-      /* A gap along an axis above the distance in doubles lies above it
-       * exactly, since rounding is monotone (#geom_dwithin_segs) */
-      if (f->box[0] - e->box[2] > dist || e->box[0] - f->box[2] > dist ||
-          f->box[1] - e->box[3] > dist || e->box[1] - f->box[3] > dist)
+      GeomCurveRun *r2 = &g2->runs[k2];
+      if (geom_curve_box_apart(r1->box, r2->box, dist))
         continue;
-      if (geom_curve_edges_within(e, f, dist))
-        return true;
-    }
-  }
-  const GeomCurveParts *g[2] = {g1, g2};
-  for (int k = 0; k < 2; k++)
-    for (uint32_t i = 0; i < g[k]->nparts; i++)
-    {
-      const GeomCurvePart *pi = &g[k]->parts[i];
-      if (pi->n == 0)
-        continue;
-      const double *p = geom_curve_edge_first(&g[k]->edges[pi->first]);
-      for (uint32_t j = 0; j < g[1 - k]->nparts; j++)
+      GeomCurveEdge *e = geom_curve_run_edges(g1, r1);
+      GeomCurveEdge *f = geom_curve_run_edges(g2, r2);
+      for (uint32_t i = 0; i < r1->nedges; i++)
       {
-        const GeomCurvePart *pj = &g[1 - k]->parts[j];
-        if (pj->surface && geom_curve_part_holds(g[1 - k], pj, p))
-          return true;
+        if (geom_curve_box_apart(e[i].box, r2->box, dist))
+          continue;
+        for (uint32_t j = 0; j < r2->nedges; j++)
+        {
+          if (geom_curve_box_apart(e[i].box, f[j].box, dist))
+            continue;
+          geom_curve_edge_circle(&e[i]);
+          geom_curve_edge_circle(&f[j]);
+          if (geom_curve_edges_within(&e[i], &f[j], dist))
+            return true;
+        }
       }
     }
-  return false;
+  }
+  return geom_curve_parts_inside(g1, g2);
 }
 
 /**
  * @brief Answer whether two geometries carrying arcs are within a distance,
- * exactly
- * @param[in] geom1,geom2 Geometries, not empty
+ * exactly, read in place into their parts (#geom_curve_parts_init)
+ * @param[in] gs1,gs2 Geometries, not empty
  * @param[in] dist Distance, finite and not negative
  * @param[out] result The answer
  * @return False for a geometry holding an unknown type, with an error raised
  */
 static bool
-geom_dwithin_curves(const LWGEOM *geom1, const LWGEOM *geom2, double dist,
-  bool *result)
+geom_dwithin_curves(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double dist, bool *result)
 {
-  GeomCurveParts g1 = {0}, g2 = {0};
-  bool ok = geom_curve_parts(&g1, geom1) && geom_curve_parts(&g2, geom2);
+  GeomCurveParts g1, g2;
+  bool ok = geom_curve_parts_init(&g1, gs1);
+  ok = geom_curve_parts_init(&g2, gs2) && ok;
   if (ok)
     *result = geom_curve_parts_within(&g1, &g2, dist);
-  if (g1.edges) pfree(g1.edges);
-  if (g1.parts) pfree(g1.parts);
-  if (g2.edges) pfree(g2.edges);
-  if (g2.parts) pfree(g2.parts);
+  geom_curve_parts_free(&g1);
+  geom_curve_parts_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Set in @p pts the points of an edge that lie on it, its ends and the
+ * middle of an arc of three points, and return their number
+ */
+static inline int
+geom_curve_edge_points(const GeomCurveEdge *e, const double *pts[3])
+{
+  pts[0] = e->a;
+  pts[1] = e->b;
+  pts[2] = e->m;
+  if (e->npoints < 3)
+    return e->npoints;
+  return e->m ? 3 : 2;
+}
+
+/**
+ * @brief Return false where two edges of the parts of geometries meet, one at
+ * least an arc, and otherwise hold the pair with the bounds of its distance in
+ * doubles where its lower bound reaches the least upper bound found
+ * @details An edge and an arc are no nearer than the edge is to the circle of
+ * the arc (#arc_distance_lower), and two arcs no nearer than
+ * #arcarc_distance_lower tells; neither pair is farther than the least
+ * distance of a point of one lying on it to the other, an end or the middle
+ * of an arc. Where the lower bound is 0, whether they meet is decided exactly
+ * (#geom_curve_edges_within). Outside the range of the filter the pair is held
+ * with no bound, and answered exactly (#geom_distance_cands_answer)
+ * @param[in] e,f The edges
+ * @param[in] filter Whether the coordinates are within the range of the filter
+ * @param[in] margin The margin of the rounding of a distance in doubles
+ * @param[in] overlap Whether the boxes of the edges overlap
+ * @param[in,out] s The candidates
+ */
+static bool
+geom_curve_edges_visit(const GeomCurveEdge *e, const GeomCurveEdge *f,
+  bool filter, double margin, bool overlap, GeomDistanceCands *s)
+{
+  /* An arc of the pair and the other edge, an arc too where both are */
+  bool two = (e->npoints == 3 && f->npoints == 3);
+  const GeomCurveEdge *a = (e->npoints == 3) ? e : f;
+  const GeomCurveEdge *o = (a == e) ? f : e;
+  double lo = 0.0, hi = INFINITY;
+  if (filter)
+  {
+    double low;
+    bool bounded = two ? arcarc_distance_lower(&a->arc, &o->arc, &low) :
+      arc_distance_lower(o->a, (o->npoints == 2) ? o->b : NULL, &a->arc,
+        &low);
+    lo = bounded ? low : 0.0;
+    /* The points on the arc against the point or the segment of the other
+     * edge, or against each point on the other arc, with the margin of
+     * #geom_distance_visit */
+    const double *ap[3], *op[3];
+    int na = geom_curve_edge_points(a, ap), no = geom_curve_edge_points(o, op);
+    double d2 = INFINITY;
+    for (int i = 0; i < na; i++)
+      for (int j = 0; j < (two ? no : 1); j++)
+        d2 = ival_fmin(d2, point_segment_distance_sqr_approx(ap[i], op[j],
+          two ? op[j] : op[no - 1], 2));
+    hi = (sqrt(d2) + margin) * (1.0 + 0x1p-50);
+  }
+  if (lo == 0.0 && overlap && geom_curve_edges_within(e, f, 0.0))
+    return false;
+  if (lo > dist_cands_bound(&s->t))
+    return true;
+  GeomDistanceCand *c = dist_cands_push(&s->t, lo, hi);
+  *c = (GeomDistanceCand) {e->a, e->b, f->a, f->b, 0,
+    (e->npoints == 3) ? &e->arc : NULL, (f->npoints == 3) ? &f->arc : NULL};
+  return true;
+}
+
+/**
+ * @brief Return the double nearest the distance in 2D of two geometries read
+ * into their parts
+ * @details The geometries meet where a point of one lies inside a surface of
+ * the other (#geom_curve_parts_inside), read first, or where two of their edges
+ * meet. Otherwise their distance is the least distance of two edges, one of
+ * each, found as #geom_distance_walk finds that of two geometries of straight
+ * edges, with its candidates: first, every pair whose boxes lie no farther
+ * apart than the least upper bound found is bounded in doubles, two straight
+ * edges as the walk bounds them (#geom_distance_visit) and any other pair by
+ * #geom_curve_edges_visit, which keeps the pairs whose lower bound reaches it;
+ * then the pairs kept, by increasing lower bound, are each answered as the
+ * double nearest their distance (#geom_distance_cands_answer) while their
+ * lower bound reaches the least found. Rounding is monotone, so the least of
+ * the doubles nearest the distances of the pairs is the double nearest the
+ * least distance, and every bound only passes over pairs
+ * @return DBL_MAX where a geometry holds no point, an infinity where the
+ * distance exceeds the largest double
+ */
+static double
+geom_curve_parts_distance(GeomCurveParts *g1, GeomCurveParts *g2)
+{
+  if (g1->nruns == 0 || g2->nruns == 0)
+    return DBL_MAX;
+  if (geom_curve_parts_inside(g1, g2))
+    return 0.0;
+  geom_curve_parts_boxes(g1);
+  geom_curve_parts_boxes(g2);
+  /* The largest magnitude of a coordinate and whether every one is finite
+   * (#geom_coord_scan) */
+  double big = 0.0, z = 0.0;
+  const GeomCurveParts *g[2] = {g1, g2};
+  for (int k = 0; k < 2; k++)
+    for (uint32_t i = 0; i < g[k]->nruns; i++)
+    {
+      const GeomCurveRun *r = &g[k]->runs[i];
+      for (uint32_t v = 0; v < r->npoints; v++)
+        geom_coord_scan(r->pts + (size_t) r->ndims * v, 2, &big, &z);
+    }
+  bool finite = (z == 0.0);
+  double margin;
+  bool filter = geom_distance_filter(big, &margin) && finite;
+  GeomDistanceCands s;
+  geom_distance_cands_init(&s, 2, 0.0, big, INFINITY);
+  bool meet = false;
+  for (uint32_t k1 = 0; k1 < g1->nruns && ! meet; k1++)
+  {
+    GeomCurveRun *r1 = &g1->runs[k1];
+    for (uint32_t k2 = 0; k2 < g2->nruns && ! meet; k2++)
+    {
+      GeomCurveRun *r2 = &g2->runs[k2];
+      bool overlap = true;
+      if (finite && geom_distance_box_beyond(r1->box, r1->box + 2, r2->box,
+          r2->box + 2, 2, geom_distance_bound_sqr(dist_cands_bound(&s.t)),
+          &overlap))
+        continue;
+      GeomCurveEdge *e = geom_curve_run_edges(g1, r1);
+      GeomCurveEdge *f = geom_curve_run_edges(g2, r2);
+      for (uint32_t i = 0; i < r1->nedges && ! meet; i++)
+        for (uint32_t j = 0; j < r2->nedges && ! meet; j++)
+        {
+          overlap = true;
+          if (finite && geom_distance_box_beyond(e[i].box, e[i].box + 2,
+              f[j].box, f[j].box + 2, 2,
+              geom_distance_bound_sqr(dist_cands_bound(&s.t)), &overlap))
+            continue;
+          if (e[i].npoints < 3 && f[j].npoints < 3)
+            /* A point is a segment of no length, its two ends at one
+             * address */
+            meet = ! geom_distance_visit(e[i].a, e[i].b, f[j].a, f[j].b,
+              overlap, 2, filter, false, 0.0, margin, &s);
+          else
+          {
+            geom_curve_edge_circle(&e[i]);
+            geom_curve_edge_circle(&f[j]);
+            meet = ! geom_curve_edges_visit(&e[i], &f[j], filter, margin,
+              overlap, &s);
+          }
+        }
+    }
+  }
+  if (meet)
+    s.t.best = 0.0;
+  else
+    dist_cands_settle(&s.t, &geom_distance_cands_held, -INFINITY, 0.0);
+  double best = s.t.best;
+  dist_cands_free(&s.t);
+  return best;
+}
+
+/**
+ * @brief Return true if two geometries are read in place into their parts
+ * (#geom_curve_parts_init), setting in @p result the double nearest their
+ * distance in 2D (#geom_curve_parts_distance)
+ * @param[in] gs1,gs2 Geometries, not empty
+ * @param[out] result The distance, DBL_MAX where a geometry holds no point
+ */
+static bool
+geom_distance2d_curves(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomCurveParts g1, g2;
+  bool ok = geom_curve_parts_init(&g1, gs1);
+  ok = geom_curve_parts_init(&g2, gs2) && ok;
+  if (ok)
+    *result = geom_curve_parts_distance(&g1, &g2);
+  geom_curve_parts_free(&g1);
+  geom_curve_parts_free(&g2);
   return ok;
 }
 
@@ -3664,18 +4122,10 @@ geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
       geom_dwithin2d_exact(gs1, gs2, dist, &result))
     return result;
 
-  /* The geometry a distance reads is the one a relationship has already read,
-   * where it has: these routines take an LWGEOM and never look at an edge, so
-   * they borrow the READING and leave the edges unbuilt */
-  void *ent1, *ent2;
-  LWGEOM *made1, *made2;
-  const LWGEOM *geom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
-  const LWGEOM *geom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-  if (geom1 && geom2 && ! geom_dwithin_curves(geom1, geom2, dist, &result))
+  /* Any other pair, a geometry carrying an arc among them, is read in place,
+   * with no geometry deserialized (#geom_dwithin_curves) */
+  if (! geom_dwithin_curves(gs1, gs2, dist, &result))
     result = false;
-  relate_ctx_return_geom(ent1); relate_ctx_return_geom(ent2);
-  if (made1) lwgeom_free(made1);
-  if (made2) lwgeom_free(made2);
   return result;
 }
 
@@ -3772,13 +4222,7 @@ geom_face_box_start(GeomFace *face, int ndims)
 static pg_attribute_always_inline void
 geom_face_box_add(GeomFace *face, const double *v, int ndims)
 {
-  for (int k = 0; k < ndims; k++)
-  {
-    if (v[k] < face->lo[k])
-      face->lo[k] = v[k];
-    if (v[k] > face->hi[k])
-      face->hi[k] = v[k];
-  }
+  geom_box_extend(face->lo, face->hi, v, ndims);
   return;
 }
 

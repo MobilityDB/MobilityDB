@@ -2538,15 +2538,14 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     return eafunc_temporal_base(temp, PointerGetDatum(gs), &lfinfo);
   }
 
-  /* Native fast path for a temporal geometry point with linear interpolation
-   * against a non-point geometry the clip engine supports (planar, 2D,
-   * strictly positive distance). Compute the native temporal within Boolean
-   * once and project it to the always quantifier. Using the same
-   * #tpoint_linear_dwithin_geom as #tdwithin_tgeo_geo makes the always
-   * projection consistent with the temporal result by construction. This kills
-   * the ALWAYS geom_buffer + covers approximation. A planar zero distance is
-   * answered above as the intersection relationship; the POINT-vs-POINT and
-   * unsupported cases fall through to the paths below. */
+  /* A temporal geometry point with linear interpolation against a non-point
+   * geometry the clip engine supports (planar, 2D, strictly positive
+   * distance). The always quantifier reads the value over continuous time,
+   * which #tpoint_linear_always_dwithin_geom decides exactly segment by
+   * segment, stopping at the first that leaves the distance, arcs included.
+   * A planar zero distance is answered above as
+   * the intersection relationship; the POINT-vs-POINT and unsupported cases
+   * fall through to the paths below. */
   if (dist > 0.0 &&
       temp->temptype == T_TGEOMPOINT &&
       temp->subtype != TINSTANT && 
@@ -2560,6 +2559,12 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       return -1;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
+    if (supported && ! ever)
+    {
+      int result = tpoint_linear_always_dwithin_geom(temp, gs, dist);
+      if (result >= 0)
+        return result;
+    }
     if (supported)
     {
       Temporal *dw = tpoint_linear_dwithin_geom(temp, gs, dist);
