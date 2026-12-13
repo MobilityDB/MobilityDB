@@ -2402,8 +2402,8 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 static void tpointseq_dwithin_edges(const TSequence *seq, Edge **edges,
-  int nedges, const RTree *rtree, Edge **cand_edges, double dist, double xmax,
-  const int *face, int nfaces, uint8 *par);
+  int nedges, const RTree *rtree, Edge **cand_edges, double dist,
+  const int *face, int nfaces);
 
 /**
  * @brief Return the temporal intersection/intersects of a temporal geometric
@@ -2460,8 +2460,7 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
       TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
     if (ctx->area)
       tpointseq_dwithin_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
-        ctx->cand_edges, 0.0, ctx->box.xmax, ctx->face, ctx->nfaces,
-        ctx->par);
+        ctx->cand_edges, 0.0, ctx->face, ctx->nfaces);
     else
       tpointseq_clip_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
         ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
@@ -2549,50 +2548,6 @@ tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs,
  *****************************************************************************/
 
 /**
- * @brief Return true if a point is within @p dist of the geometry
- * @details The polygon interior is taken into account (a point inside a
- * polygon is at distance 0), and both tests are pruned with an R-tree over the
- * edges when one is given. Only an edge whose bounding box meets the square of
- * side 2 * @p dist centred on the point can be within that distance of it;
- * querying the R-tree for those instead of scanning every edge turns the
- * O(nedges) test into O(log nedges + candidates). An excluded edge is farther
- * than @p dist from the point along one axis alone, so it cannot satisfy the
- * distance test and the result is identical to the full scan. The interior
- * test inherits the same pruning from #point_in_polygon_impl, and reads
- * the faces @p face gives each edge, through the parities @p par, as it
- * does
- */
-static bool
-point_geom_within(double px, double py, Edge **edges, int nedges,
-  double dist, const RTree *rtree, int32_t srid, double xmax,
-  const int *face, uint8 *par)
-{
-  /* The per-thread arrays this function reads, read once: each reading
-   * of a per-thread variable is a lookup of the thread */
-  MeosArray *rrs = rtree_results;
-  const double d2 = dist * dist;
-  if (rtree)
-  {
-    const double p[2] = {px, py};
-    int nc = motion_edges_reach_search(rtree, rrs, srid, p, p, 0.0, 0.0,
-      dist);
-    for (int i = 0; i < nc; i++)
-      if (point_edge_dist2(px, py,
-            edges[INDEX_RESULT_ID_N(rrs, i)]) <=
-          d2 + MEOS_GEOM_TOLERANCE)
-        return true;
-  }
-  else
-  {
-    for (int i = 0; i < nedges; i++)
-      if (point_edge_dist2(px, py, edges[i]) <= d2 + MEOS_GEOM_TOLERANCE)
-        return true;
-  }
-  return point_in_polygon_impl(px, py, edges, nedges, rtree, xmax, 0.0,
-    rrs, false, NULL, face, par) ? true : false;
-}
-
-/**
  * @brief Append a candidate crossing time to the event array if it lies in
  * [0,1] (clamping tiny out-of-range values to the endpoints)
  */
@@ -2627,28 +2582,6 @@ add_within_quad_roots(double A, double B, double C, MeosArray *ev)
   add_within_root((-B + sq) / (2.0 * A), ev);
 }
 
-/**
- * @brief Add the within-distance instantaneous period of a temporal instant
- * point to the period array
- */
-static void
-tpointinst_dwithin_edges(const TInstant *inst, Edge **edges, int nedges,
-  double dist, const RTree *rtree, int32_t srid, double xmax,
-  const int *face, uint8 *par)
-{
-  assert(inst); assert(edges); assert(nedges > 0);
-  assert(inst->temptype == T_TGEOMPOINT);
-  const POINT2D *a = tpointinst_point2d(inst);
-  if (! point_geom_within(a->x, a->y, edges, nedges, dist, rtree, srid,
-        xmax, face, par))
-    return;
-  Span s;
-  span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-    true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-  meos_array_add_intl(periods, &s);
-  return;
-}
-
 /* Return the candidate edges of a segment of a moving point from c0 to c1,
  * those #motion_edges_reach_search finds within @p dist into the per-thread
  * results @p rrs, which the caller reads once, written in @p cand_edges,
@@ -2668,14 +2601,13 @@ segm_cand_edges(const RTree *rtree, MeosArray *rrs, Edge **edges,
 /**
  * @brief Add to the period array the sub-periods of a temporal sequence point
  * with linear interpolation during which it is within @p dist of a geometry
- * @param[in] face,nfaces,par Face each edge bounds, the number of faces and
- * the parity of each face, or @p NULL, 0 and @p NULL for one face
- * (#point_in_polygon_impl, #motion_edges_init)
+ * @param[in] face,nfaces Face each edge bounds and the number of faces, or
+ * @p NULL and 0 for one face (#motion_edges_init)
  */
 static void
 tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double dist, double xmax,
-  const int *face, int nfaces, uint8 *par)
+  const RTree *rtree, Edge **cand_edges, double dist, const int *face,
+  int nfaces)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -2684,11 +2616,6 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   assert(seq); assert(edges); assert(nedges > 0);
   assert(seq->temptype == T_TGEOMPOINT);
   assert(MEOS_FLAGS_LINEAR_INTERP(seq->flags));
-
-  /* Singleton sequence */
-  if (seq->count == 1)
-    return tpointinst_dwithin_edges(TSEQUENCE_INST_N(seq, 0), edges, nedges,
-      dist, rtree, tspatial_srid((Temporal *) seq), xmax, face, par);
 
   bool use_index = (rtree != NULL && cand_edges != NULL);
   int32_t srid = tspatial_srid((Temporal *) seq);
@@ -2702,10 +2629,13 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   MotionEdges me;
   motion_edges_init(&me, (const Edge *const *) edges, nedges, face, nfaces);
-  /* Loop for each segment */
-  for (int i = 1; i < seq->count; i++)
+  /* Loop for each segment, a sequence of one instant being the point at
+   * rest over one microsecond, within at the instant where a period starts
+   * at it */
+  for (int i = 1; i <= Max(seq->count - 1, 1); i++)
   {
-    const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
+    const TInstant *inst2 = (seq->count == 1) ? inst1 :
+      TSEQUENCE_INST_N(seq, i);
     const POINT2D *b = tpointinst_point2d(inst2);
     bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
 
@@ -2717,12 +2647,18 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
         c1, dist, &sel_nedges);
 
     /* The exact engine dates the periods in whole microseconds */
-    int64 D = inst2->t - inst1->t;
+    int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
     int np = motion_edges_dwithin_periods(c0, c1, 0.0, 0.0, &me,
       use_index ? (const Edge *const *) sel_edges : NULL, sel_nedges, dist, D,
       exact_lo, exact_hi);
     for (int j = 0; j < np; j++)
     {
+      if (seq->count == 1)
+      {
+        if (exact_lo[j] != 0)
+          continue;
+        exact_hi[j] = 0;
+      }
       /* A single instant on an exclusive bound is not in the sequence */
       if (exact_lo[j] == exact_hi[j] &&
           ((exact_lo[j] == 0 && ! lower_inc) ||
@@ -2797,16 +2733,15 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   {
     case TSEQUENCE:
       tpointseq_dwithin_edges((TSequence *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax, ctx->face,
-        ctx->nfaces, ctx->par);
+        ctx->rtree, ctx->cand_edges, dist, ctx->face, ctx->nfaces);
       break;
     default: /* TSEQUENCESET */
     {
       TSequenceSet *ss = (TSequenceSet *) temp;
       for (int i = 0; i < ss->count; i++)
         tpointseq_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx->edge_ptrs,
-          ctx->nedges, ctx->rtree, ctx->cand_edges, dist, ctx->box.xmax,
-          ctx->face, ctx->nfaces, ctx->par);
+          ctx->nedges, ctx->rtree, ctx->cand_edges, dist, ctx->face,
+          ctx->nfaces);
     }
   }
 

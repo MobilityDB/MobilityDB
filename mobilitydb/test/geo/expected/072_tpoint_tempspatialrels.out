@@ -730,6 +730,19 @@ SELECT tIntersects(tgeompoint '[Point(0 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.866025 2001 PST], (f@Mon Jan 01 00:00:00.866025 2001 PST, f@Mon Jan 01 00:00:03.000001 2001 PST]}
 (1 row)
 
+-- A point at an instant 1e-7 above the inner vertex of a notched square does not intersect it, one on that vertex does
+SELECT tIntersects(tgeompoint '[Point(5 1.0000001)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
+            tintersects             
+------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
+            tintersects             
+------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
           tintersects           
 --------------------------------
@@ -1129,6 +1142,25 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
                                                                tdwithin                                                               
 --------------------------------------------------------------------------------------------------------------------------------------
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST], [f@Thu Jan 04 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+-- A point at an instant just beyond the distance of a line is not within it, one at the distance is
+SELECT tDwithin(tgeompoint '[Point(5 1e-7)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 0);
+              tdwithin              
+------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(5 1.0000000000001)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+              tdwithin              
+------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+              tdwithin              
+------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST]}
 (1 row)
 
 -- A point at rest whose distance to another exceeds the bound by less than half
