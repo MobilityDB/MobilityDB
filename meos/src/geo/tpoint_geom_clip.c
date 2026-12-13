@@ -2573,10 +2573,9 @@ point_geom_within(double px, double py, Edge **edges, int nedges,
   const double d2 = dist * dist;
   if (rtree)
   {
-    STBox query;
-    stbox_set(true, false, false, srid, px - dist, px + dist, py - dist,
-      py + dist, 0, 0, NULL, &query);
-    int nc = rtree_search_intl(rtree, INDEX_OVERLAPS, &query, rrs);
+    const double p[2] = {px, py};
+    int nc = motion_edges_reach_search(rtree, rrs, srid, p, p, 0.0, 0.0,
+      dist);
     for (int i = 0; i < nc; i++)
       if (point_edge_dist2(px, py,
             edges[INDEX_RESULT_ID_N(rrs, i)]) <=
