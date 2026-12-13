@@ -1447,14 +1447,15 @@ static bool
 geog_dwithin_grid_circle(GeogDWithinGrid *g, int k, const POINT2D *p0,
   const POINT2D *p1)
 {
-  GeogArcBounds arc;
-  bd_geogsegm_arc(p0->x, p0->y, p1->x, p1->y, &arc);
   BoundedDouble *A = g->A[k], *C = g->C[k], B[3];
-  bd_unit_vector(arc.sa, arc.ca, p0->x, false, A);
-  bd_unit_vector(arc.sb, arc.cb, p1->x, false, B);
-  /* The ends are one position, at the same degrees or at a pole */
+  /* The ends are one position, at the same degrees or at a pole: its vector
+   * is read from the sine and the cosine of its latitude as
+   * #bd_geogsegm_arc reads them, with no arc */
   if (lonlat_same_position(p0, p1, false))
   {
+    BoundedDouble sa, ca;
+    bd_sincos_deg(p0->y, 0.0, 0.0, &sa, &ca);
+    bd_unit_vector(sa, ca, p0->x, false, A);
     const BoundedDouble zero = { 0.0, 0.0 };
     g->rest[k] = true;
     g->om[k] = zero;
@@ -1464,6 +1465,10 @@ geog_dwithin_grid_circle(GeogDWithinGrid *g, int k, const POINT2D *p0,
   }
   if (lonlat_same_position(p0, p1, true))
     return false;
+  GeogArcBounds arc;
+  bd_geogsegm_arc(p0->x, p0->y, p1->x, p1->y, &arc);
+  bd_unit_vector(arc.sa, arc.ca, p0->x, false, A);
+  bd_unit_vector(arc.sb, arc.cb, p1->x, false, B);
   g->rest[k] = false;
   g->om[k] = arc.om;
   /* cos(om) = cos^2(om / 2) - sin^2(om / 2) */
@@ -1476,15 +1481,16 @@ geog_dwithin_grid_circle(GeogDWithinGrid *g, int k, const POINT2D *p0,
 /**
  * @brief Return 4 sin^2(x), the square of the chord of the angle 2x on the
  * unit sphere, or 4 where x is at least pi / 2, every chord of two positions
- * lying within the chord of an angle of pi or more
+ * lying within the chord of an angle of pi or more, its sine by
+ * #bd_sincospi where @p taylor (#bd_sincos_rad_by)
  */
 static BoundedDouble
-bd_chord2_half(BoundedDouble x)
+bd_chord2_half(BoundedDouble x, bool taylor)
 {
   BoundedDouble s, c, four = { 4.0, 0.0 };
   if (x.v - x.e >= M_PI_2)
     return four;
-  bd_sincos_rad(x, &s, &c);
+  bd_sincos_rad_by(x, taylor, &s, &c);
   return bd_mul(four, bd_mul(s, s));
 }
 
@@ -1516,7 +1522,9 @@ geog_dwithin_grid_set(GeogDWithinGrid *g, const POINT2D *a0,
   /* d / 2R at pi / 2 or more: the chord of every pair of positions is within
    * 2 = 2 sin(pi / 2) */
   g->all = (x.v - x.e >= M_PI_2);
-  g->lim2 = bd_chord2_half(x);
+  /* The limit is read by the signs alone, whose bounds filter the exact
+   * tier of #geog_dwithin_grid_sign, so that it takes the cheaper sine */
+  g->lim2 = bd_chord2_half(x, true);
   double w0 = g->om[0].v + g->om[0].e, w1 = g->om[1].v + g->om[1].e;
   g->w2 = (w0 * w0 + w1 * w1) * (1.0 + 8.0 * DBL_EPSILON);
   return true;
@@ -1561,15 +1569,18 @@ geog_dwithin_grid_pos(const GeogDWithinGrid *g, int k, BoundedDouble f,
 
 /**
  * @brief Set the difference of the positions of the two segments of a grid
- * at a fraction, and of their derivatives with respect to the fraction
+ * at a fraction, and of their derivatives with respect to the fraction, the
+ * sines by #bd_sincos_rad_by where @p taylor: the middles of the walk, whose
+ * bounds only filter, read the cheaper sine, and the signs it decides the
+ * correctly rounded one (#geog_dwithin_grid_node, #geog_dwithin_grid_sign)
  */
 static void
 geog_dwithin_grid_diff(const GeogDWithinGrid *g, BoundedDouble f,
-  BoundedDouble *dp, BoundedDouble *dv)
+  bool taylor, BoundedDouble *dp, BoundedDouble *dv)
 {
   BoundedDouble P[2][3], V[2][3];
   for (int k = 0; k < 2; k++)
-    geog_dwithin_grid_pos(g, k, f, P[k], V[k]);
+    geog_dwithin_grid_pos_by(g, k, f, taylor, P[k], V[k]);
   for (int i = 0; i < 3; i++)
   {
     dp[i] = bd_sub(P[0][i], P[1][i]);
@@ -1652,7 +1663,7 @@ geog_dwithin_grid_sign(const GeogDWithinGrid *g, int64 n)
   if (g->all)
     return 1;
   BoundedDouble dp[3], dv[3];
-  geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, n), dp, dv);
+  geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, n), true, dp, dv);
   BoundedDouble h = geog_dwithin_grid_h(g, dp);
   if (isfinite(h.v) && isfinite(h.e))
   {
@@ -1726,6 +1737,101 @@ geog_dwithin_within_sign(const void *ctx, int64 n)
 }
 
 /**
+ * @brief Set the dot products qa = Q.A and qc = Q.C of the point Q at rest
+ * of a grid with the unit vectors of the great circle of the moving segment,
+ * returning the index of the moving segment
+ * @details The moving position at the angle t of its arc is A cos t + C sin t
+ * (#GeogDWithinGrid), so that its dot product with Q is
+ * qa cos t + qc sin t, which the chord to Q decreases with: the two read
+ * the distance of a segment and a point at rest in closed form, as
+ * #geog_dwithin_grid_h reads it at a fraction
+ * @pre Exactly one of the two segments stands still
+ */
+static int
+geog_dwithin_grid_rest_dots(const GeogDWithinGrid *g, BoundedDouble *qa,
+  BoundedDouble *qc)
+{
+  int m = g->rest[0] ? 1 : 0;
+  const BoundedDouble *Q = g->A[1 - m], *A = g->A[m], *C = g->C[m];
+  *qa = bd_add(bd_add(bd_mul(Q[0], A[0]), bd_mul(Q[1], A[1])),
+    bd_mul(Q[2], A[2]));
+  *qc = bd_add(bd_add(bd_mul(Q[0], C[0]), bd_mul(Q[1], C[1])),
+    bd_mul(Q[2], C[2]));
+  return m;
+}
+
+/**
+ * @brief Return an estimate in microseconds of the one crossing of the
+ * distance between the microseconds @p a and @p b of a grid, from which
+ * #grid_sign_within starts its search on the exact signs
+ * @details The geodetic twin of the double root of #dwithin_grid_root. For a
+ * segment and a point at rest the two are within where
+ * qa cos t + qc sin t >= k = 1 - lim2 / 2 (#geog_dwithin_grid_rest_dots),
+ * so that the crossings are the roots of that sinusoid, read in doubles by
+ * #geogsegm_sinusoid_roots as #dwithin_quadratic_period reads the roots of
+ * its quadratic, the one in the bracket taken. Otherwise Newton steps on h of #geog_dwithin_grid_h from
+ * the middle of the bracket, h' = 2 (P1 - P2).(P1' - P2') per unit of
+ * fraction, the positions read with the cheaper sines
+ * (#geog_dwithin_grid_diff), each step kept in the bracket. The estimate
+ * decides nothing, so that a poor one costs signs of the search and never
+ * an answer
+ */
+static double
+geog_dwithin_grid_estimate(const GeogDWithinGrid *g, int64 a, int64 b)
+{
+  double D = (double) g->D, t = (double) a + (double) (b - a) / 2.0;
+  if (g->rest[0] != g->rest[1])
+  {
+    BoundedDouble qa, qc;
+    int m = geog_dwithin_grid_rest_dots(g, &qa, &qc);
+    double frac[6];
+    int nfrac = 0;
+    geogsegm_sinusoid_roots(qa.v, qc.v, 1.0 - g->lim2.v / 2.0, g->om[m].v,
+      frac, &nfrac);
+    for (int i = 0; i < nfrac; i++)
+    {
+      double n = frac[i] * D;
+      if (n >= (double) a && n <= (double) b)
+        return n;
+    }
+  }
+  for (int i = 0; i < 4; i++)
+  {
+    BoundedDouble f = { t / D, 0.0 }, dp[3], dv[3];
+    geog_dwithin_grid_diff(g, f, true, dp, dv);
+    BoundedDouble h = geog_dwithin_grid_h(g, dp);
+    double dh = dp[0].v * dv[0].v + dp[1].v * dv[1].v + dp[2].v * dv[2].v;
+    double t1 = t + D * h.v / (2.0 * dh);
+    if (! isfinite(t1))
+      break;
+    t1 = Max((double) a, Min((double) b, t1));
+    bool done = fabs(t1 - t) < 0.5;
+    t = t1;
+    if (done)
+      break;
+  }
+  return t;
+}
+
+/**
+ * @brief Return the node of the within walk (#dwithin_walk) of a range of
+ * microseconds [@p a, @p b] of a grid holding at most one crossing: none
+ * where its ends agree, as @p cross states, else one, from the estimate of
+ * #geog_dwithin_grid_estimate
+ */
+static DWithinNode
+geog_dwithin_grid_one(const void *ctx, int64 a, int64 m, int64 b,
+  bool cross, double *est, int *side)
+{
+  (void) m;
+  (void) side;
+  if (! cross)
+    return DWITHIN_NODE_NONE;
+  *est = geog_dwithin_grid_estimate((const GeogDWithinGrid *) ctx, a, b);
+  return DWITHIN_NODE_ONE;
+}
+
+/**
  * @brief Return what the node of the within walk (#dwithin_walk) of a grid
  * reads of the microseconds [@p a, @p b], at their middle @p m
  * @details The function h of #geog_dwithin_grid_h is read at the middle m of
@@ -1742,9 +1848,8 @@ geog_dwithin_grid_node(const void *ctx, int64 a, int64 m, int64 b,
   bool cross, double *est, int *side)
 {
   const GeogDWithinGrid *g = (const GeogDWithinGrid *) ctx;
-  (void) cross;
   BoundedDouble dp[3], dv[3];
-  geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, m), dp, dv);
+  geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, m), true, dp, dv);
   BoundedDouble h = geog_dwithin_grid_h(g, dp);
   BoundedDouble dh = bd_add(bd_add(bd_mul(dp[0], dv[0]),
     bd_mul(dp[1], dv[1])), bd_mul(dp[2], dv[2]));
@@ -1759,11 +1864,138 @@ geog_dwithin_grid_node(const void *ctx, int64 a, int64 m, int64 b,
   {
     /* Monotone over the interval: no crossing where the ends agree, else
      * one */
-    *est = (double) m;
-    return DWITHIN_NODE_ONE;
+    return geog_dwithin_grid_one(ctx, a, m, b, cross, est, side);
   }
   *side = geog_dwithin_grid_sign(g, m);
   return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
+}
+
+/**
+ * @brief Return the square of the chord of two bounded unit vectors
+ * (#lonlat_vector_bounded) with its bound (#geog_dwithin_chord2)
+ */
+static BoundedDouble
+lonlat_chord2_bounded(const double *p, const double *q)
+{
+  BoundedDouble dp[3];
+  for (int i = 0; i < 3; i++)
+  {
+    BoundedDouble pi = { p[i], p[3] }, qi = { q[i], q[3] };
+    dp[i] = bd_sub(pi, qi);
+  }
+  return geog_dwithin_chord2(dp);
+}
+
+/**
+ * @brief Return true where two geography point segments are proved beyond a
+ * distance on the sphere or on the spheroid over the whole segment, false
+ * where it is not proved
+ * @details The far filter of the walks, read before #geog_dwithin_grid_set
+ * sets the bounded great circles, which the family holds no other routine
+ * for; its bounded unit vectors are the cheap ones of
+ * #lonlat_vector_bounded, which a filter with the walk behind it may read.
+ * A segment moves along the great circle of its ends, sweeping an
+ * angle below a half circle, so that each of its positions is within the
+ * chord hA of its ends from its start and from its end. The chord of the two
+ * positions is then at least c - hA - hB for the chord c of the two starts
+ * or of the two ends, and the angle of two positions is at least their
+ * chord. The geodesic distance on the ellipsoid of semi-axes a and b is at
+ * least b^2 / a times the angle, the least radius of curvature, which is the
+ * radius of a sphere, a = b. The two are thus beyond the distance at every
+ * instant where c > sqrt(U) + x for the angle x = dist a / b^2 and a bound U
+ * on (hA + hB)^2: hA^2 + hB^2 where a segment stands still, its ends one pair
+ * of doubles, and 2 (hA^2 + hB^2) otherwise. That holds where
+ * e = c^2 - U - x^2 > 0 and e^2 > 4 U x^2, signs on bounded values: no root
+ * and no sine is read. The ends of an antipodal segment are 2 apart, which
+ * proves nothing, so that the walk refuses them (#geog_dwithin_grid_set)
+ * @param[in] a0,a1 Ends of the first segment, longitude and latitude
+ * @param[in] b0,b1 Ends of the second segment
+ * @param[in] dist Distance in the units of the semi-axes, positive, as
+ * #geog_dwithin_grid_set reads it, the routine this filter is read before
+ * @param[in] a,b Semi-axes of the ellipsoid, equal for a sphere
+ */
+bool
+geog_segms_beyond(const POINT2D *a0, const POINT2D *a1, const POINT2D *b0,
+  const POINT2D *b1, double dist, double a, double b)
+{
+  /* Each position is read once, as #geog_reading_vec reads a vertex, so that
+   * a segment standing still reads the vector of its one position */
+  double v[4][4];
+  const POINT2D *p[4] = { a0, a1, b0, b1 };
+  bool still[2] = { a0->x == a1->x && a0->y == a1->y,
+    b0->x == b1->x && b0->y == b1->y };
+  for (int k = 0; k < 4; k++)
+  {
+    if ((k & 1) && still[k / 2])
+      memcpy(v[k], v[k - 1], sizeof(v[k]));
+    else
+      lonlat_vector_bounded(p[k]->x, p[k]->y, v[k]);
+  }
+  BoundedDouble d = { dist, 0.0 }, ba = { a, 0.0 }, bb = { b, 0.0 },
+    zero = { 0.0, 0.0 }, two = { 2.0, 0.0 }, four = { 4.0, 0.0 };
+  BoundedDouble x = bd_div(bd_mul(d, ba), bd_mul(bb, bb));
+  BoundedDouble x2 = bd_mul(x, x);
+  /* The chord of the ends of a segment standing still is zero */
+  BoundedDouble u = bd_add(
+    still[0] ? zero : lonlat_chord2_bounded(v[0], v[1]),
+    still[1] ? zero : lonlat_chord2_bounded(v[2], v[3]));
+  if (! still[0] && ! still[1])
+    u = bd_mul(two, u);
+  BoundedDouble r = bd_mul(four, bd_mul(u, x2));
+  if (! bd_valid(x2) || ! bd_valid(u) || ! bd_valid(r))
+    return false;
+  /* The chord of the two starts, then of the two ends */
+  for (int k = 0; k < 2; k++)
+  {
+    BoundedDouble e = bd_sub(bd_sub(lonlat_chord2_bounded(v[k], v[k + 2]),
+      u), x2);
+    if (! bd_valid(e) || e.v - e.e <= 0.0)
+      continue;
+    BoundedDouble e2 = bd_mul(e, e);
+    if (bd_valid(e2) && e2.v - e2.e > r.v + r.e)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Return true where a grid of a moving segment and a point at rest
+ * sets in @p lo and @p hi microseconds bracketing the one extremum of their
+ * distance in the segment, outside of which the distance is monotone
+ * @details The geodetic twin of the vertex at which #dwithin_quadratic_period
+ * splits a planar segment. The dot product of the moving position with the
+ * point at rest is qa cos t + qc sin t = R cos(t - phi)
+ * (#geog_dwithin_grid_rest_dots) for phi = atan2(qc, qa): its extrema are
+ * at phi and phi + pi, a half turn
+ * apart, so that an arc of less than a half turn holds at most one, at the
+ * one of atan2(qc, qa) and atan2(-qc, -qa) that is not negative. Its angle
+ * is dated as #geogpointsegm_angle_date dates one, the bracket widened by
+ * the bound of the date and clipped to the segment, its microseconds taken
+ * as #dwithin_grid_start takes one
+ * @return False where the bound does not place the extremum, at the branch
+ * cut of #bd_atan2
+ */
+static bool
+geog_dwithin_grid_vertex(const GeogDWithinGrid *g, int64 *lo, int64 *hi)
+{
+  BoundedDouble qa, qc;
+  int m = geog_dwithin_grid_rest_dots(g, &qa, &qc);
+  BoundedDouble ang = bd_atan2(qc, qa);
+  if (ang.v < 0.0)
+  {
+    qa.v = -qa.v;
+    qc.v = -qc.v;
+    ang = bd_atan2(qc, qa);
+  }
+  BoundedDouble dur = { (double) g->D, 0.0 };
+  BoundedDouble x = bd_mul(bd_div(ang, g->om[m]), dur);
+  if (! bd_valid(ang) || ! bd_valid(x))
+    return false;
+  double D = (double) g->D, e = x.e * BD_INFLATE;
+  double l = floor(x.v - e), h = ceil(x.v + e);
+  *lo = (l <= 0.0) ? 0 : (l >= D) ? g->D : llrint(l);
+  *hi = (h <= 0.0) ? 0 : (h >= D) ? g->D : llrint(h);
+  return true;
 }
 
 /**
@@ -1808,9 +2040,33 @@ geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
     return -1;
   *in0 = (s0 == 1);
   int count = 0;
+  if (g.all)
+    return 0;
   DWithinWalker w = { &g, &geog_dwithin_grid_node, &geog_dwithin_within_sign,
     NULL };
-  if (! g.all && ! dwithin_walk(&w, 0, D, s0 == 1, s1 == 1, dated, after,
+  /* A segment and a point at rest: the distance is monotone on each side of
+   * its one extremum (#geog_dwithin_grid_vertex), so that each side holds at
+   * most one crossing, and the walk reads the bracket of the extremum alone,
+   * as #dwithin_quadratic_period splits a planar segment at its vertex */
+  int64 lo, hi;
+  if (g.rest[0] != g.rest[1] && geog_dwithin_grid_vertex(&g, &lo, &hi))
+  {
+    DWithinWalker w1 = { &g, &geog_dwithin_grid_one,
+      &geog_dwithin_within_sign, NULL };
+    int slo = (lo == 0) ? s0 : geog_dwithin_grid_sign(&g, lo);
+    int shi = (hi == D) ? s1 : (hi == lo) ? slo :
+      geog_dwithin_grid_sign(&g, hi);
+    if (slo < 0 || shi < 0 ||
+        ! dwithin_walk(&w1, 0, lo, s0 == 1, slo == 1, dated, after, &count,
+          maxcross) ||
+        ! dwithin_walk(&w, lo, hi, slo == 1, shi == 1, dated, after, &count,
+          maxcross) ||
+        ! dwithin_walk(&w1, hi, D, shi == 1, s1 == 1, dated, after, &count,
+          maxcross))
+      return -1;
+    return count;
+  }
+  if (! dwithin_walk(&w, 0, D, s0 == 1, s1 == 1, dated, after,
       &count, maxcross))
     return -1;
   return count;
@@ -1946,8 +2202,10 @@ static void
 spheroid_chords(const SpheroidGrid *sg, double dist, double rlo, double rhi)
 {
   BoundedDouble d = bd_const(dist), two = bd_const(2.0);
-  sg->st->chord_in = bd_chord2_half(bd_div(d, bd_mul(two, bd_const(rhi))));
-  sg->st->chord_out = bd_chord2_half(bd_div(d, bd_mul(two, bd_const(rlo))));
+  sg->st->chord_in = bd_chord2_half(bd_div(d, bd_mul(two, bd_const(rhi))),
+    false);
+  sg->st->chord_out = bd_chord2_half(bd_div(d, bd_mul(two, bd_const(rlo))),
+    false);
   return;
 }
 
@@ -2674,7 +2932,7 @@ spheroid_grid_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
    * without reading the geodesic */
   BoundedDouble dp[3], dv[3];
   BoundedDouble fm = geog_dwithin_grid_frac(&sg->g, m);
-  geog_dwithin_grid_diff(&sg->g, fm, dp, dv);
+  geog_dwithin_grid_diff(&sg->g, fm, sg->g.taylor, dp, dv);
   BoundedDouble c2 = geog_dwithin_chord2(dp);
   const double up = 1.0 + 16.0 * DBL_EPSILON;
   double hw, Vb, Rb;

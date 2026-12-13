@@ -2054,15 +2054,13 @@ tdwithin_tspatial_spatial(const Temporal *temp, Datum base,
  * A cos(om f) + C sin(om f)
  * on the unit sphere, A being its start, C the unit vector orthogonal to A in
  * the plane of the great circle toward its end, and om the angle between its
- * ends. A constant segment has om = 0.
+ * ends. A constant segment has om = 0. The walks of the within distance set
+ * these circles from the ends (#geog_spheroid_dwithin_crossings_exact)
  */
 typedef struct
 {
   POINT2D s1, e1;   /**< Ends of the first segment, longitude and latitude */
   POINT2D s2, e2;   /**< Ends of the second segment */
-  POINT3D A1, C1;   /**< Great circle of the first segment */
-  POINT3D A2, C2;   /**< Great circle of the second segment */
-  double om1, om2;  /**< Angles the segments sweep */
   SPHEROID s;       /**< Model of the earth on which the distance is measured */
   bool sphere;      /**< True when the distance is measured on the sphere */
 } GeogSegmPair;
@@ -2148,15 +2146,23 @@ tdwithin_geogsegm_cross(TDwithinRun *run, bool value, TimestampTz t,
  * the instants ending the segment, read where @p upper_inc and @p step;
  * elsewhere the value the crossings leave at the end of the segment is the
  * one of the instants ending it
+ * @param[in] beyond True for two segments proved beyond the distance over
+ * the whole segment (#geog_segms_beyond), which are never within it
  */
 static bool
 tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   TimestampTz lower, TimestampTz upper, bool lower_inc, bool upper_inc,
-  bool step, bool inend, TDwithinRun *run)
+  bool step, bool inend, bool beyond, TDwithinRun *run)
 {
   TimestampTz prev = lower;
   bool previnc = false, value;
-  if (sp->sphere)
+  if (beyond)
+  {
+    value = false;
+    if (lower_inc)
+      tdwithin_run_add(run, BoolGetDatum(value), lower, lower, true, true);
+  }
+  else if (sp->sphere)
   {
     int64 dated[GEOG_DWITHIN_MAXCROSS];
     bool after[GEOG_DWITHIN_MAXCROSS];
@@ -2190,6 +2196,9 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
       value = after[k];
     }
   }
+  /* A within period holds the whole microseconds at which the two are
+   * within, so that the value after the last crossing is the one at the last
+   * microsecond, which the run holds where it states the end itself */
   if (upper > prev)
     tdwithin_run_add(run, BoolGetDatum(value), prev, upper, previnc, false);
   if (upper_inc)
@@ -2248,13 +2257,15 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
   int totalcount = (temp1->subtype == TSEQUENCE) ?
     ((const TSequence *) temp1)->count :
     ((const TSequenceSet *) temp1)->totalcount;
-  int size = totalcount * 4 + 4;
-  TSequence **sequences = palloc(sizeof(TSequence *) * size);
-  TInstant *instants[3];
+  /* Room for the pieces of every segment, so that no sequence of the value
+   * grows the array */
+  TSequence **sequences = palloc(sizeof(TSequence *) *
+    (totalcount * (2 * GEOG_DWITHIN_MAXCROSS + 4) + 4));
+  /* The walk emits a sequence of one or two instants (#tdwithin_run_flush) */
+  TInstant *instants[2];
   instants[0] = tinstant_make(BoolGetDatum(true), T_TBOOL,
     temporal_start_timestamptz(temp1));
   instants[1] = tinstant_copy(instants[0]);
-  instants[2] = tinstant_copy(instants[0]);
   TDwithinRun run = { .result = sequences, .nseqs = 0, .instants = instants,
     .held = false };
   const POINT2D *pt = gs ? GSERIALIZED_POINT2D_P(gs) : NULL;
@@ -2267,14 +2278,6 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       (const TSequence *) temp2 : TSEQUENCESET_SEQ_N((TSequenceSet *) temp2, j);
     bool linear1 = MEOS_FLAGS_LINEAR_INTERP(seq1->flags);
     bool linear2 = seq2 && MEOS_FLAGS_LINEAR_INTERP(seq2->flags);
-    /* Room for the pieces of the segments of the sequence */
-    int need = run.nseqs + seq1->count * (2 * GEOG_DWITHIN_MAXCROSS + 4);
-    if (need > size)
-    {
-      size = need;
-      sequences = repalloc(sequences, sizeof(TSequence *) * size);
-      run.result = sequences;
-    }
     for (int i = 0; i < seq1->count && ok; i++)
     {
       const TInstant *inst1 = TSEQUENCE_INST_N(seq1, i);
@@ -2301,6 +2304,10 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       sp.s2 = inst2 ? *tpointinst_point2d(inst2) : *pt;
       sp.e2 = (inst2 && linear2) ? *tpointinst_point2d(end2) : sp.s2;
       bool upper_inc = (i == seq1->count - 2) ? seq1->period.upper_inc : false;
+      /* Two segments proved beyond the distance over the whole segment are
+       * never within it, read before their great circles are set */
+      bool beyond = geog_segms_beyond(&sp.s1, &sp.e1, &sp.s2, &sp.e2, dist,
+        sp.s.a, sp.s.b);
       /* The distance at the end of the last segment is the one of the values
        * of the two instants, which a step segment reaches only there */
       bool step = ! linear1 || (seq2 && ! linear2), inend = false;
@@ -2313,8 +2320,14 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
         ok = false;
         break;
       }
-      if (! geogsegm_circle(&sp.s1, &sp.e1, &sp.A1, &sp.C1, &sp.om1) ||
-          ! geogsegm_circle(&sp.s2, &sp.e2, &sp.A2, &sp.C2, &sp.om2))
+      /* The walks read their own bounded circles, so that the loop only
+       * refuses the antipodal segments, tested exactly as
+       * #geog_ptarray_no_antipodal_edge tests an edge */
+      if (! beyond &&
+          ((sp.s1.y == - sp.e1.y && lonlat_same_position(&sp.s1, &sp.e1,
+              true)) ||
+           (sp.s2.y == - sp.e2.y && lonlat_same_position(&sp.s2, &sp.e2,
+              true))))
       {
         meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
           "A segment between antipodal positions states no great circle");
@@ -2323,7 +2336,7 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       }
       bool lower_inc = (i == 0) ? seq1->period.lower_inc : true;
       if (! tdwithin_geogsegm_run(&sp, dist, inst1->t, end1->t, lower_inc,
-          upper_inc, step, inend, &run))
+          upper_inc, step, inend, beyond, &run))
       {
         meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
           "The crossings of the distance of two geography points could not "
@@ -2333,7 +2346,7 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
     }
   }
   tdwithin_run_flush(&run);
-  pfree(instants[0]); pfree(instants[1]); pfree(instants[2]);
+  pfree(instants[0]); pfree(instants[1]);
   if (! ok)
   {
     pfree_array((void **) run.result, run.nseqs);
@@ -2515,7 +2528,7 @@ geogsegmgeog_dist(const GeogSegmGeog *sg, double f)
  * @details The sinusoid is rho cos(om f - phi), which takes c at
  * om f = phi -+ acos(c / rho), every angle being taken modulo 2 pi
  */
-static void
+void
 geogsegm_sinusoid_roots(double a, double b, double c, double om,
   double *frac, int *nfrac)
 {
