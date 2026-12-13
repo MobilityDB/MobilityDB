@@ -905,10 +905,9 @@ tcbuffer_disc_within_dist(double cx, double cy, double r, double dist,
     return true;
   double sxmin = cx - r, sxmax = cx + r, symin = cy - r, symax = cy + r;
   double dist2 = dist * dist;
-  STBox query;
-  stbox_set(true, false, false, 0, sxmin - dist, sxmax + dist, symin - dist,
-    symax + dist, 0, 0, NULL, &query);
-  int nc = rtree_search_intl(g->rtree, INDEX_OVERLAPS, &query, dist_pip_results);
+  const double c[2] = {cx, cy};
+  int nc = motion_edges_reach_search(g->rtree, dist_pip_results, 0, c, c, r,
+    r, dist);
   for (int j = 0; j < nc; j++)
   {
     const Edge *ed =
@@ -1627,11 +1626,9 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
   double cymin = fmin(cy1, cy2), cymax = fmax(cy1, cy2);
   double rmax = fmax(r1, r2);
   double rmax2 = rmax * rmax;
-  STBox query;
-  stbox_set(true, false, false, 0, cxmin - rmax, cxmax + rmax, cymin - rmax,
-    cymax + rmax, 0, 0, NULL, &query);
-  int ncand = rtree_search_intl(ctx->g.rtree, INDEX_OVERLAPS, &query,
-    dist_pip_results);
+  const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
+  int ncand = motion_edges_reach_search(ctx->g.rtree, dist_pip_results, 0,
+    c1, c2, r1, r2, 0.0);
   int sk = tcbufferseg_solver_scale(cx1, cy1, cx2, cy2, r1, r2, &ctx->g);
   const double sx1 = ldexp(cx1, sk), sy1 = ldexp(cy1, sk),
     sx2 = ldexp(cx2, sk), sy2 = ldexp(cy2, sk), sr1 = ldexp(r1, sk),
