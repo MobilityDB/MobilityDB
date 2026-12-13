@@ -453,6 +453,16 @@ geom_every_part_bounds_area(const LWGEOM *geom)
   return result;
 }
 
+static void arc_circle_nearest(const Edge *e, double *cx, double *cy,
+  double *radius);
+static inline bool filter_div(ArcsegFilter a, ArcsegFilter b,
+  ArcsegFilter *r);
+static bool filter_point_bounds(double ox, double oy, ArcsegFilter fx,
+  ArcsegFilter fy, double *x, double *y, double box[4]);
+static bool filter_coord_bounds(double o, ArcsegFilter f, double *val,
+  double *lo, double *hi);
+static ArcsegFilter tower_f_sqrt(ArcsegFilter h);
+
 /**
  * @brief Add to the dynamic array in the last argument the edge obtained from
  * three consecutive points of a circular string
@@ -465,24 +475,6 @@ static void
 emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   MeosArray *edges, EdgeType line_etype, EdgeType arc_etype, bool angles)
 {
-  /* The circumcentre below is read from the SQUARES of the coordinates, and
-   * those squares then cancel down to a centre lying among the points
-   * themselves. On projected data a coordinate of 6e6 squares to 4e13, whose
-   * last representable bit is 8e-3, so the cancellation leaves an error of
-   * that order in a centre that sits a metre or two away -- larger than the
-   * radius of a buffer join arc, which then reads as lying off the boundary
-   * and is dropped. Measuring the three points FROM ONE OF THEMSELVES makes
-   * every square the size of the arc rather than of the coordinates, and the
-   * centre is carried back at the end: on a radius-1 arc at 6.1e6 that is the
-   * difference between an error of 3e-3 and one of 1.3e-10. The same
-   * cancellation governs the collinearity test that shares the determinant */
-  double ox = pb->x, oy = pb->y;
-  double ax = pa->x - ox, ay = pa->y - oy;
-  double bx = 0.0, by = 0.0;
-  double cx = pc->x - ox, cy = pc->y - oy;
-  /* Twice the signed area of the triangle; zero when the points are collinear */
-  double d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
-
   /* A circular string returning to the point it starts from is a full circle,
    * and the three points of one are collinear, so the circumcentre below
    * cannot be read from them. The middle point is the one opposite, and the
@@ -490,6 +482,11 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
    * hold exactly. This is the shape #lwcircle_make gives a circle */
   if (pa->x == pc->x && pa->y == pc->y && (pa->x != pb->x || pa->y != pb->y))
   {
+    /* The middle of the circle, relative to the middle point, so that its
+     * coordinates are the size of the circle rather than of the input */
+    double ox = pb->x, oy = pb->y;
+    double ax = pa->x - ox, ay = pa->y - oy;
+    double bx = 0.0, by = 0.0;
     double mx = (ax + bx) / 2, my = (ay + by) / 2;
     double radius = hypot(ax - mx, ay - my);
     double theta_a = angles ? atan2(ay - my, ax - mx) : 0.0;
@@ -530,10 +527,20 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   int turn = cross_product_sign(pa->x, pa->y, pb->x, pb->y, pa->x, pa->y,
     pc->x, pc->y);
 
-  /* Collinear points: emit straight line edges. A triangle that is not flat
-   * but whose area above rounds to zero has a centre no double holds, and is
-   * emitted as the segments it approaches */
-  if (turn == 0 || d == 0.0)
+  /* The circle of the three points (#arc_circle_nearest) */
+  double ccx = 0.0, ccy = 0.0, rad = 0.0;
+  if (turn != 0)
+  {
+    Edge t = {0};
+    t.sx = pa->x; t.sy = pa->y; t.mx = pb->x; t.my = pb->y;
+    t.ex = pc->x; t.ey = pc->y;
+    arc_circle_nearest(&t, &ccx, &ccy, &rad);
+  }
+
+  /* Collinear points, decided exactly by the turn, are the straight line
+   * edges they lie on, as is a triangle so flat that its centre lies past
+   * the largest double */
+  if (turn == 0 || ! isfinite(ccx) || ! isfinite(ccy) || ! isfinite(rad))
   {
     /* The points given, as the ends of an arc are */
     const double px[3] = {pa->x, pb->x, pc->x};
@@ -554,16 +561,8 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
     return;
   }
 
-  double a2 = ax * ax + ay * ay;
-  double b2 = bx * bx + by * by;
-  double c2 = cx * cx + cy * cy;
   Edge e = {0};
-  /* Circumcenter of the three points */
-  e.cx = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
-  e.cy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
-  e.radius = hypot(ax - e.cx, ay - e.cy);
-  /* Carried back to where the points came from */
-  e.cx += ox; e.cy += oy;
+  e.cx = ccx; e.cy = ccy; e.radius = rad;
   /* The three input points fix the circle, and an exact question about it
    * reads them rather than the centre constructed from them */
   e.sx = pa->x; e.sy = pa->y; e.mx = pb->x; e.my = pb->y;
@@ -11355,6 +11354,75 @@ arcarc_radius2_exact(ArcsegArena *arena, const Edge *e, ArcsegExact mx,
     arcseg_x_mul(arena, sy, sy));
 }
 
+/**
+ * @brief Set the centre and the radius of the circle of an arc of three
+ * points, each within a few units in its last place
+ * @details The centre M + N / D (#arcarc_centre_exact) and the square of the
+ * radius times D^2 (#arcarc_radius2_exact) are formed first in doubles
+ * carrying a bound on their error (#arcseg_arena_init_filter), the
+ * quotients bounded as #filter_div bounds them and the root as
+ * #tower_f_sqrt does, and each is written where its bound holds it to a few
+ * units in its last place (#filter_point_bounds, #filter_coord_bounds).
+ * Where a bound does not hold it, the centre and the
+ * square of the radius times D^2 (#arcarc_radius2_exact) are formed in
+ * #DyadicWide on the input coordinates, exact for any finite ones, and each
+ * is read as the double nearest it: the centre a quotient
+ * (#dyadic_wide_nearest_quotient) and the radius a root
+ * (#dyadic_wide_nearest_root), an infinity past the largest double
+ * @param[in] e Arc of three points that do not lie on one line, its start,
+ * middle and end set
+ * @param[out] cx,cy,radius The centre and the radius
+ */
+static void
+arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
+{
+  ArcsegArena arena;
+  ArcsegExact mx, my, nx, ny, d;
+  arcseg_arena_init_filter(&arena);
+  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d);
+  ArcsegExact r2 = arcarc_radius2_exact(&arena, e, mx, my, nx, ny, d);
+  ArcsegFilter fd = arcseg_x_as_filter(d), fx, fy, fr2;
+  double box[4], rlo, rhi;
+  bool told = ! arena.unsafe &&
+    filter_div(arcseg_x_as_filter(nx), fd, &fx) &&
+    filter_div(arcseg_x_as_filter(ny), fd, &fy) &&
+    filter_div(arcseg_x_as_filter(r2), arcseg_f_mul(fd, fd), &fr2) &&
+    filter_point_bounds(e->mx, e->my, fx, fy, cx, cy, box) &&
+    filter_coord_bounds(0.0, tower_f_sqrt(fr2), radius, &rlo, &rhi);
+  arcseg_arena_free(&arena);
+  if (told)
+    return;
+
+  arcseg_arena_init(&arena, true);
+  DyadicWideArena *ar = arena.warena;
+  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d);
+  r2 = arcarc_radius2_exact(&arena, e, mx, my, nx, ny, d);
+  /* A coordinate that is not finite has no exact value, and the circle no
+   * centre: answered as not finite, which #emit_arc_edge writes as the
+   * straight edges of the points */
+  if (arena.unsafe)
+  {
+    *cx = *cy = *radius = NAN;
+    arcseg_arena_free(&arena);
+    return;
+  }
+  /* The quotients are read over a positive denominator */
+  const DyadicWide *den = d.w;
+  DyadicWide *u[2] = {nx.w, ny.w}, *m[2] = {mx.w, my.w};
+  if (den->sign < 0)
+  {
+    den = dyadic_wide_neg(ar, den);
+    u[0] = dyadic_wide_neg(ar, u[0]);
+    u[1] = dyadic_wide_neg(ar, u[1]);
+  }
+  double c[2];
+  point_rational_nearest(ar, m, u, dyadic_wide_of_int64(ar, 1), den, 2, c);
+  *cx = c[0]; *cy = c[1];
+  *radius = dyadic_wide_nearest_root(ar, r2.w, dyadic_wide_mul(ar, den, den));
+  arcseg_arena_free(&arena);
+  return;
+}
+
 /* #arcarc_shared_point_signs in the arithmetic of @p arena */
 static bool
 arcarc_shared_point_signs_ctx(ArcsegArena *arena, const Edge *p,
@@ -16711,30 +16779,23 @@ meet_point_bounds_pred(DyadicCtx *ctx, const void *arg)
   {
     /* In pairs of doubles the quotient is read to their precision
      * (#tower_dd_quotient), else as a double with a bound */
-    double v, e;
+    double v = 0.0, e = 0.0;
     bool told = ctx->dd ?
       tower_dd_quotient(tower_dd_k(ctx, &p.t, num[j], k),
         tower_dd_k(ctx, &p.t, p.w.c, k), &v, &e) :
       tower_f_div(tower_filter_k(ctx, &p.t, num[j], k), fw, &v, &e);
-    /* The coordinate is the origin plus the offset, the sum rounded once,
-     * which adds half a unit in its last place to the bound */
-    double c = 0.0, ce = 0.0;
-    if (told)
-    {
-      c = org[j] + v;
-      ce = e + DBL_EPSILON * fabs(c) + DBL_MIN;
-      told = isfinite(c) && isfinite(ce);
-    }
-    /* A coordinate the filter holds to a few units in its last place is
-     * written as it reads; any other is narrowed exactly, from the box of
-     * the filter or from the whole range of the doubles where the filter
-     * bounds nothing, as at the crossing of two nearly parallel segments */
-    if (! told || ce > 8.0 * DBL_EPSILON * fabs(c) + DBL_MIN)
+    /* The coordinate is the origin plus the offset (#filter_coord_bounds):
+     * one the filter holds to a few units in its last place is written as
+     * it reads; any other is narrowed exactly, from the box of the filter
+     * or from the whole range of the doubles where the filter bounds
+     * nothing, as at the crossing of two nearly parallel segments */
+    double c = 0.0, lo = - DBL_MAX, hi = DBL_MAX;
+    ArcsegFilter off = {v, e};
+    if (! told || ! filter_coord_bounds(org[j], off, &c, &lo, &hi))
     {
       /* From the narrower of the filter's box and the bracket a cheaper
        * tier left, each holding the coordinate exactly; a tier that cannot
        * tell a step keeps what its steps told for the next one */
-      double lo = told ? c - ce : - DBL_MAX, hi = told ? c + ce : DBL_MAX;
       lo = Max(lo, o->bracket[2 * j]);
       hi = Min(hi, o->bracket[2 * j + 1]);
       bool done = tower_bisect(ctx, &p.t, num[j], p.w.c, k, org[j], &lo,
@@ -16748,7 +16809,7 @@ meet_point_bounds_pred(DyadicCtx *ctx, const void *arg)
     }
     else
     {
-      o->box[2 * j] = c - ce; o->box[2 * j + 1] = c + ce;
+      o->box[2 * j] = lo; o->box[2 * j + 1] = hi;
     }
     *val[j] = c;
   }
@@ -16840,27 +16901,35 @@ towerseg_offset(const Edge *e, int *s)
   return true;
 }
 
+/* A value taken from an origin, an offset read with a bound on its error,
+ * the sum rounded once: the interval holding it is written wherever it is
+ * finite, and the value where the bound holds it to a few units in its last
+ * place, the only case answering true */
+static bool
+filter_coord_bounds(double o, ArcsegFilter f, double *val, double *lo,
+  double *hi)
+{
+  double c = o + f.v;
+  double ce = f.e + DBL_EPSILON * fabs(c) + DBL_MIN;
+  if (! isfinite(c) || ! isfinite(ce))
+    return false;
+  *lo = c - ce; *hi = c + ce;
+  if (! coord_few_ulps(c, ce))
+    return false;
+  *val = c;
+  return true;
+}
+
 /* The coordinates of a point taken from an origin, each an offset read
  * with a bound on its error, written where the bound holds the coordinate
- * to a few units in its last place, as #meet_point_bounds_pred writes them */
+ * to a few units in its last place (#filter_coord_bounds), as
+ * #meet_point_bounds_pred writes them */
 static bool
 filter_point_bounds(double ox, double oy, ArcsegFilter fx, ArcsegFilter fy,
   double *x, double *y, double box[4])
 {
-  const double org[2] = {ox, oy};
-  const ArcsegFilter off[2] = {fx, fy};
-  double *val[2] = {x, y};
-  for (int j = 0; j < 2; j++)
-  {
-    double c = org[j] + off[j].v;
-    double ce = off[j].e + DBL_EPSILON * fabs(c) + DBL_MIN;
-    if (! isfinite(c) || ! isfinite(off[j].e) ||
-        ! (ce <= 8.0 * DBL_EPSILON * fabs(c) + DBL_MIN))
-      return false;
-    box[2 * j] = c - ce; box[2 * j + 1] = c + ce;
-    *val[j] = c;
-  }
-  return true;
+  return filter_coord_bounds(ox, fx, x, &box[0], &box[1]) &&
+    filter_coord_bounds(oy, fy, y, &box[2], &box[3]);
 }
 
 /* A quotient of filtered values as a filtered value, false where the
@@ -16883,26 +16952,16 @@ offset_term_in_range(double d)
 
 /* One coordinate o + num / den of a point placed in plain doubles, and the
  * interval holding it exactly, from the bounds ne of the numerator and de
- * of the denominator, as #tower_f_div bounds the quotient and
- * #filter_point_bounds the point; false where the denominator's bound
+ * of the denominator, the quotient bounded by #tower_f_div and the
+ * coordinate by #filter_coord_bounds; false where the denominator's bound
  * holds zero or the interval is wider than a few units in the last place */
 static inline bool
 plain_quotient_point(double o, double num, double ne, double den, double de,
   double *val, double *lo, double *hi)
 {
-  double m = fabs(den) - de;
-  if (! (m > 0.0))
-    return false;
-  double v = num / den;
-  double e = ((ne + fabs(v) * de) / m) * (1.0 + 4.0 * DBL_EPSILON) +
-    2.0 * DBL_EPSILON * fabs(v) + DBL_MIN;
-  double c = o + v;
-  double ce = e + DBL_EPSILON * fabs(c) + DBL_MIN;
-  if (! isfinite(c) || ! isfinite(e) ||
-      ! (ce <= 8.0 * DBL_EPSILON * fabs(c) + DBL_MIN))
-    return false;
-  *lo = c - ce; *hi = c + ce; *val = c;
-  return true;
+  ArcsegFilter n = {num, ne}, d = {den, de}, q = {0.0, 0.0};
+  return tower_f_div(n, d, &q.v, &q.e) &&
+    filter_coord_bounds(o, q, val, lo, hi);
 }
 
 /* The crossing of two offsets sharing a centre V of #offset_lines_bounds,

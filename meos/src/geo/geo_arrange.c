@@ -5346,11 +5346,13 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     double ax = out->x1 - e->cx, ay = out->y1 - e->cy;
     double bx = out->x2 - e->cx, by = out->y2 - e->cy;
     double sx = ax + bx, sy = ay + by;
-    double s2 = sx * sx + sy * sy;
+    /* The norms are taken by hypot, whose squares neither underflow nor
+     * overflow, so a vector of an arc whose coordinates lie near the least
+     * doubles keeps its length */
+    double len = hypot(sx, sy);
     double dx, dy;
-    if (s2 > 0.0)
+    if (len > 0.0)
     {
-      double len = sqrt(s2);
       /* Within half a turn the middle lies on the side of the sum */
       double z = ax * by - ay * bx;
       double k = ((ccw && z > 0.0) || (! ccw && z < 0.0)) ? 1.0 : -1.0;
@@ -5359,7 +5361,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     else
     {
       /* A half circle: a quarter turn on from the start */
-      double alen = sqrt(ax * ax + ay * ay);
+      double alen = hypot(ax, ay);
       dx = (ccw ? - ay : ay) / alen;
       dy = (ccw ? ax : - ax) / alen;
     }
@@ -5375,10 +5377,9 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
    * the radii to its ends; the positions of the piece's ends along the arc
    * tell which, its rounded ends where they do not */
   double cx = out->x2 - out->x1, cy = out->y2 - out->y1;
-  double c2 = cx * cx + cy * cy;
-  double clen = sqrt(c2);
+  double clen = hypot(cx, cy);
   double dx, dy;
-  if (16.0 * c2 >= er * er)
+  if (4.0 * clen >= er)
   {
     dx = (ccw ? cy : - cy) / clen;
     dy = (ccw ? - cx : cx) / clen;
@@ -5388,7 +5389,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     double ax = out->x1 - e->cx, ay = out->y1 - e->cy;
     double bx = out->x2 - e->cx, by = out->y2 - e->cy;
     double sx = ax + bx, sy = ay + by;
-    double len = sqrt(sx * sx + sy * sy);
+    double len = hypot(sx, sy);
     Ival sweep = ival_sub(isinf(p->pto.hi) ? ival(4.0) : p->pto, p->pfrom);
     int whole = (sweep.lo > 2.0) ? 1 : ((sweep.hi < 2.0) ? -1 : 0);
     if (whole == 0)
@@ -5407,7 +5408,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
   double sag = fabs(cx * (out->my - out->y1) - cy * (out->mx - out->x1));
   double unit = DBL_EPSILON * (fabs(out->x1) + fabs(out->y1) +
     fabs(out->x2) + fabs(out->y2));
-  if (c2 > 0.0 && sag <= 8.0 * unit * clen)
+  if (clen > 0.0 && sag <= 8.0 * unit * clen)
   {
     out->arc = false;
     out->mx = out->my = 0.0;
@@ -6339,9 +6340,8 @@ arr_nodes_narrow(Arr *a)
     ArrNode *nd = &a->nodes[v];
     if (! nd->tower)
       continue;
-    double tx = 8.0 * DBL_EPSILON * fabs(nd->x) + DBL_MIN;
-    double ty = 8.0 * DBL_EPSILON * fabs(nd->y) + DBL_MIN;
-    if (nd->bx.hi - nd->bx.lo <= 2.0 * tx && nd->by.hi - nd->by.lo <= 2.0 * ty)
+    if (coord_few_ulps(nd->x, (nd->bx.hi - nd->bx.lo) / 2) &&
+        coord_few_ulps(nd->y, (nd->by.hi - nd->by.lo) / 2))
       continue;
     MeetPoint mp = arr_meet_point(&nd->meet);
     mp.p = nd->meet.p; mp.q = nd->meet.q;

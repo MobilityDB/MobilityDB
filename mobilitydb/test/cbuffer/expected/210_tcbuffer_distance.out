@@ -813,6 +813,46 @@ SELECT tcbuffer '[Cbuffer(Point(-5 2.1), 0.1)@2001-01-01, Cbuffer(Point(5 2.2), 
  t
 (1 row)
 
+-- An arc whose doubled area is below the least double is read as the arc:
+-- a point and a disc of radius 1e-301 passing above the upper half of a
+-- circle of radius 1e-300 are at the double nearest their distance to it
+SELECT tcbuffer '[Cbuffer(Point(2e-300 5e-301), 0)@2001-01-01, Cbuffer(Point(5e-301 2e-300), 0)@2001-01-02]' |=| geometry 'CircularString(-1e-300 0, 0 1e-300, 1e-300 0)' = 7.677669529663689e-301;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tcbuffer '[Cbuffer(Point(2e-300 5e-301), 1e-301)@2001-01-01, Cbuffer(Point(5e-301 2e-300), 1e-301)@2001-01-02]' |=| geometry 'CircularString(-1e-300 0, 0 1e-300, 1e-300 0)' = 6.677669529663688e-301;
+ ?column? 
+----------
+ t
+(1 row)
+
+-- An arc whose points span binades, so that their differences round, is
+-- read on its own circle: a point 10 above the chord of an arc through
+-- (1 1), (2^60 0) and (-1 1), centred at (0, 1 - 2^119), is 9.25 from it,
+-- as a point is from the arc through (1 1), (4 0) and (-1 1) at unit scale
+SELECT tcbuffer 'Cbuffer(Point(576460752303423488 10), 0)@2001-01-01' |=| geometry 'CircularString(1 1, 1152921504606846976 0, -1 1)' = 9.25;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tcbuffer 'Cbuffer(Point(2 1), 0)@2001-01-01' |=| geometry 'CircularString(1 1, 4 0, -1 1)' = 0.18395350293677146;
+ ?column? 
+----------
+ t
+(1 row)
+
+-- The arcs of the region within a subnormal distance of a disc of subnormal
+-- radius keep their middle points on their circles: a point passing at about
+-- 9.4e-310 from a disc of radius 2.6e-310 is within 6.5e-311 of it at no time
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(6.3501789940115566e-310 3.4217674429224339e-309),0)@2001-01-01, Cbuffer(Point(2.4009712129209997e-309 -1.2258654090596588e-309),0)@2001-01-02]', geometry 'CURVEPOLYGON(CIRCULARSTRING(2.2978668021204741e-309 1.7295963292999742e-309,2.8193684877080994e-309 1.7295963292999742e-309,2.2978668021204741e-309 1.7295963292999742e-309))', 6.5187710698453166e-311);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
 SELECT round(geometry 'Polygon((5 5,5 8,8 8,8 5,5 5))' |=| tcbuffer 'Cbuffer(Point(0 0), 1)@2001-01-01', 6);
   round   
 ----------
