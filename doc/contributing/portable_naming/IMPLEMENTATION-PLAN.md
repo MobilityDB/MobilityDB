@@ -620,6 +620,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/adwithin-running-max` (MobilityDB #4164, MERGED as `6ebbb2b7ec`) rewrites `88bb092e9d` (the owner, 2026-12-13: "approve rewrite"); its state is #3287's.
 - `fix/point-within-exact` rewrites `b75d037a05` (the owner, 2026-12-13: "approve the rewrite"); its state is #3287's.
 - `refactor/dwithin-walk-engine` rewrites `687f768c8d` (the owner, 2026-12-12: "could you please try the shared engine?", then "go"): the crossing step of the sphere within walk moves into the one within walk of `geo_funcs.c`; its state is #3287's.
+- `fix/spheroid-within-exact` (MobilityDB #4106) rewrites `687f768c8d` (the owner, 2026-12-12: "could you please try the shared engine?", then "go"; 2026-12-13: "I would like to have all the walk implemented in 4106 nothing in 4162"): it carries the engine commit of `refactor/dwithin-walk-engine` as its first commit, the walks on the sphere and on the spheroid both nodes of the one within walk of `geo_funcs.c`; its state is #3287's.
 - `fix/tpoint-area-exact` rewrites `c0771bf826` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 - `clean/dwithin-dead-fallback` rewrites `2f8f723099`, rewrites `6e22d6c736`, rewrites `6e73328c18`, rewrites `96a4b889dd` and rewrites `c0771bf826` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
