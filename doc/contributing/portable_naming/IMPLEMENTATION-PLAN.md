@@ -620,7 +620,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/adwithin-running-max` (MobilityDB #4164) rewrites `88bb092e9d` (the owner, 2026-12-13: "approve rewrite"): the search in the R-tree of the edges a moving disc or point reaches within a distance, which `tcbufferseg_edges_ctx`, the candidate edges of a segment in `tpoint_geom_clip.c` and the contact sweep of `geo_funcs.c` each wrote, is one shared `motion_edges_reach_search`; its state is #3287's.
 - `refactor/dwithin-walk-engine` rewrites `687f768c8d` (the owner, 2026-12-12: "could you please try the shared engine?", then "go"): the crossing step of the sphere within walk moves into the one within walk of `geo_funcs.c`; its state is #3287's.
 - `fix/tpoint-area-exact` rewrites `c0771bf826` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
-- `clean/dwithin-dead-fallback` rewrites `2f8f723099`, rewrites `6e22d6c736`, rewrites `6e73328c18` and rewrites `96a4b889dd` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
+- `clean/dwithin-dead-fallback` rewrites `2f8f723099`, rewrites `6e22d6c736`, rewrites `6e73328c18`, rewrites `96a4b889dd` and rewrites `c0771bf826` (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
