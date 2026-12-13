@@ -203,6 +203,9 @@ SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@
 -- The point leaves a disc an arc bounds between two microseconds
 SELECT tIntersects(tgeompoint '[Point(-3 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:00.00001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
 SELECT tIntersects(tgeompoint '[Point(0 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:03.000001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+-- A point at an instant 1e-7 above the inner vertex of a notched square does not intersect it, one on that vertex does
+SELECT tIntersects(tgeompoint '[Point(5 1.0000001)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
+SELECT tIntersects(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
 
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
 SELECT tIntersects(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty');
@@ -314,6 +317,10 @@ SELECT tDwithin(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03], [Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', geometry 'Point(1 1)', 2);
+-- A point at an instant just beyond the distance of a line is not within it, one at the distance is
+SELECT tDwithin(tgeompoint '[Point(5 1e-7)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 0);
+SELECT tDwithin(tgeompoint '[Point(5 1.0000000000001)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
 -- A point at rest whose distance to another exceeds the bound by less than half
 -- a unit in the last place of the bound, then moving away: never within, and
 -- within at the next double from the crossing before it comes to rest
