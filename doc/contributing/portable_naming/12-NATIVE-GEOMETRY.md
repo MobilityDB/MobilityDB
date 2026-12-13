@@ -282,4 +282,4 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 
 `fix/disc-circle-distance` (MobilityDB #4144) rewrites `687f768c8d`, whose monotone search in `geo_funcs.c` its distance of a disc to an arc replaces (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 
-`fix/arc-edge-underflow` (MobilityDB #4163, on master past #4144) rewrites no line of `687f768c8d` of its own (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
+`fix/arc-edge-underflow` (MobilityDB #4163, MERGED as `e37f4d941c`) rewrites no line of `687f768c8d` of its own (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
