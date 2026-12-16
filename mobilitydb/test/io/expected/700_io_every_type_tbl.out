@@ -22480,6 +22480,13 @@ SELECT asText(round(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 
  {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(2 2)@Thu Jan 04 00:00:00 2001 PST, POINT(2 2)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
+SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,
+  Pose(Point(0 0 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-03]'), 8);
+                                             astext                                             
+------------------------------------------------------------------------------------------------
+ Interp=Step;[0.00000909@Mon Jan 01 00:00:00 2001 PST, 0.00000909@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
 SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02]'));
                                astext                               
 --------------------------------------------------------------------

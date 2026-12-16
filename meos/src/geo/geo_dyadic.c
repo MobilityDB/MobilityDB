@@ -764,14 +764,6 @@ dyadic_wide_limb_at(const DyadicWide *a, int e, int i)
   return dyadic_wide_read(a, s >> 6, s & 63, i);
 }
 
-/* The weight of the bit above the highest one of a value that is not 0 */
-static inline int
-dyadic_wide_top(const DyadicWide *a)
-{
-  return a->exp + 64 * (a->len - 1) +
-    pg_leftmost_one_pos64(a->limb[a->len - 1]) + 1;
-}
-
 /* -1, 0 or 1 as the magnitude of @p a is below, equal to or above that of
  * @p b: their highest bits, then their limbs read at the lower of their
  * lowest bits */

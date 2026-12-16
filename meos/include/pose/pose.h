@@ -81,6 +81,8 @@ extern bool ensure_valid_pose_stbox(const Pose *pose, const STBox *box);
 extern bool ensure_valid_pose_pose(const Pose *pose1, const Pose *pose2);
 extern double pose3d_quaternion_dot(const double *q1, const double *q2,
   double *sign);
+extern double pose3d_relative_halfangle(const double *q1, const double *q2,
+  double *pw, double *pv, double *pnorm);
 extern bool pose3d_segment_translates(const Pose *pose1, const Pose *pose2);
 extern size_t pose_sortkey_size(const Pose *pose);
 extern uint8_t *pose_sortkey_put(const Pose *pose, uint8_t *out);
