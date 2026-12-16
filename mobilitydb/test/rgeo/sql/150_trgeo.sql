@@ -732,3 +732,12 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1.5 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03]', 1.0, '1 day'));
 /* Errors */
 SELECT stops(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(5 5),0)@2001-01-02]');
+
+-------------------------------------------------------------------------------
+-- A uniform rotation of more than half a turn is stated by its minimal equal
+-- split, whatever instants record it
+-------------------------------------------------------------------------------
+
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
+SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]' =
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]';
