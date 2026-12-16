@@ -674,10 +674,9 @@ trig_product_nearest(const double *deg, const bool *is_sin, int n)
  *****************************************************************************/
 
 /* The precision, in bits of an angle, the comparison of a crossing fraction
- * starts from, and the one beyond which it answers undecided; multiples of
- * 32, as #fix_mul shifts by whole limbs */
+ * starts from, a multiple of 32, as #fix_mul shifts by whole limbs; the one
+ * beyond which it answers undecided is #ANGLE_LAST_BITS */
 #define ANGLE_FIRST_BITS 128
-#define ANGLE_LAST_BITS (1 << 14)
 
 /* -1, 0 or 1 as a < b, a = b or a > b */
 static int
@@ -914,8 +913,7 @@ fix_atan2_bound(const uint32_t *y, const uint32_t *x, uint32_t *r, int L,
 static int
 wide_log2(const DyadicWide *a)
 {
-  return a->exp + 64 * (a->len - 1) +
-    pg_leftmost_one_pos64(a->limb[a->len - 1]);
+  return dyadic_wide_top(a) - 1;
 }
 
 /**
@@ -989,13 +987,6 @@ fix_atan2_enclose(const DyadicWide *s, const DyadicWide *c, uint32_t *lo,
   uint32_t *hi, int L, int K)
 {
   fix_atan2_enclose_root(s, false, c, lo, hi, L, K);
-}
-
-/* Whether the three components of an exact vector are 0 */
-static bool
-wide_vec_is_zero(DyadicWide *const *a)
-{
-  return wide_sign(a[0]) == 0 && wide_sign(a[1]) == 0 && wide_sign(a[2]) == 0;
 }
 
 /*****************************************************************************
@@ -1331,6 +1322,130 @@ atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   int result = wide_sign_raised(ar, atan2_ratio_cmp_at, &x, kmax, 2);
   dyadic_wide_arena_free(ar);
   return result;
+}
+
+/**
+ * @brief Return twice the angle `alpha = atan2(sqrt(s), c)` in whole degrees,
+ * 0, 60, 90, 120 or 180, where `e^(2 i alpha)` is a root of unity, and -1
+ * elsewhere, decided exactly
+ * @details `cos 2 alpha = (c^2 - s) / (c^2 + s)` is rational, and
+ * `e^(2 i alpha)` is a root of unity exactly where it is 1, 1/2, 0, -1/2 or -1
+ * (Niven's theorem), each an exact comparison `2 (c^2 - s) = k (c^2 + s)`
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] c2 The square of c, c at least 0: the class of a negative c,
+ * whose square is the same, is that of its absolute value
+ * @param[in] s The value s, at least 0, not 0 where @p c2 is
+ */
+int
+atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
+  const DyadicWide *s)
+{
+  const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
+  const DyadicWide *num = dyadic_wide_mul(ar, two,
+    dyadic_wide_add_signed(ar, c2, 1, s, -1));
+  const DyadicWide *den = dyadic_wide_add(ar, c2, s);
+  static const int ks[5] = {2, 1, 0, -1, -2};
+  static const int degs[5] = {0, 60, 90, 120, 180};
+  for (int i = 0; i < 5; i++)
+  {
+    if (dyadic_wide_cmp(num, dyadic_wide_mul(ar, den,
+        dyadic_wide_of_int64(ar, ks[i]))) == 0)
+      return degs[i];
+  }
+  return -1;
+}
+
+/**
+ * @brief Return true where the angles `alpha_n = atan2(sqrt(sn), cn)` and
+ * `alpha_d = atan2(sqrt(sd), cd)`, both in [0, 90] degrees, are in the ratio
+ * @p t, `alpha_n = t alpha_d`, decided exactly
+ * @details With `m >= 0` and `m^2 = sd sn`, the numbers `zd = cd + sqrt(-sd)`
+ * and `zn = sd cn + m sqrt(-sd)` of the imaginary quadratic field
+ * `F = Q(sqrt(-sd))` have the arguments `alpha_d` and `alpha_n`, and
+ * `e = z / conj(z) = e^(2 i alpha)` are points of its unit circle. With
+ * `t = p / q` in lowest terms, `q alpha_n = p alpha_d` implies `en^q = ed^p`,
+ * which holds where `zn^(2q) conj(zd)^(2p)` is a positive real number of F,
+ * and which gives back the equality modulo 180 degrees, closed by bounds on
+ * the two angles. Where ed is not a root of unity, `en^q = ed^p` gives `u` in
+ * F with `en = u^p` and `ed = u^q`, and u, on the unit circle and no root of
+ * unity, is no algebraic integer (Kronecker), so its height is at least
+ * `log(2) / 2`: `q` is at most the number of bits of the leading coefficient
+ * of the primitive polynomial of ed, `a x^2 - b x + a` with `a = cd^2 + sd`
+ * and `b = 2 (cd^2 - sd)`, and `p` that of en. The roots of unity of F, of
+ * order 1, 2, 3, 4 or 6, are recognized exactly (#atan2_niven_class) and
+ * compare in integers. The arithmetic of F is the tower of square roots
+ * (#Tower) at depth 1, and the ratio is recognized as p / q by
+ * #wide_frac_small_denominator
+ * @param[in] ctx The wide context of the exact numbers
+ * @param[in] sd,cd The angle of the denominator, `sd > 0`, `cd >= 0`
+ * @param[in] sn,cn The angle of the numerator, `sn >= 0`, `cn >= 0`
+ * @param[in] m The square root of `sd sn`, exact, at least 0
+ * @param[in] t The ratio, in [0, 1], its denominator positive
+ * @param[in] tval That ratio, as a long double
+ */
+bool
+atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
+  const DyadicWide *cd, const DyadicWide *sn, const DyadicWide *cn,
+  const DyadicWide *m, const WideFrac *t, long double tval)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  assert(sd->sign > 0);
+  /* An angle of 0 is at the ratio 0 */
+  if (sn->sign == 0)
+    return t->p->sign == 0;
+  if (t->p->sign == 0)
+    return false;
+  const DyadicWide *cd2 = dyadic_wide_mul(ar, cd, cd);
+  const DyadicWide *cn2 = dyadic_wide_mul(ar, cn, cn);
+  int kd = atan2_niven_class(ar, cd2, sd);
+  int kn = atan2_niven_class(ar, cn2, sn);
+  if ((kd < 0) != (kn < 0))
+    return false;
+  if (kd >= 0)
+  {
+    /* Both angles are whole degrees: 2 alpha_n / 2 alpha_d = t */
+    WideFrac r = {dyadic_wide_of_int64(ar, kn), dyadic_wide_of_int64(ar, kd)};
+    return wide_frac_cmp(ar, t, &r) == 0;
+  }
+  /* The bounds on the exponents, from the leading coefficients of the
+   * polynomials of ed and en */
+  const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
+  const DyadicWide *ad = dyadic_wide_add(ar, cd2, sd);
+  const DyadicWide *bd = dyadic_wide_mul(ar, two,
+    dyadic_wide_add_signed(ar, cd2, 1, sd, -1));
+  const DyadicWide *an = dyadic_wide_add(ar, cn2, sn);
+  const DyadicWide *bn = dyadic_wide_mul(ar, two,
+    dyadic_wide_add_signed(ar, cn2, 1, sn, -1));
+  int64 ed = Min(ad->exp, bd->sign ? bd->exp : ad->exp);
+  int64 en = Min(an->exp, bn->sign ? bn->exp : an->exp);
+  int64 qmax = dyadic_wide_top(ad) - ed, pmax = dyadic_wide_top(an) - en;
+  int64 p, q;
+  if (qmax >= (1 << 30) ||
+      ! wide_frac_small_denominator(ar, t, tval, qmax, &p, &q) || p > pmax)
+    return false;
+  /* zn^(2q) conj(zd)^(2p) in F, F the tower of the one root sqrt(-sd) */
+  Tower tw = {0};
+  tw.depth = 1;
+  tower_set(ctx, dx_of_wide(dyadic_wide_neg(ar, sd)), 0, tw.h[0].c);
+  DyadicX zn[2] = {dx_of_wide(dyadic_wide_mul(ar, sd, cn)), dx_of_wide(m)};
+  DyadicX zd[2] = {dx_of_wide(cd), dx_of_wide(dyadic_wide_of_int64(ar, -1))};
+  DyadicX lhs[2], rhs[2], prod[2];
+  tower_pow_k(ctx, &tw, zn, 2 * q, 1, lhs);
+  tower_pow_k(ctx, &tw, zd, 2 * p, 1, rhs);
+  tower_mul_k(ctx, &tw, lhs, rhs, 1, prod);
+  if (! tower_zero_k(ctx, &prod[1], 0) || dx_sign(ctx, prod[0]) <= 0)
+    return false;
+  /* q alpha_n = p alpha_d modulo 180 degrees: the bounds tell they differ by
+   * less than 90 */
+  DDBound th, ph, qb, pb;
+  atan2_degrees_bound_exact(sd, cd, &th);
+  atan2_degrees_bound_exact(sn, cn, &ph);
+  if (! ddb_set_int64(q, &qb) || ! ddb_set_int64(p, &pb))
+    return false;
+  DDBound diff = ddb_sub(ddb_mul(qb, ph), ddb_mul(pb, th));
+  DDBound right = {90.0, 0.0, 0.0};
+  return ddb_sign(ddb_sub(right, diff)) > 0 &&
+    ddb_sign(ddb_add(right, diff)) > 0;
 }
 
 /**

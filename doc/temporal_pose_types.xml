@@ -1105,7 +1105,7 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 angularSpeed(tpose) → tfloat
 </programlisting>
-				<para>For 2D poses this is the per-segment shortest-arc theta delta divided by the segment duration; for 3D poses it is the SLERP arc angle <varname>2 · acos(|q1 · q2|)</varname> divided by the segment duration. SLERP is by construction constant-angular-velocity along a segment, so the result is piecewise-constant.</para>
+				<para>For 2D poses this is the per-segment shortest-arc theta delta divided by the segment duration; for 3D poses it is the angle <varname>2 · atan2(|v|, w)</varname> of the rotation <varname>(w, v) = q2 · q1*</varname> of the segment, <varname>q2</varname> taken in the hemisphere of <varname>q1</varname>, divided by the segment duration. A segment turns about one axis at one rate, whatever its angle, so the result is piecewise-constant.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- 90-degree yaw rotation over one day -> pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,

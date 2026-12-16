@@ -1100,7 +1100,7 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 angularSpeed(tpose) → tfloat
 </programlisting>
-				<para>Para las poses 2D es el delta theta del arco más corto por segmento dividido por la duración del segmento; para las poses 3D es el ángulo de arco de SLERP <varname>2 · acos(|q1 · q2|)</varname> dividido por la duración del segmento. SLERP tiene por construcción velocidad angular constante a lo largo de un segmento, por lo que el resultado es constante a trozos.</para>
+				<para>Para las poses 2D es el delta theta del arco más corto por segmento dividido por la duración del segmento; para las poses 3D es el ángulo <varname>2 · atan2(|v|, w)</varname> de la rotación <varname>(w, v) = q2 · q1*</varname> del segmento, con <varname>q2</varname> tomado en el hemisferio de <varname>q1</varname>, dividido por la duración del segmento. Un segmento gira alrededor de un eje a una velocidad constante, cualquiera que sea su ángulo, por lo que el resultado es constante por tramos.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- 90-degree yaw rotation over one day -> pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
