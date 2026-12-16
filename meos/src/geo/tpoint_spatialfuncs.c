@@ -1814,6 +1814,24 @@ geog_dwithin_grid_estimate(const GeogDWithinGrid *g, int64 a, int64 b)
 }
 
 /**
+ * @brief Return true where the square of the chord of a grid is monotone
+ * over a range of half width @p hw, read at its middle as @p dp and @p dv,
+ * with @p V and @p R the bounds of #geog_dwithin_grid_reach: its derivative
+ * there exceeds 2 (V^2 + R w2) times the half width, which bounds how far
+ * the derivative moves over the range
+ */
+static bool
+geog_dwithin_grid_monotone(const GeogDWithinGrid *g, const BoundedDouble *dp,
+  const BoundedDouble *dv, double hw, double V, double R)
+{
+  const double up = 1.0 + 16.0 * DBL_EPSILON;
+  BoundedDouble dh = bd_add(bd_add(bd_mul(dp[0], dv[0]),
+    bd_mul(dp[1], dv[1])), bd_mul(dp[2], dv[2]));
+  return isfinite(dh.v) && isfinite(dh.e) &&
+    2.0 * (fabs(dh.v) - dh.e) > 2.0 * (V * V + R * g->w2) * hw * up;
+}
+
+/**
  * @brief Return the node of the within walk (#dwithin_walk) of a range of
  * microseconds [@p a, @p b] of a grid holding at most one crossing: none
  * where its ends agree, as @p cross states, else one, from the estimate of
@@ -1851,16 +1869,13 @@ geog_dwithin_grid_node(const void *ctx, int64 a, int64 m, int64 b,
   BoundedDouble dp[3], dv[3];
   geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, m), true, dp, dv);
   BoundedDouble h = geog_dwithin_grid_h(g, dp);
-  BoundedDouble dh = bd_add(bd_add(bd_mul(dp[0], dv[0]),
-    bd_mul(dp[1], dv[1])), bd_mul(dp[2], dv[2]));
   const double up = 1.0 + 16.0 * DBL_EPSILON;
   double hw, V, R;
   geog_dwithin_grid_reach(g, dp, dv, a, m, b, &hw, &V, &R);
   if (isfinite(h.v) && isfinite(h.e) && isfinite(R) &&
       fabs(h.v) - h.e > 2.0 * R * V * hw * up)
     return DWITHIN_NODE_NONE;
-  if (isfinite(dh.v) && isfinite(dh.e) &&
-      2.0 * (fabs(dh.v) - dh.e) > 2.0 * (V * V + R * g->w2) * hw * up)
+  if (geog_dwithin_grid_monotone(g, dp, dv, hw, V, R))
   {
     /* Monotone over the interval: no crossing where the ends agree, else
      * one */
@@ -2090,6 +2105,9 @@ geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
 
 /** Order of the series of the geodesic integrals in k^2 */
 #define SPHEROID_SERIES 10
+/* Chords of the walk on the spheroid held for its next nodes, whose ends are
+ * the microseconds the nodes before them read */
+#define SPHEROID_CHORDS 8
 
 /**
  * @brief The two segments of a within distance on the spheroid, the ellipsoid
@@ -2119,6 +2137,11 @@ typedef struct
                                   radii of the segment pair
                                   (#spheroid_radii), false where they are
                                   those of the whole ellipsoid */
+  int64 chord_at[SPHEROID_CHORDS];        /**< Microseconds of the last
+                                               chords read
+                                               (#spheroid_grid_chord2_at) */
+  BoundedDouble chord2[SPHEROID_CHORDS];  /**< Their squares */
+  int nchords;                            /**< Chords read so far */
 } SpheroidState;
 
 typedef struct
@@ -2308,6 +2331,7 @@ spheroid_set(SpheroidGrid *sg, double a, double b, double dist,
   sg->b = b;
   sg->st = st;
   st->gdset = false;
+  st->nchords = 0;
   /* Every sign of the spheroid's walk left open by its bounds is decided on
    * pairs of doubles or exact intervals */
   sg->g.taylor = true;
@@ -2904,6 +2928,65 @@ spheroid_grid_refine(const SpheroidGrid *sg, int64 a, int64 b, double est)
 }
 
 /**
+ * @brief Hold the square of the chord @p c2 of a grid on the spheroid at the
+ * microsecond @p n among the last chords the walk reads, in place of the
+ * oldest
+ */
+static void
+spheroid_grid_chord2_put(const SpheroidGrid *sg, int64 n, BoundedDouble c2)
+{
+  SpheroidState *st = sg->st;
+  int k = st->nchords++ % SPHEROID_CHORDS;
+  st->chord_at[k] = n;
+  st->chord2[k] = c2;
+}
+
+/**
+ * @brief Return the square of the chord on the unit sphere of the two
+ * positions of a grid on the spheroid at the microsecond @p n, with its
+ * bound, as #spheroid_grid_node reads it at the middle of a range
+ */
+static BoundedDouble
+spheroid_grid_chord2_at(const SpheroidGrid *sg, int64 n)
+{
+  SpheroidState *st = sg->st;
+  int held = Min(st->nchords, SPHEROID_CHORDS);
+  for (int k = 0; k < held; k++)
+    if (st->chord_at[k] == n)
+      return st->chord2[k];
+  BoundedDouble dp[3], dv[3];
+  geog_dwithin_grid_diff(&sg->g, geog_dwithin_grid_frac(&sg->g, n),
+    sg->g.taylor, dp, dv);
+  BoundedDouble c2 = geog_dwithin_chord2(dp);
+  spheroid_grid_chord2_put(sg, n, c2);
+  return c2;
+}
+
+/**
+ * @brief Return true where the square of the chord, monotone over the
+ * microseconds [@p a, @p b], lies past one bound of #spheroid_chord2_side
+ * at both ends, so that the range holds no crossing
+ * @details A monotone chord over a range takes every value between its
+ * values at the ends and no other. The middle @p m, whose chord @p c2m the
+ * node has read, is an end of the two halves the walk reads next, which
+ * read it from the chords the walk holds (#spheroid_grid_chord2_at)
+ */
+static bool
+spheroid_grid_ends_beyond_band(const SpheroidGrid *sg, int64 a, int64 m,
+  int64 b, BoundedDouble c2m)
+{
+  spheroid_grid_chord2_put(sg, m, c2m);
+  BoundedDouble c2a = spheroid_grid_chord2_at(sg, a);
+  if (! bd_valid(c2a))
+    return false;
+  int sa = spheroid_chord2_side(sg, c2a, 0.0);
+  if (sa < 0)
+    return false;
+  BoundedDouble c2b = spheroid_grid_chord2_at(sg, b);
+  return bd_valid(c2b) && spheroid_chord2_side(sg, c2b, 0.0) == sa;
+}
+
+/**
  * @brief Return what the node of the within walk (#dwithin_walk) of a grid
  * on the spheroid reads of the microseconds [@p a, @p b], at their middle
  * @p m, as #geog_dwithin_grid_node reads one on the sphere
@@ -2954,6 +3037,12 @@ spheroid_grid_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
         return DWITHIN_NODE_NONE;
     }
     *side = spheroid_chord2_side(sg, c2, 0.0);
+    /* A chord monotone over the range, as #geog_dwithin_grid_node tests it
+     * on the sphere, is read at the ends: where both lie past one bound,
+     * the range holds no crossing */
+    if (geog_dwithin_grid_monotone(&sg->g, dp, dv, hw, Vb, Rb) &&
+        spheroid_grid_ends_beyond_band(sg, a, m, b, c2))
+      return DWITHIN_NODE_NONE;
     if (*side >= 0)
       return DWITHIN_NODE_SPLIT;
   }
