@@ -58,6 +58,10 @@
   #include "npoint/tnpoint_distance.h"
   #include "npoint/tnpoint_spatialfuncs.h"
 #endif
+#if POSE
+  #include <meos_pose.h>
+  #include "pose/pose.h"
+#endif
 #if RGEO
   #include "rgeo/trgeo_all.h"
   #include "rgeo/trgeo_utils.h"
@@ -1983,6 +1987,7 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
   /* The result is a sequence */
   int count = seq->count + 1;
   /* Normalize the result */
+  bool runs = false;
   if (interp != DISCRETE && seq->count > 1)
   {
     TInstant *penult = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 2);
@@ -1993,12 +1998,20 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
       /* The new instant replaces the last instant of the sequence */
       count--;
     }
+#if POSE
+    /* An instant that continues a uniform rotation of 2D poses restates its
+     * run (#tinstarr_normalize_runs), which the whole normalization does */
+    else if (tinstarr_normalize_runs(inst, interp) &&
+      pose2d_uniform(DatumGetPoseP(value2), DatumGetPoseP(value1),
+        DatumGetPoseP(value), penult->t, last->t, inst->t))
+      runs = true;
+#endif /* POSE */
   }
 
   /* Account for expandable structures
    * A while is used instead of an if to enable to break the loop if there is
    * no more available space */
-  while (expand && count <= seq->maxcount)
+  while (expand && ! runs && count <= seq->maxcount)
   {
     /* Determine whether there is enough available space */
     size_t size = DOUBLE_PAD(VARSIZE(inst));
@@ -2062,7 +2075,7 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
   tinstarr_set_bbox(&instants[count - 2], 2, true, true, interp, &bbox1);
   bbox_expand(&bbox1, &bbox, seq->temptype);
   TSequence *result = tsequence_make_exp1(instants, count, maxcount,
-    seq->period.lower_inc, true, interp, NORMALIZE_NO, &bbox);
+    seq->period.lower_inc, true, interp, runs, &bbox);
   pfree(instants);
   temporal_append_free(seq, consume);
   return (Temporal *) result;

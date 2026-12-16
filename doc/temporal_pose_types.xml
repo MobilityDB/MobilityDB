@@ -713,6 +713,19 @@ SELECT asText(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.3)@2
 /* {[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(2 2),0.3)@2001-01-02, 
    Pose(POINT(2 2),0.7)@2001-01-04)} */
 </programlisting>
+		<para>A 2D pose turns along the shortest arc between two instants, by at most half a turn, so a uniform rotation of more than half a turn is recorded by several segments, whose middle instants a recording may place anywhere. The normal form states every run of consecutive segments that make one uniform motion, the position moving along one line at one speed and the angle turning at one rate, across the cut of the angles too, by its minimal equal split: a run turning by an angle θ is stated by n = ⌊|θ|/π⌋ + 1 segments turning by θ/n each, strictly less than half a turn, whose middle instants are at t<subscript>1</subscript> + k (t<subscript>2</subscript> − t<subscript>1</subscript>)/n. Each middle instant is dated to the microsecond nearest to it, a tie going to the even timestamp, and states the pose of the exact event. A run where the split would date an instant on a bound or on the instant before it is kept as recorded. A 3D pose keeps the instants of a uniform rotation as recorded. In the first example below, the rotation from -3 to 3 radians is stated by its middle instant at 00:00:03 whatever instants record it; in the second one, -2.2831853071795862 is 4 - 2π in doubles, so the rotation turns at one radian per second across the cut of the angles.</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00,
+  Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04,
+  Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
+/* [Pose(POINT(0 0),-3)@2001-01-01 00:00:00, Pose(POINT(0 0),0)@2001-01-01 00:00:03,
+   Pose(POINT(0 0),3)@2001-01-01 00:00:06] */
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00,
+  Pose(Point(0 0), 1)@2001-01-01 00:00:01,
+  Pose(Point(0 0), -2.2831853071795862)@2001-01-01 00:00:04]');
+/* [Pose(POINT(0 0),0)@2001-01-01 00:00:00, Pose(POINT(0 0),2)@2001-01-01 00:00:02,
+   Pose(POINT(0 0),-2.283185307179586)@2001-01-01 00:00:04] */
+</programlisting>
 	</sect1>
 
 	<sect1 xml:id="tpose_validity">

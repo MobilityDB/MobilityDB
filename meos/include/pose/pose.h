@@ -105,6 +105,12 @@ extern bool pose_collinear(const Pose *pose1, const Pose *pose2,
   const Pose *pose3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
   double ratio);
+extern bool pose2d_uniform(const Pose *p1, const Pose *p2, const Pose *p3,
+  TimestampTz t1, TimestampTz t2, TimestampTz t3);
+extern int pose2d_split_count(const Pose *start, const Pose *end,
+  int64 turns);
+extern Pose *pose2d_split_value(const Pose *start, const Pose *end,
+  int64 turns, int k, int n);
 /**
  * @brief The ratio at which a 2D pose lies along one coordinate of a 2D pose
  * segment, `(v + kn T - v0) / (v1 + kd T - v0)` with `T = 2 M_PI`, each term

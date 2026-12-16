@@ -1031,6 +1031,27 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
  *****************************************************************************/
 
 /**
+ * @brief Return true where the positions of three poses are collinear: a
+ * pose interpolates its position linearly, so each of its coordinates is
+ * collinear exactly as #float_collinear decides it
+ * @param[in] p1,p2,p3 Poses
+ * @param[in] t1,t2,t3 Timestamps of the values, in increasing order
+ */
+static bool
+pose_position_collinear(const Pose *p1, const Pose *p2, const Pose *p3,
+  TimestampTz t1, TimestampTz t2, TimestampTz t3)
+{
+  /* The position is stated by data[0..1] in 2D and by data[0..2] in 3D */
+  int npos = MEOS_FLAGS_GET_Z(p1->flags) ? 3 : 2;
+  for (int i = 0; i < npos; i++)
+  {
+    if (! float_collinear(p1->data[i], p2->data[i], p3->data[i], t1, t2, t3))
+      return false;
+  }
+  return true;
+}
+
+/**
  * @brief Return true if the three values are collinear
  * @details A pose interpolates its position linearly, so each coordinate of
  * it is collinear exactly as #float_collinear decides it. In 2D it turns its
@@ -1049,15 +1070,11 @@ pose_collinear(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
 {
   assert(p1); assert(p2); assert(p3);
   bool hasz = MEOS_FLAGS_GET_Z(p1->flags);
-  /* The position is stated by data[0..1] in 2D and by data[0..2] in 3D, the
-   * orientation by the angle data[2] in 2D and by the quaternion data[3..6]
-   * in 3D */
+  /* The orientation is stated by the angle data[2] in 2D and by the
+   * quaternion data[3..6] in 3D (#pose_position_collinear) */
   int npos = hasz ? 3 : 2, nvalues = hasz ? 7 : 3;
-  for (int i = 0; i < npos; i++)
-  {
-    if (! float_collinear(p1->data[i], p2->data[i], p3->data[i], t1, t2, t3))
-      return false;
-  }
+  if (! pose_position_collinear(p1, p2, p3, t1, t2, t3))
+    return false;
   if (! hasz)
   {
     /* The branches of #posesegm_interpolate that turn the angle linearly */
@@ -1077,6 +1094,159 @@ pose_collinear(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
       return false;
   }
   return true;
+}
+
+/*****************************************************************************
+ * Uniform rotations of 2D poses
+ *
+ * A 2D pose segment turns its angle by the step `a1 - a0 + k T`, `T = 2 M_PI`
+ * and `k` its whole turns (#angle_step_turns), which lies in (-M_PI, M_PI], so
+ * a uniform rotation of more than half a turn is recorded by several segments
+ * whose middle instants a recording places anywhere. The normalization of a
+ * sequence states such a rotation by its minimal equal split
+ * (#tsequence_split_runs), whose values are computed here exactly: every
+ * step is a sum of doubles, held exactly as a #DyadicWide, and every value
+ * stated is the double nearest the exact one (#dyadic_wide_nearest_quotient).
+ *****************************************************************************/
+
+/* The step of the angle of a 2D pose segment, `a1 - a0 + turns T`, exactly */
+static const DyadicWide *
+pose2d_step_wide(DyadicWideArena *ar, double a0, double a1, int64 turns)
+{
+  const DyadicWide *d = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, a1), a0, -1);
+  if (turns == 0)
+    return d;
+  return dyadic_wide_add(ar, d, dyadic_wide_mul(ar,
+    dyadic_wide_of_int64(ar, turns), dyadic_wide_of_double(ar, 2.0 * M_PI)));
+}
+
+/**
+ * @brief Return true if two consecutive 2D pose segments make one uniform
+ * motion, decided exactly
+ * @details The position moves along one line at one speed where each of its
+ * coordinates is collinear (#pose_position_collinear), and the angle turns at one
+ * rate where the steps of the two segments (#angle_step_turns) are in the ratio of
+ * their durations, `s1 (t3 - t2) = s2 (t2 - t1)`, compared exactly. A rotation
+ * that crosses the cut of the angles is uniform as one that does not
+ * @param[in] p1,p2,p3 Poses
+ * @param[in] t1,t2,t3 Timestamps of the poses, in increasing order
+ */
+bool
+pose2d_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
+  TimestampTz t2, TimestampTz t3)
+{
+  assert(! MEOS_FLAGS_GET_Z(p1->flags));
+  if (! pose_position_collinear(p1, p2, p3, t1, t2, t3))
+    return false;
+  int k1 = angle_step_turns(p1->data[2], p2->data[2]);
+  int k2 = angle_step_turns(p2->data[2], p3->data[2]);
+  /* Two steps that take no whole turn are those of the angles themselves */
+  if (k1 == 0 && k2 == 0)
+    return float_collinear(p1->data[2], p2->data[2], p3->data[2], t1, t2, t3);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *s1 = pose2d_step_wide(ar, p1->data[2], p2->data[2], k1);
+  const DyadicWide *s2 = pose2d_step_wide(ar, p2->data[2], p3->data[2], k2);
+  bool result = dyadic_wide_cmp(
+    dyadic_wide_mul(ar, s1, dyadic_wide_of_int64(ar, t3 - t2)),
+    dyadic_wide_mul(ar, s2, dyadic_wide_of_int64(ar, t2 - t1))) == 0;
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return the number of segments of the minimal equal split of a
+ * uniform rotation of 2D poses, `n = floor(|theta| / M_PI) + 1`, decided
+ * exactly
+ * @details The rotation turns the angle by `theta = a1 - a0 + turns T`, the
+ * sum of the steps of its segments, and its `n` equal segments each turn by
+ * `theta / n`, strictly less than half a turn, the least number that does
+ * @param[in] start,end Poses at the start and at the end of the rotation
+ * @param[in] turns Sum of the whole turns of the steps of its segments
+ */
+int
+pose2d_split_count(const Pose *start, const Pose *end, int64 turns)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *theta = pose2d_step_wide(ar, start->data[2],
+    end->data[2], turns);
+  if (theta->sign < 0)
+    theta = dyadic_wide_neg(ar, theta);
+  const DyadicWide *half = dyadic_wide_of_double(ar, M_PI);
+  /* The estimate in doubles, corrected by exact comparisons of the multiples
+   * of half a turn around |theta| */
+  double est = floor(dyadic_wide_approx(theta) / M_PI);
+  int64 q = (est > 0.0 && est < 0x1p52) ? (int64) est : 0;
+  while (dyadic_wide_cmp(theta, dyadic_wide_mul(ar,
+      dyadic_wide_of_int64(ar, q + 1), half)) >= 0)
+    q++;
+  while (q > 0 && dyadic_wide_cmp(theta, dyadic_wide_mul(ar,
+      dyadic_wide_of_int64(ar, q), half)) < 0)
+    q--;
+  dyadic_wide_arena_free(ar);
+  return (q < INT_MAX) ? (int) (q + 1) : INT_MAX;
+}
+
+/**
+ * @brief Return the pose a uniform rotation of 2D poses takes after @p k of
+ * its @p n equal segments, the double nearest each exact value
+ * @details The position is `((n - k) p0 + k p1) / n` and the angle
+ * `a0 + k theta / n`, `theta = a1 - a0 + turns T`, less the whole turns that
+ * bring it into (-M_PI, M_PI], each the double nearest the exact quotient
+ * (#dyadic_wide_nearest_quotient). An angle whose nearest double is -M_PI is
+ * stated as M_PI, the same orientation in the interval the constructor
+ * states
+ * @param[in] start,end Poses at the start and at the end of the rotation
+ * @param[in] turns Sum of the whole turns of the steps of its segments
+ * @param[in] k,n Segments before the pose and segments of the split, 0 < k < n
+ */
+Pose *
+pose2d_split_value(const Pose *start, const Pose *end, int64 turns, int k,
+  int n)
+{
+  assert(0 < k); assert(k < n);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wn = dyadic_wide_of_int64(ar, n);
+  const DyadicWide *wk = dyadic_wide_of_int64(ar, k);
+  const DyadicWide *wnk = dyadic_wide_of_int64(ar, n - k);
+  double v[3];
+  for (int i = 0; i < 2; i++)
+  {
+    const DyadicWide *num = dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, wnk, dyadic_wide_of_double(ar, start->data[i])),
+      dyadic_wide_mul(ar, wk, dyadic_wide_of_double(ar, end->data[i])));
+    v[i] = dyadic_wide_nearest_quotient(num, wn);
+  }
+  /* The angle times n, n a0 + k theta, brought into (-n M_PI, n M_PI] by
+   * whole turns n T */
+  const DyadicWide *num = dyadic_wide_add(ar,
+    dyadic_wide_mul(ar, wn, dyadic_wide_of_double(ar, start->data[2])),
+    dyadic_wide_mul(ar, wk, pose2d_step_wide(ar, start->data[2],
+      end->data[2], turns)));
+  const DyadicWide *nturn = dyadic_wide_mul(ar, wn,
+    dyadic_wide_of_double(ar, 2.0 * M_PI));
+  const DyadicWide *nhalf = dyadic_wide_mul(ar, wn,
+    dyadic_wide_of_double(ar, M_PI));
+  /* The whole turns estimated in doubles, corrected by the exact
+   * comparisons */
+  double est = nearbyint(dyadic_wide_approx(num) /
+    dyadic_wide_approx(nturn));
+  if (est != 0.0 && fabs(est) < 0x1p52)
+    num = dyadic_wide_sub(ar, num, dyadic_wide_mul(ar,
+      dyadic_wide_of_int64(ar, (int64) est), nturn));
+  while (dyadic_wide_cmp(num, nhalf) > 0)
+    num = dyadic_wide_sub(ar, num, nturn);
+  while (dyadic_wide_cmp(num, dyadic_wide_neg(ar, nhalf)) <= 0)
+    num = dyadic_wide_add(ar, num, nturn);
+  v[2] = dyadic_wide_nearest_quotient(num, wn);
+  if (v[2] == - M_PI)
+    v[2] = M_PI;
+  dyadic_wide_arena_free(ar);
+  return pose_make_2d(v[0], v[1], v[2], MEOS_FLAGS_GET_GEODETIC(start->flags),
+    pose_srid(start));
 }
 
 /*****************************************************************************

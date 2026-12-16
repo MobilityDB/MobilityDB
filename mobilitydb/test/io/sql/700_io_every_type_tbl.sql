@@ -5417,6 +5417,17 @@ SELECT asText(valueN(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 1));
 SELECT asText(valueN(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', 1));
 SELECT asText(valueN(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', 1));
 SELECT asText(valueN(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', 1));
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(0 0), 1)@2001-01-01 00:00:01, Pose(Point(0 0), -2.2831853071795862)@2001-01-01 00:00:04]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(2 4), 2)@2001-01-01 00:00:02, Pose(Point(4 8), -2.2831853071795862)@2001-01-01 00:00:04, Pose(Point(6 12), -0.28318530717958623)@2001-01-01 00:00:06, Pose(Point(8 16), 1.7168146928204138)@2001-01-01 00:00:08]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:00.000001, Pose(Point(0 0), 1)@2001-01-01 00:00:00.000002, Pose(Point(0 0), 3)@2001-01-01 00:00:00.000003]', 6);
+WITH t(a) AS (SELECT tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(2 4), 2)@2001-01-01 00:00:02, Pose(Point(4 8), -2.2831853071795862)@2001-01-01 00:00:04, Pose(Point(6 12), -0.28318530717958623)@2001-01-01 00:00:06, Pose(Point(8 16), 1.7168146928204138)@2001-01-01 00:00:08]')
+SELECT tposeFromHexEWKB(asHexEWKB(a)) = a, asHexEWKB(tposeFromHexEWKB(asHexEWKB(a))) = asHexEWKB(a) FROM t;
+SELECT asText(atTime(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), 0)@2001-01-01 00:00:03, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', tstzspan '[2001-01-01 00:00:01, 2001-01-01 00:00:06]'), 6);
+SELECT asText(merge(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:02]', tpose '[Pose(Point(0 0), -1)@2001-01-01 00:00:02, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]'), 6);
+SELECT asText(appendInstant(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:02, Pose(Point(0 0), 1)@2001-01-01 00:00:04]', tpose 'Pose(Point(0 0), 3)@2001-01-01 00:00:06'), 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(0 0), 3.141592653589793)@2001-01-01 00:00:01, Pose(Point(0 0), 0)@2001-01-01 00:00:02]', 6);
 SELECT asText(startInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(startInstant(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(startInstant(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
@@ -7631,6 +7642,7 @@ SELECT asEWKT(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 2),0)@2001-01-
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03, Pose(Point(5 5),0)@2001-01-04]'));
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0.5)@2001-01-02, Pose(Point(5 5),0.5)@2001-01-03]'));
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1.5 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03]', 1.0, '1 day'));
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/151_trgeo_inout.sql
 -------------------------------------------------------------------------------

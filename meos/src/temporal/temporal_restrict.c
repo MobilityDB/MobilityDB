@@ -3012,6 +3012,11 @@ tcontseq_make_cut(TInstant **instants, int count, bool lower_inc,
   if (count < 3)
     return tsequence_make(instants, count, lower_inc, upper_inc, interp,
       NORMALIZE_NO);
+  /* A cut changes the runs the normalization restates, not only the triples
+   * at its ends (#tinstarr_normalize_runs) */
+  if (tinstarr_normalize_runs(instants[0], interp))
+    return tsequence_make(instants, count, lower_inc, upper_inc, interp,
+      NORMALIZE);
 
   MeosType basetype = temptype_basetype(instants[0]->temptype);
   TInstant **norminsts = palloc(sizeof(TInstant *) * count);
