@@ -30,4 +30,15 @@ SELECT asText(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.3)@2
   [Pose(Point(2 2), 0.5)@2001-01-03, Pose(Point(2 2), 0.7)@2001-01-04)}');
 /* {[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(2 2),0.3)@2001-01-02, 
    Pose(POINT(2 2),0.7)@2001-01-04)} */
+</pre><p>A pose turns along the shortest arc between two instants, by at most half a turn, so a uniform rotation of more than half a turn is recorded by several segments, whose middle instants a recording may place anywhere. The normal form states every run of consecutive segments that make one uniform motion, the position moving along one line at one speed and the orientation turning about one axis at one rate, across the cut of the angles too, by its minimal equal split: a run turning by an angle θ is stated by n = ⌊|θ|/π⌋ + 1 segments turning by θ/n each, strictly less than half a turn, whose middle instants are at t<sub>1</sub> + k (t<sub>2</sub> − t<sub>1</sub>)/n. Each middle instant is dated to the microsecond nearest to it, a tie going to the even timestamp, and states the pose of the exact event. A 3D pose turns about one axis by twice the half-angle of the rotation between its quaternions, and states each component of its quaternion as the double nearest the exact one. A run where the split would date an instant on a bound or on the instant before it, or where the double nearest a component cannot be decided, is kept as recorded. In the first example below, the rotation from -3 to 3 radians is stated by its middle instant at 00:00:03 whatever instants record it; in the second one, -2.2831853071795862 is 4 - 2π in doubles, so the rotation turns at one radian per second across the cut of the angles.</p><pre class="programlisting">
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00,
+  Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04,
+  Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
+/* [Pose(POINT(0 0),-3)@2001-01-01 00:00:00, Pose(POINT(0 0),0)@2001-01-01 00:00:03,
+   Pose(POINT(0 0),3)@2001-01-01 00:00:06] */
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00,
+  Pose(Point(0 0), 1)@2001-01-01 00:00:01,
+  Pose(Point(0 0), -2.2831853071795862)@2001-01-01 00:00:04]');
+/* [Pose(POINT(0 0),0)@2001-01-01 00:00:00, Pose(POINT(0 0),2)@2001-01-01 00:00:02,
+   Pose(POINT(0 0),-2.283185307179586)@2001-01-01 00:00:04] */
 </pre></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Pose Chain Composition </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Validity of Temporal Poses and Pose Chains</td></tr></table></div></body></html>
