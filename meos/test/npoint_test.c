@@ -192,7 +192,7 @@ int main(void)
   printf("npoint_from_hexwkb(%s): %s\n", npoint1_hexwkb, char_result);
   free(npoint_result); free(char_result);
 
-  // /* Npoint *npoint_from_wkb(const uint8_t *wkb, size_t size); */
+  // /* Npoint *npoint_from_wkb(const uint8 *wkb, size_t size); */
   // npoint_result = npoint_from_wkb(npoint1_wkb, size_t size);
   // char_result = npoint_out(npoint_result, 6);
   // printf("npoint_from_wkb(%s, %s): %s\n", npoint1_wkb, char_result);
@@ -360,15 +360,15 @@ int main(void)
   /* Spatial reference system functions */
   printf("****************************************************************\n");
 
-  /* int32_t get_srid_ways(void); */
+  /* int32 get_srid_ways(void); */
   int32_result = get_srid_ways();
   printf("get_srid_ways(): %d\n", int32_result);
 
-  /* int32_t npoint_srid(const Npoint *np); */
+  /* int32 npoint_srid(const Npoint *np); */
   int32_result = npoint_srid(npoint1);
   printf("npoint_srid(%s): %d\n", npoint1_out, int32_result);
 
-  /* int32_t nsegment_srid(const Nsegment *ns); */
+  /* int32 nsegment_srid(const Nsegment *ns); */
   int32_result = nsegment_srid(nsegment1);
   printf("nsegment_srid(%s): %d\n", nsegment1_out, int32_result);
 

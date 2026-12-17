@@ -276,7 +276,7 @@ tgeographyseqset_in(const char *str)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TInstant *
-tgeompointinst_from_mfjson(json_object *mfjson, int32_t srid)
+tgeompointinst_from_mfjson(json_object *mfjson, int32 srid)
 {
   return tinstant_from_mfjson(mfjson, true, srid, T_TGEOMPOINT);
 }
@@ -290,7 +290,7 @@ tgeompointinst_from_mfjson(json_object *mfjson, int32_t srid)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TInstant *
-tgeogpointinst_from_mfjson(json_object *mfjson, int32_t srid)
+tgeogpointinst_from_mfjson(json_object *mfjson, int32 srid)
 {
   return tinstant_from_mfjson(mfjson, true, srid, T_TGEOGPOINT);
 }
@@ -303,7 +303,7 @@ tgeogpointinst_from_mfjson(json_object *mfjson, int32_t srid)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TInstant *
-tgeometryinst_from_mfjson(json_object *mfjson, int32_t srid)
+tgeometryinst_from_mfjson(json_object *mfjson, int32 srid)
 {
   return tinstant_from_mfjson(mfjson, true, srid, T_TGEOMETRY);
 }
@@ -316,7 +316,7 @@ tgeometryinst_from_mfjson(json_object *mfjson, int32_t srid)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TInstant *
-tgeographyinst_from_mfjson(json_object *mfjson, int32_t srid)
+tgeographyinst_from_mfjson(json_object *mfjson, int32 srid)
 {
   return tinstant_from_mfjson(mfjson, true, srid, T_TGEOGRAPHY);
 }
@@ -333,7 +333,7 @@ tgeographyinst_from_mfjson(json_object *mfjson, int32_t srid)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequence *
-tgeompointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeompointseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequence_from_mfjson(mfjson, true, srid, T_TGEOMPOINT, interp);
 }
@@ -348,7 +348,7 @@ tgeompointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequence *
-tgeogpointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeogpointseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequence_from_mfjson(mfjson, true, srid, T_TGEOGPOINT, interp);
 }
@@ -362,7 +362,7 @@ tgeogpointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequence *
-tgeometryseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeometryseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequence_from_mfjson(mfjson, true, srid, T_TGEOMETRY, interp);
 }
@@ -376,7 +376,7 @@ tgeometryseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequence *
-tgeographyseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeographyseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequence_from_mfjson(mfjson, true, srid, T_TGEOGRAPHY, interp);
 }
@@ -393,7 +393,7 @@ tgeographyseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequenceSet *
-tgeompointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeompointseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequenceset_from_mfjson(mfjson, true, srid, T_TGEOMPOINT, interp);
 }
@@ -408,7 +408,7 @@ tgeompointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType inter
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequenceSet *
-tgeogpointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeogpointseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequenceset_from_mfjson(mfjson, true, srid, T_TGEOGPOINT, interp);
 }
@@ -423,7 +423,7 @@ tgeogpointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType inter
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequenceSet *
-tgeometryseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeometryseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequenceset_from_mfjson(mfjson, true, srid, T_TGEOMETRY, interp);
 }
@@ -438,7 +438,7 @@ tgeometryseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp
  * @csqlfn #Temporal_from_mfjson()
  */
 inline TSequenceSet *
-tgeographyseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp)
+tgeographyseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp)
 {
   return tsequenceset_from_mfjson(mfjson, true, srid, T_TGEOGRAPHY, interp);
 }

@@ -87,7 +87,7 @@
 /**
  * @brief Return the SRID of a spatial value
  */
-int32_t
+int32
 spatial_srid(Datum d, MeosType basetype)
 {
   /* The pgpointcloud base types are deliberately outside spatial_basetype():
@@ -162,7 +162,7 @@ spatial_srid(Datum d, MeosType basetype)
  * to another SRID
  */
 bool
-spatial_set_srid(Datum d, MeosType basetype, int32_t srid)
+spatial_set_srid(Datum d, MeosType basetype, int32 srid)
 {
   assert(spatial_basetype(basetype));
   switch (basetype)
@@ -243,7 +243,7 @@ spatial_set_srid(Datum d, MeosType basetype, int32_t srid)
  * @errval SRID_INVALID
  * @csqlfn #Spatialset_srid()
  */
-int32_t
+int32
 spatialset_srid(const Set *s)
 {
   /* Ensure the validity of the arguments */
@@ -264,7 +264,7 @@ spatialset_srid(const Set *s)
  * @csqlfn #Spatialset_set_srid()
  */
 Set *
-spatialset_set_srid(const Set *s, int32_t srid)
+spatialset_set_srid(const Set *s, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL);
@@ -301,7 +301,7 @@ spatialset_set_srid(const Set *s, int32_t srid)
  * @errval SRID_INVALID
  * @param[in] inst Spatiotemporal instant
  */
-int32_t
+int32
 tspatialinst_srid(const TInstant *inst)
 {
   assert(inst);
@@ -317,7 +317,7 @@ tspatialinst_srid(const TInstant *inst)
  * @param[in] temp Spatiotemporal value
  * @csqlfn #Tspatial_srid()
  */
-int32_t
+int32
 tspatial_srid(const Temporal *temp)
 {
   /* Ensure the validity of the arguments. The bounding box of the
@@ -349,7 +349,7 @@ tspatial_srid(const Temporal *temp)
  * @param[in] srid SRID
  */
 void
-tspatialinst_set_srid(TInstant *inst, int32_t srid)
+tspatialinst_set_srid(TInstant *inst, int32 srid)
 {
   assert(inst); assert(tspatial_type(inst->temptype));
   MeosType basetype = temptype_basetype(inst->temptype);
@@ -364,7 +364,7 @@ tspatialinst_set_srid(TInstant *inst, int32_t srid)
  * @param[in] srid SRID
  */
 void
-tspatialseq_set_srid(TSequence *seq, int32_t srid)
+tspatialseq_set_srid(TSequence *seq, int32 srid)
 {
   assert(seq); assert(tspatial_type(seq->temptype));
   /* Set the SRID of the composing points */
@@ -383,7 +383,7 @@ tspatialseq_set_srid(TSequence *seq, int32_t srid)
  * @param[in] srid SRID
  */
 void
-tspatialseqset_set_srid(TSequenceSet *ss, int32_t srid)
+tspatialseqset_set_srid(TSequenceSet *ss, int32 srid)
 {
   assert(ss); assert(tspatial_type(ss->temptype));
   /* Loop for every composing sequence */
@@ -414,7 +414,7 @@ tspatialseqset_set_srid(TSequenceSet *ss, int32_t srid)
  * @csqlfn #Tspatial_set_srid()
  */
 Temporal *
-tspatial_set_srid(const Temporal *temp, int32_t srid)
+tspatial_set_srid(const Temporal *temp, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL);
@@ -757,7 +757,7 @@ spatialset_transf_pj(const Set *s, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Spatialset_transform()
  */
 Set *
-spatialset_transform(const Set *s, int32_t srid_to)
+spatialset_transform(const Set *s, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL);
@@ -794,7 +794,7 @@ spatialset_transform(const Set *s, int32_t srid_to)
  */
 Set *
 spatialset_transform_pipeline(const Set *s, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -969,7 +969,7 @@ trgeometry_with_tpose(const Temporal *temp, Temporal *tpose)
  * @csqlfn #Tspatial_transform()
  */
 Temporal *
-tspatial_transform(const Temporal *temp, int32_t srid_to)
+tspatial_transform(const Temporal *temp, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL);
@@ -1018,7 +1018,7 @@ tspatial_transform(const Temporal *temp, int32_t srid_to)
  */
 Temporal *
 tspatial_transform_pipeline(const Temporal *temp, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);

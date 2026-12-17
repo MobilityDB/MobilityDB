@@ -27,17 +27,19 @@
 #
 
 #
-# Reject int64_t / uint64_t in MobilityDB public-facing headers.
+# Reject int64_t / uint64_t in MobilityDB public-facing headers, and
+# every other <stdint.h> integer spelling in the MEOS API headers.
 #
 # Why
 # ---
-# PostgreSQL's c.h provides int64 / uint64 typedefs that the rest of
-# the codebase uses uniformly. The C99 stdint.h spellings happen to
-# resolve to the same underlying types as PG's aliases on every
-# supported platform for 8 / 16 / 32 bits, so int8_t / int16_t /
-# int32_t and their unsigned variants are interchangeable with the PG
-# aliases there and may legitimately appear in headers (WKB byte
-# arrays, SRIDs, hash codes).
+# PostgreSQL's c.h provides the integer typedefs int8 to int64 and uint8
+# to uint64 that the rest of the codebase uses uniformly. The MEOS API
+# headers, meos/include/meos*.h, the headers every binding reads through
+# the MEOS-API catalog, spell an integer of every width by its PostgreSQL
+# name, so a slot reads one name per width in every header and every
+# binding. The C99 stdint.h spellings resolve to the same underlying
+# types as PG's aliases on every supported platform for 8 / 16 / 32 bits,
+# so there the rule is one of regularity.
 #
 # The 64-bit case is different. On Linux glibc (LP64) int64_t is
 # typed as 'long int' which matches PG's int64. On macOS Darwin libc
@@ -99,4 +101,23 @@ EOF
   exit 1
 fi
 
+# Below 64 bits the API headers use the PostgreSQL names as well. The
+# headers spliced into them from other libraries, postgis_ext_defs.in.h and
+# h3_ext_defs.in.h, keep the spelling of the library they state.
+narrow=$(grep -En '\bu?int(8|16|32)_t\b' meos/include/meos*.h 2>/dev/null || true)
+
+if [ -n "$narrow" ]; then
+  cat >&2 <<'EOF'
+ERROR: a <stdint.h> integer spelling found in the MEOS API headers.
+
+Use the PostgreSQL name of its width instead: int8, int16, int32, uint8,
+uint16 or uint32, as int64 and uint64 are used for 64 bits.
+
+Offending lines:
+EOF
+  echo "$narrow" >&2
+  exit 1
+fi
+
 echo "OK: no int64_t / uint64_t in MobilityDB public headers."
+echo "OK: the MEOS API headers spell every integer by its PostgreSQL name."

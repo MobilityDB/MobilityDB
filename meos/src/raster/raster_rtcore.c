@@ -210,7 +210,7 @@ raster_serialize_destroy(rt_raster raster)
  * @csqlfn #Raster_from_wkb()
  */
 Raster *
-raster_from_wkb(const uint8_t *wkb, size_t size)
+raster_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -429,8 +429,8 @@ raster_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
  * @errval NULL
  * @csqlfn #Raster_as_wkb()
  */
-uint8_t *
-raster_as_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
+uint8 *
+raster_as_wkb(const Raster *rast, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -450,7 +450,7 @@ raster_as_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
  * @csqlfn #Raster_as_hexwkb()
  */
 char *
-raster_as_hexwkb(const Raster *rast, uint8_t variant, size_t *size_out)
+raster_as_hexwkb(const Raster *rast, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -569,9 +569,9 @@ raster_gdal_unlink_files(const char *dir, const char *base)
  * @errval NULL
  * @csqlfn #Raster_as_gdal()
  */
-uint8_t *
+uint8 *
 raster_as_gdal(const Raster *rast, const char *format, text **options,
-  int count, int32_t srid, size_t *size_out)
+  int count, int32 srid, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(format, NULL);
@@ -745,8 +745,8 @@ raster_as_gdal(const Raster *rast, const char *format, text **options,
  * @errval NULL
  * @csqlfn #Raster_as_tiff()
  */
-uint8_t *
-raster_as_tiff(const Raster *rast, text **options, int count, int32_t srid,
+uint8 *
+raster_as_tiff(const Raster *rast, text **options, int count, int32 srid,
   size_t *size_out)
 {
   return raster_as_gdal(rast, "GTiff", options, count, srid, size_out);
@@ -765,7 +765,7 @@ raster_as_tiff(const Raster *rast, text **options, int count, int32_t srid,
  * @errval NULL
  * @csqlfn #Raster_as_png()
  */
-uint8_t *
+uint8 *
 raster_as_png(const Raster *rast, text **options, int count,
   size_t *size_out)
 {
@@ -785,7 +785,7 @@ raster_as_png(const Raster *rast, text **options, int count,
  * @errval NULL
  * @csqlfn #Raster_as_jpeg()
  */
-uint8_t *
+uint8 *
 raster_as_jpeg(const Raster *rast, text **options, int count,
   size_t *size_out)
 {
@@ -807,7 +807,7 @@ raster_as_jpeg(const Raster *rast, text **options, int count,
  * @csqlfn #Raster_from_gdal()
  */
 Raster *
-raster_from_gdal(const uint8_t *data, size_t size, int32_t srid)
+raster_from_gdal(const uint8 *data, size_t size, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(data, NULL);
@@ -1097,7 +1097,7 @@ raster_height(const Raster *rast)
  * @errval SRID_INVALID
  * @csqlfn #Raster_srid()
  */
-int32_t
+int32
 raster_srid(const Raster *rast)
 {
   /* Ensure the validity of the arguments */
@@ -1794,7 +1794,7 @@ raster_warp(const Raster *rast, int32_t srid, const char *coord_op,
  * @csqlfn #Raster_transform()
  */
 Raster *
-raster_transform(const Raster *rast, int32_t srid, const char *algorithm,
+raster_transform(const Raster *rast, int32 srid, const char *algorithm,
   double max_err, double scale_x, double scale_y)
 {
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(algorithm, NULL);
@@ -2008,7 +2008,7 @@ raster_coord_op(const char *pipelinestr, bool is_forward, int32_t src_srid,
  */
 Raster *
 raster_transform_pipeline(const Raster *rast, const char *pipelinestr,
-  int32_t srid, bool is_forward, const char *algorithm, double max_err,
+  int32 srid, bool is_forward, const char *algorithm, double max_err,
   double scale_x, double scale_y)
 {
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -2558,7 +2558,7 @@ raster_georef_new(int width, int height, double upperleftx, double upperlefty,
 Raster *
 raster_make_empty(int width, int height, double upperleftx,
   double upperlefty, double scalex, double scaley, double skewx, double skewy,
-  int32_t srid)
+  int32 srid)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_finite(upperleftx) || ! ensure_finite(upperlefty) ||
@@ -2604,9 +2604,9 @@ raster_make_empty(int width, int height, double upperleftx,
  */
 Raster *
 raster_make(int width, int height, double upperleftx, double upperlefty,
-  double scalex, double scaley, double skewx, double skewy, int32_t srid,
+  double scalex, double scaley, double skewx, double skewy, int32 srid,
   const char *pixeltype, double nodataval, bool has_nodata,
-  const uint8_t *pixels, size_t size)
+  const uint8 *pixels, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pixeltype, NULL); VALIDATE_NOT_NULL(pixels, NULL);
@@ -2808,7 +2808,7 @@ raster_add_band_raster(const Raster *torast, const Raster *fromrast,
  * @errval NULL
  * @csqlfn #Raster_band_pixels()
  */
-uint8_t *
+uint8 *
 raster_band_pixels(const Raster *rast, int band, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -4413,7 +4413,7 @@ raster_same_alignment_finalfn(RasterAlignState *state)
  * @errval NULL
  * @csqlfn #Rasteralignstate_serialize()
  */
-uint8_t *
+uint8 *
 rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -4440,7 +4440,7 @@ rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out)
  * @csqlfn #Rasteralignstate_deserialize()
  */
 RasterAlignState *
-rasteralignstate_deserialize(const uint8_t *bytes, size_t size)
+rasteralignstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);
@@ -6270,7 +6270,7 @@ raster_union_finalfn(RasterUnionState *state)
  * @errval NULL
  * @csqlfn #Rasterunionstate_serialize()
  */
-uint8_t *
+uint8 *
 rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -6327,7 +6327,7 @@ rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out)
  * @csqlfn #Rasterunionstate_deserialize()
  */
 RasterUnionState *
-rasterunionstate_deserialize(const uint8_t *bytes, size_t size)
+rasterunionstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);
@@ -6682,7 +6682,7 @@ raster_summary_stats_finalfn(RasterStatsState *state)
  * @errval NULL
  * @csqlfn #Rasterstatsstate_serialize()
  */
-uint8_t *
+uint8 *
 rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -6717,7 +6717,7 @@ rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out)
  * @csqlfn #Rasterstatsstate_deserialize()
  */
 RasterStatsState *
-rasterstatsstate_deserialize(const uint8_t *bytes, size_t size)
+rasterstatsstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

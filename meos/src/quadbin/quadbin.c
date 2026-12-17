@@ -179,7 +179,7 @@ bigint_to_quadbin(int64 i)
  * @csqlfn #Quadbin_from_wkb(), #Quadbin_recv()
  */
 Quadbin
-quadbin_from_wkb(const uint8_t *wkb, size_t size)
+quadbin_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, (Quadbin) 0);
@@ -210,8 +210,8 @@ quadbin_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Quadbin_as_wkb(), #Quadbin_send()
  */
-uint8_t *
-quadbin_as_wkb(Quadbin cell, uint8_t variant, size_t *size_out)
+uint8 *
+quadbin_as_wkb(Quadbin cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -228,7 +228,7 @@ quadbin_as_wkb(Quadbin cell, uint8_t variant, size_t *size_out)
  * @csqlfn #Quadbin_as_hexwkb()
  */
 char *
-quadbin_as_hexwkb(Quadbin cell, uint8_t variant, size_t *size_out)
+quadbin_as_hexwkb(Quadbin cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -384,7 +384,7 @@ static const uint32_t QB_S[5] = { 1, 2, 4, 8, 16 };
  * @csqlfn #Quadbin_tile_to_cell()
  */
 Quadbin
-quadbin_tile_to_cell(uint32_t x, uint32_t y, uint32_t z)
+quadbin_tile_to_cell(uint32 x, uint32 y, uint32 z)
 {
   uint64_t xx = (uint64_t) x << (32 - z);
   uint64_t yy = (uint64_t) y << (32 - z);
@@ -513,7 +513,7 @@ quadbin_cell_to_quadkey(Quadbin cell, size_t *size_out)
  * @brief Return the resolution (zoom) of a quadbin cell
  * @csqlfn #Quadbin_get_resolution()
  */
-uint32_t
+uint32
 quadbin_get_resolution(Quadbin cell)
 {
   return (cell >> 52) & 0x1F;
@@ -535,7 +535,7 @@ quadbin_get_resolution(Quadbin cell)
  * @csqlfn #Quadbin_cell_to_parent()
  */
 Quadbin
-quadbin_cell_to_parent(Quadbin cell, uint32_t resolution)
+quadbin_cell_to_parent(Quadbin cell, uint32 resolution)
 {
   /* Ensure the validity of the arguments */
   uint32_t cell_resolution = quadbin_get_resolution(cell);
@@ -564,7 +564,7 @@ quadbin_cell_to_parent(Quadbin cell, uint32_t resolution)
  * @errval NULL
  */
 Quadbin *
-quadbin_cell_to_children(Quadbin cell, uint32_t resolution,
+quadbin_cell_to_children(Quadbin cell, uint32 resolution,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -878,7 +878,7 @@ quadbin_point_tile(double longitude, double latitude, double n, long *tx,
  * @brief Return the quadbin cell containing a lon/lat point at a resolution
  */
 Quadbin
-quadbin_point_to_cell(double longitude, double latitude, uint32_t resolution)
+quadbin_point_to_cell(double longitude, double latitude, uint32 resolution)
 {
   if (! ensure_finite(longitude) || ! ensure_finite(latitude))
     return (Quadbin) 0;

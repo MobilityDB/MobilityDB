@@ -99,21 +99,21 @@ typedef struct Raquet Raquet;
 
 extern Raquet *raquet_in(const char *str);
 extern char *raquet_out(const Raquet *rq, size_t *size_out);
-extern Raquet *raquet_from_wkb(const uint8_t *wkb, size_t size);
+extern Raquet *raquet_from_wkb(const uint8 *wkb, size_t size);
 extern Raquet *raquet_from_hexwkb(const char *hexwkb);
-extern uint8_t *raquet_as_wkb(const Raquet *rq, uint8_t variant, size_t *size_out);
-extern char *raquet_as_hexwkb(const Raquet *rq, uint8_t variant, size_t *size_out);
+extern uint8 *raquet_as_wkb(const Raquet *rq, uint8 variant, size_t *size_out);
+extern char *raquet_as_hexwkb(const Raquet *rq, uint8 variant, size_t *size_out);
 extern char *raquet_as_coveragejson(const Raquet *rq, size_t *size_out);
 
 /* Constructor functions for Raquet tiles */
 
 extern Raquet *raquet_make(Quadbin quadbin, int32 width, int32 height,
-  MeosPixType pixtype, double nodata, bool has_nodata, const uint8_t *pixels,
+  MeosPixType pixtype, double nodata, bool has_nodata, const uint8 *pixels,
   size_t pixels_size);
 extern Raquet *raquet_copy(const Raquet *rq);
 extern Raquet *raquet_read(const char *path, Quadbin quadbin);
-extern Raquet *raquet_read_bytes(const uint8_t *data, size_t size, Quadbin quadbin);
-extern Raquet *raquet_from_row(Quadbin block, const uint8_t *data, size_t size,
+extern Raquet *raquet_read_bytes(const uint8 *data, size_t size, Quadbin quadbin);
+extern Raquet *raquet_from_row(Quadbin block, const uint8 *data, size_t size,
   const char *metadata, int band);
 
 /* Accessor functions for Raquet tiles */
@@ -124,7 +124,7 @@ extern int raquet_height(const Raquet *rq);
 extern char *raquet_band_pixel_type(const Raquet *rq, size_t *size_out);
 extern bool raquet_band_has_nodata_value(const Raquet *rq);
 extern bool raquet_band_nodata_value(const Raquet *rq, double *result);
-extern uint8_t *raquet_pixels(const Raquet *rq, size_t *size_out);
+extern uint8 *raquet_pixels(const Raquet *rq, size_t *size_out);
 extern uint32 raquet_hash(const Raquet *rq);
 extern uint64 raquet_hash_extended(const Raquet *rq, uint64 seed);
 extern int raquet_mem_size(const Raquet *rq);
@@ -167,7 +167,7 @@ typedef struct
  */
 typedef struct
 {
-  uint32_t count;  /**< Number of pixels the statistics are taken over */
+  uint32 count;  /**< Number of pixels the statistics are taken over */
   double sum;      /**< Sum of their values */
   double mean;     /**< Mean of their values */
   double stddev;   /**< Standard deviation of their values */
@@ -184,7 +184,7 @@ typedef struct
 typedef struct
 {
   double value;     /**< The value */
-  uint32_t count;   /**< Number of pixels holding it */
+  uint32 count;   /**< Number of pixels holding it */
   double percent;   /**< Their share of the pixels read, between 0 and 1 */
 } ValueCount;
 
@@ -240,32 +240,32 @@ typedef struct
 
 /* Input and output functions for PostGIS rasters */
 
-extern Raster *raster_from_wkb(const uint8_t *wkb, size_t size);
+extern Raster *raster_from_wkb(const uint8 *wkb, size_t size);
 extern char *raster_as_coveragejson(const Raster *rast, size_t *size_out);
-extern uint8_t *raster_as_gdal(const Raster *rast, const char *format,
-  text **options, int count, int32_t srid, size_t *size_out);
-extern uint8_t *raster_as_tiff(const Raster *rast, text **options, int count,
-  int32_t srid, size_t *size_out);
-extern uint8_t *raster_as_png(const Raster *rast, text **options, int count,
+extern uint8 *raster_as_gdal(const Raster *rast, const char *format,
+  text **options, int count, int32 srid, size_t *size_out);
+extern uint8 *raster_as_tiff(const Raster *rast, text **options, int count,
+  int32 srid, size_t *size_out);
+extern uint8 *raster_as_png(const Raster *rast, text **options, int count,
   size_t *size_out);
-extern uint8_t *raster_as_jpeg(const Raster *rast, text **options, int count,
+extern uint8 *raster_as_jpeg(const Raster *rast, text **options, int count,
   size_t *size_out);
-extern Raster *raster_from_gdal(const uint8_t *data, size_t size,
-  int32_t srid);
+extern Raster *raster_from_gdal(const uint8 *data, size_t size,
+  int32 srid);
 extern Raster *raster_from_hexwkb(const char *hexwkb);
-extern uint8_t *raster_as_wkb(const Raster *rast, uint8_t variant, size_t *size_out);
-extern char *raster_as_hexwkb(const Raster *rast, uint8_t variant, size_t *size_out);
+extern uint8 *raster_as_wkb(const Raster *rast, uint8 variant, size_t *size_out);
+extern char *raster_as_hexwkb(const Raster *rast, uint8 variant, size_t *size_out);
 
 /* Constructor functions for PostGIS rasters */
 
 extern Raster *raster_copy(const Raster *rast);
 extern Raster *raster_make(int width, int height, double upperleftx,
   double upperlefty, double scalex, double scaley, double skewx, double skewy,
-  int32_t srid, const char *pixeltype, double nodataval, bool has_nodata,
-  const uint8_t *pixels, size_t size);
+  int32 srid, const char *pixeltype, double nodataval, bool has_nodata,
+  const uint8 *pixels, size_t size);
 extern Raster *raster_make_empty(int width, int height, double upperleftx,
   double upperlefty, double scalex, double scaley, double skewx, double skewy,
-  int32_t srid);
+  int32 srid);
 extern Raster *raster_add_band(const Raster *rast, int index,
   const char *pixeltype, double initialvalue, double nodataval,
   bool has_nodata);
@@ -278,7 +278,7 @@ extern int raster_mem_size(const Raster *rast);
 extern int raster_num_bands(const Raster *rast);
 extern int raster_width(const Raster *rast);
 extern int raster_height(const Raster *rast);
-extern int32_t raster_srid(const Raster *rast);
+extern int32 raster_srid(const Raster *rast);
 extern double raster_upper_left_x(const Raster *rast);
 extern double raster_upper_left_y(const Raster *rast);
 extern double raster_scale_x(const Raster *rast);
@@ -289,7 +289,7 @@ extern char *raster_band_pixel_type(const Raster *rast, int band, size_t *size_o
 extern bool raster_band_has_nodata_value(const Raster *rast, int band);
 extern bool raster_band_nodata_value(const Raster *rast, int band,
   double *result);
-extern uint8_t *raster_band_pixels(const Raster *rast, int band, size_t *size_out);
+extern uint8 *raster_band_pixels(const Raster *rast, int band, size_t *size_out);
 extern int64 bandstats_count(const BandStats *stats);
 extern bool bandstats_sum(const BandStats *stats, double *result);
 extern bool bandstats_mean(const BandStats *stats, double *result);
@@ -305,10 +305,10 @@ extern BandStats *bandstats_copy(const BandStats *stats);
 extern Raster *raster_clip(const Raster *rast, const int *bands, int nbands,
   const GSERIALIZED *gs, const double *nodata, int nnodata, bool crop,
   bool touched);
-extern Raster *raster_transform(const Raster *rast, int32_t srid,
+extern Raster *raster_transform(const Raster *rast, int32 srid,
   const char *algorithm, double max_err, double scale_x, double scale_y);
 extern Raster *raster_transform_pipeline(const Raster *rast,
-  const char *pipelinestr, int32_t srid, bool is_forward,
+  const char *pipelinestr, int32 srid, bool is_forward,
   const char *algorithm, double max_err, double scale_x, double scale_y);
 extern Raster *raster_transform_raster(const Raster *rast,
   const Raster *alignto, const char *algorithm, double max_err);
@@ -382,15 +382,15 @@ extern RasterUnionState *raster_union_combinefn(RasterUnionState *state1,
 extern Raster *raster_union_finalfn(RasterUnionState *state);
 extern RasterUnionState *raster_union_transfn(RasterUnionState *state,
   const Raster *rast, int band, const char *uniontype);
-extern RasterAlignState *rasteralignstate_deserialize(const uint8_t *bytes,
+extern RasterAlignState *rasteralignstate_deserialize(const uint8 *bytes,
   size_t size);
-extern uint8_t *rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out);
-extern RasterStatsState *rasterstatsstate_deserialize(const uint8_t *bytes,
+extern uint8 *rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out);
+extern RasterStatsState *rasterstatsstate_deserialize(const uint8 *bytes,
   size_t size);
-extern uint8_t *rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out);
-extern RasterUnionState *rasterunionstate_deserialize(const uint8_t *bytes,
+extern uint8 *rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out);
+extern RasterUnionState *rasterunionstate_deserialize(const uint8 *bytes,
   size_t size);
-extern uint8_t *rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out);
+extern uint8 *rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out);
 
 /* Conversion functions for Raquet tiles */
 
@@ -416,7 +416,7 @@ extern bool raquet_lt(const Raquet *rq1, const Raquet *rq2);
 extern bool raquet_le(const Raquet *rq1, const Raquet *rq2);
 extern bool raquet_ge(const Raquet *rq1, const Raquet *rq2);
 extern bool raquet_gt(const Raquet *rq1, const Raquet *rq2);
-extern uint8_t *raquet_sortkey(const Raquet *rq, size_t *size);
+extern uint8 *raquet_sortkey(const Raquet *rq, size_t *size);
 
 /* Sampling functions */
 
@@ -450,7 +450,7 @@ extern int araster_value_gdal(const Temporal *traj, const char *path, int band,
   const Span *vspan);
 
 extern Temporal *raster_tile_value_quadbin(const Temporal *traj,
-  const uint8_t *pixels, size_t pixels_size, int32 width, int32 height,
+  const uint8 *pixels, size_t pixels_size, int32 width, int32 height,
   Quadbin quadbin, MeosPixType pixtype, double nodata, bool has_nodata);
 
 extern char *tfloat_as_coveragejson(const Temporal *temp,

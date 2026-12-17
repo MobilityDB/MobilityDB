@@ -122,10 +122,10 @@ typedef uint64 Quadbin;
 
 /* Input and output functions */
 
-extern char *quadbin_as_hexwkb(Quadbin cell, uint8_t variant, size_t *size_out);
-extern uint8_t *quadbin_as_wkb(Quadbin cell, uint8_t variant, size_t *size_out);
+extern char *quadbin_as_hexwkb(Quadbin cell, uint8 variant, size_t *size_out);
+extern uint8 *quadbin_as_wkb(Quadbin cell, uint8 variant, size_t *size_out);
 extern Quadbin quadbin_from_hexwkb(const char *hexwkb);
-extern Quadbin quadbin_from_wkb(const uint8_t *wkb, size_t size);
+extern Quadbin quadbin_from_wkb(const uint8 *wkb, size_t size);
 extern Quadbin quadbin_in(const char *str);
 extern Quadbin bigint_to_quadbin(int64 i);
 extern char *quadbin_out(Quadbin cell, size_t *size_out);
@@ -157,18 +157,18 @@ extern bool quadbin_is_valid_cell(Quadbin cell);
 
 /* Tile (z/x/y quadkey) conversion — NO H3 analogue (quadbin-specific) */
 
-extern Quadbin quadbin_tile_to_cell(uint32_t x, uint32_t y, uint32_t z);
+extern Quadbin quadbin_tile_to_cell(uint32 x, uint32 y, uint32 z);
 extern int *quadbin_cell_to_tile(Quadbin cell, int *count);
 
 /* Inspection */
 
-extern uint32_t quadbin_get_resolution(Quadbin cell);
+extern uint32 quadbin_get_resolution(Quadbin cell);
 
 /* Hierarchy */
 
-extern Quadbin quadbin_cell_to_parent(Quadbin cell, uint32_t resolution);
+extern Quadbin quadbin_cell_to_parent(Quadbin cell, uint32 resolution);
 extern Quadbin *quadbin_cell_to_children(Quadbin cell,
-  uint32_t resolution, int *count);
+  uint32 resolution, int *count);
 extern Quadbin quadbin_cell_sibling(Quadbin cell, const char *direction);
 
 /* Grid traversal */
@@ -178,7 +178,7 @@ extern Quadbin *quadbin_k_ring(Quadbin cell, int k, int *count);
 /* Lat/Lng (Web-Mercator) */
 
 extern Quadbin quadbin_point_to_cell(double longitude, double latitude,
-  uint32_t resolution);
+  uint32 resolution);
 
 /* Geometry (lon/lat, SRID 4326) */
 

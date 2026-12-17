@@ -123,12 +123,12 @@ int main(void)
    * Input and output functions for box types
    *****************************************************************************/
 
-  /* char *tbox_as_hexwkb(const TBox *box, uint8_t variant, size_t *size); */
+  /* char *tbox_as_hexwkb(const TBox *box, uint8 variant, size_t *size); */
   char_result = tbox_as_hexwkb(tbox1, 1, &size);
   printf("tbox_as_hexwkb(%s, 1, %zu): %s\n", tbox1_out, size, char_result);
   free(char_result);
 
-  // /* uint8_t *tbox_as_wkb(const TBox *box, uint8_t variant, size_t *size_out); */
+  // /* uint8 *tbox_as_wkb(const TBox *box, uint8 variant, size_t *size_out); */
   // binchar_result = tbox_as_wkb(tbox1, 1, &size);
   // printf("tbox_as_wkb(%s, 1, %zu): %s\n", tbox1_out, size, char_result);
   // free(char_result);
@@ -139,7 +139,7 @@ int main(void)
   // printf("tbox_from_hexwkb(%s, %s): %s\n", xxx, char_result);
   // free(char_result);
   
-  // /* TBox *tbox_from_wkb(const uint8_t *wkb, size_t size); */
+  // /* TBox *tbox_from_wkb(const uint8 *wkb, size_t size); */
   // tbox_result = tbox_from_wkb(const uint8_t *wkb, &size);
   // char_result = tbox_out(tbox_result, 6);
   // printf("tbox_from_wkb(%s, %s): %s\n", xxx, char_result);
@@ -172,13 +172,13 @@ int main(void)
   printf("float_tstzspan_to_tbox(%lf, %s): %s\n", float8_in1, tstzspan1_out, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_timestamptz_to_tbox(int i, TimestampTz t); */
+  /* TBox *int_timestamptz_to_tbox(int32 i, TimestampTz t); */
   tbox_result = int_timestamptz_to_tbox(int32_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_timestamptz_to_tbox(%d, %s): %s\n", int32_in1, tstz1_out, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_tstzspan_to_tbox(int i, const Span *sp); */
+  /* TBox *int_tstzspan_to_tbox(int32 i, const Span *sp); */
   tbox_result = int_tstzspan_to_tbox(int32_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_tstzspan_to_tbox(%d, %s): %s\n", int32_in1, tstzspan1_out, char_result);
@@ -218,7 +218,7 @@ int main(void)
   printf("float_to_tbox(%lf): %s\n", float8_in1, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_to_tbox(int i); */
+  /* TBox *int_to_tbox(int32 i); */
   tbox_result = int_to_tbox(int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_to_tbox(%d): %s\n", int32_in1, char_result);

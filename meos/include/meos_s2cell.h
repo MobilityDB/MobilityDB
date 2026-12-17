@@ -133,10 +133,10 @@ typedef uint64 S2CellId;
 
 /* Input and output functions */
 
-extern char *s2cell_as_hexwkb(S2CellId cell, uint8_t variant, size_t *size_out);
-extern uint8_t *s2cell_as_wkb(S2CellId cell, uint8_t variant, size_t *size_out);
+extern char *s2cell_as_hexwkb(S2CellId cell, uint8 variant, size_t *size_out);
+extern uint8 *s2cell_as_wkb(S2CellId cell, uint8 variant, size_t *size_out);
 extern S2CellId s2cell_from_hexwkb(const char *hexwkb);
-extern S2CellId s2cell_from_wkb(const uint8_t *wkb, size_t size);
+extern S2CellId s2cell_from_wkb(const uint8 *wkb, size_t size);
 extern S2CellId s2cell_in(const char *str);
 extern S2CellId bigint_to_s2cell(int64 i);
 extern char *s2cell_out(S2CellId cell, size_t *size_out);
@@ -172,15 +172,15 @@ extern S2CellId s2cell_token_to_cell(const char *token);
 
 /* Inspection */
 
-extern uint32_t s2cell_get_resolution(S2CellId cell);
-extern uint32_t s2cell_get_face(S2CellId cell);
+extern uint32 s2cell_get_resolution(S2CellId cell);
+extern uint32 s2cell_get_face(S2CellId cell);
 
 /* Hierarchy */
 
-extern S2CellId s2cell_cell_to_parent(S2CellId cell, uint32_t resolution);
-extern S2CellId s2cell_cell_to_child(S2CellId cell, uint32_t resolution,
-  uint32_t position);
-extern S2CellId *s2cell_cell_to_children(S2CellId cell, uint32_t resolution,
+extern S2CellId s2cell_cell_to_parent(S2CellId cell, uint32 resolution);
+extern S2CellId s2cell_cell_to_child(S2CellId cell, uint32 resolution,
+  uint32 position);
+extern S2CellId *s2cell_cell_to_children(S2CellId cell, uint32 resolution,
   int *count);
 extern bool s2cell_cell_contains(S2CellId cell, S2CellId other);
 extern int s2cell_common_ancestor_level(S2CellId a, S2CellId b);
@@ -197,12 +197,12 @@ extern S2CellId *s2cell_edge_neighbors(S2CellId cell, int *count);
 /* Geometry conversion */
 
 extern S2CellId s2cell_point_to_cell(double longitude, double latitude,
-  uint32_t resolution);
+  uint32 resolution);
 
 /* Metrics */
 
 extern double s2cell_cell_area(S2CellId cell);
-extern double s2cell_edge_length(S2CellId cell, uint32_t edge);
+extern double s2cell_edge_length(S2CellId cell, uint32 edge);
 
 /* Geometry (lon/lat, SRID 4326) */
 

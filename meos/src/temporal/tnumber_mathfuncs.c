@@ -358,7 +358,7 @@ div_bigint_tbigint(int64 i, const Temporal *temp)
  * @csqlfn #Div_number_tnumber()
  */
 Temporal *
-div_int_tint(int i, const Temporal *temp)
+div_int_tint(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -408,7 +408,7 @@ div_tbigint_bigint(const Temporal *temp, int64 i)
  * @csqlfn #Div_tnumber_number()
  */
 Temporal *
-div_tint_int(const Temporal *temp, int i)
+div_tint_int(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -477,7 +477,7 @@ mul_bigint_tbigint(int64 i, const Temporal *temp)
  * @csqlfn #Mul_number_tnumber()
  */
 Temporal *
-mul_int_tint(int i, const Temporal *temp)
+mul_int_tint(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -528,7 +528,7 @@ mul_tbigint_bigint(const Temporal *temp, int64 i)
  * @csqlfn #Mul_tnumber_number()
  */
 Temporal *
-mul_tint_int(const Temporal *temp, int i)
+mul_tint_int(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -596,7 +596,7 @@ sub_bigint_tbigint(int64 i, const Temporal *temp)
  * @csqlfn #Sub_number_tnumber()
  */
 Temporal *
-sub_int_tint(int i, const Temporal *temp)
+sub_int_tint(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -646,7 +646,7 @@ sub_tbigint_bigint(const Temporal *temp, int64 i)
  * @csqlfn #Sub_tnumber_number()
  */
 Temporal *
-sub_tint_int(const Temporal *temp, int i)
+sub_tint_int(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -711,7 +711,7 @@ add_bigint_tbigint(int64 i, const Temporal *temp)
  * @csqlfn #Add_number_tnumber()
  */
 Temporal *
-add_int_tint(int i, const Temporal *temp)
+add_int_tint(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
@@ -761,7 +761,7 @@ add_tbigint_bigint(const Temporal *temp, int64 i)
  * @csqlfn #Add_tnumber_number()
  */
 Temporal *
-add_tint_int(const Temporal *temp, int i)
+add_tint_int(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);

@@ -336,7 +336,7 @@ set_union_combinefn(Set *state1, Set *state2)
  * @param[out] size_out Size of the result in bytes
  * @csqlfn #Setstate_serialize()
  */
-uint8_t *
+uint8 *
 setstate_serialize(const Set *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -353,7 +353,7 @@ setstate_serialize(const Set *state, size_t *size_out)
  * @csqlfn #Setstate_deserialize()
  */
 Set *
-setstate_deserialize(const uint8_t *bytes, size_t size)
+setstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);
