@@ -478,10 +478,10 @@ int main(void)
   assert(meos_errno() == 0);
 
   /* A value of the other temporal point cloud type is refused */
-  assert(tpcpoint_pcid(tpcpatch) == INT_MAX);
+  assert(tpcpoint_pcid(tpcpatch) == UINT32_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_start_num_points(tpcpoint) == INT_MAX);
+  assert(tpcpatch_start_num_points(tpcpoint) == UINT32_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
   assert(tpcpatch_num_points(tpcpoint) == -1);

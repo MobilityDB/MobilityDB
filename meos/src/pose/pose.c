@@ -2689,6 +2689,7 @@ posearr_round(const Pose **posearr, int count, int maxdd)
  * @ingroup meos_pose_base_srid
  * @brief Return the SRID
  * @param[in] pose Pose
+ * @errval SRID_INVALID
  * @csqlfn #Pose_srid()
  */
 int32_t

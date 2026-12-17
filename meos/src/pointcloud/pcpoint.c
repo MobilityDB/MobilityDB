@@ -660,13 +660,14 @@ pcpoint_mem_size(const Pcpoint *pt)
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the pcid (schema id) of a pcpoint
+ * @errval UINT32_MAX
  * @csqlfn #Pcpoint_pcid()
  */
 uint32_t
 pcpoint_get_pcid(const Pcpoint *pt)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pt, INT_MAX);
+  VALIDATE_NOT_NULL(pt, UINT32_MAX);
   return pt->pcid;
 }
 
