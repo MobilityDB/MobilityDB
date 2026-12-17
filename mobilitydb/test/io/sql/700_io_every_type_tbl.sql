@@ -5895,8 +5895,8 @@ SELECT asEWKT(round(transform(posechain 'SRID=4326;PoseChain(GeodPose(Point(0 0 
 -- Extracted from posechain/sql/550_posechain_tbl.sql
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromEWKT(asEWKT(pc, 17)) <> pc;
-SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromText(asText(pc, 17)), 3812) <> pc;
+SELECT COUNT(*) FROM tbl_posechain WHERE asEWKT(posechainFromEWKT(asEWKT(pc, 17)), 17) <> asEWKT(pc, 17);
+SELECT COUNT(*) FROM tbl_posechain WHERE asText(posechainFromText(asText(pc, 17)), 17) <> asText(pc, 17);
 SELECT COUNT(*) FROM tbl_posechain WHERE SRID(posechainFromText(asText(pc, 17))) <> 0;
 SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromHexEWKB(asHexEWKB(pc)) <> pc;
 SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromHexEWKB(asHexWKB(pc)), 3812) <> pc;

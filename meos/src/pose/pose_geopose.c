@@ -708,9 +708,8 @@ pose_from_geopose_object(json_object *root)
     double W, X, Y, Z;
     if (! geopose_quaternion_from_json(jq, &W, &X, &Y, &Z))
       return NULL;
-    /* Note: any reasonable client emits a unit quaternion. We keep the
-     * input verbatim — the canonicalization/normalization pass is a
-     * separate phase. */
+    /* The quaternion is stored as the unit quaternion and representative a
+     * pose stores (#pose_make_3d) */
     result = pose_make_3d(lon, lat, h, W, X, Y, Z, true,
       GEOPOSE_GEOGRAPHIC_SRID);
   }

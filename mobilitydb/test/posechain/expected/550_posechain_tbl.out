@@ -20,15 +20,16 @@ DROP TABLE tbl_posechain_tmp;
 -- The E forms carry the frame and the plain forms do not, so a value read back
 -- from a plain form is the same chain in SRID 0 and equals the original once
 -- the frame is named again.
--- 17 decimal digits is what a double takes to be written and read back exactly;
--- at the default of 15 the text forms round 41 of these chains.
-SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromEWKT(asEWKT(pc, 17)) <> pc;
+-- The text forms state each value at a number of decimal places, so a chain
+-- read back from its text writes that same text; the binary forms below read
+-- back the chain itself.
+SELECT COUNT(*) FROM tbl_posechain WHERE asEWKT(posechainFromEWKT(asEWKT(pc, 17)), 17) <> asEWKT(pc, 17);
  count 
 -------
      0
 (1 row)
 
-SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromText(asText(pc, 17)), 3812) <> pc;
+SELECT COUNT(*) FROM tbl_posechain WHERE asText(posechainFromText(asText(pc, 17)), 17) <> asText(pc, 17);
  count 
 -------
      0

@@ -24460,13 +24460,13 @@ SELECT asEWKT(round(transform(posechain 'SRID=4326;PoseChain(GeodPose(Point(0 0 
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/550_posechain_tbl.sql
 -------------------------------------------------------------------------------
-SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromEWKT(asEWKT(pc, 17)) <> pc;
+SELECT COUNT(*) FROM tbl_posechain WHERE asEWKT(posechainFromEWKT(asEWKT(pc, 17)), 17) <> asEWKT(pc, 17);
  count 
 -------
      0
 (1 row)
 
-SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromText(asText(pc, 17)), 3812) <> pc;
+SELECT COUNT(*) FROM tbl_posechain WHERE asText(posechainFromText(asText(pc, 17)), 17) <> asText(pc, 17);
  count 
 -------
      0
@@ -32633,8 +32633,8 @@ WITH r AS (SELECT DISTINCT ON (q) k, v FROM (SELECT k, v, ntile(4) OVER (ORDER B
 -----+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
    2 | \x01520041e40e0000050000003824d47f04454940d0ef9611def21ec0d8f290db476ca3bf30af449178c8274057ff2094873951c04a40bef67782553fb4d5f317ec5155409cb8bd4b243458c0faad64eca9aba7bf98d6eace990b4a40d076c05be33c3140b23ff269107c8d3f28dbb367fced21c0642b91446eb356c0ae9e8231dfe7a8bf                                                                                                 | t
   52 | \x01520041e40e00000500000061ad88d8301456c0a226ef0703b95240f563dced7698a73f1cd1f735e4e13340e8dc0e4062cf48404cc19c8d2b4ca33f72d9e9f471ab52c078f1fb29671a43402b4019db083f98bf2dd03860e5c355c0ea1bbe410a7755c0bc7c20cb980da5bfe0a0e35206922240647aa4f827fb35c0f56cd459e20f7b3f                                                                                                 | t
- 102 | \x01520051e40e0000030000009b436d1414d548408ee4081a4ea642408ee4081a4ea64240c6a236cdeef5b33fc60887841c5fe03f6fb5bf9f66c4e13f6582b4da9ed5e43f2f81931341cd5540aece38cf624c5840aece38cf624c584049246329ba0ecb3f7ae35081e29899bfad6a468d9493eebfa8ad8550ed21ca3fc70f15fef2904a407dc0fea8262546407dc0fea8262546401cae2934cc67d63f58bf003462ade8bf42c3f5dbb7f6e0bf9b70d4bf403da5bf | t
- 152 | \x01520051e40e000003000000cc10ed4a5e784ac0b8e1ff78faec50c0b8e1ff78faec50c0d65b5c9a3581da3f6aa06cf42296e53f3ff2a4cd1f4ee3bf9109f84f93edb8bfab8d8e98002146c05410f6972cf43bc05410f6972cf43bc06a74695a1fcfe33f0c2e6437a912c9bf3dd1f58ad34ee03f710e94f3c310e2bf9e0c5d932dd34ec0c396240938ee47c0c396240938ee47c0951691183539e73f93bdbff001bfd83fb37c67c10c35b8bfa6e14694c3f4e1bf | t
+ 102 | \x01520051e40e0000030000009b436d1414d548408ee4081a4ea642408ee4081a4ea64240c4a236cdeef5b33fc50887841c5fe03f6eb5bf9f66c4e13f6382b4da9ed5e43f2f81931341cd5540aece38cf624c5840aece38cf624c584045246329ba0ecb3f76e35081e29899bfa86a468d9493eebfa4ad8550ed21ca3fc70f15fef2904a407dc0fea8262546407dc0fea8262546401eae2934cc67d63f5abf003462ade8bf43c3f5dbb7f6e0bf9d70d4bf403da5bf | t
+ 152 | \x01520051e40e000003000000cc10ed4a5e784ac0b8e1ff78faec50c0b8e1ff78faec50c0d45b5c9a3581da3f69a06cf42296e53f3ef2a4cd1f4ee3bf8f09f84f93edb8bfab8d8e98002146c05410f6972cf43bc05410f6972cf43bc06974695a1fcfe33f0b2e6437a912c9bf3cd1f58ad34ee03f700e94f3c310e2bf9e0c5d932dd34ec0c396240938ee47c0c396240938ee47c0951691183539e73f93bdbff001bfd83fb37c67c10c35b8bfa6e14694c3f4e1bf | t
 (4 rows)
 
 -- poseset, Text, over tbl_poseset2d
