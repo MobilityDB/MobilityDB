@@ -938,6 +938,14 @@ SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 -1e306)@200
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e306 0)@2001-01-01, Point(3e306 0)@2001-01-02]', geometry 'Linestring(0 -1e306,0 1e306)'));
 -- Where they underflow
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2001-01-01, Point(1e-300 1e-300)@2001-01-02]', geometry 'Linestring(-1e-300 1e-300,1e-300 -1e-300)'));
+-- A crossing 37338551.859 microseconds in: the temporal distance states 0 at
+-- the nearest microsecond, the instant of the nearest approach
+SELECT minValue(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)');
+SELECT getTimestamp(minInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)'));
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]', geometry 'Linestring(13 51.5,24 27.5)'));
+-- A closest approach to a point 666666.667 microseconds in
+SELECT round(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]' <-> geometry 'Point(2 1)', 6);
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]', geometry 'Point(2 1)'));
 
 -------------------------------------------------------------------------------
 
