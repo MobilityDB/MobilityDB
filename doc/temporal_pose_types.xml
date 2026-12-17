@@ -49,7 +49,7 @@
 		</math>.
 	</para>
 
-	<para>The pose constructor accepts quaternions whose norm is within <varname>1e-3</varname> of unit (a tolerance wide enough to absorb the integrator drift typical of sensor-fusion clients such as IMUs and AR/VR runtimes), then renormalizes to exactly unit norm before storing. Way-off norms (e.g., the obvious-bug case <varname>(1, 1, 1, 1)</varname> where <varname>|q| = 2</varname>), zero quaternions, and quaternions with <varname>NaN</varname>/<varname>Inf</varname> components are rejected up front. The on-disk representation is therefore independent of the caller's floating-point hygiene, and downstream comparison, hashing, SLERP, and Euler-decomposition code can rely on the unit-norm invariant.</para>
+	<para>The pose constructor accepts quaternions whose norm is within <varname>1e-3</varname> of unit (wide enough for the drift of sensor-fusion clients such as IMUs and AR/VR runtimes). Way-off norms (e.g., <varname>(1, 1, 1, 1)</varname>, where <varname>|q| = 2</varname>), zero quaternions, and quaternions with <varname>NaN</varname>/<varname>Inf</varname> components are rejected. An accepted quaternion is stored as a unit quaternion, decided exactly: four doubles are a unit quaternion when some unit quaternion rounds to them, and such a quaternion is stored as given; any other one is stored as the doubles nearest to <varname>q / |q|</varname>, which are a unit quaternion. Thus a pose is stored as it is written whenever it can be, two poses written with the same rotation in different digits are equal when they round to the same doubles, and a stored pose read back is stored unchanged. For example, <varname>(1.0001, 0, 0, 0)</varname> is stored as <varname>(1, 0, 0, 0)</varname>, and <varname>(0.70710678, 0, 0, 0.70710678)</varname> as <varname>(0.7071067811865476, 0, 0, 0.7071067811865476)</varname>.</para>
 
 	<para>
 		The <ulink url="https://www.ogc.org/publications/standard/geopose/">GeoPose Standards Working Group</ulink> (SWG), working under the auspices of the <ulink url="https://www.ogc.org/">Open Geospatial Consortium</ulink>, has defined a standard for exchanging pose information across different users, devices, and platforms. More information about the standard can be found in the <ulink url="https://github.com/opengeospatial/GeoPose">GitHub repository</ulink> of the GeoPose SWG.
@@ -712,6 +712,19 @@ SELECT asText(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.3)@2
   [Pose(Point(2 2), 0.5)@2001-01-03, Pose(Point(2 2), 0.7)@2001-01-04)}');
 /* {[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(2 2),0.3)@2001-01-02, 
    Pose(POINT(2 2),0.7)@2001-01-04)} */
+</programlisting>
+		<para>A pose turns along the shortest arc between two instants, by at most half a turn, so a uniform rotation of more than half a turn is recorded by several segments, whose middle instants a recording may place anywhere. The normal form states every run of consecutive segments that make one uniform motion, the position moving along one line at one speed and the orientation turning about one axis at one rate, across the cut of the angles too, by its minimal equal split: a run turning by an angle θ is stated by n = ⌊|θ|/π⌋ + 1 segments turning by θ/n each, strictly less than half a turn, whose middle instants are at t<subscript>1</subscript> + k (t<subscript>2</subscript> − t<subscript>1</subscript>)/n. Each middle instant is dated to the microsecond nearest to it, a tie going to the even timestamp, and states the pose of the exact event. A 3D pose turns about one axis by twice the half-angle of the rotation between its quaternions, and states each component of its quaternion as the double nearest the exact one. A run where the split would date an instant on a bound or on the instant before it, or where the double nearest a component cannot be decided, is kept as recorded. In the first example below, the rotation from -3 to 3 radians is stated by its middle instant at 00:00:03 whatever instants record it; in the second one, -2.2831853071795862 is 4 - 2π in doubles, so the rotation turns at one radian per second across the cut of the angles.</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00,
+  Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04,
+  Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
+/* [Pose(POINT(0 0),-3)@2001-01-01 00:00:00, Pose(POINT(0 0),0)@2001-01-01 00:00:03,
+   Pose(POINT(0 0),3)@2001-01-01 00:00:06] */
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00,
+  Pose(Point(0 0), 1)@2001-01-01 00:00:01,
+  Pose(Point(0 0), -2.2831853071795862)@2001-01-01 00:00:04]');
+/* [Pose(POINT(0 0),0)@2001-01-01 00:00:00, Pose(POINT(0 0),2)@2001-01-01 00:00:02,
+   Pose(POINT(0 0),-2.283185307179586)@2001-01-01 00:00:04] */
 </programlisting>
 	</sect1>
 
@@ -2172,7 +2185,7 @@ SELECT asEWKT(poseFromGeoPose( '{"position":{"lat":47,"lon":8,"h":1500},
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 poseNormalize(pose) → pose
 </programlisting>
-					<para>A 2D pose is returned unchanged since its orientation is a single angle. A 3D pose has its quaternion divided by its Euclidean norm, so long compositions of SLERPs (or any other path that accumulates floating-point drift in <varname>|q|</varname>) can be brought back to the <varname>|q| = 1</varname> invariant required by the SLERP and Euler-decomposition code.</para>
+					<para>A 2D pose is returned unchanged since its orientation is a single angle. A 3D pose stores a unit quaternion, so it is returned unchanged as well.</para>
 
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));

@@ -51,7 +51,7 @@
  * @csqlfn #Pcpatch_transform()
  */
 Pcpatch *
-pcpatch_transform(const Pcpatch *pa, uint32_t pcid)
+pcpatch_transform(const Pcpatch *pa, uint32 pcid)
 {
   return pg_pcpatch_transform(pa, pcid);
 }

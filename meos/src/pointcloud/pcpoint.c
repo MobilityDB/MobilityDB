@@ -246,7 +246,7 @@ pcpoint_wkb_read(const uint8_t *wkb, size_t size, int errcode)
   {
     meos_error(ERROR, errcode,
       "Could not parse pcpoint value: %zu bytes of data where the schema %u "
-      "states %zu", size - 1 - sizeof(uint32_t), pcid, schema->size);
+      "states %zu", size - 1 - sizeof(uint32), pcid, schema->size);
     return NULL;
   }
   PCPOINT *pcpt = pc_point_from_wkb(schema, (uint8_t *) wkb, size);
@@ -497,7 +497,7 @@ pcpoint_hex_out(const Pcpoint *pt, int maxdd, size_t *size_out)
  * @csqlfn #Pcpoint_from_wkb()
  */
 Pcpoint *
-pcpoint_from_wkb(const uint8_t *wkb, size_t size)
+pcpoint_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -529,8 +529,8 @@ pcpoint_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Pcpoint_as_wkb()
  */
-uint8_t *
-pcpoint_as_wkb(const Pcpoint *pt, uint8_t variant, size_t *size_out)
+uint8 *
+pcpoint_as_wkb(const Pcpoint *pt, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -550,7 +550,7 @@ pcpoint_as_wkb(const Pcpoint *pt, uint8_t variant, size_t *size_out)
  * @csqlfn #Pcpoint_as_hexwkb()
  */
 char *
-pcpoint_as_hexwkb(const Pcpoint *pt, uint8_t variant, size_t *size_out)
+pcpoint_as_hexwkb(const Pcpoint *pt, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -576,7 +576,7 @@ pcpoint_as_hexwkb(const Pcpoint *pt, uint8_t variant, size_t *size_out)
  * @csqlfn #Pcpoint_make(), #Pcpoint_make_coords()
  */
 Pcpoint *
-pcpoint_make(uint32_t pcid, const double *values, int count)
+pcpoint_make(uint32 pcid, const double *values, int count)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(values, NULL);
@@ -663,7 +663,7 @@ pcpoint_mem_size(const Pcpoint *pt)
  * @errval UINT32_MAX
  * @csqlfn #Pcpoint_pcid()
  */
-uint32_t
+uint32
 pcpoint_get_pcid(const Pcpoint *pt)
 {
   /* Ensure the validity of the arguments */
@@ -1378,7 +1378,7 @@ pcpoint_transf_pj(const Pcpoint *pt, uint32_t pcid_to, const PCSCHEMA *to,
  * @csqlfn #Pcpoint_transform()
  */
 Pcpoint *
-pcpoint_transform(const Pcpoint *pt, uint32_t pcid)
+pcpoint_transform(const Pcpoint *pt, uint32 pcid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, NULL);

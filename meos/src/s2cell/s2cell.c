@@ -162,7 +162,7 @@ s2cell_is_valid_cell(S2CellId cell)
  * @brief Return the level in `[0, 30]` of an S2 cell
  * @csqlfn #S2cell_get_resolution()
  */
-uint32_t
+uint32
 s2cell_get_resolution(S2CellId cell)
 {
   uint32_t shift = 0;
@@ -177,7 +177,7 @@ s2cell_get_resolution(S2CellId cell)
  * @brief Return the cube face in `[0, 5]` containing an S2 cell
  * @csqlfn #S2cell_get_face()
  */
-uint32_t
+uint32
 s2cell_get_face(S2CellId cell)
 {
   return (uint32_t) (cell >> S2_FACE_SHIFT);
@@ -232,7 +232,7 @@ s2cell_cell_contains(S2CellId cell, S2CellId other)
  * @csqlfn #S2cell_cell_to_parent()
  */
 S2CellId
-s2cell_cell_to_parent(S2CellId cell, uint32_t resolution)
+s2cell_cell_to_parent(S2CellId cell, uint32 resolution)
 {
   if (! s2cell_is_valid_cell(cell))
   {
@@ -261,7 +261,7 @@ s2cell_cell_to_parent(S2CellId cell, uint32_t resolution)
  * @csqlfn #S2cell_cell_to_child()
  */
 S2CellId
-s2cell_cell_to_child(S2CellId cell, uint32_t resolution, uint32_t position)
+s2cell_cell_to_child(S2CellId cell, uint32 resolution, uint32 position)
 {
   if (! s2cell_is_valid_cell(cell))
   {
@@ -297,7 +297,7 @@ s2cell_cell_to_child(S2CellId cell, uint32_t resolution, uint32_t position)
  * @return A palloc'd array of `4 ^ (level - cell level)` cells (caller frees)
  */
 S2CellId *
-s2cell_cell_to_children(S2CellId cell, uint32_t resolution, int *count)
+s2cell_cell_to_children(S2CellId cell, uint32 resolution, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -573,7 +573,7 @@ s2cell_xyz_to_lonlat(const double xyz[3], double *longitude, double *latitude)
  * @param[in] resolution Resolution of the result, the S2 level, in `[0, 30]`
  */
 S2CellId
-s2cell_point_to_cell(double longitude, double latitude, uint32_t resolution)
+s2cell_point_to_cell(double longitude, double latitude, uint32 resolution)
 {
   if (! ensure_finite(longitude) || ! ensure_finite(latitude))
     return (S2CellId) 0;
@@ -1708,7 +1708,7 @@ s2cell_cell_area(S2CellId cell)
  * @csqlfn #S2cell_edge_length()
  */
 double
-s2cell_edge_length(S2CellId cell, uint32_t edge)
+s2cell_edge_length(S2CellId cell, uint32 edge)
 {
   if (! s2cell_is_valid_cell(cell))
   {
@@ -2061,7 +2061,7 @@ s2cell_out(S2CellId cell, size_t *size_out)
  * @csqlfn #S2cell_from_wkb(), #S2cell_recv()
  */
 S2CellId
-s2cell_from_wkb(const uint8_t *wkb, size_t size)
+s2cell_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, (S2CellId) 0);
@@ -2092,8 +2092,8 @@ s2cell_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #S2cell_as_wkb(), #S2cell_send()
  */
-uint8_t *
-s2cell_as_wkb(S2CellId cell, uint8_t variant, size_t *size_out)
+uint8 *
+s2cell_as_wkb(S2CellId cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -2110,7 +2110,7 @@ s2cell_as_wkb(S2CellId cell, uint8_t variant, size_t *size_out)
  * @csqlfn #S2cell_as_hexwkb()
  */
 char *
-s2cell_as_hexwkb(S2CellId cell, uint8_t variant, size_t *size_out)
+s2cell_as_hexwkb(S2CellId cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);

@@ -667,7 +667,7 @@ nsegment_as_ewkt(const Nsegment *ns, int maxdd, size_t *size_out)
  * @csqlfn #Npoint_recv(), #Npoint_from_wkb()
  */
 Npoint *
-npoint_from_wkb(const uint8_t *wkb, size_t size)
+npoint_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -700,8 +700,8 @@ npoint_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Npoint_send(), #Npoint_as_wkb()
  */
-uint8_t *
-npoint_as_wkb(const Npoint *np, uint8_t variant, size_t *size_out)
+uint8 *
+npoint_as_wkb(const Npoint *np, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(np, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -718,7 +718,7 @@ npoint_as_wkb(const Npoint *np, uint8_t variant, size_t *size_out)
  * @csqlfn #Npoint_as_hexwkb()
  */
 char *
-npoint_as_hexwkb(const Npoint *np, uint8_t variant, size_t *size_out)
+npoint_as_hexwkb(const Npoint *np, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(np, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -736,8 +736,8 @@ npoint_as_hexwkb(const Npoint *np, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Npoint_as_ewkb()
  */
-uint8_t *
-npoint_as_ewkb(const Npoint *np, uint8_t variant, size_t *size_out)
+uint8 *
+npoint_as_ewkb(const Npoint *np, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(np, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -756,7 +756,7 @@ npoint_as_ewkb(const Npoint *np, uint8_t variant, size_t *size_out)
  * @csqlfn #Npoint_as_hexewkb()
  */
 char *
-npoint_as_hexewkb(const Npoint *np, uint8_t variant, size_t *size_out)
+npoint_as_hexewkb(const Npoint *np, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(np, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -778,7 +778,7 @@ npoint_as_hexewkb(const Npoint *np, uint8_t variant, size_t *size_out)
  * @csqlfn #Nsegment_recv(), #Nsegment_from_wkb()
  */
 Nsegment *
-nsegment_from_wkb(const uint8_t *wkb, size_t size)
+nsegment_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -812,8 +812,8 @@ nsegment_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Nsegment_send(), #Nsegment_as_wkb()
  */
-uint8_t *
-nsegment_as_wkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
+uint8 *
+nsegment_as_wkb(const Nsegment *ns, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ns, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -831,7 +831,7 @@ nsegment_as_wkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
  * @csqlfn #Nsegment_as_hexwkb()
  */
 char *
-nsegment_as_hexwkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
+nsegment_as_hexwkb(const Nsegment *ns, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ns, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -849,8 +849,8 @@ nsegment_as_hexwkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Nsegment_as_ewkb()
  */
-uint8_t *
-nsegment_as_ewkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
+uint8 *
+nsegment_as_ewkb(const Nsegment *ns, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ns, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -869,7 +869,7 @@ nsegment_as_ewkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
  * @csqlfn #Nsegment_as_hexewkb()
  */
 char *
-nsegment_as_hexewkb(const Nsegment *ns, uint8_t variant, size_t *size_out)
+nsegment_as_hexewkb(const Nsegment *ns, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ns, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1743,7 +1743,7 @@ nsegment_end_position(const Nsegment *ns)
  * is the one from the @p ways table, for performance reasons we simply get
  * the SRID of the table
  */
-int32_t
+int32
 npoint_srid(const Npoint *np UNUSED)
 {
   return get_srid_ways();
@@ -1758,7 +1758,7 @@ npoint_srid(const Npoint *np UNUSED)
  * is the one from the @p ways table, for performance reasons we simply get
  * the SRID of the table
  */
-int32_t
+int32
 nsegment_srid(const Nsegment *ns UNUSED)
 {
   return get_srid_ways();
@@ -2061,7 +2061,7 @@ nsegment_sortkey_intl(const Nsegment *ns, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 nsegment_sortkey(const Nsegment *ns, size_t *size)
 {
   /* Ensure the validity of the arguments */

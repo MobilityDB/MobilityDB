@@ -287,8 +287,8 @@ spatialset_as_ewkt(const Set *s, int maxdd, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Spatialset_as_ewkb()
  */
-uint8_t *
-spatialset_as_ewkb(const Set *s, uint8_t variant, size_t *size_out)
+uint8 *
+spatialset_as_ewkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -307,7 +307,7 @@ spatialset_as_ewkb(const Set *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Spatialset_as_hexewkb()
  */
 char *
-spatialset_as_hexewkb(const Set *s, uint8_t variant, size_t *size_out)
+spatialset_as_hexewkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -459,8 +459,8 @@ tspatial_as_ewkt(const Temporal *temp, int maxdd, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Tspatial_as_ewkb()
  */
-uint8_t *
-tspatial_as_ewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+uint8 *
+tspatial_as_ewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -479,7 +479,7 @@ tspatial_as_ewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
  * @csqlfn #Tspatial_as_hexewkb()
  */
 char *
-tspatial_as_hexewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+tspatial_as_hexewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);

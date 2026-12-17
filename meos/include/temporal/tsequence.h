@@ -199,6 +199,11 @@ extern TSequence *tsequence_join(const TSequence *seq1, const TSequence *seq2,
   bool removelast, bool removefirst);
 extern TInstant **tinstarr_normalize(TInstant **instants, interpType interp,
   int count, int *newcount);
+extern bool tinstarr_normalize_runs(const TInstant *inst, interpType interp);
+extern void tinstarr_normalize_grow(size_t *insts_size, int *maxcount,
+  int newcount);
+extern void tinstarr_normalize_free(TInstant **norminsts, int newcount,
+  TInstant **instants, int count);
 
 /* General functions */
 

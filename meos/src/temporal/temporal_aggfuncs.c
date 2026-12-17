@@ -1216,7 +1216,7 @@ temporal_to_taggstate(const Temporal *temp)
  * @errval NULL
  * @csqlfn #Taggstate_serialize()
  */
-uint8_t *
+uint8 *
 taggstate_serialize(SkipList *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -1289,7 +1289,7 @@ taggstate_read_values(const uint8_t *bytes, size_t size, Temporal **values,
  * @csqlfn #Taggstate_deserialize()
  */
 SkipList *
-taggstate_deserialize(const uint8_t *bytes, size_t size)
+taggstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

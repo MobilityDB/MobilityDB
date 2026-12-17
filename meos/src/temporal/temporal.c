@@ -1223,7 +1223,7 @@ tbool_from_base_temp(bool b, const Temporal *temp)
  * @param[in] temp Temporal value
  */
 Temporal *
-tint_from_base_temp(int i, const Temporal *temp)
+tint_from_base_temp(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); 
@@ -2558,7 +2558,7 @@ temporal_shift_scale_time(const Temporal *temp, const Interval *shift,
  * @param[in] shift Value for shifting the temporal value
  */
 Temporal *
-tint_shift_value(const Temporal *temp, int shift)
+tint_shift_value(const Temporal *temp, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -2606,7 +2606,7 @@ tfloat_shift_value(const Temporal *temp, double shift)
  * @csqlfn #Tnumber_scale_value()
  */
 Temporal *
-tint_scale_value(const Temporal *temp, int width)
+tint_scale_value(const Temporal *temp, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -2656,7 +2656,7 @@ tfloat_scale_value(const Temporal *temp, double width)
  * @csqlfn #Tnumber_shift_scale_value()
  */
 Temporal *
-tint_shift_scale_value(const Temporal *temp, int shift, int width)
+tint_shift_scale_value(const Temporal *temp, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -3971,7 +3971,7 @@ tbool_unnest(const Temporal *temp, bool **values, int *count)
  * @param[in] temp Temporal value
  * @param[out] count Number of values in the output array
  */
-int *
+int32 *
 tint_values(const Temporal *temp, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -3999,7 +3999,7 @@ tint_values(const Temporal *temp, int *count)
  * @csqlfn #Temporal_unnest()
  */
 SpanSet **
-tint_unnest(const Temporal *temp, int **values, int *count)
+tint_unnest(const Temporal *temp, int32 **values, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -4208,7 +4208,7 @@ tbool_start_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_start_value()
  */
-int
+int32
 tint_start_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4284,7 +4284,7 @@ tbool_end_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_end_value()
  */
-int
+int32
 tint_end_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4346,7 +4346,7 @@ ttext_end_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_min_value()
  */
-int
+int32
 tint_min_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4408,7 +4408,7 @@ ttext_min_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_max_value()
  */
-int
+int32
 tint_max_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4492,7 +4492,7 @@ tbool_value_n(const Temporal *temp, int n, bool *result)
  * @csqlfn #Temporal_value_n()
  */
 bool
-tint_value_n(const Temporal *temp, int n, int *result)
+tint_value_n(const Temporal *temp, int n, int32 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, false); VALIDATE_NOT_NULL(result, false);
@@ -5739,7 +5739,7 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
  * @errval NULL
  * @see #temporal_sortkey
  */
-uint8_t *
+uint8 *
 temporal_sortkey_intl(const Temporal *temp, size_t *size)
 {
   assert(temp); assert(size); assert(temporal_sortkey_type(temp->temptype));
@@ -5764,7 +5764,7 @@ temporal_sortkey_intl(const Temporal *temp, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 temporal_sortkey(const Temporal *temp, size_t *size)
 {
   /* Ensure the validity of the arguments */

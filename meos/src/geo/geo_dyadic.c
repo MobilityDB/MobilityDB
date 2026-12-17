@@ -1237,8 +1237,9 @@ dyadic_wide_frexp(const DyadicWide *a, int *exp)
  * @details The two limbs at the top of the value hold it to 2^-60 of it, each
  * converted with one rounding and their sum with another (#dyadic_wide_approx),
  * and ldexp rounds once, by up to the least double where it leaves the normal
- * range, down to 0 for a value no double reaches: the one bounded reading of
- * a wide value, which #dx_filter and #ddb_of_wide take
+ * range, down to 0 for a value no double reaches: the bounded reading of a
+ * wide value as one double, which #dx_filter takes; #ddb_of_wide reads it
+ * as a bounded pair of doubles
  */
 double
 dyadic_wide_approx_bound(const DyadicWide *a, double *err)
@@ -1708,6 +1709,41 @@ point_segment_side_sign_inputs(const double *p, const double *a,
 }
 
 /**
+ * @brief Set @p r to the bounded pair of doubles of a nonoverlapping
+ * expansion of @p clen components of increasing magnitude
+ * (#compress_expansion), within @p under of it besides
+ * @details The two largest components are summed exactly and the others
+ * added in doubles, which lies within #DDB_EPS of the value, and within
+ * #DDB_TINY where it underflows
+ */
+static void
+ddb_of_expansion(const double *comp, int clen, double under, DDBound *r)
+{
+  while (clen > 0 && comp[clen - 1] == 0.0)
+    clen--;
+  if (clen == 0)
+  {
+    r->hi = r->lo = 0.0;
+    r->e = under;
+    return;
+  }
+  if (clen == 1)
+  {
+    r->hi = comp[0];
+    r->lo = 0.0;
+    r->e = under;
+    return;
+  }
+  double rest = 0.0;
+  for (int i = 0; i < clen - 2; i++)
+    rest += comp[i];
+  two_sum(comp[clen - 1], comp[clen - 2], &r->hi, &r->lo);
+  r->lo += rest;
+  r->e = ((clen == 2) ? 0.0 : DDB_EPS * fabs(r->hi) + DDB_TINY) + under;
+  return;
+}
+
+/**
  * @brief Return the sign of `(p - s) . (b - a)`, computed exactly for any
  * finite doubles
  * @details A sum of products of two input doubles (#square_products_sign):
@@ -1806,8 +1842,6 @@ ddb_triple3_points(const double *a, const double *b, const double *c,
     }
   }
   int clen = (tlen == 0) ? 0 : compress_expansion(tlen, total, comp);
-  while (clen > 0 && comp[clen - 1] == 0.0)
-    clen--;
   /* The expansions are exact where no product of three differences
    * underflows, which a difference below 2^-320 may make it do: there the
    * value holds the bound of an underflow, and no exact zero */
@@ -1823,26 +1857,7 @@ ddb_triple3_points(const double *a, const double *b, const double *c,
       if (dl != 0.0)
         least = fmin(least, fabs(dl));
     }
-  double under = (least < 0x1p-320) ? DDB_TINY : 0.0;
-  if (clen == 0)
-  {
-    r->hi = r->lo = 0.0;
-    r->e = under;
-    return;
-  }
-  if (clen == 1)
-  {
-    r->hi = comp[0];
-    r->lo = 0.0;
-    r->e = under;
-    return;
-  }
-  double rest = 0.0;
-  for (int i = 0; i < clen - 2; i++)
-    rest += comp[i];
-  two_sum(comp[clen - 1], comp[clen - 2], &r->hi, &r->lo);
-  r->lo += rest;
-  r->e = ((clen == 2) ? 0.0 : DDB_EPS * fabs(r->hi) + DDB_TINY) + under;
+  ddb_of_expansion(comp, clen, (least < 0x1p-320) ? DDB_TINY : 0.0, r);
   return;
 }
 
@@ -1943,8 +1958,8 @@ ddb_nearest_root(DDBound n, DDBound d, double *result)
  * The degrees of the longitude and the latitude of a vector of integers, in
  *****************************************************************************/
 
-/* The least upper bound in doubles of the magnitude of a bounded value */
-static double
+/* An upper bound in doubles of the magnitude of a bounded value */
+double
 ddb_mag_up(DDBound a)
 {
   return (fabs(a.hi) + fabs(a.lo) + a.e) * DDB_UP;
@@ -1952,7 +1967,7 @@ ddb_mag_up(DDBound a)
 
 /* A lower bound in doubles of a bounded value lying above its bound, or a
  * value that is not positive */
-static double
+double
 ddb_low(DDBound a)
 {
   return (a.hi - fabs(a.lo) - a.e) / DDB_UP;
@@ -2007,7 +2022,7 @@ dd_div(DDBound a, DDBound b)
  * values held, read again, over `b`, plus what the bounds of the operands
  * move the quotient, `|A / B - a / b| <= (e_a + |a / b| e_b) / (b - e_b)`
  */
-static bool
+bool
 ddb_div(DDBound a, DDBound b, DDBound *r)
 {
   double blow = ddb_low(b);
@@ -2277,19 +2292,20 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
 }
 
 /**
- * @brief Set @p result to the double nearest the bounded positive value
- * @p a, signed by @p sign, where its bound places it strictly inside the
- * rounding cell of one double, and return false otherwise
+ * @brief Set @p result to the double nearest the bounded value @p a, not 0,
+ * where its bound places it strictly inside the rounding cell of one double,
+ * and return false otherwise
  * @details The value is a pair normalised by #two_sum, so `hi` is the double
  * nearest `hi + lo`; the true value lies within `|lo| + e` of `hi`, and
  * where that is below half the smaller gap from `hi` to its neighbours, `hi`
- * is the double nearest it, the test of #ddb_nearest_root
+ * is the double nearest it, the test of #ddb_nearest_root. A value whose
+ * `hi` is 0 is never decided: the caller states an exact 0 itself
  */
-static bool
-ddb_degrees_nearest(DDBound a, double sign, double *result)
+bool
+ddb_nearest_double(DDBound a, double *result)
 {
-  double c = a.hi;
-  if (! (c > 0.0 && c < 360.0) || ! isfinite(a.lo) || ! isfinite(a.e))
+  double c = fabs(a.hi);
+  if (! (c > 0.0) || ! isfinite(c) || ! isfinite(a.lo) || ! isfinite(a.e))
     return false;
   uint64_t bits, dbits;
   memcpy(&bits, &c, sizeof(bits));
@@ -2299,6 +2315,21 @@ ddb_degrees_nearest(DDBound a, double sign, double *result)
   memcpy(&cd, &dbits, sizeof(cd));
   double half = 0.5 * Min(gu, c - cd);
   if (! ((fabs(a.lo) + a.e) * DDB_UP < half))
+    return false;
+  *result = a.hi;
+  return true;
+}
+
+/**
+ * @brief Set @p result to the double nearest the bounded value @p a of
+ * degrees in (0, 360), signed by @p sign, where #ddb_nearest_double decides
+ * it, and return false otherwise
+ */
+static bool
+ddb_degrees_nearest(DDBound a, double sign, double *result)
+{
+  double c;
+  if (! (a.hi > 0.0 && a.hi < 360.0) || ! ddb_nearest_double(a, &c))
     return false;
   *result = sign * c;
   return true;
@@ -2378,9 +2409,13 @@ ddb_atan_ratio_nearest(DDBound n, DDBound d, double scale, double offset,
 /**
  * @brief Set @p r to a bounded pair of an exact value and return true, or
  * false where its magnitude leaves the normal doubles
- * @details The bounded reading of #dyadic_wide_approx_bound, kept inside the
- * range where bounded pairs of doubles hold their bounds, so that a wide value
- * enters the first tier (#DDBound)
+ * @details The three limbs at the top of the value, each read as two halves of
+ * 32 bits, are doubles summed exactly into an expansion (#grow_expansion),
+ * which #compress_expansion folds and #ddb_of_expansion reads as a pair: the
+ * pair holds the value to `DDB_EPS` of it, plus the limbs below the three,
+ * which lie below 2^-128 of it. It is kept inside the range where bounded
+ * pairs of doubles hold their bounds, so that a wide value enters the first
+ * tier (#DDBound)
  */
 bool
 ddb_of_wide(const DyadicWide *a, DDBound *r)
@@ -2390,10 +2425,37 @@ ddb_of_wide(const DyadicWide *a, DDBound *r)
     *r = (DDBound) {0.0, 0.0, 0.0};
     return true;
   }
-  double e, v = dyadic_wide_approx_bound(a, &e);
+  double v = dyadic_wide_approx(a);
   if (! isfinite(v) || fabs(v) < 0x1p-900 || fabs(v) > 0x1p900)
     return false;
-  *r = (DDBound) {v, 0.0, e};
+  int top = a->len - 1, low = Max(0, top - 2);
+  double parts[6], tmp[6];
+  /* The limbs below those read lie below 2^e of the least of them */
+  double under = (low > 0) ? ldexp(1.0, a->exp + 64 * low) : 0.0;
+  int plen = 0;
+  for (int i = low; i <= top; i++)
+  {
+    int e = a->exp + 64 * i;
+    for (int h = 0; h < 2; h++)
+    {
+      uint64 m = h ? (a->limb[i] >> 32) : (a->limb[i] & 0xffffffffu);
+      if (m == 0)
+        continue;
+      /* A half whose least bit lies below the least double enters the bound
+       * instead, below 2^32 of that bit */
+      if (e + 32 * h < -1074)
+        under += ldexp(1.0, e + 32 * h + 32) + 0x1p-1074;
+      else
+      {
+        plen = grow_expansion(plen, parts,
+          a->sign * ldexp((double) m, e + 32 * h), tmp);
+        memcpy(parts, tmp, sizeof(double) * plen);
+      }
+    }
+  }
+  if (plen == 0)
+    return false;
+  ddb_of_expansion(tmp, compress_expansion(plen, parts, tmp), under, r);
   return true;
 }
 
@@ -2735,6 +2797,25 @@ ddb_sincos(DDBound x, DDBound *s, DDBound *c)
     default: *s = ncc; *c = ss; break;
   }
   return true;
+}
+
+/**
+ * @brief Set @p s and @p c to the sine and the cosine of the bounded angle
+ * @p deg in degrees times @p num / @p den, and return true, or false where
+ * the bound does not allow it (#ddb_sincos)
+ * @param[in] deg The angle, in degrees
+ * @param[in] num,den The fraction, den positive
+ */
+bool
+ddb_sincos_degrees_fraction(DDBound deg, int num, int den, DDBound *s,
+  DDBound *c)
+{
+  if (den <= 0 || den > INT_MAX / 180)
+    return false;
+  DDBound pi = { DDB_PI_HI, DDB_PI_LO, DDB_PI_ERR };
+  DDBound k = { (double) num, 0.0, 0.0 };
+  return ddb_sincos(ddb_div_int(ddb_mul(ddb_mul(deg, k), pi), 180 * den), s,
+    c);
 }
 
 /** @brief Number of resolutions whose gnomonic scale a face keeps */

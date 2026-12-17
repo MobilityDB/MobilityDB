@@ -869,9 +869,9 @@ extern SpanSet *spanset_make_free(Span *spans, int count, bool normalize, bool o
 
 /* Comparison functions for set and span types */
 
-extern uint8_t *set_sortkey_intl(const Set *s, size_t *size);
-extern uint8_t *span_sortkey_intl(const Span *s, size_t *size);
-extern uint8_t *spanset_sortkey_intl(const SpanSet *ss, size_t *size);
+extern uint8 *set_sortkey_intl(const Set *s, size_t *size);
+extern uint8 *span_sortkey_intl(const Span *s, size_t *size);
+extern uint8 *spanset_sortkey_intl(const SpanSet *ss, size_t *size);
 
 /*****************************************************************************/
 
@@ -1143,7 +1143,7 @@ extern bool inter_tbox_tbox(const TBox *box1, const TBox *box2, TBox *result);
 
 /* Comparison functions for box types */
 
-extern uint8_t *tbox_sortkey_intl(const TBox *bbox, size_t *size);
+extern uint8 *tbox_sortkey_intl(const TBox *bbox, size_t *size);
 
 /*****************************************************************************
  * Functions for temporal types
@@ -1164,7 +1164,7 @@ extern TSequence *tfloatseq_from_mfjson(json_object *mfjson, interpType interp);
 extern TSequence *tfloatseq_in(const char *str, interpType interp);
 extern TSequenceSet *tfloatseqset_from_mfjson(json_object *mfjson, interpType interp);
 extern TSequenceSet *tfloatseqset_in(const char *str);
-extern TInstant *tinstant_from_mfjson(json_object *mfjson, bool spatial, int32_t srid, MeosType temptype);
+extern TInstant *tinstant_from_mfjson(json_object *mfjson, bool spatial, int32 srid, MeosType temptype);
 extern TInstant *tinstant_in(const char *str, MeosType temptype);
 extern char *tinstant_out(const TInstant *inst, int maxdd, size_t *size_out);
 extern TInstant *tbigintinst_from_mfjson(json_object *mfjson);
@@ -1179,10 +1179,10 @@ extern TSequence *tintseq_from_mfjson(json_object *mfjson);
 extern TSequence *tintseq_in(const char *str, interpType interp);
 extern TSequenceSet *tintseqset_from_mfjson(json_object *mfjson);
 extern TSequenceSet *tintseqset_in(const char *str);
-extern TSequence *tsequence_from_mfjson(json_object *mfjson, bool spatial, int32_t srid, MeosType temptype, interpType interp);
+extern TSequence *tsequence_from_mfjson(json_object *mfjson, bool spatial, int32 srid, MeosType temptype, interpType interp);
 extern TSequence *tsequence_in(const char *str, MeosType temptype, interpType interp);
 extern char *tsequence_out(const TSequence *seq, int maxdd, size_t *size_out);
-extern TSequenceSet *tsequenceset_from_mfjson(json_object *mfjson, bool spatial, int32_t srid, MeosType temptype, interpType interp);
+extern TSequenceSet *tsequenceset_from_mfjson(json_object *mfjson, bool spatial, int32 srid, MeosType temptype, interpType interp);
 extern TSequenceSet *tsequenceset_in(const char *str, MeosType temptype, interpType interp);
 extern char *tsequenceset_out(const TSequenceSet *ss, int maxdd, size_t *size_out);
 extern TInstant *ttextinst_from_mfjson(json_object *mfjson);
@@ -1452,7 +1452,7 @@ extern TSequenceSet *tsequenceset_restrict_values(const TSequenceSet *ss, const 
 /* Traditional comparison functions for temporal types */
 
 extern int tinstant_cmp(const TInstant *inst1, const TInstant *inst2);
-extern uint8_t *temporal_sortkey_intl(const Temporal *temp, size_t *size);
+extern uint8 *temporal_sortkey_intl(const Temporal *temp, size_t *size);
 extern bool tinstant_eq(const TInstant *inst1, const TInstant *inst2);
 extern int tsequence_cmp(const TSequence *seq1, const TSequence *seq2);
 extern bool tsequence_eq(const TSequence *seq1, const TSequence *seq2);

@@ -330,7 +330,7 @@ stbox_as_text(const STBox *bbox, int maxdd, size_t *size_out)
  * @csqlfn #Stbox_recv(), #Stbox_from_wkb()
  */
 STBox *
-stbox_from_wkb(const uint8_t *wkb, size_t size)
+stbox_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -364,8 +364,8 @@ stbox_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Stbox_send(), #Stbox_as_wkb()
  */
-uint8_t *
-stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+stbox_as_wkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -382,7 +382,7 @@ stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Stbox_as_hexwkb()
  */
 char *
-stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+stbox_as_hexwkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -400,8 +400,8 @@ stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Stbox_as_ewkb()
  */
-uint8_t *
-stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+stbox_as_ewkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -420,7 +420,7 @@ stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Stbox_as_hexewkb()
  */
 char *
-stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+stbox_as_hexewkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -447,7 +447,7 @@ stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  *   #Geodstbox_constructor_z(), #Geodstbox_constructor_zt()
  */
 STBox *
-stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
+stbox_make(bool hasx, bool hasz, bool geodetic, int32 srid, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax,
   const Span *s)
 {
@@ -483,7 +483,7 @@ stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
  * @note This function is equivalent to #stbox_make without memory allocation
  */
 void
-stbox_set(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
+stbox_set(bool hasx, bool hasz, bool geodetic, int32 srid, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax,
   const Span *s, STBox *result)
 {
@@ -827,7 +827,7 @@ stbox_to_tstzspan(const STBox *bbox)
  * @param[out] result Spatiotemporal box
  */
 void
-gbox_set_stbox(const GBOX *bbox, int32_t srid, STBox *result)
+gbox_set_stbox(const GBOX *bbox, int32 srid, STBox *result)
 {
   assert(bbox);
   bool hasz = (bool) FLAGS_GET_Z(bbox->flags);
@@ -2081,7 +2081,7 @@ stbox_expand_time(const STBox *bbox, const Interval *interv)
  * @errval SRID_INVALID
  * @csqlfn #Stbox_srid()
  */
-int32_t
+int32
 stbox_srid(const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
@@ -2101,7 +2101,7 @@ stbox_srid(const STBox *bbox)
  * @csqlfn #Stbox_set_srid()
  */
 STBox *
-stbox_set_srid(const STBox *bbox, int32_t srid)
+stbox_set_srid(const STBox *bbox, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
@@ -2176,7 +2176,7 @@ stbox_transf_pj(const STBox *box, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Stbox_transform()
  */
 STBox *
-stbox_transform(const STBox *bbox, int32_t srid_to)
+stbox_transform(const STBox *bbox, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
@@ -2208,7 +2208,7 @@ stbox_transform(const STBox *bbox, int32_t srid_to)
  */
 STBox *
 stbox_transform_pipeline(const STBox *bbox, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -4192,7 +4192,7 @@ stbox_sortkey_put(const STBox *box, uint8_t *out)
  * @param[out] size Number of bytes of the key
  * @see #stbox_sortkey
  */
-uint8_t *
+uint8 *
 stbox_sortkey_intl(const STBox *bbox, size_t *size)
 {
   assert(bbox); assert(size);
@@ -4210,7 +4210,7 @@ stbox_sortkey_intl(const STBox *bbox, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 stbox_sortkey(const STBox *bbox, size_t *size)
 {
   /* Ensure the validity of the arguments */

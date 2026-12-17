@@ -115,7 +115,7 @@ typedef enum
  * the extended flags where its own flags hold more than Z, M, a bounding box
  * and the geodetic flag
  */
-static inline const uint8_t *
+static inline const uint8 *
 gs_geometry_ptr(const GSERIALIZED *gs)
 {
 #define GS_GEOM_OFFSET(f) ((((f) & G2FLAG_EXTENDED) ? 8 : 0) + \
@@ -124,7 +124,7 @@ gs_geometry_ptr(const GSERIALIZED *gs)
   GS_GEOM_OFFSET(f + 2), GS_GEOM_OFFSET(f + 3)
 #define GS_GEOM_OFFSET16(f) GS_GEOM_OFFSET4(f), GS_GEOM_OFFSET4(f + 4), \
   GS_GEOM_OFFSET4(f + 8), GS_GEOM_OFFSET4(f + 12)
-  static const uint8_t offsets[256] = {
+  static const uint8 offsets[256] = {
     GS_GEOM_OFFSET16(0), GS_GEOM_OFFSET16(16), GS_GEOM_OFFSET16(32),
     GS_GEOM_OFFSET16(48), GS_GEOM_OFFSET16(64), GS_GEOM_OFFSET16(80),
     GS_GEOM_OFFSET16(96), GS_GEOM_OFFSET16(112), GS_GEOM_OFFSET16(128),
@@ -135,14 +135,14 @@ gs_geometry_ptr(const GSERIALIZED *gs)
 #undef GS_GEOM_OFFSET16
 #undef GS_GEOM_OFFSET4
 #undef GS_GEOM_OFFSET
-  return (const uint8_t *) gs->data + offsets[gs->gflags];
+  return (const uint8 *) gs->data + offsets[gs->gflags];
 }
 
 /**
  * @brief Return the coordinates of the non-empty point serialized in a
  * geometry, after its type and its number of points (#gs_geometry_ptr)
  */
-#define GS_POINT_PTR(gs)    ( (uint8_t *) gs_geometry_ptr(gs) + 8 )
+#define GS_POINT_PTR(gs)    ( (uint8 *) gs_geometry_ptr(gs) + 8 )
 
 /**
  * @brief Return a pointer to a 2D/3DZ point from the datum/GSERIALIZED
@@ -247,7 +247,7 @@ extern void stbox_set(bool hasx, bool hasz, bool geodetic, int32 srid, double xm
 
 /* Conversion functions for box types */
 
-extern void gbox_set_stbox(const GBOX *bbox, int32_t srid, STBox *result);
+extern void gbox_set_stbox(const GBOX *bbox, int32 srid, STBox *result);
 extern bool geo_set_stbox(const GSERIALIZED *gs, STBox *result);
 extern void geoarr_set_stbox(const Datum *values, int count, STBox *result);
 extern bool spatial_set_stbox(Datum d, MeosType basetype, STBox *result);
@@ -308,7 +308,7 @@ extern GSERIALIZED *stbox_geo(const STBox *bbox);
 
 /* Comparison functions for box types */
 
-extern uint8_t *stbox_sortkey_intl(const STBox *bbox, size_t *size);
+extern uint8 *stbox_sortkey_intl(const STBox *bbox, size_t *size);
 
 /*****************************************************************************
  * Functions for temporal types
@@ -316,29 +316,29 @@ extern uint8_t *stbox_sortkey_intl(const STBox *bbox, size_t *size);
 
 /* Input and output functions */
 
-extern TInstant *tgeogpointinst_from_mfjson(json_object *mfjson, int32_t srid);
+extern TInstant *tgeogpointinst_from_mfjson(json_object *mfjson, int32 srid);
 extern TInstant *tgeogpointinst_in(const char *str);
-extern TSequence *tgeogpointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequence *tgeogpointseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequence *tgeogpointseq_in(const char *str, interpType interp);
-extern TSequenceSet *tgeogpointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequenceSet *tgeogpointseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequenceSet *tgeogpointseqset_in(const char *str);
-extern TInstant *tgeompointinst_from_mfjson(json_object *mfjson, int32_t srid);
+extern TInstant *tgeompointinst_from_mfjson(json_object *mfjson, int32 srid);
 extern TInstant *tgeompointinst_in(const char *str);
-extern TSequence *tgeompointseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequence *tgeompointseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequence *tgeompointseq_in(const char *str, interpType interp);
-extern TSequenceSet *tgeompointseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequenceSet *tgeompointseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequenceSet *tgeompointseqset_in(const char *str);
-extern TInstant *tgeographyinst_from_mfjson(json_object *mfjson, int32_t srid);
+extern TInstant *tgeographyinst_from_mfjson(json_object *mfjson, int32 srid);
 extern TInstant *tgeographyinst_in(const char *str);
-extern TSequence *tgeographyseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequence *tgeographyseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequence *tgeographyseq_in(const char *str, interpType interp);
-extern TSequenceSet *tgeographyseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequenceSet *tgeographyseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequenceSet *tgeographyseqset_in(const char *str);
-extern TInstant *tgeometryinst_from_mfjson(json_object *mfjson, int32_t srid);
+extern TInstant *tgeometryinst_from_mfjson(json_object *mfjson, int32 srid);
 extern TInstant *tgeometryinst_in(const char *str);
-extern TSequence *tgeometryseq_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequence *tgeometryseq_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequence *tgeometryseq_in(const char *str, interpType interp);
-extern TSequenceSet *tgeometryseqset_from_mfjson(json_object *mfjson, int32_t srid, interpType interp);
+extern TSequenceSet *tgeometryseqset_from_mfjson(json_object *mfjson, int32 srid, interpType interp);
 extern TSequenceSet *tgeometryseqset_in(const char *str);
 
 /*****************************************************************************/
@@ -436,8 +436,8 @@ extern double stbox_nad(const STBox *box1, const STBox *box2, bool spheroid);
 
 /* Spatial accessor functions for temporal points */
 
-extern int32_t spatial_srid(Datum d, MeosType basetype);
-extern bool spatial_set_srid(Datum d, MeosType basetype, int32_t srid);
+extern int32 spatial_srid(Datum d, MeosType basetype);
+extern bool spatial_set_srid(Datum d, MeosType basetype, int32 srid);
 extern int tspatialinst_srid(const TInstant *inst);
 extern TSequenceSet *tpointseq_azimuth(const TSequence *seq);
 extern TSequence *tpointseq_cumulative_length(const TSequence *seq, double prevlength, bool spheroid);
@@ -472,11 +472,11 @@ extern TSequence *tgeomseq_tgeogseq(const TSequence *seq, bool oper);
 extern TSequenceSet *tgeomseqset_tgeogseqset(const TSequenceSet *ss, bool oper);
 extern Temporal *tgeom_tgeog(const Temporal *temp, bool oper);
 extern Temporal *tgeo_tpoint(const Temporal *temp, bool oper);
-extern void tspatialinst_set_srid(TInstant *inst, int32_t srid);
+extern void tspatialinst_set_srid(TInstant *inst, int32 srid);
 extern TSequence **tpointseq_make_simple(const TSequence *seq, int *count);
-extern void tspatialseq_set_srid(TSequence *seq, int32_t srid);
+extern void tspatialseq_set_srid(TSequence *seq, int32 srid);
 extern TSequence **tpointseqset_make_simple(const TSequenceSet *ss, int *count);
-extern void tspatialseqset_set_srid(TSequenceSet *ss, int32_t srid);
+extern void tspatialseqset_set_srid(TSequenceSet *ss, int32 srid);
 
 /*****************************************************************************/
 

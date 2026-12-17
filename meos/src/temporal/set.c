@@ -474,11 +474,11 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
    * incomparable. */
   if (basetype == T_PCPOINT)
   {
-    uint32_t pcid0 =
+    uint32 pcid0 =
       pcpoint_get_pcid((const Pcpoint *) DatumGetPointer(values[0]));
     for (int i = 1; i < count; i++)
     {
-      uint32_t pcid_i =
+      uint32 pcid_i =
         pcpoint_get_pcid((const Pcpoint *) DatumGetPointer(values[i]));
       if (pcid_i != pcid0)
       {
@@ -491,11 +491,11 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
   }
   else if (basetype == T_PCPATCH)
   {
-    uint32_t pcid0 =
+    uint32 pcid0 =
       pcpatch_get_pcid((const Pcpatch *) DatumGetPointer(values[0]));
     for (int i = 1; i < count; i++)
     {
-      uint32_t pcid_i =
+      uint32 pcid_i =
         pcpatch_get_pcid((const Pcpatch *) DatumGetPointer(values[i]));
       if (pcid_i != pcid0)
       {
@@ -706,7 +706,7 @@ set_copy(const Set *s)
  * @csqlfn #Set_constructor()
  */
 Set *
-intset_make(const int *values, int count)
+intset_make(const int32 *values, int count)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(values, NULL);
@@ -1034,7 +1034,7 @@ tstzset_to_dateset(const Set *s)
  * @csqlfn #Value_to_set()
  */
 Set *
-int_to_set(int i)
+int_to_set(int32 i)
 {
   Datum v = Int32GetDatum(i);
   return set_make_exp(&v, 1, 1, T_INT4, ORDER_NO);
@@ -1236,7 +1236,7 @@ set_values(const Set *s, int *count)
  * @errval INT_MAX
  * @csqlfn #Set_start_value()
  */
-int
+int32
 intset_start_value(const Set *s)
 {
   /* Ensure the validity of the arguments */
@@ -1328,7 +1328,7 @@ tstzset_start_value(const Set *s)
  * @errval INT_MAX
  * @csqlfn #Set_end_value()
  */
-int
+int32
 intset_end_value(const Set *s)
 {
   /* Ensure the validity of the arguments */
@@ -1423,7 +1423,7 @@ tstzset_end_value(const Set *s)
  * @csqlfn #Set_value_n()
  */
 bool
-intset_value_n(const Set *s, int n, int *result)
+intset_value_n(const Set *s, int n, int32 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false); VALIDATE_NOT_NULL(result, false);
@@ -1543,7 +1543,7 @@ tstzset_value_n(const Set *s, int n, TimestampTz *result)
  * @errval NULL
  * @csqlfn #Set_values(), #Set_unnest()
  */
-int *
+int32 *
 intset_values(const Set *s, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2085,7 +2085,7 @@ textcat_textset_text(const Set *s, const text *txt)
  * @csqlfn #Numset_shift()
  */
 Set *
-intset_shift(const Set *s, int shift)
+intset_shift(const Set *s, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2100,7 +2100,7 @@ intset_shift(const Set *s, int shift)
  * @csqlfn #Numset_scale()
  */
 Set *
-intset_scale(const Set *s, int width)
+intset_scale(const Set *s, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2116,7 +2116,7 @@ intset_scale(const Set *s, int width)
  * @csqlfn #Numset_shift_scale()
  */
 Set *
-intset_shift_scale(const Set *s, int shift, int width)
+intset_shift_scale(const Set *s, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2507,7 +2507,7 @@ set_hash_extended(const Set *s, uint64 seed)
  * @errval NULL
  * @see #set_sortkey
  */
-uint8_t *
+uint8 *
 set_sortkey_intl(const Set *s, size_t *size)
 {
   assert(s); assert(size); assert(datum_sortkey_type(s->basetype));
@@ -2545,7 +2545,7 @@ set_sortkey_intl(const Set *s, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 set_sortkey(const Set *s, size_t *size)
 {
   /* Ensure the validity of the arguments */
