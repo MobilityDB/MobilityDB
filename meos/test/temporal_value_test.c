@@ -152,6 +152,11 @@ int main(void)
   bi = tbigint_value(other);
   REFUSED("tbigint_value(tfloat)", bi == INT64_MAX,
     MEOS_ERR_INVALID_ARG_TYPE);
+  /* The n-th value is read at an int position, as for every other type */
+  assert(tbigint_value_n(seq, 1, &bi) && bi == 5000000000 &&
+    tbigint_value_n(seq, 2, &bi) && bi == 7 && meos_errno() == 0);
+  assert(! tbigint_value_n(seq, 3, &bi) && meos_errno() == 0);
+  printf("tbigint_value_n: 5000000000 and 7 at positions 1 and 2\n");
   free(inst); free(seq);
 
   /* Floats */

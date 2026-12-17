@@ -4512,7 +4512,7 @@ tint_value_n(const Temporal *temp, int n, int *result)
  * @csqlfn #Temporal_value_n()
  */
 bool
-tbigint_value_n(const Temporal *temp, int64 n, int64 *result)
+tbigint_value_n(const Temporal *temp, int n, int64 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, false); VALIDATE_NOT_NULL(result, false);
