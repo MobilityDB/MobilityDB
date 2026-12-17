@@ -660,6 +660,19 @@ the parameter of the segments, without constructing the points, and removes the 
 first pull request (one turning-point callback per arity, with the same results), then steps 2–5
 here on the merged readers, then that note's intervals of any number and its rigid geometries.
 
+**Open, EX1: the temporal distance of a point and a geometry at a crossing.** By rule 3, the
+temporal distance states 0 at the instant dating a crossing of a temporal point and a geometry.
+`tdistance_tgeo_geo` on master `b3a1cee4ef` states the distance at the dated microsecond
+instead: a trip from `POINT(17.25 35)` to `POINT(13.75 54.25)` over one minute crosses
+`LINESTRING(13 51.5, 24 27.5)` about 37 s in, and its least value is 6.93e-08. CGAL disagrees
+with the least value on 130 of the 227 rows of the g94 distance witness
+(`cpwork/g94/oracle/distfns.manifest` of the oracle kit, label `g94-tdistance`), while
+`nad_tgeo_geo`, `nai_tgeo_geo` and `shortestline_tgeo_geo` agree on 228 of 228. The fix goes
+through the shared crossing primitive of step 3, with every lifted form of the crossing. Until
+it lands, MobilityDB `fix/integer-names-every-width`, which changes no computation, is judged
+by the other three witnesses (the owner's go of 2026-12-17); EX1 is done when that manifest
+agrees 227 of 227 on master.
+
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
 the geodetic covers) are the answers of the exact oracles of the cell walks
