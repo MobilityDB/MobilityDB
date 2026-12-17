@@ -122,26 +122,26 @@ typedef struct
 
 /* Input and output functions */
 
-extern uint8_t *npoint_as_ewkb(const Npoint *np, uint8_t variant, size_t *size_out);
+extern uint8 *npoint_as_ewkb(const Npoint *np, uint8 variant, size_t *size_out);
 extern char *npoint_as_ewkt(const Npoint *np, int maxdd, size_t *size_out);
-extern char *npoint_as_hexewkb(const Npoint *np, uint8_t variant, size_t *size_out);
-extern char *npoint_as_hexwkb(const Npoint *np, uint8_t variant, size_t *size_out);
+extern char *npoint_as_hexewkb(const Npoint *np, uint8 variant, size_t *size_out);
+extern char *npoint_as_hexwkb(const Npoint *np, uint8 variant, size_t *size_out);
 extern char *npoint_as_text(const Npoint *np, int maxdd, size_t *size_out);
 extern char **npointarr_as_ewkt(const Npoint **nparr, int count, int maxdd);
 extern char **npointarr_as_text(const Npoint **nparr, int count, int maxdd);
-extern uint8_t *npoint_as_wkb(const Npoint *np, uint8_t variant, size_t *size_out);
+extern uint8 *npoint_as_wkb(const Npoint *np, uint8 variant, size_t *size_out);
 extern Npoint *npoint_from_hexwkb(const char *hexwkb);
-extern Npoint *npoint_from_wkb(const uint8_t *wkb, size_t size);
+extern Npoint *npoint_from_wkb(const uint8 *wkb, size_t size);
 extern Npoint *npoint_in(const char *str);
 extern char *npoint_out(const Npoint *np, int maxdd, size_t *size_out);
-extern char *nsegment_as_hexewkb(const Nsegment *ns, uint8_t variant, size_t *size_out);
-extern char *nsegment_as_hexwkb(const Nsegment *ns, uint8_t variant, size_t *size_out);
-extern uint8_t *nsegment_as_wkb(const Nsegment *ns, uint8_t variant, size_t *size_out);
+extern char *nsegment_as_hexewkb(const Nsegment *ns, uint8 variant, size_t *size_out);
+extern char *nsegment_as_hexwkb(const Nsegment *ns, uint8 variant, size_t *size_out);
+extern uint8 *nsegment_as_wkb(const Nsegment *ns, uint8 variant, size_t *size_out);
 extern Nsegment *nsegment_from_hexwkb(const char *hexwkb);
-extern Nsegment *nsegment_from_wkb(const uint8_t *wkb, size_t size);
+extern Nsegment *nsegment_from_wkb(const uint8 *wkb, size_t size);
 extern Nsegment *nsegment_in(const char *str);
 extern char *nsegment_out(const Nsegment *ns, int maxdd, size_t *size_out);
-extern uint8_t *nsegment_as_ewkb(const Nsegment *ns, uint8_t variant, size_t *size_out);
+extern uint8 *nsegment_as_ewkb(const Nsegment *ns, uint8 variant, size_t *size_out);
 extern char *nsegment_as_ewkt(const Nsegment *ns, int maxdd, size_t *size_out);
 extern char *nsegment_as_text(const Nsegment *ns, int maxdd, size_t *size_out);
 
@@ -188,9 +188,9 @@ extern Nsegment *nsegment_round(const Nsegment *ns, int maxdd);
 
 /* Spatial reference system functions */
 
-extern int32_t get_srid_ways(void);
-extern int32_t npoint_srid(const Npoint *np);
-extern int32_t nsegment_srid(const Nsegment *ns);
+extern int32 get_srid_ways(void);
+extern int32 npoint_srid(const Npoint *np);
+extern int32 nsegment_srid(const Nsegment *ns);
 
 /* Bounding box functions */
 
@@ -215,7 +215,7 @@ extern uint64 nsegment_hash_extended(const Nsegment *ns, uint64 seed);
 extern bool nsegment_le(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_lt(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_ne(const Nsegment *ns1, const Nsegment *ns2);
-extern uint8_t *nsegment_sortkey(const Nsegment *ns, size_t *size);
+extern uint8 *nsegment_sortkey(const Nsegment *ns, size_t *size);
 
 /******************************************************************************
  * Functions for network point sets

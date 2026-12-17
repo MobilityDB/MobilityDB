@@ -200,7 +200,7 @@ gbox_in(const char *str)
  */
 BOX3D *
 box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
-  double zmax, int32_t srid)
+  double zmax, int32 srid)
 {
   /* Ensure the validity of the arguments: finite bounds, as #stbox_make
    * reads them */
@@ -544,7 +544,7 @@ geo_mem_size(const GSERIALIZED *gs)
  * @csqlfn #Geom_makepoint()
  */
 GSERIALIZED *
-geompoint_make2d(int32_t srid, double x, double y)
+geompoint_make2d(int32 srid, double x, double y)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y))
@@ -561,7 +561,7 @@ geompoint_make2d(int32_t srid, double x, double y)
  * @brief Return a 2D geography point constructed from the arguments
  */
 GSERIALIZED *
-geogpoint_make2d(int32_t srid, double x, double y)
+geogpoint_make2d(int32 srid, double x, double y)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y))
@@ -580,7 +580,7 @@ geogpoint_make2d(int32_t srid, double x, double y)
  * @csqlfn #Geom_makepoint3dz()
  */
 GSERIALIZED *
-geompoint_make3dz(int32_t srid, double x, double y, double z)
+geompoint_make3dz(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||
@@ -598,7 +598,7 @@ geompoint_make3dz(int32_t srid, double x, double y, double z)
  * @brief Return a 3DZ geography point constructed from the arguments
  */
 GSERIALIZED *
-geogpoint_make3dz(int32_t srid, double x, double y, double z)
+geogpoint_make3dz(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||
@@ -623,7 +623,7 @@ geogpoint_make3dz(int32_t srid, double x, double y, double z)
  * @errval SRID_INVALID
  * @csqlfn #Geo_srid()
  */
-int32_t
+int32
 geo_srid(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
@@ -642,7 +642,7 @@ geo_srid(const GSERIALIZED *gs)
  * @csqlfn #Geo_set_srid()
  */
 GSERIALIZED *
-geo_set_srid(const GSERIALIZED *gs, int32_t srid)
+geo_set_srid(const GSERIALIZED *gs, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -9185,7 +9185,7 @@ geog_serialize(LWGEOM *lwgeom)
  * @csqlfn #Geo_transform()
  */
 GSERIALIZED *
-geo_transform(const GSERIALIZED *gs, int32_t srid_to)
+geo_transform(const GSERIALIZED *gs, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -9263,7 +9263,7 @@ geo_transform(const GSERIALIZED *gs, int32_t srid_to)
  */
 GSERIALIZED *
 geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -12434,7 +12434,7 @@ geo_out(const GSERIALIZED *gs, size_t *size_out)
  * @param[in] srid SRID
  */
 GSERIALIZED *
-geo_from_text(const char *wkt, int32_t srid)
+geo_from_text(const char *wkt, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkt, NULL);
@@ -12626,7 +12626,7 @@ geom_from_hexewkb(const char *hexwkb)
  * @csqlfn #Geo_as_hexwkb()
  */
 char *
-geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
+geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -12653,7 +12653,7 @@ geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
  * @csqlfn #Geo_as_hexewkb()
  */
 char *
-geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
+geo_as_hexewkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -12680,7 +12680,7 @@ geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
  * @csqlfn #Geom_from_wkb()
  */
 GSERIALIZED *
-geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
+geo_from_ewkb(const uint8 *wkb, size_t wkb_size, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -12716,8 +12716,8 @@ geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
  * @note PostGIS function: @p WKBFromLWGEOM(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_ewkb()
  */
-uint8_t *
-geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
+uint8 *
+geo_as_ewkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
@@ -12748,8 +12748,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
  * @errval NULL
  * @csqlfn #Geo_as_wkb()
  */
-uint8_t *
-geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
+uint8 *
+geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
@@ -13162,7 +13162,7 @@ geog_from_ewkt(const char *ewkt)
  * @csqlfn #Geog_from_wkb()
  */
 GSERIALIZED *
-geog_from_ewkb(const uint8_t *wkb, size_t wkb_size)
+geog_from_ewkb(const uint8 *wkb, size_t wkb_size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);

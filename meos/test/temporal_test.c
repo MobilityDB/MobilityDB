@@ -264,7 +264,7 @@ int main(void)
    *****************************************************************************/
   printf("****************************************************************\n");
 
-  /* char *tbox_as_hexwkb(const TBox *box, uint8_t variant, size_t *size); */
+  /* char *tbox_as_hexwkb(const TBox *box, uint8 variant, size_t *size); */
   char_result = tbox_as_hexwkb(tbox1, 1, &size);
   printf("tbox_as_hexwkb(%s, 1, %ld): %s\n", tbox1_out, size, char_result);
   free(char_result);
@@ -283,7 +283,7 @@ int main(void)
   printf("tbox_from_hexwkb(%s, %ld): %s\n", tbox1_hexwkb, size_hexwkb, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *tbox_from_wkb(const uint8_t *wkb, size_t size); */
+  /* TBox *tbox_from_wkb(const uint8 *wkb, size_t size); */
   tbox_result = tbox_from_wkb(tbox1_wkb, tbox_size_wkb);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("temporal_from_wkb(");
@@ -318,13 +318,13 @@ int main(void)
   printf("float_tstzspan_to_tbox(%lf, %s): %s\n", float8_in1, tstzspan1_out, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_timestamptz_to_tbox(int i, TimestampTz t); */
+  /* TBox *int_timestamptz_to_tbox(int32 i, TimestampTz t); */
   tbox_result = int_timestamptz_to_tbox(int32_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_timestamptz_to_tbox(%d, %s): %s\n", int32_in1, tstz1_out, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_tstzspan_to_tbox(int i, const Span *s); */
+  /* TBox *int_tstzspan_to_tbox(int32 i, const Span *s); */
   tbox_result = int_tstzspan_to_tbox(int32_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_tstzspan_to_tbox(%d, %s): %s\n", int32_in1, tstzspan1_out, char_result);
@@ -364,7 +364,7 @@ int main(void)
   printf("float_to_tbox(%lf): %s\n", float8_in1, char_result);
   free(tbox_result); free(char_result);
 
-  /* TBox *int_to_tbox(int i); */
+  /* TBox *int_to_tbox(int32 i); */
   tbox_result = int_to_tbox(int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_to_tbox(%d): %s\n", int32_in1, char_result);
@@ -683,7 +683,7 @@ int main(void)
   printf("temporal_from_hexwkb(%s): %s\n", tfloat1_hexwkb, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *temporal_from_wkb(const uint8_t *wkb, size_t size); */
+  /* Temporal *temporal_from_wkb(const uint8 *wkb, size_t size); */
   tfloat_result = temporal_from_wkb(tfloat1_wkb, tfloat_size_wkb);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_from_wkb(");
@@ -813,7 +813,7 @@ int main(void)
   printf("tfloatseqset_from_base_tstzspanset(%lf, %s, LINEAR): %s\n", float8_in1, tstzspanset1_out, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *tint_from_base_temp(int i, const Temporal *temp); */
+  /* Temporal *tint_from_base_temp(int32 i, const Temporal *temp); */
   tint_result = tint_from_base_temp(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_from_base_temp(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -1191,31 +1191,31 @@ int main(void)
   }
   free(float8array_result);
 
-  /* int tint_end_value(const Temporal *temp); */
+  /* int32 tint_end_value(const Temporal *temp); */
   int32_result = tint_end_value(tint1);
   printf("tint_end_value(%s): %d\n", tint1_out, int32_result);
 
-  /* int tint_max_value(const Temporal *temp); */
+  /* int32 tint_max_value(const Temporal *temp); */
   int32_result = tint_max_value(tint1);
   printf("tint_max_value(%s): %d\n", tint1_out, int32_result);
 
-  /* int tint_min_value(const Temporal *temp); */
+  /* int32 tint_min_value(const Temporal *temp); */
   int32_result = tint_min_value(tint1);
   printf("tint_min_value(%s): %d\n", tint1_out, int32_result);
 
-  /* int tint_start_value(const Temporal *temp); */
+  /* int32 tint_start_value(const Temporal *temp); */
   int32_result = tint_start_value(tint1);
   printf("tint_start_value(%s): %d\n", tint1_out, int32_result);
 
-  /* bool tint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, int *value); */
+  /* bool tint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, int32 *value); */
   bool_result = tint_value_at_timestamptz(tint1, tstz1, true, &int32_result);
   printf("tint_value_at_timestamptz(%s, %s, true, &int32_result): %c\n", tint1_out, tstz1_out, bool_result ? 't' : 'n');
 
-  /* bool tint_value_n(const Temporal *temp, int n, int *result); */
+  /* bool tint_value_n(const Temporal *temp, int n, int32 *result); */
   bool_result = tint_value_n(tint1, 1, &int32_result);
   printf("tint_value_n(%s, 1, %d): %c\n", tint1_out, int32_result, bool_result ? 't' : 'n');
 
-  /* int *tint_values(const Temporal *temp, int *count); */
+  /* int32 *tint_values(const Temporal *temp, int *count); */
   int32array_result = tint_values(tint1, &count);
   printf("tint_values(%s): {", tint1_out);
   for (int i = 0; i < count; i++)
@@ -1415,19 +1415,19 @@ int main(void)
   printf("tfloat_shift_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *tint_scale_value(const Temporal *temp, int width); */
+  /* Temporal *tint_scale_value(const Temporal *temp, int32 width); */
   tint_result = tint_scale_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_scale_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
   free(tint_result); free(char_result);
 
-  /* Temporal *tint_shift_scale_value(const Temporal *temp, int shift, int width); */
+  /* Temporal *tint_shift_scale_value(const Temporal *temp, int32 shift, int32 width); */
   tint_result = tint_shift_scale_value(tint1, int32_in1, int32_in2);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_shift_scale_value(%s, %d, %d): %s\n", tint1_out, int32_in1, int32_in2, char_result);
   free(tint_result); free(char_result);
 
-  /* Temporal *tint_shift_value(const Temporal *temp, int shift); */
+  /* Temporal *tint_shift_value(const Temporal *temp, int32 shift); */
   tint_result = tint_shift_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_shift_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -1636,13 +1636,13 @@ int main(void)
   printf("tfloat_minus_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *tint_at_value(const Temporal *temp, int i); */
+  /* Temporal *tint_at_value(const Temporal *temp, int32 i); */
   tint_result = tint_at_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_at_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
   free(tint_result); free(char_result);
 
-  /* Temporal *tint_minus_value(const Temporal *temp, int i); */
+  /* Temporal *tint_minus_value(const Temporal *temp, int32 i); */
   tint_result = tint_minus_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_minus_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -1747,7 +1747,7 @@ int main(void)
   int32_result = always_eq_bigint_tbigint(int64_in1, tbigint1);
   printf("always_eq_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_eq_int_tint(int i, const Temporal *temp); */
+  /* int always_eq_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_eq_int_tint(int32_in1, tint1);
   printf("always_eq_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1771,7 +1771,7 @@ int main(void)
   int32_result = always_eq_tbigint_bigint(tbigint1, int64_in1);
   printf("always_eq_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_eq_tint_int(const Temporal *temp, int i); */
+  /* int always_eq_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_eq_tint_int(tint1, int32_in1);
   printf("always_eq_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1787,7 +1787,7 @@ int main(void)
   int32_result = always_ge_bigint_tbigint(int64_in1, tbigint1);
   printf("always_ge_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_ge_int_tint(int i, const Temporal *temp); */
+  /* int always_ge_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_ge_int_tint(int32_in1, tint1);
   printf("always_ge_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1807,7 +1807,7 @@ int main(void)
   int32_result = always_ge_tbigint_bigint(tbigint1, int64_in1);
   printf("always_ge_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_ge_tint_int(const Temporal *temp, int i); */
+  /* int always_ge_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_ge_tint_int(tint1, int32_in1);
   printf("always_ge_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1823,7 +1823,7 @@ int main(void)
   int32_result = always_gt_bigint_tbigint(int64_in1, tbigint1);
   printf("always_gt_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_gt_int_tint(int i, const Temporal *temp); */
+  /* int always_gt_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_gt_int_tint(int32_in1, tint1);
   printf("always_gt_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1843,7 +1843,7 @@ int main(void)
   int32_result = always_gt_tbigint_bigint(tbigint1, int64_in1);
   printf("always_gt_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_gt_tint_int(const Temporal *temp, int i); */
+  /* int always_gt_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_gt_tint_int(tint1, int32_in1);
   printf("always_gt_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1859,7 +1859,7 @@ int main(void)
   int32_result = always_le_bigint_tbigint(int64_in1, tbigint1);
   printf("always_le_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_le_int_tint(int i, const Temporal *temp); */
+  /* int always_le_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_le_int_tint(int32_in1, tint1);
   printf("always_le_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1879,7 +1879,7 @@ int main(void)
   int32_result = always_le_tbigint_bigint(tbigint1, int64_in1);
   printf("always_le_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_le_tint_int(const Temporal *temp, int i); */
+  /* int always_le_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_le_tint_int(tint1, int32_in1);
   printf("always_le_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1895,7 +1895,7 @@ int main(void)
   int32_result = always_lt_bigint_tbigint(int64_in1, tbigint1);
   printf("always_lt_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_lt_int_tint(int i, const Temporal *temp); */
+  /* int always_lt_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_lt_int_tint(int32_in1, tint1);
   printf("always_lt_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1915,7 +1915,7 @@ int main(void)
   int32_result = always_lt_tbigint_bigint(tbigint1, int64_in1);
   printf("always_lt_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_lt_tint_int(const Temporal *temp, int i); */
+  /* int always_lt_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_lt_tint_int(tint1, int32_in1);
   printf("always_lt_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1935,7 +1935,7 @@ int main(void)
   int32_result = always_ne_bigint_tbigint(int64_in1, tbigint1);
   printf("always_ne_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int always_ne_int_tint(int i, const Temporal *temp); */
+  /* int always_ne_int_tint(int32 i, const Temporal *temp); */
   int32_result = always_ne_int_tint(int32_in1, tint1);
   printf("always_ne_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -1959,7 +1959,7 @@ int main(void)
   int32_result = always_ne_tbigint_bigint(tbigint1, int64_in1);
   printf("always_ne_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int always_ne_tint_int(const Temporal *temp, int i); */
+  /* int always_ne_tint_int(const Temporal *temp, int32 i); */
   int32_result = always_ne_tint_int(tint1, int32_in1);
   printf("always_ne_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -1979,7 +1979,7 @@ int main(void)
   int32_result = ever_eq_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_eq_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_eq_int_tint(int i, const Temporal *temp); */
+  /* int ever_eq_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_eq_int_tint(int32_in1, tint1);
   printf("ever_eq_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2003,7 +2003,7 @@ int main(void)
   int32_result = ever_eq_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_eq_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_eq_tint_int(const Temporal *temp, int i); */
+  /* int ever_eq_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_eq_tint_int(tint1, int32_in1);
   printf("ever_eq_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2019,7 +2019,7 @@ int main(void)
   int32_result = ever_ge_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_ge_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_ge_int_tint(int i, const Temporal *temp); */
+  /* int ever_ge_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_ge_int_tint(int32_in1, tint1);
   printf("ever_ge_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2039,7 +2039,7 @@ int main(void)
   int32_result = ever_ge_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_ge_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_ge_tint_int(const Temporal *temp, int i); */
+  /* int ever_ge_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_ge_tint_int(tint1, int32_in1);
   printf("ever_ge_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2055,7 +2055,7 @@ int main(void)
   int32_result = ever_gt_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_gt_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_gt_int_tint(int i, const Temporal *temp); */
+  /* int ever_gt_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_gt_int_tint(int32_in1, tint1);
   printf("ever_gt_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2075,7 +2075,7 @@ int main(void)
   int32_result = ever_gt_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_gt_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_gt_tint_int(const Temporal *temp, int i); */
+  /* int ever_gt_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_gt_tint_int(tint1, int32_in1);
   printf("ever_gt_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2091,7 +2091,7 @@ int main(void)
   int32_result = ever_le_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_le_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_le_int_tint(int i, const Temporal *temp); */
+  /* int ever_le_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_le_int_tint(int32_in1, tint1);
   printf("ever_le_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2111,7 +2111,7 @@ int main(void)
   int32_result = ever_le_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_le_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_le_tint_int(const Temporal *temp, int i); */
+  /* int ever_le_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_le_tint_int(tint1, int32_in1);
   printf("ever_le_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2127,7 +2127,7 @@ int main(void)
   int32_result = ever_lt_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_lt_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_lt_int_tint(int i, const Temporal *temp); */
+  /* int ever_lt_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_lt_int_tint(int32_in1, tint1);
   printf("ever_lt_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2147,7 +2147,7 @@ int main(void)
   int32_result = ever_lt_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_lt_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_lt_tint_int(const Temporal *temp, int i); */
+  /* int ever_lt_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_lt_tint_int(tint1, int32_in1);
   printf("ever_lt_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2167,7 +2167,7 @@ int main(void)
   int32_result = ever_ne_bigint_tbigint(int64_in1, tbigint1);
   printf("ever_ne_bigint_tbigint(%lld, %s): %d\n", (long long) int64_in1, tbigint1_out, int32_result);
 
-  /* int ever_ne_int_tint(int i, const Temporal *temp); */
+  /* int ever_ne_int_tint(int32 i, const Temporal *temp); */
   int32_result = ever_ne_int_tint(int32_in1, tint1);
   printf("ever_ne_int_tint(%d, %s): %d\n", int32_in1, tint1_out, int32_result);
 
@@ -2191,7 +2191,7 @@ int main(void)
   int32_result = ever_ne_tbigint_bigint(tbigint1, int64_in1);
   printf("ever_ne_tbigint_bigint(%s, %lld): %d\n", tbigint1_out, (long long) int64_in1, int32_result);
 
-  /* int ever_ne_tint_int(const Temporal *temp, int i); */
+  /* int ever_ne_tint_int(const Temporal *temp, int32 i); */
   int32_result = ever_ne_tint_int(tint1, int32_in1);
   printf("ever_ne_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
@@ -2221,7 +2221,7 @@ int main(void)
   printf("teq_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *teq_int_tint(int i, const Temporal *temp); */
+  /* Temporal *teq_int_tint(int32 i, const Temporal *temp); */
   tbool_result = teq_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2257,7 +2257,7 @@ int main(void)
   printf("teq_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *teq_tint_int(const Temporal *temp, int i); */
+  /* Temporal *teq_tint_int(const Temporal *temp, int32 i); */
   tbool_result = teq_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -2281,7 +2281,7 @@ int main(void)
   printf("tge_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tge_int_tint(int i, const Temporal *temp); */
+  /* Temporal *tge_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tge_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2311,7 +2311,7 @@ int main(void)
   printf("tge_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tge_tint_int(const Temporal *temp, int i); */
+  /* Temporal *tge_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tge_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -2335,7 +2335,7 @@ int main(void)
   printf("tgt_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tgt_int_tint(int i, const Temporal *temp); */
+  /* Temporal *tgt_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tgt_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2365,7 +2365,7 @@ int main(void)
   printf("tgt_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tgt_tint_int(const Temporal *temp, int i); */
+  /* Temporal *tgt_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tgt_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -2389,7 +2389,7 @@ int main(void)
   printf("tle_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tle_int_tint(int i, const Temporal *temp); */
+  /* Temporal *tle_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tle_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2419,7 +2419,7 @@ int main(void)
   printf("tle_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tle_tint_int(const Temporal *temp, int i); */
+  /* Temporal *tle_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tle_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -2443,7 +2443,7 @@ int main(void)
   printf("tlt_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tlt_int_tint(int i, const Temporal *temp); */
+  /* Temporal *tlt_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tlt_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2473,7 +2473,7 @@ int main(void)
   printf("tlt_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tlt_tint_int(const Temporal *temp, int i); */
+  /* Temporal *tlt_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tlt_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -2503,7 +2503,7 @@ int main(void)
   printf("tne_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tne_int_tint(int i, const Temporal *temp); */
+  /* Temporal *tne_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tne_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -2539,7 +2539,7 @@ int main(void)
   printf("tne_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
   free(tbool_result); free(char_result);
 
-  /* Temporal *tne_tint_int(const Temporal *temp, int i); */
+  /* Temporal *tne_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tne_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -3124,7 +3124,7 @@ int main(void)
   printf("add_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *add_int_tint(int i, const Temporal *tnumber); */
+  /* Temporal *add_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = add_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("add_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -3136,7 +3136,7 @@ int main(void)
   printf("add_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *add_tint_int(const Temporal *tnumber, int i); */
+  /* Temporal *add_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = add_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("add_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -3154,7 +3154,7 @@ int main(void)
   printf("div_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *div_int_tint(int i, const Temporal *tnumber); */
+  /* Temporal *div_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = div_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("div_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -3166,7 +3166,7 @@ int main(void)
   printf("div_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *div_tint_int(const Temporal *tnumber, int i); */
+  /* Temporal *div_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = div_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("div_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -3184,7 +3184,7 @@ int main(void)
   printf("mul_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *mul_int_tint(int i, const Temporal *tnumber); */
+  /* Temporal *mul_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = mul_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("mul_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -3196,7 +3196,7 @@ int main(void)
   printf("mul_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *mul_tint_int(const Temporal *tnumber, int i); */
+  /* Temporal *mul_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = mul_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("mul_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -3214,7 +3214,7 @@ int main(void)
   printf("sub_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *sub_int_tint(int i, const Temporal *tnumber); */
+  /* Temporal *sub_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = sub_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("sub_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
@@ -3226,7 +3226,7 @@ int main(void)
   printf("sub_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
   free(tfloat_result); free(char_result);
 
-  /* Temporal *sub_tint_int(const Temporal *tnumber, int i); */
+  /* Temporal *sub_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = sub_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("sub_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
@@ -3386,15 +3386,15 @@ int main(void)
   float8_result = nad_tfloat_tbox(tfloat1, tbox1);
   printf("nad_tfloat_tbox(%s, %s): %lf\n", tfloat1_out, tbox1_out, float8_result);
 
-  /* int nad_tint_int(const Temporal *temp, int i); */
+  /* int32 nad_tint_int(const Temporal *temp, int32 i); */
   int32_result = nad_tint_int(tint1, int32_in1);
   printf("nad_tint_int(%s, %d): %d\n", tint1_out, int32_in1, int32_result);
 
-  /* int nad_tint_tbox(const Temporal *temp, const TBox *box); */
+  /* int32 nad_tint_tbox(const Temporal *temp, const TBox *box); */
   int32_result = nad_tint_tbox(tint1, tintbox1);
   printf("nad_tint_tbox(%s, %s): %d\n", tint1_out, tintbox1_out, int32_result);
 
-  /* int nad_tint_tint(const Temporal *temp1, const Temporal *temp2); */
+  /* int32 nad_tint_tint(const Temporal *temp1, const Temporal *temp2); */
   int32_result = nad_tint_tint(tint1, tint2);
   printf("nad_tint_tint(%s, %s): %d\n", tint1_out, tint2_out, int32_result);
 
@@ -3753,8 +3753,8 @@ int main(void)
   printf("%s\n", char_result);
   free(char_result);
 
-  /* uint8_t *taggstate_serialize(SkipList *state, size_t *size_out); */
-  /* SkipList *taggstate_deserialize(const uint8_t *bytes, size_t size); */
+  /* uint8 *taggstate_serialize(SkipList *state, size_t *size_out); */
+  /* SkipList *taggstate_deserialize(const uint8 *bytes, size_t size); */
   /* A partial state written as bytes and read back by another worker
    * combines into the aggregate of both values; the state of tAvg holds
    * temporal values of the internal type tdouble2 */

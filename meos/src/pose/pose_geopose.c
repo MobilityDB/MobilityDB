@@ -223,7 +223,7 @@ geopose_frames(int *count)
  * @param[in] frame_id Identifier of the frame
  */
 const GeoPoseFrame *
-geopose_frame(int32_t frame_id)
+geopose_frame(int32 frame_id)
 {
   int count = (int) (sizeof(GEOPOSE_FRAME_REGISTRY) /
     sizeof(GEOPOSE_FRAME_REGISTRY[0]));
@@ -259,7 +259,7 @@ geopose_frame_registered(int32_t frame_id)
  * @csqlfn #Geopose_frame_name()
  */
 char *
-geopose_frame_name(int32_t frame_id, size_t *size_out)
+geopose_frame_name(int32 frame_id, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -277,8 +277,8 @@ geopose_frame_name(int32_t frame_id, size_t *size_out)
  * @errval SRID_INVALID
  * @csqlfn #Geopose_frame_srid()
  */
-int32_t
-geopose_frame_srid(int32_t frame_id)
+int32
+geopose_frame_srid(int32 frame_id)
 {
   const GeoPoseFrame *frame = geopose_frame_registered(frame_id);
   return frame ? frame->srid : SRID_INVALID;
@@ -293,7 +293,7 @@ geopose_frame_srid(int32_t frame_id)
  * @csqlfn #Geopose_frame_is_geographic()
  */
 bool
-geopose_frame_is_geographic(int32_t frame_id)
+geopose_frame_is_geographic(int32 frame_id)
 {
   const GeoPoseFrame *frame = geopose_frame_registered(frame_id);
   return frame ? frame->is_geographic : false;
@@ -708,9 +708,8 @@ pose_from_geopose_object(json_object *root)
     double W, X, Y, Z;
     if (! geopose_quaternion_from_json(jq, &W, &X, &Y, &Z))
       return NULL;
-    /* Note: any reasonable client emits a unit quaternion. We keep the
-     * input verbatim — the canonicalization/normalization pass is a
-     * separate phase. */
+    /* The quaternion is stored as the unit quaternion and representative a
+     * pose stores (#pose_make_3d) */
     result = pose_make_3d(lon, lat, h, W, X, Y, Z, true,
       GEOPOSE_GEOGRAPHIC_SRID);
   }

@@ -116,16 +116,16 @@ typedef struct Cbuffer
 
 /* Input and output functions */
 
-extern uint8_t *cbuffer_as_ewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out);
+extern uint8 *cbuffer_as_ewkb(const Cbuffer *cb, uint8 variant, size_t *size_out);
 extern char *cbuffer_as_ewkt(const Cbuffer *cb, int maxdd, size_t *size_out);
-extern char *cbuffer_as_hexewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out);
-extern char *cbuffer_as_hexwkb(const Cbuffer *cb, uint8_t variant, size_t *size_out);
+extern char *cbuffer_as_hexewkb(const Cbuffer *cb, uint8 variant, size_t *size_out);
+extern char *cbuffer_as_hexwkb(const Cbuffer *cb, uint8 variant, size_t *size_out);
 extern char *cbuffer_as_text(const Cbuffer *cb, int maxdd, size_t *size_out);
 extern char **cbufferarr_as_ewkt(const Cbuffer **cbarr, int count, int maxdd);
 extern char **cbufferarr_as_text(const Cbuffer **cbarr, int count, int maxdd);
-extern uint8_t *cbuffer_as_wkb(const Cbuffer *cb, uint8_t variant, size_t *size_out);
+extern uint8 *cbuffer_as_wkb(const Cbuffer *cb, uint8 variant, size_t *size_out);
 extern Cbuffer *cbuffer_from_hexwkb(const char *hexwkb);
-extern Cbuffer *cbuffer_from_wkb(const uint8_t *wkb, size_t size);
+extern Cbuffer *cbuffer_from_wkb(const uint8 *wkb, size_t size);
 extern Cbuffer *cbuffer_in(const char *str);
 extern char *cbuffer_out(const Cbuffer *cb, int maxdd, size_t *size_out);
 
@@ -157,10 +157,10 @@ extern Cbuffer **cbufferarr_round(const Cbuffer **cbarr, int count, int maxdd);
 
 /* Spatial reference system functions */
 
-extern Cbuffer *cbuffer_set_srid(const Cbuffer *cb, int32_t srid);
-extern int32_t cbuffer_srid(const Cbuffer *cb);
-extern Cbuffer *cbuffer_transform(const Cbuffer *cb, int32_t srid);
-extern Cbuffer *cbuffer_transform_pipeline(const Cbuffer *cb, const char *pipelinestr, int32_t srid, bool is_forward);
+extern Cbuffer *cbuffer_set_srid(const Cbuffer *cb, int32 srid);
+extern int32 cbuffer_srid(const Cbuffer *cb);
+extern Cbuffer *cbuffer_transform(const Cbuffer *cb, int32 srid);
+extern Cbuffer *cbuffer_transform_pipeline(const Cbuffer *cb, const char *pipelinestr, int32 srid, bool is_forward);
 
 /* Spatial relationship functions */
 

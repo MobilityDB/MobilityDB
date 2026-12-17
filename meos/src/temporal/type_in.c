@@ -1423,7 +1423,7 @@ parse_mfjson_datetimes(json_object *mfjson, int *count)
  * @param[in] temptype Temporal type
  */
 TInstant *
-tinstant_from_mfjson(json_object *mfjson, bool spatial, int32_t srid,
+tinstant_from_mfjson(json_object *mfjson, bool spatial, int32 srid,
   MeosType temptype)
 {
   assert(mfjson); assert(temporal_type(temptype));
@@ -1603,7 +1603,7 @@ tinstarr_from_mfjson(json_object *mfjson, bool isgeo, int32_t srid,
  * @param[in] interp Interpolation
  */
 TSequence *
-tsequence_from_mfjson(json_object *mfjson, bool spatial, int32_t srid,
+tsequence_from_mfjson(json_object *mfjson, bool spatial, int32 srid,
   MeosType temptype, interpType interp)
 {
   assert(mfjson);
@@ -1655,7 +1655,7 @@ tsequence_from_mfjson(json_object *mfjson, bool spatial, int32_t srid,
  * @param[in] interp Interpolation
  */
 TSequenceSet *
-tsequenceset_from_mfjson(json_object *mfjson, bool spatial, int32_t srid,
+tsequenceset_from_mfjson(json_object *mfjson, bool spatial, int32 srid,
   MeosType temptype, interpType interp)
 {
   assert(mfjson);
@@ -3401,7 +3401,7 @@ temporal_from_wkb_state(meos_wkb_parse_state *s)
         meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
           "WKB blob carries an embedded pgPointCloud schema for pcid=%u "
           "but no XML-parse hook is installed (call mobilitydb_init)",
-          (uint32_t) pcid_in);
+          (uint32) pcid_in);
         return NULL;
       }
       PCSCHEMA *parsed = meos_pc_parse_xml_fn((uint32_t) pcid_in, xml);
@@ -3410,7 +3410,7 @@ temporal_from_wkb_state(meos_wkb_parse_state *s)
         pfree(xml);
         meos_error(ERROR, MEOS_ERR_WKB_INPUT,
           "Failed to parse embedded pgPointCloud schema XML for pcid=%u",
-          (uint32_t) pcid_in);
+          (uint32) pcid_in);
         return NULL;
       }
       meos_pc_schema_register_embedded((uint32_t) pcid_in, parsed, xml);
@@ -3967,7 +3967,7 @@ ttext_from_mfjson(const char *mfjson)
  * @csqlfn #Set_recv(), #Set_from_wkb()
  */
 Set *
-set_from_wkb(const uint8_t *wkb, size_t size)
+set_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -4000,7 +4000,7 @@ set_from_hexwkb(const char *hexwkb)
  * @csqlfn #Span_recv(), #Span_from_wkb()
  */
 Span *
-span_from_wkb(const uint8_t *wkb, size_t size)
+span_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -4033,7 +4033,7 @@ span_from_hexwkb(const char *hexwkb)
  * @csqlfn #Spanset_recv(), #Spanset_from_wkb()
  */
 SpanSet *
-spanset_from_wkb(const uint8_t *wkb, size_t size)
+spanset_from_wkb(const uint8 *wkb, size_t size)
 {
   VALIDATE_NOT_NULL(wkb, NULL);
   /* We pass ANY span set type, the actual type is read from the byte string */
@@ -4069,7 +4069,7 @@ spanset_from_hexwkb(const char *hexwkb)
  * @csqlfn #Tbox_recv(), #Tbox_from_wkb()
  */
 TBox *
-tbox_from_wkb(const uint8_t *wkb, size_t size)
+tbox_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -4106,7 +4106,7 @@ tbox_from_hexwkb(const char *hexwkb)
  * @csqlfn #Temporal_recv(), #Temporal_from_wkb(), #Trgeometry_recv()
  */
 Temporal *
-temporal_from_wkb(const uint8_t *wkb, size_t size)
+temporal_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);

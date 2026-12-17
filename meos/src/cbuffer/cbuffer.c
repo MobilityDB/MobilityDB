@@ -425,7 +425,7 @@ cbufferarr_as_ewkt(const Cbuffer **cbarr, int count, int maxdd)
  * @csqlfn #Cbuffer_recv(), #Cbuffer_from_wkb()
  */
 Cbuffer *
-cbuffer_from_wkb(const uint8_t *wkb, size_t size)
+cbuffer_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -459,8 +459,8 @@ cbuffer_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Cbuffer_send(), #Cbuffer_as_wkb()
  */
-uint8_t *
-cbuffer_as_wkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+uint8 *
+cbuffer_as_wkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -477,7 +477,7 @@ cbuffer_as_wkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @csqlfn #Cbuffer_as_hexwkb()
  */
 char *
-cbuffer_as_hexwkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+cbuffer_as_hexwkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -495,8 +495,8 @@ cbuffer_as_hexwkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Cbuffer_as_ewkb()
  */
-uint8_t *
-cbuffer_as_ewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+uint8 *
+cbuffer_as_ewkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -515,7 +515,7 @@ cbuffer_as_ewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @csqlfn #Cbuffer_as_hexewkb()
  */
 char *
-cbuffer_as_hexewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+cbuffer_as_hexewkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -992,7 +992,7 @@ cbufferarr_round(const Cbuffer **cbarr, int count, int maxdd)
  * @errval SRID_INVALID
  * @csqlfn #Cbuffer_srid()
  */
-int32_t
+int32
 cbuffer_srid(const Cbuffer *cb)
 {
   /* Ensure the validity of the arguments */
@@ -1024,7 +1024,7 @@ cbuffer_set_srid_intl(Cbuffer *cb, int32_t srid)
  * @csqlfn #Cbuffer_set_srid()
  */
 Cbuffer *
-cbuffer_set_srid(const Cbuffer *cb, int32_t srid)
+cbuffer_set_srid(const Cbuffer *cb, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL);
@@ -1106,7 +1106,7 @@ cbuffer_transf_pj(const Cbuffer *cb, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Cbuffer_transform()
  */
 Cbuffer *
-cbuffer_transform(const Cbuffer *cb, int32_t srid_to)
+cbuffer_transform(const Cbuffer *cb, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL);
@@ -1139,7 +1139,7 @@ cbuffer_transform(const Cbuffer *cb, int32_t srid_to)
  */
 Cbuffer *
 cbuffer_transform_pipeline(const Cbuffer *cb, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);

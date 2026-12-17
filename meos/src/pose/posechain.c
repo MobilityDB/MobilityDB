@@ -581,7 +581,7 @@ posechainarr_as_ewkt(const PoseChain **posechainarr, int count, int maxdd)
  * @csqlfn #Posechain_recv(), #Posechain_from_wkb()
  */
 PoseChain *
-posechain_from_wkb(const uint8_t *wkb, size_t size)
+posechain_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -611,8 +611,8 @@ posechain_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the result
  * @csqlfn #Posechain_send(), #Posechain_as_wkb()
  */
-uint8_t *
-posechain_as_wkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+uint8 *
+posechain_as_wkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -629,7 +629,7 @@ posechain_as_wkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @csqlfn #Posechain_as_hexwkb()
  */
 char *
-posechain_as_hexwkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+posechain_as_hexwkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -647,8 +647,8 @@ posechain_as_hexwkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the result
  * @csqlfn #Posechain_as_ewkb()
  */
-uint8_t *
-posechain_as_ewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+uint8 *
+posechain_as_ewkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -667,7 +667,7 @@ posechain_as_ewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @csqlfn #Posechain_as_hexewkb()
  */
 char *
-posechain_as_hexewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+posechain_as_hexewkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1127,7 +1127,7 @@ posechain_collinear(const PoseChain *pc1, const PoseChain *pc2,
  * @errval SRID_INVALID
  * @csqlfn #Posechain_srid()
  */
-int32_t
+int32
 posechain_srid(const PoseChain *pc)
 {
   /* Ensure the validity of the arguments */
@@ -1174,7 +1174,7 @@ posechain_set_srid_intl(PoseChain *pc, int32_t srid)
  * @csqlfn #Posechain_set_srid()
  */
 PoseChain *
-posechain_set_srid(const PoseChain *pc, int32_t srid)
+posechain_set_srid(const PoseChain *pc, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL);
@@ -1221,7 +1221,7 @@ posechain_transf_pj(const PoseChain *pc, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Posechain_transform()
  */
 PoseChain *
-posechain_transform(const PoseChain *pc, int32_t srid_to)
+posechain_transform(const PoseChain *pc, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL);
@@ -1252,7 +1252,7 @@ posechain_transform(const PoseChain *pc, int32_t srid_to)
  */
 PoseChain *
 posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);

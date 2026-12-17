@@ -105,6 +105,9 @@ extern bool pose_collinear(const Pose *pose1, const Pose *pose2,
   const Pose *pose3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
   double ratio);
+extern bool pose_uniform(const Pose *p1, const Pose *p2, const Pose *p3,
+  TimestampTz t1, TimestampTz t2, TimestampTz t3);
+extern int pose_split_run(const Pose **poses, int count, Pose **values);
 /**
  * @brief The ratio at which a 2D pose lies along one coordinate of a 2D pose
  * segment, `(v + kn T - v0) / (v1 + kd T - v0)` with `T = 2 M_PI`, each term
@@ -135,8 +138,8 @@ typedef struct
   bool halfangle;   /**< Placed by the ratio of two half-angles */
   PoseRatio r;      /**< The ratio, where not placed by half-angles */
   double q1[4];     /**< The quaternion of the start, by half-angles */
-  double q2[4];     /**< That of the end, in the hemisphere of @p q1 */
-  double q[4];      /**< That of the pose, in the hemisphere of @p q1 */
+  double q2[4];     /**< That of the end */
+  double q[4];      /**< That of the pose */
 } PoseLocation;
 
 extern bool posesegm_location(const Pose *start, const Pose *end,
@@ -175,6 +178,7 @@ extern Pose *pose_motion_rotate_x(double angle, int32_t srid);
 extern Pose *pose_motion_rotate_y(double angle, int32_t srid);
 
 extern Datum datum_pose_round(Datum pose, Datum size);
+extern void pose_quaternion_unit(double *q);
 extern void pose_quaternion_mul(double aw, double ax, double ay, double az,
   double bw, double bx, double by, double bz,
   double *ow, double *ox, double *oy, double *oz);
