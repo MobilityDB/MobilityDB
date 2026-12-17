@@ -41,7 +41,10 @@
  * binding installs. Reading back, #geo_from_geojson, #geom_in and
  * #tgeompoint_from_mfjson take the SRID of the system the value names, the
  * short name, the OGC URN or an OGC name of WGS 84, WGS 84 where a GeoJSON
- * value names none, and refuse a name in no such form.
+ * value names none, and refuse a name in no such form. #srs_srid reads an
+ * authority and its code in each form the published OGC standards write, of
+ * any version, from the systems of `spatial_ref_sys.csv`, refusing every other
+ * spelling, and each name #srid_srs writes reads back as its SRID.
  *
  * The program can be build as follows
  * @code
@@ -187,6 +190,56 @@ main(void)
   GSERIALIZED *gs = geo_from_geojson("{\"type\":\"Point\",\"coordinates\":[1,1]}");
   assert(gs && geo_srid(gs) == 4326);
   free(gs);
+
+  /* The SRID of a system is read from its authority and its code in each
+   * form the published OGC standards write, of any version, and from no
+   * other */
+  const char *ogc_names[][2] = {
+    {"http://www.opengis.net/def/crs/EPSG/0/3857", "3857"},
+    {"https://www.opengis.net/def/crs/EPSG/0/3857", "3857"},
+    {"http://www.opengis.net/def/crs/EPSG/9.9.1/3857", "3857"},
+    {"[EPSG:3857]", "3857"},
+    {"ESRI:102001", "102001"},
+    {"[ESRI:102001]", "102001"},
+    {"http://www.opengis.net/def/crs/ESRI/0/102001", "102001"},
+    {"http://www.opengis.net/def/crs/OGC/1.3/CRS84", "4326"},
+    {"https://www.opengis.net/def/crs/OGC/1.3/CRS84", "4326"},
+    {"http://www.opengis.net/def/crs/OGC/0/CRS84", "4326"},
+    {"[OGC:CRS84]", "4326"},
+    {"urn:ogc:def:crs:OGC::CRS84", "4326"},
+    {"OGC:CRS84", "4326"}};
+  for (size_t i = 0; i < sizeof(ogc_names) / sizeof(ogc_names[0]); i++)
+  {
+    assert(srs_srid(ogc_names[i][0]) == atoi(ogc_names[i][1]));
+    assert(meos_errno() == 0);
+  }
+  const char *refused[] = {"[OGC:CRS84h]", "OGC:CRS84h",
+    "http://www.opengis.net/def/crs/OGC/0/CRS84h",
+    "http://www.opengis.net/def/crs/EPSG//3857",
+    "HTTP://www.opengis.net/def/crs/EPSG/0/3857",
+    "http://www.opengis.net/def/crs/epsg/0/3857", "epsg:3857", "EPSG:+3857",
+    "EPSG: 3857", "EPSG:03857", "EPSG:0", "EPSG:2147483648", "EPSG:999999",
+    "FOO:3857", "[EPSG:3857", "[EPSG:3857]x", "urn:ogc:def:crs:EPSG:x:3857",
+    "urn:ogc:def:crs:EPSG:3857", "3857", ""};
+  for (size_t i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+  {
+    assert(srs_srid(refused[i]) == SRID_INVALID && meos_errno() != 0);
+    meos_errno_reset();
+  }
+
+  /* Each name of the system of an SRID reads back as the SRID */
+  const int32_t srids[] = {4326, 3857, 3812, 2154, 4258, 4979, 25831, 32631,
+    102001, 102003, 900913};
+  for (size_t i = 0; i < sizeof(srids) / sizeof(srids[0]); i++)
+  {
+    for (int short_crs = 0; short_crs <= 1; short_crs++)
+    {
+      const char *name = srid_srs(srids[i], short_crs);
+      assert(name && srs_srid(name) == srids[i]);
+    }
+  }
+  assert(srid_srs(123456, true) == NULL && meos_errno() != 0);
+  meos_errno_reset();
 
   /* A system named in no form a reader knows is an error */
   gs = geo_from_geojson("{\"type\":\"Point\",\"coordinates\":[1,1],"

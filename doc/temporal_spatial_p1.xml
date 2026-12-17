@@ -443,6 +443,29 @@ SELECT setSRID(geometry 'Point(1 1)', 1000001);
 </programlisting>
 			</listitem>
 
+			<listitem xml:id="geo_srsSRID">
+				<indexterm significance="normal"><primary><varname>srsSRID</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>sridSRS</varname></primary></indexterm>
+				<para>Return the SRID of a coordinate reference system from its name, or the name of the coordinate reference system of an SRID</para>
+				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+srsSRID(text) → integer
+sridSRS(integer,boolean) → text
+</programlisting>
+				<para>A name states an authority and the code of the system in the authority, in one of the forms the published OGC standards and the GeoJSON and MF-JSON representations write, as for the EPSG code 3857: <varname>EPSG:3857</varname>, <varname>[EPSG:3857]</varname>, <varname>urn:ogc:def:crs:EPSG::3857</varname>, also with a version, as in <varname>urn:ogc:def:crs:EPSG:9.9.1:3857</varname>, and <varname>http://www.opengis.net/def/crs/EPSG/0/3857</varname>, also under <varname>https://</varname> and with another version. The SRID is that of the authority and the code in <varname>spatial_ref_sys</varname>, the table from which <varname>sridSRS</varname> writes the name of an SRID, so that every name it writes reads back; the authority is spelled as in the table, the code in decimal digits with no sign, blank or leading zero, and the version does not change the system. The WGS 84 longitude and latitude of OGC, as <varname>OGC:CRS84</varname> or <varname>http://www.opengis.net/def/crs/OGC/1.3/CRS84</varname>, is of SRID 4326. Any other name raises an error, among them a system of another dimension, as <varname>OGC:CRS84h</varname>. The name of an SRID is the short one, as <varname>EPSG:3857</varname>, when the second argument is true, and the OGC URN otherwise.</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT srsSRID('http://www.opengis.net/def/crs/EPSG/0/3857');
+-- 3857
+SELECT srsSRID('[OGC:CRS84]');
+-- 4326
+SELECT srsSRID('ESRI:102001');
+-- 102001
+SELECT srsSRID('[OGC:CRS84h]');
+-- ERROR:  Unknown coordinate reference system: [OGC:CRS84h]
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+-- EPSG:3857 | urn:ogc:def:crs:EPSG::3857
+</programlisting>
+			</listitem>
+
 			<listitem xml:id="geo_memsize">
 				<indexterm significance="normal"><primary><varname>memSize</varname></primary></indexterm>
 				<para>Return the size in bytes of a geometry or a geography</para>

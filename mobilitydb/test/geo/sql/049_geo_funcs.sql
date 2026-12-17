@@ -1063,6 +1063,53 @@ SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)']));
 -- invalid SRID is refused
 SELECT SRID(setSRID(geometry 'Point(1 1)', -1));
 SELECT setSRID(geometry 'Point(1 1)', 1000001);
+
+-- The SRID of a coordinate reference system is read from its authority and
+-- its code in spatial_ref_sys, in each form the GeoJSON and MF-JSON
+-- representations and the published OGC standards write, of any version
+SELECT name, srsSRID(name) FROM (VALUES ('EPSG:3857'),
+  ('urn:ogc:def:crs:EPSG::3857'), ('urn:ogc:def:crs:EPSG:9.9.1:3857'),
+  ('http://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('https://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('http://www.opengis.net/def/crs/EPSG/9.9.1/3857'), ('[EPSG:3857]'),
+  ('ESRI:102001'), ('[ESRI:102001]'),
+  ('http://www.opengis.net/def/crs/ESRI/0/102001'),
+  ('OGC:CRS84'), ('[OGC:CRS84]'), ('urn:ogc:def:crs:OGC::CRS84'),
+  ('urn:ogc:def:crs:OGC:1.3:CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('https://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/0/CRS84')) AS t(name);
+-- Any other name is refused: another dimension, case or authority, an empty
+-- version, a sign, a blank, a leading zero, a code beyond an SRID or absent
+-- from spatial_ref_sys, an unclosed CURIE, a URN without its version, and a
+-- bare code
+SELECT srsSRID('[OGC:CRS84h]');
+SELECT srsSRID('http://www.opengis.net/def/crs/OGC/0/CRS84h');
+SELECT srsSRID('http://www.opengis.net/def/crs/EPSG//3857');
+SELECT srsSRID('HTTP://www.opengis.net/def/crs/EPSG/0/3857');
+SELECT srsSRID('http://www.opengis.net/def/crs/epsg/0/3857');
+SELECT srsSRID('epsg:3857');
+SELECT srsSRID('EPSG:+3857');
+SELECT srsSRID('EPSG: 3857');
+SELECT srsSRID('EPSG:03857');
+SELECT srsSRID('EPSG:0');
+SELECT srsSRID('EPSG:2147483648');
+SELECT srsSRID('EPSG:999999');
+SELECT srsSRID('FOO:3857');
+SELECT srsSRID('[EPSG:3857');
+SELECT srsSRID('[EPSG:3857]x');
+SELECT srsSRID('urn:ogc:def:crs:EPSG:x:3857');
+SELECT srsSRID('urn:ogc:def:crs:EPSG:3857');
+SELECT srsSRID('3857');
+SELECT srsSRID('');
+-- The names of the system of an SRID, the short one and the OGC URN, read
+-- back as the SRID
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+SELECT srid, srsSRID(sridSRS(srid, true)) = srid AS short,
+  srsSRID(sridSRS(srid, false)) = srid AS long
+FROM (VALUES (4326), (3857), (3812), (2154), (4258), (4979), (25831),
+  (32631), (102001), (102003), (900913)) AS t(srid);
+SELECT sridSRS(123456, true);
 -- The union of an empty array is NULL
 SELECT geoUnion(ARRAY[]::geometry[]);
 -- The union of an empty geometry is that geometry, as ST_UnaryUnion answers it

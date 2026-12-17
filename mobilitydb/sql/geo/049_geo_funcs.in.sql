@@ -273,6 +273,13 @@ CREATE FUNCTION setSRID(geography, integer)
   AS 'MODULE_PATHNAME', 'Geo_set_srid'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION srsSRID(text) RETURNS integer
+  AS 'MODULE_PATHNAME', 'Srs_srid'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION sridSRS(integer, boolean) RETURNS text
+  AS 'MODULE_PATHNAME', 'Srid_srs'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************
  * Constructors
  *****************************************************************************/
