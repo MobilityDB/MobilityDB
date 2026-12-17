@@ -167,7 +167,7 @@ Each gap of [the assessment](ASSESSMENT.md) and the pull request that closes it,
    instant a pose segment takes a value is dated at the nearest microsecond, decided exactly on its
    place on the segment, the ratio of a coordinate or of the angle, or of the half-angles of a 3D
    pose turning at rest; CGAL agrees on 82473 of 82473 segments, truncation disagreeing on 5954
-   (MobilityDB #4179, open, its CI green). Every quantity below is a sum of products of
+   (MobilityDB #4179, merged as `0cde572def`). Every quantity below is a sum of products of
    the stored doubles, held exactly as a dyadic number; a stored quaternion is unit only within
    `POSE_QUATERNION_NORM_EPSILON`, and no step reads its norm except where a value is stated.
    - *Same axis.* Two consecutive segments, relative rotations `p1 = (w1, v1)` and
