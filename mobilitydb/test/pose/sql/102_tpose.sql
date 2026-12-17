@@ -426,6 +426,15 @@ SELECT asText(atValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1)
 SELECT asText(atValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(atValues(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', poseset '{"Pose(Point(1 1), 0.5)"}'));
 
+-- A segment whose angles differ by pi in doubles and by more than pi exactly
+-- turns clockwise, the shorter way: its value at its middle instant lies past
+-- the cut of the angles, and the restriction to that value finds that instant,
+-- and to the opposite angle finds none
+WITH t(tp) AS (SELECT tpose '[Pose(Point(0 0), -2.193779340387185)@2001-01-01 00:00:00, Pose(Point(0 0), 0.9478133132026084)@2001-01-01 00:00:02]')
+SELECT asText(valueAtTimestamp(tp, '2001-01-01 00:00:01'), 6),
+  asText(atValue(tp, valueAtTimestamp(tp, '2001-01-01 00:00:01'))) IS NOT NULL,
+  atValue(tp, pose 'Pose(Point(0 0), -0.62298301359228825)') IS NULL
+FROM t;
 SELECT asText(minusValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', poseset '{"Pose(Point(1 1), 0.5)"}'));

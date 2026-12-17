@@ -2415,11 +2415,46 @@ wide_interval_sincos_rad(DyadicWideArena *ar, WideInterval x, int L, int K,
 }
 
 /**
+ * @brief Return the whole turns the shortest step from the angle @p a0 to the
+ * angle @p a1 adds to their difference, decided exactly
+ * @details With the whole turn `T = 2 M_PI` and `D = a1 - a0` exactly, the
+ * step is `D` where `-M_PI < D <= M_PI`, `D - T` where `D > M_PI` and `D + T`
+ * where `D <= -M_PI`, a half turn being taken counter-clockwise. The double
+ * nearest D is above or below M_PI only where D is, rounding being monotone,
+ * so D is read exactly (#dyadic_wide_add_double) only where that double is
+ * +-M_PI
+ * @param[in] a0,a1 Angles of the start and of the end of the step
+ * @return -1, 0 or 1, the step being `a1 - a0 + turns T`
+ */
+int
+angle_step_turns(double a0, double a1)
+{
+  double dd = a1 - a0;
+  if (dd > M_PI)
+    return -1;
+  if (dd < -M_PI)
+    return 1;
+  if (dd != M_PI && dd != -M_PI)
+    return 0;
+  int result = 0;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *d = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, a1), a0, -1);
+  if (dyadic_wide_add_double(ar, d, M_PI, -1)->sign > 0)
+    result = -1;
+  else if (dyadic_wide_add_double(ar, d, M_PI, 1)->sign <= 0)
+    result = 1;
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
  * @brief Set the motion of a body from its poses @p pose0 and @p pose1,
  * x, y and the angle in radians, or at rest where they are NULL
- * @details The turn is the one of #posesegm_interpolate, decided on the same
- * difference of the angles in doubles, and read exactly: the difference of
- * the two angles, less or plus 2 pi enclosed
+ * @details The turn is the one of #posesegm_interpolate, decided on the
+ * exact difference of the angles (#angle_step_turns), and read exactly: the
+ * difference of the two angles, less or plus 2 pi enclosed
  */
 static void
 rigid_motion_set(DyadicWideArena *ar, const double *pose0,
@@ -2444,11 +2479,7 @@ rigid_motion_set(DyadicWideArena *ar, const double *pose0,
     return;
   m->om = wide_interval_point(dyadic_wide_sub(ar,
     dyadic_wide_of_double(ar, pose1[2]), t0));
-  int turn = 0;
-  if (delta > M_PI)
-    turn = -1;
-  else if (delta <= -M_PI)
-    turn = 1;
+  int turn = angle_step_turns(pose0[2], pose1[2]);
   if (turn != 0)
   {
     uint32_t *lo = palloc(L * sizeof(uint32_t));

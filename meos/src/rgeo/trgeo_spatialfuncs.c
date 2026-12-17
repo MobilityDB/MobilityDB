@@ -1375,11 +1375,12 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
   }
   else
   {
-    /* The rotation is the shortest way round, so it never exceeds pi */
+    /* The rotation is the one of #posesegm_interpolate, the shorter way
+     * round decided exactly (#angle_step_turns), so it never exceeds pi */
     dtheta = pose_b->data[2] - pose_a->data[2];
-    const double TWOPI = 2.0 * M_PI;
-    while (dtheta > M_PI)  dtheta -= TWOPI;
-    while (dtheta < -M_PI) dtheta += TWOPI;
+    int turns = angle_step_turns(pose_a->data[2], pose_b->data[2]);
+    if (turns != 0)
+      dtheta += 2.0 * M_PI * turns;
     turn = (dtheta != 0.0);
     travel = hypot(pose_b->data[0] - pose_a->data[0],
       pose_b->data[1] - pose_a->data[1]);
