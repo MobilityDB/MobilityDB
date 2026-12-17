@@ -163,7 +163,7 @@ Each gap of [the assessment](ASSESSMENT.md) and the pull request that closes it,
    rotation before wider enclosures are tried (MobilityDB #4175, merged as `80657f87f9`). A 2D
    segment turns the way the exact difference of its two stored angles decides, one decision read by
    the interpolation, the location, the collinearity, the rigid motion, the walk and the traversed
-   area; CGAL agrees on 207867 of 207867 segments (MobilityDB #4177, open, its CI green). Every quantity below is a sum of products of
+   area; CGAL agrees on 207867 of 207867 segments (MobilityDB #4177, merged as `b3a1cee4ef`). Every quantity below is a sum of products of
    the stored doubles, held exactly as a dyadic number; a stored quaternion is unit only within
    `POSE_QUATERNION_NORM_EPSILON`, and no step reads its norm except where a value is stated.
    - *Same axis.* Two consecutive segments, relative rotations `p1 = (w1, v1)` and
