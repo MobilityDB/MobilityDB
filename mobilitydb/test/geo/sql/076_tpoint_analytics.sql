@@ -284,7 +284,7 @@ SELECT scale(geometry 'SRID=3812;Point(1 1)', geometry 'Point(2 2)', geometry 'S
 -- A simplified temporal point keeps the type of its argument
 SELECT asText(minDistSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(1.000001 1)@2001-01-02, Point(3 3)@2001-01-03]', 1), 6);
 SELECT pg_typeof(minDistSimplify(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
-SELECT pg_typeof(minDistSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
+SELECT pg_typeof(minDistSimplify(tgeogpoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
 SELECT asText(minTimeDeltaSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(3 3)@2001-01-03]', interval '2 days'), 6);
 SELECT pg_typeof(minTimeDeltaSimplify(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', interval '1 day'));
 SELECT pg_typeof(minTimeDeltaSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', interval '1 day'));
@@ -299,6 +299,13 @@ SELECT asText(minDistSimplify(tgeompoint '{Point(1 1)@2001-01-01, Point(1 1.1)@2
 SELECT minTimeDeltaSimplify(tfloat 'Interp=Step;{[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]}', interval '2 days');
 SELECT maxDistSimplify(tfloat 'Interp=Step;{[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]}', 0.5);
 SELECT douglasPeuckerSimplify(tfloat 'Interp=Step;{[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]}', 0.5);
+-- A distance the tolerance meets within the rounding of the doubles is compared exactly
+SELECT numInstants(douglasPeuckerSimplify(tgeompoint '[Point(-833.6694156527074 -340.4480160294412)@2001-01-01 00:00:00, Point(-826.2293733518142 -360.9734205016181)@2001-01-01 00:00:01, Point(-791.3520758349412 -361.6591541165276)@2001-01-01 00:00:03]', 15.015486652026292, false));
+SELECT numInstants(maxDistSimplify(tgeompoint '[Point(-833.6694156527074 -340.4480160294412)@2001-01-01 00:00:00, Point(-826.2293733518142 -360.9734205016181)@2001-01-01 00:00:01, Point(-791.3520758349412 -361.6591541165276)@2001-01-01 00:00:03]', 15.015486652026292, false));
+SELECT numInstants(douglasPeuckerSimplify(tgeompoint '[Point(-355.23240209911353 843.2541460476298)@2001-01-01 00:00:00, Point(-341.2953469686981 836.7414367399389)@2001-01-01 00:00:01, Point(-326.9346201036168 830.0944574039071)@2001-01-01 00:00:03]', 4.981030888847497, true));
+SELECT numInstants(maxDistSimplify(tgeompoint '[Point(-355.23240209911353 843.2541460476298)@2001-01-01 00:00:00, Point(-341.2953469686981 836.7414367399389)@2001-01-01 00:00:01, Point(-326.9346201036168 830.0944574039071)@2001-01-01 00:00:03]', 4.981030888847497, true));
+SELECT numInstants(douglasPeuckerSimplify(tfloat '[-0.5017625721191301@2001-01-01 00:00:00, 0.7214663425044219@2001-01-01 00:00:03, -1.3420657822714164@2001-01-01 00:00:10]', 1.4753198776692378));
+SELECT numInstants(maxDistSimplify(tfloat '[-0.5017625721191301@2001-01-01 00:00:00, 0.7214663425044219@2001-01-01 00:00:03, -1.3420657822714164@2001-01-01 00:00:10]', 1.4753198776692378));
 -- A linear value simplifies
 SELECT minTimeDeltaSimplify(tfloat '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]', interval '2 days');
 SELECT asText(minTimeDeltaSimplify(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(3 3)@2001-01-03]', interval '2 days'));

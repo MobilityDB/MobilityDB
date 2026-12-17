@@ -200,11 +200,7 @@ SELECT MAX(numInstants(minDistSimplify(temp, 4))) FROM tbl_tgeompoint;
 (1 row)
 
 SELECT MAX(numInstants(minDistSimplify(temp, 4))) FROM tbl_tgeogpoint;
- max 
------
-  47
-(1 row)
-
+ERROR:  Only planar coordinates supported
 SELECT MAX(numInstants(minTimeDeltaSimplify(temp, '3 min'))) FROM tbl_tfloat;
  max 
 -----

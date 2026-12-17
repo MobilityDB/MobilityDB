@@ -1900,7 +1900,7 @@ static void
 geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
   double big, double minhi)
 {
-  dist_cands_init(&s->t, sizeof(GeomDistanceCand), r, minhi);
+  dist_cands_init(&s->t, sizeof(GeomDistanceCand), DIST_MIN, r, minhi);
   s->ndims = ndims;
   s->big = big;
   s->found = false;
@@ -5631,7 +5631,8 @@ geom_distance3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     else
     {
       GeomFacesCands u = {.g1 = &g1, .g2 = &g2, .read = false};
-      dist_cands_init(&u.t, sizeof(GeomFaceCand), 0.0, INFINITY);
+      dist_cands_init(&u.t, sizeof(GeomFaceCand), DIST_MIN, 0.0,
+        INFINITY);
       best = geom_distance_walk(
         (const POINTARRAY *const *) g1.arrs, g1.narrs,
         (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, NULL, NULL,
