@@ -1294,44 +1294,120 @@ float8_rint(float8 num)
   return rint(num);
 }
 
+/* The powers of ten that are doubles, 10^0 to 10^22 */
+static const float8 FLOAT8_POW10[] =
+{
+  1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13,
+  1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22
+};
+
+/**
+ * @brief Return the product of a numeric and an integer, freeing the numeric
+ * (#pg_numeric_mul)
+ */
+static Numeric
+numeric_mul_int64_free(Numeric value, int64 factor)
+{
+  Numeric num = int64_to_numeric(factor);
+  Numeric result = pg_numeric_mul(value, num);
+  pfree(value); pfree(num);
+  return result;
+}
+
+/**
+ * @brief Return a positive double rounded to a number of decimal places,
+ * half away from zero, through its exact value as a numeric
+ * (#pg_numeric_round)
+ * @details The double is `M 2^E` with `M` an integer, which is the decimal
+ * `M 5^-E 10^E` where `E` is negative, every factor and product a numeric
+ * stated exactly
+ */
+static float8
+float8_round_numeric(float8 num, int maxdd)
+{
+  int exp;
+  int64 mant = llrint(ldexp(frexp(num, &exp), 53));
+  int e2 = exp - 53;
+  while (e2 < 0 && (mant & 1) == 0)
+  {
+    mant >>= 1;
+    e2++;
+  }
+  Numeric value = int64_to_numeric(mant);
+  /* Times 2^e2 where it is positive, by factors of at most 2^62 */
+  for (int k = e2; k > 0; k -= 62)
+    value = numeric_mul_int64_free(value, INT64CONST(1) << Min(k, 62));
+  if (e2 < 0)
+  {
+    /* Times 5^-e2, by factors of at most 5^27 < 2^63, then times 10^e2 */
+    for (int k = - e2; k > 0; k -= 27)
+    {
+      int64 pow5 = 1;
+      for (int i = 0; i < Min(k, 27); i++)
+        pow5 *= 5;
+      value = numeric_mul_int64_free(value, pow5);
+    }
+    Numeric factor = int64_div_fast_to_numeric(1, - e2);
+    Numeric next = pg_numeric_mul(value, factor);
+    pfree(value); pfree(factor);
+    value = next;
+  }
+  Numeric rounded = pg_numeric_round(value, maxdd);
+  float8 result = numeric_to_float8(rounded);
+  pfree(value); pfree(rounded);
+  return result;
+}
+
 /**
  * @ingroup meos_internal_float
  * @brief Return a float number rounded to a given number of decimal places
- * @details Where `num * 10^maxdd` exceeds the largest double, `10^-maxdd` is
- * below `num / DBL_MAX`, far below half a unit in the last place of `num`,
- * so `num` is the double nearest the rounded value; an intermediate beyond
- * the doubles is read in its place as #floatsegm_interpolate reads one. A
- * power of ten beyond the doubles is applied as `10^308` times
- * `10^(maxdd - 308)`, and from `maxdd` 617 the product exceeds the largest
- * double for every nonzero double
+ * @details The answer is the double nearest the exact value of `num`
+ * rounded to `maxdd` decimal places, half away from zero, the tie of two
+ * doubles going to the even one.
+ * - Where `10^-maxdd` is below a quarter of the unit in the last place of
+ *   `num`, `num` is within half of it of the rounded value, so it is the
+ *   answer.
+ * - Where `10^maxdd` is a double and `num * 10^maxdd` is below `2^52`, the
+ *   product is the double `s` plus the error `fma(num, 10^maxdd, -s)`, the
+ *   split of two_product in the dyadic arithmetic of MEOS, which pgtypes
+ *   does not include, so the rounded integer `N` is decided exactly from
+ *   them, and `N / 10^maxdd` is the quotient of two doubles, which the
+ *   division rounds to its nearest double.
+ * - Elsewhere the exact value of `num` is rounded as a numeric
+ *   (#float8_round_numeric), whose conversion to a double is the nearest one.
  * @note MEOS function
  */
 float8
 float8_round(float8 num, int maxdd)
 {
   assert(maxdd >= 0);
-  float8 inf = get_float8_infinity();
-  float8 result = num;
-  if (num != -1 * inf && num != inf && num != 0.0)
+  if (! isfinite(num) || num == 0.0)
+    return num;
+  if (maxdd == 0)
+    return round(num);
+  float8 abs = fabs(num);
+  int exp;
+  (void) frexp(abs, &exp);
+  /* 10^-maxdd < 2^(exp - 55), a quarter of the unit in the last place */
+  if ((float8) maxdd * 3.3219280948873622 > (float8) (55 - exp) + 1.0)
+    return num;
+  float8 result;
+  float8 scaled = (maxdd <= 22) ? abs * FLOAT8_POW10[maxdd] : 0.0;
+  if (maxdd <= 22 && scaled < 4503599627370496.0) /* 2^52 */
   {
-    if (maxdd == 0)
-      result = round(num);
-    else if (maxdd <= 308)
-    {
-      float8 power10 = pow(10.0, maxdd);
-      float8 scaled = num * power10;
-      if (isfinite(scaled))
-        result = round(scaled) / power10;
-    }
-    else if (maxdd <= 616)
-    {
-      float8 p1 = pow(10.0, 308), p2 = pow(10.0, maxdd - 308);
-      float8 scaled = num * p1 * p2;
-      if (isfinite(scaled))
-        result = round(scaled) / p1 / p2;
-    }
+    float8 pow10 = FLOAT8_POW10[maxdd];
+    float8 err = fma(abs, pow10, - scaled);
+    float8 whole = floor(scaled);
+    float8 part = scaled - whole;
+    /* The error is at most 2^-2, so a part below 1/4 rounds down; above,
+     * 0.5 - part is exact and the exact product reaches the half where the
+     * error reaches it */
+    bool up = part >= 0.25 && err >= 0.5 - part;
+    result = (whole + (up ? 1.0 : 0.0)) / pow10;
   }
-  return result;
+  else
+    result = float8_round_numeric(abs, maxdd);
+  return num < 0.0 ? - result : result;
 }
 
 /**
