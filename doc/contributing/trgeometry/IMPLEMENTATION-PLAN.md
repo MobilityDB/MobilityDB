@@ -158,7 +158,9 @@ Each gap of [the assessment](ASSESSMENT.md) and the pull request that closes it,
    exact dot product `q1 . q2` (+1 where it is 0), the pose at the ratio `t` being
    `(cos t alpha, sin t alpha v / |v|) q1` normalized. That change is MobilityDB #4174, taken
    out of step 3 of TG19, which finds it made; its locate (MobilityDB #3991) follows the new curve,
-   and the angle between two poses reads the same half-angle. Every quantity below is a sum of products of
+   and the angle between two poses reads the same half-angle. A ratio of two half-angles that
+   bounded pairs of doubles do not separate from a rational is decided in the field of the
+   rotation before wider enclosures are tried (MobilityDB #4175, merged as `80657f87f9`). Every quantity below is a sum of products of
    the stored doubles, held exactly as a dyadic number; a stored quaternion is unit only within
    `POSE_QUATERNION_NORM_EPSILON`, and no step reads its norm except where a value is stated.
    - *Same axis.* Two consecutive segments, relative rotations `p1 = (w1, v1)` and
