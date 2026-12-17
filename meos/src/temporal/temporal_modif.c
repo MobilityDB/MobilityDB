@@ -1999,10 +1999,10 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
       count--;
     }
 #if POSE
-    /* An instant that continues a uniform rotation of 2D poses restates its
+    /* An instant that continues a uniform rotation of poses restates its
      * run (#tinstarr_normalize_runs), which the whole normalization does */
     else if (tinstarr_normalize_runs(inst, interp) &&
-      pose2d_uniform(DatumGetPoseP(value2), DatumGetPoseP(value1),
+      pose_uniform(DatumGetPoseP(value2), DatumGetPoseP(value1),
         DatumGetPoseP(value), penult->t, last->t, inst->t))
       runs = true;
 #endif /* POSE */

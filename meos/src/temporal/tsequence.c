@@ -755,20 +755,21 @@ tsequence_norm_test(Datum value1, Datum value2, Datum value3, MeosType basetype,
 
 #if POSE
 /**
- * @brief Return the instants of a linear sequence of 2D poses with every
+ * @brief Return the instants of a linear sequence of poses with every
  * uniform rotation stated by its minimal equal split
  * @details A temporal pose is a function of time, so the instants it stores
  * depend on that function alone. A run of consecutive segments making one
- * uniform motion (#pose2d_uniform) turns by `theta`, the sum of their steps,
- * and is stated by its minimal equal split: `n = floor(|theta| / M_PI) + 1`
- * segments (#pose2d_split_count), each turning strictly less than half a
- * turn, whose middle instants are at `t1 + k (t2 - t1) / n`. Each one is
- * dated to the microsecond nearest to it, the crossing of the value `k` by a
- * float segment from 0 to `n`, decided exactly by #floatsegm_crossing, a tie
- * going to the even timestamp, and states the pose of the exact event
- * (#pose2d_split_value). A run where an instant of the split would be dated on
- * a bound or on the instant before it, or where the rounded values would
- * turn the other way round, is kept as recorded: an instant is never nudged
+ * uniform motion (#pose_uniform), its position moving linearly and its
+ * orientation turning about one axis at one rate, turns by `theta` in total,
+ * and is stated by its minimal equal split: `n = floor(theta / pi) + 1`
+ * segments, each turning strictly less than half a turn, whose middle
+ * instants are at `t1 + k (t2 - t1) / n`. Each one is dated to the
+ * microsecond nearest to it, the crossing of the value `k` by a float segment
+ * from 0 to `n`, decided exactly by #tfloatsegm_crossing, a tie going to the
+ * even timestamp, and states the pose of the exact event (#pose_split_run). A
+ * run where an instant of the split would be dated on a bound or on the
+ * instant before it, or whose values cannot be stated or would turn the
+ * other way round, is kept as recorded: an instant is never nudged
  * @param[in] instants Array of normalized instants
  * @param[in] count Number of elements in the input array, at least two
  * @param[out] newcount Number of elements in the output array
@@ -781,6 +782,8 @@ tposeinstarr_split_runs(TInstant **instants, int count, int *newcount)
   /* A split has at most one segment more than the run it states, since each
    * step turns by at most half a turn */
   TInstant **result = palloc(sizeof(TInstant *) * 2 * count);
+  const Pose **poses = palloc(sizeof(Pose *) * count);
+  Pose **values = palloc(sizeof(Pose *) * count);
   result[0] = instants[0];
   int ninsts = 1;
   int i = 0;
@@ -788,69 +791,51 @@ tposeinstarr_split_runs(TInstant **instants, int count, int *newcount)
   {
     /* The run of uniform segments from the instant i to the instant j */
     int j = i + 1;
-    while (j < count - 1 && pose2d_uniform(
+    while (j < count - 1 && pose_uniform(
         DatumGetPoseP(tinstant_value_p(instants[j - 1])),
         DatumGetPoseP(tinstant_value_p(instants[j])),
         DatumGetPoseP(tinstant_value_p(instants[j + 1])),
         instants[j - 1]->t, instants[j]->t, instants[j + 1]->t))
       j++;
     const TInstant *first = instants[i], *last = instants[j];
-    const Pose *start = DatumGetPoseP(tinstant_value_p(first));
-    const Pose *end = DatumGetPoseP(tinstant_value_p(last));
-    int64 turns = 0;
-    for (int m = i; m < j; m++)
-      turns += angle_step_turns(
-        DatumGetPoseP(tinstant_value_p(instants[m]))->data[2],
-        DatumGetPoseP(tinstant_value_p(instants[m + 1]))->data[2]);
-    int n = (j == i + 1) ? 1 : pose2d_split_count(start, end, turns);
-    /* Each step turns by at most half a turn, so a run of j - i segments
-     * turns by at most j - i half turns */
-    assert(n <= j - i + 1);
-    bool split = (j > i + 1);
-    int first_new = ninsts;
-    if (split)
+    int n = 0;
+    if (j > i + 1)
     {
-      TimestampTz prev = first->t;
-      const Pose *prevpose = start;
-      int64 newturns = 0;
-      for (int k = 1; k < n && split; k++)
-      {
-        TimestampTz t;
-        if (! floatsegm_crossing(0.0, (double) n, (double) k, (double) k,
-              first->t, last->t, &t) || t <= prev)
-        {
-          split = false;
-          break;
-        }
-        Pose *pose = pose2d_split_value(start, end, turns, k, n);
-        newturns += angle_step_turns(prevpose->data[2], pose->data[2]);
-        result[ninsts++] = tinstant_make(PointerGetDatum(pose),
-          first->temptype, t);
-        prev = t;
-        prevpose = DatumGetPoseP(tinstant_value_p(result[ninsts - 1]));
-        pfree(pose);
-      }
-      /* The rounded values turn as the run does, in total */
+      for (int m = i; m <= j; m++)
+        poses[m - i] = DatumGetPoseP(tinstant_value_p(instants[m]));
+      n = pose_split_run(poses, j - i + 1, values);
+    }
+    bool split = n > 0;
+    /* The instants of the split, dated exactly */
+    int first_new = ninsts;
+    TimestampTz prev = first->t;
+    for (int k = 1; k < n && split; k++)
+    {
+      TimestampTz t;
+      split = tfloatsegm_crossing(0.0, (double) n, (double) k, first->t,
+        last->t, &t) && t > prev;
       if (split)
       {
-        newturns += angle_step_turns(prevpose->data[2], end->data[2]);
-        split = (newturns == turns);
-      }
-      if (! split)
-      {
-        for (int m = first_new; m < ninsts; m++)
-          pfree(result[m]);
-        ninsts = first_new;
+        result[ninsts++] = tinstant_make(PointerGetDatum(values[k - 1]),
+          first->temptype, t);
+        prev = t;
       }
     }
+    for (int k = 1; k < n; k++)
+      pfree(values[k - 1]);
     if (! split)
     {
+      for (int m = first_new; m < ninsts; m++)
+        pfree(result[m]);
+      ninsts = first_new;
       for (int m = i + 1; m < j; m++)
         result[ninsts++] = instants[m];
     }
     result[ninsts++] = instants[j];
     i = j;
   }
+  pfree(poses);
+  pfree(values);
   *newcount = ninsts;
   return result;
 }
@@ -868,11 +853,27 @@ bool
 tinstarr_normalize_runs(const TInstant *inst, interpType interp)
 {
 #if POSE
-  return interp == LINEAR && temptype_basetype(inst->temptype) == T_POSE &&
-    ! MEOS_FLAGS_GET_Z(inst->flags);
+  return interp == LINEAR && temptype_basetype(inst->temptype) == T_POSE;
 #else
   return false;
 #endif /* POSE */
+}
+
+/**
+ * @brief Grow the estimated size @p insts_size of the instants of a sequence
+ * and its maximum number of instants @p maxcount to hold the @p newcount
+ * instants of its normal form, which a split of a uniform rotation may make
+ * one more than it replaces (#tposeinstarr_split_runs)
+ */
+void
+tinstarr_normalize_grow(size_t *insts_size, int *maxcount, int newcount)
+{
+  if (*maxcount >= newcount)
+    return;
+  *insts_size = DOUBLE_PAD((size_t) ((double) *insts_size * newcount /
+    *maxcount));
+  *maxcount = newcount;
+  return;
 }
 
 /**
@@ -908,7 +909,7 @@ tinstarr_normalize_free(TInstant **norminsts, int newcount,
  * @return Array of normalized temporal instants
  * @pre The input array has at least two elements
  * @note The array points to a subset of the input instants, and to the
- * instants of the minimal equal splits of the uniform rotations of 2D poses
+ * instants of the minimal equal splits of the uniform rotations of poses
  * (#tposeinstarr_split_runs), which #tinstarr_normalize_free frees with it
  */
 TInstant **
@@ -943,7 +944,7 @@ tinstarr_normalize(TInstant **instants, interpType interp, int count,
   }
   result[ninsts++] = inst2;
 #if POSE
-  /* A uniform rotation of 2D poses is stated by its minimal equal split */
+  /* A uniform rotation of poses is stated by its minimal equal split */
   if (ninsts > 2 && tinstarr_normalize_runs(inst1, interp))
   {
     TInstant **split = tposeinstarr_split_runs(result, ninsts, &ninsts);
@@ -1606,14 +1607,7 @@ tsequence_make_exp1(TInstant **instants, int count, int maxcount,
     insts_size = DOUBLE_PAD((size_t) ((double) insts_size * maxcount / count));
   else
     maxcount = newcount;
-  /* A split of a uniform rotation may state one instant more than it
-   * replaces (#tposeinstarr_split_runs) */
-  if (maxcount < newcount)
-  {
-    insts_size = DOUBLE_PAD((size_t) ((double) insts_size * newcount /
-      maxcount));
-    maxcount = newcount;
-  }
+  tinstarr_normalize_grow(&insts_size, &maxcount, newcount);
   /* Total size of the struct */
   size_t pdata = DOUBLE_PAD(sizeof(TSequence)) + bboxsize_extra +
     sizeof(size_t) * maxcount;

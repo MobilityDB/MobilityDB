@@ -185,13 +185,7 @@ trgeoseq_make1_exp(const GSERIALIZED *geom, TInstant **instants,
     insts_size *= (double) maxcount / count;
   else
     maxcount = newcount;
-  /* A split of a uniform rotation may state one instant more than it
-   * replaces (#tposeinstarr_split_runs) */
-  if (maxcount < newcount)
-  {
-    insts_size *= (double) newcount / maxcount;
-    maxcount = newcount;
-  }
+  tinstarr_normalize_grow(&insts_size, &maxcount, newcount);
   /* Size of the reference geometry */
   size_t geom_size = DOUBLE_PAD(VARSIZE(geom));
   /* Total size of the struct */

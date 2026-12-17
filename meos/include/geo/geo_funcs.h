@@ -472,6 +472,9 @@ extern void point_segment_wide_dot(DyadicWideArena *ar, const double *p,
   const double *a, const double *b, int ndims, DyadicWide **wa,
   DyadicWide **u, DyadicWide **w, const DyadicWide **N,
   const DyadicWide **D);
+extern void point_rational_nearest(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *u, const DyadicWide *N, const DyadicWide *D,
+  int ndims, double *out);
 extern int linesegm_param_cmp(const double *a, const double *b,
   const double *p, const double *q);
 extern int linesegm_param_side(const double *a, const double *b,
@@ -2332,6 +2335,8 @@ extern void ddb_gnomonic_face_point_nearest(const GnomonicFacePoint *p,
   double *lon, double *lat, bool *decided);
 extern void atan2_degrees_bound_exact(const DyadicWide *s,
   const DyadicWide *c, DDBound *deg);
+extern void atan2_degrees_bound(const DyadicWide *s, const DyadicWide *c,
+  DDBound *deg);
 extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
   DDBound x2, DDBound p, DDBound q, DDBound *theta, DDBound *phi);
 /* The precision, in bits of an angle, beyond which #atan2_ratio_cmp answers
@@ -2339,6 +2344,8 @@ extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
 #define ANGLE_LAST_BITS (1 << 14)
 extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax);
+extern void tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d,
+  const DyadicX *a, int64 p, const DyadicX *b, int64 q, DyadicX *out);
 extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
   const DyadicWide *s);
 extern bool atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,

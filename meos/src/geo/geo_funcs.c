@@ -3034,7 +3034,7 @@ point_segment_wide_dot(DyadicWideArena *ar, const double *p, const double *a,
  * @param[in] ndims Number of coordinates
  * @param[out] out The point, of @p ndims coordinates
  */
-static void
+void
 point_rational_nearest(DyadicWideArena *ar, DyadicWide *const *a,
   DyadicWide *const *u, const DyadicWide *N, const DyadicWide *D,
   int ndims, double *out)
