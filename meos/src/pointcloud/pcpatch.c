@@ -652,7 +652,7 @@ pcpatch_to_wkb_bytes(const Pcpatch *pa, uint8_t variant, size_t *size_out)
  * @csqlfn #Pcpatch_from_wkb()
  */
 Pcpatch *
-pcpatch_from_wkb(const uint8_t *wkb, size_t size)
+pcpatch_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -684,8 +684,8 @@ pcpatch_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Pcpatch_as_wkb()
  */
-uint8_t *
-pcpatch_as_wkb(const Pcpatch *pa, uint8_t variant, size_t *size_out)
+uint8 *
+pcpatch_as_wkb(const Pcpatch *pa, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pa, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -705,7 +705,7 @@ pcpatch_as_wkb(const Pcpatch *pa, uint8_t variant, size_t *size_out)
  * @csqlfn #Pcpatch_as_hexwkb()
  */
 char *
-pcpatch_as_hexwkb(const Pcpatch *pa, uint8_t variant, size_t *size_out)
+pcpatch_as_hexwkb(const Pcpatch *pa, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pa, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -730,7 +730,7 @@ pcpatch_as_hexwkb(const Pcpatch *pa, uint8_t variant, size_t *size_out)
  * @csqlfn #Pcpatch_make_coords()
  */
 Pcpatch *
-pcpatch_make_coords(uint32_t pcid, const double *values, int count)
+pcpatch_make_coords(uint32 pcid, const double *values, int count)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(values, NULL);
@@ -895,7 +895,7 @@ pcpatch_mem_size(const Pcpatch *pa)
  * @errval UINT32_MAX
  * @csqlfn #Pcpatch_pcid()
  */
-uint32_t
+uint32
 pcpatch_get_pcid(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
@@ -909,7 +909,7 @@ pcpatch_get_pcid(const Pcpatch *pa)
  * @errval UINT32_MAX
  * @csqlfn #Pcpatch_num_points()
  */
-uint32_t
+uint32
 pcpatch_num_points(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */

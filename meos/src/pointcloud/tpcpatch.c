@@ -425,7 +425,7 @@ tpcpatch_minus_value(const Temporal *temp, const Pcpatch *pa)
  * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_pcid()
  */
-uint32_t
+uint32
 tpcpatch_pcid(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -442,7 +442,7 @@ tpcpatch_pcid(const Temporal *temp)
  * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_start_num_points()
  */
-uint32_t
+uint32
 tpcpatch_start_num_points(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -459,7 +459,7 @@ tpcpatch_start_num_points(const Temporal *temp)
  * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_end_num_points()
  */
-uint32_t
+uint32
 tpcpatch_end_num_points(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */

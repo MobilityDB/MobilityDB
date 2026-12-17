@@ -145,10 +145,10 @@
 #endif
 
 
-extern H3Index h3index_from_wkb(const uint8_t *wkb, size_t size);
+extern H3Index h3index_from_wkb(const uint8 *wkb, size_t size);
 extern H3Index h3index_from_hexwkb(const char *hexwkb);
-extern uint8_t *h3index_as_wkb(H3Index cell, uint8_t variant, size_t *size_out);
-extern char *h3index_as_hexwkb(H3Index cell, uint8_t variant, size_t *size_out);
+extern uint8 *h3index_as_wkb(H3Index cell, uint8 variant, size_t *size_out);
+extern char *h3index_as_hexwkb(H3Index cell, uint8 variant, size_t *size_out);
 
 /* The cell operations (each returning a heap-allocated `Set *` owned by
  * the caller; NULL on libh3 failure after raising a `meos_error`) are
@@ -156,11 +156,11 @@ extern char *h3index_as_hexwkb(H3Index cell, uint8_t variant, size_t *size_out);
 
 /* Inspection */
 
-extern uint32_t h3index_get_resolution(H3Index cell);
+extern uint32 h3index_get_resolution(H3Index cell);
 
 /* Hierarchy */
 
-extern H3Index h3index_cell_to_parent(H3Index cell, uint32_t resolution);
+extern H3Index h3index_cell_to_parent(H3Index cell, uint32 resolution);
 
 /* Geometry (lon/lat, SRID 4326) */
 

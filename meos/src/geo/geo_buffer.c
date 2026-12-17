@@ -2825,7 +2825,7 @@ buffer_intersections_add_all(const MeosArray *points, MeosArray *nodes)
     }
     if (found)
       continue;
-    buffer_node_index_add(&ix, (uint32_t) nodes->count, pts[i]);
+    buffer_node_index_add(&ix, (uint32) nodes->count, pts[i]);
     meos_array_add_intl(nodes, (void *) &pts[i]);
   }
   buffer_node_index_free(&ix);
@@ -4435,7 +4435,7 @@ buffer_rings_add_loops(LWCOMPOUND *ring, MeosArray *ordered, int32_t srid,
         continue;
       /* The pieces from the one starting on node k close a loop */
       MeosArray *loop = meos_array_create(sizeof(BufferSelected));
-      for (uint32_t m = k; m < depth; m++)
+      for (uint32 m = k; m < depth; m++)
         meos_array_add_intl(loop,
           meos_array_get_intl(ordered, stack[m]));
       loops[nloops++] = loop;
@@ -4984,7 +4984,7 @@ buffer_classify_rings(MeosArray *rings, int32_t srid,
     info[i].shell = parent;
   }
   /* Transfer the classification information into the generic array */
-  for (uint32_t i = 0; i < count; i++)
+  for (uint32 i = 0; i < count; i++)
     meos_array_add_intl(classified, &info[i]);
   pfree(contains); pfree(info);
   return true;

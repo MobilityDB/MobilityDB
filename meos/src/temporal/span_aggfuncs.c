@@ -169,7 +169,7 @@ spanset_extent_transfn(Span *state, const SpanSet *ss)
  * @csqlaggfn #extentTransition()
  */
 Span *
-int_extent_transfn(Span *state, int i)
+int_extent_transfn(Span *state, int32 i)
 {
   /* Ensure the validity of the arguments */
   if (state && ! ensure_span_isof_type(state, T_INTSPAN))
@@ -453,7 +453,7 @@ spanset_union_combinefn(SpanSet *state1, const SpanSet *state2)
  * @param[out] size_out Size of the result in bytes
  * @csqlfn #Spansetstate_serialize()
  */
-uint8_t *
+uint8 *
 spansetstate_serialize(const SpanSet *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -473,7 +473,7 @@ spansetstate_serialize(const SpanSet *state, size_t *size_out)
  * @csqlfn #Spansetstate_deserialize()
  */
 SpanSet *
-spansetstate_deserialize(const uint8_t *bytes, size_t size)
+spansetstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

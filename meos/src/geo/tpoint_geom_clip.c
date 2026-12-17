@@ -917,7 +917,7 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
   {
     /* Build the segment bounding box */
     STBox query;
-    int32_t srid = tspatial_srid((Temporal *) inst);
+    int32 srid = tspatial_srid((Temporal *) inst);
     stbox_set(true, false, false, srid, a->x, a->x, a->y, a->y, 0, 0, NULL,
       &query);
     /* Query the R-tree */

@@ -603,7 +603,7 @@ datum_pcpatch_transf_pj(Datum value, Datum pcid, Datum to, Datum pj)
  * @csqlfn #Tpointcloud_transform()
  */
 Temporal *
-tpointcloud_transform(const Temporal *temp, uint32_t pcid)
+tpointcloud_transform(const Temporal *temp, uint32 pcid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPOINTCLOUD(temp, NULL);

@@ -5999,7 +5999,7 @@ arrange_rings_free(MeosArray **rings, uint32_t nrings)
 {
   if (! rings)
     return;
-  for (uint32_t i = 0; i < nrings; i++)
+  for (uint32 i = 0; i < nrings; i++)
     meos_array_destroy(rings[i]);
   pfree(rings);
   return;

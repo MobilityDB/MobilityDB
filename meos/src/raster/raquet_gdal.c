@@ -366,7 +366,7 @@ raquet_read(const char *path, Quadbin quadbin)
  * @csqlfn #Raquet_read_bytes()
  */
 Raquet *
-raquet_read_bytes(const uint8_t *data, size_t size, Quadbin quadbin)
+raquet_read_bytes(const uint8 *data, size_t size, Quadbin quadbin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(data, NULL);
@@ -535,7 +535,7 @@ raquet_row_image(const uint8_t *data, size_t size, int band, int width,
  * @csqlfn #Raquet_from_row()
  */
 Raquet *
-raquet_from_row(Quadbin block, const uint8_t *data, size_t size,
+raquet_from_row(Quadbin block, const uint8 *data, size_t size,
   const char *metadata, int band)
 {
   /* Ensure the validity of the arguments */

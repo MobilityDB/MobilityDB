@@ -176,7 +176,7 @@ pcschema_registrable(uint32_t pcid, const PCSCHEMA *schema)
  * @brief Register a parsed PCSCHEMA in the MEOS-owned cache
  */
 void
-meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema)
+meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema)
 {
   meos_pc_schema_register_xml(pcid, schema, NULL);
 }
@@ -213,7 +213,7 @@ pcschema_string_copy(const char *str)
  *   point and the width of a point are the ones that library computes
  */
 PCSCHEMA *
-meos_pc_schema_from_dims(uint32_t pcid, int32_t srid,
+meos_pc_schema_from_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims)
 {
   /* Ensure the validity of the arguments */
@@ -314,7 +314,7 @@ meos_pc_schema_from_dims(uint32_t pcid, int32_t srid,
  * @sqlfn pointCloudSchemaRegister()
  */
 bool
-meos_pc_schema_register_dims(uint32_t pcid, int32_t srid,
+meos_pc_schema_register_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims)
 {
   PCSCHEMA *schema = meos_pc_schema_from_dims(pcid, srid, compression, dims,
@@ -405,7 +405,7 @@ cache_expire(void)
  *   a schema is stated by
  */
 void
-meos_pc_schema_register_xml(uint32_t pcid, PCSCHEMA *schema,
+meos_pc_schema_register_xml(uint32 pcid, PCSCHEMA *schema,
   const char *xml_text)
 {
   (void) schema_register(pcid, schema, xml_text);
@@ -497,7 +497,7 @@ pc_schema_as_xml(const PCSCHEMA *schema)
  * @return On a pcid no schema is registered for return @p NULL
  */
 const char *
-meos_pc_schema_xml(uint32_t pcid)
+meos_pc_schema_xml(uint32 pcid)
 {
   cache_expire();
   for (int i = 0; i < cache_count; i++)
@@ -557,8 +557,8 @@ meos_pc_schema_clear(void)
  * @errval SRID_INVALID
  * @csqlfn #Pointcloud_schema_srid()
  */
-int32_t
-meos_pc_schema_srid(uint32_t pcid)
+int32
+meos_pc_schema_srid(uint32 pcid)
 {
   cache_expire();
   /* Cache hit */
@@ -598,7 +598,7 @@ meos_pc_schema_srid(uint32_t pcid)
  * @csqlfn #Pointcloud_schema_compression()
  */
 const char *
-meos_pc_schema_compression(uint32_t pcid)
+meos_pc_schema_compression(uint32 pcid)
 {
   const PCSCHEMA *s = meos_pc_schema_lookup(pcid);
   return s ? pc_compression_name((int) s->compression) : NULL;
@@ -618,8 +618,8 @@ meos_pc_schema_compression(uint32_t pcid)
  * @sqlfn pointCloudSchemaNDims()
  * @csqlfn #Pointcloud_schema_ndims()
  */
-int32_t
-meos_pc_schema_ndims(uint32_t pcid)
+int32
+meos_pc_schema_ndims(uint32 pcid)
 {
   const PCSCHEMA *s = meos_pc_schema_lookup(pcid);
   if (! s)
@@ -730,7 +730,7 @@ read_pointcloud_schemas_xml(void)
           {
             schema->pcid = (uint32_t) atoi((const char *) pcid_str);
             schema->srid = srid_str ?
-              (uint32_t) atoi((const char *) srid_str) : 0;
+              (uint32) atoi((const char *) srid_str) : 0;
             meos_pc_schema_register(schema->pcid, schema);
           }
           xmlFree(text);
@@ -800,7 +800,7 @@ meos_pc_schema_lookup(uint32_t pcid)
  * could not be looked up at all, and a caller needing the schema is stuck.
  */
 PCSCHEMA *
-meos_pc_schema(uint32_t pcid)
+meos_pc_schema(uint32 pcid)
 {
   PCSCHEMA *result = meos_pc_schema_lookup(pcid);
   if (! result && ! meos_pc_schema_fn)

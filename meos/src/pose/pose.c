@@ -1613,7 +1613,7 @@ posearr_as_ewkt(const Pose **posearr, int count, int maxdd)
  * @csqlfn #Pose_recv(), #Pose_from_wkb()
  */
 Pose *
-pose_from_wkb(const uint8_t *wkb, size_t size)
+pose_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -1646,8 +1646,8 @@ pose_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Pose_send(), #Pose_as_wkb()
  */
-uint8_t *
-pose_as_wkb(const Pose *pose, uint8_t variant, size_t *size_out)
+uint8 *
+pose_as_wkb(const Pose *pose, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1664,7 +1664,7 @@ pose_as_wkb(const Pose *pose, uint8_t variant, size_t *size_out)
  * @csqlfn #Pose_as_hexwkb()
  */
 char *
-pose_as_hexwkb(const Pose *pose, uint8_t variant, size_t *size_out)
+pose_as_hexwkb(const Pose *pose, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1682,8 +1682,8 @@ pose_as_hexwkb(const Pose *pose, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Pose_as_ewkb()
  */
-uint8_t *
-pose_as_ewkb(const Pose *pose, uint8_t variant, size_t *size_out)
+uint8 *
+pose_as_ewkb(const Pose *pose, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1702,7 +1702,7 @@ pose_as_ewkb(const Pose *pose, uint8_t variant, size_t *size_out)
  * @csqlfn #Pose_as_hexewkb()
  */
 char *
-pose_as_hexewkb(const Pose *pose, uint8_t variant, size_t *size_out)
+pose_as_hexewkb(const Pose *pose, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -1723,7 +1723,7 @@ pose_as_hexewkb(const Pose *pose, uint8_t variant, size_t *size_out)
  * @csqlfn #Pose_constructor_2d()
  */
 Pose *
-pose_make_2d(double x, double y, double theta, bool geodetic, int32_t srid)
+pose_make_2d(double x, double y, double theta, bool geodetic, int32 srid)
 {
   /* Ensure the validity of the arguments: finite numbers, as #cbuffer_make
    * requires of its centre and radius, since the range test of the
@@ -1800,7 +1800,7 @@ pose_make_point2d(const GSERIALIZED *gs, double theta)
  */
 Pose *
 pose_make_3d(double x, double y, double z, double W, double X, double Y,
-  double Z, bool geodetic, int32_t srid)
+  double Z, bool geodetic, int32 srid)
 {
   /* Ensure the validity of the arguments: finite numbers, as #cbuffer_make
    * requires of its centre and radius, since the norm test of the
@@ -2796,7 +2796,7 @@ posearr_round(const Pose **posearr, int count, int maxdd)
  * @errval SRID_INVALID
  * @csqlfn #Pose_srid()
  */
-int32_t
+int32
 pose_srid(const Pose *pose)
 {
   /* Ensure the validity of the arguments */
@@ -2847,7 +2847,7 @@ pose_set_srid_intl(Pose *pose, int32_t srid)
  * @csqlfn #Pose_set_srid()
  */
 Pose *
-pose_set_srid(const Pose *pose, int32_t srid)
+pose_set_srid(const Pose *pose, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL);
@@ -3209,7 +3209,7 @@ pose_transf_pj(const Pose *pose, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Pose_transform()
  */
 Pose *
-pose_transform(const Pose *pose, int32_t srid_to)
+pose_transform(const Pose *pose, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL);
@@ -3242,7 +3242,7 @@ pose_transform(const Pose *pose, int32_t srid_to)
  */
 Pose *
 pose_transform_pipeline(const Pose *pose, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pose, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);

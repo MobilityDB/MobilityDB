@@ -449,8 +449,8 @@ tnumber_tnumber_share_time(const Temporal *temp1, const Temporal *temp2)
  * @errval -1
  * @csqlfn #NAD_tnumber_number() #NAD_number_tnumber()
  */
-int
-nad_tint_int(const Temporal *temp, int i)
+int32
+nad_tint_int(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, -1);
@@ -506,7 +506,7 @@ nad_tfloat_float(const Temporal *temp, double d)
  * @errval -1
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
-int
+int32
 nad_tint_tbox(const Temporal *temp, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
@@ -632,7 +632,7 @@ nad_tbox_tbox(const TBox *box1, const TBox *box2)
  * #nad_tbox_tbox
  * @csqlfn #NAD_intspan_tbox(), #NAD_tbox_intspan()
  */
-int
+int32
 nad_intspan_tbox(const Span *s, const TBox *bbox)
 {
   /* Ensure the validity of the arguments */
@@ -698,7 +698,7 @@ nad_floatspan_tbox(const Span *s, const TBox *bbox)
  * @note A distance is never negative, so -1 states an error
  * @csqlfn #NAD_tint_intspan(), #NAD_intspan_tint()
  */
-int
+int32
 nad_tint_intspan(const Temporal *temp, const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -755,7 +755,7 @@ nad_tfloat_floatspan(const Temporal *temp, const Span *s)
  * @errval -1
  * @csqlfn #NAD_tnumber_tnumber()
  */
-int
+int32
 nad_tint_tint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */

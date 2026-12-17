@@ -21637,7 +21637,7 @@ meos_oriented_envelope(const LWGEOM *geom)
 
   /* The hull of the end points of the edges */
   POINT2D *hull = NULL;
-  uint32_t nhull = edges_points_hull(edge_array, NULL, NULL, &hull);
+  uint32 nhull = edges_points_hull(edge_array, NULL, NULL, &hull);
   meos_array_destroy(edge_array);
   if (nhull == 0)
     return lwpoly_as_lwgeom(lwpoly_construct_empty(geom->srid, 0, 0));
@@ -22764,7 +22764,7 @@ geo_key_bad_subtype(GeoKeyIter *it, uint32_t coltype, uint32_t type)
   geo_key_stop(it);
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
     "Invalid subtype (%s) for collection type (%s)",
-    lwtype_name((uint8_t) type), lwtype_name((uint8_t) coltype));
+    lwtype_name((uint8) type), lwtype_name((uint8) coltype));
   return 0;
 }
 

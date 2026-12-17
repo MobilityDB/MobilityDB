@@ -3762,7 +3762,7 @@ datum_as_hexwkb(Datum value, MeosType type, uint8_t variant, size_t *size)
  * `"ndr"` (little-endian) or `"xdr"` (big-endian) @nullable
  * @errval 0
  */
-uint8_t
+uint8
 wkb_variant_from_endian(const char *endian)
 {
   if (! endian || strlen(endian) == 0)
@@ -3770,7 +3770,7 @@ wkb_variant_from_endian(const char *endian)
   if (pg_strncasecmp(endian, "ndr", 3) == 0)
     return (uint8_t) WKB_NDR;
   if (pg_strncasecmp(endian, "xdr", 3) == 0)
-    return (uint8_t) WKB_XDR;
+    return (uint8) WKB_XDR;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Invalid value for endian flag");
   return 0;
@@ -3788,8 +3788,8 @@ wkb_variant_from_endian(const char *endian)
  * @param[out] size_out Size of the output
  * @csqlfn #Set_send(), #Set_as_wkb()
  */
-uint8_t *
-set_as_wkb(const Set *s, uint8_t variant, size_t *size_out)
+uint8 *
+set_as_wkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3806,7 +3806,7 @@ set_as_wkb(const Set *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Set_as_hexwkb()
  */
 char *
-set_as_hexwkb(const Set *s, uint8_t variant, size_t *size_out)
+set_as_hexwkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3824,8 +3824,8 @@ set_as_hexwkb(const Set *s, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Span_send(), #Span_as_wkb()
  */
-uint8_t *
-span_as_wkb(const Span *s, uint8_t variant, size_t *size_out)
+uint8 *
+span_as_wkb(const Span *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3842,7 +3842,7 @@ span_as_wkb(const Span *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Span_as_hexwkb()
  */
 char *
-span_as_hexwkb(const Span *s, uint8_t variant, size_t *size_out)
+span_as_hexwkb(const Span *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3860,8 +3860,8 @@ span_as_hexwkb(const Span *s, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Spanset_send(), #Spanset_as_wkb()
  */
-uint8_t *
-spanset_as_wkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
+uint8 *
+spanset_as_wkb(const SpanSet *ss, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3878,7 +3878,7 @@ spanset_as_wkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
  * @csqlfn #Spanset_as_hexwkb()
  */
 char *
-spanset_as_hexwkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
+spanset_as_hexwkb(const SpanSet *ss, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3898,8 +3898,8 @@ spanset_as_hexwkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Tbox_send(), #Tbox_as_wkb()
  */
-uint8_t *
-tbox_as_wkb(const TBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+tbox_as_wkb(const TBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3917,7 +3917,7 @@ tbox_as_wkb(const TBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Tbox_as_hexwkb()
  */
 char *
-tbox_as_hexwkb(const TBox *bbox, uint8_t variant, size_t *size_out)
+tbox_as_hexwkb(const TBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3937,8 +3937,8 @@ tbox_as_hexwkb(const TBox *bbox, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Temporal_send(), #Temporal_as_wkb(), #Trgeometry_send()
  */
-uint8_t *
-temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+uint8 *
+temporal_as_wkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3956,7 +3956,7 @@ temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *size_out)
  * @csqlfn #Temporal_as_hexwkb()
  */
 char *
-temporal_as_hexwkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+temporal_as_hexwkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
