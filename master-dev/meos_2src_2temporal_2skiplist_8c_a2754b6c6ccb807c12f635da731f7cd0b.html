@@ -163,7 +163,7 @@ $(function() {
 <p>Insert a new set of values to the skiplist while performing the aggregation between the new values that overlap with the values in the list. </p>
 <p >The complexity of this function is</p><ul>
 <li>average: O(count*log(n))</li>
-<li>worst case: O(n + count*log(n)) (when period spans the whole list so everything has to be deleted) <dl class="params"><dt>Parameters</dt><dd>
+<li>worst case: O(n + count*log(n)) (when period spans the whole list so everything has to be deleted) New values of a subtype or an interpolation other than those of the list are refused, the error reported, and the list keeps its values <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in,out]</td><td class="paramname">list</td><td>Skiplist </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">keys</td><td>Array of keys </td></tr>
