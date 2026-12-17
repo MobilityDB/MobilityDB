@@ -3332,6 +3332,14 @@ SELECT asText(atGeometry(tgeompoint '[Point(0 3)@2001-01-01, Point(1 1)@2001-01-
  {[POINT(0.5 2)@Mon Jan 01 12:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST, POINT(2 1.5)@Tue Jan 02 12:00:00 2001 PST]}
 (1 row)
 
+-- The point enters the area between two microseconds: it is restricted from
+-- the first microsecond whose position lies in it, the third, to the fourth
+SELECT asText(atGeometry(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))'), 6);
+                                                        astext                                                        
+----------------------------------------------------------------------------------------------------------------------
+ {[POINT(0.285714 0.5)@Mon Jan 01 00:00:00.000003 2001 PST, POINT(0.714286 0.5)@Mon Jan 01 00:00:00.000004 2001 PST]}
+(1 row)
+
 SELECT astext(atGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-02, Point(0 3)@2001-01-03, Point(
 3 0)@2001-01-04]', 'Polygon((1 1,2 1,2 2,1 2,1 1))'));
                                                                                   astext                                                                                  
@@ -3853,7 +3861,7 @@ SELECT asText(atGeometry(tgeompoint '{Point(1 1)@2001-01-01, Point(4 4)@2001-01-
 
 /* Errors */
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4326;Linestring(0 0,2 2)'));
-ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not implemented
+ERROR:  Restriction of a temporal geodetic point to a geography of type LineString is not provided: the point lies on it only where it travels along it, a meeting of a moving position that MEOS decides only where its inputs prove it
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4269;Polygon((0 0,0 2,2 2,2 0,0 0))'));
 ERROR:  Operation on mixed SRID
 SELECT asText(atGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 2)@2001-01-02]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));

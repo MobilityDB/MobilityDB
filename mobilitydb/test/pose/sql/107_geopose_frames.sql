@@ -11,9 +11,8 @@ SELECT geoPoseFrameSRID(1), geoPoseFrameIsGeographic(1);
 -- WGS-84 ECEF (frame_id 2) is Cartesian.
 SELECT geoPoseFrameName(2), geoPoseFrameIsGeographic(2);
 
--- The parametric frames (LTP, BODY) have no static SRID.
-SELECT geoPoseFrameSRID(3) IS NULL AS ltp_srid_null,
-       geoPoseFrameSRID(4) IS NULL AS body_srid_null;
+-- The parametric frames (LTP, BODY) state no reference system: SRID 0.
+SELECT geoPoseFrameSRID(3) AS ltp_srid, geoPoseFrameSRID(4) AS body_srid;
 
 -- The three accessors answer, for every frame MEOS registers, what its row of
 -- geoPoseFrames() states.

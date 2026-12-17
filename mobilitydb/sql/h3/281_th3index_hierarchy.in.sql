@@ -81,7 +81,7 @@ CREATE FUNCTION th3CellToChildPos(th3index, integer)
  * th3ChildPosToCell
  *
  * Two temporal operands (child_pos : tbigint, parent : th3index) are
- * synchronised over their shared time axis. The childRes argument
+ * synchronised over their shared time axis. The resolution argument
  * stays constant.
  ******************************************************************************/
 

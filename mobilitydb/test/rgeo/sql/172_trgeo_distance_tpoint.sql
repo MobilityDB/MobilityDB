@@ -69,9 +69,15 @@ SELECT tDistance(
 -------------------------------------------------------------------------------
 
 /* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
-/* Errors */ SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1)@2001-01-01,Point(1 1)@2001-01-02]');
+-- A value with Z and an operand with no Z are read on the dimensions both
+-- have: the flat body is projected to the ground
+SELECT tDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1)@2001-01-01,Point(1 1)@2001-01-02]');
 /* Errors */ SELECT nearestApproachDistance(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
 /* Errors */ SELECT nearestApproachInstant(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
 /* Errors */ SELECT shortestLine(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', tgeompoint '[Point(1 1 1)@2001-01-01,Point(1 1 1)@2001-01-02]');
+
+-- A value in three dimensions in step interpolation against a temporal point
+-- in step interpolation is at the static distance at each instant
+SELECT round(tDistance(trgeometry 'Interp=Step;PolyhedralSurface Z(((0 0 0,0 2 0,2 2 0,2 0 0,0 0 0)),((0 0 2,2 0 2,2 2 2,0 2 2,0 0 2)),((0 0 0,2 0 0,2 0 2,0 0 2,0 0 0)),((0 2 0,0 2 2,2 2 2,2 2 0,0 2 0)),((0 0 0,0 0 2,0 2 2,0 2 0,0 0 0)),((2 0 0,2 2 0,2 2 2,2 0 2,2 0 0)));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(10 0 0),1,0,0,0)@2001-01-02]', tgeompoint 'Interp=Step;[Point(1 1 3)@2001-01-01,Point(1 1 3)@2001-01-02]'), 6);
 
 -------------------------------------------------------------------------------

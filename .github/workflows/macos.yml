@@ -11,6 +11,7 @@ on:
       - 'meos/**'
       - 'mobilitydb/**'
       - 'pgtypes/**'
+      - 'pointcloud-pg/**'
       - 'postgis/**'
       - 'CMakeLists.txt'
     branches-ignore:
@@ -24,6 +25,7 @@ on:
       - 'meos/**'
       - 'mobilitydb/**'
       - 'pgtypes/**'
+      - 'pointcloud-pg/**'
       - 'postgis/**'
       - 'CMakeLists.txt'
     branches-ignore:

@@ -47,6 +47,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_equisplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -57,14 +58,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_equisplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -81,6 +85,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_equisplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -89,18 +94,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_equisplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -139,6 +148,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_segsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -149,14 +159,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_segsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -173,6 +186,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_segsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -181,18 +195,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_segsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -231,6 +249,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_tilesplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -241,14 +260,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_tilesplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -265,6 +287,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_tilesplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -273,18 +296,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_tilesplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -323,6 +350,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_mergesplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -333,14 +361,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_mergesplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -357,6 +388,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_mergesplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -365,18 +397,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_mergesplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -415,6 +451,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_linearsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -425,14 +462,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_linearsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -449,6 +489,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_linearsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -457,18 +498,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_linearsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -507,6 +552,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_adaptsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -517,14 +563,17 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_adaptsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -541,6 +590,7 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_adaptsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -549,18 +599,22 @@ CREATE OPERATOR CLASS tgeometry_mquadtree_adaptsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -599,6 +653,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_equisplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -609,14 +664,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_equisplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -633,6 +691,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_equisplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -641,18 +700,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_equisplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -691,6 +754,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_segsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -701,14 +765,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_segsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -725,6 +792,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_segsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -733,18 +801,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_segsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -783,6 +855,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_tilesplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -793,14 +866,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_tilesplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -817,6 +893,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_tilesplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -825,18 +902,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_tilesplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -875,6 +956,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_mergesplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -885,14 +967,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_mergesplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -909,6 +994,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_mergesplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -917,18 +1003,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_mergesplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -967,6 +1057,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_linearsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -977,14 +1068,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_linearsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -1001,6 +1095,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_linearsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -1009,18 +1104,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_linearsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -1059,6 +1158,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_adaptsplit_ops
   OPERATOR  2    &< (tgeometry, tgeometry),
   -- overlaps
   OPERATOR  3    && (tgeometry, tstzspan),
+  OPERATOR  3    && (tgeometry, tstzspanset),
   OPERATOR  3    && (tgeometry, stbox),
   OPERATOR  3    && (tgeometry, tgeometry),
   -- overlaps or right
@@ -1069,14 +1169,17 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_adaptsplit_ops
   OPERATOR  5    >> (tgeometry, tgeometry),
   -- same
   OPERATOR  6    ~= (tgeometry, tstzspan),
+  OPERATOR  6    ~= (tgeometry, tstzspanset),
   OPERATOR  6    ~= (tgeometry, stbox),
   OPERATOR  6    ~= (tgeometry, tgeometry),
   -- contains
   OPERATOR  7    @> (tgeometry, tstzspan),
+  OPERATOR  7    @> (tgeometry, tstzspanset),
   OPERATOR  7    @> (tgeometry, stbox),
   OPERATOR  7    @> (tgeometry, tgeometry),
   -- contained by
   OPERATOR  8    <@ (tgeometry, tstzspan),
+  OPERATOR  8    <@ (tgeometry, tstzspanset),
   OPERATOR  8    <@ (tgeometry, stbox),
   OPERATOR  8    <@ (tgeometry, tgeometry),
   -- overlaps or below
@@ -1093,6 +1196,7 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_adaptsplit_ops
   OPERATOR  12    |&> (tgeometry, tgeometry),
   -- adjacent
   OPERATOR  17    -|- (tgeometry, tstzspan),
+  OPERATOR  17    -|- (tgeometry, tstzspanset),
   OPERATOR  17    -|- (tgeometry, stbox),
   OPERATOR  17    -|- (tgeometry, tgeometry),
   -- nearest approach distance
@@ -1101,18 +1205,22 @@ CREATE OPERATOR CLASS tgeometry_mkdtree_adaptsplit_ops
   OPERATOR  25    |=| (tgeometry, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeometry, tstzspan),
+  OPERATOR  28    &<# (tgeometry, tstzspanset),
   OPERATOR  28    &<# (tgeometry, stbox),
   OPERATOR  28    &<# (tgeometry, tgeometry),
   -- strictly before
   OPERATOR  29    <<# (tgeometry, tstzspan),
+  OPERATOR  29    <<# (tgeometry, tstzspanset),
   OPERATOR  29    <<# (tgeometry, stbox),
   OPERATOR  29    <<# (tgeometry, tgeometry),
   -- strictly after
   OPERATOR  30    #>> (tgeometry, tstzspan),
+  OPERATOR  30    #>> (tgeometry, tstzspanset),
   OPERATOR  30    #>> (tgeometry, stbox),
   OPERATOR  30    #>> (tgeometry, tgeometry),
   -- overlaps or after
   OPERATOR  31    #&> (tgeometry, tstzspan),
+  OPERATOR  31    #&> (tgeometry, tstzspanset),
   OPERATOR  31    #&> (tgeometry, stbox),
   OPERATOR  31    #&> (tgeometry, tgeometry),
   -- overlaps or front
@@ -1145,22 +1253,27 @@ CREATE OPERATOR CLASS tgeography_mquadtree_equisplit_ops
   DEFAULT FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1169,18 +1282,22 @@ CREATE OPERATOR CLASS tgeography_mquadtree_equisplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1201,22 +1318,27 @@ CREATE OPERATOR CLASS tgeography_mquadtree_segsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1225,18 +1347,22 @@ CREATE OPERATOR CLASS tgeography_mquadtree_segsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1257,22 +1383,27 @@ CREATE OPERATOR CLASS tgeography_mquadtree_mergesplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1281,18 +1412,22 @@ CREATE OPERATOR CLASS tgeography_mquadtree_mergesplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1313,22 +1448,27 @@ CREATE OPERATOR CLASS tgeography_mquadtree_linearsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1337,18 +1477,22 @@ CREATE OPERATOR CLASS tgeography_mquadtree_linearsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1369,22 +1513,27 @@ CREATE OPERATOR CLASS tgeography_mquadtree_adaptsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1393,18 +1542,22 @@ CREATE OPERATOR CLASS tgeography_mquadtree_adaptsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1425,22 +1578,27 @@ CREATE OPERATOR CLASS tgeography_mkdtree_equisplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1449,18 +1607,22 @@ CREATE OPERATOR CLASS tgeography_mkdtree_equisplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1481,22 +1643,27 @@ CREATE OPERATOR CLASS tgeography_mkdtree_segsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1505,18 +1672,22 @@ CREATE OPERATOR CLASS tgeography_mkdtree_segsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1537,22 +1708,27 @@ CREATE OPERATOR CLASS tgeography_mkdtree_mergesplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1561,18 +1737,22 @@ CREATE OPERATOR CLASS tgeography_mkdtree_mergesplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1593,22 +1773,27 @@ CREATE OPERATOR CLASS tgeography_mkdtree_linearsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1617,18 +1802,22 @@ CREATE OPERATOR CLASS tgeography_mkdtree_linearsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps
@@ -1649,22 +1838,27 @@ CREATE OPERATOR CLASS tgeography_mkdtree_adaptsplit_ops
   FOR TYPE tgeography USING mspgist AS
   -- overlaps
   OPERATOR  3    && (tgeography, tstzspan),
+  OPERATOR  3    && (tgeography, tstzspanset),
   OPERATOR  3    && (tgeography, stbox),
   OPERATOR  3    && (tgeography, tgeography),
   -- same
   OPERATOR  6    ~= (tgeography, tstzspan),
+  OPERATOR  6    ~= (tgeography, tstzspanset),
   OPERATOR  6    ~= (tgeography, stbox),
   OPERATOR  6    ~= (tgeography, tgeography),
   -- contains
   OPERATOR  7    @> (tgeography, tstzspan),
+  OPERATOR  7    @> (tgeography, tstzspanset),
   OPERATOR  7    @> (tgeography, stbox),
   OPERATOR  7    @> (tgeography, tgeography),
   -- contained by
   OPERATOR  8    <@ (tgeography, tstzspan),
+  OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
+  OPERATOR  17    -|- (tgeography, tstzspanset),
   OPERATOR  17    -|- (tgeography, stbox),
   OPERATOR  17    -|- (tgeography, tgeography),
   -- nearest approach distance
@@ -1673,18 +1867,22 @@ CREATE OPERATOR CLASS tgeography_mkdtree_adaptsplit_ops
   OPERATOR  25    |=| (tgeography, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeography, tstzspan),
+  OPERATOR  28    &<# (tgeography, tstzspanset),
   OPERATOR  28    &<# (tgeography, stbox),
   OPERATOR  28    &<# (tgeography, tgeography),
   -- strictly before
   OPERATOR  29    <<# (tgeography, tstzspan),
+  OPERATOR  29    <<# (tgeography, tstzspanset),
   OPERATOR  29    <<# (tgeography, stbox),
   OPERATOR  29    <<# (tgeography, tgeography),
   -- strictly after
   OPERATOR  30    #>> (tgeography, tstzspan),
+  OPERATOR  30    #>> (tgeography, tstzspanset),
   OPERATOR  30    #>> (tgeography, stbox),
   OPERATOR  30    #>> (tgeography, tgeography),
   -- overlaps or after
   OPERATOR  31    #&> (tgeography, tstzspan),
+  OPERATOR  31    #&> (tgeography, tstzspanset),
   OPERATOR  31    #&> (tgeography, stbox),
   OPERATOR  31    #&> (tgeography, tgeography),
   -- ever overlaps

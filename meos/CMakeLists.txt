@@ -510,6 +510,17 @@ if(MEOS)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_h3.h" MEOS_H3_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgres_ext_defs.in.h" POSTGRES_EXT_DEFS_IN_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgis_ext_defs.in.h" POSTGIS_EXT_DEFS_IN_H)
+  # The SRID block of the liblwgeom.h postgis/CMakeLists.txt configures, from
+  # SRID_MAXIMUM to SRID_INVALID, so the installed header states the values of
+  # this build's SRID_MAX
+  file(READ "${CMAKE_BINARY_DIR}/postgis/liblwgeom/liblwgeom.h" LIBLWGEOM_H)
+  string(REGEX MATCH "/\\*\\*\n\\* Maximum allowed SRID value[^\n]*\n.*#define SRID_INVALID [^\n]*\n"
+    LIBLWGEOM_SRID_DEFS "${LIBLWGEOM_H}")
+  if(NOT LIBLWGEOM_SRID_DEFS)
+    message(FATAL_ERROR "The configured liblwgeom.h states no SRID block")
+  endif()
+  string(REPLACE "@LIBLWGEOM_SRID_DEFS@\n" "${LIBLWGEOM_SRID_DEFS}"
+    POSTGIS_EXT_DEFS_IN_H "${POSTGIS_EXT_DEFS_IN_H}")
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/h3_ext_defs.in.h" H3_EXT_DEFS_IN_H)
 
   # Generate meos_export.h

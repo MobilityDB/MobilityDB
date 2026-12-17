@@ -60,7 +60,7 @@ spatialrel_families:
     predicates:
       - rel: touches
         Rel: Touches
-        banner: "Ever/always touches\n * The function does not accept geography since it is based on the PostGIS\n * ST_Boundary function"
+        banner: "Ever/always touches\n * The boundary of a geometry is that of the PostGIS ST_Boundary function, and\n * that of a geography is read exactly on the degrees"
         directions: [geo_tgeo, geo_tpoint, tgeo_geo, tpoint_geo, tgeo_tgeo]
         disp:
           geo_tgeo:   EA_touches_geo_tgeo
@@ -597,17 +597,21 @@ spatialrel_families:
       - name: Contains
         directions:
           - {l: geometry, r: tgeompoint}
+          - {l: geography, r: tgeogpoint}
       - name: Covers
         directions:
           - {l: geometry, r: tgeompoint}
+          - {l: geography, r: tgeogpoint}
       - name: Disjoint
         support: []
       - Intersects
       - name: Touches
-        symbol: {tgeompoint: tpoint}
+        symbol: {tgeompoint: tpoint, tgeogpoint: tpoint}
         directions:
           - {l: geometry,   r: tgeompoint}
           - {l: tgeompoint, r: geometry}
+          - {l: geography,  r: tgeogpoint}
+          - {l: tgeogpoint, r: geography}
       - name: Dwithin
         directions:
           - {l: geometry,   r: tgeompoint}

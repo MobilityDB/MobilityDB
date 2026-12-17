@@ -675,6 +675,14 @@ CREATE FUNCTION eOverlaps(tstzspan, ttext)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Ever_overlaps_tstzspan_temporal'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eOverlaps(tstzspanset, tbool)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_overlaps_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eOverlaps(tstzspanset, ttext)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_overlaps_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?&& (
   LEFTARG = tstzspan, RIGHTARG = tbool,
@@ -702,6 +710,18 @@ CREATE OPERATOR ?&& (
 );
 CREATE OPERATOR ?&& (
   LEFTARG = tstzspan, RIGHTARG = ttext,
+  PROCEDURE = eOverlaps,
+  COMMUTATOR = ?&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ?&& (
+  LEFTARG = tstzspanset, RIGHTARG = tbool,
+  PROCEDURE = eOverlaps,
+  COMMUTATOR = ?&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ?&& (
+  LEFTARG = tstzspanset, RIGHTARG = ttext,
   PROCEDURE = eOverlaps,
   COMMUTATOR = ?&&,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
@@ -727,6 +747,14 @@ CREATE FUNCTION aOverlaps(tstzspan, ttext)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_overlaps_tstzspan_temporal'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aOverlaps(tstzspanset, tbool)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_overlaps_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aOverlaps(tstzspanset, ttext)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_overlaps_tstzspanset_temporal'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %&& (
   LEFTARG = tstzspan, RIGHTARG = tbool,
@@ -754,6 +782,18 @@ CREATE OPERATOR %&& (
 );
 CREATE OPERATOR %&& (
   LEFTARG = tstzspan, RIGHTARG = ttext,
+  PROCEDURE = aOverlaps,
+  COMMUTATOR = %&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR %&& (
+  LEFTARG = tstzspanset, RIGHTARG = tbool,
+  PROCEDURE = aOverlaps,
+  COMMUTATOR = %&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR %&& (
+  LEFTARG = tstzspanset, RIGHTARG = ttext,
   PROCEDURE = aOverlaps,
   COMMUTATOR = %&&,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
@@ -1383,6 +1423,14 @@ CREATE FUNCTION eOverlaps(ttext, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Ever_overlaps_temporal_tstzspan'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eOverlaps(tbool, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_overlaps_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION eOverlaps(ttext, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Ever_overlaps_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR ?&& (
   LEFTARG = tbool, RIGHTARG = tstzspan,
@@ -1410,6 +1458,18 @@ CREATE OPERATOR ?&& (
 );
 CREATE OPERATOR ?&& (
   LEFTARG = ttext, RIGHTARG = tstzspan,
+  PROCEDURE = eOverlaps,
+  COMMUTATOR = ?&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ?&& (
+  LEFTARG = tbool, RIGHTARG = tstzspanset,
+  PROCEDURE = eOverlaps,
+  COMMUTATOR = ?&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR ?&& (
+  LEFTARG = ttext, RIGHTARG = tstzspanset,
   PROCEDURE = eOverlaps,
   COMMUTATOR = ?&&,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
@@ -1435,6 +1495,14 @@ CREATE FUNCTION aOverlaps(ttext, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Always_overlaps_temporal_tstzspan'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aOverlaps(tbool, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_overlaps_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION aOverlaps(ttext, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Always_overlaps_temporal_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE OPERATOR %&& (
   LEFTARG = tbool, RIGHTARG = tstzspan,
@@ -1462,6 +1530,18 @@ CREATE OPERATOR %&& (
 );
 CREATE OPERATOR %&& (
   LEFTARG = ttext, RIGHTARG = tstzspan,
+  PROCEDURE = aOverlaps,
+  COMMUTATOR = %&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR %&& (
+  LEFTARG = tbool, RIGHTARG = tstzspanset,
+  PROCEDURE = aOverlaps,
+  COMMUTATOR = %&&,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR %&& (
+  LEFTARG = ttext, RIGHTARG = tstzspanset,
   PROCEDURE = aOverlaps,
   COMMUTATOR = %&&,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel

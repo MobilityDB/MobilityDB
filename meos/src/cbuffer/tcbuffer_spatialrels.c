@@ -150,7 +150,14 @@ spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   /* Extract the elements of the arguments, if they are collections */
   int count1, count2;
   GSERIALIZED **elems1 = geo_extract_elements(gs1, &count1);
+  if (! elems1)
+    return -1;
   GSERIALIZED **elems2 = geo_extract_elements(gs2, &count2);
+  if (! elems2)
+  {
+    pfree_array((void *) elems1, count1);
+    return -1;
+  }
   /* The quantifiers apply to the arguments of the relationship, which are the
    * two geometries in the order they are passed to it */
   bool allarg1, allarg2;
@@ -189,22 +196,6 @@ spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * Functions that verify the relationship with the traversed area of EACH
  * SEGMENT of the temporal circular buffer
  *****************************************************************************/
-
-/**
- * @brief Return the squared 2D distance between two axis-aligned bounding
- * boxes, 0 when they overlap
- * @note The square is returned so that the callers compare it with a squared
- * distance, as the geometry distance prune does, the square root being
- * monotonic and both compared values non-negative
- */
-static double
-box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
-  double bxmin, double bymin, double bxmax, double bymax)
-{
-  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
-  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
-  return dx * dx + dy * dy;
-}
 
 /**
  * @brief Set the 2D bounding box of the circular buffer value of a temporal
@@ -372,6 +363,8 @@ ea_spatialrel_tcbufferinst_geo(const TInstant *inst, const GSERIALIZED *gs,
   GSERIALIZED *trav = cbuffer_to_geom(cb);
   int result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
   pfree(trav);
+  if (result < 0)
+    return -1;
   return result ? 1 : 0;
 }
 
@@ -412,9 +405,11 @@ ea_spatialrel_tcbufferseq_discstep_geo(const TSequence *seq,
     {
       const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p(inst));
       GSERIALIZED *trav = cbuffer_to_geom(cb);
-      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert) ?
-        1 : 0;
+      result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
+      result = result ? 1 : 0;
     }
     if (result == 1 && ever)
       return 1;
@@ -476,6 +471,8 @@ ea_spatialrel_tcbufferseq_linear_geo(const TSequence *seq,
       GSERIALIZED *trav = tcbuffersegm_traversed_area(inst1, inst2);
       result = spatialrel_geo_geo(trav, gs, param, func, numparam, invert);
       pfree(trav);
+      if (result < 0)
+        return -1;
     }
     if (result == 1 && ever)
       return 1;
@@ -560,6 +557,11 @@ ea_spatialrel_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry meets nothing, so disjoint is true and every other
+   * relationship false, the answer of the bounding box test below and of
+   * #ea_touches_tgeo_geo */
+  if (gserialized_is_empty(gs))
+    return (func == (varfunc) (&datum_geom_disjoint2d)) ? 1 : 0;
 
   /* Bounding box test. When the whole value box and the geometry box do
    * not overlap the temporal value is disjoint from the geometry at every
@@ -567,8 +569,6 @@ ea_spatialrel_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
    * is always true. */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  /* An empty geometry has no bounding box, so the prefilter cannot decide
-   * and the relationship below answers it */
   if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
     return (func == (varfunc) (&datum_geom_disjoint2d)) ? 1 : 0;
 
@@ -676,10 +676,9 @@ ea_spatialrel_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
   lfinfo.ever = ever;
   lfinfo.param[0] = Float8GetDatum(param);
   lfinfo.tpfn_temp = tpfn;
-  /* The containment turning point function states exactly where the
-   * relationship holds inside a segment */
+  /* Containment is decided strictly inside a segment over continuous time */
   if (tpfn == &tcbuffersegm_contains_turnpt)
-    lfinfo.tpfn_temp_bound = &tcbuffersegm_contains_bound;
+    lfinfo.tpfn_inside = &tcbuffersegm_contains_inside;
   return eafunc_temporal_temporal(temp1, temp2, &lfinfo);
 }
 
@@ -695,12 +694,14 @@ ea_spatialrel_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2,
  * @param[in] temp Temporal circular buffer
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_contains_geo_tcbuffer ensures
+ * @pre The geometry is not empty, as #ea_contains_geo_tcbuffer ensures
  */
 int
 ea_contains_geo_tcbuffer_intl(const GSERIALIZED *gs, const Temporal *temp,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Native running ever/always contains, exactly consistent with the temporal
    * contains; a geometry that has no edge decomposition keeps the
@@ -728,6 +729,10 @@ ea_contains_geo_tcbuffer(const GSERIALIZED *gs, const Temporal *temp,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs))
     return -1;
+  /* An empty geometry contains nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_contains_geo_tcbuffer_intl(gs, temp, ever);
 }
 
@@ -963,12 +968,14 @@ acontains_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal circular buffer
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_covers_geo_tcbuffer ensures
+ * @pre The geometry is not empty, as #ea_covers_geo_tcbuffer ensures
  */
 int
 ea_covers_geo_tcbuffer_intl(const GSERIALIZED *gs, const Temporal *temp,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Native running ever/always covers (contains up to boundary tangency),
    * exactly consistent with the temporal covers; a geometry that has no edge
@@ -995,6 +1002,10 @@ ea_covers_geo_tcbuffer(const GSERIALIZED *gs, const Temporal *temp, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs))
     return -1;
+  /* An empty geometry covers nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_covers_geo_tcbuffer_intl(gs, temp, ever);
 }
 
@@ -1236,12 +1247,14 @@ acovers_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_disjoint_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_disjoint_tcbuffer_geo ensures
  */
 int
 ea_disjoint_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Bounding box test: a moving disk whose radius-aware bounding box is
    * disjoint from the geometry never reaches it, so it is disjoint at every
@@ -1288,6 +1301,10 @@ ea_disjoint_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry is disjoint from every value, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 1;
   return ea_disjoint_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -1575,12 +1592,14 @@ adisjoint_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_intersects_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_intersects_tcbuffer_geo ensures
  */
 int
 ea_intersects_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* Bounding box test: a moving disk whose radius-aware bounding box is
    * disjoint from the geometry never reaches it, so it neither ever nor always
@@ -1627,6 +1646,10 @@ ea_intersects_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry meets nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_intersects_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -1895,12 +1918,14 @@ aintersects_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] gs Geometry
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @pre The arguments are valid, as #ea_touches_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_touches_tcbuffer_geo ensures
  */
 int
 ea_touches_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   bool ever)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
 
   /* A value composed of discs of a zero radius is a temporal point, whose
    * conversion is exact, and the temporal point relationship resolves the
@@ -1977,6 +2002,10 @@ ea_touches_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tcbuffer_geo(temp, gs) )
     return -1;
+  /* An empty geometry touches nothing, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_touches_tcbuffer_geo_intl(temp, gs, ever);
 }
 
@@ -2254,12 +2283,14 @@ atouches_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  * @param[in] ever True for the ever semantics, false for the always semantics
  * @param[in] invert True if the arguments should be inverted
  * @pre The arguments are valid, as #ea_dwithin_tcbuffer_geo ensures
+ * @pre The geometry is not empty, as #ea_dwithin_tcbuffer_geo ensures
  */
 int
 ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   double dist, bool ever, bool invert)
 {
   assert(ensure_valid_tcbuffer_geo(temp, gs));
+  assert(! gserialized_is_empty(gs));
   assert(ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8));
 
   /* A point is the circular buffer of radius 0 at it, the same set, so the
@@ -2269,7 +2300,7 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * point to the exact pair of temporal points. The nearest approach distance
    * of the reduction below is the double nearest the exact one, which decides
    * every distance but itself */
-  if (gserialized_get_type(gs) == POINTTYPE && ! gserialized_is_empty(gs))
+  if (gserialized_get_type(gs) == POINTTYPE)
   {
     Cbuffer *cb = cbuffer_make(gs, 0.0);
     Temporal *ctemp = tcbuffer_from_base_temp(cb, temp);
@@ -2350,6 +2381,10 @@ ea_dwithin_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs,
   if (! ensure_valid_tcbuffer_geo(temp, gs) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
+  /* An empty geometry is within no distance of a value, answered here as
+   * #ea_spatialrel_tcbuffer_geo answers it */
+  if (gserialized_is_empty(gs))
+    return 0;
   return ea_dwithin_tcbuffer_geo_intl(temp, gs, dist, ever, invert);
 }
 
@@ -2527,20 +2562,6 @@ adwithin_cbuffer_tcbuffer(const Cbuffer *cb, const Temporal *temp, double dist)
 /*****************************************************************************/
 
 /**
- * @brief Set the centre and the radius of the circular buffer of an instant
- */
-static void
-tcbufferinst_disc(const TInstant *inst, double *c, double *r)
-{
-  const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p(inst));
-  const POINT2D *pt = cbuffer_point2d_p(cb);
-  c[0] = pt->x;
-  c[1] = pt->y;
-  *r = cb->radius;
-  return;
-}
-
-/**
  * @brief Return true if two discs are within a distance, decided exactly as a
  * segment at rest (#point_motion_dwithin_period_exact)
  */
@@ -2587,12 +2608,12 @@ tcbufferseq_segm_discs(const TSequence *seq1, const TSequence *seq2, int i,
   bool linear2 = MEOS_FLAGS_LINEAR_INTERP(seq2->flags);
   const TInstant *s1 = TSEQUENCE_INST_N(seq1, i);
   const TInstant *s2 = TSEQUENCE_INST_N(seq2, i);
-  tcbufferinst_disc(s1, seg[0], &rad[0]);
-  tcbufferinst_disc(linear1 ? TSEQUENCE_INST_N(seq1, i + 1) : s1, seg[1],
-    &rad[1]);
-  tcbufferinst_disc(s2, seg[2], &rad[2]);
-  tcbufferinst_disc(linear2 ? TSEQUENCE_INST_N(seq2, i + 1) : s2, seg[3],
-    &rad[3]);
+  const TInstant *e1 = linear1 ? TSEQUENCE_INST_N(seq1, i + 1) : s1;
+  const TInstant *e2 = linear2 ? TSEQUENCE_INST_N(seq2, i + 1) : s2;
+  tcbuffersegm_discs(DatumGetCbufferP(tinstant_value_p(s1)),
+    DatumGetCbufferP(tinstant_value_p(e1)),
+    DatumGetCbufferP(tinstant_value_p(s2)),
+    DatumGetCbufferP(tinstant_value_p(e2)), seg, rad);
   return;
 }
 
@@ -2626,8 +2647,8 @@ tcbufferinst_dwithin_exact(const TInstant *inst1, const TInstant *inst2,
   double dist)
 {
   double c1[2], c2[2], r1, r2;
-  tcbufferinst_disc(inst1, c1, &r1);
-  tcbufferinst_disc(inst2, c2, &r2);
+  tcbufferinst_disc(inst1, &c1[0], &c1[1], &r1);
+  tcbufferinst_disc(inst2, &c2[0], &c2[1], &r2);
   return tcbuffer_discs_dwithin_exact(c1, r1, c2, r2, dist);
 }
 
@@ -2740,21 +2761,21 @@ tcbufferseq_disc_at(const TSequence *seq, int k, TimestampTz t, double *c,
   const TInstant *inst0 = TSEQUENCE_INST_N(seq, k);
   if (seq->count == 1 || t == inst0->t)
   {
-    tcbufferinst_disc(inst0, c, r);
+    tcbufferinst_disc(inst0, &c[0], &c[1], r);
     return;
   }
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, k + 1);
   if (t == inst1->t)
   {
-    tcbufferinst_disc(inst1, c, r);
+    tcbufferinst_disc(inst1, &c[0], &c[1], r);
     return;
   }
   const Cbuffer *cb0 = DatumGetCbufferP(tinstant_value_p(inst0));
   const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
   long double ratio = (long double) (t - inst0->t) /
     (long double) (inst1->t - inst0->t);
-  c[0] = cb0->x + (double) ((long double) (cb1->x - cb0->x) * ratio);
-  c[1] = cb0->y + (double) ((long double) (cb1->y - cb0->y) * ratio);
+  c[0] = floatsegm_interpolate(cb0->x, cb1->x, ratio);
+  c[1] = floatsegm_interpolate(cb0->y, cb1->y, ratio);
   *r = floatsegm_interpolate(cb0->radius, cb1->radius, ratio);
   return;
 }
@@ -2786,8 +2807,8 @@ static bool
 tcbufferinst_touch_exact(const TInstant *inst1, const TInstant *inst2)
 {
   double c1[2], c2[2], r1, r2;
-  tcbufferinst_disc(inst1, c1, &r1);
-  tcbufferinst_disc(inst2, c2, &r2);
+  tcbufferinst_disc(inst1, &c1[0], &c1[1], &r1);
+  tcbufferinst_disc(inst2, &c2[0], &c2[1], &r2);
   return tcbuffer_discs_touch_exact(c1, r1, c2, r2);
 }
 

@@ -240,6 +240,7 @@ spatial_set_srid(Datum d, MeosType basetype, int32_t srid)
  * @ingroup meos_geo_set_srid
  * @brief Return the SRID of a spatial set
  * @param[in] s Spatial set
+ * @errval SRID_INVALID
  * @csqlfn #Spatialset_srid()
  */
 int32_t
@@ -676,6 +677,11 @@ Datum
        * #geo_transform */
       GSERIALIZED *gs = geo_copy(DatumGetGserializedP(d));
       LWGEOM *geo = lwgeom_from_gserialized(gs);
+      if (! geo)
+      {
+        pfree(gs);
+        return PointerGetDatum(NULL);
+      }
       if (! lwgeom_transform(geo, (LWPROJ *) pj))
       {
         lwgeom_free(geo);

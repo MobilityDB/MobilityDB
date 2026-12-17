@@ -133,6 +133,15 @@
 #include "ogr_api.h"
 #include "ogr_srs_api.h"
 
+/* MEOS: the OGR driver of an in-memory vector dataset. GDAL 3.11 folds the
+ * vector "Memory" driver into "MEM" and reports each use of the former name
+ * as deprecated */
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,11,0)
+#define RT_OGR_MEMORY_DRIVER "MEM"
+#else
+#define RT_OGR_MEMORY_DRIVER "Memory"
+#endif
+
 #include "postgis_config.h"
 #include "raster_config.h"
 

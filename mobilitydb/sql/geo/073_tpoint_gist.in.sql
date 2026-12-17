@@ -201,6 +201,7 @@ CREATE OPERATOR CLASS tgeompoint_rtree_ops
   OPERATOR  2    &< (tgeompoint, tgeompoint),
   -- overlaps
   OPERATOR  3    && (tgeompoint, tstzspan),
+  OPERATOR  3    && (tgeompoint, tstzspanset),
   OPERATOR  3    && (tgeompoint, stbox),
   OPERATOR  3    && (tgeompoint, tgeompoint),
   -- overlaps or right
@@ -211,14 +212,17 @@ CREATE OPERATOR CLASS tgeompoint_rtree_ops
   OPERATOR  5    >> (tgeompoint, tgeompoint),
   -- same
   OPERATOR  6    ~= (tgeompoint, tstzspan),
+  OPERATOR  6    ~= (tgeompoint, tstzspanset),
   OPERATOR  6    ~= (tgeompoint, stbox),
   OPERATOR  6    ~= (tgeompoint, tgeompoint),
   -- contains
   OPERATOR  7    @> (tgeompoint, tstzspan),
+  OPERATOR  7    @> (tgeompoint, tstzspanset),
   OPERATOR  7    @> (tgeompoint, stbox),
   OPERATOR  7    @> (tgeompoint, tgeompoint),
   -- contained by
   OPERATOR  8    <@ (tgeompoint, tstzspan),
+  OPERATOR  8    <@ (tgeompoint, tstzspanset),
   OPERATOR  8    <@ (tgeompoint, stbox),
   OPERATOR  8    <@ (tgeompoint, tgeompoint),
   -- overlaps or below
@@ -235,6 +239,7 @@ CREATE OPERATOR CLASS tgeompoint_rtree_ops
   OPERATOR  12    |&> (tgeompoint, tgeompoint),
   -- adjacent
   OPERATOR  17    -|- (tgeompoint, tstzspan),
+  OPERATOR  17    -|- (tgeompoint, tstzspanset),
   OPERATOR  17    -|- (tgeompoint, stbox),
   OPERATOR  17    -|- (tgeompoint, tgeompoint),
   -- nearest approach distance
@@ -243,18 +248,22 @@ CREATE OPERATOR CLASS tgeompoint_rtree_ops
   OPERATOR  25    |=| (tgeompoint, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeompoint, tstzspan),
+  OPERATOR  28    &<# (tgeompoint, tstzspanset),
   OPERATOR  28    &<# (tgeompoint, stbox),
   OPERATOR  28    &<# (tgeompoint, tgeompoint),
   -- strictly before
   OPERATOR  29    <<# (tgeompoint, tstzspan),
+  OPERATOR  29    <<# (tgeompoint, tstzspanset),
   OPERATOR  29    <<# (tgeompoint, stbox),
   OPERATOR  29    <<# (tgeompoint, tgeompoint),
   -- strictly after
   OPERATOR  30    #>> (tgeompoint, tstzspan),
+  OPERATOR  30    #>> (tgeompoint, tstzspanset),
   OPERATOR  30    #>> (tgeompoint, stbox),
   OPERATOR  30    #>> (tgeompoint, tgeompoint),
   -- overlaps or after
   OPERATOR  31    #&> (tgeompoint, tstzspan),
+  OPERATOR  31    #&> (tgeompoint, tstzspanset),
   OPERATOR  31    #&> (tgeompoint, stbox),
   OPERATOR  31    #&> (tgeompoint, tgeompoint),
   -- overlaps or front
@@ -296,22 +305,27 @@ CREATE OPERATOR CLASS tgeogpoint_rtree_ops
   STORAGE stbox,
   -- overlaps
   OPERATOR  3    && (tgeogpoint, tstzspan),
+  OPERATOR  3    && (tgeogpoint, tstzspanset),
   OPERATOR  3    && (tgeogpoint, stbox),
   OPERATOR  3    && (tgeogpoint, tgeogpoint),
   -- same
   OPERATOR  6    ~= (tgeogpoint, tstzspan),
+  OPERATOR  6    ~= (tgeogpoint, tstzspanset),
   OPERATOR  6    ~= (tgeogpoint, stbox),
   OPERATOR  6    ~= (tgeogpoint, tgeogpoint),
   -- contains
   OPERATOR  7    @> (tgeogpoint, tstzspan),
+  OPERATOR  7    @> (tgeogpoint, tstzspanset),
   OPERATOR  7    @> (tgeogpoint, stbox),
   OPERATOR  7    @> (tgeogpoint, tgeogpoint),
   -- contained by
   OPERATOR  8    <@ (tgeogpoint, tstzspan),
+  OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
+  OPERATOR  17    -|- (tgeogpoint, tstzspanset),
   OPERATOR  17    -|- (tgeogpoint, stbox),
   OPERATOR  17    -|- (tgeogpoint, tgeogpoint),
   -- nearest approach distance
@@ -320,18 +334,22 @@ CREATE OPERATOR CLASS tgeogpoint_rtree_ops
   OPERATOR  25    |=| (tgeogpoint, geography) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeogpoint, tstzspan),
+  OPERATOR  28    &<# (tgeogpoint, tstzspanset),
   OPERATOR  28    &<# (tgeogpoint, stbox),
   OPERATOR  28    &<# (tgeogpoint, tgeogpoint),
   -- strictly before
   OPERATOR  29    <<# (tgeogpoint, tstzspan),
+  OPERATOR  29    <<# (tgeogpoint, tstzspanset),
   OPERATOR  29    <<# (tgeogpoint, stbox),
   OPERATOR  29    <<# (tgeogpoint, tgeogpoint),
   -- strictly after
   OPERATOR  30    #>> (tgeogpoint, tstzspan),
+  OPERATOR  30    #>> (tgeogpoint, tstzspanset),
   OPERATOR  30    #>> (tgeogpoint, stbox),
   OPERATOR  30    #>> (tgeogpoint, tgeogpoint),
   -- overlaps or after
   OPERATOR  31    #&> (tgeogpoint, tstzspan),
+  OPERATOR  31    #&> (tgeogpoint, tstzspanset),
   OPERATOR  31    #&> (tgeogpoint, stbox),
   OPERATOR  31    #&> (tgeogpoint, tgeogpoint),
   -- ever overlaps

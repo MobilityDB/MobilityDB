@@ -41,12 +41,13 @@
 #include <math.h>            /* isfinite */
 #include <string.h>
 #include <stddef.h>          /* offsetof */
+#include <zlib.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <varatt.h>
 #include <common/hashfn.h>
 /* PostGIS */
-#include <liblwgeom.h>       /* parse_hex, deparse_hex */
+#include <liblwgeom.h>       /* deparse_hex */
 /* pgPointCloud */
 #include "pc_api.h"
 #include "pc_api_internal.h"   /* machine_endian, wkb_get_int32 */
@@ -201,21 +202,127 @@ ensure_same_pcid_pcpatch(const Pcpatch *pa1, const Pcpatch *pa2)
  * Input/output
  *****************************************************************************/
 
+/* The number of bytes a zlib dimension of a WKB inflates at a time while
+ * #pcpatch_wkb_dim_valid counts them, the chunk of zlib's own zpipe.c */
+#define PCPATCH_WKB_INFLATE_CHUNK 16384
+
+/**
+ * @brief Read an unsigned integer of @p size bytes in the byte order of a WKB
+ */
+static uint64_t
+pcpatch_wkb_word(const uint8_t *bytes, size_t size, int flip)
+{
+  uint64_t result = 0;
+  bool little = (machine_endian() == PC_NDR) != (flip != 0);
+  for (size_t i = 0; i < size; i++)
+  {
+    size_t j = little ? size - 1 - i : i;
+    result = (result << 8) | bytes[j];
+  }
+  return result;
+}
+
+/**
+ * @brief Test the bytes of a dimension of a dimensional pcpatch WKB against
+ * the bytes its compression reads for the points of the patch
+ * @details An uncompressed dimension holds a value per point. A run-length
+ * one holds runs of a count byte and a value, which together cover the
+ * points. A significant-bits one holds two words of the size of the value,
+ * the number of unique bits, at most the bits of a word, and the common
+ * bits, then the unique bits of the points packed in words, the first of
+ * which is read even when no bit is unique. A zlib one holds a stream that
+ * inflates to a value per point.
+ * @param[in] bytes Bytes of the dimension
+ * @param[in] dimsize Number of bytes of the dimension
+ * @param[in] dimcomp Compression of the dimension
+ * @param[in] valsize Size of a value of the dimension
+ * @param[in] npoints Number of points of the patch
+ * @param[in] flip True when the WKB is in the other byte order
+ */
+static bool
+pcpatch_wkb_dim_valid(const uint8_t *bytes, size_t dimsize, uint8_t dimcomp,
+  size_t valsize, uint32_t npoints, int flip)
+{
+  switch (dimcomp)
+  {
+    case PC_DIM_NONE:
+      return dimsize == (size_t) npoints * valsize;
+    case PC_DIM_RLE:
+    {
+      size_t run = 1 + valsize;
+      if (dimsize % run != 0)
+        return false;
+      size_t covered = 0;
+      for (size_t r = 0; r < dimsize; r += run)
+        covered += bytes[r];
+      return covered == npoints;
+    }
+    case PC_DIM_SIGBITS:
+    {
+      if (valsize != 1 && valsize != 2 && valsize != 4 && valsize != 8)
+        return false;
+      if (dimsize < 2 * valsize)
+        return false;
+      size_t wordbits = 8 * valsize;
+      uint64_t nbits = pcpatch_wkb_word(bytes, valsize, flip);
+      if (nbits > wordbits)
+        return false;
+      size_t words = npoints == 0 ? 0 :
+        ((size_t) npoints * nbits + wordbits - 1) / wordbits;
+      if (npoints > 0 && words == 0)
+        words = 1;
+      return dimsize >= (2 + words) * valsize;
+    }
+    case PC_DIM_ZLIB:
+    {
+      /* The stream inflates into a buffer of fixed size while its bytes are
+       * counted, as zlib's own zpipe.c reads one, so that the number of
+       * points the WKB states sizes no allocation; the reading stops at the
+       * first byte beyond the values, which tells a stream holding more */
+      size_t expected = (size_t) npoints * valsize;
+      uint8_t out[PCPATCH_WKB_INFLATE_CHUNK];
+      z_stream strm;
+      memset(&strm, 0, sizeof(z_stream));
+      if (inflateInit(&strm) != Z_OK)
+        return false;
+      strm.next_in = (Bytef *) bytes;
+      strm.avail_in = (uInt) dimsize;
+      size_t total = 0;
+      int ret;
+      do
+      {
+        strm.next_out = out;
+        strm.avail_out = (uInt) sizeof(out);
+        ret = inflate(&strm, Z_NO_FLUSH);
+        total += sizeof(out) - strm.avail_out;
+      } while (ret == Z_OK && total <= expected);
+      inflateEnd(&strm);
+      return ret == Z_STREAM_END && total == expected;
+    }
+    default:
+      return false;
+  }
+}
+
 /**
  * @brief Test the pgPointCloud Well-Known Binary (WKB) of a pcpatch against
  * the schema of its pcid before the library reads it
  * @details The WKB is the endian flag, the pcid, the compression, the number
  * of points and the data. An uncompressed patch holds the points one after
  * another; a dimensional one holds per dimension its compression byte, its
- * size and its bytes. The library reading the WKB ends a standalone process
- * on an error and reads a dimensional patch without testing its size, so
- * each size is tested here. LazPerf is not in the bundled library.
+ * size and its bytes, which #pcpatch_wkb_dim_valid tests against what the
+ * compression reads for the points of the patch. The library reads a
+ * dimensional patch without testing its size, so each size is tested here,
+ * and an invalid WKB is reported with the error code of the entry before the
+ * library reads it. LazPerf is not in the bundled library.
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
  * @param[in] schema Schema of the pcid
+ * @param[in] errcode Error code of the entry reading the WKB
  */
 static bool
-pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
+pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema,
+  int errcode)
 {
   const size_t hdrsz = 1 + 3 * sizeof(uint32_t);
   int flip = wkb[0] != machine_endian();
@@ -226,7 +333,7 @@ pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
     if ((size - hdrsz) / schema->size != npoints ||
         (size - hdrsz) % schema->size != 0)
     {
-      meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+      meos_error(ERROR, errcode,
         "Could not parse pcpatch value: %zu bytes of data for %u points of "
         "%zu bytes", size - hdrsz, npoints, schema->size);
       return false;
@@ -240,18 +347,17 @@ pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
     {
       if (size - off < 1 + sizeof(uint32_t))
       {
-        meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+        meos_error(ERROR, errcode,
           "Could not parse pcpatch value: dimension %u is truncated", i);
         return false;
       }
       uint8_t dimcomp = wkb[off];
       size_t dimsize = (uint32_t) wkb_get_int32(wkb + off + 1, flip);
-      if (dimcomp > PC_DIM_ZLIB ||
-          dimsize > size - off - 1 - sizeof(uint32_t) ||
-          (dimcomp == PC_DIM_NONE &&
-            dimsize != (size_t) npoints * schema->dims[i]->size))
+      if (dimsize > size - off - 1 - sizeof(uint32_t) ||
+          ! pcpatch_wkb_dim_valid(wkb + off + 1 + sizeof(uint32_t), dimsize,
+            dimcomp, schema->dims[i]->size, npoints, flip))
       {
-        meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+        meos_error(ERROR, errcode,
           "Could not parse pcpatch value: invalid dimension %u", i);
         return false;
       }
@@ -259,13 +365,13 @@ pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
     }
     if (off != size)
     {
-      meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+      meos_error(ERROR, errcode,
         "Could not parse pcpatch value: trailing bytes after the dimensions");
       return false;
     }
     return true;
   }
-  meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+  meos_error(ERROR, errcode,
     "Could not parse pcpatch value: unsupported compression %u", compression);
   return false;
 }
@@ -275,20 +381,24 @@ pcpatch_wkb_valid(const uint8_t *wkb, size_t size, const PCSCHEMA *schema)
  * representation, as pgPointCloud's @c pc_patch_from_hexwkb reads it
  * @param[in] wkb WKB bytes
  * @param[in] size Number of bytes
+ * @param[in] errcode Error code of the entry reading the WKB, the text input
+ * error for the text input of the type and the WKB input error for the
+ * constructors from (Hex)WKB, as #temporal_from_wkb and #raster_from_wkb
+ * raise it
  */
 static Pcpatch *
-pcpatch_from_wkb_bytes(const uint8_t *wkb, size_t size)
+pcpatch_wkb_read(const uint8_t *wkb, size_t size, int errcode)
 {
   /* Endian flag, pcid, compression and number of points */
   if (size < 1 + 3 * sizeof(uint32_t))
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse pcpatch value: too short");
     return NULL;
   }
   if (wkb[0] > 1)
   {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    meos_error(ERROR, errcode,
       "Could not parse pcpatch value: invalid endian flag %d", wkb[0]);
     return NULL;
   }
@@ -300,7 +410,7 @@ pcpatch_from_wkb_bytes(const uint8_t *wkb, size_t size)
       "No schema registered for pcid %u", pcid);
     return NULL;
   }
-  if (! pcpatch_wkb_valid(wkb, size, schema))
+  if (! pcpatch_wkb_valid(wkb, size, schema, errcode))
     return NULL;
   PCPATCH *pa = pc_patch_from_wkb(schema, (uint8_t *) wkb, size);
   if (! pa)
@@ -321,51 +431,46 @@ pcpatch_from_wkb_bytes(const uint8_t *wkb, size_t size)
 }
 
 /**
+ * @brief Return a pcpatch from its pgPointCloud Well-Known Binary (WKB)
+ * representation, refusing an invalid one as a WKB input error, as
+ * #pcpatch_wkb_read reads it for the constructors from WKB
+ * @param[in] wkb WKB bytes
+ * @param[in] size Number of bytes
+ */
+static Pcpatch *
+pcpatch_from_wkb_bytes(const uint8_t *wkb, size_t size)
+{
+  return pcpatch_wkb_read(wkb, size, MEOS_ERR_WKB_INPUT);
+}
+
+/**
+ * @brief Parse a pcpatch from its hex-encoded representation in a cursor,
+ * reporting an invalid value with the error code of the entry
+ */
+static Pcpatch *
+pcpatch_parse_hex(const char **str, bool end, int errcode)
+{
+  size_t size;
+  uint8_t *wkb = pc_hexwkb_scan(str, "pcpatch", errcode, &size);
+  if (! wkb)
+    return NULL;
+  Pcpatch *result = pcpatch_wkb_read(wkb, size, errcode);
+  pfree(wkb);
+  if (result && end && ! pc_hexwkb_end(str, "pcpatch", errcode))
+  {
+    pfree(result);
+    return NULL;
+  }
+  return result;
+}
+
+/**
  * @brief Parse a pcpatch from its hex-encoded representation in a cursor
  */
 Pcpatch *
 pcpatch_parse(const char **str, bool end)
 {
-  const char *type_str = "pcpatch";
-  const char *p = *str;
-  while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
-
-  const char *hex_start = p;
-  while ((*p >= '0' && *p <= '9') ||
-         (*p >= 'a' && *p <= 'f') ||
-         (*p >= 'A' && *p <= 'F'))
-    p++;
-  size_t hex_len = p - hex_start;
-  if (hex_len == 0 || (hex_len % 2) != 0)
-  {
-    meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
-      "Could not parse %s value: empty or odd-length hex", type_str);
-    return NULL;
-  }
-  size_t byte_len = hex_len / 2;
-  uint8_t *wkb = palloc(byte_len);
-  /* The scan above admits hexadecimal digits alone, so each pair decodes */
-  for (size_t i = 0; i < byte_len; i++)
-    wkb[i] = parse_hex((char *) hex_start + 2 * i);
-  Pcpatch *result = pcpatch_from_wkb_bytes(wkb, byte_len);
-  pfree(wkb);
-  if (! result)
-    return NULL;
-
-  *str = p;
-  if (end)
-  {
-    while (**str == ' ' || **str == '\t' || **str == '\n' || **str == '\r')
-      (*str)++;
-    if (**str != '\0')
-    {
-      pfree(result);
-      meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
-        "Could not parse %s value: trailing data", type_str);
-      return NULL;
-    }
-  }
-  return result;
+  return pcpatch_parse_hex(str, end, MEOS_ERR_TEXT_INPUT);
 }
 
 /**
@@ -564,7 +669,9 @@ pcpatch_from_wkb(const uint8_t *wkb, size_t size)
 Pcpatch *
 pcpatch_from_hexwkb(const char *hexwkb)
 {
-  return pcpatch_hex_in(hexwkb);
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(hexwkb, NULL);
+  return pcpatch_parse_hex(&hexwkb, true, MEOS_ERR_WKB_INPUT);
 }
 
 /**
@@ -785,26 +892,28 @@ pcpatch_mem_size(const Pcpatch *pa)
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the pcid (schema id) of a pcpatch
+ * @errval UINT32_MAX
  * @csqlfn #Pcpatch_pcid()
  */
 uint32_t
 pcpatch_get_pcid(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pa, INT_MAX);
+  VALIDATE_NOT_NULL(pa, UINT32_MAX);
   return pa->pcid;
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the number of points stored in a pcpatch
+ * @errval UINT32_MAX
  * @csqlfn #Pcpatch_num_points()
  */
 uint32_t
 pcpatch_num_points(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pa, INT_MAX);
+  VALIDATE_NOT_NULL(pa, UINT32_MAX);
   return pa->npoints;
 }
 

@@ -85,8 +85,14 @@ SELECT eContains(:square, :zpatch);
 
 /* Errors: a patch is a set of points, so it neither contains nor covers a
    geometry and two patches do not touch */
+\set VERBOSITY terse
 SELECT eContains(:flat, :square);
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT aCovers(:flat, :flatfar);
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT eTouches(:flat, :flatfar);
+\set VERBOSITY default
 
 -------------------------------------------------------------------------------

@@ -549,11 +549,12 @@ meos_pc_schema_clear(void)
 
 /**
  * @ingroup meos_pointcloud_schema_cache
- * @brief Return the cached SRID for a pcid (SRID_INVALID on miss)
+ * @brief Return the cached SRID for a pcid, a miss being an error
  * @details The SRID is extracted from the PCSCHEMA at registration time so
  * callers (e.g. spatial_srid in tspatial_srid.c) do not need the full PCSCHEMA
  * struct definition.
  * @sqlfn pointCloudSchemaSRID()
+ * @errval SRID_INVALID
  * @csqlfn #Pointcloud_schema_srid()
  */
 int32_t
@@ -607,7 +608,8 @@ meos_pc_schema_compression(uint32_t pcid)
  * @ingroup meos_pointcloud_schema_cache
  * @brief Return the number of active dimensions a point cloud schema states
  * @param[in] pcid Identifier of the schema
- * @return On a pcid no schema is registered for return -1
+ * @note A pcid no schema is registered for is an error
+ * @errval -1
  * @details The ACTIVE dimensions are counted, which is what the SQL function
  *   of the same name answers. The @p ndims field of the schema is the width
  *   of its layout: an inactive dimension still occupies a slot and still
@@ -809,6 +811,29 @@ meos_pc_schema(uint32_t pcid)
   return result;
 }
 
+/* The handlers reporting an error and a notice of liblwgeom through the MEOS
+ * error channel (meos/src/temporal/meos.c), whose signature the point cloud
+ * library's handlers share */
+extern void meos_lwerror_handler(const char *fmt, va_list ap);
+extern void meos_lwnotice_handler(const char *fmt, va_list ap);
+
+/* Bound for a formatted information message of the point cloud library, the
+ * bound of the shared handlers */
+#define MEOS_PC_MSG_MAXLEN 256
+
+/**
+ * @brief Report an information message of the point cloud library at level
+ * @p INFO, as the PG backend's @c pg_info reports it
+ */
+static void
+meos_pcinfo_handler(const char *fmt, va_list ap)
+{
+  char msg[MEOS_PC_MSG_MAXLEN + 1];
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  msg[MEOS_PC_MSG_MAXLEN] = '\0';
+  meos_error(INFO, MEOS_SUCCESS, "%s", msg);
+}
+
 /**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Install the pgPointCloud library handlers for standalone MEOS
@@ -818,14 +843,21 @@ meos_pc_schema(uint32_t pcid)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. Installing the default system allocator/message
- *   handlers here makes a standalone MEOS process symmetric with the PG
- *   backend. Called from @c meos_initialize under @c #if POINTCLOUD.
+ *   handler and crashes. The allocators are the library's defaults, and
+ *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   routes those of the raster core: errors and warnings through
+ *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
+ *   installs for liblwgeom, and information messages at level INFO. The
+ *   library answers its failure value after an error report where a site
+ *   would otherwise go on, the sites marked MEOS in pointcloud-pg/lib.
+ *   Called from @c meos_initialize under @c #if POINTCLOUD.
  */
 void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
+  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+    meos_lwnotice_handler);
 }
 
 /*****************************************************************************/

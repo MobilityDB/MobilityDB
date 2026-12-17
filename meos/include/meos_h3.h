@@ -160,7 +160,7 @@ extern uint32_t h3index_get_resolution(H3Index cell);
 
 /* Hierarchy */
 
-extern H3Index h3index_cell_to_parent(H3Index cell, uint32_t parent_resolution);
+extern H3Index h3index_cell_to_parent(H3Index cell, uint32_t resolution);
 
 /* Geometry (lon/lat, SRID 4326) */
 
@@ -262,9 +262,9 @@ extern Temporal *th3index_is_pentagon(const Temporal *temp);
 extern Temporal *th3index_cell_to_parent_next(const Temporal *temp);
 extern Temporal *th3index_cell_to_center_child(const Temporal *temp, int32 resolution);
 extern Temporal *th3index_cell_to_center_child_next(const Temporal *temp);
-extern Temporal *th3index_cell_to_child_pos(const Temporal *temp, int32 parent_res);
+extern Temporal *th3index_cell_to_child_pos(const Temporal *temp, int32 resolution);
 extern Temporal *th3index_child_pos_to_cell(const Temporal *child_pos,
-  const Temporal *parent, int32 child_res);
+  const Temporal *parent, int32 resolution);
 
 /*****************************************************************************
  * Lat/Lng conversion

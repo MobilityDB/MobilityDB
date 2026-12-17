@@ -27,26 +27,34 @@ CREATE OPERATOR CLASS tbool_mrtree_control_ops
   STORAGE tstzspan,
   -- same
   OPERATOR  6    ~= (tbool, tstzspan),
+  OPERATOR  6    ~= (tbool, tstzspanset),
   OPERATOR  6    ~= (tbool, tbool),
   -- contained by
   OPERATOR  8    <@ (tbool, tstzspan),
+  OPERATOR  8    <@ (tbool, tstzspanset),
   OPERATOR  8    <@ (tbool, tbool),
   -- overlaps or before
   OPERATOR  28    &<# (tbool, tstzspan),
+  OPERATOR  28    &<# (tbool, tstzspanset),
   OPERATOR  28    &<# (tbool, tbool),
   -- strictly before
   OPERATOR  29    <<# (tbool, tstzspan),
+  OPERATOR  29    <<# (tbool, tstzspanset),
   OPERATOR  29    <<# (tbool, tbool),
   -- strictly after
   OPERATOR  30    #>> (tbool, tstzspan),
+  OPERATOR  30    #>> (tbool, tstzspanset),
   OPERATOR  30    #>> (tbool, tbool),
   -- overlaps or after
   OPERATOR  31    #&> (tbool, tstzspan),
+  OPERATOR  31    #&> (tbool, tstzspanset),
   OPERATOR  31    #&> (tbool, tbool),
   -- ever overlaps
   OPERATOR  36    ?&& (tbool, tstzspan),
+  OPERATOR  36    ?&& (tbool, tstzspanset),
   -- always overlaps
   OPERATOR  37    %&& (tbool, tstzspan),
+  OPERATOR  37    %&& (tbool, tstzspanset),
   -- functions
   FUNCTION  1 tbool_gist_consistent(internal, tbool, smallint, oid, internal),
   FUNCTION  2 span_gist_union(internal, internal),
@@ -269,6 +277,7 @@ CREATE OPERATOR CLASS tgeompoint_mrtree_control_ops
   OPERATOR  2    &< (tgeompoint, tgeompoint),
   -- overlaps
   OPERATOR  3    && (tgeompoint, tstzspan),
+  OPERATOR  3    && (tgeompoint, tstzspanset),
   OPERATOR  3    && (tgeompoint, stbox),
   OPERATOR  3    && (tgeompoint, tgeompoint),
   -- overlaps or right
@@ -279,14 +288,17 @@ CREATE OPERATOR CLASS tgeompoint_mrtree_control_ops
   OPERATOR  5    >> (tgeompoint, tgeompoint),
   -- same
   OPERATOR  6    ~= (tgeompoint, tstzspan),
+  OPERATOR  6    ~= (tgeompoint, tstzspanset),
   OPERATOR  6    ~= (tgeompoint, stbox),
   OPERATOR  6    ~= (tgeompoint, tgeompoint),
   -- contains
   OPERATOR  7    @> (tgeompoint, tstzspan),
+  OPERATOR  7    @> (tgeompoint, tstzspanset),
   OPERATOR  7    @> (tgeompoint, stbox),
   OPERATOR  7    @> (tgeompoint, tgeompoint),
   -- contained by
   OPERATOR  8    <@ (tgeompoint, tstzspan),
+  OPERATOR  8    <@ (tgeompoint, tstzspanset),
   OPERATOR  8    <@ (tgeompoint, stbox),
   OPERATOR  8    <@ (tgeompoint, tgeompoint),
   -- overlaps or below
@@ -303,6 +315,7 @@ CREATE OPERATOR CLASS tgeompoint_mrtree_control_ops
   OPERATOR  12    |&> (tgeompoint, tgeompoint),
   -- adjacent
   OPERATOR  17    -|- (tgeompoint, tstzspan),
+  OPERATOR  17    -|- (tgeompoint, tstzspanset),
   OPERATOR  17    -|- (tgeompoint, stbox),
   OPERATOR  17    -|- (tgeompoint, tgeompoint),
   -- nearest approach distance
@@ -311,18 +324,22 @@ CREATE OPERATOR CLASS tgeompoint_mrtree_control_ops
   OPERATOR  25    |=| (tgeompoint, geometry) FOR ORDER BY pg_catalog.float_ops,
   -- overlaps or before
   OPERATOR  28    &<# (tgeompoint, tstzspan),
+  OPERATOR  28    &<# (tgeompoint, tstzspanset),
   OPERATOR  28    &<# (tgeompoint, stbox),
   OPERATOR  28    &<# (tgeompoint, tgeompoint),
   -- strictly before
   OPERATOR  29    <<# (tgeompoint, tstzspan),
+  OPERATOR  29    <<# (tgeompoint, tstzspanset),
   OPERATOR  29    <<# (tgeompoint, stbox),
   OPERATOR  29    <<# (tgeompoint, tgeompoint),
   -- strictly after
   OPERATOR  30    #>> (tgeompoint, tstzspan),
+  OPERATOR  30    #>> (tgeompoint, tstzspanset),
   OPERATOR  30    #>> (tgeompoint, stbox),
   OPERATOR  30    #>> (tgeompoint, tgeompoint),
   -- overlaps or after
   OPERATOR  31    #&> (tgeompoint, tstzspan),
+  OPERATOR  31    #&> (tgeompoint, tstzspanset),
   OPERATOR  31    #&> (tgeompoint, stbox),
   OPERATOR  31    #&> (tgeompoint, tgeompoint),
   -- overlaps or front

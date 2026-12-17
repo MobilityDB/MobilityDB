@@ -130,6 +130,8 @@ int main(void)
   /* Initialize MEOS */
   meos_initialize();
   meos_initialize_timezone("UTC");
+  /* The Danish Maritime Authority writes its timestamps day first */
+  meos_set_datestyle("ISO, DMY", NULL);
 
   /* Get start time */
   clock_t t = clock();

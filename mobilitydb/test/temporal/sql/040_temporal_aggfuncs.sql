@@ -358,8 +358,10 @@ SELECT appendInstant(inst), appendInstant(inst, 'step'),
   appendInstant(inst, 'step', interval '1 day')
 FROM (VALUES (ttext 'AA@2001-01-01')) t(inst);
 -- A type without a distance takes no maximum distance
+\set VERBOSITY terse
 SELECT appendInstant(inst, 'step', 1.0, interval '1 day')
 FROM (VALUES (ttext 'AA@2001-01-01')) t(inst);
+\set VERBOSITY default
 
 WITH temp(inst) AS (
   SELECT tint(extract(day from d)::int % 2, d)

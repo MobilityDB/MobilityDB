@@ -153,7 +153,7 @@ int main(void)
       continue;
     }
 
-    dist = geom_distance2d(rec.the_geom, point);
+    dist = geo_distance(rec.the_geom, point, true);
     if (dist < min_dist)
       min_dist = dist;
     free(rec.the_geom);

@@ -180,7 +180,7 @@ geodetic_to_ecef(const SPHEROID *s, double lon, double lat, double h,
 {
   double lam = lon * (M_PI / 180.0), phi = lat * (M_PI / 180.0);
   double sphi = sin(phi), cphi = cos(phi);
-  double N = s->a / sqrt(1.0 - s->e_sq * sphi * sphi);
+  double N = prime_vertical_radius(s->a, s->e_sq, sphi);
   *X = (N + h) * cphi * cos(lam);
   *Y = (N + h) * cphi * sin(lam);
   *Z = (N * (1.0 - s->e_sq) + h) * sphi;
@@ -216,7 +216,7 @@ ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
     phi = atan2(Z + ep2 * b * st * st * st, p - e2 * a * ct * ct * ct);
   }
   double sphi = sin(phi), cphi = cos(phi);
-  double N = a / sqrt(1.0 - e2 * sphi * sphi);
+  double N = prime_vertical_radius(a, e2, sphi);
   /* Near the poles the height is read along the axis, since p / cos(phi)
    * loses all of its precision there */
   *h = (fabs(cphi) > 0.1) ? p / cphi - N : Z / sphi - N * (1.0 - e2);
@@ -330,34 +330,68 @@ pose_compose_values(const double *parent, const double *child, bool hasz,
  * Interpolation function
  *****************************************************************************/
 
-/* The dot product of the quaternions of a 3D pose segment above which
- * #posesegm_interpolate interpolates them linearly and normalizes (NLERP),
- * and below which spherically (SLERP) */
-#define POSE_NLERP_DOT 0.9995
-
 /**
  * @brief Return the dot product of the quaternions of a 3D pose segment, the
  * second brought to the hemisphere of the first, and set in @p sign the sign
  * that brings it there
- * @details The one evaluation of the dot product that #posesegm_interpolate
- * and the 3D locate (#posesegm_locate) read, so that the curve the locate
- * follows is the one the interpolation takes, NLERP above #POSE_NLERP_DOT,
- * SLERP below, and the angle between two poses (#pose_angular_distance) and
- * the travel of a rigid geometry read too
+ * @details The hemisphere that the relative rotation of a segment
+ * (#pose3d_relative_halfangle) and the 3D locate (#pose3dsegm_locate) read,
+ * and with them the interpolation, the angle between two poses and the travel
+ * of a rigid geometry. The sign
+ * is that of the exact dot product, -1 where it is negative: the sum of the
+ * four products in doubles decides it where it lies beyond the bound of its
+ * rounding, and the exact sum (#square_products_sign) elsewhere, so that the
+ * hemisphere, and with it the direction of the turn, is that of the stored
+ * quaternions
  * @param[in] q1,q2 The quaternions (W, X, Y, Z)
- * @param[out] sign 1, or -1 where the dot product is negative
+ * @param[out] sign 1, or -1 where the exact dot product is negative
  */
 double
 pose3d_quaternion_dot(const double *q1, const double *q2, double *sign)
 {
   double dot = q1[0] * q2[0] + q1[1] * q2[1] + q1[2] * q2[2] + q1[3] * q2[3];
-  *sign = 1.0;
-  if (dot < 0.0)
+  double mag = fabs(q1[0] * q2[0]) + fabs(q1[1] * q2[1]) +
+    fabs(q1[2] * q2[2]) + fabs(q1[3] * q2[3]);
+  /* The filter of #point_segment_dot_sign_inputs, then the exact sign */
+  double bound = 8.0 * DBL_EPSILON * mag + DBL_MIN;
+  int sg;
+  if (isfinite(bound) && fabs(dot) > bound)
+    sg = (dot > 0.0) - (dot < 0.0);
+  else
   {
-    *sign = -1.0;
-    dot = -dot;
+    const double factor[4] = {1.0, 1.0, 1.0, 1.0};
+    sg = square_products_sign(q1, q2, factor, 4);
   }
-  return dot;
+  *sign = (sg < 0) ? -1.0 : 1.0;
+  return (sg < 0) ? - dot : dot;
+}
+
+/**
+ * @brief Return the half-angle by which a 3D pose segment turns, setting in
+ * @p pw and @p pv its relative rotation `s q2 q1*` in doubles
+ * @details The rotation of the segment, the second quaternion brought to the
+ * hemisphere of the first by the exact sign of their dot product
+ * (#pose3d_quaternion_dot), turns about the axis @p pv by twice
+ * `atan2(|pv|, pw)`, in [0, 90] degrees, the angle #posesegm_interpolate
+ * turns by at one rate and the angle between the two orientations
+ * (#pose_angular_distance)
+ * @param[in] q1,q2 The quaternions (W, X, Y, Z)
+ * @param[out] pw,pv The scalar and vector parts of the relative rotation
+ * @param[out] pnorm The norm of @p pv, where not NULL
+ */
+double
+pose3d_relative_halfangle(const double *q1, const double *q2, double *pw,
+  double *pv, double *pnorm)
+{
+  double s;
+  (void) pose3d_quaternion_dot(q1, q2, &s);
+  /* (s q2) q1*, the conjugate of q1 negating its vector part */
+  pose_quaternion_mul(s * q2[0], s * q2[1], s * q2[2], s * q2[3], q1[0],
+    - q1[1], - q1[2], - q1[3], pw, &pv[0], &pv[1], &pv[2]);
+  double sv = sqrt(pv[0] * pv[0] + pv[1] * pv[1] + pv[2] * pv[2]);
+  if (pnorm)
+    *pnorm = sv;
+  return atan2(sv, *pw);
 }
 
 /**
@@ -402,16 +436,17 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
     double theta_delta = end->data[2] - start->data[2];
     /* The pose turns where its two angles differ, however little, as
      * #posesegm_locate reads it: the difference of two distinct doubles is
-     * never 0. If fabs(theta_delta) == M_PI: Always turn counter-clockwise */
+     * never 0. It turns the shortest way, a half turn counter-clockwise, the
+     * way decided on the exact difference of its angles (#angle_step_turns),
+     * as #posesegm_locate decides it */
+    int turns = angle_step_turns(start->data[2], end->data[2]);
     if (theta_delta == 0.0)
       theta = start->data[2];
-    else if (theta_delta > 0 && fabs(theta_delta) <= M_PI)
+    else if (turns == 0)
       theta = start->data[2] + theta_delta * ratio;
-    else if (theta_delta > 0 && fabs(theta_delta) > M_PI)
+    else if (turns < 0)
       theta = end->data[2] + (2 * M_PI - theta_delta) * (1 - ratio);
-    else if (theta_delta < 0 && fabs(theta_delta) < M_PI)
-      theta = start->data[2] + theta_delta * ratio;
-    else /* (theta_delta < 0 && fabs(theta_delta) >= M_PI) */
+    else
       theta = start->data[2] + (2 * M_PI + theta_delta) * ratio;
     if (theta > M_PI)
       theta = theta - 2 * M_PI;
@@ -423,41 +458,23 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
     double x = start->data[0] + (end->data[0] - start->data[0]) * ratio;
     double y = start->data[1] + (end->data[1] - start->data[1]) * ratio;
     double z = start->data[2] + (end->data[2] - start->data[2]) * ratio;
-    double W, W1 = start->data[3], W2 = end->data[3];
-    double X, X1 = start->data[4], X2 = end->data[4];
-    double Y, Y1 = start->data[5], Y2 = end->data[5];
-    double Z, Z1 = start->data[6], Z2 = end->data[6];
-    double sign;
-    double dot = pose3d_quaternion_dot(start->data + 3, end->data + 3, &sign);
-    W2 *= sign;
-    X2 *= sign;
-    Y2 *= sign;
-    Z2 *= sign;
-    if (dot > POSE_NLERP_DOT)
+    /* The rotation turns about one axis at one rate by the half-angle
+     * alpha of the relative rotation p = (pw, pv) = s q2 q1*, s the
+     * hemisphere of q2 (#pose3d_quaternion_dot): the pose at the ratio is
+     * (cos(ratio alpha), sin(ratio alpha) pv / |pv|) q1, at every angle */
+    const double *q1 = start->data + 3;
+    double pw, pv[3], sv;
+    double alpha = pose3d_relative_halfangle(q1, end->data + 3, &pw, pv,
+      &sv);
+    double W = q1[0], X = q1[1], Y = q1[2], Z = q1[3];
+    if (sv > 0.0)
     {
-      W = W1 + (W2 - W1) * ratio;
-      X = X1 + (X2 - X1) * ratio;
-      Y = Y1 + (Y2 - Y1) * ratio;
-      Z = Z1 + (Z2 - Z1) * ratio;
+      double phi = ratio * alpha;
+      double c = cos(phi), k = sin(phi) / sv;
+      pose_quaternion_mul(c, k * pv[0], k * pv[1], k * pv[2], q1[0], q1[1],
+        q1[2], q1[3], &W, &X, &Y, &Z);
     }
-    else
-    {
-      double theta_0 = acos(dot);
-      double theta = theta_0 * ratio;
-      double sin_theta = sin(theta);
-      double sin_theta_0 = sin(theta_0);
-      double s1 = cos(theta) - dot * sin_theta / sin_theta_0;
-      double s2 = sin_theta / sin_theta_0;
-      W = W1 * s1 + W2 * s2;
-      X = X1 * s1 + X2 * s2;
-      Y = Y1 * s1 + Y2 * s2;
-      Z = Z1 * s1 + Z2 * s2;
-    }
-    /* Normalise back to unit norm to absorb the floating-point drift the
-     * SLERP / LERP step introduces. Divide by sqrt(|q|^2) — the previous
-     * code divided by |q|^2 itself, which is a no-op on an exact unit
-     * quaternion and over-corrects by ~2x on small drift, and so failed
-     * to keep |q| = 1 over long compositions. */
+    /* The quaternion is brought to unit norm, dividing by sqrt(|q|^2) */
     double norm = sqrt(W * W + X * X + Y * Y + Z * Z);
     W /= norm;
     X /= norm;
@@ -607,27 +624,8 @@ pose2dsegm_ratio(const Pose *start, const Pose *end, const Pose *value,
     *ratio = pos;
     return true;
   }
-  /* The whole turns of the angle's step, `D = a1 - a0` against M_PI: the
-   * double nearest D is above or below M_PI only where D is, rounding being
-   * monotone, so D is read exactly only where that double is +-M_PI */
-  int kd = 0;
-  double dd = p1[2] - p0[2];
-  if (dd > M_PI)
-    kd = -1;
-  else if (dd < -M_PI)
-    kd = 1;
-  else if (dd == M_PI || dd == -M_PI)
-  {
-    DyadicWideArena arena, *ar = &arena;
-    dyadic_wide_arena_init(ar);
-    const DyadicWide *d = dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, p1[2]), p0[2], -1);
-    if (dyadic_wide_add_double(ar, d, M_PI, -1)->sign > 0)
-      kd = -1;
-    else if (dyadic_wide_add_double(ar, d, M_PI, 1)->sign <= 0)
-      kd = 1;
-    dyadic_wide_arena_free(ar);
-  }
+  /* The whole turns of the angle's step, decided exactly */
+  int kd = angle_step_turns(p0[2], p1[2]);
   PoseRatio ang = {p0[2], p1[2], p[2], kd, 0};
   /* A step taking no whole turn keeps the angles in (-M_PI, M_PI], so the
    * value's angle is read as it is: it lies strictly between the two where
@@ -670,153 +668,165 @@ pose_ratio_value(const PoseRatio *r)
 }
 
 /*****************************************************************************
- * The exact SLERP parameter of a 3D pose
+ * The exact parameter of a 3D pose
  *
- * On the SLERP side of a 3D pose segment, #posesegm_interpolate turns from
- * q1 by t theta0, theta0 = acos(d) for the dot product d it computes, a double
- * in [0, 0.9995], so the quaternion a q1 + b q2, a and b positive, lies at the
- * parameter t where phi = t theta0, phi = atan2(b s, a + b d), s = sqrt(1 -
- * d^2). Whether that t is the ratio p / q of the position, in lowest terms, is
- * decided exactly in the imaginary quadratic field F = Q(sqrt(D)), D = d^2 -
- * 1, where sqrt(D) is i s: z = d + sqrt(D) = e^(i theta0) and
- * w^2 = (X + b sqrt(D)) / (X - b sqrt(D)) = e^(2 i phi), X = a + b d, are
- * numbers of F, and q phi = p theta0 holds where (w^2)^q = (z^2)^p, that is
- * (X + b sqrt(D))^q = (z^2)^p (X - b sqrt(D))^q, and |q phi - p theta0| < 90
- * degrees, which certified bounds on the two angles tell.
+ * A 3D pose segment from q1 to q2 turns about one axis at one rate
+ * (#posesegm_interpolate): with p = s q2 q1* = (w, v), s the sign of the exact
+ * dot product of q1 and q2, the pose at the ratio t is
+ * (cos(t alpha), sin(t alpha) v / |v|) q1, alpha = atan2(|v|, w), the
+ * half-angle of p, in [0, 90] degrees. A quaternion q, brought to the
+ * hemisphere of q1, lies on that curve at the ratio t where its relative
+ * rotation pn = q q1* = (wn, vn) turns about the same axis in the same
+ * direction, vn = lambda v with lambda >= 0, and by the half-angle t alpha.
+ * Every component of p and pn is a sum of products of the stored doubles,
+ * held exactly, so the axis is two exact signs, and whether the half-angles
+ * are in the ratio t = p / q is decided in the imaginary quadratic field
+ * F = Q(sqrt(-S)), S = v . v (#atan2_ratio_eq_exact): z = w + sqrt(-S)
+ * and zn = S wn + (vn . v) sqrt(-S) have the arguments alpha and alpha_n, and
+ * q alpha_n = p alpha holds where zn^(2q) conj(z)^(2p) is a positive real
+ * number of F and |q alpha_n - p alpha| < 90 degrees, which certified bounds
+ * on the two angles tell.
  *
- * The denominator q is bounded where z is not a root of unity. With
- * gcd(p, q) = 1 and a p + b' q = 1, u = (w^2)^a (z^2)^b' is a number of F with
- * u^q = z^2, so the absolute heights satisfy h(z^2) = q h(u). The minimal
- * polynomial of z is 2^(k-1) x^2 - m x + 2^(k-1) for d = m / 2^k, m odd, and
- * both its roots lie on the unit circle, so h(z) = (k - 1) log 2 / 2. A number
- * u of F on the unit circle that is not a root of unity is not an algebraic
- * integer (Kronecker's theorem: an algebraic integer all of whose conjugates
- * lie on the unit circle is a root of unity), so its minimal polynomial has a
- * leading coefficient of at least 2 and h(u) >= log 2 / 2. Hence
- * q <= 2 (k - 1): a ratio of the position with a larger denominator is not
- * the parameter of the rotation. By Niven's theorem z is a root of unity, d
- * being rational and in [0, 1), only for d = 0 and d = 1/2, theta0 being 90
- * and 60 degrees; there (w^2)^q is a root of unity, so w^2 is a root of unity
- * of F, of order dividing 12, and phi is a multiple of 15 degrees.
+ * The exponents are bounded where e = z / conj(z) = e^(2 i alpha) is not a
+ * root of unity. With gcd(p, q) = 1, en^q = e^p gives u in F with en = u^p
+ * and e = u^q, so the absolute heights satisfy h(e) = q h(u). The primitive
+ * polynomial of e is A x^2 - B x + A, A and B the integers w^2 + S and
+ * 2 (w^2 - S) brought to coprime terms, and both its roots lie on the unit
+ * circle, so h(e) = log(A) / 2. A number u of F on the unit circle that is not
+ * a root of unity is not an algebraic integer (Kronecker's theorem: an
+ * algebraic integer all of whose conjugates lie on the unit circle is a root
+ * of unity), so its primitive polynomial has a leading coefficient of at least
+ * 2 and h(u) >= log 2 / 2. Hence q <= log2(A): a ratio of the position with a
+ * larger denominator is not the parameter of the rotation, and p is bounded
+ * the same way by en. By Niven's theorem e is a root of unity, its cosine
+ * (w^2 - S) / (w^2 + S) being rational, only where that cosine is 1, 1/2, 0,
+ * -1/2 or -1, 2 alpha being 0, 60, 90, 120 or 180 degrees, recognized
+ * exactly; two such angles compare in integers.
  *
  * The arithmetic of F is the shared tower of square roots (#Tower) at depth
- * 1, a + b sqrt(D), in a wide #DyadicCtx, and the ratio of the position is
+ * 1, a + b sqrt(-S), in a wide #DyadicCtx, and the ratio of the position is
  * recognized as p / q by #wide_frac_small_denominator.
  *****************************************************************************/
 
 /**
- * @brief Return true where the SLERP parameter of the quaternion a q1 + b q2,
- * a and b positive, equals the ratio N / Dn of the position, decided exactly
- * @details As the section above states: the ratio as p / q in lowest terms,
- * which a denominator above 2 (k - 1) cannot be where z is not a root of
- * unity, and the equality (X + b sqrt(D))^q = (z^2)^p (X - b sqrt(D))^q in
- * the field with |q phi - p theta0| < 90 degrees by certified bounds; for
- * d = 0 and 1/2, w^2 a root of unity and phi = 15 j degrees
- * @param[in] ctx The wide context of the exact numbers (#DyadicCtx), whose
- * arena holds them
- * @param[in] A,B The positive coefficients a and b, exact
- * @param[in] d The dot product the interpolation computes, in [0, 0.9995]
- * @param[in] r The ratio of the position, exact, its denominator positive
- * @param[in] t That ratio, as a long double
- * @param[in] phi,theta The bounds on phi and theta0 in degrees the caller
- * holds
+ * @brief Set @p r to the relative rotation `b a*` of two quaternions,
+ * exactly, @p b already brought to the hemisphere of @p a
+ * @details The quaternion product of `b = (bw, bv)` and the conjugate of
+ * `a = (aw, av)` is `(bw aw + bv . av, aw bv - bw av - bv x av)`, each
+ * component a sum of products of doubles (#square_products_wide); its scalar
+ * part is the dot product of the two, at least 0
+ * @param[in] ar Arena of the result
+ * @param[in] a,b The quaternions (W, X, Y, Z)
+ * @param[out] r The components (W, X, Y, Z) of the relative rotation
+ */
+static void
+pose3d_relative_wide(DyadicWideArena *ar, const double *a, const double *b,
+  DyadicWide **r)
+{
+  const double lw[4] = {b[0], b[1], b[2], b[3]};
+  const double rw[4] = {a[0], a[1], a[2], a[3]};
+  const double one[4] = {1.0, 1.0, 1.0, 1.0};
+  const double fv[4] = {1.0, -1.0, -1.0, 1.0};
+  r[0] = square_products_wide(ar, lw, rw, one, 4);
+  /* aw bx - bw ax - by az + bz ay */
+  const double lx[4] = {a[0], b[0], b[2], b[3]};
+  const double rx[4] = {b[1], a[1], a[3], a[2]};
+  r[1] = square_products_wide(ar, lx, rx, fv, 4);
+  /* aw by - bw ay - bz ax + bx az */
+  const double ly[4] = {a[0], b[0], b[3], b[1]};
+  const double ry[4] = {b[2], a[2], a[1], a[3]};
+  r[2] = square_products_wide(ar, ly, ry, fv, 4);
+  /* aw bz - bw az - bx ay + by ax */
+  const double lz[4] = {a[0], b[0], b[1], b[2]};
+  const double rz[4] = {b[3], a[3], a[2], a[1]};
+  r[3] = square_products_wide(ar, lz, rz, fv, 4);
+}
+
+/**
+ * @brief Return true where two relative rotations turn about one axis in one
+ * direction, decided exactly: the cross product of their vector parts is 0
+ * and, where the first turns, their dot product is positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] pn,pd The relative rotations (W, X, Y, Z), exact
  */
 static bool
-pose_slerp_ratio_exact(DyadicCtx *ctx, const DyadicWide *A,
-  const DyadicWide *B, double d, const WideFrac *r, long double t,
-  DDBound phi, DDBound theta)
+pose3d_same_axis(DyadicWideArena *ar, DyadicWide *const *pn,
+  DyadicWide *const *pd)
+{
+  DyadicWide *n[3];
+  wide_cross3(ar, pn + 1, pd + 1, n);
+  return wide_vec_is_zero(n) && (wide_vec_is_zero(pn + 1) ||
+    wide_sign(wide_dot(ar, pn + 1, pd + 1, 3)) > 0);
+}
+
+/* The rotations of @p q2 and of @p q relative to @p q1, in @p pd and @p pn,
+ * and the squares of the norms of their vector parts, exactly */
+static void
+pose3d_relative_pair(DyadicWideArena *ar, const double *q1, const double *q2,
+  const double *q, DyadicWide **pn, DyadicWide **pd, const DyadicWide **Sn,
+  const DyadicWide **S)
+{
+  pose3d_relative_wide(ar, q1, q2, pd);
+  pose3d_relative_wide(ar, q1, q, pn);
+  *S = wide_dot(ar, pd + 1, pd + 1, 3);
+  *Sn = wide_dot(ar, pn + 1, pn + 1, 3);
+  return;
+}
+
+/**
+ * @brief Return the sign of `alpha_n - t alpha_d`, the half-angles of two
+ * rotations about one axis in one direction against the ratio @p t, or 2
+ * where it is not decided: the bounded pairs of doubles of the two angles
+ * (#atan2_ratio_cmp, its first tier) separate most ratios that differ, the
+ * field of the rotation decides whether the ratio holds
+ * (#atan2_ratio_eq_exact), so that a ratio which holds is never read at a
+ * precision raised in vain, and certified enclosures of the angles give the
+ * sign of one that does not
+ * @param[in] ctx The wide context of the exact numbers
+ * @param[in] pn,pd The relative rotations (W, X, Y, Z), exact, `vd` not 0
+ * @param[in] Sn,S The squares of the norms of their vector parts
+ * @param[in] t The ratio, in [0, 1], its denominator positive
+ * @param[in] tval That ratio, as a long double
+ */
+static int
+pose3d_halfangle_ratio_cmp(DyadicCtx *ctx, DyadicWide *const *pn,
+  DyadicWide *const *pd, const DyadicWide *Sn, const DyadicWide *S,
+  const WideFrac *t, long double tval)
 {
   DyadicWideArena *ar = &ctx->warena;
-  const DyadicWide *dw = dyadic_wide_of_double(ar, d);
-  const DyadicWide *d2 = dyadic_wide_mul(ar, dw, dw);
-  const DyadicWide *D = dyadic_wide_add_signed(ar, d2, 1,
-    dyadic_wide_of_int64(ar, 1), -1);
-  const DyadicWide *X = dyadic_wide_add_signed(ar, A, 1,
-    dyadic_wide_mul(ar, B, dw), 1);
-  /* F as the tower of the one root sqrt(D) (#Tower), its numbers
-   * a + b sqrt(D) */
-  Tower tw = {0};
-  tw.depth = 1;
-  tower_set(ctx, dx_of_wide(D), 0, tw.h[0].c);
-  DyadicX wp[2] = {dx_of_wide(X), dx_of_wide(B)};
-  DyadicX wm[2] = {dx_of_wide(X), dx_of_wide(dyadic_wide_signed(ar, B, -1))};
-  DyadicX lhs[2], rhs[2], prod[2], gap[2];
-  if (d == 0.0 || d == 0.5)
+  if (Sn->sign != 0)
   {
-    /* z is a root of unity: w^2 must be one of F, of order dividing 12 */
-    tower_pow_k(ctx, &tw, wp, 12, 1, lhs);
-    tower_pow_k(ctx, &tw, wm, 12, 1, rhs);
-    tower_sub_k(ctx, lhs, rhs, 1, gap);
-    if (! tower_zero_k(ctx, gap, 1))
-      return false;
-    /* phi = 15 j degrees, j read on the bound of phi */
-    long double v = (long double) phi.hi + phi.lo;
-    int64 j = llrintl(v / 15.0L);
-    if (fabsl(v - 15.0L * j) + phi.e >= 7.5L)
-      return false;
-    /* t = 15 j / theta0 */
-    WideFrac tj = {dyadic_wide_of_int64(ar, 15 * j),
-      dyadic_wide_of_int64(ar, (d == 0.0) ? 90 : 60)};
-    return wide_frac_cmp(ar, r, &tj) == 0;
+    int result = atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, 0);
+    if (result != 2)
+      return result;
   }
-  /* The bound on the denominator: q <= 2 (k - 1), d = m / 2^k, m odd */
-  int64 k = - double_lowest_set_bit(d);
-  if (k <= 1)
-    return false;
-  /* The ratio as p / q, q <= 2 (k - 1) */
-  int64 p, q, qmax = 2 * (k - 1);
-  if (! wide_frac_small_denominator(ar, r, t, qmax, &p, &q))
-    return false;
-  /* (X + b sqrt(D))^q = (z^2)^p (X - b sqrt(D))^q, z^2 = 2 d^2 - 1 +
-   * 2 d sqrt(D) */
-  DyadicX z[2] = {dx_of_wide(dw), dx_val(ctx, 1.0)}, z2[2], z2p[2];
-  tower_mul_k(ctx, &tw, z, z, 1, z2);
-  tower_pow_k(ctx, &tw, wp, q, 1, lhs);
-  tower_pow_k(ctx, &tw, z2, p, 1, z2p);
-  tower_pow_k(ctx, &tw, wm, q, 1, rhs);
-  tower_mul_k(ctx, &tw, z2p, rhs, 1, prod);
-  tower_sub_k(ctx, lhs, prod, 1, gap);
-  if (! tower_zero_k(ctx, gap, 1))
-    return false;
-  /* q phi = p theta0 modulo 180 degrees: the bounds tell they differ by less
-   * than 90 */
-  DDBound qb, pb;
-  if (! ddb_set_int64(q, &qb) || ! ddb_set_int64(p, &pb))
-    return false;
-  DDBound diff = ddb_sub(ddb_mul(qb, phi), ddb_mul(pb, theta));
-  DDBound right = {90.0, 0.0, 0.0};
-  return ddb_sign(ddb_sub(right, diff)) > 0 &&
-    ddb_sign(ddb_add(right, diff)) > 0;
+  /* The vector parts are parallel in one direction, so |vn| |vd| = vn . vd */
+  if (atan2_ratio_eq_exact(ctx, S, pd[0], Sn, pn[0],
+      wide_dot(ar, pn + 1, pd + 1, 3), t, tval))
+    return 0;
+  return (Sn->sign != 0) ?
+    atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, ANGLE_LAST_BITS) : 2;
 }
 
 /**
  * @brief Return whether a 3D pose lies strictly inside a 3D pose segment,
- * decided exactly, setting in @p ratio the ratio it lies at
- * @details The segment moves its position linearly and its quaternion along
- * the short arc from q1 to q2, the second brought to the hemisphere of the
- * first, normalized linearly (NLERP) or spherically (SLERP) as
- * #pose3d_quaternion_dot decides for #posesegm_interpolate. The position is
- * located as a point is (#pointsegm_meet_coord). Both curves run in the plane
- * of q1 and q2 between them, so the quaternion q of the pose lies on the
- * segment where `q = a q1 + b q2` with a and b of one strict sign, a negative
- * pair being the same rotation: a and b are ratios of 2x2 determinants of
- * doubles, and the plane is the remaining 3x3 determinants being zero, each an
- * exact sign. The parameter of the rotation is then `b / (a + b)` on the NLERP
- * side, compared with the ratio of the position by an exact sign. On the SLERP
- * side #posesegm_interpolate turns by `t acos(d)`, d the dot product it
- * computes, so `a q1 + b q2` lies at `t = atan2(b s, a + b d) / atan2(s, d)`,
- * `s = sqrt(1 - d^2)`, compared with the ratio of the position first through
- * certified bounds on the two angles (#ddb_atan2_degrees_bound), which
- * decide every ratio they separate from the position's, and else exactly in
- * the field of the rotation (#pose_slerp_ratio_exact)
+ * decided exactly, setting in @p loc the place it lies at
+ * @details The segment moves its position linearly and turns its quaternion
+ * about one axis at one rate (#posesegm_interpolate). The position is located
+ * as a point is (#pointsegm_meet_coord). The quaternion q of the pose, brought
+ * to the hemisphere of q1, lies on the segment where its rotation relative to
+ * q1 turns about the axis of the segment's, in its direction, two exact signs,
+ * by the fraction of the segment's half-angle that the ratio of the position
+ * states, decided exactly (#pose3d_halfangle_ratio_cmp)
  * @param[in] start,end The 3D poses of the segment
  * @param[in] value The 3D pose to locate
- * @param[out] ratio The ratio it lies at
+ * @param[out] loc The place it lies at: the ratio of the position, or the
+ * ratio of the half-angles where the position stands still (#PoseLocation)
  * @return True where the pose lies on the segment
  */
 static bool
 pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
-  long double *ratio)
+  PoseLocation *loc)
 {
   const double *p0 = start->data, *p1 = end->data, *p = value->data;
   /* The position, located as a point is (#pose_position_locate) */
@@ -827,7 +837,7 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   /* The quaternions, the second in the hemisphere of the first */
   const double *a = p0 + 3, *q = p + 3;
   double sign;
-  double dot = pose3d_quaternion_dot(a, p1 + 3, &sign);
+  (void) pose3d_quaternion_dot(a, p1 + 3, &sign);
   double b[4];
   for (int i = 0; i < 4; i++)
     b[i] = sign * p1[3 + i];
@@ -837,163 +847,86 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   {
     if (! pose3d_segment_translates(start, value) || ! moves)
       return false;
-    *ratio = pose_ratio_value(&pos);
+    *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
     return true;
   }
-  /* A pair of coordinates in which q1 and q2 span the plane */
-  int ci = -1, cj = -1, ms = 0;
-  for (int i = 0; i < 4 && ms == 0; i++)
-    for (int j = i + 1; j < 4 && ms == 0; j++)
+  /* The rotations of q2 and q relative to q1, each brought to the
+   * hemisphere of q1 (#pose3d_relative_wide): q lies on the curve where its
+   * rotation turns about the axis of the segment's, in its direction, by the
+   * fraction of its half-angle that the ratio states */
+  double sq;
+  (void) pose3d_quaternion_dot(a, q, &sq);
+  double c[4];
+  for (int i = 0; i < 4; i++)
+    c[i] = sq * q[i];
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  DyadicWide *pd[4], *pn[4];
+  const DyadicWide *Sn, *S;
+  pose3d_relative_pair(ar, a, b, c, pn, pd, &Sn, &S);
+  bool on = pose3d_same_axis(ar, pn, pd);
+  if (S->sign == 0)
+  {
+    /* Two quaternions of one rotation that differ by a positive factor hold
+     * that rotation along the segment */
+    dyadic_ctx_free(&ctx);
+    if (Sn->sign != 0 || ! moves)
+      return false;
+    *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
+    return true;
+  }
+  if (on && ! moves)
+  {
+    /* The parameter of the rotation on its curve, for a position at rest,
+     * strictly inside where 0 < alpha_n < alpha: vn is not 0 and
+     * sin(alpha - alpha_n) > 0, the sign of S wn - (vn . v) w; it is the
+     * ratio of the two half-angles (#pose_location_cmp) */
+    on = Sn->sign != 0 && dyadic_wide_cmp(dyadic_wide_mul(ar, S, pn[0]),
+      dyadic_wide_mul(ar, wide_dot(ar, pn + 1, pd + 1, 3), pd[0])) > 0;
+    dyadic_ctx_free(&ctx);
+    if (on)
     {
-      ms = cross_product_sign(0.0, 0.0, a[i], a[j], 0.0, 0.0, b[i], b[j]);
-      if (ms != 0)
+      loc->halfangle = true;
+      for (int i = 0; i < 4; i++)
       {
-        ci = i;
-        cj = j;
+        loc->q1[i] = a[i];
+        loc->q2[i] = b[i];
+        loc->q[i] = c[i];
       }
     }
-  if (ms == 0)
+    return on;
+  }
+  if (on)
+  {
+    /* The ratio of the half-angles against that of the position */
+    WideFrac r = pose_ratio_frac(ar, &pos);
+    on = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &r,
+      pose_ratio_value(&pos)) == 0;
+  }
+  dyadic_ctx_free(&ctx);
+  if (! on)
     return false;
-  /* q = alpha q1 + beta q2 in those coordinates, alpha and beta of one
-   * strict sign */
-  int sa = cross_product_sign(0.0, 0.0, q[ci], q[cj], 0.0, 0.0, b[ci], b[cj]) *
-    ms;
-  int sb = cross_product_sign(0.0, 0.0, a[ci], a[cj], 0.0, 0.0, q[ci], q[cj]) *
-    ms;
-  if (sa == 0 || sb == 0 || sa != sb)
-    return false;
-  /* The other two coordinates in the plane: q lies in the plane of q1 and q2
-   * where, in each, the determinant of the rows q, q1, q2 over the columns
-   * (l, ci, cj) is zero (#vector_triple_sign) */
-  const double origin[3] = {0.0, 0.0, 0.0};
-  for (int l = 0; l < 4; l++)
-  {
-    if (l == ci || l == cj)
-      continue;
-    const double qv[3] = {q[l], q[ci], q[cj]}, av[3] = {a[l], a[ci], a[cj]},
-      bv[3] = {b[l], b[ci], b[cj]};
-    if (vector_triple_sign(origin, qv, origin, av, origin, bv) != 0)
-      return false;
-  }
-  /* The parameter of the rotation on its curve, for a position at rest */
-  if (! moves)
-  {
-    long double na = fabsl((long double) q[ci] * b[cj] -
-      (long double) q[cj] * b[ci]);
-    long double nb = fabsl((long double) a[ci] * q[cj] -
-      (long double) a[cj] * q[ci]);
-    long double sd = sqrtl(1.0L - (long double) dot * dot);
-    *ratio = (dot > POSE_NLERP_DOT) ? nb / (na + nb) :
-      atan2l(nb * sd, na + nb * dot) / atan2l(sd, (long double) dot);
-    return true;
-  }
-  /* The rotation at the ratio of the position: N / D */
-  if (dot > POSE_NLERP_DOT)
-  {
-    /* numB D - (numA + numB) N = 0, numA = q_i b_j - q_j b_i,
-     * numB = a_i q_j - a_j q_i, D = p1_k - p0_k, N = p_k - p0_k */
-    ExactSum sums[18];
-    PolyTerm terms[6];
-    const double fq[6][2] = {
-      {a[ci], q[cj]}, {a[cj], q[ci]}, {q[ci], b[cj]}, {q[cj], b[ci]},
-      {a[ci], q[cj]}, {a[cj], q[ci]}};
-    const double coef[6] = {1.0, -1.0, -1.0, 1.0, -1.0, 1.0};
-    const double dn[2][2] = {{pos.v1, - pos.v0}, {pos.v, - pos.v0}};
-    for (int t = 0; t < 6; t++)
-    {
-      exact_sum_set(&sums[3 * t], &fq[t][0], 1);
-      exact_sum_set(&sums[3 * t + 1], &fq[t][1], 1);
-      exact_sum_set(&sums[3 * t + 2], dn[t < 2 ? 0 : 1], 2);
-      terms[t].coef = coef[t];
-      terms[t].deg = 3;
-      terms[t].sum[0] = 3 * t;
-      terms[t].sum[1] = 3 * t + 1;
-      terms[t].sum[2] = 3 * t + 2;
-    }
-    if (polynomial_sign_exact(sums, terms, 6) != 0)
-      return false;
-  }
-  else
-  {
-    /* The coefficients of q = a q1 + b q2 up to a positive factor,
-     * A = |numA| and B = |numB|, the ratio of the position N / Dn, its
-     * denominator brought positive, and s^2 = 1 - d^2, as bounded pairs */
-    double fl = (sa * ms < 0) ? -1.0 : 1.0, fr = (pos.v1 < pos.v0) ? -1.0 : 1.0;
-    DDBound A = ddb_mul((DDBound) {fl, 0.0, 0.0}, ddb_sub(
-      ddb_mul((DDBound) {q[ci], 0.0, 0.0}, (DDBound) {b[cj], 0.0, 0.0}),
-      ddb_mul((DDBound) {q[cj], 0.0, 0.0}, (DDBound) {b[ci], 0.0, 0.0})));
-    DDBound B = ddb_mul((DDBound) {fl, 0.0, 0.0}, ddb_sub(
-      ddb_mul((DDBound) {a[ci], 0.0, 0.0}, (DDBound) {q[cj], 0.0, 0.0}),
-      ddb_mul((DDBound) {a[cj], 0.0, 0.0}, (DDBound) {q[ci], 0.0, 0.0})));
-    DDBound d = {dot, 0.0, 0.0}, one = {1.0, 0.0, 0.0};
-    DDBound s2 = ddb_sub(one, ddb_mul(d, d));
-    DDBound P = ddb_mul((DDBound) {fr, 0.0, 0.0},
-      ddb_sub((DDBound) {pos.v, 0.0, 0.0}, (DDBound) {pos.v0, 0.0, 0.0}));
-    DDBound Q = ddb_mul((DDBound) {fr, 0.0, 0.0},
-      ddb_sub((DDBound) {pos.v1, 0.0, 0.0}, (DDBound) {pos.v0, 0.0, 0.0}));
-    /* The filter: phi / theta0 against N / Dn, phi = atan2(B s, A + B d),
-     * theta0 = atan2(s, d), by the shared comparison of two angles, first
-     * on the bounded pairs (#atan2_ratio_cmp_ddb) */
-    DDBound th, av, sd = {0.0, 0.0, INFINITY};
-    int cmp = ddb_sqrt(s2, &sd) ? atan2_ratio_cmp_ddb(sd, d, ddb_mul(B, sd),
-      ddb_add(A, ddb_mul(B, d)), P, Q, &th, &av) : 2;
-    if (! isfinite(sd.e))
-      th = av = sd;
-    bool on = false;
-    if (cmp == 2)
-    {
-      /* Two ratios the bounds do not separate are equal or within their
-       * bound of each other, which the field of the rotation decides
-       * (#pose_slerp_ratio_exact) with the bound on phi it reads, which at
-       * 45 degrees exactly the bounded pairs cannot keep; a higher precision
-       * could only separate ratios the field decides anyway, so none is
-       * read */
-      DyadicCtx ctx;
-      dyadic_ctx_init(&ctx, true);
-      DyadicWideArena *ar = &ctx.warena;
-      const double fa[2] = {fl, - fl};
-      const double la[2] = {q[ci], q[cj]}, ra[2] = {b[cj], b[ci]};
-      const double lb[2] = {a[ci], a[cj]}, rb[2] = {q[cj], q[ci]};
-      const DyadicWide *Aw = square_products_wide(ar, la, ra, fa, 2);
-      const DyadicWide *Bw = square_products_wide(ar, lb, rb, fa, 2);
-      WideFrac r = pose_ratio_frac(ar, &pos);
-      /* An angle the bounded pairs did not keep is bounded from its exact
-       * values (#atan2_degrees_bound_exact), for any magnitudes and at 45
-       * degrees too */
-      const DyadicWide *dw = dyadic_wide_of_double(ar, dot);
-      const DyadicWide *s2w = dyadic_wide_add_signed(ar,
-        dyadic_wide_of_int64(ar, 1), 1, dyadic_wide_mul(ar, dw, dw), -1);
-      if (! isfinite(th.e))
-        atan2_degrees_bound_exact(s2w, dw, &th);
-      if (! isfinite(av.e))
-        atan2_degrees_bound_exact(dyadic_wide_mul(ar,
-          dyadic_wide_mul(ar, Bw, Bw), s2w), dyadic_wide_add_signed(ar, Aw,
-          1, dyadic_wide_mul(ar, Bw, dw), 1), &av);
-      on = pose_slerp_ratio_exact(&ctx, Aw, Bw, dot, &r,
-        pose_ratio_value(&pos), av, th);
-      dyadic_ctx_free(&ctx);
-    }
-    if (! on)
-      return false;
-  }
-  *ratio = pose_ratio_value(&pos);
+  *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
   return true;
 }
 
 /**
- * @brief Return the location of a pose in a pose segment
- * @details The location is a float in (0,1) if the segment intersects the
- * pose. The function returns -1.0 if the pose is not located in the segment or
- * if it is approximately equal to the start or the end values.
+ * @brief Return true where a pose lies strictly inside a pose segment,
+ * decided exactly, setting in @p loc the place it lies at
+ * @details A 2D pose is placed by the ratio of a coordinate or of the angle
+ * (#pose2dsegm_ratio), a 3D pose by the ratio of its position or, where the
+ * position stands still, by the ratio of the half-angles of the rotations
+ * (#pose3dsegm_locate). A pose equal to the start or to the end does not lie
+ * strictly inside: the lifting infrastructure compares the bounds of a
+ * segment with the value before it locates the value inside
  * @param[in] start,end Values defining the segment
  * @param[in] value Value to locate
- * @note The function returns -1.0 if the network point is approximately equal 
- * to the start or the end network points since it is used in the lifting
- * infrastructure for determining the crossings or the turning points after
- * verifying that the bounds of the segment are not equal to the value.
+ * @param[out] loc The place it lies at
  */
-long double
-posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
+bool
+posesegm_location(const Pose *start, const Pose *end, const Pose *value,
+  PoseLocation *loc)
 {
   /* The public entries state the SRID and the dimension of the value as the
    * sequence states those of the start and the end (#ensure_valid_tpose_pose,
@@ -1002,17 +935,95 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
   assert(pose_srid(start) == pose_srid(value));
   assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(end->flags));
   assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(value->flags));
-  /* A 2D pose is located exactly (#pose2dsegm_ratio) */
   if (! MEOS_FLAGS_GET_Z(start->flags))
   {
-    PoseRatio r;
-    return pose2dsegm_ratio(start, end, value, &r) ? pose_ratio_value(&r) :
-      -1.0;
+    *loc = (PoseLocation) {false, {0}, {0}, {0}, {0}};
+    return pose2dsegm_ratio(start, end, value, &loc->r);
   }
+  return pose3dsegm_locate(start, end, value, loc);
+}
 
-  /* A 3D pose is located exactly (#pose3dsegm_locate) */
-  long double r;
-  return pose3dsegm_locate(start, end, value, &r) ? r : -1.0;
+/**
+ * @brief Return the place of a pose on a pose segment as a long double, the
+ * estimate a search of its instant starts from
+ * @param[in] loc The place (#posesegm_location)
+ */
+long double
+pose_location_value(const PoseLocation *loc)
+{
+  if (! loc->halfangle)
+    return pose_ratio_value(&loc->r);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *pn[4], *pd[4];
+  const DyadicWide *Sn, *S;
+  pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
+  long double result = atan2l(sqrtl(dyadic_wide_approx(Sn)),
+    dyadic_wide_approx(pn[0])) / atan2l(sqrtl(dyadic_wide_approx(S)),
+    dyadic_wide_approx(pd[0]));
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return the sign of the place of a pose on a pose segment minus the
+ * ratio `(m + half) / d`, decided exactly
+ * @details A ratio of a coordinate or of the angle is compared as a fraction
+ * of sums of doubles held exactly (#wide_frac_cmp). A ratio of half-angles is
+ * compared by #pose3d_halfangle_ratio_cmp; where it does not decide, an error
+ * is raised
+ * @param[in] loc The place (#posesegm_location)
+ * @param[in] m,half The offset `m + half`, @p half 0 or 1/2
+ * @param[in] d The duration, positive
+ */
+int
+pose_location_cmp(const PoseLocation *loc, int64 m, double half, int64 d)
+{
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  /* The rational (m + half) / d */
+  WideFrac t = {dyadic_wide_add_double(ar, dyadic_wide_of_int64(ar, m), half,
+    1), dyadic_wide_of_int64(ar, d)};
+  int result;
+  if (! loc->halfangle)
+  {
+    WideFrac r = pose_ratio_frac(ar, &loc->r);
+    result = wide_frac_cmp(ar, &r, &t);
+  }
+  else
+  {
+    DyadicWide *pn[4], *pd[4];
+    const DyadicWide *Sn, *S;
+    pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
+    result = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &t,
+      ((long double) m + half) / (long double) d);
+    if (result == 2)
+    {
+      dyadic_ctx_free(&ctx);
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "Cannot separate the place of a pose from a ratio of %lld / %lld",
+        (long long) m, (long long) d);
+      return 0;
+    }
+  }
+  dyadic_ctx_free(&ctx);
+  return result;
+}
+
+/**
+ * @brief Return the place of a pose in a pose segment as a long double in
+ * (0, 1), or -1.0 where the pose does not lie strictly inside the segment
+ * (#posesegm_location)
+ * @param[in] start,end Values defining the segment
+ * @param[in] value Value to locate
+ */
+long double
+posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
+{
+  PoseLocation loc;
+  return posesegm_location(start, end, value, &loc) ?
+    pose_location_value(&loc) : -1.0;
 }
 
 /*****************************************************************************
@@ -1053,6 +1064,10 @@ pose_collinear(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
     double delta = p3->data[2] - p1->data[2];
     bool linear = delta == 0.0 || (delta > 0.0 && delta <= M_PI) ||
       (delta < 0.0 && delta > - M_PI);
+    /* The rounded difference is +-M_PI where the exact one may lie past it:
+     * the exact difference decides (#angle_step_turns) */
+    if (fabs(delta) == M_PI)
+      linear = angle_step_turns(p1->data[2], p3->data[2]) == 0;
     return linear &&
       float_collinear(p1->data[2], p2->data[2], p3->data[2], t1, t2, t3);
   }
@@ -2243,12 +2258,12 @@ pose_roll(const Pose *pose)
  * @brief Return the shortest-arc angular distance (radians) between two
  * poses' orientations
  * @details For 2D poses this is the shortest-arc difference in @p theta,
- * accounting for the @p (-π, π] wrap. For 3D poses this is the SLERP arc
- * angle @p 2 · acos(|q1 · q2|) under the quaternion double-cover
- * convention (the absolute value gives the shortest of the two equivalent
- * representations). The dot product is clamped to @p [-1, 1] to absorb
- * the small numeric drift @p |q| - 1 that long compositions can
- * introduce.
+ * accounting for the @p (-π, π] wrap. For 3D poses this is the angle
+ * @p 2 · atan2(|v|, w) of the relative rotation @p (w, v) = q2 · q1*, the
+ * second quaternion taken in the hemisphere of the first, the shorter of
+ * the two equivalent rotations (#pose3d_relative_halfangle); unlike
+ * @p 2 · acos(|q1 · q2|) it keeps its precision at small angles and reads
+ * no norm.
  * @param[in] pose1,pose2 Poses (must agree on dimension)
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
@@ -2269,12 +2284,11 @@ pose_angular_distance(const Pose *pose1, const Pose *pose2)
     double d = fabs(pose2->data[2] - pose1->data[2]);
     return (d > M_PI) ? 2.0 * M_PI - d : d;
   }
-  /* The dot product of the quaternions in one hemisphere, as the
-   * interpolation reads it (#pose3d_quaternion_dot) */
-  double sign;
-  double dot = pose3d_quaternion_dot(pose1->data + 3, pose2->data + 3, &sign);
-  if (dot >= 1.0) return 0.0;
-  return 2.0 * acos(dot);
+  /* Twice the half-angle the interpolation turns by
+   * (#pose3d_relative_halfangle) */
+  double pw, pv[3];
+  return 2.0 * pose3d_relative_halfangle(pose1->data + 3, pose2->data + 3,
+    &pw, pv, NULL);
 }
 
 /**
@@ -2399,6 +2413,8 @@ pose_apply_geo(const Pose *pose, const GSERIALIZED *body)
    * transform writes the coordinates in place, so the copy is what keeps the
    * body geometry unchanged */
   LWGEOM *lw = lwgeom_from_gserialized(body);
+  if (! lw)
+    return NULL;
   LWGEOM *world = lwgeom_clone_deep(lw);
   lwgeom_apply_pose(pose, world);
   if (world->bbox)
@@ -2777,6 +2793,7 @@ posearr_round(const Pose **posearr, int count, int maxdd)
  * @ingroup meos_pose_base_srid
  * @brief Return the SRID
  * @param[in] pose Pose
+ * @errval SRID_INVALID
  * @csqlfn #Pose_srid()
  */
 int32_t
@@ -3331,6 +3348,10 @@ datum_pose_distance(Datum pose1, Datum pose2)
  * @ingroup meos_pose_base_dist
  * @brief Return the distance between a pose and a geometry
  * @note Operands of different dimensions read the dimensions both have
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_pose_geo() #Distance_geo_pose()
  */
@@ -3343,7 +3364,7 @@ distance_pose_geo(const Pose *pose, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
   if (MEOS_FLAGS_GET_GEODETIC(pose->flags) != FLAGS_GET_GEODETIC(gs->gflags))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,

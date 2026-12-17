@@ -282,6 +282,19 @@ double lwtriangle_area(const LWTRIANGLE *triangle);
  */
 int gserialized_peek_gbox_p(const GSERIALIZED *g, GBOX *gbox);
 
+/*
+ * Return LW_TRUE when a serialized type word names a type, and otherwise
+ * raise "Unknown geometry type: <word> - Invalid type" and return LW_FALSE
+ * (MEOS)
+ */
+int gserialized_type_known(uint32_t type);
+
+/*
+ * Return the name of the type a serialized type word states, "Invalid type"
+ * for a word above the type numbers (MEOS)
+ */
+const char *gserialized_type_word_name(uint32_t type);
+
 /**
 * Calculate required memory segment to contain a serialized form of the LWGEOM.
 * Primarily used internally by the serialization code. Exposed to allow the cunit

@@ -49,22 +49,20 @@ SELECT round(geometry 'Point(1 0)' <-> posechain 'PoseChain(Pose(Point(4 0),0))'
      3
 (1 row)
 
+\set VERBOSITY terse
 SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
-ERROR:  operator does not exist: stbox <-> posechain
-LINE 1: SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> posechain 'Po...
-                                                   ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: stbox <-> posechain at character 44
+\set VERBOSITY default
 SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> geometry 'Point(1 0)', 6);
  round 
 -------
      3
 (1 row)
 
+\set VERBOSITY terse
 SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> stbox 'STBOX X((1,-1),(3,1))', 6);
-ERROR:  operator does not exist: posechain <-> stbox
-LINE 1: ...T round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> stbox ...
-                                                             ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: posechain <-> stbox at character 56
+\set VERBOSITY default
 SELECT round(posechain 'PoseChain(Pose(Point(0 0),0))' <-> posechain 'PoseChain(Pose(Point(3 4),0))', 6);
  round 
 -------
@@ -114,11 +112,10 @@ SELECT NULL::geometry <-> posechain 'PoseChain(Pose(Point(4 0),0))';
          
 (1 row)
 
+\set VERBOSITY terse
 SELECT posechain 'PoseChain(Pose(Point(4 0),0))' <-> NULL::stbox;
-ERROR:  operator does not exist: posechain <-> stbox
-LINE 1: SELECT posechain 'PoseChain(Pose(Point(4 0),0))' <-> NULL::s...
-                                                         ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  operator does not exist: posechain <-> stbox at character 50
+\set VERBOSITY default
 SELECT NULL::posechain <-> posechain 'PoseChain(Pose(Point(4 0),0))';
  ?column? 
 ----------

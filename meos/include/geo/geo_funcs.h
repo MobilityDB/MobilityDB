@@ -52,11 +52,14 @@
 #include <meos_error.h>
 /* PostGIS */
 #include <liblwgeom.h>
+#include <gserialized2.h>
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include <meos_internal_geo.h>
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
+#include "geo/geo_ival.h"
 
 /*****************************************************************************/
 
@@ -272,6 +275,11 @@ typedef struct
 {
   const Edge *const *edges;     /**< Edges of the geometry */
   int nedges;                   /**< Number of edges */
+  const int *face;              /**< Face each edge bounds, in the order of
+                                     @p edges, or -1 for an edge bounding no
+                                     area; NULL when the region edges bound
+                                     one face @nullable */
+  int nfaces;                   /**< Number of faces */
   bool region;                  /**< An edge bounds an area */
   double rx0, rx1, ry0, ry1;    /**< Box of the region edges */
 } MotionEdges;
@@ -358,6 +366,13 @@ extern LWGEOM *meos_linear_union(const LWGEOM *geom);
 extern LWGEOM *meos_centroid(const LWGEOM *geom);
 extern LWGEOM *meos_unary_union(const LWGEOM *geom);
 extern double meos_area(const LWGEOM *geom);
+/**
+ * @brief Function called on each point array of a geometry by
+ * #geom_ptarrays_walk
+ */
+typedef void (*LwPtarrayFn)(POINTARRAY *pa, void *arg);
+
+extern void geom_ptarrays_walk(const LWGEOM *geom, LwPtarrayFn fn, void *arg);
 extern LWGEOM *meos_lift_ordinates(const LWGEOM *geom, const LWGEOM **geoms,
   int count);
 extern bool meos_is_simple(const LWGEOM *geom, bool *result);
@@ -367,6 +382,7 @@ extern bool meos_relate_pattern(const LWGEOM *g1, const LWGEOM *g2,
 extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
   bool *result);
 extern bool relate_is_areal(const LWGEOM *geom);
+extern bool relate_is_one_point(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
@@ -410,13 +426,26 @@ extern double point_segment_distance_offset_exact(const double *p,
 
 extern void exact_arc_bound(ExactArc *arc, double box[4]);
 extern void exact_arc_from_edge(const Edge *e, ExactArc *arc);
+extern void exact_arc_set(ExactArc *arc, const double *s, const double *m,
+  const double *e, double box[4]);
+extern bool exact_arc_chord_box(const double *s, const double *m,
+  const double *e, double box[4]);
 
-extern bool point_arc_within_exact(const double *p, const ExactArc *arc,
-  double dist);
-extern bool arcsegm_within_exact(const double *a, const double *b,
+extern bool arc_within_exact(const double *a, const double *b,
   const ExactArc *arc, double dist);
+extern double arc_distance_offset_exact(const double *a, const double *b,
+  const Edge *e, double r, double est);
+extern bool arc_distance_offset_lower(const double *a, const double *b,
+  const Edge *e, double r, double *lo);
 extern bool arcarc_within_exact(const ExactArc *p, const ExactArc *q,
   double dist);
+extern double arc_distance_exact(const double *a, const double *b,
+  const ExactArc *arc);
+extern bool arc_distance_lower(const double *a, const double *b,
+  const ExactArc *arc, double *lo);
+extern bool arcarc_distance_lower(const ExactArc *p, const ExactArc *q,
+  double *lo);
+extern double arcarc_distance_exact(const ExactArc *p, const ExactArc *q);
 extern bool point_segm_ray_parity(const double *p, const double *a,
   const double *b);
 extern bool point_arc_ray_parity(const double *p, const ExactArc *arc);
@@ -431,16 +460,422 @@ extern int point_arc_offset_sign(const double *p, const Edge *e, double r);
 extern bool sums_nonpositive_exact(const double *t, int n, int k);
 extern bool linear_sums_nonpositive_meet_exact(const double *start,
   const double *end, int n, int k);
-extern double point_seg_dist2(double px, double py, double x1, double y1,
-  double x2, double y2);
 extern double point_arc_dist2(double px, double py, const Edge *e);
 extern double point_edge_dist2(double px, double py, const Edge *e);
 extern int segment_distance_square(const double *a, const double *b,
   const double *c, const double *d, int ndims);
-extern double linesegm_param_wide(const double *a, const double *b,
-  const double *p);
+extern double linesegm_cross_param_wide(const double *a, const double *b,
+  const double *c, const double *d);
+extern double point_segment_param_exact(const double *p, const double *a,
+  const double *b, int ndims, double *foot);
+extern void point_segment_wide_dot(DyadicWideArena *ar, const double *p,
+  const double *a, const double *b, int ndims, DyadicWide **wa,
+  DyadicWide **u, DyadicWide **w, const DyadicWide **N,
+  const DyadicWide **D);
 extern int linesegm_param_cmp(const double *a, const double *b,
   const double *p, const double *q);
+extern int linesegm_param_side(const double *a, const double *b,
+  const double *p, int ndims);
+/**
+ * @brief Return true where two points of @p ndims coordinates are the same
+ * point, their coordinates compared exactly, as #point_pair_eq compares the
+ * points of two pairs
+ */
+static inline bool
+point_eq(const double *p, const double *q, int ndims)
+{
+  return p[0] == q[0] && p[1] == q[1] && (ndims == 2 || p[2] == q[2]);
+}
+
+/**
+ * @brief Return the square of the distance of a point to a segment computed
+ * in doubles, at the position of its nearest point rounded and clamped to the
+ * segment, a segment of no length being its first end
+ * @details It reads the differences of the coordinates first, so its root is
+ * within a few units in the last place of the largest difference of the
+ * exact distance. The distance searches order and pass over candidates by it
+ * and answer them exactly (#point_segment_distance_offset_exact); the
+ * distance of a point to an edge (#point_edge_dist2) is read from it
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ */
+static inline double
+point_segment_distance_sqr_approx(const double *p, const double *a,
+  const double *b, int ndims)
+{
+  double u[3], w[3], l2 = 0.0, wu = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    u[i] = b[i] - a[i];
+    w[i] = p[i] - a[i];
+    l2 += u[i] * u[i];
+    wu += w[i] * u[i];
+  }
+  double t = (l2 > 0.0) ? wu / l2 : 0.0;
+  t = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
+  double result = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    double dd = w[i] - t * u[i];
+    result += dd * dd;
+  }
+  return result;
+}
+
+/**
+ * @brief Return true where the box of a segment, given by its least and
+ * greatest coordinates, and the box of another segment lie farther apart than
+ * the root of a bound on the squared distance, and otherwise set @p overlap
+ * to whether they overlap along every coordinate
+ * @details The squared gaps are summed coordinate by coordinate, each partial
+ * sum a lower bound, moved down past its rounding, and a sum below 2^-900
+ * passes over nothing
+ * @pre No coordinate is NaN, and a box infinite along a coordinate is so on
+ * both of its sides, as #exact_arc_bound sets the box of an arc whose circle
+ * doubles do not read: such a box passes over nothing along it
+ * (#geom_distance_seg_box)
+ */
+static pg_attribute_always_inline bool
+geom_distance_box_beyond(const double *lo, const double *hi,
+  const double *c, const double *d, int ndims, double bound, bool *overlap)
+{
+  double sum = 0.0;
+  *overlap = true;
+  for (int i = 0; i < ndims; i++)
+  {
+    bool less = c[i] < d[i];
+    double clo = less ? c[i] : d[i], chi = less ? d[i] : c[i];
+    double g;
+    if (clo > hi[i])
+      g = clo - hi[i];
+    else if (lo[i] > chi)
+      g = lo[i] - chi;
+    else
+      continue;
+    *overlap = false;
+    sum += g * g;
+    double lb2 = sum * (1.0 - 0x1p-48);
+    if (lb2 >= 0x1p-900 && lb2 > bound)
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Return a bound on the square of a distance from a bound on the
+ * distance, moved up past its rounding, as #geom_distance_box_beyond reads it
+ * @details An infinite bound stays infinite
+ */
+static inline double
+geom_distance_bound_sqr(double up)
+{
+  return up * up * (1.0 + 0x1p-48) + 0x1p-1060;
+}
+
+/* The range of coordinates and radii where the squares and the products of a
+ * double evaluation neither overflow nor underflow */
+#define ARC_FILTER_MIN 0x1p-400
+#define ARC_FILTER_MAX 0x1p400
+
+/**
+ * @brief Return true where the largest magnitude of the coordinates lies in
+ * the range where a distance read in doubles neither overflows nor
+ * underflows (#ARC_FILTER_MIN, #ARC_FILTER_MAX), setting in @p margin the
+ * margin of its rounding
+ */
+static inline bool
+geom_distance_filter(double big, double *margin)
+{
+  *margin = 0x1p-40 * big;
+  return big >= ARC_FILTER_MIN && big <= ARC_FILTER_MAX;
+}
+
+/**
+ * @brief Set the circle on the diameter from @p a to @p b in doubles: its
+ * centre the middle of the two points and its radius half their distance
+ * @details Each rounds by a few epsilon of the magnitude of the points where
+ * they lie in the range of #geom_distance_filter (#exact_arc_bound,
+ * #exact_arc_chord_box)
+ */
+static inline void
+diameter_circle(const double *a, const double *b, double *cx, double *cy,
+  double *r)
+{
+  *cx = (a[0] + b[0]) / 2.0;
+  *cy = (a[1] + b[1]) / 2.0;
+  *r = hypot(b[0] - a[0], b[1] - a[1]) / 2.0;
+  return;
+}
+
+/**
+ * @brief Extend a box by a point, on its first @p ndims coordinates, a NaN
+ * comparing false and leaving the box as it is
+ * @details Every box of the distance kernel: that of an arc (#exact_arc_bound,
+ * #exact_arc_chord_box), of a face, of the geometries of the distance walk
+ * and of the curve model, its least coordinates at @p lo and its greatest at
+ * @p hi
+ */
+static inline void
+geom_box_extend(double *lo, double *hi, const double *v, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    if (v[k] < lo[k])
+      lo[k] = v[k];
+    if (v[k] > hi[k])
+      hi[k] = v[k];
+  }
+  return;
+}
+
+/**
+ * @brief Read a point into the largest magnitude of a coordinate and the sum
+ * of each coordinate less itself, on its first @p ndims coordinates
+ * @details The largest magnitude sizes the margin of a double evaluation
+ * (#geom_distance_filter), a NaN comparing false as `fmax` leaves it; a value
+ * less itself is 0, or NaN where it is NaN or infinite, so a sum of 0 tells
+ * that every coordinate is finite (#exact_arc_chord_box, and the distance
+ * walks, whose boxes may then prune a pair)
+ */
+static inline void
+geom_coord_scan(const double *p, int ndims, double *big, double *z)
+{
+  for (int k = 0; k < ndims; k++)
+  {
+    double m = fabs(p[k]);
+    if (m > *big)
+      *big = m;
+    *z += p[k] - p[k];
+  }
+  return;
+}
+
+/**
+ * @brief A candidate of a running minimum: the lower bound of its distance,
+ * and the place of what the minimum reads it from among those held
+ */
+typedef struct
+{
+  double lo;                     /**< Lower bound of the distance */
+  uint32_t slot;                 /**< Place of its payload */
+} DistCand;
+
+/** @brief Number of candidates a running minimum holds on the stack before
+ * it holds them on the heap */
+#define DIST_CANDS_STACK 32
+/** @brief Largest payload of a candidate, in doubles */
+#define DIST_CANDS_PAYLOAD 8
+
+struct DistCands;
+/**
+ * @brief Answer exactly the candidate of payload @p payload, lowering the
+ * least distance of @p s where it is less; return true where the answer of
+ * the caller is then decided, which stops #dist_cands_settle
+ */
+typedef bool (*DistCandsAnswer)(struct DistCands *s, const void *payload);
+
+/**
+ * @brief Running minimum of a distance over candidates, each held by the
+ * bounds of its distance computed in doubles and answered exactly only where
+ * its lower bound reaches the least found, by the answer its caller passes
+ * #dist_cands_settle
+ * @details The bounds decide only which candidates are answered, never the
+ * answer: the least is the least exact distance answered, and a candidate
+ * whose lower bound exceeds an upper bound of the least cannot be less than
+ * it. Every distance answered may be the distance of its candidate less the
+ * radius @p r; the bounds are those of the distance itself.
+ */
+typedef struct DistCands
+{
+  DistCand *cand;                /**< Candidates held */
+  double *payload;               /**< Their payloads, @p size bytes each */
+  DistCand stack[DIST_CANDS_STACK]; /**< Room for candidates on the stack */
+  double pstack[DIST_CANDS_STACK * DIST_CANDS_PAYLOAD]; /**< And for their
+                                      payloads */
+  size_t size;                   /**< Size of a payload */
+  int ncand;                     /**< Number of candidates held */
+  int maxcand;                   /**< Room for candidates */
+  double r;                      /**< Radius taken off every distance */
+  double minhi;                  /**< Least upper bound of the distance of a
+                                      candidate */
+  double best;                   /**< Least distance answered; INFINITY
+                                      before the first */
+} DistCands;
+
+extern void dist_cands_free(DistCands *s);
+extern void dist_cands_grow(DistCands *s);
+extern void dist_cands_drop(DistCands *s);
+
+/**
+ * @brief Set up a running minimum of candidates of payloads of @p size bytes,
+ * at most #DIST_CANDS_PAYLOAD doubles, @p minhi seeding the least upper bound
+ */
+static inline void
+dist_cands_init(DistCands *s, size_t size, double r, double minhi)
+{
+  assert(size <= DIST_CANDS_PAYLOAD * sizeof(double));
+  s->cand = s->stack;
+  s->payload = s->pstack;
+  s->size = size;
+  s->ncand = 0;
+  s->maxcand = DIST_CANDS_STACK;
+  s->r = r;
+  s->minhi = minhi;
+  s->best = INFINITY;
+  return;
+}
+
+/**
+ * @brief Return a distance that the least cannot exceed: the least upper
+ * bound held and the least distance answered, plus the radius rounded up
+ */
+static inline double
+dist_cands_bound(const DistCands *s)
+{
+  double b = (s->r == 0.0) ? s->best : (s->best + s->r) * (1.0 + 0x1p-50);
+  return ival_fmin(s->minhi, b);
+}
+
+/**
+ * @brief Return the payload of the @p i-th candidate held
+ */
+static inline void *
+dist_cands_payload(const DistCands *s, int i)
+{
+  return (char *) s->payload + (size_t) s->cand[i].slot * s->size;
+}
+
+/**
+ * @brief Hold a candidate of lower bound @p lo and upper bound @p hi, and
+ * return the room of its payload, which the caller fills
+ */
+static inline void *
+dist_cands_push(DistCands *s, double lo, double hi)
+{
+  if (s->ncand == s->maxcand)
+    dist_cands_grow(s);
+  DistCand *c = &s->cand[s->ncand];
+  c->lo = lo;
+  c->slot = (uint32_t) s->ncand;
+  s->ncand++;
+  s->minhi = ival_fmin(hi, s->minhi);
+  return dist_cands_payload(s, s->ncand - 1);
+}
+
+/**
+ * @brief Sort the candidates of a running minimum by increasing lower bound,
+ * an insertion sort keeping the order in which they were held among equal
+ * bounds
+ */
+static inline void
+dist_cands_sort(DistCands *s)
+{
+  DistCand *cand = s->cand;
+  for (int i = 1; i < s->ncand; i++)
+    for (int j = i; j > 0 && cand[j].lo < cand[j - 1].lo; j--)
+    {
+      DistCand t = cand[j];
+      cand[j] = cand[j - 1];
+      cand[j - 1] = t;
+    }
+  return;
+}
+
+/**
+ * @brief Answer the candidates of a running minimum exactly, by increasing
+ * lower bound, while their lower bound reaches an upper bound of the least,
+ * the least is above @p floor and not below @p stop, and no answer decides
+ * the caller's question (#DistCandsAnswer), then drop them
+ * @details A candidate past the first whose lower bound exceeds that upper
+ * bound is not less than the least, so the least is then the least exact
+ * distance of every candidate held. A caller reading the least only above a
+ * floor, zero for a distance, or only whether it is below a cut, stops
+ * answering once it is decided
+ */
+static inline void
+dist_cands_settle(DistCands *s, DistCandsAnswer answer, double stop,
+  double floor)
+{
+  /* The bound only decreases as candidates are answered, so one whose lower
+   * bound already exceeds it is never answered: it is dropped before the
+   * sort, which orders only the candidates that may be read */
+  dist_cands_drop(s);
+  dist_cands_sort(s);
+  for (int i = 0; i < s->ncand; i++)
+  {
+    if (! (s->best > floor) || s->best < stop ||
+        s->cand[i].lo > dist_cands_bound(s) ||
+        answer(s, dist_cands_payload(s, i)))
+      break;
+  }
+  s->ncand = 0;
+  return;
+}
+
+/**
+ * @brief Answer exactly the distance of a point to a segment of @p ndims
+ * coordinates, lowering the least distance of @p s where it is less
+ * (#DistCandsAnswer)
+ * @details The answer never decides its caller by itself: #dist_cands_settle
+ * stops once the least reaches its floor
+ */
+static inline bool
+dist_cands_point_segment(DistCands *s, const double *p, const double *a,
+  const double *b, int ndims)
+{
+  double v = point_segment_distance_offset_exact(p, a, b, ndims, 0.0);
+  if (v < s->best)
+    s->best = v;
+  return false;
+}
+
+/**
+ * @brief Return the least of a settled running minimum and release it
+ * @details DBL_MAX where no candidate is read
+ */
+static inline double
+dist_cands_answer(DistCands *s)
+{
+  dist_cands_free(s);
+  return (s->best == INFINITY) ? DBL_MAX : s->best;
+}
+
+/**
+ * @brief Return the least of a running minimum, answering exactly by
+ * @p answer the candidates it holds by their bounds down to a floor of 0, and
+ * release it
+ * @details DBL_MAX where no candidate is read
+ */
+static inline double
+dist_cands_exact(DistCands *s, DistCandsAnswer answer)
+{
+  dist_cands_settle(s, answer, -INFINITY, 0.0);
+  return dist_cands_answer(s);
+}
+
+/**
+ * @brief Set in @p lo and @p hi bounds of a distance read as
+ * `|x| / sqrt(nn)`, from the values in doubles `est = {x, ex, nn, enn}`, each
+ * within its error bound of the one it reads, and return false where it bounds
+ * nothing
+ * @details The distance of the lines of two segments, `|e . n| / sqrt(n . n)`
+ * (#segment_interior_signs), and that of a point to the plane of three points
+ * (#plane_point_distance_range). Each of the four operations forming a bound
+ * errs by half a unit in the last place, which the factors `1 -+ 2^-50`
+ * cover; the lower bound is below 0 where the error reaches the value
+ */
+static inline bool
+segment_interior_bounds(const double *est, double *lo, double *hi)
+{
+  double x = fabs(est[0]), ex = est[1], nn = est[2], enn = est[3];
+  if (! (nn - enn > 0.0) || ! isfinite(x + ex) || ! isfinite(nn + enn))
+    return false;
+  *lo = (x - ex) / sqrt(nn + enn) * (1.0 - 0x1p-50);
+  *hi = (x + ex) / sqrt(nn - enn) * (1.0 + 0x1p-50);
+  return isfinite(*hi);
+}
+
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
   double big, double *lo, double *hi);
@@ -462,6 +897,8 @@ extern double convex_motion_nad_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);
 extern bool convex_motion_meet_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);
+extern int point_in_rings_exact(const POINT2D *pt, POINTARRAY * const *rings,
+  uint32_t nrings);
 extern int translated_point_in_rings_exact(double px, double py, double tx,
   double ty, POINTARRAY * const *rings, uint32_t nrings);
 extern int point_motion_dwithin_exact(const double *p0, const double *p1,
@@ -486,12 +923,20 @@ extern int point_motion_dwithin_period_exact(const double *a0,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
   int64 *n1, int64 *n2);
 extern void motion_edges_init(MotionEdges *me, const Edge *const *edges,
-  int nedges);
+  int nedges, const int *face, int nfaces);
 extern void motion_edges_reach_box(const double *c0, const double *c1,
   double r0, double r1, double d, double *box);
+extern int motion_edges_reach_search(const RTree *rtree, MeosArray *result,
+  int32 srid, const double *c0, const double *c1, double r0, double r1,
+  double d);
 extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
+extern int motion_edges_always_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d);
+extern int motion_edges_contacts(const double *c0, const double *c1,
+  double r0, double r1, const MotionEdges *me, const Edge *const *cand,
+  int ncand, int64 D, TimestampTz lower, bool first, int64 *out);
 extern int point_motion_segm_dwithin_period_exact(const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
   double d, int64 D, int64 *n1, int64 *n2);
@@ -513,6 +958,7 @@ extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
+extern int angle_step_turns(double a0, double a1);
 extern int rigid_convex_apart(const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,
   const double *bpose0, const double *bpose1, double t0, double t1,
@@ -520,9 +966,13 @@ extern int rigid_convex_apart(const double *axy, int na,
 extern double rigid_convex_distance(const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,
   const double *bpose0, const double *bpose1, double t);
-extern int point_motion_contains_disc_sign(const double *a0,
+extern int point_motion_contains_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
-  double ra0, double ra1, double rb0, double rb1, int *asign);
+  double ra0, double ra1, double rb0, double rb1, bool contains, int64 D,
+  int64 *n1, int64 *n2);
+extern bool point_motion_contains_inside_exact(const double *a0,
+  const double *a1, const double *b0, const double *b1, int ndims,
+  double ra0, double ra1, double rb0, double rb1, bool contains, bool ever);
 extern bool point_motion_dwithin_never(const double *c1, const double *c2,
   const double *p, int ndims, double r1, double r2, double d);
 extern double point_motion_point_offset_exact(const double *c1,
@@ -715,7 +1165,14 @@ extern void *relate_ctx_borrow(const GSERIALIZED *gs, void **entry,
 extern void relate_ctx_return(void *ctx, void *entry);
 extern const LWGEOM *relate_ctx_borrow_geom(const GSERIALIZED *gs,
   void **entry, LWGEOM **made);
+extern const LWGEOM *relate_ctx_borrow_kept(const GSERIALIZED *gs,
+  void **entry);
 extern void relate_ctx_return_geom(void *entry);
+extern int sum_sign_exact(const double *t, int k);
+extern void *relate_ctx_borrow_held(const GSERIALIZED *gs);
+extern void *relate_ctx_cover(const void *entry);
+extern void relate_ctx_keep_cover(void *entry, void *cover,
+  void (*cover_free)(void *));
 extern bool meos_spatialrel_ctx(const void *ctx1, const void *ctx2,
   spatialRel rel, bool *result);
 extern bool meos_relate_pattern_ctx(const void *ctx1, const void *ctx2,
@@ -800,9 +1257,6 @@ typedef struct
   double ymin;    /**< Least y the edges reach */
   double ymax;    /**< Greatest y the edges reach */
   double tol;     /**< Widest tolerance any of the edges asks for */
-  double reach;   /**< Widest distance at which an end of an edge is read as
-                       lying on a ray cast to locate a point: the tolerance of
-                       a segment, and that of the radius of an arc */
 } RelateEdges;
 
 extern void relate_edges_init(RelateEdges *re, Edge **edges, int nedges,
@@ -892,10 +1346,6 @@ extern bool ensure_finite_geo(const GSERIALIZED *gs);
 #define GEO_FAR_SCALE 0x1p-5
 extern double geo_magnitude(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_scale_pow2(const GSERIALIZED *gs, double scale);
-extern long double closest_point2d_on_segment_ratio(const POINT2D *p,
-  const POINT2D *A, const POINT2D *B, POINT2D *closest);
-extern long double closest_point3dz_on_segment_ratio(const POINT3DZ *p,
-  const POINT3DZ *A, const POINT3DZ *B, POINT3DZ *closest);
 extern LWGEOM **lwpointarr_remove_duplicates(LWGEOM **points, int count,
   int *newcount);
 extern LWGEOM *lwpointarr_make_trajectory(LWGEOM **points, int count,
@@ -985,27 +1435,6 @@ point_within_distance_sign(double px, double py, double qx, double qy,
 }
 
 /**
- * @brief Return the position along the segment AB of a point of its line, 0
- * at A and 1 at B
- * @details The two ends read exactly 0 and 1; any other point reads its
- * projection on the segment, clamped to it
- * @param[in] ax,ay,bx,by Coordinates of the ends of the segment
- * @param[in] r2 Squared length of the segment, not zero
- * @param[in] px,py Coordinates of the point
- */
-static inline double
-linesegm_param(double ax, double ay, double bx, double by, double r2,
-  double px, double py)
-{
-  if (px == ax && py == ay)
-    return 0.0;
-  if (px == bx && py == by)
-    return 1.0;
-  double t = ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / r2;
-  return (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-}
-
-/**
  * @brief Return how two segments lying on one line meet, as
  * #linesegm_intersect answers it
  * @details The shared stretch runs between the positions of the ends along
@@ -1013,7 +1442,8 @@ linesegm_param(double ax, double ay, double bx, double by, double r2,
  * oriented to grow from its start to its end, so the order of two positions
  * is the order of two input coordinates. A first segment of no length meets
  * nothing. Each end of the shared stretch is an end of one of the two
- * segments, which @p pt receives where it is given
+ * segments, which @p pt receives where it is given, at its position along
+ * the first (#point_segment_param_exact)
  * @param[in] ax,ay,bx,by Coordinates of the points defining the first segment
  * @param[in] cx,cy,dx,dy Coordinates of the points defining the second segment
  * @param[out] pt NULL, or the point at @p t0 followed by the one at @p t1
@@ -1026,7 +1456,6 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
   if (ax == bx && ay == by)
     return res;
   double rx = bx - ax, ry = by - ay;
-  double r2 = rx * rx + ry * ry;
   bool alongx = fabs(rx) >= fabs(ry);
   double sgn = ((alongx ? rx : ry) > 0.0) ? 1.0 : -1.0;
   double pa = sgn * (alongx ? ax : ay), pb = sgn * (alongx ? bx : by);
@@ -1045,7 +1474,9 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
   }
   if (plo > phi)
     return res;
-  res.t0 = linesegm_param(ax, ay, bx, by, r2, lox, loy);
+  const double a[2] = { ax, ay }, b[2] = { bx, by };
+  const double lo[2] = { lox, loy }, hi[2] = { hix, hiy };
+  res.t0 = point_segment_param_exact(lo, a, b, 2, NULL);
   if (pt)
   {
     pt[0] = lox; pt[1] = loy;
@@ -1056,7 +1487,7 @@ linesegm_intersect_collinear_at(double ax, double ay, double bx, double by,
     return res;
   }
   res.type = INTERSECT_OVERLAP;
-  res.t1 = linesegm_param(ax, ay, bx, by, r2, hix, hiy);
+  res.t1 = point_segment_param_exact(hi, a, b, 2, NULL);
   if (pt)
   {
     pt[2] = hix; pt[3] = hiy;
@@ -1107,8 +1538,6 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   IntersectResult res = {INTERSECT_NONE, 0, 0};
   if (ax == bx && ay == by)
     return res;
-  double rx = bx - ax, ry = by - ay;
-  double r2 = rx * rx + ry * ry;
   /* The sides of the line of the first segment the ends of the second lie on.
    * On one side, the segments cannot meet. Both on it, the second segment lies
    * on the line of the first. Otherwise the two cross products these are the
@@ -1139,26 +1568,34 @@ linesegm_intersect_at(double ax, double ay, double bx, double by,
   {
     res.t0 = 1.0; px = bx; py = by;
   }
-  else if (oc == 0)
+  else if (oc == 0 || od == 0)
   {
-    res.t0 = linesegm_param(ax, ay, bx, by, r2, cx, cy); px = cx; py = cy;
-  }
-  else if (od == 0)
-  {
-    res.t0 = linesegm_param(ax, ay, bx, by, r2, dx, dy); px = dx; py = dy;
+    /* An end of the second segment on the first, at its position along it
+     * (#point_segment_param_exact) */
+    px = (oc == 0) ? cx : dx; py = (oc == 0) ? cy : dy;
+    const double a[2] = { ax, ay }, b[2] = { bx, by }, p[2] = { px, py };
+    res.t0 = point_segment_param_exact(p, a, b, 2, NULL);
   }
   else
   {
-    /* A crossing interior to both, whose position is a quotient */
-    double sx = dx - cx, sy = dy - cy;
-    double t = ((cx - ax) * sy - (cy - ay) * sx) / (rx * sy - ry * sx);
-    res.t0 = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
-    if (pt)
+    const double a[2] = { ax, ay }, b[2] = { bx, by };
+    const double c[2] = { cx, cy }, d[2] = { dx, dy };
+    /* A crossing interior to both, whose position is a quotient of two cross
+     * products, read in doubles where both are normal doubles and by
+     * #linesegm_cross_param_wide otherwise */
+    double rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+    double num = (cx - ax) * sy - (cy - ay) * sx;
+    double den = rx * sy - ry * sx;
+    if (fabs(num) <= DBL_MAX && fabs(den) <= DBL_MAX &&
+        fabs(den) >= DBL_MIN && (num == 0.0 || fabs(num) >= DBL_MIN))
     {
-      const double a[2] = { ax, ay }, b[2] = { bx, by };
-      const double c[2] = { cx, cy }, d[2] = { dx, dy };
-      linesegm_crossing_exact(a, b, c, d, &pt[0], &pt[1]);
+      double t = num / den;
+      res.t0 = (t < 0.0) ? 0.0 : ((t > 1.0) ? 1.0 : t);
     }
+    else
+      res.t0 = linesegm_cross_param_wide(a, b, c, d);
+    if (pt)
+      linesegm_crossing_exact(a, b, c, d, &pt[0], &pt[1]);
     return res;
   }
   if (pt)
@@ -1745,6 +2182,19 @@ edge_set_tolerance(Edge *e)
 }
 
 /**
+ * @brief Set an edge to a point, a degenerate edge of no length, with no
+ * tolerance (#edge_set_tolerance)
+ */
+static inline void
+edge_set_point(Edge *e, double x, double y)
+{
+  memset(e, 0, sizeof(Edge));
+  e->x1 = e->x2 = e->xmin = e->xmax = x;
+  e->y1 = e->y2 = e->ymin = e->ymax = y;
+  e->etype = EDGE_POINT;
+}
+
+/**
  * @brief Return true if a point lies within a given distance of a segment
  * @details The tolerance is a DISTANCE. The cross and dot products below are
  * areas, so each is compared against that distance multiplied by the size of
@@ -1836,6 +2286,18 @@ point_on_segment_exact(double px, double py, double x1, double y1, double x2,
  * The nearest double of a value read exactly
  *****************************************************************************/
 
+/**
+ * @brief Return the radius of curvature in the prime vertical of an ellipsoid
+ * of semi-major axis @p a and squared eccentricity @p e2 at the latitude whose
+ * sine is @p sinlat, a / sqrt(1 - e2 sin^2 lat): the radius a parallel and
+ * the Earth-centred coordinates of a position read
+ */
+static inline double
+prime_vertical_radius(double a, double e2, double sinlat)
+{
+  return a / sqrt(1.0 - e2 * sinlat * sinlat);
+}
+
 /* The double nearest the sine and cosine of degrees (geo_trig.c) */
 extern double sind_nearest(double deg);
 extern double cosd_nearest(double deg);
@@ -1872,8 +2334,16 @@ extern void atan2_degrees_bound_exact(const DyadicWide *s,
   const DyadicWide *c, DDBound *deg);
 extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
   DDBound x2, DDBound p, DDBound q, DDBound *theta, DDBound *phi);
+/* The precision, in bits of an angle, beyond which #atan2_ratio_cmp answers
+ * undecided, a multiple of 32 */
+#define ANGLE_LAST_BITS (1 << 14)
 extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax);
+extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
+  const DyadicWide *s);
+extern bool atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
+  const DyadicWide *cd, const DyadicWide *sn, const DyadicWide *cn,
+  const DyadicWide *m, const WideFrac *t, long double tval);
 extern int geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   const double *a, const double *b, int64 num, int64 den);
 
@@ -1891,5 +2361,208 @@ extern int sphere_dir_triple_sign(const SphereDir *a, const SphereDir *b,
 extern int sphere_dir_dot_diff_sign(const SphereDir *a, const SphereDir *b,
   const SphereDir *c, const SphereDir *d);
 extern bool sphere_dir_parallel(const SphereDir *a, const SphereDir *b);
+
+/*****************************************************************************
+ * Readers of the serialized form, in place
+ *****************************************************************************/
+
+/* The position of the geometry in its serialized form is #gs_geometry_ptr,
+ * in meos_internal_geo.h, which #GS_POINT_PTR reads a point by */
+
+/**
+ * @brief The points of a temporal point sequence read in place: the start of
+ * its instants and their offsets, which #TSEQUENCE_INST_N reads again for
+ * every instant, read once for a walk over its points
+ */
+typedef struct
+{
+  const char *insts;      /**< Start of the instants */
+  const size_t *offsets;  /**< Offset of each instant from their start */
+} TPointSeqReader;
+
+/**
+ * @brief Initialize the reader of the points of a temporal point sequence
+ * @param[out] r Reader
+ * @param[in] seq Temporal point sequence
+ */
+static inline void
+tpointseq_reader_init(TPointSeqReader *r, const TSequence *seq)
+{
+  r->offsets = TSEQUENCE_OFFSETS_PTR(seq);
+  r->insts = (const char *) (r->offsets + seq->maxcount);
+}
+
+/**
+ * @brief Return the n-th instant of a temporal point sequence, read in place
+ * at its offset, as #TSEQUENCE_INST_N reads it
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
+ */
+static inline const TInstant *
+tpointseq_reader_inst(const TPointSeqReader *r, int i)
+{
+  return (const TInstant *) (r->insts + r->offsets[i]);
+}
+
+/**
+ * @brief Return the coordinates of the point of the n-th instant of a temporal
+ * point sequence, read in place (#GS_POINT_PTR)
+ * @param[in] r Reader
+ * @param[in] i Instant
+ * @pre The argument @p i is less than the number of instants in the sequence
+ */
+static inline const uint8_t *
+tpointseq_reader_point(const TPointSeqReader *r, int i)
+{
+  return GS_POINT_PTR((const GSERIALIZED *)
+    &tpointseq_reader_inst(r, i)->value);
+}
+
+/**
+ * @brief Return the number of points of a ring of the polygon serialized at a
+ * position
+ * @param[in] p Position of the polygon in the serialized form
+ * @param[in] i Ring
+ */
+static inline uint32_t
+gs_poly_ring_npoints(const uint8_t *p, uint32_t i)
+{
+  uint32_t npoints;
+  memcpy(&npoints, p + 8 + 4 * (size_t) i, 4);
+  return npoints;
+}
+
+/**
+ * @brief Return the coordinates of the first ring of the polygon serialized
+ * at a position, which the numbers of points of its rings precede, padded to
+ * a multiple of 8 bytes, the rings following one another
+ * @param[in] p Position of the polygon in the serialized form
+ * @param[in] num Number of its rings
+ */
+static inline const uint8_t *
+gs_poly_coords(const uint8_t *p, uint32_t num)
+{
+  return p + 8 + 4 * (size_t) num + ((num % 2) ? 4 : 0);
+}
+
+/**
+ * @brief Set a point array referencing serialized coordinates, read only
+ * @param[out] pa Point array
+ * @param[in] pts Coordinates
+ * @param[in] npoints Number of points
+ * @param[in] flags Flags of the point array (#gs_walk_flags)
+ */
+static inline void
+gs_ptarray_view(POINTARRAY *pa, const uint8_t *pts, uint32_t npoints,
+  lwflags_t flags)
+{
+  pa->flags = flags;
+  pa->npoints = pa->maxpoints = npoints;
+  pa->serialized_pointlist = (uint8_t *) pts;
+}
+
+/**
+ * @brief Return the flags of the point arrays of a serialized geometry: its
+ * dimensions, no bounding box, and read only, since they reference the
+ * serialized form
+ */
+static inline lwflags_t
+gs_walk_flags(const GSERIALIZED *gs)
+{
+  lwflags_t flags = 0;
+  FLAGS_SET_Z(flags, G2FLAGS_GET_Z(gs->gflags));
+  FLAGS_SET_M(flags, G2FLAGS_GET_M(gs->gflags));
+  FLAGS_SET_READONLY(flags, 1);
+  return flags;
+}
+
+/** What a part of a serialized geometry holds (#gs_part_read) */
+typedef enum
+{
+  GS_PART_POINTS,  /**< The points of a point, a line, a circular string, a
+                        triangle or a ring */
+  GS_PART_RINGS,   /**< The rings of a polygon */
+  GS_PART_GEOMS,   /**< The geometries of a collection, or the one geometry of
+                        a value */
+} GsPartKind;
+
+/**
+ * @brief Read the type word and the count of the geometry serialized at a
+ * position: its number of points, rings or geometries, as #gs_part_read
+ * reads them before what they govern
+ * @param[in] p Position of the geometry in the serialized form
+ * @param[out] type Its type word
+ * @param[out] num Its count
+ */
+static inline void
+gs_part_head(const uint8_t *p, uint32_t *type, uint32_t *num)
+{
+  memcpy(type, p, 4);
+  memcpy(num, p + 4, 4);
+}
+
+extern bool gs_part_read(const uint8_t *p, uint32_t *type, uint32_t *num,
+  GsPartKind *kind);
+
+/**
+ * @brief Return true if a geometry is a point, setting its number of points,
+ * 0 where it is empty, read where the geometry starts (#gs_part_head)
+ * @details A point holds one point or none: a point stating more is read by
+ * its sort key, which reads its count against the end of its value and
+ * raises the error of a value that cannot be read
+ */
+static inline bool
+geo_point_npoints(const GSERIALIZED *gs, uint32_t *npoints)
+{
+  uint32_t type;
+  gs_part_head(gs_geometry_ptr(gs), &type, npoints);
+  return type == POINTTYPE && *npoints <= 1;
+}
+
+/**
+ * @brief Set a point to a view of the non-empty point serialized in a
+ * geometry, reading its coordinates in place through a point array, as
+ * deserializing it would set its type, flags and SRID
+ * @param[out] point Point
+ * @param[out] pa Point array of the point
+ * @param[in] gs Geometry holding a non-empty point
+ */
+static inline void
+gs_lwpoint_view(LWPOINT *point, POINTARRAY *pa, const GSERIALIZED *gs)
+{
+  gs_ptarray_view(pa, gs_geometry_ptr(gs) + 8, 1, gs_walk_flags(gs));
+  lwflags_t flags = pa->flags;
+  FLAGS_SET_GEODETIC(flags, G2FLAGS_GET_GEODETIC(gs->gflags));
+  *point = (LWPOINT) { .bbox = NULL, .point = pa,
+    .srid = gserialized_get_srid(gs), .flags = flags, .type = POINTTYPE };
+}
+
+/**
+ * @brief Function a walk of a serialized geometry (#gs_walk_coords) calls on
+ * each geometry it reads: its type, and the coordinates and the number of
+ * the points it holds, or NULL and 0 for a collection, whose geometries
+ * follow
+ * @return 0 to go on, or a positive value that stops the walk and that the
+ * walk returns
+ */
+typedef int (*GsWalkFn)(uint32_t type, const double *coords,
+  uint32_t npoints, uint32_t ndims, void *arg);
+
+extern int gs_walk_coords(const uint8_t *p, uint32_t ndims, GsWalkFn fn,
+  void *arg, size_t *size);
+
+/*****************************************************************************/
+/* The side of a great circle and the order on it, on the degrees */
+extern void lonlat_vector_bounded(double lon, double lat, double *v);
+extern void lat_sincos_bounded(double lat, double *z);
+extern void lonlat_vector_bounded_lat(double lon, const double *z,
+  double *v);
+extern int geodetic_side(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, const double *va, const double *vb, const double *vc);
+extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c);
+extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
+  bool antipode);
 
 #endif /* __GEO_FUNCS_H__ */

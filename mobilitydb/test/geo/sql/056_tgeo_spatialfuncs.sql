@@ -258,6 +258,10 @@ SELECT ST_AsText(round(geometry 'CurvePolygon Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiPoint Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiLinestring Empty', 6));
 SELECT ST_AsText(round(geometry 'MultiPolygon Empty', 6));
+-- Empty members of a geometry that is not empty
+SELECT ST_NPoints(round(geometry 'MultiPoint(EMPTY,(1.123456789 1.123456789))', 6));
+SELECT ST_AsText(round(geometry 'MultiLinestring(EMPTY,(1.123456789 1.123456789,2.123456789 2.123456789))', 6));
+SELECT ST_AsText(round(geometry 'GeometryCollection(Point Empty,Point(1.123456789 1.123456789))', 6));
 -- 3D
 SELECT ST_AsText(round(geometry 'Point Z(1.123456789 1.123456789 1.123456789)', 6));
 SELECT ST_AsText(round(geometry 'Linestring Z(1.123456789 1.123456789 1.123456789,2.123456789 2.123456789 2.123456789,3.123456789 3.123456789 3.123456789)', 6));
@@ -409,7 +413,9 @@ SELECT spaceTimeVolume(tgeometry '[Linestring(0 0,2 2)@2001-01-01, Linestring(0 
 SELECT round((spaceTimeVolume(tgeography '[Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-01, Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-02]') / (24 * 3600 * 1e6) / area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))'))::numeric, 6);
 SELECT round((spaceTimeVolume(tgeography '[Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-01, Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-02]', false) / (24 * 3600 * 1e6) / area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false))::numeric, 6);
 /* Errors */
+\set VERBOSITY terse
 SELECT spaceTimeVolume(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
+\set VERBOSITY default
 SELECT spaceTimeVolume(tgeometry '[Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-01, Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-02]');
 
 ---------------------------------------------------------

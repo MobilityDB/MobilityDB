@@ -11,10 +11,10 @@ Datum
 Boxop_{BOX}_{TSIDE}(FunctionCallInfo fcinfo,
   bool (*func)(const {BOXC} *, const {BOXC} *))
 {
-  {BOXC} *box = {GETARG}(0);
+  {ARGC} *box = {GETARG}(0);
   Temporal *temp = temporal_slice(PG_GETARG_DATUM(1));
   bool result = {DISPBOX}(temp, box, func, INVERT);
-  PG_FREE_IF_COPY(temp, 1);
+  PG_FREE_IF_COPY(temp, 1);{FREEBOX0}
   PG_RETURN_BOOL(result);
 }
 
@@ -29,9 +29,9 @@ Boxop_{TSIDE}_{BOX}(FunctionCallInfo fcinfo,
   bool (*func)(const {BOXC} *, const {BOXC} *))
 {
   Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
-  {BOXC} *box = {GETARG}(1);
+  {ARGC} *box = {GETARG}(1);
   bool result = {DISPBOX}(temp, box, func, INVERT_NO);
-  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(temp, 0);{FREEBOX1}
   PG_RETURN_BOOL(result);
 }
 

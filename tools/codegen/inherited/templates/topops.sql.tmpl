@@ -112,6 +112,34 @@ CREATE OPERATOR @> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxContains(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContains({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  COMMUTATOR = <@,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = stboxContains,
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  COMMUTATOR = <@,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION stboxContains(stbox, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Contains_stbox_tspatial'
@@ -176,6 +204,34 @@ CREATE OPERATOR <@ (
 CREATE OPERATOR <@ (
   PROCEDURE = stboxContained,
   LEFTARG = {TEMP}, RIGHTARG = tstzspan,
+  COMMUTATOR = @>,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+/*****************************************************************************/
+
+CREATE FUNCTION stboxContained(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxContained({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  COMMUTATOR = @>,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = stboxContained,
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
   COMMUTATOR = @>,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );
@@ -252,6 +308,34 @@ CREATE OPERATOR && (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxOverlaps(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverlaps({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  COMMUTATOR = &&,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = stboxOverlaps,
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  COMMUTATOR = &&,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION stboxOverlaps(stbox, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Overlaps_stbox_tspatial'
@@ -322,6 +406,34 @@ CREATE OPERATOR ~= (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxSame(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxSame({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  COMMUTATOR = ~=,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = stboxSame,
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
+  COMMUTATOR = ~=,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION stboxSame(stbox, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Same_stbox_tspatial'
@@ -386,6 +498,34 @@ CREATE OPERATOR -|- (
 CREATE OPERATOR -|- (
   PROCEDURE = stboxAdjacent,
   LEFTARG = {TEMP}, RIGHTARG = tstzspan,
+  COMMUTATOR = -|-,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+
+/*****************************************************************************/
+
+CREATE FUNCTION stboxAdjacent(tstzspanset, {TEMP})
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tstzspanset_temporal'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAdjacent({TEMP}, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_temporal_tstzspanset'
+  SUPPORT {SEL}_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
+  LEFTARG = tstzspanset, RIGHTARG = {TEMP},
+  COMMUTATOR = -|-,
+  RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = stboxAdjacent,
+  LEFTARG = {TEMP}, RIGHTARG = tstzspanset,
   COMMUTATOR = -|-,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );

@@ -665,7 +665,7 @@ SELECT round(xMin(b)::numeric, 3), pcid(b), SRID(b) FROM b;
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpcbox {+, *} tpcbox → tpcbox
 </programlisting>
-					<para>Ambos operandos deben compartir el mismo <varname>pcid</varname>, y la intersección es NULL cuando las dos cajas son disjuntas.</para>
+					<para>Ambos operandos deben compartir el mismo <varname>pcid</varname> y las mismas dimensiones. Como para los otros tipos de caja, la unión genera un error cuando las dos cajas son disjuntas, ya que su unión no es una caja, y la intersección es NULL.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(3, 3, 10, 10, 1);
 -- TPCBOX(X((0,0),(10,10)), 1)

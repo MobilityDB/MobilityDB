@@ -115,6 +115,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tcbuffer_src;
 ANALYZE tbl_tcbuffer_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tcbuffer_spanset;
+NOTICE:  table "tbl_tcbuffer_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tcbuffer_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tcbuffer_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tcbuffer_src;
+ANALYZE tbl_tcbuffer_spanset;
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_tcbuffer_geo;
 NOTICE:  table "tbl_tcbuffer_geo" does not exist, skipping
@@ -133,6 +148,7 @@ INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) F
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&< tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&& tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp && t2.temp)::text);
@@ -143,14 +159,17 @@ INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) F
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('>> tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('~= tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('@> tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<@ tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -167,19 +186,24 @@ INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*) 
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('|&> tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('-|- tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('&<# tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('<<# tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#>> tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('#&> tcbuffer', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tcbuffer_idx(op, no_idx) VALUES ('?&& stbox', (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ?&& t2.b)::text);
@@ -241,6 +265,9 @@ WHERE op = '&< tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -271,6 +298,9 @@ WHERE op = '>> tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -283,6 +313,9 @@ WHERE op = '~= tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -295,6 +328,9 @@ WHERE op = '@> tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -343,6 +379,9 @@ WHERE op = '|&> tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -355,6 +394,9 @@ WHERE op = '-|- tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -364,6 +406,9 @@ WHERE op = '&<# tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -373,6 +418,9 @@ WHERE op = '<<# tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -382,6 +430,9 @@ WHERE op = '#>> tcbuffer';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tcbuffer_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -489,6 +540,9 @@ WHERE op = '&< tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -519,6 +573,9 @@ WHERE op = '>> tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -531,6 +588,9 @@ WHERE op = '~= tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -543,6 +603,9 @@ WHERE op = '@> tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -591,6 +654,9 @@ WHERE op = '|&> tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -603,6 +669,9 @@ WHERE op = '-|- tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -612,6 +681,9 @@ WHERE op = '&<# tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -621,6 +693,9 @@ WHERE op = '<<# tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -630,6 +705,9 @@ WHERE op = '#>> tcbuffer';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tcbuffer_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -737,6 +815,9 @@ WHERE op = '&< tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -767,6 +848,9 @@ WHERE op = '>> tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -779,6 +863,9 @@ WHERE op = '~= tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -791,6 +878,9 @@ WHERE op = '@> tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -839,6 +929,9 @@ WHERE op = '|&> tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -851,6 +944,9 @@ WHERE op = '-|- tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -860,6 +956,9 @@ WHERE op = '&<# tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -869,6 +968,9 @@ WHERE op = '<<# tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -878,6 +980,9 @@ WHERE op = '#>> tcbuffer';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tcbuffer_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tcbuffer_idx t1, tbl_tcbuffer_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -968,7 +1073,7 @@ SELECT COUNT(*) FROM tbl_tcbuffer_idx;
 SELECT COUNT(*) FROM test_tcbuffer_idx;
  count 
 -------
-    79
+    88
 (1 row)
 
 SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
@@ -977,20 +1082,24 @@ SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  #&> stbox             | 239652
  #&> tcbuffer          | 133160
  #&> tstzspan          | 252988
+ #&> tstzspanset       | 143788
  #>> stbox             | 239011
  #>> tcbuffer          | 133098
  #>> tstzspan          | 252363
+ #>> tstzspanset       | 142644
  %&& stbox             | 229
  && stbox              | 591
  && stbox x            | 282369
  && tcbuffer           | 87
  && tstzspan           | 682
+ && tstzspanset        | 1175
  &< stbox              | 205645
  &< stbox x            | 173842
  &< tcbuffer           | 136355
  &<# stbox             | 233429
  &<# tcbuffer          | 129368
  &<# tstzspan          | 220076
+ &<# tstzspanset       | 119831
  &<| stbox             | 221260
  &<| stbox x           | 187900
  &<| tcbuffer          | 147622
@@ -1001,12 +1110,14 @@ SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  -|- stbox x           | 10
  -|- tcbuffer          | 15
  -|- tstzspan          | 15
+ -|- tstzspanset       | 3
  << stbox              | 34577
  << stbox x            | 79238
  << tcbuffer           | 12591
  <<# stbox             | 232793
  <<# tcbuffer          | 129313
  <<# tstzspan          | 219455
+ <<# tstzspanset       | 118681
  <<| stbox             | 35119
  <<| stbox x           | 29073
  <<| tcbuffer          | 14512
@@ -1014,6 +1125,7 @@ SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <@ stbox x            | 50234
  <@ tcbuffer           | 33
  <@ tstzspan           | 605
+ <@ tstzspanset        | 1127
  >> stbox              | 41116
  >> stbox x            | 39423
  >> tcbuffer           | 15063
@@ -1022,6 +1134,7 @@ SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  @> stbox x            | 131099
  @> tcbuffer           | 28
  @> tstzspan           | 53
+ @> tstzspanset        | 18
  stbox #>> tcbuffer    | 232793
  stbox && tcbuffer     | 591
  stbox -|- tcbuffer    | 16
@@ -1050,7 +1163,8 @@ SELECT op, no_idx FROM test_tcbuffer_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  ~= stbox x            | 10
  ~= tcbuffer           | 17
  ~= tstzspan           | 12
-(76 rows)
+ ~= tstzspanset        | 10
+(85 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_tcbuffer_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -1070,6 +1184,7 @@ ORDER BY op;
 DROP TABLE test_tcbuffer_idx;
 DROP TABLE tbl_tcbuffer_geo;
 DROP TABLE tbl_tcbuffer_span;
+DROP TABLE tbl_tcbuffer_spanset;
 DROP TABLE tbl_tcbuffer_xbox;
 DROP TABLE tbl_tcbuffer_box;
 DROP TABLE tbl_tcbuffer_val;

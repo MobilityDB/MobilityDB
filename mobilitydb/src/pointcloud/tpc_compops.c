@@ -94,27 +94,6 @@ EAcomp_tpcpoint_pcpoint(FunctionCallInfo fcinfo,
  * @brief Generic function for the ever/always comparison operators
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Specific function for the ever/always comparison
- * @note Serves both temporal pgpointcloud types: the operands are carried as
- *   the generic temporal type, so the point and the patch flavours share it
- */
-static Datum
-EAcomp_tpc_tpc(FunctionCallInfo fcinfo,
-  int (*func)(const Temporal *, const Temporal *))
-{
-  Temporal *temp1 = PG_GETARG_TEMPORAL_P(0);
-  Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
-  int result = func(temp1, temp2);
-  PG_FREE_IF_COPY(temp1, 0);
-  PG_FREE_IF_COPY(temp2, 1);
-  if (result < 0)
-    PG_RETURN_NULL();
-  PG_RETURN_BOOL(result);
-}
-
-/**
- * @brief Generic function for the ever/always comparison operators
- * @param[in] fcinfo Catalog information about the external function
- * @param[in] func Specific function for the ever/always comparison
  */
 static Datum
 EAcomp_pcpatch_tpcpatch(FunctionCallInfo fcinfo,
@@ -286,7 +265,7 @@ PG_FUNCTION_INFO_V1(Ever_eq_tpcpoint_tpcpoint);
 inline Datum
 Ever_eq_tpcpoint_tpcpoint(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &ever_eq_tpcpoint_tpcpoint);
+  return EAcomp_temporal_temporal(fcinfo, &ever_eq_tpcpoint_tpcpoint);
 }
 
 PGDLLEXPORT Datum Always_eq_tpcpoint_tpcpoint(PG_FUNCTION_ARGS);
@@ -300,7 +279,7 @@ PG_FUNCTION_INFO_V1(Always_eq_tpcpoint_tpcpoint);
 inline Datum
 Always_eq_tpcpoint_tpcpoint(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &always_eq_tpcpoint_tpcpoint);
+  return EAcomp_temporal_temporal(fcinfo, &always_eq_tpcpoint_tpcpoint);
 }
 
 PGDLLEXPORT Datum Ever_ne_tpcpoint_tpcpoint(PG_FUNCTION_ARGS);
@@ -314,7 +293,7 @@ PG_FUNCTION_INFO_V1(Ever_ne_tpcpoint_tpcpoint);
 inline Datum
 Ever_ne_tpcpoint_tpcpoint(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &ever_ne_tpcpoint_tpcpoint);
+  return EAcomp_temporal_temporal(fcinfo, &ever_ne_tpcpoint_tpcpoint);
 }
 
 PGDLLEXPORT Datum Always_ne_tpcpoint_tpcpoint(PG_FUNCTION_ARGS);
@@ -328,7 +307,7 @@ PG_FUNCTION_INFO_V1(Always_ne_tpcpoint_tpcpoint);
 inline Datum
 Always_ne_tpcpoint_tpcpoint(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &always_ne_tpcpoint_tpcpoint);
+  return EAcomp_temporal_temporal(fcinfo, &always_ne_tpcpoint_tpcpoint);
 }
 
 /*****************************************************************************/
@@ -468,7 +447,7 @@ PG_FUNCTION_INFO_V1(Ever_eq_tpcpatch_tpcpatch);
 inline Datum
 Ever_eq_tpcpatch_tpcpatch(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &ever_eq_tpcpatch_tpcpatch);
+  return EAcomp_temporal_temporal(fcinfo, &ever_eq_tpcpatch_tpcpatch);
 }
 
 PGDLLEXPORT Datum Always_eq_tpcpatch_tpcpatch(PG_FUNCTION_ARGS);
@@ -482,7 +461,7 @@ PG_FUNCTION_INFO_V1(Always_eq_tpcpatch_tpcpatch);
 inline Datum
 Always_eq_tpcpatch_tpcpatch(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &always_eq_tpcpatch_tpcpatch);
+  return EAcomp_temporal_temporal(fcinfo, &always_eq_tpcpatch_tpcpatch);
 }
 
 PGDLLEXPORT Datum Ever_ne_tpcpatch_tpcpatch(PG_FUNCTION_ARGS);
@@ -496,7 +475,7 @@ PG_FUNCTION_INFO_V1(Ever_ne_tpcpatch_tpcpatch);
 inline Datum
 Ever_ne_tpcpatch_tpcpatch(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &ever_ne_tpcpatch_tpcpatch);
+  return EAcomp_temporal_temporal(fcinfo, &ever_ne_tpcpatch_tpcpatch);
 }
 
 PGDLLEXPORT Datum Always_ne_tpcpatch_tpcpatch(PG_FUNCTION_ARGS);
@@ -510,7 +489,7 @@ PG_FUNCTION_INFO_V1(Always_ne_tpcpatch_tpcpatch);
 inline Datum
 Always_ne_tpcpatch_tpcpatch(PG_FUNCTION_ARGS)
 {
-  return EAcomp_tpc_tpc(fcinfo, &always_ne_tpcpatch_tpcpatch);
+  return EAcomp_temporal_temporal(fcinfo, &always_ne_tpcpatch_tpcpatch);
 }
 
 /*****************************************************************************

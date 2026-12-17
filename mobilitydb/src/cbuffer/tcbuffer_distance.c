@@ -63,7 +63,7 @@ Distance_cbuffer_geo(PG_FUNCTION_ARGS)
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
   double result = distance_cbuffer_geo(cb, gs);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -83,7 +83,7 @@ Distance_geo_cbuffer(PG_FUNCTION_ARGS)
   Cbuffer *cb = PG_GETARG_CBUFFER_P(1);
   double result = distance_cbuffer_geo(cb, gs);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -104,7 +104,7 @@ Distance_cbuffer_cbuffer(PG_FUNCTION_ARGS)
   Cbuffer *cb1 = PG_GETARG_CBUFFER_P(0);
   Cbuffer *cb2 = PG_GETARG_CBUFFER_P(1);
   double result = distance_cbuffer_cbuffer(cb1, cb2);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -360,7 +360,7 @@ NAD_cbuffer_stbox(PG_FUNCTION_ARGS)
   Cbuffer *cb = PG_GETARG_CBUFFER_P(0);
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = nad_cbuffer_stbox(cb, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -380,7 +380,7 @@ NAD_stbox_cbuffer(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(0);
   Cbuffer *cb = PG_GETARG_CBUFFER_P(1);
   double result = nad_cbuffer_stbox(cb, box);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -403,7 +403,7 @@ NAD_tcbuffer_stbox(PG_FUNCTION_ARGS)
   STBox *box = PG_GETARG_STBOX_P(1);
   double result = nad_tcbuffer_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -424,7 +424,7 @@ NAD_stbox_tcbuffer(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tcbuffer_stbox(temp, box);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -448,7 +448,7 @@ NAD_geo_tcbuffer(PG_FUNCTION_ARGS)
   double result = nad_tcbuffer_geo(temp, gs);
   PG_FREE_IF_COPY(gs, 0);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -470,7 +470,7 @@ NAD_tcbuffer_geo(PG_FUNCTION_ARGS)
   double result = nad_tcbuffer_geo(temp, gs);
   PG_FREE_IF_COPY(temp, 0);
   PG_FREE_IF_COPY(gs, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -493,7 +493,7 @@ NAD_cbuffer_tcbuffer(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   double result = nad_tcbuffer_cbuffer(temp, cb);
   PG_FREE_IF_COPY(temp, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -514,7 +514,7 @@ NAD_tcbuffer_cbuffer(PG_FUNCTION_ARGS)
   Cbuffer *cb = PG_GETARG_CBUFFER_P(1);
   double result = nad_tcbuffer_cbuffer(temp, cb);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -541,7 +541,7 @@ NAD_tcbuffer_tcbuffer(PG_FUNCTION_ARGS)
   double result = nad_tcbuffer_tcbuffer(temp1, temp2);
   PG_FREE_IF_COPY(temp1, 0);
   PG_FREE_IF_COPY(temp2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -686,7 +686,7 @@ Mindistance_tcbufferarr_tcbufferarr(PG_FUNCTION_ARGS)
   pfree(arr1); pfree(arr2);
   PG_FREE_IF_COPY(array1, 0);
   PG_FREE_IF_COPY(array2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

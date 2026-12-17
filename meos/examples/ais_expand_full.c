@@ -131,6 +131,8 @@ int main(void)
   /* Initialize MEOS */
   meos_initialize();
   meos_initialize_timezone("UTC");
+  /* The Danish Maritime Authority writes its timestamps day first */
+  meos_set_datestyle("ISO, DMY", NULL);
 
   /* Get start time */
   clock_t t = clock();
@@ -295,7 +297,6 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
-        trips[j].num_records++;
         trips[j].num_trip_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
@@ -347,6 +348,7 @@ int main(void)
           fclose(file);
           goto cleanup;
         }
+        trips[j].num_SOG_instants++;
       }
       /* Ignore the instant if has the same timestamp as the last one */
       last = TSEQUENCE_INST_N(trips[j].SOG, trips[j].SOG->count - 1);

@@ -84,7 +84,17 @@
 static bool
 dist_ref_body(const GSERIALIZED *ref_gs, DistRefPoly **pieces, int *npieces)
 {
+  /* A body in three dimensions is placed whole at each instant of a value in
+   * step or discrete interpolation (#dist_placed), and has no convex pieces */
+  if (FLAGS_GET_Z(ref_gs->gflags))
+  {
+    *pieces = NULL;
+    *npieces = 0;
+    return true;
+  }
   LWGEOM *geom = lwgeom_from_gserialized(ref_gs);
+  if (! geom)
+    return false;
   bool result = distrefpoly_cover(lwgeom_as_lwpoly(geom), pieces, npieces);
   lwgeom_free(geom);
   if (! result)
@@ -387,10 +397,19 @@ dist_parts_nad(const DistOps *ops, const Pose *pose1, const Pose *pose2)
  * and its distance is the one of #geom_distance2d().  Otherwise, and for a
  * body that turns, the distance is the one of the body placed at the pose,
  * 0 where it has a vertex in a polygon read by its rings (#dist_inside()).
+ * A body in three dimensions is placed at the pose, and its distance is the
+ * double nearest the distance of the placed geometries (#geom_distance3d).
  */
 static double
 dist_pose_geo(const DistOps *ops, const Pose *pose)
 {
+  if (FLAGS_GET_Z(ops->ref1->gflags))
+  {
+    GSERIALIZED *geo = pose_apply_geo(pose, ops->ref1);
+    double result = geom_distance3d(geo, ops->gs);
+    pfree(geo);
+    return result;
+  }
   if (ops->refxy && pose->data[2] == 0.0 &&
       ! translation_is_exact(ops->refxy, ops->nref, pose->data))
     return dist_parts_nad(ops, pose, pose);
@@ -407,7 +426,7 @@ dist_pose_geo(const DistOps *ops, const Pose *pose)
  * and the second operand
  * @details The function places the bodies at their poses and returns the
  * double nearest the distance of the placed geometries, see
- * #geom_distance2d().  The distance to a static geometry is the one of
+ * #geom_distance2d() and, in three dimensions, #geom_distance3d().  The distance to a static geometry is the one of
  * #dist_pose_geo().  The second operand is the static geometry of @p ops,
  * the point @p point2 of a temporal point, or the body of a temporal rigid
  * geometry at the pose @p pose2.
@@ -421,13 +440,15 @@ dist_placed(const DistOps *ops, const Pose *pose1, const Pose *pose2,
   if (ops->gs)
     return dist_pose_geo(ops, pose1);
   GSERIALIZED *geo1 = pose_apply_geo(pose1, ops->ref1);
+  double (*distance)(const GSERIALIZED *, const GSERIALIZED *) =
+    FLAGS_GET_Z(geo1->gflags) ? &geom_distance3d : &geom_distance2d;
   double result;
   if (! ops->ref2)
-    result = geom_distance2d(geo1, point2);
+    result = distance(geo1, point2);
   else
   {
     GSERIALIZED *geo2 = pose_apply_geo(pose2, ops->ref2);
-    result = geom_distance2d(geo1, geo2);
+    result = distance(geo1, geo2);
     pfree(geo2);
   }
   pfree(geo1);
@@ -486,10 +507,8 @@ dist_segmotion(DistMotion *m, const TSequence *seq, int i, bool ispose)
       DatumGetPoseP(tinstant_value_p(inst2)));
     return;
   }
-  const POINT2D *p1 = GSERIALIZED_POINT2D_P(
-    DatumGetGserializedP(tinstant_value_p(inst1)));
-  const POINT2D *p2 = GSERIALIZED_POINT2D_P(
-    DatumGetGserializedP(tinstant_value_p(inst2)));
+  const POINT2D *p1 = tpointinst_point2d(inst1);
+  const POINT2D *p2 = tpointinst_point2d(inst2);
   distmotion_set(m, p1->x, p1->y, 0.0, p2->x, p2->y, 0.0);
 }
 
@@ -1662,6 +1681,11 @@ dist_geo_ops_set(DistOps *ops, const Temporal *temp, const GSERIALIZED *gs,
   if (! dist_ref_body(ops->ref1, &ops->body1, &ops->nbody1))
     return false;
   ops->geom = lwgeom_from_gserialized(gs);
+  if (! ops->geom)
+  {
+    dist_ref_body_free(ops->body1, ops->nbody1);
+    return false;
+  }
   /* The number of parts is at most the number of points, and so is the
    * number of polygons */
   int maxparts = (int) lwgeom_count_vertices(ops->geom) + 1;
@@ -1751,19 +1775,27 @@ tdistance_trgeometry_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   double level)
 {
   assert(temp); assert(gs); assert(ensure_valid_trgeometry_geo(temp, gs));
-  assert(! MEOS_FLAGS_GET_Z(temp->flags));
+  assert(ensure_trgeometry_not_linear_3d(temp));
   /* An empty geometry has no distance to a temporal value */
   if (gserialized_is_empty(gs))
     return NULL;
+  /* A value in three dimensions, in step or discrete interpolation, reads
+   * only the placed body at each instant (#dist_pose_geo) */
+  bool planar = ! MEOS_FLAGS_GET_Z(temp->flags);
   DistOps ops;
-  if (! dist_geo_ops_set(&ops, temp, gs, level))
+  memset(&ops, 0, sizeof(DistOps));
+  if (planar && ! dist_geo_ops_set(&ops, temp, gs, level))
     return NULL;
+  ops.ref1 = trgeometry_geom_p(temp);
+  ops.gs = gs;
+  ops.level = level;
   /* An error raised for one of the instants makes the answer NULL, as the
    * entry functions of lifting.c answer it */
   int last_errno = meos_errno_reset();
   Temporal *result = (Temporal *) lifting_result(dist_temporal(&ops, temp,
     NULL), last_errno);
-  dist_geo_ops_free(&ops);
+  if (planar)
+    dist_geo_ops_free(&ops);
   return result;
 }
 
@@ -1771,14 +1803,15 @@ tdistance_trgeometry_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
  * @brief Return the temporal distance between a temporal rigid geometry and
  * a temporal point or another temporal rigid geometry
  * @param[in] level See #tdistance_trgeometry_geo_intl()
- * @pre The arguments are valid and planar, as the external entries test them
+ * @pre The arguments are valid, and in three dimensions neither is in linear
+ * interpolation, as the external entries test them
  */
 static Temporal *
 tdistance_trgeometry_temporal(const Temporal *temp1, const Temporal *temp2,
   double level)
 {
-  assert(! MEOS_FLAGS_GET_Z(temp1->flags));
-  assert(! MEOS_FLAGS_GET_Z(temp2->flags));
+  assert(ensure_trgeometry_not_linear_3d(temp1));
+  assert(ensure_trgeometry_not_linear_3d(temp2));
   DistOps ops;
   memset(&ops, 0, sizeof(DistOps));
   ops.ref1 = trgeometry_geom_p(temp1);
@@ -2448,21 +2481,23 @@ tdistance_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
-  if (FLAGS_GET_Z(gs->gflags))
+  if (dims > 0)
   {
-    GSERIALIZED *flat = geo_force2d_intl(gs);
-    Temporal * result = tdistance_trgeometry_geo(temp, flat);
-    pfree(flat);
+    Temporal *result = (t->temptype == T_TRGEOMETRY) ? tdistance_trgeometry_geo(t, g) :
+      tdistance_tgeo_geo(t, g, false);
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_not_linear_3d(temp))
     return NULL;
   return dist_normalize(tdistance_trgeometry_geo_intl(temp, gs, -1.0));
 }
@@ -2479,22 +2514,23 @@ tdistance_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
-  if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
+  if (dims > 0)
   {
-    Temporal *flat = tgeo_force2d_intl(temp2);
-    Temporal * result = tdistance_trgeometry_tpoint(temp1, flat);
-    pfree(flat);
+    Temporal *result = (t1->temptype == T_TRGEOMETRY) ? tdistance_trgeometry_tpoint(t1, t2) :
+      tdistance_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
   return dist_normalize(tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0));
 }
@@ -2508,10 +2544,25 @@ tdistance_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 Temporal *
 tdistance_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
+  VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_TRGEOMETRY(temp2, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    Temporal *result = (t1->temptype == T_TRGEOMETRY) ? tdistance_trgeometry_trgeometry(t1, t2) :
+      tdistance_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
   return dist_normalize(tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0));
 }
@@ -2538,18 +2589,25 @@ tdwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
 {
   if (! ensure_finite(dist))
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D geometry in 2D, as
+  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
    * #tdistance_trgeometry_geo does */
-  GSERIALIZED *flat = trgeometry_geo_common_dims(temp, gs);
-  if (flat)
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
   {
-    Temporal *result = tdwithin_trgeometry_geo(temp, flat, dist);
-    pfree(flat);
+    Temporal *result = (t->temptype == T_TRGEOMETRY) ? tdwithin_trgeometry_geo(t, g, dist) :
+      tdwithin_tgeo_geo(t, g, dist, false);
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
     return result;
   }
   if (! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8) ||
       ! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_not_linear_3d(temp))
     return NULL;
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
@@ -2590,10 +2648,25 @@ tdwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
 {
   if (! ensure_finite(dist))
     return NULL;
+  VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_TRGEOMETRY(temp2, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    Temporal *result = (t1->temptype == T_TRGEOMETRY) ? tdwithin_trgeometry_trgeometry(t1, t2, dist) :
+      tdwithin_tgeo_tgeo(t1, t2, dist, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
   if (! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8) ||
       ! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
   Temporal *tdist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, dist);
   if (! tdist)
@@ -2619,21 +2692,23 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
-  if (FLAGS_GET_Z(gs->gflags))
+  if (dims > 0)
   {
-    GSERIALIZED *flat = geo_force2d_intl(gs);
-    TInstant * result = nai_trgeometry_geo(temp, flat);
-    pfree(flat);
+    TInstant *result = (t->temptype == T_TRGEOMETRY) ? nai_trgeometry_geo(t, g) :
+      nai_value_of(temp, nai_tgeo_geo(t, g, false));
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      ! ensure_trgeometry_not_linear_3d(temp) ||
       gserialized_is_empty(gs))
     return NULL;
 
@@ -2645,11 +2720,8 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   {
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    Datum value;
-    temporal_value_at_timestamptz(temp, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp, min->t);
+    pfree(dist);
   }
   return result;
 }
@@ -2666,22 +2738,23 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
-  if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
+  if (dims > 0)
   {
-    Temporal *flat = tgeo_force2d_intl(temp2);
-    TInstant * result = nai_trgeometry_tpoint(temp1, flat);
-    pfree(flat);
+    TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_tpoint(t1, t2) :
+      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
 
   TInstant *result = NULL;
@@ -2691,11 +2764,8 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
     /* The instant is read in place, dist being freed only after it */
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    Datum value;
-    temporal_value_at_timestamptz(temp1, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp1), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp1, min->t);
+    pfree(dist);
   }
   return result;
 }
@@ -2710,10 +2780,25 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 TInstant *
 nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
+  VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_TRGEOMETRY(temp2, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_trgeometry(t1, t2) :
+      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
 
   TInstant *result = NULL;
@@ -2723,11 +2808,8 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
     /* The instant is read in place, dist being freed only after it */
     const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound. */
-    Datum value;
-    temporal_value_at_timestamptz(temp1, min->t, false, &value);
-    result = trgeometryinst_make(trgeometry_geom_p(temp1), DatumGetPoseP(value),
-      min->t);
-    pfree(dist); pfree(DatumGetPointer(value));
+    result = nai_value_at(temp1, min->t);
+    pfree(dist);
   }
   return result;
 }
@@ -2741,6 +2823,10 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a geometry
  * @csqlfn #NAD_trgeometry_geo() #NAD_geo_trgeometry()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2748,26 +2834,28 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
     return -1.0;
-  /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
-  if (FLAGS_GET_Z(gs->gflags))
+  if (dims > 0)
   {
-    GSERIALIZED *flat = geo_force2d_intl(gs);
-    double result = nad_trgeometry_geo(temp, flat);
-    pfree(flat);
+    double result = (t->temptype == T_TRGEOMETRY) ? nad_trgeometry_geo(t, g) :
+      nad_tgeo_geo(t, g, false);
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_not_linear_3d(temp))
     return -1.0;
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   /* A geometry is defined at every instant of the temporal value, so the
    * temporal distance is NULL only where it raises an error */
@@ -2784,6 +2872,10 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a spatiotemporal box
  * @csqlfn #NAD_trgeometry_stbox() #NAD_stbox_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2791,7 +2883,7 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_stbox(temp, bbox) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags))
+      ! ensure_trgeometry_not_linear_3d(temp))
     return -1.0;
 
   /* Project the temporal value to the timespan of the box */
@@ -2802,14 +2894,14 @@ nad_trgeometry_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     /* The restriction keeps the reference geometry, which it strips before
      * restricting the poses and gives back to the result */
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
   /* Convert the stbox to a geometry */
   GSERIALIZED *geo = stbox_geo(bbox);
@@ -2845,6 +2937,10 @@ nad_stbox_trgeometry(const STBox *bbox, const Temporal *temp)
  * @brief Return the nearest approach distance between a temporal rigid
  * geometry and a temporal point
  * @csqlfn #NAD_trgeometry_tpoint() #NAD_tpoint_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2852,29 +2948,30 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp1, -1.0); VALIDATE_NOT_NULL(temp2, -1.0);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
     return -1.0;
-  /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
-  if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
+  if (dims > 0)
   {
-    Temporal *flat = tgeo_force2d_intl(temp2);
-    double result = nad_trgeometry_tpoint(temp1, flat);
-    pfree(flat);
+    double result = (t1->temptype == T_TRGEOMETRY) ? nad_trgeometry_tpoint(t1, t2) :
+      nad_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return -1.0;
 
   int last_errno = meos_errno_reset();
   Temporal *dist = tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2888,22 +2985,41 @@ nad_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
  * @brief Return the nearest approach distance between two temporal rigid
  * geometries
  * @csqlfn #NAD_trgeometry_trgeometry()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
 nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
+  VALIDATE_TRGEOMETRY(temp1, -1.0); VALIDATE_TRGEOMETRY(temp2, -1.0);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return -1.0;
+  if (dims > 0)
+  {
+    double result = (t1->temptype == T_TRGEOMETRY) ? nad_trgeometry_trgeometry(t1, t2) :
+      nad_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return -1.0;
 
   int last_errno = meos_errno_reset();
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
   /* The temporal distance is NULL where the operands share no time, which
    * is an answer, and where it raises an error */
-  double result = DBL_MAX;
+  double result = -1.0;
   if (dist)
   {
     result = DatumGetFloat8(temporal_min_value(dist));
@@ -2928,21 +3044,23 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the geometry */
-  if (! ensure_has_not_Z(temp->temptype, temp->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D geometry in 2D */
-  if (FLAGS_GET_Z(gs->gflags))
+  if (dims > 0)
   {
-    GSERIALIZED *flat = geo_force2d_intl(gs);
-    GSERIALIZED * result = shortestline_trgeometry_geo(temp, flat);
-    pfree(flat);
+    GSERIALIZED *result = (t->temptype == T_TRGEOMETRY) ? shortestline_trgeometry_geo(t, g) :
+      shortestline_tgeo_geo(t, g, false);
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_geo(temp, gs) ||
-      ! ensure_has_not_Z(temp->temptype, temp->flags) ||
+      ! ensure_trgeometry_not_linear_3d(temp) ||
       gserialized_is_empty(gs))
     return NULL;
 
@@ -2953,7 +3071,8 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* Timestamp t may be at an exclusive bound */
   Datum value;
   trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &value);
-  GSERIALIZED *result = geom_shortestline2d(DatumGetGserializedP(value), gs);
+  GSERIALIZED *result = (FLAGS_GET_Z(gs->gflags) ? geom_shortestline3d :
+    geom_shortestline2d)(DatumGetGserializedP(value), gs);
   pfree(DatumGetPointer(value)); pfree(dist);
   return result;
 }
@@ -2970,22 +3089,23 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_NOT_NULL(temp2, NULL);
-  /* The distance of a temporal rigid geometry in three dimensions is not
-   * yet supported, whatever the dimensions of the temporal point */
-  if (! ensure_has_not_Z(temp1->temptype, temp1->flags))
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
     return NULL;
-  /* A 2D temporal rigid geometry reads a 3D temporal point in 2D */
-  if (tpoint_type(temp2->temptype) && MEOS_FLAGS_GET_Z(temp2->flags))
+  if (dims > 0)
   {
-    Temporal *flat = tgeo_force2d_intl(temp2);
-    GSERIALIZED * result = shortestline_trgeometry_tpoint(temp1, flat);
-    pfree(flat);
+    GSERIALIZED *result = (t1->temptype == T_TRGEOMETRY) ? shortestline_trgeometry_tpoint(t1, t2) :
+      shortestline_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
     return result;
   }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_tpoint(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
 
   Temporal *dist = tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0);
@@ -2996,7 +3116,8 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   Datum value1, value2;
   trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
   temporal_value_at_timestamptz(temp2, inst->t, false, &value2);
-  GSERIALIZED *result = geom_shortestline2d(DatumGetGserializedP(value1),
+  GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
+    geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));
   pfree(DatumGetPointer(value1)); pfree(DatumGetPointer(value2)); pfree(dist);
   return result;
@@ -3012,10 +3133,25 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
 GSERIALIZED *
 shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
+  VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_TRGEOMETRY(temp2, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    GSERIALIZED *result = (t1->temptype == T_TRGEOMETRY) ? shortestline_trgeometry_trgeometry(t1, t2) :
+      shortestline_tgeo_tgeo(t1, t2, false);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
   /* Ensure the validity of the arguments */
   if (! ensure_valid_trgeometry_trgeometry(temp1, temp2) ||
-      ! ensure_has_not_Z(temp1->temptype, temp1->flags) ||
-      ! ensure_has_not_Z(temp2->temptype, temp2->flags))
+      ! ensure_trgeometry_not_linear_3d(temp1) ||
+      ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
 
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
@@ -3026,7 +3162,8 @@ shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   Datum value1, value2;
   trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
   trgeometry_value_at_timestamptz_intl(temp2, inst->t, false, &value2);
-  GSERIALIZED *result = geom_shortestline2d(DatumGetGserializedP(value1),
+  GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
+    geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));
   pfree(DatumGetPointer(value1)); pfree(DatumGetPointer(value2)); pfree(dist);
   return result;

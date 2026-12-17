@@ -53,6 +53,7 @@ CREATE OPERATOR CLASS tquadbin_mrtree_equisplit_ops
   OPERATOR  2    &< (tquadbin, tquadbin),
   -- overlaps
   OPERATOR  3    && (tquadbin, tstzspan),
+  OPERATOR  3    && (tquadbin, tstzspanset),
   OPERATOR  3    && (tquadbin, stbox),
   OPERATOR  3    && (tquadbin, tquadbin),
   -- overlaps or right
@@ -63,14 +64,17 @@ CREATE OPERATOR CLASS tquadbin_mrtree_equisplit_ops
   OPERATOR  5    >> (tquadbin, tquadbin),
   -- same
   OPERATOR  6    ~= (tquadbin, tstzspan),
+  OPERATOR  6    ~= (tquadbin, tstzspanset),
   OPERATOR  6    ~= (tquadbin, stbox),
   OPERATOR  6    ~= (tquadbin, tquadbin),
   -- contains
   OPERATOR  7    @> (tquadbin, tstzspan),
+  OPERATOR  7    @> (tquadbin, tstzspanset),
   OPERATOR  7    @> (tquadbin, stbox),
   OPERATOR  7    @> (tquadbin, tquadbin),
   -- contained by
   OPERATOR  8    <@ (tquadbin, tstzspan),
+  OPERATOR  8    <@ (tquadbin, tstzspanset),
   OPERATOR  8    <@ (tquadbin, stbox),
   OPERATOR  8    <@ (tquadbin, tquadbin),
   -- overlaps or below
@@ -87,22 +91,27 @@ CREATE OPERATOR CLASS tquadbin_mrtree_equisplit_ops
   OPERATOR  12    |&> (tquadbin, tquadbin),
   -- adjacent
   OPERATOR  17    -|- (tquadbin, tstzspan),
+  OPERATOR  17    -|- (tquadbin, tstzspanset),
   OPERATOR  17    -|- (tquadbin, stbox),
   OPERATOR  17    -|- (tquadbin, tquadbin),
   -- overlaps or before
   OPERATOR  28    &<# (tquadbin, tstzspan),
+  OPERATOR  28    &<# (tquadbin, tstzspanset),
   OPERATOR  28    &<# (tquadbin, stbox),
   OPERATOR  28    &<# (tquadbin, tquadbin),
   -- strictly before
   OPERATOR  29    <<# (tquadbin, tstzspan),
+  OPERATOR  29    <<# (tquadbin, tstzspanset),
   OPERATOR  29    <<# (tquadbin, stbox),
   OPERATOR  29    <<# (tquadbin, tquadbin),
   -- strictly after
   OPERATOR  30    #>> (tquadbin, tstzspan),
+  OPERATOR  30    #>> (tquadbin, tstzspanset),
   OPERATOR  30    #>> (tquadbin, stbox),
   OPERATOR  30    #>> (tquadbin, tquadbin),
   -- overlaps or after
   OPERATOR  31    #&> (tquadbin, tstzspan),
+  OPERATOR  31    #&> (tquadbin, tstzspanset),
   OPERATOR  31    #&> (tquadbin, stbox),
   OPERATOR  31    #&> (tquadbin, tquadbin),
   -- ever overlaps
@@ -130,6 +139,7 @@ CREATE OPERATOR CLASS tquadbin_mrtree_segsplit_ops
   OPERATOR  2    &< (tquadbin, tquadbin),
   -- overlaps
   OPERATOR  3    && (tquadbin, tstzspan),
+  OPERATOR  3    && (tquadbin, tstzspanset),
   OPERATOR  3    && (tquadbin, stbox),
   OPERATOR  3    && (tquadbin, tquadbin),
   -- overlaps or right
@@ -140,14 +150,17 @@ CREATE OPERATOR CLASS tquadbin_mrtree_segsplit_ops
   OPERATOR  5    >> (tquadbin, tquadbin),
   -- same
   OPERATOR  6    ~= (tquadbin, tstzspan),
+  OPERATOR  6    ~= (tquadbin, tstzspanset),
   OPERATOR  6    ~= (tquadbin, stbox),
   OPERATOR  6    ~= (tquadbin, tquadbin),
   -- contains
   OPERATOR  7    @> (tquadbin, tstzspan),
+  OPERATOR  7    @> (tquadbin, tstzspanset),
   OPERATOR  7    @> (tquadbin, stbox),
   OPERATOR  7    @> (tquadbin, tquadbin),
   -- contained by
   OPERATOR  8    <@ (tquadbin, tstzspan),
+  OPERATOR  8    <@ (tquadbin, tstzspanset),
   OPERATOR  8    <@ (tquadbin, stbox),
   OPERATOR  8    <@ (tquadbin, tquadbin),
   -- overlaps or below
@@ -164,22 +177,27 @@ CREATE OPERATOR CLASS tquadbin_mrtree_segsplit_ops
   OPERATOR  12    |&> (tquadbin, tquadbin),
   -- adjacent
   OPERATOR  17    -|- (tquadbin, tstzspan),
+  OPERATOR  17    -|- (tquadbin, tstzspanset),
   OPERATOR  17    -|- (tquadbin, stbox),
   OPERATOR  17    -|- (tquadbin, tquadbin),
   -- overlaps or before
   OPERATOR  28    &<# (tquadbin, tstzspan),
+  OPERATOR  28    &<# (tquadbin, tstzspanset),
   OPERATOR  28    &<# (tquadbin, stbox),
   OPERATOR  28    &<# (tquadbin, tquadbin),
   -- strictly before
   OPERATOR  29    <<# (tquadbin, tstzspan),
+  OPERATOR  29    <<# (tquadbin, tstzspanset),
   OPERATOR  29    <<# (tquadbin, stbox),
   OPERATOR  29    <<# (tquadbin, tquadbin),
   -- strictly after
   OPERATOR  30    #>> (tquadbin, tstzspan),
+  OPERATOR  30    #>> (tquadbin, tstzspanset),
   OPERATOR  30    #>> (tquadbin, stbox),
   OPERATOR  30    #>> (tquadbin, tquadbin),
   -- overlaps or after
   OPERATOR  31    #&> (tquadbin, tstzspan),
+  OPERATOR  31    #&> (tquadbin, tstzspanset),
   OPERATOR  31    #&> (tquadbin, stbox),
   OPERATOR  31    #&> (tquadbin, tquadbin),
   -- ever overlaps
@@ -207,6 +225,7 @@ CREATE OPERATOR CLASS tquadbin_mrtree_mergesplit_ops
   OPERATOR  2    &< (tquadbin, tquadbin),
   -- overlaps
   OPERATOR  3    && (tquadbin, tstzspan),
+  OPERATOR  3    && (tquadbin, tstzspanset),
   OPERATOR  3    && (tquadbin, stbox),
   OPERATOR  3    && (tquadbin, tquadbin),
   -- overlaps or right
@@ -217,14 +236,17 @@ CREATE OPERATOR CLASS tquadbin_mrtree_mergesplit_ops
   OPERATOR  5    >> (tquadbin, tquadbin),
   -- same
   OPERATOR  6    ~= (tquadbin, tstzspan),
+  OPERATOR  6    ~= (tquadbin, tstzspanset),
   OPERATOR  6    ~= (tquadbin, stbox),
   OPERATOR  6    ~= (tquadbin, tquadbin),
   -- contains
   OPERATOR  7    @> (tquadbin, tstzspan),
+  OPERATOR  7    @> (tquadbin, tstzspanset),
   OPERATOR  7    @> (tquadbin, stbox),
   OPERATOR  7    @> (tquadbin, tquadbin),
   -- contained by
   OPERATOR  8    <@ (tquadbin, tstzspan),
+  OPERATOR  8    <@ (tquadbin, tstzspanset),
   OPERATOR  8    <@ (tquadbin, stbox),
   OPERATOR  8    <@ (tquadbin, tquadbin),
   -- overlaps or below
@@ -241,22 +263,27 @@ CREATE OPERATOR CLASS tquadbin_mrtree_mergesplit_ops
   OPERATOR  12    |&> (tquadbin, tquadbin),
   -- adjacent
   OPERATOR  17    -|- (tquadbin, tstzspan),
+  OPERATOR  17    -|- (tquadbin, tstzspanset),
   OPERATOR  17    -|- (tquadbin, stbox),
   OPERATOR  17    -|- (tquadbin, tquadbin),
   -- overlaps or before
   OPERATOR  28    &<# (tquadbin, tstzspan),
+  OPERATOR  28    &<# (tquadbin, tstzspanset),
   OPERATOR  28    &<# (tquadbin, stbox),
   OPERATOR  28    &<# (tquadbin, tquadbin),
   -- strictly before
   OPERATOR  29    <<# (tquadbin, tstzspan),
+  OPERATOR  29    <<# (tquadbin, tstzspanset),
   OPERATOR  29    <<# (tquadbin, stbox),
   OPERATOR  29    <<# (tquadbin, tquadbin),
   -- strictly after
   OPERATOR  30    #>> (tquadbin, tstzspan),
+  OPERATOR  30    #>> (tquadbin, tstzspanset),
   OPERATOR  30    #>> (tquadbin, stbox),
   OPERATOR  30    #>> (tquadbin, tquadbin),
   -- overlaps or after
   OPERATOR  31    #&> (tquadbin, tstzspan),
+  OPERATOR  31    #&> (tquadbin, tstzspanset),
   OPERATOR  31    #&> (tquadbin, stbox),
   OPERATOR  31    #&> (tquadbin, tquadbin),
   -- ever overlaps
@@ -284,6 +311,7 @@ CREATE OPERATOR CLASS tquadbin_mrtree_linearsplit_ops
   OPERATOR  2    &< (tquadbin, tquadbin),
   -- overlaps
   OPERATOR  3    && (tquadbin, tstzspan),
+  OPERATOR  3    && (tquadbin, tstzspanset),
   OPERATOR  3    && (tquadbin, stbox),
   OPERATOR  3    && (tquadbin, tquadbin),
   -- overlaps or right
@@ -294,14 +322,17 @@ CREATE OPERATOR CLASS tquadbin_mrtree_linearsplit_ops
   OPERATOR  5    >> (tquadbin, tquadbin),
   -- same
   OPERATOR  6    ~= (tquadbin, tstzspan),
+  OPERATOR  6    ~= (tquadbin, tstzspanset),
   OPERATOR  6    ~= (tquadbin, stbox),
   OPERATOR  6    ~= (tquadbin, tquadbin),
   -- contains
   OPERATOR  7    @> (tquadbin, tstzspan),
+  OPERATOR  7    @> (tquadbin, tstzspanset),
   OPERATOR  7    @> (tquadbin, stbox),
   OPERATOR  7    @> (tquadbin, tquadbin),
   -- contained by
   OPERATOR  8    <@ (tquadbin, tstzspan),
+  OPERATOR  8    <@ (tquadbin, tstzspanset),
   OPERATOR  8    <@ (tquadbin, stbox),
   OPERATOR  8    <@ (tquadbin, tquadbin),
   -- overlaps or below
@@ -318,22 +349,27 @@ CREATE OPERATOR CLASS tquadbin_mrtree_linearsplit_ops
   OPERATOR  12    |&> (tquadbin, tquadbin),
   -- adjacent
   OPERATOR  17    -|- (tquadbin, tstzspan),
+  OPERATOR  17    -|- (tquadbin, tstzspanset),
   OPERATOR  17    -|- (tquadbin, stbox),
   OPERATOR  17    -|- (tquadbin, tquadbin),
   -- overlaps or before
   OPERATOR  28    &<# (tquadbin, tstzspan),
+  OPERATOR  28    &<# (tquadbin, tstzspanset),
   OPERATOR  28    &<# (tquadbin, stbox),
   OPERATOR  28    &<# (tquadbin, tquadbin),
   -- strictly before
   OPERATOR  29    <<# (tquadbin, tstzspan),
+  OPERATOR  29    <<# (tquadbin, tstzspanset),
   OPERATOR  29    <<# (tquadbin, stbox),
   OPERATOR  29    <<# (tquadbin, tquadbin),
   -- strictly after
   OPERATOR  30    #>> (tquadbin, tstzspan),
+  OPERATOR  30    #>> (tquadbin, tstzspanset),
   OPERATOR  30    #>> (tquadbin, stbox),
   OPERATOR  30    #>> (tquadbin, tquadbin),
   -- overlaps or after
   OPERATOR  31    #&> (tquadbin, tstzspan),
+  OPERATOR  31    #&> (tquadbin, tstzspanset),
   OPERATOR  31    #&> (tquadbin, stbox),
   OPERATOR  31    #&> (tquadbin, tquadbin),
   -- ever overlaps
@@ -361,6 +397,7 @@ CREATE OPERATOR CLASS tquadbin_mrtree_adaptsplit_ops
   OPERATOR  2    &< (tquadbin, tquadbin),
   -- overlaps
   OPERATOR  3    && (tquadbin, tstzspan),
+  OPERATOR  3    && (tquadbin, tstzspanset),
   OPERATOR  3    && (tquadbin, stbox),
   OPERATOR  3    && (tquadbin, tquadbin),
   -- overlaps or right
@@ -371,14 +408,17 @@ CREATE OPERATOR CLASS tquadbin_mrtree_adaptsplit_ops
   OPERATOR  5    >> (tquadbin, tquadbin),
   -- same
   OPERATOR  6    ~= (tquadbin, tstzspan),
+  OPERATOR  6    ~= (tquadbin, tstzspanset),
   OPERATOR  6    ~= (tquadbin, stbox),
   OPERATOR  6    ~= (tquadbin, tquadbin),
   -- contains
   OPERATOR  7    @> (tquadbin, tstzspan),
+  OPERATOR  7    @> (tquadbin, tstzspanset),
   OPERATOR  7    @> (tquadbin, stbox),
   OPERATOR  7    @> (tquadbin, tquadbin),
   -- contained by
   OPERATOR  8    <@ (tquadbin, tstzspan),
+  OPERATOR  8    <@ (tquadbin, tstzspanset),
   OPERATOR  8    <@ (tquadbin, stbox),
   OPERATOR  8    <@ (tquadbin, tquadbin),
   -- overlaps or below
@@ -395,22 +435,27 @@ CREATE OPERATOR CLASS tquadbin_mrtree_adaptsplit_ops
   OPERATOR  12    |&> (tquadbin, tquadbin),
   -- adjacent
   OPERATOR  17    -|- (tquadbin, tstzspan),
+  OPERATOR  17    -|- (tquadbin, tstzspanset),
   OPERATOR  17    -|- (tquadbin, stbox),
   OPERATOR  17    -|- (tquadbin, tquadbin),
   -- overlaps or before
   OPERATOR  28    &<# (tquadbin, tstzspan),
+  OPERATOR  28    &<# (tquadbin, tstzspanset),
   OPERATOR  28    &<# (tquadbin, stbox),
   OPERATOR  28    &<# (tquadbin, tquadbin),
   -- strictly before
   OPERATOR  29    <<# (tquadbin, tstzspan),
+  OPERATOR  29    <<# (tquadbin, tstzspanset),
   OPERATOR  29    <<# (tquadbin, stbox),
   OPERATOR  29    <<# (tquadbin, tquadbin),
   -- strictly after
   OPERATOR  30    #>> (tquadbin, tstzspan),
+  OPERATOR  30    #>> (tquadbin, tstzspanset),
   OPERATOR  30    #>> (tquadbin, stbox),
   OPERATOR  30    #>> (tquadbin, tquadbin),
   -- overlaps or after
   OPERATOR  31    #&> (tquadbin, tstzspan),
+  OPERATOR  31    #&> (tquadbin, tstzspanset),
   OPERATOR  31    #&> (tquadbin, stbox),
   OPERATOR  31    #&> (tquadbin, tquadbin),
   -- ever overlaps

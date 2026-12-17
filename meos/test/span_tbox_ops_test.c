@@ -74,6 +74,11 @@ int main(void)
   Span *ts13 = tstzspan_in("[2001-01-01, 2001-01-03]");
   assert(box && bigintbox && timebox && s15 && s38 && s89 && bs15 && fs15 &&
     ts13);
+  SpanSet *ss14 = tstzspanset_in(
+    "{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04]}");
+  SpanSet *ss58 = tstzspanset_in(
+    "{[2001-01-05, 2001-01-06], [2001-01-07, 2001-01-08]}");
+  assert(ss14 && ss58);
   meos_errno_reset();
 
   /* A number span answers on the value dimension of the box */
@@ -140,6 +145,28 @@ int main(void)
   check("same_tstzspan_tbox(ts, time box)",
     same_tstzspan_tbox(ts13, timebox), false, 0);
 
+  /* A timestamptz span set answers as the span bounding it */
+  check("overlaps_tstzspanset_tbox(ss, box)",
+    overlaps_tstzspanset_tbox(ss14, box), true, 0);
+  check("contains_tstzspanset_tbox(ss, box)",
+    contains_tstzspanset_tbox(ss14, box), true, 0);
+  check("contained_tbox_tstzspanset(box, ss)",
+    contained_tbox_tstzspanset(box, ss14), true, 0);
+  check("contains_tbox_tstzspanset(box, ss)",
+    contains_tbox_tstzspanset(box, ss14), false, 0);
+  check("same_tstzspanset_tbox(ss, box)",
+    same_tstzspanset_tbox(ss14, box), false, 0);
+  check("adjacent_tstzspanset_tbox(ss, box)",
+    adjacent_tstzspanset_tbox(ss14, box), false, 0);
+  check("before_tbox_tstzspanset(box, [05,08])",
+    before_tbox_tstzspanset(box, ss58), true, 0);
+  check("after_tstzspanset_tbox([05,08], box)",
+    after_tstzspanset_tbox(ss58, box), true, 0);
+  check("overbefore_tstzspanset_tbox(ss, box)",
+    overbefore_tstzspanset_tbox(ss14, box), false, 0);
+  check("overafter_tbox_tstzspanset(box, ss)",
+    overafter_tbox_tstzspanset(box, ss14), true, 0);
+
   /* A span of another number than the box is refused, as two boxes of
    * different numbers are */
   check("overlaps_numspan_tbox(float [1,5), int box)",
@@ -159,8 +186,11 @@ int main(void)
     overlaps_numspan_tbox(NULL, box), false, MEOS_ERR_INVALID_ARG);
   check("before_tbox_tstzspan(NULL, ts)",
     before_tbox_tstzspan(NULL, ts13), false, MEOS_ERR_INVALID_ARG);
+  check("overlaps_tstzspanset_tbox(NULL, box)",
+    overlaps_tstzspanset_tbox(NULL, box), false, MEOS_ERR_INVALID_ARG);
 
   free(box); free(bigintbox); free(timebox);
+  free(ss14); free(ss58);
   free(s15); free(s38); free(s89); free(bs15); free(fs15); free(ts13);
 
   /* Finalize MEOS */

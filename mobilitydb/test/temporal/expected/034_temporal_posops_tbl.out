@@ -1355,4 +1355,199 @@ ORDER BY op, leftarg, rightarg;
 (0 rows)
 
 DROP TABLE test_posops;
+-- The position operators over a timestamptz span set answer through the
+-- span bounding it: the first count is the pairs answering true, the second
+-- those that differ from the operator on the span
+SELECT '<<#', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t <<# t1.temp), COUNT(*) FILTER (WHERE t2.t <<# t1.temp <> t2.t::tstzspan <<# t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ <<#      | tstzspanset | tbool    |  4772 |     0
+(1 row)
+
+SELECT '<<#', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <<# t2.t), COUNT(*) FILTER (WHERE t1.temp <<# t2.t <> t1.temp <<# t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ <<#      | tbool    | tstzspanset |  4731 |     0
+(1 row)
+
+SELECT '<<#', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t <<# t1.temp), COUNT(*) FILTER (WHERE t2.t <<# t1.temp <> t2.t::tstzspan <<# t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ <<#      | tstzspanset | tint     |  5150 |     0
+(1 row)
+
+SELECT '<<#', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <<# t2.t), COUNT(*) FILTER (WHERE t1.temp <<# t2.t <> t1.temp <<# t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ <<#      | tint     | tstzspanset |  4350 |     0
+(1 row)
+
+SELECT '<<#', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t <<# t1.temp), COUNT(*) FILTER (WHERE t2.t <<# t1.temp <> t2.t::tstzspan <<# t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ <<#      | tstzspanset | tfloat   |  4707 |     0
+(1 row)
+
+SELECT '<<#', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <<# t2.t), COUNT(*) FILTER (WHERE t1.temp <<# t2.t <> t1.temp <<# t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ <<#      | tfloat   | tstzspanset |  4795 |     0
+(1 row)
+
+SELECT '<<#', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t <<# t1.temp), COUNT(*) FILTER (WHERE t2.t <<# t1.temp <> t2.t::tstzspan <<# t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ <<#      | tstzspanset | ttext    |  5105 |     0
+(1 row)
+
+SELECT '<<#', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp <<# t2.t), COUNT(*) FILTER (WHERE t1.temp <<# t2.t <> t1.temp <<# t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ <<#      | ttext    | tstzspanset |  4399 |     0
+(1 row)
+
+SELECT '&<#', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t &<# t1.temp), COUNT(*) FILTER (WHERE t2.t &<# t1.temp <> t2.t::tstzspan &<# t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ &<#      | tstzspanset | tbool    |  4772 |     0
+(1 row)
+
+SELECT '&<#', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp &<# t2.t), COUNT(*) FILTER (WHERE t1.temp &<# t2.t <> t1.temp &<# t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ &<#      | tbool    | tstzspanset |  4732 |     0
+(1 row)
+
+SELECT '&<#', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t &<# t1.temp), COUNT(*) FILTER (WHERE t2.t &<# t1.temp <> t2.t::tstzspan &<# t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ &<#      | tstzspanset | tint     |  5151 |     0
+(1 row)
+
+SELECT '&<#', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp &<# t2.t), COUNT(*) FILTER (WHERE t1.temp &<# t2.t <> t1.temp &<# t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ &<#      | tint     | tstzspanset |  4353 |     0
+(1 row)
+
+SELECT '&<#', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t &<# t1.temp), COUNT(*) FILTER (WHERE t2.t &<# t1.temp <> t2.t::tstzspan &<# t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ &<#      | tstzspanset | tfloat   |  4708 |     0
+(1 row)
+
+SELECT '&<#', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp &<# t2.t), COUNT(*) FILTER (WHERE t1.temp &<# t2.t <> t1.temp &<# t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ &<#      | tfloat   | tstzspanset |  4796 |     0
+(1 row)
+
+SELECT '&<#', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t &<# t1.temp), COUNT(*) FILTER (WHERE t2.t &<# t1.temp <> t2.t::tstzspan &<# t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ &<#      | tstzspanset | ttext    |  5105 |     0
+(1 row)
+
+SELECT '&<#', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp &<# t2.t), COUNT(*) FILTER (WHERE t1.temp &<# t2.t <> t1.temp &<# t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ &<#      | ttext    | tstzspanset |  4399 |     0
+(1 row)
+
+SELECT '#>>', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t #>> t1.temp), COUNT(*) FILTER (WHERE t2.t #>> t1.temp <> t2.t::tstzspan #>> t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #>>      | tstzspanset | tbool    |  4731 |     0
+(1 row)
+
+SELECT '#>>', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #>> t2.t), COUNT(*) FILTER (WHERE t1.temp #>> t2.t <> t1.temp #>> t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #>>      | tbool    | tstzspanset |  4772 |     0
+(1 row)
+
+SELECT '#>>', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t #>> t1.temp), COUNT(*) FILTER (WHERE t2.t #>> t1.temp <> t2.t::tstzspan #>> t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #>>      | tstzspanset | tint     |  4350 |     0
+(1 row)
+
+SELECT '#>>', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #>> t2.t), COUNT(*) FILTER (WHERE t1.temp #>> t2.t <> t1.temp #>> t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #>>      | tint     | tstzspanset |  5150 |     0
+(1 row)
+
+SELECT '#>>', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t #>> t1.temp), COUNT(*) FILTER (WHERE t2.t #>> t1.temp <> t2.t::tstzspan #>> t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #>>      | tstzspanset | tfloat   |  4795 |     0
+(1 row)
+
+SELECT '#>>', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #>> t2.t), COUNT(*) FILTER (WHERE t1.temp #>> t2.t <> t1.temp #>> t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #>>      | tfloat   | tstzspanset |  4707 |     0
+(1 row)
+
+SELECT '#>>', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t #>> t1.temp), COUNT(*) FILTER (WHERE t2.t #>> t1.temp <> t2.t::tstzspan #>> t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #>>      | tstzspanset | ttext    |  4399 |     0
+(1 row)
+
+SELECT '#>>', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #>> t2.t), COUNT(*) FILTER (WHERE t1.temp #>> t2.t <> t1.temp #>> t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #>>      | ttext    | tstzspanset |  5105 |     0
+(1 row)
+
+SELECT '#&>', 'tstzspanset', 'tbool', COUNT(*) FILTER (WHERE t2.t #&> t1.temp), COUNT(*) FILTER (WHERE t2.t #&> t1.temp <> t2.t::tstzspan #&> t1.temp) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #&>      | tstzspanset | tbool    |  4731 |     0
+(1 row)
+
+SELECT '#&>', 'tbool', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #&> t2.t), COUNT(*) FILTER (WHERE t1.temp #&> t2.t <> t1.temp #&> t2.t::tstzspan) FROM tbl_tbool t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #&>      | tbool    | tstzspanset |  4773 |     0
+(1 row)
+
+SELECT '#&>', 'tstzspanset', 'tint', COUNT(*) FILTER (WHERE t2.t #&> t1.temp), COUNT(*) FILTER (WHERE t2.t #&> t1.temp <> t2.t::tstzspan #&> t1.temp) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #&>      | tstzspanset | tint     |  4352 |     0
+(1 row)
+
+SELECT '#&>', 'tint', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #&> t2.t), COUNT(*) FILTER (WHERE t1.temp #&> t2.t <> t1.temp #&> t2.t::tstzspan) FROM tbl_tint t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #&>      | tint     | tstzspanset |  5152 |     0
+(1 row)
+
+SELECT '#&>', 'tstzspanset', 'tfloat', COUNT(*) FILTER (WHERE t2.t #&> t1.temp), COUNT(*) FILTER (WHERE t2.t #&> t1.temp <> t2.t::tstzspan #&> t1.temp) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #&>      | tstzspanset | tfloat   |  4796 |     0
+(1 row)
+
+SELECT '#&>', 'tfloat', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #&> t2.t), COUNT(*) FILTER (WHERE t1.temp #&> t2.t <> t1.temp #&> t2.t::tstzspan) FROM tbl_tfloat t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #&>      | tfloat   | tstzspanset |  4708 |     0
+(1 row)
+
+SELECT '#&>', 'tstzspanset', 'ttext', COUNT(*) FILTER (WHERE t2.t #&> t1.temp), COUNT(*) FILTER (WHERE t2.t #&> t1.temp <> t2.t::tstzspan #&> t1.temp) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? |  ?column?   | ?column? | count | count 
+----------+-------------+----------+-------+-------
+ #&>      | tstzspanset | ttext    |  4399 |     0
+(1 row)
+
+SELECT '#&>', 'ttext', 'tstzspanset', COUNT(*) FILTER (WHERE t1.temp #&> t2.t), COUNT(*) FILTER (WHERE t1.temp #&> t2.t <> t1.temp #&> t2.t::tstzspan) FROM tbl_ttext t1, tbl_tstzspanset t2;
+ ?column? | ?column? |  ?column?   | count | count 
+----------+----------+-------------+-------+-------
+ #&>      | ttext    | tstzspanset |  5105 |     0
+(1 row)
+
 -------------------------------------------------------------------------------

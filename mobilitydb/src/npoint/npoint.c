@@ -38,7 +38,6 @@
 #include "npoint/tnpoint.h"
 
 /* C */
-#include <float.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <pgtypes.h>
@@ -698,10 +697,8 @@ PGDLLEXPORT Datum Geompoint_to_npoint(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Geompoint_to_npoint);
 /**
  * @ingroup mobilitydb_npoint_base_conversion
- * @brief Convert a geometry into a network point located on the route
- * nearest to it within a tolerance
- * @details The cast, which takes no tolerance, finds the route that
- * constructs the point, #route_constructs_point.
+ * @brief Convert a geometry into a network point located on the route that
+ * constructs it, #route_constructs_point
  * @sqlfn npoint()
  * @sqlop @p ::
  */
@@ -709,9 +706,26 @@ Datum
 Geompoint_to_npoint(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
-  Npoint *result = (PG_NARGS() > 1) ?
-    geompoint_to_npoint(gs, PG_GETARG_FLOAT8(1)) :
-    geompoint_to_npoint_cast(gs);
+  Npoint *result = geompoint_to_npoint(gs);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_NPOINT_P(result);
+}
+
+PGDLLEXPORT Datum Geompoint_to_npoint_tolerance(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geompoint_to_npoint_tolerance);
+/**
+ * @ingroup mobilitydb_npoint_base_conversion
+ * @brief Convert a geometry into a network point located on the route
+ * nearest to it within a tolerance
+ * @sqlfn npoint()
+ */
+Datum
+Geompoint_to_npoint_tolerance(PG_FUNCTION_ARGS)
+{
+  GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
+  double tolerance = PG_GETARG_FLOAT8(1);
+  Npoint *result = geompoint_to_npoint_tolerance(gs, tolerance);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_NPOINT_P(result);
@@ -797,8 +811,6 @@ Npoint_position(PG_FUNCTION_ARGS)
 {
   Npoint *np = PG_GETARG_NPOINT_P(0);
   double result = npoint_position(np);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -828,8 +840,6 @@ Nsegment_start_position(PG_FUNCTION_ARGS)
 {
   Nsegment *ns = PG_GETARG_NSEGMENT_P(0);
   double result = nsegment_start_position(ns);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -845,8 +855,6 @@ Nsegment_end_position(PG_FUNCTION_ARGS)
 {
   Nsegment *ns = PG_GETARG_NSEGMENT_P(0);
   double result = nsegment_end_position(ns);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 

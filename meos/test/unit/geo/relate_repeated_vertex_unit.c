@@ -50,6 +50,7 @@
 
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 static int failures = 0;
 static int checks = 0;

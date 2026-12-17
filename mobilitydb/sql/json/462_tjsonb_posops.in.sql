@@ -88,6 +88,56 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION spanBefore(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverbefore(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanAfter(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverafter(tstzspanset, tjsonb)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tstzspanset_temporal'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  PROCEDURE = spanBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  PROCEDURE = spanOverbefore,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  PROCEDURE = spanAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tstzspanset, RIGHTARG = tjsonb,
+  PROCEDURE = spanOverafter,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+
+/*****************************************************************************/
+
 CREATE FUNCTION spanBefore(tjsonb, tstzspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_temporal_tstzspan'
@@ -132,6 +182,56 @@ CREATE OPERATOR #>> (
 );
 CREATE OPERATOR #&> (
   LEFTARG = tjsonb, RIGHTARG = tstzspan,
+  PROCEDURE = spanOverafter,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+
+/*****************************************************************************/
+
+CREATE FUNCTION spanBefore(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_temporal_tstzspanset'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverbefore(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_temporal_tstzspanset'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanAfter(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_temporal_tstzspanset'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanOverafter(tjsonb, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_temporal_tstzspanset'
+  SUPPORT temporal_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
+  PROCEDURE = spanBefore,
+  COMMUTATOR = #>>,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR &<# (
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
+  PROCEDURE = spanOverbefore,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #>> (
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
+  PROCEDURE = spanAfter,
+  COMMUTATOR = <<#,
+  RESTRICT = temporal_sel, JOIN = temporal_joinsel
+);
+CREATE OPERATOR #&> (
+  LEFTARG = tjsonb, RIGHTARG = tstzspanset,
   PROCEDURE = spanOverafter,
   RESTRICT = temporal_sel, JOIN = temporal_joinsel
 );

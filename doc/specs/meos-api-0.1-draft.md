@@ -78,7 +78,7 @@ Each parameter entry has the shape:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `name` ★ | string | yes | Parameter name, a keyword of no binding language (C#, Go, Rust, Python, Java, JavaScript), so every binding emits it as it is (`tools/scripts/check_param_keywords.py`). |
+| `name` ★ | string | yes | Parameter name, a keyword of no binding language (C#, Go, Rust, Python, Java, JavaScript), so every binding emits it as it is (`tools/scripts/check_param_keywords.py`); an argument of the same quantity has the same name in every family, as `resolution` is the target resolution of a cell function of H3, Quadbin and S2 alike. |
 | `cType` ★ | string | yes | C type as declared. |
 | `canonical` ★ | string | yes | Canonical form (may equal `cType`). |
 | `direction` | string | optional | `"in"` (default), `"out"`, or `"inout"`. From `(out)` / `(inout)` annotations. |

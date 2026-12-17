@@ -2493,6 +2493,13 @@ WITH rast AS (
     '32BF'::text, 1.0::float8, NULL::float8) AS r
 )
 SELECT r / 0 FROM rast;
+-- A divisor of a magnitude below 1e-6 is not zero
+WITH rast AS (
+  SELECT ST_AddBand(
+    ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326),
+    '64BF'::text, 1.0::float8, NULL::float8) AS r
+)
+SELECT ST_DumpValues(r / 0.5e-6, 1) FROM rast;
 WITH rast AS (
   SELECT ST_AddBand(
     ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326),

@@ -154,7 +154,8 @@ extern Nsegment *nsegment_make(int64 rid, double pos1, double pos2);
 
 /* Conversion functions */
 
-extern Npoint *geompoint_to_npoint(const GSERIALIZED *gs, double tolerance);
+extern Npoint *geompoint_to_npoint(const GSERIALIZED *gs);
+extern Npoint *geompoint_to_npoint_tolerance(const GSERIALIZED *gs, double tolerance);
 extern Nsegment *geom_to_nsegment(const GSERIALIZED *gs);
 extern GSERIALIZED *npoint_to_geompoint(const Npoint *np);
 extern GSERIALIZED *npoint_to_geog(const Npoint *np);
@@ -209,6 +210,8 @@ extern int nsegment_cmp(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_eq(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_ge(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_gt(const Nsegment *ns1, const Nsegment *ns2);
+extern uint32 nsegment_hash(const Nsegment *ns);
+extern uint64 nsegment_hash_extended(const Nsegment *ns, uint64 seed);
 extern bool nsegment_le(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_lt(const Nsegment *ns1, const Nsegment *ns2);
 extern bool nsegment_ne(const Nsegment *ns1, const Nsegment *ns2);

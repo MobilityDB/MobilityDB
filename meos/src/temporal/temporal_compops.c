@@ -44,6 +44,7 @@
 #include <meos_internal.h>
 #include "temporal/lifting.h"
 #include "temporal/span.h"
+#include "temporal/spanset.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
@@ -2516,6 +2517,87 @@ int
 always_overlaps_tstzspan_temporal(const Span *s, const Temporal *temp)
 {
   return eaoverlaps_temporal_tstzspan(temp, s, ALWAYS);
+}
+
+/**
+ * @brief Return 1 if a temporal value is ever (or always) defined in a
+ * timestamptz span set, 0 if not, and -1 on error, as
+ * #eaoverlaps_temporal_tstzspan answers for a span
+ * @details The span set is read exactly, never through the span bounding it:
+ * a temporal value defined only in a hole of the span set is not defined in
+ * the span set
+ * @param[in] temp Temporal value
+ * @param[in] ss Timestamptz span set
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ */
+static int
+eaoverlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss,
+  bool ever)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(temp, -1); VALIDATE_TSTZSPANSET(ss, -1);
+  Temporal *rest = temporal_restrict_tstzspanset(temp, ss,
+    ever ? REST_AT : REST_MINUS);
+  int result = ever ? (rest != NULL) : (rest == NULL);
+  if (rest)
+    pfree(rest);
+  return result;
+}
+
+/**
+ * @ingroup meos_temporal_comp_ever
+ * @brief Return 1 if a temporal value is ever defined in a timestamptz span
+ * set, 0 if not, and -1 on error
+ * @param[in] temp Temporal value
+ * @param[in] ss Timestamptz span set
+ * @csqlfn #Ever_overlaps_temporal_tstzspanset()
+ */
+int
+ever_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  return eaoverlaps_temporal_tstzspanset(temp, ss, EVER);
+}
+
+/**
+ * @ingroup meos_temporal_comp_ever
+ * @brief Return 1 if a temporal value is ever defined in a timestamptz span
+ * set, 0 if not, and -1 on error
+ * @param[in] ss Timestamptz span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Ever_overlaps_tstzspanset_temporal()
+ */
+int
+ever_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  return eaoverlaps_temporal_tstzspanset(temp, ss, EVER);
+}
+
+/**
+ * @ingroup meos_temporal_comp_ever
+ * @brief Return 1 if a temporal value is always defined in a timestamptz
+ * span set, 0 if not, and -1 on error
+ * @param[in] temp Temporal value
+ * @param[in] ss Timestamptz span set
+ * @csqlfn #Always_overlaps_temporal_tstzspanset()
+ */
+int
+always_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
+{
+  return eaoverlaps_temporal_tstzspanset(temp, ss, ALWAYS);
+}
+
+/**
+ * @ingroup meos_temporal_comp_ever
+ * @brief Return 1 if a temporal value is always defined in a timestamptz
+ * span set, 0 if not, and -1 on error
+ * @param[in] ss Timestamptz span set
+ * @param[in] temp Temporal value
+ * @csqlfn #Always_overlaps_tstzspanset_temporal()
+ */
+int
+always_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
+{
+  return eaoverlaps_temporal_tstzspanset(temp, ss, ALWAYS);
 }
 
 /**

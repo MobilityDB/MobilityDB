@@ -88,6 +88,8 @@ tnumber_gist_get_tbox(FunctionCallInfo fcinfo, TBox *result, MeosType type)
     s = PG_GETARG_SPAN_P(1);
     tstzspan_set_tbox(s, result);
   }
+  else if (type == T_TSTZSPANSET)
+    tstzspanset_set_tbox(PG_GETARG_SPANSET_P(1), result);
   else if (type == T_TBOX)
   {
     TBox *box = PG_GETARG_TBOX_P(1);

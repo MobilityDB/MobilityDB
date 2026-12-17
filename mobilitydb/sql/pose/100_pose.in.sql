@@ -114,9 +114,9 @@ CREATE FUNCTION poseFromGeoPose(text)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- conformance: 0 = Basic-Quaternion (default), 1 = Basic-YPR, 2 = Advanced
--- maxdecimaldigits: significant digits to keep; -1 = lossless
+-- maxdecimaldigits: maximum number of decimal digits
 CREATE FUNCTION asGeoPose(pose, conformance integer DEFAULT 0,
-    maxdecimaldigits integer DEFAULT -1)
+    maxdecimaldigits integer DEFAULT 15)
   RETURNS text
   AS 'MODULE_PATHNAME', 'Pose_as_geopose'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

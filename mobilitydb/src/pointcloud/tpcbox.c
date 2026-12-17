@@ -726,7 +726,7 @@ Union_tpcbox_tpcbox(PG_FUNCTION_ARGS)
 {
   TPCBox *a = PG_GETARG_TPCBOX_P(0);
   TPCBox *b = PG_GETARG_TPCBOX_P(1);
-  TPCBox *result = union_tpcbox_tpcbox(a, b, /* strict */ false);
+  TPCBox *result = union_tpcbox_tpcbox(a, b, true);
   if (! result) PG_RETURN_NULL();
   PG_RETURN_TPCBOX_P(result);
 }

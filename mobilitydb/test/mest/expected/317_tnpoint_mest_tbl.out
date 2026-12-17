@@ -115,6 +115,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tnpoint_src;
 ANALYZE tbl_tnpoint_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tnpoint_spanset;
+NOTICE:  table "tbl_tnpoint_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tnpoint_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tnpoint_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tnpoint_src;
+ANALYZE tbl_tnpoint_spanset;
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_tnpoint_geo;
 NOTICE:  table "tbl_tnpoint_geo" does not exist, skipping
@@ -146,6 +161,7 @@ INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) F
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&< tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&& tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp && t2.temp)::text);
@@ -156,14 +172,17 @@ INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) F
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('>> tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('~= tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('@> tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<@ tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -180,19 +199,24 @@ INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*) 
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('|&> tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('-|- tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('&<# tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('<<# tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#>> tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('#&> tnpoint', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tnpoint_mest(op, no_idx) VALUES ('?&& stbox', (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ?&& t2.b)::text);
@@ -246,6 +270,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -276,6 +303,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -288,6 +318,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -300,6 +333,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -348,6 +384,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -360,6 +399,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -369,6 +411,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -378,6 +423,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -387,6 +435,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -495,6 +546,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -525,6 +579,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -537,6 +594,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -549,6 +609,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -597,6 +660,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -609,6 +675,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -618,6 +687,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -627,6 +699,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -636,6 +711,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -744,6 +822,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -774,6 +855,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -786,6 +870,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -798,6 +885,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -846,6 +936,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -858,6 +951,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -867,6 +963,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -876,6 +975,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -885,6 +987,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -993,6 +1098,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1023,6 +1131,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1035,6 +1146,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1047,6 +1161,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1095,6 +1212,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1107,6 +1227,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1116,6 +1239,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1125,6 +1251,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1134,6 +1263,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1242,6 +1374,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1272,6 +1407,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1284,6 +1422,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1296,6 +1437,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1344,6 +1488,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1356,6 +1503,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1365,6 +1515,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1374,6 +1527,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1383,6 +1539,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1491,6 +1650,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1521,6 +1683,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1533,6 +1698,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1545,6 +1713,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1593,6 +1764,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1605,6 +1779,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1614,6 +1791,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1623,6 +1803,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1632,6 +1815,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1740,6 +1926,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -1770,6 +1959,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -1782,6 +1974,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -1794,6 +1989,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -1842,6 +2040,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -1854,6 +2055,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -1863,6 +2067,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -1872,6 +2079,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -1881,6 +2091,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1989,6 +2202,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2019,6 +2235,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2031,6 +2250,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2043,6 +2265,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2091,6 +2316,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2103,6 +2331,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2112,6 +2343,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2121,6 +2355,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2130,6 +2367,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2238,6 +2478,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2268,6 +2511,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2280,6 +2526,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2292,6 +2541,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2340,6 +2592,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2352,6 +2607,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2361,6 +2619,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2370,6 +2631,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2379,6 +2643,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2487,6 +2754,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2517,6 +2787,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2529,6 +2802,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2541,6 +2817,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2589,6 +2868,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2601,6 +2883,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2610,6 +2895,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2619,6 +2907,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2628,6 +2919,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2736,6 +3030,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -2766,6 +3063,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -2778,6 +3078,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -2790,6 +3093,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -2838,6 +3144,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -2850,6 +3159,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -2859,6 +3171,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -2868,6 +3183,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -2877,6 +3195,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -2985,6 +3306,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3015,6 +3339,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3027,6 +3354,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3039,6 +3369,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3087,6 +3420,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3099,6 +3435,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3108,6 +3447,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3117,6 +3459,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3126,6 +3471,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3234,6 +3582,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3264,6 +3615,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3276,6 +3630,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3288,6 +3645,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3336,6 +3696,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3348,6 +3711,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3357,6 +3723,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3366,6 +3735,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3375,6 +3747,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3483,6 +3858,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3513,6 +3891,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3525,6 +3906,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3537,6 +3921,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3585,6 +3972,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3597,6 +3987,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3606,6 +3999,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3615,6 +4011,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3624,6 +4023,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3732,6 +4134,9 @@ WHERE op = '&< tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -3762,6 +4167,9 @@ WHERE op = '>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -3774,6 +4182,9 @@ WHERE op = '~= tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -3786,6 +4197,9 @@ WHERE op = '@> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -3834,6 +4248,9 @@ WHERE op = '|&> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -3846,6 +4263,9 @@ WHERE op = '-|- tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -3855,6 +4275,9 @@ WHERE op = '&<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -3864,6 +4287,9 @@ WHERE op = '<<# tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -3873,6 +4299,9 @@ WHERE op = '#>> tnpoint';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tnpoint_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tnpoint_idx t1, tbl_tnpoint_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -3963,7 +4392,7 @@ SELECT COUNT(*) FROM tbl_tnpoint_idx;
 SELECT COUNT(*) FROM test_tnpoint_mest;
  count 
 -------
-    79
+    88
 (1 row)
 
 SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
@@ -3972,20 +4401,24 @@ SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
  #&> stbox            | 291343
  #&> tnpoint          | 160029
  #&> tstzspan         | 302756
+ #&> tstzspanset      | 168737
  #>> stbox            | 290727
  #>> tnpoint          | 159984
  #>> tstzspan         | 302150
+ #>> tstzspanset      | 167574
  %&& stbox            | 112
  && stbox             | 471
  && stbox x           | 202287
  && tnpoint           | 75
  && tstzspan          | 665
+ && tstzspanset       | 1191
  &< stbox             | 246843
  &< stbox x           | 224368
  &< tnpoint           | 149955
  &<# stbox            | 181533
  &<# tnpoint          | 102379
  &<# tstzspan         | 170115
+ &<# tstzspanset      | 94793
  &<| stbox            | 180078
  &<| stbox x          | 149682
  &<| tnpoint          | 117540
@@ -3996,12 +4429,14 @@ SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
  -|- stbox x          | 14
  -|- tnpoint          | 14
  -|- tstzspan         | 15
+ -|- tstzspanset      | 3
  << stbox             | 98305
  << stbox x           | 136695
  << tnpoint           | 45287
  <<# stbox            | 180913
  <<# tnpoint          | 102339
  <<# tstzspan         | 169505
+ <<# tstzspanset      | 93635
  <<| stbox            | 52493
  <<| stbox x          | 39834
  <<| tnpoint          | 26685
@@ -4009,6 +4444,7 @@ SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
  <@ stbox x           | 28714
  <@ tnpoint           | 24
  <@ tstzspan          | 591
+ <@ tstzspanset       | 1143
  >> stbox             | 41912
  >> stbox x           | 34199
  >> tnpoint           | 19634
@@ -4017,6 +4453,7 @@ SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
  @> stbox x           | 95105
  @> tnpoint           | 31
  @> tstzspan          | 52
+ @> tstzspanset       | 23
  stbox #>> tnpoint    | 180913
  stbox && tnpoint     | 471
  stbox -|- tnpoint    | 16
@@ -4048,7 +4485,8 @@ SELECT op, no_idx FROM test_tnpoint_mest ORDER BY op;
  ~= stbox x           | 10
  ~= tnpoint           | 17
  ~= tstzspan          | 12
-(79 rows)
+ ~= tstzspanset       | 10
+(88 rows)
 
 SELECT * FROM test_tnpoint_mest
 WHERE no_idx IS DISTINCT FROM rtree_equi_idx OR NOT rtree_equi_probe OR
@@ -4074,6 +4512,7 @@ ORDER BY op;
 DROP TABLE test_tnpoint_mest;
 DROP TABLE tbl_tnpoint_geo;
 DROP TABLE tbl_tnpoint_span;
+DROP TABLE tbl_tnpoint_spanset;
 DROP TABLE tbl_tnpoint_xbox;
 DROP TABLE tbl_tnpoint_box;
 DROP TABLE tbl_tnpoint_val;

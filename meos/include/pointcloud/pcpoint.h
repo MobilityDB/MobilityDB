@@ -84,6 +84,10 @@ extern bool ensure_valid_pcpointset_pcpoint(const Set *s, const Pcpoint *pt);
  *****************************************************************************/
 
 extern Pcpoint *pcpoint_parse(const char **str, bool end);
+extern uint8_t *pc_hexwkb_scan(const char **str, const char *type_str,
+  int errcode, size_t *size);
+extern bool pc_hexwkb_end(const char **str, const char *type_str,
+  int errcode);
 extern uint8_t pc_wkb_endian(uint8_t variant);
 extern void pc_wkb_int32_flip(uint8_t *ptr);
 extern uint8_t *pcpoint_to_wkb_bytes(const Pcpoint *pt, uint8_t variant,

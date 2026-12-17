@@ -47,6 +47,7 @@
 /* PostgreSQL */
 #include <postgres.h>
 #include <fmgr.h>
+#include <access/htup_details.h>
 #include <funcapi.h>
 /* MEOS */
 #include <meos.h>

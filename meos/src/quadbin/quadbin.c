@@ -71,6 +71,7 @@
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"  /* cross_product_sign, mercator_lat_nearest */
+#include "geo/stbox.h"      /* geodstbox_area */
 
 /*****************************************************************************
  * Input/output
@@ -528,25 +529,25 @@ quadbin_get_resolution(Quadbin cell)
  * @ingroup meos_quadbin
  * @brief Return the parent of a quadbin cell at a coarser resolution
  * @param[in] cell Quadbin cell
- * @param[in] parent_resolution Target resolution (<= resolution of @p cell)
+ * @param[in] resolution Target resolution (<= resolution of @p cell)
  * @return The parent cell
  * @errval 0
  * @csqlfn #Quadbin_cell_to_parent()
  */
 Quadbin
-quadbin_cell_to_parent(Quadbin cell, uint32_t parent_resolution)
+quadbin_cell_to_parent(Quadbin cell, uint32_t resolution)
 {
   /* Ensure the validity of the arguments */
-  uint32_t resolution = quadbin_get_resolution(cell);
-  if (parent_resolution > resolution)
+  uint32_t cell_resolution = quadbin_get_resolution(cell);
+  if (resolution > cell_resolution)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The parent resolution must not be finer than the resolution of the cell");
     return 0;
   }
   return (cell & ~(UINT64_C(0x1F) << 52)) |
-    ((uint64_t) parent_resolution << 52) |
-    (QUADBIN_FOOTER >> (parent_resolution << 1));
+    ((uint64_t) resolution << 52) |
+    (QUADBIN_FOOTER >> (resolution << 1));
 }
 
 /**
@@ -556,47 +557,47 @@ quadbin_cell_to_parent(Quadbin cell, uint32_t parent_resolution)
  * between the two resolutions, and an array of more than the largest
  * allocation PostgreSQL makes, 14 levels finer or more, is refused
  * @param[in] cell Quadbin cell
- * @param[in] children_resolution Target resolution, finer than the resolution
+ * @param[in] resolution Target resolution, finer than the resolution
  * of @p cell and at most 26
  * @param[out] count Number of children returned
  * @return A palloc'd array of children cells
  * @errval NULL
  */
 Quadbin *
-quadbin_cell_to_children(Quadbin cell, uint32_t children_resolution,
+quadbin_cell_to_children(Quadbin cell, uint32_t resolution,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
-  uint32_t resolution = (cell >> 52) & 0x1F;
-  if (children_resolution > QUADBIN_MAX_RESOLUTION ||
-      children_resolution <= resolution)
+  uint32_t cell_resolution = (cell >> 52) & 0x1F;
+  if (resolution > QUADBIN_MAX_RESOLUTION ||
+      resolution <= cell_resolution)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The children resolution must be finer than the cell resolution %u and "
-      "at most %d: %u", resolution, QUADBIN_MAX_RESOLUTION,
-      children_resolution);
+      "at most %d: %u", cell_resolution, QUADBIN_MAX_RESOLUTION,
+      resolution);
     return NULL;
   }
   /* The children are 4 to the power of the levels between the resolutions,
    * an array refused, as #skiplist_make bounds its capacity, beyond the
    * largest allocation PostgreSQL makes */
-  uint32_t resolution_diff = children_resolution - resolution;
+  uint32_t resolution_diff = resolution - cell_resolution;
   uint64_t block_range = UINT64_C(1) << (resolution_diff << 1);
   if (block_range > MaxAllocSize / sizeof(Quadbin))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The %" PRIu64 " children of a cell of resolution %u at resolution %u "
-      "exceed the largest array MEOS allocates", block_range, resolution,
-      children_resolution);
+      "exceed the largest array MEOS allocates", block_range, cell_resolution,
+      resolution);
     return NULL;
   }
-  uint32_t block_shift = 52 - (children_resolution << 1);
+  uint32_t block_shift = 52 - (resolution << 1);
 
   uint64_t child_base = (cell & ~(UINT64_C(0x1F) << 52)) |
-    ((uint64_t) children_resolution << 52);
+    ((uint64_t) resolution << 52);
   child_base = child_base & ~((block_range - 1) << block_shift);
 
   Quadbin *children = palloc(sizeof(Quadbin) * block_range);
@@ -1450,13 +1451,11 @@ quadbin_cell_area(Quadbin cell)
 {
   double xmin, ymin, xmax, ymax;
   quadbin_cell_bounding_box(cell, &xmin, &ymin, &xmax, &ymax);
-  /* Spherical quadrangle area: R^2 * |lon2-lon1| * |sin(lat2)-sin(lat1)| */
-  const double R = 6371007.180918475; /* authalic radius (m) */
-  double dlon = (xmax - xmin) * M_PI / 180.0;
-  double s1 = sin(ymin * M_PI / 180.0);
-  double s2 = sin(ymax * M_PI / 180.0);
-  double a = R * R * dlon * fabs(s2 - s1);
-  return a;
+  /* The zone area of the cell on the authalic sphere of WGS 84, the radius
+   * H3 measures its cells on (#geodstbox_area) */
+  SPHEROID s;
+  spheroid_init(&s, 6371007.180918475, 6371007.180918475);
+  return geodstbox_area(xmin, xmax, ymin, ymax, &s, true);
 }
 
 /*****************************************************************************

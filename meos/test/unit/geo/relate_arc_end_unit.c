@@ -51,6 +51,7 @@
 
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 #define GAP 0x1p-44
 

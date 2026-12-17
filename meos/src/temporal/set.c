@@ -626,7 +626,7 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
     {
       /* VARSIZE_ANY is used for oblivious data alignment, see postgres.h */
       size_t size_elem = (typlen == -1) ?
-        VARSIZE_ANY(newvalues[i]) : (uint32) typlen;
+        VARSIZE_ANY(DatumGetPointer(newvalues[i])) : (uint32) typlen;
       memcpy(((char *) result) + pdata + pos, DatumGetPointer(newvalues[i]),
         size_elem);
       (SET_OFFSETS_PTR(result))[i] = pos;
@@ -2504,6 +2504,7 @@ set_hash_extended(const Set *s, uint64 seed)
  * set whose values are a prefix of the other's first
  * @param[in] s Set
  * @param[out] size Number of bytes of the key
+ * @errval NULL
  * @see #set_sortkey
  */
 uint8_t *
@@ -2512,7 +2513,15 @@ set_sortkey_intl(const Set *s, size_t *size)
   assert(s); assert(size); assert(datum_sortkey_type(s->basetype));
   *size = 1;
   for (int i = 0; i < s->count; i++)
-    *size += datum_sortkey_len(SET_VAL_N(s, i), s->basetype);
+  {
+    size_t n = datum_sortkey_len(SET_VAL_N(s, i), s->basetype);
+    if (! n)
+    {
+      *size = 0;
+      return NULL;
+    }
+    *size += n;
+  }
   uint8_t *result = palloc(*size);
   result[0] = s->settype;
   uint8_t *out = result + 1;

@@ -673,6 +673,23 @@ tstzspan_set_tbox(const Span *s, TBox *bbox)
 
 /**
  * @ingroup meos_internal_box_conversion
+ * @brief Return in the last argument a temporal box constructed from a
+ * timestamptz span set
+ * @param[in] ss Span set
+ * @param[out] bbox Result
+ * @note Mirrors #tstzspanset_set_stbox: the box takes the span bounding the
+ * span set
+ */
+void
+tstzspanset_set_tbox(const SpanSet *ss, TBox *bbox)
+{
+  assert(ss); assert(bbox); assert(ss->spansettype == T_TSTZSPANSET);
+  tstzspan_set_tbox(&ss->span, bbox);
+  return;
+}
+
+/**
+ * @ingroup meos_internal_box_conversion
  * @brief Convert a number span into a temporal box
  * @param[in] s Span
  * @csqlfn #Span_to_tbox()
@@ -883,6 +900,27 @@ tbox_to_tstzspan(const TBox *bbox)
   if (! ensure_has_T(T_TBOX, bbox->flags))
     return NULL;
   return tbox_tstzspan(bbox);
+}
+
+/**
+ * @ingroup meos_box_conversion
+ * @brief Return the value span of a temporal box, an integer, a big integer or
+ * a float span as the box holds
+ * @details Where #tbox_to_intspan, #tbox_to_bigintspan and #tbox_to_floatspan
+ * convert the value span to their own type, this returns it in the type the
+ * box holds, as #tnumber_to_span does for a temporal number. No SQL function
+ * answers it: a SQL function returns one span type, and the box type holds
+ * three.
+ * @param[in] bbox Temporal box
+ */
+Span *
+tbox_to_span(const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_X(T_TBOX, bbox->flags))
+    return NULL;
+  return span_copy(&bbox->span);
 }
 
 /*****************************************************************************
@@ -2965,6 +3003,337 @@ overbefore_tbox_tstzspan(const TBox *bbox, const Span *s)
 
 
 /*****************************************************************************
+ * Bounding box functions for a span set and a temporal box
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * are adjacent
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Adjacent_tstzspanset_tbox()
+ */
+bool
+adjacent_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &adjacent_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * are adjacent
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Adjacent_tbox_tstzspanset()
+ */
+bool
+adjacent_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &adjacent_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if the box of a timestamptz span set is contained in a
+ * temporal box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Contained_tstzspanset_tbox()
+ */
+bool
+contained_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &contained_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if a temporal box is contained in the box of a
+ * timestamptz span
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Contained_tbox_tstzspanset()
+ */
+bool
+contained_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &contained_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if the box of a timestamptz span set contains a temporal
+ * box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Contains_tstzspanset_tbox()
+ */
+bool
+contains_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &contains_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if a temporal box contains the box of a timestamptz span
+ * set
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Contains_tbox_tstzspanset()
+ */
+bool
+contains_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &contains_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * overlap
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Overlaps_tstzspanset_tbox()
+ */
+bool
+overlaps_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overlaps_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * overlap
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Overlaps_tbox_tstzspanset()
+ */
+bool
+overlaps_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overlaps_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if the box of a timestamptz span set and a temporal box
+ * are equal in the common dimensions
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Same_tstzspanset_tbox()
+ */
+bool
+same_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &same_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_topo
+ * @brief Return true if a temporal box and the box of a timestamptz span set
+ * are equal in the common dimensions
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Same_tbox_tstzspanset()
+ */
+bool
+same_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &same_tbox_tbox, INVERT);
+}
+
+/*****************************************************************************/
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if the box of a timestamptz span set is after a temporal
+ * box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #After_tstzspanset_tbox()
+ */
+bool
+after_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &after_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if a temporal box is after the box of a timestamptz span
+ * set
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #After_tbox_tstzspanset()
+ */
+bool
+after_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &after_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if the box of a timestamptz span set is before a temporal
+ * box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Before_tstzspanset_tbox()
+ */
+bool
+before_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &before_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if a temporal box is before the box of a timestamptz span
+ * set
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Before_tbox_tstzspanset()
+ */
+bool
+before_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &before_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if the box of a timestamptz span set is not before a
+ * temporal box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Overafter_tstzspanset_tbox()
+ */
+bool
+overafter_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overafter_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if a temporal box is not before the box of a timestamptz
+ * span
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Overafter_tbox_tstzspanset()
+ */
+bool
+overafter_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overafter_tbox_tbox, INVERT);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if the box of a timestamptz span set is not after a
+ * temporal box
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @csqlfn #Overbefore_tstzspanset_tbox()
+ */
+bool
+overbefore_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overbefore_tbox_tbox, INVERT_NO);
+}
+
+/**
+ * @ingroup meos_box_bbox_pos
+ * @brief Return true if a temporal box is not after the box of a timestamptz
+ * span
+ * @param[in] bbox Temporal box
+ * @param[in] ss Span set
+ * @csqlfn #Overbefore_tbox_tstzspanset()
+ */
+bool
+overbefore_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ss, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_spanset_isof_type(ss, T_TSTZSPANSET))
+    return false;
+  return boxop_span_tbox(&ss->span, bbox, &overbefore_tbox_tbox, INVERT);
+}
+
+
+/*****************************************************************************
  * Set operators
  *****************************************************************************/
 
@@ -3348,6 +3717,50 @@ tbox_hash_extended(const TBox *bbox, uint64 seed)
   result = ROTATE_HIGH_AND_LOW_32BITS(result);
 
   return result;
+}
+
+/*****************************************************************************
+ * Distance of a timestamptz span or span set and the time span of a
+ * temporal box
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span and the time span of
+ * a temporal box, as #distance_tstzspan_tstzspan answers for two spans
+ * @param[in] s Span
+ * @param[in] bbox Temporal box
+ * @errval NULL
+ * @csqlfn #Distance_tstzspan_tbox(), #Distance_tbox_tstzspan()
+ */
+Interval *
+distance_tstzspan_tbox(const Span *s, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_T(T_TBOX, bbox->flags))
+    return NULL;
+  return DatumGetIntervalP(distance_span_span(s, &bbox->period));
+}
+
+/**
+ * @ingroup meos_temporal_dist
+ * @brief Return the distance between a timestamptz span set and the time span
+ * of a temporal box, the distance of the span bounding the span set, as
+ * #distance_tstzspanset_tstzspan answers for a span
+ * @param[in] ss Span set
+ * @param[in] bbox Temporal box
+ * @errval NULL
+ * @csqlfn #Distance_tstzspanset_tbox(), #Distance_tbox_tstzspanset()
+ */
+Interval *
+distance_tstzspanset_tbox(const SpanSet *ss, const TBox *bbox)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(bbox, NULL);
+  if (! ensure_has_T(T_TBOX, bbox->flags))
+    return NULL;
+  return DatumGetIntervalP(distance_spanset_span(ss, &bbox->period));
 }
 
 /*****************************************************************************/

@@ -53,6 +53,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 #include <meos_pose.h>
 #include <meos_rgeo.h>
 

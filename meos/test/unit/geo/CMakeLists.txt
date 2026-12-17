@@ -59,6 +59,10 @@ add_executable(incircle_range_unit incircle_range_unit.c)
 target_link_libraries(incircle_range_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME incircle_range_unit COMMAND incircle_range_unit)
 
+add_executable(empty_point_unit empty_point_unit.c)
+target_link_libraries(empty_point_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME empty_point_unit COMMAND empty_point_unit)
+
 add_executable(ray_cast_unit ray_cast_unit.c)
 target_link_libraries(ray_cast_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME ray_cast_unit COMMAND ray_cast_unit)

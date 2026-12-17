@@ -184,21 +184,18 @@ ERROR:  The tgeometry cannot have Z dimension
 CONTEXT:  SQL function "tcontains" statement 1
 /* Errors: a patch is a set of points, so it neither contains nor covers a
    geometry and two patches do not touch */
+\set VERBOSITY terse
 SELECT tContains(:flatpatch, :square);
-ERROR:  function tcontains(tpcpatch, geometry) does not exist
-LINE 3: SELECT tContains(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARR...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function tcontains(tpcpatch, geometry) does not exist at character 127
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT tCovers(:flatpatch, :flatpatch);
-ERROR:  function tcovers(tpcpatch, tpcpatch) does not exist
-LINE 1: SELECT tCovers(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARRAY...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function tcovers(tpcpatch, tpcpatch) does not exist at character 8
+\set VERBOSITY default
+\set VERBOSITY terse
 SELECT tTouches(:flatpatch, :flatpatch);
-ERROR:  function ttouches(tpcpatch, tpcpatch) does not exist
-LINE 1: SELECT tTouches(tpcpatch(PC_Patch(ARRAY[PC_MakePoint(8, ARRA...
-               ^
-HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+ERROR:  function ttouches(tpcpatch, tpcpatch) does not exist at character 8
+\set VERBOSITY default
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 -- The conversions between geometry and geography

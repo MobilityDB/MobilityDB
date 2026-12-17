@@ -47,6 +47,7 @@
 #include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/spanset.h"
+#include "temporal/tsequence.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -111,32 +112,68 @@ ensure_valid_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
  * Intersection functions
  *****************************************************************************/
 
+/* The place of a pose on a segment and the duration of the segment, the
+ * operands of #tposesegm_offset_sign */
+typedef struct
+{
+  PoseLocation loc;   /**< The place of the pose (#posesegm_location) */
+  int64 d;            /**< Duration of the segment in microseconds */
+} TposesegmCrossing;
+
+/* The exact sign of `x / d - place` at the offset `x = m + half` */
+static int
+tposesegm_offset_sign(const void *ctx, int64 m, double half)
+{
+  const TposesegmCrossing *c = (const TposesegmCrossing *) ctx;
+  return - pose_location_cmp(&c->loc, m, half, c->d);
+}
+
 /**
- * @brief Return 1 or 0 if a temporal pose segment intersects a pose during the
- * period defined by the output timestamps, return 0 otherwise
+ * @brief Return true if a temporal pose segment takes a pose strictly inside
+ * its period, and the microsecond nearest to the instant it takes it in the
+ * output argument
+ * @details The pose is placed on the segment exactly (#posesegm_location),
+ * and the instant is dated by the exact sign of the offset against that place
+ * (#linear_crossing_nearest), as #tfloatsegm_crossing dates a float: the
+ * nearest microsecond, a tie going to the even timestamp, and an instant whose
+ * nearest microsecond is a bound belonging to the bound
+ * @param[in] start,end Values of the segment
+ * @param[in] value Value
+ * @param[in] lower,upper Timestamps defining the segment
+ * @param[out] t Microsecond nearest to the instant
+ */
+bool
+tposesegm_crossing(const Pose *start, const Pose *end, const Pose *value,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  assert(lower < upper); assert(t);
+  TposesegmCrossing c;
+  if (! posesegm_location(start, end, value, &c.loc))
+    return false;
+  c.d = upper - lower;
+  double x = (double) (pose_location_value(&c.loc) * (long double) c.d);
+  return linear_crossing_nearest(&tposesegm_offset_sign, &c, -1, 1, x, -1.0,
+    lower, upper, t);
+}
+
+/**
+ * @brief Return 1 if a temporal pose segment takes a pose strictly inside its
+ * period, at the microsecond nearest to the instant it takes it
+ * (#tposesegm_crossing), return 0 otherwise
  * @param[in] start,end Base values defining the segment
  * @param[in] value Base value
  * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
+ * @param[out] t1,t2 Timestamps defining the resulting period, equal
  */
 int
 tposesegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
   assert(lower < upper); assert(t1); assert(t2);
-  const Pose *pose1 = DatumGetPoseP(start);
-  const Pose *pose2 = DatumGetPoseP(end);
-  const Pose *pose = DatumGetPoseP(value);
-  /* Locate the value in the segment accounting for both position and
-   * rotation; this handles the case where pose1 and pose2 share the same
-   * point but differ in rotation. */
-  long double fraction = posesegm_locate(pose1, pose2, pose);
-  if (fraction < 0.0)
+  if (! tposesegm_crossing(DatumGetPoseP(start), DatumGetPoseP(end),
+      DatumGetPoseP(value), lower, upper, t1))
     return 0;
-  double duration = (double) (upper - lower);
-  *t1 = lower + (TimestampTz) (duration * (double) fraction);
-  if (t2)
-    *t2 = *t1;
+  *t2 = *t1;
   return 1;
 }
 
@@ -833,6 +870,34 @@ datum_pose_force2d(Datum value)
 }
 
 /**
+ * @brief Return true if every pose of a temporal value whose values are poses,
+ * a temporal pose or a temporal rigid geometry, turns only about the
+ * vertical
+ * @details A quaternion turns about the vertical exactly where its X and Y
+ * components are zero, read on the doubles the pose holds. The rotation of a
+ * segment between two such poses is then about the vertical too, where its
+ * projection to the ground agrees with it between the instants
+ * (#tpose_force2d). A pose in two dimensions turns about the vertical
+ * @param[in] temp Temporal value whose values are poses
+ */
+bool
+tpose_turns_about_vertical(const Temporal *temp)
+{
+  if (! MEOS_FLAGS_GET_Z(temp->flags))
+    return true;
+  int count;
+  Datum *values = temporal_values_p(temp, &count);
+  bool result = true;
+  for (int i = 0; result && i < count; i++)
+  {
+    const Pose *pose = DatumGetPoseP(values[i]);
+    result = pose->data[4] == 0.0 && pose->data[5] == 0.0;
+  }
+  pfree(values);
+  return result;
+}
+
+/**
  * @ingroup meos_pose_transf
  * @brief Return a temporal pose projected to the ground: the x and y of each
  * instant and its yaw, as #tgeo_force2d_intl drops the Z of a temporal geo
@@ -1015,10 +1080,10 @@ tposeseqset_angular_speed(const TSequenceSet *ss)
  * @brief Return the angular speed of a temporal pose (radians per unit
  * time) as a step-interpolated temporal float
  * @details For 2D poses this is the per-segment shortest-arc theta delta
- * divided by the segment duration. For 3D poses this is the SLERP arc
- * angle @p 2 · acos(|q1 · q2|) divided by the segment duration; SLERP is
- * by construction constant-angular-velocity over a segment so the
- * resulting tfloat is step-interpolated.
+ * divided by the segment duration. For 3D poses this is the angle by which
+ * the segment turns (#pose_angular_distance) divided by the segment
+ * duration; a segment turns about one axis at one rate, so the resulting
+ * tfloat is step-interpolated.
  * @param[in] temp Temporal pose with linear interpolation
  * @note An instantaneous tpose spans no duration to turn over, so it has no
  * angular speed and the answer is NULL

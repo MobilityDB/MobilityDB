@@ -182,12 +182,22 @@ static size_t gserialized1_is_empty_recurse(const uint8_t *p, int *isempty)
 	memcpy(&type, p, 4);
 	memcpy(&num, p+4, 4);
 
+	if (!gserialized_type_known((uint32_t) type))
+	{
+		/* MEOS: a refused word ends the reading, its size being 0 */
+		*isempty = LW_TRUE;
+		return 0;
+	}
+
 	if ( lwtype_is_collection(type) )
 	{
 		size_t lz = 8;
 		for ( i = 0; i < num; i++ )
 		{
-			lz += gserialized1_is_empty_recurse(p+lz, isempty);
+			size_t sub = gserialized1_is_empty_recurse(p+lz, isempty);
+			if (!sub)
+				return 0;
+			lz += sub;
 			if ( ! *isempty )
 				return lz;
 		}
@@ -1403,13 +1413,28 @@ static LWCOLLECTION* lwcollection_from_gserialized1_buffer(uint8_t *data_ptr, lw
 		uint32_t subtype = gserialized1_get_uint32_t(data_ptr);
 		size_t subsize = 0;
 
+		if (!gserialized_type_known(subtype))
+		{
+			/* MEOS */
+			collection->ngeoms = i;
+			lwcollection_free(collection);
+			return NULL;
+		}
 		if ( ! lwcollection_allows_subtype(type, subtype) )
 		{
 			lwerror("Invalid subtype (%s) for collection type (%s)", lwtype_name(subtype), lwtype_name(type));
-			lwfree(collection);
+			collection->ngeoms = i; /* MEOS */
+			lwcollection_free(collection);
 			return NULL;
 		}
 		collection->geoms[i] = lwgeom_from_gserialized1_buffer(data_ptr, lwflags, &subsize);
+		if (!collection->geoms[i])
+		{
+			/* MEOS: a member the reader refuses refuses the collection */
+			collection->ngeoms = i;
+			lwcollection_free(collection);
+			return NULL;
+		}
 		data_ptr += subsize;
 	}
 
@@ -1427,7 +1452,7 @@ LWGEOM* lwgeom_from_gserialized1_buffer(uint8_t *data_ptr, lwflags_t lwflags, si
 
 	type = gserialized1_get_uint32_t(data_ptr);
 
-	LWDEBUGF(2, "Got type %d (%s), hasz=%d hasm=%d geodetic=%d hasbox=%d", type, lwtype_name(type),
+	LWDEBUGF(2, "Got type %d (%s), hasz=%d hasm=%d geodetic=%d hasbox=%d", type, gserialized_type_word_name(type), /* MEOS */
 		FLAGS_GET_Z(lwflags), FLAGS_GET_M(lwflags), FLAGS_GET_GEODETIC(lwflags), FLAGS_GET_BBOX(lwflags));
 
 	switch (type)
@@ -1454,7 +1479,8 @@ LWGEOM* lwgeom_from_gserialized1_buffer(uint8_t *data_ptr, lwflags_t lwflags, si
 	case COLLECTIONTYPE:
 		return (LWGEOM *)lwcollection_from_gserialized1_buffer(data_ptr, lwflags, g_size);
 	default:
-		lwerror("Unknown geometry type: %d - %s", type, lwtype_name(type));
+		/* MEOS: the word is named whole, so the word 260 is not read as 4 */
+		lwerror("Unknown geometry type: %u - %s", type, gserialized_type_word_name(type));
 		return NULL;
 	}
 }

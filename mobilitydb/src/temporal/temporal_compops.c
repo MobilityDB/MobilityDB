@@ -652,7 +652,7 @@ Always_ge_temporal_temporal(PG_FUNCTION_ARGS)
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Specific function for the ever/always overlaps
  */
-static Datum
+Datum
 EAoverlaps_tstzspan_temporal(FunctionCallInfo fcinfo,
   int (*func)(const Span *, const Temporal *))
 {
@@ -671,7 +671,7 @@ EAoverlaps_tstzspan_temporal(FunctionCallInfo fcinfo,
  * @param[in] fcinfo Catalog information about the external function
  * @param[in] func Specific function for the ever/always overlaps
  */
-static Datum
+Datum
 EAoverlaps_temporal_tstzspan(FunctionCallInfo fcinfo,
   int (*func)(const Temporal *, const Span *))
 {
@@ -738,6 +738,111 @@ inline Datum
 Always_overlaps_temporal_tstzspan(PG_FUNCTION_ARGS)
 {
   return EAoverlaps_temporal_tstzspan(fcinfo, &always_overlaps_temporal_tstzspan);
+}
+
+/**
+ * @brief Generic function for the ever/always overlaps of a timestamptz span
+ * set and a temporal value, as #EAoverlaps_tstzspan_temporal answers for a
+ * span
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the ever/always overlaps
+ */
+Datum
+EAoverlaps_tstzspanset_temporal(FunctionCallInfo fcinfo,
+  int (*func)(const SpanSet *, const Temporal *))
+{
+  SpanSet *ss = PG_GETARG_SPANSET_P(0);
+  Temporal *temp = PG_GETARG_TEMPORAL_P(1);
+  int result = func(ss, temp);
+  PG_FREE_IF_COPY(ss, 0);
+  PG_FREE_IF_COPY(temp, 1);
+  if (result < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(result);
+}
+
+/**
+ * @brief Generic function for the ever/always overlaps of a temporal value and
+ * a timestamptz span set, as #EAoverlaps_temporal_tstzspan answers for a span
+ * @param[in] fcinfo Catalog information about the external function
+ * @param[in] func Specific function for the ever/always overlaps
+ */
+Datum
+EAoverlaps_temporal_tstzspanset(FunctionCallInfo fcinfo,
+  int (*func)(const Temporal *, const SpanSet *))
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  SpanSet *ss = PG_GETARG_SPANSET_P(1);
+  int result = func(temp, ss);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_FREE_IF_COPY(ss, 1);
+  if (result < 0)
+    PG_RETURN_NULL();
+  PG_RETURN_BOOL(result);
+}
+
+PGDLLEXPORT Datum Ever_overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ever_overlaps_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_comp_ever
+ * @brief Return true if a temporal value is ever defined in a timestamptz span
+ * set
+ * @sqlfn eOverlaps()
+ * @sqlop @p ?&&
+ */
+inline Datum
+Ever_overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_tstzspanset_temporal(fcinfo,
+    &ever_overlaps_tstzspanset_temporal);
+}
+
+PGDLLEXPORT Datum Ever_overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ever_overlaps_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_comp_ever
+ * @brief Return true if a temporal value is ever defined in a timestamptz span
+ * set
+ * @sqlfn eOverlaps()
+ * @sqlop @p ?&&
+ */
+inline Datum
+Ever_overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_temporal_tstzspanset(fcinfo,
+    &ever_overlaps_temporal_tstzspanset);
+}
+
+PGDLLEXPORT Datum Always_overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_overlaps_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_comp_ever
+ * @brief Return true if a temporal value is always defined in a timestamptz
+ * span set
+ * @sqlfn aOverlaps()
+ * @sqlop @p %&&
+ */
+inline Datum
+Always_overlaps_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_tstzspanset_temporal(fcinfo,
+    &always_overlaps_tstzspanset_temporal);
+}
+
+PGDLLEXPORT Datum Always_overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Always_overlaps_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_comp_ever
+ * @brief Return true if a temporal value is always defined in a timestamptz
+ * span set
+ * @sqlfn aOverlaps()
+ * @sqlop @p %&&
+ */
+inline Datum
+Always_overlaps_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return EAoverlaps_temporal_tstzspanset(fcinfo,
+    &always_overlaps_temporal_tstzspanset);
 }
 
 /**

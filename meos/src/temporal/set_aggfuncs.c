@@ -121,7 +121,8 @@ set_grow(const Set *set, size_t size_elem)
   {
     int16 typlen = meostype_length(set->basetype);
     Datum last = SET_VAL_N(set, set->count - 1);
-    size_t size_last = (typlen == -1) ? VARSIZE_ANY(last) : (size_t) typlen;
+    size_t size_last = (typlen == -1) ?
+      VARSIZE_ANY(DatumGetPointer(last)) : (size_t) typlen;
     used = (SET_OFFSETS_PTR(set))[set->count - 1] + DOUBLE_PAD(size_last);
   }
   size_t room = MEOS_FLAGS_GET_BYVAL(set->flags) ? 0 :

@@ -872,6 +872,125 @@ CREATE OPERATOR -|- (
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 
+CREATE FUNCTION tboxContains(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxContains(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contains_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxContained(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxContained(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Contained_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverlaps(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverlaps(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overlaps_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxSame(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxSame(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Same_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxAdjacent(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxAdjacent(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Adjacent_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR @> (
+  PROCEDURE = tboxContains,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = <@,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR @> (
+  PROCEDURE = tboxContains,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = <@,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = tboxContained,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = @>,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR <@ (
+  PROCEDURE = tboxContained,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = @>,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = tboxOverlaps,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = &&,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR && (
+  PROCEDURE = tboxOverlaps,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = &&,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = tboxSame,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = ~=,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR ~= (
+  PROCEDURE = tboxSame,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = ~=,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = tboxAdjacent,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = -|-,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR -|- (
+  PROCEDURE = tboxAdjacent,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = -|-,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+
+CREATE FUNCTION spanDistance(tstzspan, tbox)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspan_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tbox, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tbox_tstzspan'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tbox)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tbox, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 /*****************************************************************************
  * Position operators
  *****************************************************************************/
@@ -1267,6 +1386,84 @@ CREATE OPERATOR #&> (
 CREATE OPERATOR #&> (
   PROCEDURE = tboxOverafter,
   LEFTARG = tbox, RIGHTARG = tstzspan,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+
+CREATE FUNCTION tboxBefore(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxBefore(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Before_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverbefore(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverbefore(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbefore_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxAfter(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxAfter(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'After_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverafter(tstzspanset, tbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tstzspanset_tbox'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tboxOverafter(tbox, tstzspanset)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overafter_tbox_tstzspanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <<# (
+  PROCEDURE = tboxBefore,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = #>>,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR <<# (
+  PROCEDURE = tboxBefore,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = #>>,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR &<# (
+  PROCEDURE = tboxOverbefore,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR &<# (
+  PROCEDURE = tboxOverbefore,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR #>> (
+  PROCEDURE = tboxAfter,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  COMMUTATOR = <<#,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR #>> (
+  PROCEDURE = tboxAfter,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
+  COMMUTATOR = <<#,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR #&> (
+  PROCEDURE = tboxOverafter,
+  LEFTARG = tstzspanset, RIGHTARG = tbox,
+  RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
+);
+CREATE OPERATOR #&> (
+  PROCEDURE = tboxOverafter,
+  LEFTARG = tbox, RIGHTARG = tstzspanset,
   RESTRICT = tnumber_sel, JOIN = tnumber_joinsel
 );
 -- GENERATED-BOXBOX-END tbox

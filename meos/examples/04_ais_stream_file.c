@@ -97,6 +97,8 @@ main(int argc, char **argv)
   int num_writes = 0;
   /* Iterator variables */
   int i, j;
+  /* The input and output files, closed on exit when opened */
+  FILE *file_in = NULL, *file_out = NULL;
   /* Exit value initialized to 1 (i.e., error) to quickly exit upon error */
   int exit_value = EXIT_FAILURE;
 
@@ -106,7 +108,7 @@ main(int argc, char **argv)
 
   /* Open/create the output file */
   /* You may substitute the full file path in the first argument of fopen */
-  FILE *file_out = fopen("data/ais_trips_new.csv", "w+");
+  file_out = fopen("data/ais_trips_new.csv", "w+");
   if (! file_out)
   {
     printf("Error creating/opening the output file\n");
@@ -121,7 +123,7 @@ main(int argc, char **argv)
   meos_initialize();
 
   /* You may substitute the full file path in the first argument of fopen */
-  FILE *file_in = fopen("data/ais_instants.csv", "r");
+  file_in = fopen("data/ais_instants.csv", "r");
   if (! file_in)
   {
     printf("Error opening input file\n");
@@ -147,7 +149,6 @@ main(int argc, char **argv)
     if (ferror(file_in))
     {
       printf("Error reading input file\n");
-      fclose(file_in);
       goto cleanup;
     }
     if (read != 5)
@@ -175,7 +176,6 @@ main(int argc, char **argv)
       {
         printf("The maximum number of ships in the input file is bigger than %d",
           MAX_NUM_TRIPS);
-        fclose(file_in);
         goto cleanup;
       }
       j = num_ships++;
@@ -219,17 +219,19 @@ main(int argc, char **argv)
   printf("\n%d records read\n%d incomplete records ignored\n"
     "%d writes to the output file\n", num_records, num_nulls, num_writes);
 
-  /* Close the file */
-  fclose(file_in);
-
   /* State that the program executed successfully */
   exit_value = EXIT_SUCCESS;
   
 /* Clean up */
 cleanup:
 
+  /* Close the input file */
+  if (file_in)
+    fclose(file_in);
+
   /* Close the connection to the output file */
-  fclose(file_out);
+  if (file_out)
+    fclose(file_out);
 
  /* Free memory */
   for (i = 0; i < num_ships; i++)

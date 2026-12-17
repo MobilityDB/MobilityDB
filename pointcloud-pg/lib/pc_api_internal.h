@@ -260,6 +260,11 @@ PCBYTES pc_bytes_zlib_encode(const PCBYTES pcb);
 PCBYTES pc_bytes_zlib_decode(const PCBYTES pcb);
 /** Flip the byte order of the values of bytes, keeping their compression */
 PCBYTES pc_bytes_flip_endian(PCBYTES pcb);
+/** Test the bytes of a dimension of a WKB against what their compression
+ * reads for the points of the patch */
+int pc_bytes_wkb_valid(const uint8_t *bytes, size_t size, uint8_t compression,
+                       size_t valsize, uint32_t npoints,
+                       int flip_endian);
 
 /** How many runs are there in a value array? */
 uint32_t pc_bytes_run_count(const PCBYTES *pcb);

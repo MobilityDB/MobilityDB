@@ -333,6 +333,25 @@ nad_tnumber_tbox(const Temporal *temp, const TBox *bbox)
 }
 
 /**
+ * @brief Return true when a temporal number and a temporal box share time,
+ * the condition on which #nad_tnumber_tbox answers a distance rather than
+ * the sentinel of the base type
+ * @param[in] temp Temporal value
+ * @param[in] bbox Temporal box
+ */
+static bool
+tnumber_tbox_share_time(const Temporal *temp, const TBox *bbox)
+{
+  if (! MEOS_FLAGS_GET_T(bbox->flags))
+    return true;
+  Temporal *at = temporal_restrict_tstzspan(temp, &bbox->period, REST_AT);
+  if (! at)
+    return false;
+  pfree(at);
+  return true;
+}
+
+/**
  * @ingroup meos_internal_temporal_dist
  * @brief Return the nearest approach distance between a number span and a
  * temporal box, the distance of the box of the span to the box, as
@@ -403,6 +422,22 @@ nad_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2)
   return res;
 }
 
+/**
+ * @brief Return true when two temporal numbers share time, the condition on
+ * which #nad_tnumber_tnumber answers a distance rather than the sentinel of
+ * the base type
+ * @param[in] temp1,temp2 Temporal values
+ */
+static bool
+tnumber_tnumber_share_time(const Temporal *temp1, const Temporal *temp2)
+{
+  Temporal *dist = tdistance_tnumber_tnumber(temp1, temp2);
+  if (! dist)
+    return false;
+  pfree(dist);
+  return true;
+}
+
 /*****************************************************************************/
 
 /**
@@ -464,6 +499,10 @@ nad_tfloat_float(const Temporal *temp, double d)
  * and a temporal box
  * @param[in] temp Temporal value
  * @param[in] bbox Temporal box
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
@@ -475,7 +514,14 @@ nad_tint_tbox(const Temporal *temp, const TBox *bbox)
   if (! ensure_valid_tnumber_tbox(temp, bbox) ||
       ! ensure_has_X(T_TBOX, bbox->flags))
     return -1;
-  return DatumGetInt32(nad_tnumber_tbox(temp, bbox));
+  int last_errno = meos_errno_reset();
+  int result = DatumGetInt32(nad_tnumber_tbox(temp, bbox));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == INT_MAX && ! meos_errno() &&
+      ! tnumber_tbox_share_time(temp, bbox))
+    result = -1;
+  return distance_result_int(result, last_errno);
 }
 
 /**
@@ -484,6 +530,10 @@ nad_tint_tbox(const Temporal *temp, const TBox *bbox)
  * and a temporal box
  * @param[in] temp Temporal value
  * @param[in] bbox Temporal box
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
@@ -495,7 +545,14 @@ nad_tbigint_tbox(const Temporal *temp, const TBox *bbox)
   if (! ensure_valid_tnumber_tbox(temp, bbox) ||
       ! ensure_has_X(T_TBOX, bbox->flags))
     return -1;
-  return DatumGetInt64(nad_tnumber_tbox(temp, bbox));
+  int last_errno = meos_errno_reset();
+  int64 result = DatumGetInt64(nad_tnumber_tbox(temp, bbox));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == INT64_MAX && ! meos_errno() &&
+      ! tnumber_tbox_share_time(temp, bbox))
+    result = -1;
+  return distance_result_bigint(result, last_errno);
 }
 
 /**
@@ -504,6 +561,10 @@ nad_tbigint_tbox(const Temporal *temp, const TBox *bbox)
  * and a temporal box
  * @param[in] temp Temporal value
  * @param[in] bbox Temporal box
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tnumber_tbox(), #NAD_tbox_tnumber()
  */
@@ -515,15 +576,25 @@ nad_tfloat_tbox(const Temporal *temp, const TBox *bbox)
   if (! ensure_valid_tnumber_tbox(temp, bbox) ||
       ! ensure_has_X(T_TBOX, bbox->flags))
     return -1.0;
-  return DatumGetFloat8(nad_tnumber_tbox(temp, bbox));
+  int last_errno = meos_errno_reset();
+  double result = DatumGetFloat8(nad_tnumber_tbox(temp, bbox));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == DBL_MAX && ! meos_errno() &&
+      ! tnumber_tbox_share_time(temp, bbox))
+    result = -1.0;
+  return distance_result(result, last_errno);
 }
 
 /**
  * @ingroup meos_temporal_dist
  * @brief Return the nearest approach distance between the temporal boxes
  * @param[in] box1,box2 Temporal boxes of the same span type
- * @return The distance as a double, whatever the value type of the boxes, or
- * DBL_MAX where the boxes share no time
+ * @return The distance as a double, whatever the value type of the boxes
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @note A distance is never negative, so -1.0 states an error
  * @csqlfn #NAD_tbox_tbox()
@@ -537,11 +608,17 @@ nad_tbox_tbox(const TBox *box1, const TBox *box2)
       ! ensure_has_X(T_TBOX, box2->flags))
     return -1.0;
 
-  MeosType basetype = box1->span.basetype;
-  Datum result = nad_tbox_tbox_intl(box1, box2);
-  if (datum_eq(result, distance_sentinel(basetype), basetype))
-    return DBL_MAX;
-  return distance_double(result, basetype);
+  /* Boxes whose time frames do not intersect have no nearest approach, which
+   * #nad_tbox_tbox_intl answers with the sentinel the index orders them last
+   * by, a value a distance also reaches */
+  if (MEOS_FLAGS_GET_T(box1->flags) && MEOS_FLAGS_GET_T(box2->flags) &&
+      ! overlaps_span_span(&box1->period, &box2->period))
+    return -1.0;
+  /* A distance exceeding the largest value of its type raises an error */
+  int last_errno = meos_errno_reset();
+  double result = distance_double(distance_span_span(&box1->span,
+    &box2->span), box1->span.basetype);
+  return distance_result(result, last_errno);
 }
 
 /**
@@ -671,6 +748,10 @@ nad_tfloat_floatspan(const Temporal *temp, const Span *s)
  * @ingroup meos_temporal_dist
  * @brief Return the nearest approach distance between two temporal integers
  * @param[in] temp1,temp2 Temporal values
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1
  * @csqlfn #NAD_tnumber_tnumber()
  */
@@ -679,7 +760,14 @@ nad_tint_tint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp1, -1); VALIDATE_TINT(temp2, -1);
-  return DatumGetInt32(nad_tnumber_tnumber(temp1, temp2));
+  int last_errno = meos_errno_reset();
+  int result = DatumGetInt32(nad_tnumber_tnumber(temp1, temp2));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == INT_MAX && ! meos_errno() &&
+      ! tnumber_tnumber_share_time(temp1, temp2))
+    result = -1;
+  return distance_result_int(result, last_errno);
 }
 
 /**
@@ -687,6 +775,10 @@ nad_tint_tint(const Temporal *temp1, const Temporal *temp2)
  * @brief Return the nearest approach distance between two temporal big
  * integers
  * @param[in] temp1,temp2 Temporal values
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1
  * @csqlfn #NAD_tnumber_tnumber()
  */
@@ -695,13 +787,24 @@ nad_tbigint_tbigint(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp1, -1); VALIDATE_TBIGINT(temp2, -1);
-  return DatumGetInt64(nad_tnumber_tnumber(temp1, temp2));
+  int last_errno = meos_errno_reset();
+  int64 result = DatumGetInt64(nad_tnumber_tnumber(temp1, temp2));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == INT64_MAX && ! meos_errno() &&
+      ! tnumber_tnumber_share_time(temp1, temp2))
+    result = -1;
+  return distance_result_bigint(result, last_errno);
 }
 
 /**
  * @ingroup meos_temporal_dist
  * @brief Return the nearest approach distance between two temporal floats
  * @param[in] temp1,temp2 Temporal values
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #NAD_tnumber_tnumber()
  */
@@ -710,6 +813,13 @@ nad_tfloat_tfloat(const Temporal *temp1, const Temporal *temp2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TFLOAT(temp1, -1.0); VALIDATE_TFLOAT(temp2, -1.0);
-  return DatumGetFloat8(nad_tnumber_tnumber(temp1, temp2));
+  int last_errno = meos_errno_reset();
+  double result = DatumGetFloat8(nad_tnumber_tnumber(temp1, temp2));
+  /* The sentinel, a value a distance also reaches, states an error where one
+   * is raised and no answer where the operands share no time */
+  if (result == DBL_MAX && ! meos_errno() &&
+      ! tnumber_tnumber_share_time(temp1, temp2))
+    result = -1.0;
+  return distance_result(result, last_errno);
 }
 

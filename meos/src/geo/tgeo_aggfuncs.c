@@ -110,7 +110,7 @@ tpointinst_transform_tcentroid(const TInstant *inst)
   }
   else
   {
-    const POINT2D *point = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *point = tpointinst_point2d(inst);
     double3 dvalue;
     double3_set(point->x, point->y, 1, &dvalue);
     return tinstant_make(PointerGetDatum(&dvalue), T_TDOUBLE3, inst->t);

@@ -864,3 +864,25 @@ SELECT nearestApproachDistance(tgeometry 'SRID=5676;[Polygon((0 0 1,2 0 1,2 2 1,
 SELECT nearestApproachDistance(tgeometry 'SRID=5676;[Polygon((0 0 0,2 0 0,2 0 2,0 0 2,0 0 0))@2001-01-01,Polygon((0 0 0,2 0 0,2 0 2,0 0 2,0 0 0))@2001-01-02]', geometry 'SRID=5676;Point(1 0 1)');
 -- A point above it
 SELECT nearestApproachDistance(tgeometry 'SRID=5676;[Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-01,Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1))@2001-01-02]', geometry 'SRID=5676;Point(1 1 5)');
+
+-- Geometries carrying arcs, read in place: the distance is the double nearest the exact one
+-- A point 10 from the centre of an arc of radius 5, its near point inside the arc
+SELECT nearestApproachDistance(tgeometry '{Point(6 8)@2001-01-01}', geometry 'CircularString(5 0,3 4,0 5)');
+-- An arc that stops short of the near point of its circle: its end (5 0) answers, sqrt(200) away
+SELECT round(nearestApproachDistance(tgeometry '{Point(-5 10)@2001-01-01}', geometry 'CircularString(5 0,3 -4,0 -5)')::numeric, 6);
+-- A segment normal to the ray through (3 4), its foot (6 8), and one across the arc
+SELECT nearestApproachDistance(tgeometry '{Linestring(2 11,10 5)@2001-01-01}', geometry 'CircularString(5 0,3 4,0 5)');
+SELECT nearestApproachDistance(tgeometry '{Linestring(0 0,6 8)@2001-01-01}', geometry 'CircularString(5 0,3 4,0 5)');
+-- Two arcs whose centres lie 25 apart, of radius 5 and 10: 10 apart
+SELECT nearestApproachDistance(tgeometry '{CircularString(5 0,3 4,0 5)@2001-01-01}', geometry 'CircularString(15 15,16 12,20 10)');
+-- A circle of radius 1 inside a circle of radius 5: 3 apart
+SELECT nearestApproachDistance(tgeometry '{CircularString(5 0,-5 0,5 0)@2001-01-01}', geometry 'CircularString(0 0,2 0,0 0)');
+-- A point in the hole of a disc, 1 from its circle, and one in the disc
+SELECT nearestApproachDistance(tgeometry '{Point(0 0)@2001-01-01}', geometry 'CurvePolygon(CircularString(5 0,-5 0,5 0),CircularString(1 0,-1 0,1 0))');
+SELECT nearestApproachDistance(tgeometry '{Point(3 0)@2001-01-01}', geometry 'CurvePolygon(CircularString(5 0,-5 0,5 0),CircularString(1 0,-1 0,1 0))');
+-- An arc inside a polygon, and three collinear points, which are straight
+SELECT nearestApproachDistance(tgeometry '{Polygon((-10 -10,10 -10,10 10,-10 10,-10 -10))@2001-01-01}', geometry 'CircularString(5 0,3 4,0 5)');
+SELECT nearestApproachDistance(tgeometry '{Point(1 1)@2001-01-01}', geometry 'CircularString(0 0,1 0,2 0)');
+-- A multisurface of a disc and a triangle, 7 from the point, and a compound curve 2 below a TIN
+SELECT nearestApproachDistance(tgeometry '{Point(12 0)@2001-01-01}', geometry 'MultiSurface(CurvePolygon(CircularString(5 0,-5 0,5 0)),((20 0,30 0,30 10,20 0)))');
+SELECT nearestApproachDistance(tgeometry '{CompoundCurve(CircularString(0 0,1 1,2 0),(2 0,4 0))@2001-01-01}', geometry 'TIN(((0 3,4 3,4 5,0 3)),((0 3,4 5,0 5,0 3)))');

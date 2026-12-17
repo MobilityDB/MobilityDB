@@ -115,6 +115,21 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
     CASE WHEN lowerInc(t) THEN ')' ELSE ']' END))
 FROM tbl_tgeometry3d_src;
 ANALYZE tbl_tgeometry3d_span;
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tgeometry3d_spanset;
+NOTICE:  table "tbl_tgeometry3d_spanset" does not exist, skipping
+CREATE TEMP TABLE tbl_tgeometry3d_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tgeometry3d_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tgeometry3d_src;
+ANALYZE tbl_tgeometry3d_spanset;
 -- A point at a corner of the box of a value
 DROP TABLE IF EXISTS tbl_tgeometry3d_geo;
 NOTICE:  table "tbl_tgeometry3d_geo" does not exist, skipping
@@ -133,6 +148,7 @@ INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) 
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp &< t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&< tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&& tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp && t2.temp)::text);
@@ -143,14 +159,17 @@ INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) 
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp >> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('>> tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('~= stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp ~= t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('~= tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('@> tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('@> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('@> stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('@> stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp @> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('@> tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp @> t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<@ tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<@ tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp <@ t2.temp)::text);
@@ -167,19 +186,24 @@ INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*)
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp |&> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('|&> tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('-|- stbox x', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_xbox t2 WHERE t1.temp -|- t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('-|- tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&<# stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&<# tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<<# stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('<<# tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#>> stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#>> tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('#&> tgeometry', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tgeometry_idx(op, no_idx) VALUES ('&</ stbox', (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &</ t2.b)::text);
@@ -253,6 +277,9 @@ WHERE op = '&< tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -283,6 +310,9 @@ WHERE op = '>> tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -295,6 +325,9 @@ WHERE op = '~= tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -307,6 +340,9 @@ WHERE op = '@> tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -355,6 +391,9 @@ WHERE op = '|&> tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -367,6 +406,9 @@ WHERE op = '-|- tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -376,6 +418,9 @@ WHERE op = '&<# tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -385,6 +430,9 @@ WHERE op = '<<# tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -394,6 +442,9 @@ WHERE op = '#>> tgeometry';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeometry_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -537,6 +588,9 @@ WHERE op = '&< tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -567,6 +621,9 @@ WHERE op = '>> tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -579,6 +636,9 @@ WHERE op = '~= tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -591,6 +651,9 @@ WHERE op = '@> tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -639,6 +702,9 @@ WHERE op = '|&> tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -651,6 +717,9 @@ WHERE op = '-|- tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -660,6 +729,9 @@ WHERE op = '&<# tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -669,6 +741,9 @@ WHERE op = '<<# tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -678,6 +753,9 @@ WHERE op = '#>> tgeometry';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeometry_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -821,6 +899,9 @@ WHERE op = '&< tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp && t2.b')
 WHERE op = '&& stbox';
@@ -851,6 +932,9 @@ WHERE op = '>> tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp ~= t2.b')
 WHERE op = '~= stbox';
@@ -863,6 +947,9 @@ WHERE op = '~= tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp @> t2.t')
 WHERE op = '@> tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp @> t2.ss')
+WHERE op = '@> tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp @> t2.b')
 WHERE op = '@> stbox';
@@ -875,6 +962,9 @@ WHERE op = '@> tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <@ t2.t')
 WHERE op = '<@ tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <@ t2.ss')
+WHERE op = '<@ tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <@ t2.b')
 WHERE op = '<@ stbox';
@@ -923,6 +1013,9 @@ WHERE op = '|&> tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp -|- t2.b')
 WHERE op = '-|- stbox';
@@ -935,6 +1028,9 @@ WHERE op = '-|- tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp &<# t2.b')
 WHERE op = '&<# stbox';
@@ -944,6 +1040,9 @@ WHERE op = '&<# tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp <<# t2.b')
 WHERE op = '<<# stbox';
@@ -953,6 +1052,9 @@ WHERE op = '<<# tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #>> t2.b')
 WHERE op = '#>> stbox';
@@ -962,6 +1064,9 @@ WHERE op = '#>> tgeometry';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tgeometry_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeometry3d_idx t1, tbl_tgeometry3d_box t2 WHERE t1.temp #&> t2.b')
 WHERE op = '#&> stbox';
@@ -1088,7 +1193,7 @@ SELECT COUNT(*) FROM tbl_tgeometry3d_idx;
 SELECT COUNT(*) FROM test_tgeometry_idx;
  count 
 -------
-    91
+   100
 (1 row)
 
 SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
@@ -1097,19 +1202,23 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  #&> stbox              | 252134
  #&> tgeometry          | 134302
  #&> tstzspan           | 275596
+ #&> tstzspanset        | 155024
  #>> stbox              | 251483
  #>> tgeometry          | 134240
  #>> tstzspan           | 274957
+ #>> tstzspanset        | 153834
  && stbox               | 537
  && stbox x             | 246744
  && tgeometry           | 78
  && tstzspan            | 686
+ && tstzspanset         | 1213
  &< stbox               | 231695
  &< stbox x             | 201096
  &< tgeometry           | 148028
  &<# stbox              | 220963
  &<# tgeometry          | 128231
  &<# tstzspan           | 197489
+ &<# tstzspanset        | 108641
  &</ stbox              | 235412
  &</ stbox x            | 207254
  &</ tgeometry          | 151994
@@ -1123,6 +1232,7 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  -|- stbox x            | 14
  -|- tgeometry          | 14
  -|- tstzspan           | 14
+ -|- tstzspanset        | 4
  /&> stbox              | 229226
  /&> stbox x            | 197436
  /&> tgeometry          | 151046
@@ -1135,6 +1245,7 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <<# stbox              | 220321
  <<# tgeometry          | 128179
  <<# tstzspan           | 196857
+ <<# tstzspanset        | 107453
  <</ stbox              | 48917
  <</ stbox x            | 46772
  <</ tgeometry          | 19153
@@ -1145,6 +1256,7 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <@ stbox x             | 51803
  <@ tgeometry           | 35
  <@ tstzspan            | 615
+ <@ tstzspanset         | 1173
  >> stbox               | 40082
  >> stbox x             | 36085
  >> tgeometry           | 15771
@@ -1152,6 +1264,7 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  @> stbox x             | 93490
  @> tgeometry           | 22
  @> tstzspan            | 42
+ @> tstzspanset         | 18
  stbox #>> tgeometry    | 220321
  stbox && tgeometry     | 537
  stbox -|- tgeometry    | 16
@@ -1182,7 +1295,8 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  ~= stbox x             | 10
  ~= tgeometry           | 17
  ~= tstzspan            | 12
-(88 rows)
+ ~= tstzspanset         | 10
+(97 rows)
 
 -- The distances of the nearest values are compared, not stated
 SELECT op FROM test_tgeometry_idx WHERE op LIKE '%|=|%' AND no_idx IS NULL ORDER BY op;
@@ -1202,6 +1316,7 @@ ORDER BY op;
 DROP TABLE test_tgeometry_idx;
 DROP TABLE tbl_tgeometry3d_geo;
 DROP TABLE tbl_tgeometry3d_span;
+DROP TABLE tbl_tgeometry3d_spanset;
 DROP TABLE tbl_tgeometry3d_xbox;
 DROP TABLE tbl_tgeometry3d_box;
 DROP TABLE tbl_tgeometry3d_val;

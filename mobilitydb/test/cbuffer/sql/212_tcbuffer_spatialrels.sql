@@ -41,6 +41,26 @@ SELECT eContains(tcbuffer '[Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(2 2)
 -- 0.5 apart with radii 2.5 and 1.5
 SELECT eContains(tcbuffer '[Cbuffer(Point(-1 1),3)@2001-01-01, Cbuffer(Point(1 0),2)@2001-01-03]', tcbuffer '[Cbuffer(Point(-2 3),2)@2001-01-01, Cbuffer(Point(1 -2),1)@2001-01-03]');
 SELECT aContains(tcbuffer '[Cbuffer(Point(-1 1),3)@2001-01-01, Cbuffer(Point(1 0),2)@2001-01-03]', tcbuffer '[Cbuffer(Point(-2 3),2)@2001-01-01, Cbuffer(Point(1 -2),1)@2001-01-03]');
+-- A point touching the boundary of the disc at a single instant strictly
+-- inside the segment, at the vertex of the gap: covered there and not
+-- contained, unless the disc is the point itself
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(-1 1),0)@2001-01-01, Cbuffer(Point(1 1),0)@2001-01-01 00:00:02]');
+SELECT eCovers(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(-1 1),0)@2001-01-01, Cbuffer(Point(1 1),0)@2001-01-01 00:00:02]');
+SELECT eContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-01 00:00:02]', tcbuffer '[Cbuffer(Point(-1 1),0)@2001-01-01, Cbuffer(Point(1 1),0)@2001-01-01 00:00:02]');
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),0)', tcbuffer '[Cbuffer(Point(-1 0),0)@2001-01-01, Cbuffer(Point(1 0),0)@2001-01-01 00:00:02]');
+-- The contained disc grows past the radius of the container: the relation
+-- holds only at the instant the two discs coincide, where the difference of
+-- the radii vanishes, rising or falling, and never where the centres are apart
+-- there
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(2 0),0)@2001-01-01, Cbuffer(Point(-2 0),2)@2001-01-01 00:00:02]');
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(-2 0),2)@2001-01-01, Cbuffer(Point(2 0),0)@2001-01-01 00:00:02]');
+SELECT eContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-01 00:00:02]', tcbuffer '[Cbuffer(Point(2 0),0)@2001-01-01, Cbuffer(Point(-2 0),2)@2001-01-01 00:00:02]');
+SELECT eCovers(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(2 0.5),0)@2001-01-01, Cbuffer(Point(-2 0.5),2)@2001-01-01 00:00:02]');
+-- Decided next to a bound the period excludes: contained right after the
+-- excluded start, and not right before the excluded end
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '(Cbuffer(Point(0 0),0)@2001-01-01, Cbuffer(Point(3 0),0)@2001-01-01 00:00:02]');
+SELECT aContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01, Cbuffer(Point(3 0),0)@2001-01-01 00:00:02)');
+SELECT aContains(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-01 00:00:02]', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01, Cbuffer(Point(3 0),0)@2001-01-01 00:00:02)');
 
 -- A multipart geometry is contained only when every one of its parts is. The
 -- disc of radius 1 sweeps the strip between (-5 0) and (5 0), which contains
@@ -282,6 +302,10 @@ SELECT aTouches(tcbuffer '[Cbuffer(Point(-5 0),0)@2001-01-01, Cbuffer(Point(5 0)
 -- Running along an edge of the polygon touches it at every instant
 SELECT aTouches(tcbuffer '[Cbuffer(Point(-1 -1),0)@2001-01-01, Cbuffer(Point(-1 1),0)@2001-01-02]', geometry 'Polygon((-1 -1,-1 1,1 1,1 -1,-1 -1))');
 SELECT aTouches(tcbuffer '[Cbuffer(Point(-1 -1),0)@2001-01-01, Cbuffer(Point(-1 1),0)@2001-01-02]', geometry 'Triangle((-1 -1,-1 1,1 1,-1 -1))');
+-- A disc crossing a square is externally tangent to it twice in one segment;
+-- passing above it, never
+SELECT eTouches(tcbuffer '[Cbuffer(Point(-3 1),1)@2001-01-01, Cbuffer(Point(5 1),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT eTouches(tcbuffer '[Cbuffer(Point(-3 3.5),1)@2001-01-01, Cbuffer(Point(5 3.5),1)@2001-01-09]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 -- the same four relationships asked of the trajectory as a temporal point
 SELECT eTouches(tgeompoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]', geometry 'Polygon((-1 -1,-1 1,1 1,1 -1,-1 -1))');
 SELECT eTouches(tgeompoint '[Point(-5 0)@2001-01-01, Point(5 0)@2001-01-02]', geometry 'Linestring(-1 -1,1 1)');
@@ -338,6 +362,12 @@ SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-02]', tcbuffer '{Cbuf
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-02, Cbuffer(Point(2 2),0.5)@2001-01-03, Cbuffer(Point(1 1),0.5)@2001-01-05]', tcbuffer '{Cbuffer(Point(1 1),0.5)@2001-01-04, Cbuffer(Point(2 2),0.5)@2001-01-06}', 10);
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(1 1),0.5)@2001-01-02]', tcbuffer '[Cbuffer(Point(2 2),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 2);
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(0 0),0.5)@2001-01-02]', tcbuffer '[Cbuffer(Point(0 2),0.5)@2001-01-01, Cbuffer(Point(1 1),0.5)@2001-01-02]', 2);
+-- A centre whose coordinates differ by more than the largest double, read at
+-- an instant of the other buffer inside its segment: the two buffers meet there
+SELECT eDwithin(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-02, Cbuffer(Point(0 0),1)@2001-01-02 00:00:01]', 1);
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-02', 1);
+SELECT eDwithin(atTime(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', timestamptz '2001-01-02'), tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-02', 1);
+
 -- Two buffers apart at both ends of a segment and meeting only inside it, at
 -- projected coordinates: the first centre jumps 330 km in 4 seconds and passes
 -- 64.9 m from the second, so the discs of radius 10 km overlap mid-segment
@@ -529,5 +559,24 @@ SELECT eCovers(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01', geometry 'Polygon 
 SELECT eTouches(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01', geometry 'Polygon empty');
 SELECT eDisjoint(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
 SELECT eIntersects(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT aDisjoint(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT aIntersects(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT aContains(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT aCovers(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT aTouches(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty');
+SELECT eDisjoint(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT aDisjoint(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT eIntersects(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT aIntersects(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT eContains(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT aContains(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT eCovers(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT aCovers(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT eTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT aTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
+SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
+SELECT eDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
+SELECT aDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
 
 -------------------------------------------------------------------------------

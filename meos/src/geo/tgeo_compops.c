@@ -45,6 +45,7 @@
 #include "temporal/temporal.h"
 #include "temporal/temporal_compops.h"
 #include "temporal/type_util.h"
+#include "geo/postgis_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 
 #include <utils/jsonb.h>
@@ -362,7 +363,7 @@ lwgeom_lonlat_box(const LWGEOM *geom, const STBox *box, bool *meets,
       {
         POINT2D mid = { (box->xmin + box->xmax) / 2.0,
           (box->ymin + box->ymax) / 2.0 };
-        if (lwpoly_covers_point2d(poly, &mid))
+        if (geog_poly_covers_lonlat(poly, mid.x, mid.y))
           *meets = true;
       }
       return;
@@ -426,6 +427,11 @@ eaoverlaps_tgeog_stbox(const Temporal *temp, const STBox *box, bool ever)
   {
     const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(instants[i]));
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+    {
+      result = -1;
+      break;
+    }
     bool meets = false, inside = true;
     lwgeom_lonlat_box(geom, box, &meets, &inside);
     lwgeom_free(geom);

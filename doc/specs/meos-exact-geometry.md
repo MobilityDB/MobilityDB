@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v0.4.2 |
+| Version | v0.4.4 |
 | Scope | What the native geometry engine of MEOS answers, how it computes the answer, and what lies outside it; this version covers distances, predicates, relationships, areas and buffers |
-| Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
+| Reference | `meos/src/geo/geo_funcs.c` (the exact kernels), `meos/src/geo/tgeo_distance.c` (the distances of moving values), `meos/src/geo/geo_buffer.c` and `meos/src/geo/geo_arrange.c` (the buffer and the arrangement it is read off), `meos/src/geo/tspatial_tempspatialrels.c` (the relationships of a temporal point), `meos/test/distance_point_test.c`, `meos/test/geo_test.c` and `mobilitydb/test/geo/sql/049_geo_funcs.sql` (the witnesses quoted below) |
 
 ## 1. Scope and intent
 
@@ -162,9 +162,31 @@ power of two, which is exact, so that their squares and products neither
 overflow nor underflow. The same answer comes out at every scale.
 
 A filter never changes an answer: a filter that cannot decide only costs time.
-The speed of the engine is measured against GEOS called directly, operation by
-operation, and a slower cell is answered by adding a filter in front of the
-exact layer, never by giving up exactness.
+A slower operation is answered by adding a filter in front of the exact layer,
+never by giving up exactness.
+
+### 4.1 Speed and parity
+
+The speed of a MEOS operation is the cost of a reference divided by the cost of
+MEOS on the same rows, both counted in instructions in one process, so that
+above `1` MEOS is faster and below `1` slower. Two references are used:
+
+- the **kernel speed**, against GEOS called directly on geometries already
+  converted to it, which is GEOS's own computation;
+- the **route speed**, against GEOS called on a MEOS geometry, the conversion
+  to GEOS and back included, which is what a user of MEOS would pay to reach the
+  answer through GEOS.
+
+An operation is at **parity** when its kernel speed is at least `1` on every set
+of rows it is measured on: for the same question on the same data, the exact
+answer of MEOS costs no more than the answer of GEOS itself, so choosing the
+exact answer never makes a query slower. Instructions are counted rather than
+time, so that other work on the machine does not move the figure.
+
+A set of rows whose geometries carry circular arcs has a kernel speed stated
+for information only: GEOS strokes each arc into straight segments, so the two
+sides answer different questions on different geometries, and only the answer
+of MEOS is the exact one.
 
 ## 5. Distances
 
@@ -172,8 +194,8 @@ exact layer, never by giving up exactness.
 
 The distance between two geometries of points and straight edges is the
 double nearest the exact distance, in two and three dimensions. In MobilityDB,
-`distance(geometry, geometry)` answers it; in MEOS, `geom_distance2d` and
-`geom_distance3d`.
+`distance(geometry, geometry)` answers it; in MEOS, `geo_distance`, which
+reads it through the internal `geom_distance2d` and `geom_distance3d`.
 
 | Operands | Answer | Why it needs care |
 |---|---|---|
@@ -184,6 +206,30 @@ double nearest the exact distance, in two and three dimensions. In MobilityDB,
 
 Two geometries that meet are at distance `0`, decided by exact orientations,
 whatever their scale.
+
+A triangle, a TIN and a polyhedral surface are read as the polygons their
+faces draw, so their distance is the same double.
+
+| Operands | Answer | Why it needs care |
+|---|---|---|
+| `TRIANGLE((0 0,4 0,0 4,0 0))`, `POLYGON((3 3,5 3,5 5,3 5,3 3))` | `1.4142135623730951` | the corner `(3 3)` faces the hypotenuse `x + y = 4`, `sqrt(2)` away; a distance that does not read the triangle as a polygon answers `0` |
+
+In three dimensions, so is the distance of a triangle, a TIN, and a polygon or a
+polyhedral surface whose faces each lie exactly in a plane, and of a solid,
+which holds what lies inside it. Two such geometries are nearest at two points
+of their segments, at a vertex of one and its foot inside a face of the other,
+or meet where a segment of one crosses a face of the other, and the answer is
+the least of the doubles nearest these distances.
+
+| Operands | Answer | Why it needs care |
+|---|---|---|
+| `POINT Z(0 0 0)`, `TRIANGLE Z((1 0 0,0 1 0,0 0 1,1 0 0))` | `0.5773502691896257` | the foot lies inside the face, `1/sqrt(3)` away; a distance computed in doubles answers the double below |
+| a square at height 0, a larger triangle parallel to it at height 3 | `3` | the distance is reached at every vertex of the square; a distance computed in doubles answers the double above |
+| `LINESTRING Z(1e60 1e60 -1e60,1e60 1e60 4e60)`, a square of side `2e60` at height 0 | `0` | the segment crosses the square far from its edges, which a distance read from edges and vertices misses, answering `1e60` |
+
+A polygon whose vertices do not lie exactly in one plane and a solid inside a
+collection are measured in doubles, and a geometry carrying an arc raises an
+error.
 
 ### 5.2 Moving values over continuous time
 
@@ -324,6 +370,26 @@ whatever the other members are.
 The temporal relationships inherit this: at an instant they read the same
 engine.
 
+A point contains and covers a geometry exactly where that geometry is one
+point, the point itself, possibly repeated, and no other geometry. A geometry
+is one point when every point it holds is that point and none of its members
+is a region: a point; a multipoint; a line or a curve whose vertices all
+coincide, such as `LINESTRING(1 1,1 1)`, which draws the one point; a
+collection of these, nested or not. An empty member holds no point and leaves
+the answer unchanged, so `MULTIPOINT(EMPTY,(1 1))` and
+`GEOMETRYCOLLECTION(LINESTRING EMPTY,POINT(1 1))` are the point (1 1). A
+polygon whose vertices all coincide, such as `POLYGON((1 1,1 1,1 1,1 1))`, is a
+region with no interior, not a point, and a point contains and covers neither
+it nor a collection holding it. A geometry that is wholly empty is no point
+and is answered at the entry (see [Empty Geometries](meos-empty-geometries.md)).
+The vertices are input values, so they coincide where their coordinates are
+equal, and the decision is exact. GEOS, which PostGIS's `ST_Contains` and
+`ST_Covers` read, answers each of these cases the same. A temporal point
+therefore contains and covers such a geometry at the instants it is at that
+point, the instant where a linear sequence passes it included, which is the
+answer of `tintersects` against it (`geo_is_one_point` in
+`meos/src/geo/tspatial_tempspatialrels.c`, witnessed by `meos/test/geo_test.c`).
+
 ## 7. Areas
 
 ### 7.1 The answer
@@ -393,14 +459,7 @@ answering:
 
 ### 7.3 Its cost
 
-The speed of a MEOS operation is stated against two references, each as the
-cost of the reference divided by the cost of MEOS, counted in instructions, so
-that above `1` MEOS is faster and below `1` slower:
-
-- the **kernel speed**, against GEOS called directly on geometries already
-  converted to it;
-- the **route speed**, against GEOS called on a MEOS geometry, the conversion
-  to GEOS and back included.
+In the kernel speed and the route speed of section 4.1:
 
 | geometries | kernel speed | route speed |
 |---|---|---|
@@ -577,8 +636,7 @@ wrong.
 
 ### 8.4 Its cost
 
-Against GEOS called directly, in the kernel speed of section 7.3 (above `1`
-MEOS is faster):
+In the kernel speed of section 4.1:
 
 | Buffers | Distance 1 | Distance 50 | Distance 500 |
 |---|---|---|---|

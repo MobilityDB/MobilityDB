@@ -1385,7 +1385,8 @@ route_constructs_point(const GSERIALIZED *line, const GSERIALIZED *gs)
 /**
  * @brief Keep a route as the nearest one to a point where the point is on it
  * and no route read before is nearer
- * @details The step of #geompoint_to_npoint that both builds share, the
+ * @details The step of #geompoint_to_npoint and
+ * #geompoint_to_npoint_tolerance that both builds share, the
  * MEOS build for every route of the ways CSV file and the PostgreSQL build
  * for every route the ways table returns, so that the two builds decide with
  * the same arithmetic. The point is on a route within a tolerance, or, for
@@ -2169,6 +2170,51 @@ npoint_hash_extended(const Npoint *np, uint64 seed)
   uint64 result = rid_hash;
   result ^= pos_hash;
   result = ROTATE_HIGH_AND_LOW_32BITS(result);
+  return result;
+}
+
+/**
+ * @ingroup meos_npoint_base_comp
+ * @brief Return the 32-bit hash value of a network segment
+ * @details Two segments #nsegment_eq reads as equal hash alike, since
+ * float8_hash hashes alike the positions float8_eq reads as equal
+ * @param[in] ns Network segment
+ * @errval UINT32_MAX
+ */
+uint32
+nsegment_hash(const Nsegment *ns)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ns, UINT32_MAX);
+
+  /* Merge the hashes of the route and of the two positions */
+  uint32 result = int64_hash(ns->rid);
+  result = pg_rotate_left32(result, 1);
+  result ^= float8_hash(ns->pos1);
+  result = pg_rotate_left32(result, 1);
+  result ^= float8_hash(ns->pos2);
+  return result;
+}
+
+/**
+ * @ingroup meos_npoint_base_comp
+ * @brief Return the 64-bit hash value of a network segment using a seed
+ * @param[in] ns Network segment
+ * @param[in] seed Seed
+ * @errval UINT64_MAX
+ */
+uint64
+nsegment_hash_extended(const Nsegment *ns, uint64 seed)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(ns, UINT64_MAX);
+
+  /* Merge the hashes of the route and of the two positions */
+  uint64 result = int64_hash_extended(ns->rid, seed);
+  result = ROTATE_HIGH_AND_LOW_32BITS(result);
+  result ^= float8_hash_extended(ns->pos1, seed);
+  result = ROTATE_HIGH_AND_LOW_32BITS(result);
+  result ^= float8_hash_extended(ns->pos2, seed);
   return result;
 }
 

@@ -1966,6 +1966,19 @@ SELECT tint '1@2001-01-01' / 0;
 ERROR:  Division by zero
 SELECT tfloat '1@2001-01-01' / 0;
 ERROR:  Division by zero
+-- A divisor of a magnitude below 1e-6 is not zero
+SELECT tfloat '[1@2001-01-01, 2@2001-01-02]' / 1e-10;
+                                       ?column?                                       
+--------------------------------------------------------------------------------------
+ [10000000000@Mon Jan 01 00:00:00 2001 PST, 20000000000@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT tfloat '3@2001-01-01' / 9.5367431640625e-07;
+               ?column?               
+--------------------------------------
+ 3145728@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 SELECT 1 / tfloat '[-1@2001-01-01, 1@2001-01-02]';
 ERROR:  Division by zero
 SELECT 1.5 / tfloat '[-1@2001-01-01, 1@2001-01-02]';

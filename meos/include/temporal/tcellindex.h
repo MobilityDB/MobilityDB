@@ -431,6 +431,8 @@ extern double dggs_crossing_param(double tin, double tout, uint64 cell,
   uint64 (*cell_at)(void *, double), void *state);
 extern int dggs_arc_plane_params(const DggsArc *arc, const double m[3],
   double c, double *params);
+extern double dggs_arc_fraction_approx(const double *p0, const double *p1,
+  const double *x);
 extern double dggs_arc_plane_exit_param(const DggsArc *arc, const double m[3],
   double c, bool above, double tmin);
 extern double dggs_arc_pole_param(const DggsArc *arc, bool north,

@@ -81,6 +81,8 @@ extern bool ensure_valid_pose_stbox(const Pose *pose, const STBox *box);
 extern bool ensure_valid_pose_pose(const Pose *pose1, const Pose *pose2);
 extern double pose3d_quaternion_dot(const double *q1, const double *q2,
   double *sign);
+extern double pose3d_relative_halfangle(const double *q1, const double *q2,
+  double *pw, double *pv, double *pnorm);
 extern bool pose3d_segment_translates(const Pose *pose1, const Pose *pose2);
 extern size_t pose_sortkey_size(const Pose *pose);
 extern uint8_t *pose_sortkey_put(const Pose *pose, uint8_t *out);
@@ -121,6 +123,27 @@ extern int pose_ratio_cmp(const PoseRatio *a, const PoseRatio *b);
 extern bool pose2dsegm_ratio(const Pose *start, const Pose *end,
   const Pose *value, PoseRatio *ratio);
 extern long double pose_ratio_value(const PoseRatio *r);
+
+/**
+ * @brief The exact place of a pose on a pose segment (#posesegm_location):
+ * the ratio of a coordinate or of the angle (#PoseRatio), or, for a 3D pose
+ * whose position stands still, the ratio of the half-angle of its rotation
+ * relative to the start to that of the segment's
+ */
+typedef struct
+{
+  bool halfangle;   /**< Placed by the ratio of two half-angles */
+  PoseRatio r;      /**< The ratio, where not placed by half-angles */
+  double q1[4];     /**< The quaternion of the start, by half-angles */
+  double q2[4];     /**< That of the end, in the hemisphere of @p q1 */
+  double q[4];      /**< That of the pose, in the hemisphere of @p q1 */
+} PoseLocation;
+
+extern bool posesegm_location(const Pose *start, const Pose *end,
+  const Pose *value, PoseLocation *loc);
+extern long double pose_location_value(const PoseLocation *loc);
+extern int pose_location_cmp(const PoseLocation *loc, int64 m, double half,
+  int64 d);
 extern long double posesegm_locate(const Pose *start, const Pose *end,
   const Pose *value);
 

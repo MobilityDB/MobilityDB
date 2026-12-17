@@ -3007,3 +3007,753 @@ CREATE OPERATOR <-> (
 );
 
 /*****************************************************************************/
+
+/*****************************************************************************
+ * Set operators of a set and a span or a span set
+ *****************************************************************************/
+
+CREATE FUNCTION setUnion(intset, intspan)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Union_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setUnion(intset, intspanset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Union_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanUnion(intspan, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Union_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetUnion(intspanset, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Union_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = intset, RIGHTARG = intspan,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = intset, RIGHTARG = intspanset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spanUnion,
+  LEFTARG = intspan, RIGHTARG = intset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spansetUnion,
+  LEFTARG = intspanset, RIGHTARG = intset,
+  COMMUTATOR = +
+);
+
+CREATE FUNCTION setIntersection(intset, intspan)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setIntersection(intset, intspanset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanIntersection(intspan, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Intersection_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetIntersection(intspanset, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Intersection_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = intset, RIGHTARG = intspan,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = intset, RIGHTARG = intspanset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spanIntersection,
+  LEFTARG = intspan, RIGHTARG = intset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spansetIntersection,
+  LEFTARG = intspanset, RIGHTARG = intset,
+  COMMUTATOR = *
+);
+
+CREATE FUNCTION setMinus(intset, intspan)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setMinus(intset, intspanset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanMinus(intspan, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Minus_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetMinus(intspanset, intset)
+  RETURNS intspanset
+  AS 'MODULE_PATHNAME', 'Minus_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = intset, RIGHTARG = intspan
+);
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = intset, RIGHTARG = intspanset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spanMinus,
+  LEFTARG = intspan, RIGHTARG = intset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spansetMinus,
+  LEFTARG = intspanset, RIGHTARG = intset
+);
+
+CREATE FUNCTION setUnion(bigintset, bigintspan)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Union_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setUnion(bigintset, bigintspanset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Union_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanUnion(bigintspan, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Union_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetUnion(bigintspanset, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Union_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = bigintset, RIGHTARG = bigintspan,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = bigintset, RIGHTARG = bigintspanset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spanUnion,
+  LEFTARG = bigintspan, RIGHTARG = bigintset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spansetUnion,
+  LEFTARG = bigintspanset, RIGHTARG = bigintset,
+  COMMUTATOR = +
+);
+
+CREATE FUNCTION setIntersection(bigintset, bigintspan)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setIntersection(bigintset, bigintspanset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanIntersection(bigintspan, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Intersection_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetIntersection(bigintspanset, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Intersection_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = bigintset, RIGHTARG = bigintspan,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = bigintset, RIGHTARG = bigintspanset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spanIntersection,
+  LEFTARG = bigintspan, RIGHTARG = bigintset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spansetIntersection,
+  LEFTARG = bigintspanset, RIGHTARG = bigintset,
+  COMMUTATOR = *
+);
+
+CREATE FUNCTION setMinus(bigintset, bigintspan)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setMinus(bigintset, bigintspanset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanMinus(bigintspan, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Minus_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetMinus(bigintspanset, bigintset)
+  RETURNS bigintspanset
+  AS 'MODULE_PATHNAME', 'Minus_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = bigintset, RIGHTARG = bigintspan
+);
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = bigintset, RIGHTARG = bigintspanset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spanMinus,
+  LEFTARG = bigintspan, RIGHTARG = bigintset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spansetMinus,
+  LEFTARG = bigintspanset, RIGHTARG = bigintset
+);
+
+CREATE FUNCTION setUnion(floatset, floatspan)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Union_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setUnion(floatset, floatspanset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Union_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanUnion(floatspan, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Union_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetUnion(floatspanset, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Union_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = floatset, RIGHTARG = floatspan,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = floatset, RIGHTARG = floatspanset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spanUnion,
+  LEFTARG = floatspan, RIGHTARG = floatset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spansetUnion,
+  LEFTARG = floatspanset, RIGHTARG = floatset,
+  COMMUTATOR = +
+);
+
+CREATE FUNCTION setIntersection(floatset, floatspan)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setIntersection(floatset, floatspanset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanIntersection(floatspan, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Intersection_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetIntersection(floatspanset, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Intersection_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = floatset, RIGHTARG = floatspan,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = floatset, RIGHTARG = floatspanset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spanIntersection,
+  LEFTARG = floatspan, RIGHTARG = floatset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spansetIntersection,
+  LEFTARG = floatspanset, RIGHTARG = floatset,
+  COMMUTATOR = *
+);
+
+CREATE FUNCTION setMinus(floatset, floatspan)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setMinus(floatset, floatspanset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanMinus(floatspan, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Minus_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetMinus(floatspanset, floatset)
+  RETURNS floatspanset
+  AS 'MODULE_PATHNAME', 'Minus_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = floatset, RIGHTARG = floatspan
+);
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = floatset, RIGHTARG = floatspanset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spanMinus,
+  LEFTARG = floatspan, RIGHTARG = floatset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spansetMinus,
+  LEFTARG = floatspanset, RIGHTARG = floatset
+);
+
+CREATE FUNCTION setUnion(dateset, datespan)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Union_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setUnion(dateset, datespanset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Union_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanUnion(datespan, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Union_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetUnion(datespanset, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Union_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = dateset, RIGHTARG = datespan,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = dateset, RIGHTARG = datespanset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spanUnion,
+  LEFTARG = datespan, RIGHTARG = dateset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spansetUnion,
+  LEFTARG = datespanset, RIGHTARG = dateset,
+  COMMUTATOR = +
+);
+
+CREATE FUNCTION setIntersection(dateset, datespan)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setIntersection(dateset, datespanset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanIntersection(datespan, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Intersection_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetIntersection(datespanset, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Intersection_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = dateset, RIGHTARG = datespan,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = dateset, RIGHTARG = datespanset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spanIntersection,
+  LEFTARG = datespan, RIGHTARG = dateset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spansetIntersection,
+  LEFTARG = datespanset, RIGHTARG = dateset,
+  COMMUTATOR = *
+);
+
+CREATE FUNCTION setMinus(dateset, datespan)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Minus_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setMinus(dateset, datespanset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Minus_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanMinus(datespan, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Minus_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetMinus(datespanset, dateset)
+  RETURNS datespanset
+  AS 'MODULE_PATHNAME', 'Minus_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = dateset, RIGHTARG = datespan
+);
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = dateset, RIGHTARG = datespanset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spanMinus,
+  LEFTARG = datespan, RIGHTARG = dateset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spansetMinus,
+  LEFTARG = datespanset, RIGHTARG = dateset
+);
+
+CREATE FUNCTION setUnion(tstzset, tstzspan)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Union_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setUnion(tstzset, tstzspanset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Union_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanUnion(tstzspan, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Union_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetUnion(tstzspanset, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Union_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = tstzset, RIGHTARG = tstzspan,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = setUnion,
+  LEFTARG = tstzset, RIGHTARG = tstzspanset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spanUnion,
+  LEFTARG = tstzspan, RIGHTARG = tstzset,
+  COMMUTATOR = +
+);
+CREATE OPERATOR + (
+  PROCEDURE = spansetUnion,
+  LEFTARG = tstzspanset, RIGHTARG = tstzset,
+  COMMUTATOR = +
+);
+
+CREATE FUNCTION setIntersection(tstzset, tstzspan)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setIntersection(tstzset, tstzspanset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Intersection_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanIntersection(tstzspan, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Intersection_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetIntersection(tstzspanset, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Intersection_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = tstzset, RIGHTARG = tstzspan,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = setIntersection,
+  LEFTARG = tstzset, RIGHTARG = tstzspanset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spanIntersection,
+  LEFTARG = tstzspan, RIGHTARG = tstzset,
+  COMMUTATOR = *
+);
+CREATE OPERATOR * (
+  PROCEDURE = spansetIntersection,
+  LEFTARG = tstzspanset, RIGHTARG = tstzset,
+  COMMUTATOR = *
+);
+
+CREATE FUNCTION setMinus(tstzset, tstzspan)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setMinus(tstzset, tstzspanset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Minus_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanMinus(tstzspan, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Minus_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetMinus(tstzspanset, tstzset)
+  RETURNS tstzspanset
+  AS 'MODULE_PATHNAME', 'Minus_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = tstzset, RIGHTARG = tstzspan
+);
+CREATE OPERATOR - (
+  PROCEDURE = setMinus,
+  LEFTARG = tstzset, RIGHTARG = tstzspanset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spanMinus,
+  LEFTARG = tstzspan, RIGHTARG = tstzset
+);
+CREATE OPERATOR - (
+  PROCEDURE = spansetMinus,
+  LEFTARG = tstzspanset, RIGHTARG = tstzset
+);
+
+/*****************************************************************************
+ * Distance of a set and a span or a span set
+ *****************************************************************************/
+
+CREATE FUNCTION setDistance(intset, intspan)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(intset, intspanset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(intspan, intset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(intspanset, intset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = intset, RIGHTARG = intspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = intset, RIGHTARG = intspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = intspan, RIGHTARG = intset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = intspanset, RIGHTARG = intset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(bigintset, bigintspan)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(bigintset, bigintspanset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(bigintspan, bigintset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(bigintspanset, bigintset)
+  RETURNS bigint
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = bigintset, RIGHTARG = bigintspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = bigintset, RIGHTARG = bigintspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = bigintspan, RIGHTARG = bigintset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = bigintspanset, RIGHTARG = bigintset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(floatset, floatspan)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(floatset, floatspanset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(floatspan, floatset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(floatspanset, floatset)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = floatset, RIGHTARG = floatspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = floatset, RIGHTARG = floatspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = floatspan, RIGHTARG = floatset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = floatspanset, RIGHTARG = floatset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(dateset, datespan)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(dateset, datespanset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(datespan, dateset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(datespanset, dateset)
+  RETURNS integer
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = dateset, RIGHTARG = datespan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = dateset, RIGHTARG = datespanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = datespan, RIGHTARG = dateset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = datespanset, RIGHTARG = dateset,
+  COMMUTATOR = <->
+);
+
+CREATE FUNCTION setDistance(tstzset, tstzspan)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_set_span'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION setDistance(tstzset, tstzspanset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_set_spanset'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spanDistance(tstzspan, tstzset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_span_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION spansetDistance(tstzspanset, tstzset)
+  RETURNS interval
+  AS 'MODULE_PATHNAME', 'Distance_spanset_set'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = tstzset, RIGHTARG = tstzspan,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = setDistance,
+  LEFTARG = tstzset, RIGHTARG = tstzspanset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spanDistance,
+  LEFTARG = tstzspan, RIGHTARG = tstzset,
+  COMMUTATOR = <->
+);
+CREATE OPERATOR <-> (
+  PROCEDURE = spansetDistance,
+  LEFTARG = tstzspanset, RIGHTARG = tstzset,
+  COMMUTATOR = <->
+);
+
+/*****************************************************************************/

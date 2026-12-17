@@ -104,7 +104,6 @@ extern bool route_constructs_point(const GSERIALIZED *line,
 extern void route_nearest_update(const GSERIALIZED *gs, int64 gid,
   const GSERIALIZED *line, double tolerance, bool constructed, int64 *min_gid,
   double *min_dist, double *min_pos);
-extern Npoint *geompoint_to_npoint_cast(const GSERIALIZED *gs);
 extern Npoint *geompoint_route_npoint(const GSERIALIZED *gs, double tolerance,
   bool constructed);
 extern GSERIALIZED *npointarr_geom(Npoint **points, int count);

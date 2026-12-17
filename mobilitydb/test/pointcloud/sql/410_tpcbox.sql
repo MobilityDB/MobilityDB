@@ -138,6 +138,9 @@ FROM (SELECT pcpatch(pcpoint(1, 1.0, 2.0, 3.0),
 -------------------------------------------------------------------------------
 
 SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(3, 3, 10, 10, 1);
+-- The union of disjoint boxes is not a box, as for stbox and tbox
+SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(50, 50, 60, 60, 1);
+SELECT tpcboxX(0, 0, 5, 5, 1) + tpcbox 'TPCBOX(XT(((0,0),(5,5)),[2024-01-01, 2024-01-02]), 1)';
 SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(50, 50, 60, 60, 1);  -- NULL (disjoint)
 

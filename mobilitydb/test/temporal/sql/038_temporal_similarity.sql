@@ -204,6 +204,12 @@ WITH Temp AS (
   SELECT frechetDistancePath(tfloat '{[1.5@2001-01-01, 2.5@2001-01-02, 1.5@2001-01-03],[3.5@2001-01-04, 3.5@2001-01-05]}', tfloat '{[1.5@2001-01-01, 2.5@2001-01-02, 1.5@2001-01-03],[3.5@2001-01-04, 3.5@2001-01-05]}') )
 SELECT COUNT(*) FROM Temp;
 
+-- The pairs, in the order returned: i indexes the first value, j the second
+SELECT * FROM frechetDistancePath(tint '1@2001-01-01', tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}') WITH ORDINALITY;
+SELECT * FROM frechetDistancePath(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}', tint '1@2001-01-01') WITH ORDINALITY;
+SELECT * FROM frechetDistancePath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]', tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]') WITH ORDINALITY;
+SELECT * FROM frechetDistancePath(tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]', tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]') WITH ORDINALITY;
+
 -------------------------------------------------------------------------------
 -- Dynamic Time Warp (DTW) distance
 -------------------------------------------------------------------------------
@@ -409,6 +415,12 @@ SELECT COUNT(*) FROM Temp;
 WITH Temp AS (
   SELECT dynTimeWarpPath(tfloat '{[1.5@2001-01-01, 2.5@2001-01-02, 1.5@2001-01-03],[3.5@2001-01-04, 3.5@2001-01-05]}', tfloat '{[1.5@2001-01-01, 2.5@2001-01-02, 1.5@2001-01-03],[3.5@2001-01-04, 3.5@2001-01-05]}') )
 SELECT COUNT(*) FROM Temp;
+
+-- The pairs, in the order returned: i indexes the first value, j the second
+SELECT * FROM dynTimeWarpPath(tint '1@2001-01-01', tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}') WITH ORDINALITY;
+SELECT * FROM dynTimeWarpPath(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}', tint '1@2001-01-01') WITH ORDINALITY;
+SELECT * FROM dynTimeWarpPath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]', tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]') WITH ORDINALITY;
+SELECT * FROM dynTimeWarpPath(tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]', tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]') WITH ORDINALITY;
 
 -------------------------------------------------------------------------------
 -- Hausdorff, average Hausdorff and LCSS distances

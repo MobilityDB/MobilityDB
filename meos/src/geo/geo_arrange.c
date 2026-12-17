@@ -79,24 +79,6 @@
 #include "temporal/temporal.h"
 
 /*****************************************************************************
- * Intervals, see geo/geo_ival.h
- *****************************************************************************/
-
-/* The fmin and fmax of the intervals (#ival_fmin, #ival_fmax), which the
- * arrangement reads beyond them */
-static inline double
-arr_fmin(double a, double b)
-{
-  return ival_fmin(a, b);
-}
-
-static inline double
-arr_fmax(double a, double b)
-{
-  return ival_fmax(a, b);
-}
-
-/*****************************************************************************
  * The circle of an arc, read in intervals
  *****************************************************************************/
 
@@ -304,21 +286,21 @@ arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
   /* v >= 0, u >= 0: v / (u + v) in [0, 1] */
   if (v.hi >= 0.0 && u.hi >= 0.0)
   {
-    Ival vv = {arr_fmax(v.lo, 0.0), v.hi}, uu = {arr_fmax(u.lo, 0.0), u.hi};
+    Ival vv = {ival_fmax(v.lo, 0.0), v.hi}, uu = {ival_fmax(u.lo, 0.0), u.hi};
     Ival p = ival_div(vv, ival_add(uu, vv));
     res = ival_hull(res, arr_quadrant_clamp(p, 0.0)); any = true;
   }
   /* v >= 0, u <= 0: 1 + (-u) / (v - u) in [1, 2] */
   if (v.hi >= 0.0 && u.lo <= 0.0)
   {
-    Ival vv = {arr_fmax(v.lo, 0.0), v.hi}, uu = {u.lo, arr_fmin(u.hi, 0.0)};
+    Ival vv = {ival_fmax(v.lo, 0.0), v.hi}, uu = {u.lo, ival_fmin(u.hi, 0.0)};
     Ival p = ival_add(ival(1.0), ival_div(ival_neg(uu), ival_sub(vv, uu)));
     res = ival_hull(res, arr_quadrant_clamp(p, 1.0)); any = true;
   }
   /* v <= 0, u <= 0: 2 + (-v) / (-u - v) in [2, 3] */
   if (v.lo <= 0.0 && u.lo <= 0.0 && v.lo < 0.0)
   {
-    Ival vv = {v.lo, arr_fmin(v.hi, 0.0)}, uu = {u.lo, arr_fmin(u.hi, 0.0)};
+    Ival vv = {v.lo, ival_fmin(v.hi, 0.0)}, uu = {u.lo, ival_fmin(u.hi, 0.0)};
     Ival p = ival_add(ival(2.0), ival_div(ival_neg(vv),
       ival_sub(ival_neg(uu), vv)));
     res = ival_hull(res, arr_quadrant_clamp(p, 2.0)); any = true;
@@ -326,7 +308,7 @@ arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
   /* v <= 0, u >= 0: 3 + u / (u - v) in [3, 4), unless it is the start */
   if (v.lo < 0.0 && u.hi >= 0.0 && v.hi < 0.0)
   {
-    Ival vv = {v.lo, arr_fmin(v.hi, 0.0)}, uu = {arr_fmax(u.lo, 0.0), u.hi};
+    Ival vv = {v.lo, ival_fmin(v.hi, 0.0)}, uu = {ival_fmax(u.lo, 0.0), u.hi};
     Ival p = ival_add(ival(3.0), ival_div(uu, ival_sub(uu, vv)));
     res = ival_hull(res, arr_quadrant_clamp(p, 3.0)); any = true;
   }
@@ -753,7 +735,9 @@ arr_segment_position(const Edge *s, Ival px, Ival py)
    * reads a point, from the middle of the box: (q . r) / (r . r) is off by
    * the half widths of the box times |r| / |r|^2 along each axis, and by a
    * few units of the machine epsilon of its terms for their rounding, taken
-   * here eight times over and more; the intervals where it does not hold */
+   * here eight times over and more, the magnitude of q . r carrying DBL_MIN
+   * for a product that underflows (#dbl_dot2); the intervals where it does
+   * not hold */
   double rxd = s->x2 - s->x1, ryd = s->y2 - s->y1;
   double rr = rxd * rxd + ryd * ryd;
   if (rr > 0x1p-600 && rr < 0x1p600 && isfinite(px.lo) && isfinite(px.hi) &&
@@ -761,13 +745,14 @@ arr_segment_position(const Edge *s, Ival px, Ival py)
   {
     double mx = 0.5 * (px.lo + px.hi), my = 0.5 * (py.lo + py.hi);
     double qx = mx - s->x1, qy = my - s->y1;
-    double hx = arr_fmax(px.hi - mx, mx - px.lo) + DBL_EPSILON *
+    double hx = ival_fmax(px.hi - mx, mx - px.lo) + DBL_EPSILON *
       (fabs(mx) + fabs(qx));
-    double hy = arr_fmax(py.hi - my, my - py.lo) + DBL_EPSILON *
+    double hy = ival_fmax(py.hi - my, my - py.lo) + DBL_EPSILON *
       (fabs(my) + fabs(qy));
-    double t = (qx * rxd + qy * ryd) / rr;
+    double qrmag;
+    double t = dbl_dot2(qx, qy, rxd, ryd, &qrmag) / rr;
     double e = ((fabs(rxd) * hx + fabs(ryd) * hy) * (1.0 + 16.0 * DBL_EPSILON) +
-      16.0 * DBL_EPSILON * (fabs(qx * rxd) + fabs(qy * ryd))) / rr *
+      16.0 * DBL_EPSILON * qrmag) / rr *
       (1.0 + 16.0 * DBL_EPSILON) + 16.0 * DBL_EPSILON * fabs(t) +
       0x1p-1000;
     if (isfinite(t) && isfinite(e))
@@ -930,20 +915,19 @@ arr_tower_position(const Arr *a, uint32_t i, uint32_t node)
 
 /*
  * The cross product (B - A) x (D - C) of differences of four doubles, as an
- * interval: its value computed in doubles and the bound #cross_product_sign
- * reads, (3 + 16 eps) eps (|left| + |right|) with eps the machine epsilon,
- * widened for the rounding of the bound and of the ends of the interval and
- * for products that underflow
+ * interval: its value and magnitude in doubles (#dbl_cross2), whose DBL_MIN
+ * covers the products that underflow, and the bound #dbl_cross2_sign reads,
+ * (3 + 16 eps) eps of that magnitude with eps the machine epsilon, widened for
+ * the rounding of the bound and of the ends of the interval
  */
 static inline Ival
 arr_cross_ival(double ax, double ay, double bx, double by, double cx,
   double cy, double dx, double dy)
 {
-  double left = (bx - ax) * (dy - cy);
-  double right = (by - ay) * (dx - cx);
-  double det = left - right;
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON *
-    (fabs(left) + fabs(right)) * (1.0 + 4.0 * DBL_EPSILON) + 0x1p-1072;
+  double mag;
+  double det = dbl_cross2(bx - ax, by - ay, dx - cx, dy - cy, &mag);
+  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag *
+    (1.0 + 4.0 * DBL_EPSILON);
   return ival_out(det - bound, det + bound);
 }
 
@@ -3321,8 +3305,8 @@ arr_chain(Arr *a, uint32_t i)
     a->chnode[m][1] = arr_node_rep(a, a->end[k]);
     m++;
     const double *b = a->box[k];
-    cb[0] = arr_fmin(cb[0], b[0]); cb[1] = arr_fmax(cb[1], b[1]);
-    cb[2] = arr_fmin(cb[2], b[2]); cb[3] = arr_fmax(cb[3], b[3]);
+    cb[0] = ival_fmin(cb[0], b[0]); cb[1] = ival_fmax(cb[1], b[1]);
+    cb[2] = ival_fmin(cb[2], b[2]); cb[3] = ival_fmax(cb[3], b[3]);
     node = agree ? a->end[k] : a->start[k];
     if (k + 1 >= n || ! arr_chain_links(a, k, k + 1) ||
         (a->start[k + 1] != node && a->end[k + 1] != node))
@@ -4374,7 +4358,7 @@ arr_node_x_cmp(const Arr *a, uint32_t v, uint32_t w)
   memset(&h, 0, sizeof(Edge));
   h.etype = EDGE_LINESEG;
   h.x1 = nv->x; h.y1 = h.y2 = nv->y;
-  h.x2 = nv->x + arr_fmax(1.0, fabs(nv->x));
+  h.x2 = nv->x + ival_fmax(1.0, fabs(nv->x));
   ArrMeet mv = arr_node_meet(a, v), mw = arr_node_meet(a, w);
   MeetPoint pv = arr_meet_point(&mv), pw = arr_meet_point(&mw);
   return meets_order_exact(&h, false, &pv, &pw);
@@ -4872,8 +4856,8 @@ arr_point_clear(const Arr *a, double x, double y, Ival bx, Ival by,
   const uint32_t *lpieces, const uint32_t *loff, const double (*lbox)[4],
   uint32_t nl)
 {
-  double lox = arr_fmin(bx.lo, x), hix = arr_fmax(bx.hi, x);
-  double loy = arr_fmin(by.lo, y), hiy = arr_fmax(by.hi, y);
+  double lox = ival_fmin(bx.lo, x), hix = ival_fmax(bx.hi, x);
+  double loy = ival_fmin(by.lo, y), hiy = ival_fmax(by.hi, y);
   for (uint32_t m = 0; m < nl; m++)
   {
     /* A component whose box keeps clear of the box is passed over whole */
@@ -4903,7 +4887,7 @@ arr_suffix_hi(const ArrSweep *order, const ArrExtreme *cex, uint32_t ncomp,
 {
   sufhi[ncomp] = -INFINITY;
   for (uint32_t m = ncomp; m > 0; m--)
-    sufhi[m - 1] = arr_fmax(sufhi[m], cex[order[m - 1].id].x.hi);
+    sufhi[m - 1] = ival_fmax(sufhi[m], cex[order[m - 1].id].x.hi);
   return;
 }
 
@@ -4976,8 +4960,8 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
       {
         const double *b = arr_piece_box(a,
           &a->pieces[a->halves[k].piece]);
-        cb[0] = arr_fmin(cb[0], b[0]); cb[1] = arr_fmax(cb[1], b[1]);
-        cb[2] = arr_fmin(cb[2], b[2]); cb[3] = arr_fmax(cb[3], b[3]);
+        cb[0] = ival_fmin(cb[0], b[0]); cb[1] = ival_fmax(cb[1], b[1]);
+        cb[2] = ival_fmin(cb[2], b[2]); cb[3] = ival_fmax(cb[3], b[3]);
       }
     cnoff[++ncomp] = total;
   }
@@ -5362,11 +5346,13 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     double ax = out->x1 - e->cx, ay = out->y1 - e->cy;
     double bx = out->x2 - e->cx, by = out->y2 - e->cy;
     double sx = ax + bx, sy = ay + by;
-    double s2 = sx * sx + sy * sy;
+    /* The norms are taken by hypot, whose squares neither underflow nor
+     * overflow, so a vector of an arc whose coordinates lie near the least
+     * doubles keeps its length */
+    double len = hypot(sx, sy);
     double dx, dy;
-    if (s2 > 0.0)
+    if (len > 0.0)
     {
-      double len = sqrt(s2);
       /* Within half a turn the middle lies on the side of the sum */
       double z = ax * by - ay * bx;
       double k = ((ccw && z > 0.0) || (! ccw && z < 0.0)) ? 1.0 : -1.0;
@@ -5375,7 +5361,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     else
     {
       /* A half circle: a quarter turn on from the start */
-      double alen = sqrt(ax * ax + ay * ay);
+      double alen = hypot(ax, ay);
       dx = (ccw ? - ay : ay) / alen;
       dy = (ccw ? ax : - ax) / alen;
     }
@@ -5391,10 +5377,9 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
    * the radii to its ends; the positions of the piece's ends along the arc
    * tell which, its rounded ends where they do not */
   double cx = out->x2 - out->x1, cy = out->y2 - out->y1;
-  double c2 = cx * cx + cy * cy;
-  double clen = sqrt(c2);
+  double clen = hypot(cx, cy);
   double dx, dy;
-  if (16.0 * c2 >= er * er)
+  if (4.0 * clen >= er)
   {
     dx = (ccw ? cy : - cy) / clen;
     dy = (ccw ? - cx : cx) / clen;
@@ -5404,7 +5389,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     double ax = out->x1 - e->cx, ay = out->y1 - e->cy;
     double bx = out->x2 - e->cx, by = out->y2 - e->cy;
     double sx = ax + bx, sy = ay + by;
-    double len = sqrt(sx * sx + sy * sy);
+    double len = hypot(sx, sy);
     Ival sweep = ival_sub(isinf(p->pto.hi) ? ival(4.0) : p->pto, p->pfrom);
     int whole = (sweep.lo > 2.0) ? 1 : ((sweep.hi < 2.0) ? -1 : 0);
     if (whole == 0)
@@ -5423,7 +5408,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
   double sag = fabs(cx * (out->my - out->y1) - cy * (out->mx - out->x1));
   double unit = DBL_EPSILON * (fabs(out->x1) + fabs(out->y1) +
     fabs(out->x2) + fabs(out->y2));
-  if (c2 > 0.0 && sag <= 8.0 * unit * clen)
+  if (clen > 0.0 && sag <= 8.0 * unit * clen)
   {
     out->arc = false;
     out->mx = out->my = 0.0;
@@ -5754,18 +5739,18 @@ arr_ring_box(const Arr *a, const uint32_t *rp, uint32_t from, uint32_t to,
       const ArrNode *ends[2] = {&a->nodes[p->from], &a->nodes[p->to]};
       for (int m = 0; m < 2; m++)
       {
-        nodes[0] = arr_fmin(nodes[0], ends[m]->bx.hi);
-        nodes[1] = arr_fmax(nodes[1], ends[m]->bx.lo);
-        nodes[2] = arr_fmin(nodes[2], ends[m]->by.hi);
-        nodes[3] = arr_fmax(nodes[3], ends[m]->by.lo);
+        nodes[0] = ival_fmin(nodes[0], ends[m]->bx.hi);
+        nodes[1] = ival_fmax(nodes[1], ends[m]->bx.lo);
+        nodes[2] = ival_fmin(nodes[2], ends[m]->by.hi);
+        nodes[3] = ival_fmax(nodes[3], ends[m]->by.lo);
       }
       if (arr_is_arc(e))
       {
         Ival r = ival_sqrt(a->cr2[p->edge]);
-        box[0] = arr_fmin(box[0], ival_sub(a->ccx[p->edge], r).lo);
-        box[1] = arr_fmax(box[1], ival_add(a->ccx[p->edge], r).hi);
-        box[2] = arr_fmin(box[2], ival_sub(a->ccy[p->edge], r).lo);
-        box[3] = arr_fmax(box[3], ival_add(a->ccy[p->edge], r).hi);
+        box[0] = ival_fmin(box[0], ival_sub(a->ccx[p->edge], r).lo);
+        box[1] = ival_fmax(box[1], ival_add(a->ccx[p->edge], r).hi);
+        box[2] = ival_fmin(box[2], ival_sub(a->ccy[p->edge], r).lo);
+        box[3] = ival_fmax(box[3], ival_add(a->ccy[p->edge], r).hi);
       }
       else
       {
@@ -5773,10 +5758,10 @@ arr_ring_box(const Arr *a, const uint32_t *rp, uint32_t from, uint32_t to,
          * a stretch is the whole of its segment */
         for (int m = 0; m < 2; m++)
         {
-          box[0] = arr_fmin(box[0], ends[m]->bx.lo);
-          box[1] = arr_fmax(box[1], ends[m]->bx.hi);
-          box[2] = arr_fmin(box[2], ends[m]->by.lo);
-          box[3] = arr_fmax(box[3], ends[m]->by.hi);
+          box[0] = ival_fmin(box[0], ends[m]->bx.lo);
+          box[1] = ival_fmax(box[1], ends[m]->bx.hi);
+          box[2] = ival_fmin(box[2], ends[m]->by.lo);
+          box[3] = ival_fmax(box[3], ends[m]->by.hi);
         }
       }
     }
@@ -5803,10 +5788,10 @@ arr_piece_clear(const Arr *a, const ArrPiece *p, double lox, double hix,
   const ArrNode *n0 = &a->nodes[p->from], *n1 = &a->nodes[p->to];
   if (e->from)
   {
-    if (arr_fmin(n0->bx.lo, n1->bx.lo) > hix ||
-        arr_fmax(n0->bx.hi, n1->bx.hi) < lox ||
-        arr_fmin(n0->by.lo, n1->by.lo) > hiy ||
-        arr_fmax(n0->by.hi, n1->by.hi) < loy)
+    if (ival_fmin(n0->bx.lo, n1->bx.lo) > hix ||
+        ival_fmax(n0->bx.hi, n1->bx.hi) < lox ||
+        ival_fmin(n0->by.lo, n1->by.lo) > hiy ||
+        ival_fmax(n0->by.hi, n1->by.hi) < loy)
       return true;
     Ival ux = ival_sub(n1->bx, n0->bx), uy = ival_sub(n1->by, n0->by);
     int s0 = 2;
@@ -5910,8 +5895,8 @@ arr_ring_within(const Arr *a, const uint32_t *rp, const uint32_t *roff,
     const ArrNode *nd = &a->nodes[v];
     if (! nd->vertex)
     {
-      double lox = arr_fmin(nd->bx.lo, nd->x), hix = arr_fmax(nd->bx.hi, nd->x);
-      double loy = arr_fmin(nd->by.lo, nd->y), hiy = arr_fmax(nd->by.hi, nd->y);
+      double lox = ival_fmin(nd->bx.lo, nd->x), hix = ival_fmax(nd->bx.hi, nd->x);
+      double loy = ival_fmin(nd->by.lo, nd->y), hiy = ival_fmax(nd->by.hi, nd->y);
       bool clear = true;
       for (uint32_t m = roff[y]; m < roff[y + 1] && clear; m++)
         clear = arr_piece_clear_all(a, &a->pieces[rp[m]], lox, hix, loy,
@@ -6355,9 +6340,8 @@ arr_nodes_narrow(Arr *a)
     ArrNode *nd = &a->nodes[v];
     if (! nd->tower)
       continue;
-    double tx = 8.0 * DBL_EPSILON * fabs(nd->x) + DBL_MIN;
-    double ty = 8.0 * DBL_EPSILON * fabs(nd->y) + DBL_MIN;
-    if (nd->bx.hi - nd->bx.lo <= 2.0 * tx && nd->by.hi - nd->by.lo <= 2.0 * ty)
+    if (coord_few_ulps(nd->x, (nd->bx.hi - nd->bx.lo) / 2) &&
+        coord_few_ulps(nd->y, (nd->by.hi - nd->by.lo) / 2))
       continue;
     MeetPoint mp = arr_meet_point(&nd->meet);
     mp.p = nd->meet.p; mp.q = nd->meet.q;
@@ -6459,21 +6443,14 @@ static pg_attribute_always_inline void arr_piece_write(const Arr *a,
 static inline double
 cert_ulp_up(double x)
 {
-  /* The spacing above |x|: 2^(e - 52) for a normal x of exponent e, the
-   * smallest subnormal below the normal range */
-  uint64_t u;
-  memcpy(&u, &x, sizeof(u));
-  int e = (int) ((u >> 52) & 0x7ff);
-  if (e == 0)
-    return 0x1p-1074;
-  if (e == 0x7ff)
+  /* The spacing above |x|, as #double_bits_upper_gap gives it */
+  double ax = fabs(x), gap;
+  uint64 bits;
+  if (! isfinite(ax))
     return INFINITY;
-  uint64_t r = (uint64_t) (e > 52 ? e - 52 : 0) << 52;
-  double d;
-  if (e <= 52)
-    return ldexp(1.0, e - 1075);
-  memcpy(&d, &r, sizeof(d));
-  return d;
+  memcpy(&bits, &ax, sizeof(bits));
+  (void) double_bits_upper_gap(bits, &gap);
+  return gap;
 }
 
 static inline double
@@ -6545,9 +6522,9 @@ cert_arc_h(const Arr *a, const ArrPiece *p, double dl)
   Ival dcy = ival_sub(ival_add(ival(w.y1), uy), ival(e->cy));
   Ival dc2 = ival_dot(dcx, dcy, dcx, dcy), r2 = ival_dot(ux, uy, ux, uy);
   /* Each square root, correctly rounded, moved outward a step (#ival_out) */
-  double dc = ival_out(0.0, sqrt(arr_fmax(dc2.hi, 0.0))).hi;
-  Ival rs = ival_out(sqrt(arr_fmax(r2.lo, 0.0)), sqrt(arr_fmax(r2.hi, 0.0)));
-  double rlo = arr_fmax(rs.lo, 0.0), rhi = rs.hi;
+  double dc = ival_out(0.0, sqrt(ival_fmax(dc2.hi, 0.0))).hi;
+  Ival rs = ival_out(sqrt(ival_fmax(r2.lo, 0.0)), sqrt(ival_fmax(r2.hi, 0.0)));
+  double rlo = ival_fmax(rs.lo, 0.0), rhi = rs.hi;
   double r = e->radius;
   double dr = Max(rhi - r, r - rlo);
   double h2 = INFINITY;
@@ -6599,9 +6576,9 @@ cert_arc_h(const Arr *a, const ArrPiece *p, double dl)
       Ival qx = ival_sub(ival(w.mx), ival(e->cx));
       Ival qy = ival_sub(ival(w.my), ival(e->cy));
       Ival q2 = ival_dot(qx, qy, qx, qy);
-      Ival qs = ival_out(sqrt(arr_fmax(q2.lo, 0.0)),
-        sqrt(arr_fmax(q2.hi, 0.0)));
-      double em = arr_fmax(dl, Max(qs.hi - r, r - qs.lo));
+      Ival qs = ival_out(sqrt(ival_fmax(q2.lo, 0.0)),
+        sqrt(ival_fmax(q2.hi, 0.0)));
+      double em = ival_fmax(dl, Max(qs.hi - r, r - qs.lo));
       double rho = 3.5 * dc * dc / rlo;
       double lam = cl / la + cl / lb + cl * cl / (la * lb);
       h3 = (lam * (em + rho) + rho + (M_PI / 2.0) * dl) * (1.0 + 1e-10) +
@@ -7266,7 +7243,7 @@ cert_pairs_run(const Arr *a)
     if (! (u[k].h < a->cert->radius))
       a->cert->failed = true;
     double m = Max(5.0 * u[k].dl, 2.0 * u[k].h) * up + 4.0 * DBL_MIN;
-    double g = isfinite(m) ? arr_fmax(a->certd, m) : INFINITY;
+    double g = isfinite(m) ? ival_fmax(a->certd, m) : INFINITY;
     g = (g + 4.0 * DBL_EPSILON * a->cert->scale) * up;
     ubox[k][0] = u[k].box[0] - g; ubox[k][1] = u[k].box[1] + g;
     ubox[k][2] = u[k].box[2] - g; ubox[k][3] = u[k].box[3] + g;
@@ -7890,10 +7867,10 @@ static void
 arr_stretch_box(Arr *a, uint32_t i)
 {
   const ArrNode *f = &a->nodes[a->start[i]], *t = &a->nodes[a->end[i]];
-  a->box[i][0] = arr_fmin(f->bx.lo, t->bx.lo);
-  a->box[i][1] = arr_fmax(f->bx.hi, t->bx.hi);
-  a->box[i][2] = arr_fmin(f->by.lo, t->by.lo);
-  a->box[i][3] = arr_fmax(f->by.hi, t->by.hi);
+  a->box[i][0] = ival_fmin(f->bx.lo, t->bx.lo);
+  a->box[i][1] = ival_fmax(f->bx.hi, t->bx.hi);
+  a->box[i][2] = ival_fmin(f->by.lo, t->by.lo);
+  a->box[i][3] = ival_fmax(f->by.hi, t->by.hi);
   const Edge *e = &a->e[i];
   if (! e->centred)
     return;
@@ -7910,8 +7887,8 @@ arr_stretch_box(Arr *a, uint32_t i)
       (ax[k] ? ival(e->cy) : ival(e->cx));
     Ival v = (s > 0) ? ival_add(c, r) : ival_sub(c, r);
     int lo = ax[k] ? 2 : 0;
-    a->box[i][lo] = arr_fmin(a->box[i][lo], v.lo);
-    a->box[i][lo + 1] = arr_fmax(a->box[i][lo + 1], v.hi);
+    a->box[i][lo] = ival_fmin(a->box[i][lo], v.lo);
+    a->box[i][lo + 1] = ival_fmax(a->box[i][lo + 1], v.hi);
   }
   return;
 }

@@ -66,6 +66,7 @@ CREATE OPERATOR CLASS th3index_rtree_ops
   OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
+  OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
   -- overlaps or right
@@ -76,14 +77,17 @@ CREATE OPERATOR CLASS th3index_rtree_ops
   OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
+  OPERATOR  6    ~= (th3index, tstzspanset),
   OPERATOR  6    ~= (th3index, stbox),
   OPERATOR  6    ~= (th3index, th3index),
   -- contains
   OPERATOR  7    @> (th3index, tstzspan),
+  OPERATOR  7    @> (th3index, tstzspanset),
   OPERATOR  7    @> (th3index, stbox),
   OPERATOR  7    @> (th3index, th3index),
   -- contained by
   OPERATOR  8    <@ (th3index, tstzspan),
+  OPERATOR  8    <@ (th3index, tstzspanset),
   OPERATOR  8    <@ (th3index, stbox),
   OPERATOR  8    <@ (th3index, th3index),
   -- overlaps or below
@@ -100,22 +104,27 @@ CREATE OPERATOR CLASS th3index_rtree_ops
   OPERATOR  12    |&> (th3index, th3index),
   -- adjacent
   OPERATOR  17    -|- (th3index, tstzspan),
+  OPERATOR  17    -|- (th3index, tstzspanset),
   OPERATOR  17    -|- (th3index, stbox),
   OPERATOR  17    -|- (th3index, th3index),
   -- overlaps or before
   OPERATOR  28    &<# (th3index, tstzspan),
+  OPERATOR  28    &<# (th3index, tstzspanset),
   OPERATOR  28    &<# (th3index, stbox),
   OPERATOR  28    &<# (th3index, th3index),
   -- strictly before
   OPERATOR  29    <<# (th3index, tstzspan),
+  OPERATOR  29    <<# (th3index, tstzspanset),
   OPERATOR  29    <<# (th3index, stbox),
   OPERATOR  29    <<# (th3index, th3index),
   -- strictly after
   OPERATOR  30    #>> (th3index, tstzspan),
+  OPERATOR  30    #>> (th3index, tstzspanset),
   OPERATOR  30    #>> (th3index, stbox),
   OPERATOR  30    #>> (th3index, th3index),
   -- overlaps or after
   OPERATOR  31    #&> (th3index, tstzspan),
+  OPERATOR  31    #&> (th3index, tstzspanset),
   OPERATOR  31    #&> (th3index, stbox),
   OPERATOR  31    #&> (th3index, th3index),
   -- ever overlaps

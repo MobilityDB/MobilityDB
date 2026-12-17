@@ -281,41 +281,42 @@ frechetDistancePath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
 dynTimeWarpPath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
 </programlisting>
 				<para>The result is a set of pairs <varname>(i,j)</varname>. This function requires to allocate in memory a distance matrix whose size is quadratic in the number of instants of the temporal values. Therefore, the function will fail for temporal values with large number of instants depending on the available memory. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used.</para>
+				<para>In each pair, <varname>i</varname> is the index of an instant of the first temporal value and <varname>j</varname> the index of an instant of the second one, both starting at 0. The pairs are returned from <varname>(0,0)</varname> to the pair of the last instants.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT frechetDistancePath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
--- (1,0)
--- (2,1)
--- (3,2)
--- (4,2)
+-- (0,1)
+-- (1,2)
+-- (2,3)
+-- (2,4)
 SELECT frechetDistancePath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
   Point(1 1)@2001-01-05]',
   tgeompoint '[Point(1.1 1.1)@2001-01-01, Point(2.5 2.5)@2001-01-02,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]');
 -- (0,0)
 -- (1,1)
--- (2,1)
--- (3,1)
--- (4,2)
+-- (1,2)
+-- (1,3)
+-- (2,4)
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT dynTimeWarpPath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
--- (1,0)
--- (2,1)
--- (3,2)
--- (4,2)
+-- (0,1)
+-- (1,2)
+-- (2,3)
+-- (2,4)
 SELECT dynTimeWarpPath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
   Point(1 1)@2001-01-05]',
   tgeompoint '[Point(1.1 1.1)@2001-01-01, Point(2.5 2.5)@2001-01-02,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]');
 -- (0,0)
 -- (1,1)
--- (2,1)
--- (3,1)
--- (4,2)
+-- (1,2)
+-- (1,3)
+-- (2,4)
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -918,12 +919,12 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 </para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
-bins(datespans,duration interval,torigin date='2000-01-01',
+bins(datespans,duration interval,torigin date='2000-01-03',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='2000-01-03',
   borderInc boolean=true) → span[]
 </programlisting>
-					<para>If the origin is not specified, it is set by default to 0 for value spans, to Saturday, January 1, 2000 for date spans and to Monday, January 3, 2000 for timestamp spans. The optional argument <varname>borderInc</varname> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</para>
+					<para>If the origin is not specified, it is set by default to 0 for value spans and to Monday, January 3, 2000 for date and timestamp spans. The optional argument <varname>borderInc</varname> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}

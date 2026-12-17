@@ -71,31 +71,57 @@ SELECT tstzspan(format('[%s, %s%s', lower(t) - interval '1 hour', lower(t),
 FROM tbl_tjsonb_src;
 ANALYZE tbl_tjsonb_span;
 
+-- A span set of the fixture, the span set of the period of a value, and one
+-- whose hole holds that period, which overlaps the value through the span
+-- bounding it
+DROP TABLE IF EXISTS tbl_tjsonb_spanset;
+CREATE TEMP TABLE tbl_tjsonb_spanset AS
+SELECT t AS ss FROM tbl_tstzspanset WHERE k % 20 = 0
+UNION ALL
+SELECT t::tstzspanset FROM tbl_tjsonb_src
+UNION ALL
+SELECT spanset(ARRAY[
+    tstzspan(format('[%s, %s]', lower(t) - interval '2 days', lower(t) - interval '1 day')),
+    tstzspan(format('[%s, %s]', upper(t) + interval '1 day', upper(t) + interval '2 days'))])
+FROM tbl_tjsonb_src;
+ANALYZE tbl_tjsonb_spanset;
+
 DROP TABLE IF EXISTS test_tjsonb_idx;
 CREATE TEMP TABLE test_tjsonb_idx(op text, no_idx text, rtree_idx text, quadtree_idx text,
   kdtree_idx text, rtree_probe boolean, quadtree_probe boolean,
   kdtree_probe boolean);
 
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&& tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('~= tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#@> tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#@> tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#@> tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<@# tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<@# tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<@# tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('-|- tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&<# tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&<# tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('&<# tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<<# tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<<# tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('<<# tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#>> tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#>> tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#>> tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#&> tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#&> tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('#&> tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('?&& tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('?&& tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('%&& tstzspan', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t)::text);
+INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('%&& tstzspanset', (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('tstzspan && tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('tstzspan ~= tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t ~= t1.temp)::text);
 INSERT INTO test_tjsonb_idx(op, no_idx) VALUES ('tstzspan <@# tjsonb', (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t <@# t1.temp)::text);
@@ -119,63 +145,96 @@ SET enable_sort = off;
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t')
 WHERE op = '#@> tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss')
+WHERE op = '#@> tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp')
 WHERE op = '#@> tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t')
 WHERE op = '<@# tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss')
+WHERE op = '<@# tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp')
 WHERE op = '<@# tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> tjsonb';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_tjsonb_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && tjsonb';
@@ -213,63 +272,96 @@ SET enable_sort = off;
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t')
 WHERE op = '#@> tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss')
+WHERE op = '#@> tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp')
 WHERE op = '#@> tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t')
 WHERE op = '<@# tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss')
+WHERE op = '<@# tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp')
 WHERE op = '<@# tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> tjsonb';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_tjsonb_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && tjsonb';
@@ -307,63 +399,96 @@ SET enable_sort = off;
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp && t2.ss')
+WHERE op = '&& tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ~= t2.ss')
+WHERE op = '~= tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp ~= t2.temp')
 WHERE op = '~= tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #@> t2.t')
 WHERE op = '#@> tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #@> t2.ss')
+WHERE op = '#@> tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #@> t2.temp')
 WHERE op = '#@> tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <@# t2.t')
 WHERE op = '<@# tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <@# t2.ss')
+WHERE op = '<@# tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <@# t2.temp')
 WHERE op = '<@# tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp -|- t2.ss')
+WHERE op = '-|- tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp -|- t2.temp')
 WHERE op = '-|- tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp &<# t2.t')
 WHERE op = '&<# tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp &<# t2.ss')
+WHERE op = '&<# tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp &<# t2.temp')
 WHERE op = '&<# tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp <<# t2.t')
 WHERE op = '<<# tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp <<# t2.ss')
+WHERE op = '<<# tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp <<# t2.temp')
 WHERE op = '<<# tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #>> t2.t')
 WHERE op = '#>> tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #>> t2.ss')
+WHERE op = '#>> tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #>> t2.temp')
 WHERE op = '#>> tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp #&> t2.t')
 WHERE op = '#&> tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp #&> t2.ss')
+WHERE op = '#&> tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_val t2 WHERE t1.temp #&> t2.temp')
 WHERE op = '#&> tjsonb';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp ?&& t2.t')
 WHERE op = '?&& tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp ?&& t2.ss')
+WHERE op = '?&& tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_span t2 WHERE t1.temp %&& t2.t')
 WHERE op = '%&& tstzspan';
+UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_idx t1, tbl_tjsonb_spanset t2 WHERE t1.temp %&& t2.ss')
+WHERE op = '%&& tstzspanset';
 UPDATE test_tjsonb_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tjsonb_span t2, tbl_tjsonb_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && tjsonb';
@@ -406,6 +531,7 @@ ORDER BY op;
 
 DROP TABLE test_tjsonb_idx;
 DROP TABLE tbl_tjsonb_span;
+DROP TABLE tbl_tjsonb_spanset;
 DROP TABLE tbl_tjsonb_val;
 DROP TABLE tbl_tjsonb_src;
 DROP TABLE tbl_tjsonb_idx;

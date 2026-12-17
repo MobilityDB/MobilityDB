@@ -2415,7 +2415,7 @@ int main(void)
   meos_errno_reset();
   double aov = geom_area(aover);
   printf("area beyond the doubles: %g, errno %d\n", aov, meos_errno());
-  assert(aov == DBL_MAX);
+  assert(aov == -1.0);
   assert(meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
   free(aover);
   meos_errno_reset();
@@ -2426,7 +2426,7 @@ int main(void)
   meos_errno_reset();
   double gar = geom_area(ageog);
   printf("area of a geography: %g, errno %d\n", gar, meos_errno());
-  assert(gar == DBL_MAX);
+  assert(gar == -1.0);
   assert(meos_errno() != 0);
   free(ageog);
   meos_errno_reset();
@@ -4365,8 +4365,25 @@ int main(void)
   assert(! geom_dwithin3d(gabove, gholed, 1.8027756377319946));
   assert(geom_dwithin3d(gholed, gabove, 1.8027756377319948));
   assert(geom_dwithin3d(gpierce, gtri, 0.0));
+  /* Their distances are the doubles nearest the exact ones: 1/sqrt(3), 3 at
+   * every vertex of the square, sqrt(3.25) to the edge of the hole, and 0 */
+  assert(geom_distance3d(go, gdiag) == 0.5773502691896257);
+  assert(geom_distance3d(gsq, groof) == 3.0);
+  assert(geom_distance3d(groof, gsq) == 3.0);
+  assert(geom_distance3d(gabove, gholed) == 1.8027756377319946);
+  assert(geom_distance3d(gpierce, gtri) == 0.0);
+  /* A point 3 above a triangle, its foot inside; a segment crossing a square
+   * of side 2e60 far from its edges */
+  GSERIALIZED *gtop = geom_in("Point(1 1 3)", -1);
+  GSERIALIZED *gbigsq = geom_in("Polygon((0 0 0,0 2e60 0,2e60 2e60 0,"
+    "2e60 0 0,0 0 0))", -1);
+  GSERIALIZED *gbigpierce = geom_in("Linestring(1e60 1e60 -1e60,"
+    "1e60 1e60 4e60)", -1);
+  assert(gtop && gbigsq && gbigpierce);
+  assert(geom_distance3d(gtri, gtop) == 3.0);
+  assert(geom_distance3d(gbigpierce, gbigsq) == 0.0);
   free(go); free(gdiag); free(gsq); free(groof); free(gholed); free(gabove);
-  free(gtri); free(gpierce);
+  free(gtri); free(gpierce); free(gtop); free(gbigsq); free(gbigpierce);
 
   /* An arc of radius 5 about the origin in the first quadrant. A point inside
    * the disk lies 5 - sqrt(2) from it, a segment on the far side 5 sqrt(2) - 5,
@@ -4449,30 +4466,54 @@ int main(void)
   assert(strcmp(dline_wkt, "LINESTRING Z (0 0 0,0 1 5)") == 0);
   assert(meos_errno() == 0);
   assert(geom_distance(dz1, d2) == 1.0 && geom_distance(d2, dz1) == 1.0);
-  /* A distance answers DBL_MAX where its operands have no distance, an empty
-   * geometry or values sharing no time, with no error, and -1.0 where it
-   * raises one, a value no distance has */
+  /* A triangle, a TIN and a polyhedral surface are the polygons their faces
+   * draw: the triangle on the axes is sqrt(2) from the square [3,5]^2, its
+   * corner (3 3) facing the hypotenuse x + y = 4, as the polygon of its ring */
+  GSERIALIZED *dsq = geom_in("Polygon((3 3,5 3,5 5,3 5,3 3))", -1);
+  const char *dfaces[3] = {"Triangle((0 0,4 0,0 4,0 0))",
+    "Tin(((0 0,4 0,0 4,0 0)))", "PolyhedralSurface(((0 0,4 0,0 4,0 0)))"};
+  for (int i = 0; i < 3; i++)
+  {
+    GSERIALIZED *dface = geom_in(dfaces[i], -1);
+    assert(dface && dsq);
+    assert(geom_distance(dface, dsq) == sqrt(2.0));
+    assert(geom_distance(dsq, dface) == sqrt(2.0));
+    free(dface);
+  }
+  free(dsq);
+  /* A point facing a segment along an axis is at the difference of the other
+   * coordinate, here 1 - 2^-54, a midpoint of two doubles rounded to the even
+   * one, 1 */
+  GSERIALIZED *dpt = geom_in("Point(5.551115123125783e-17 1)", -1);
+  GSERIALIZED *dvert = geom_in("Linestring(1 0,1 2)", -1);
+  assert(dpt && dvert);
+  assert(geom_distance(dpt, dvert) == 1.0 &&
+    geom_distance(dvert, dpt) == 1.0);
+  free(dpt); free(dvert);
+  /* A distance answers -1.0, a value no distance has, where its operands have
+   * no distance, an empty geometry or values sharing no time, with no error,
+   * and where it raises one, which meos_errno() tells apart */
   GSERIALIZED *dempty = geom_in("Point empty", -1);
-  assert(geom_distance(dempty, d2) == DBL_MAX && meos_errno() == 0);
+  assert(geom_distance(dempty, d2) == -1.0 && meos_errno() == 0);
   STBox *dbox = stbox_in("STBOX X((1,1),(2,2))");
-  assert(nad_stbox_geo(dbox, dempty, true) == DBL_MAX && meos_errno() == 0);
+  assert(nad_stbox_geo(dbox, dempty, true) == -1.0 && meos_errno() == 0);
   free(dbox);
   Temporal *tjan = tgeompoint_in("[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
   Temporal *tjun = tgeompoint_in("[Point(1 1)@2001-06-01, Point(2 2)@2001-06-02]");
   Temporal *t3857 = tgeompoint_in(
     "SRID=3857;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
-  assert(nad_tgeo_tgeo(tjan, tjun, true) == DBL_MAX && meos_errno() == 0);
+  assert(nad_tgeo_tgeo(tjan, tjun, true) == -1.0 && meos_errno() == 0);
   assert(nad_tgeo_tgeo(tjan, t3857, true) == -1.0 && meos_errno() != 0);
   meos_errno_reset();
-  assert(temporal_lcss_distance(tjan, tjan, -1.0, true) == DBL_MAX &&
+  assert(temporal_lcss_distance(tjan, tjan, -1.0, true) == -1.0 &&
     meos_errno() == 0);
   Temporal *tnum = tint_in("1@2001-01-01");
   assert(temporal_lcss_distance(tjan, tnum, 1.0, true) == -1.0 &&
     meos_errno() != 0);
   meos_errno_reset();
   free(tnum);
-  printf("a distance with no answer: DBL_MAX, a distance raising an error: "
-    "-1.0\n");
+  printf("a distance with no answer: -1.0 with no error, a distance raising "
+    "an error: -1.0 with an error\n");
   free(dempty); free(tjan); free(tjun); free(t3857);
   GSERIALIZED *dmix = geom_shortestline(dz1, d2);
   assert(dmix && ! FLAGS_GET_Z(dmix->gflags) && meos_errno() == 0);
@@ -4596,6 +4637,26 @@ int main(void)
   assert(nad_tgeo_stbox(c2, b3, true) == 3.0);
   assert(nad_stbox_geo(b3, r2, true) == 4.0);
   assert(nad_stbox_geo(b2, r3, true) == 4.0);
+  /* The time distance of a timestamptz span or span set and a box is the one
+   * to the time span of the box, and a box without time has none */
+  Span *ts = tstzspan_in("[2001-01-05, 2001-01-06]");
+  SpanSet *tss = tstzspanset_in("{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}");
+  STBox *bt = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
+  Span *bp = stbox_to_tstzspan(bt);
+  Interval *di1 = distance_tstzspan_stbox(ts, bt);
+  Interval *di2 = distance_tstzspanset_stbox(tss, bt);
+  Interval *di0 = distance_tstzspan_tstzspan(ts, bp);
+  assert(di1 && di2 && di0 && memcmp(di1, di0, sizeof(Interval)) == 0 &&
+    memcmp(di2, di0, sizeof(Interval)) == 0 &&
+    (di0->time != 0 || di0->day != 0));
+  free(di1); free(di2); free(di0); free(bp); free(bt);
+  STBox *bx = stbox_in("STBOX X((1,1),(2,2))");
+  meos_errno_reset();
+  assert(distance_tstzspan_stbox(ts, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  assert(distance_tstzspanset_stbox(tss, bx) == NULL && meos_errno() != 0);
+  meos_errno_reset();
+  free(bx); free(ts); free(tss);
   /* The geometries, and the greatest distance */
   GSERIALIZED *o2 = geom_in("Point(0 0)", -1);
   assert(geom_max_distance(r3, o2) == sqrt(2.0));
@@ -4685,6 +4746,51 @@ int main(void)
   printf("force2D and force3D keep the type, the interpolation and the box: OK\n");
   free(f2); free(f3); free(fflat); free(flift); free(fkept); free(fbend);
   free(fnorm); free(fg3); free(fg2); free(fg3b); free(ffloat);
+
+  /* A temporal point contains and covers a geometry that is one point, in
+   * every spelling of it, where and when it is at that point, and no other
+   * geometry. A line whose vertices coincide is one point and a polygon whose
+   * vertices coincide is not, as GEOS answers ST_Contains of a point */
+  Temporal *opseq = tgeompoint_in(
+    "[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]");
+  GSERIALIZED *oppt = geom_in("Point(1 1)", -1);
+  Temporal *opref = tintersects_tgeo_geo(opseq, oppt);
+  const char *oneps[] = {"MultiPoint((1 1),(1 1))", "MultiPoint(EMPTY,(1 1))",
+    "MultiPoint((1 1),EMPTY)", "GeometryCollection(Point(1 1))",
+    "GeometryCollection(Point empty,Point(1 1))",
+    "GeometryCollection(Linestring empty,Point(1 1))",
+    "GeometryCollection(GeometryCollection(Point(1 1)),MultiPoint(EMPTY,(1 1)))",
+    "Linestring(1 1,1 1)", "MultiLinestring((1 1,1 1),EMPTY)",
+    "GeometryCollection(Linestring(1 1,1 1),Point(1 1))"};
+  for (size_t i = 0; i < sizeof(oneps) / sizeof(oneps[0]); i++)
+  {
+    GSERIALIZED *op = geom_in(oneps[i], -1);
+    assert(econtains_tgeo_geo(opseq, op) == 1 && meos_errno() == 0);
+    assert(acontains_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    assert(ecovers_tgeo_geo(opseq, op) == 1 && meos_errno() == 0);
+    Temporal *opc = tcontains_tgeo_geo(opseq, op);
+    Temporal *opv = tcovers_tgeo_geo(opseq, op);
+    assert(opc && temporal_eq(opc, opref) == 1);
+    assert(opv && temporal_eq(opv, opref) == 1);
+    free(opc); free(opv); free(op);
+  }
+  const char *notoneps[] = {"MultiPoint(EMPTY,(1 1),(2 2))",
+    "GeometryCollection(Point(1 1),Linestring(0 0,1 1))",
+    "Polygon((1 1,1 1,1 1,1 1))",
+    "GeometryCollection(Polygon((1 1,1 1,1 1,1 1)),Point(1 1))"};
+  for (size_t i = 0; i < sizeof(notoneps) / sizeof(notoneps[0]); i++)
+  {
+    GSERIALIZED *op = geom_in(notoneps[i], -1);
+    assert(econtains_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    assert(ecovers_tgeo_geo(opseq, op) == 0 && meos_errno() == 0);
+    Temporal *opc = tcontains_tgeo_geo(opseq, op);
+    Temporal *opv = tcovers_tgeo_geo(opseq, op);
+    assert(opc && ever_eq_tbool_bool(opc, true) == 0);
+    assert(opv && ever_eq_tbool_bool(opv, true) == 0);
+    free(opc); free(opv); free(op);
+  }
+  printf("a temporal point contains a geometry that is one point: OK\n");
+  free(opseq); free(oppt); free(opref);
 
   /* Finalize MEOS */
   meos_finalize();

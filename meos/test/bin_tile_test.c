@@ -608,6 +608,17 @@ int main(void)
   frags = tfloat_value_split(tfss, 2.0, 0.0, true, &fbins, &nsplit);
   check("tfloat_value_split, sequence set over 4 bins", frags && nsplit == 4);
   free_frags(frags, nsplit, fbins);
+  /* The bins of a value split are optional: without them the fragments are
+   * the same */
+  frags = tfloat_value_split(tfseq, 2.0, 0.0, true, NULL, &nsplit);
+  check("tfloat_value_split, no bins", frags && nsplit == 3);
+  free_frags(frags, nsplit, NULL);
+  frags = tint_value_split(tiseq, 2, 0, true, NULL, &nsplit);
+  check("tint_value_split, no bins", frags && nsplit == 3);
+  free_frags(frags, nsplit, NULL);
+  frags = tbigint_value_split(tbseq, 2, 0, true, NULL, &nsplit);
+  check("tbigint_value_split, no bins", frags && nsplit == 3);
+  free_frags(frags, nsplit, NULL);
   frags = tfloat_value_time_split(tfseq, 2.0, day, 0.0, sep1, true, &fbins,
     &tbins, &nsplit);
   check("tfloat_value_time_split, linear sequence", frags && nsplit > 0);

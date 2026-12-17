@@ -40,35 +40,46 @@ CREATE OPERATOR CLASS tjsonb_quadtree_ops
   DEFAULT FOR TYPE tjsonb USING spgist AS
   -- overlaps
   OPERATOR  3    && (tjsonb, tstzspan),
+  OPERATOR  3    && (tjsonb, tstzspanset),
   OPERATOR  3    && (tjsonb, tjsonb),
   -- same
   OPERATOR  6    ~= (tjsonb, tstzspan),
+  OPERATOR  6    ~= (tjsonb, tstzspanset),
   OPERATOR  6    ~= (tjsonb, tjsonb),
   -- contains
   OPERATOR  7    #@> (tjsonb, tstzspan),
+  OPERATOR  7    #@> (tjsonb, tstzspanset),
   OPERATOR  7    #@> (tjsonb, tjsonb),
   -- contained by
   OPERATOR  8    <@# (tjsonb, tstzspan),
+  OPERATOR  8    <@# (tjsonb, tstzspanset),
   OPERATOR  8    <@# (tjsonb, tjsonb),
   -- adjacent
   OPERATOR  17    -|- (tjsonb, tstzspan),
+  OPERATOR  17    -|- (tjsonb, tstzspanset),
   OPERATOR  17    -|- (tjsonb, tjsonb),
   -- overlaps or before
   OPERATOR  28    &<# (tjsonb, tstzspan),
+  OPERATOR  28    &<# (tjsonb, tstzspanset),
   OPERATOR  28    &<# (tjsonb, tjsonb),
   -- strictly before
   OPERATOR  29    <<# (tjsonb, tstzspan),
+  OPERATOR  29    <<# (tjsonb, tstzspanset),
   OPERATOR  29    <<# (tjsonb, tjsonb),
   -- strictly after
   OPERATOR  30    #>> (tjsonb, tstzspan),
+  OPERATOR  30    #>> (tjsonb, tstzspanset),
   OPERATOR  30    #>> (tjsonb, tjsonb),
   -- overlaps or after
   OPERATOR  31    #&> (tjsonb, tstzspan),
+  OPERATOR  31    #&> (tjsonb, tstzspanset),
   OPERATOR  31    #&> (tjsonb, tjsonb),
   -- ever overlaps
   OPERATOR  36    ?&& (tjsonb, tstzspan),
+  OPERATOR  36    ?&& (tjsonb, tstzspanset),
   -- always overlaps
   OPERATOR  37    %&& (tjsonb, tstzspan),
+  OPERATOR  37    %&& (tjsonb, tstzspanset),
   -- functions
   FUNCTION  1 tstzspan_spgist_config(internal, internal),
   FUNCTION  2 span_quadtree_choose(internal, internal),
@@ -86,35 +97,46 @@ CREATE OPERATOR CLASS tjsonb_kdtree_ops
   FOR TYPE tjsonb USING spgist AS
   -- overlaps
   OPERATOR  3    && (tjsonb, tstzspan),
+  OPERATOR  3    && (tjsonb, tstzspanset),
   OPERATOR  3    && (tjsonb, tjsonb),
   -- same
   OPERATOR  6    ~= (tjsonb, tstzspan),
+  OPERATOR  6    ~= (tjsonb, tstzspanset),
   OPERATOR  6    ~= (tjsonb, tjsonb),
   -- contains
   OPERATOR  7    #@> (tjsonb, tstzspan),
+  OPERATOR  7    #@> (tjsonb, tstzspanset),
   OPERATOR  7    #@> (tjsonb, tjsonb),
   -- contained by
   OPERATOR  8    <@# (tjsonb, tstzspan),
+  OPERATOR  8    <@# (tjsonb, tstzspanset),
   OPERATOR  8    <@# (tjsonb, tjsonb),
   -- adjacent
   OPERATOR  17    -|- (tjsonb, tstzspan),
+  OPERATOR  17    -|- (tjsonb, tstzspanset),
   OPERATOR  17    -|- (tjsonb, tjsonb),
   -- overlaps or before
   OPERATOR  28    &<# (tjsonb, tstzspan),
+  OPERATOR  28    &<# (tjsonb, tstzspanset),
   OPERATOR  28    &<# (tjsonb, tjsonb),
   -- strictly before
   OPERATOR  29    <<# (tjsonb, tstzspan),
+  OPERATOR  29    <<# (tjsonb, tstzspanset),
   OPERATOR  29    <<# (tjsonb, tjsonb),
   -- strictly after
   OPERATOR  30    #>> (tjsonb, tstzspan),
+  OPERATOR  30    #>> (tjsonb, tstzspanset),
   OPERATOR  30    #>> (tjsonb, tjsonb),
   -- overlaps or after
   OPERATOR  31    #&> (tjsonb, tstzspan),
+  OPERATOR  31    #&> (tjsonb, tstzspanset),
   OPERATOR  31    #&> (tjsonb, tjsonb),
   -- ever overlaps
   OPERATOR  36    ?&& (tjsonb, tstzspan),
+  OPERATOR  36    ?&& (tjsonb, tstzspanset),
   -- always overlaps
   OPERATOR  37    %&& (tjsonb, tstzspan),
+  OPERATOR  37    %&& (tjsonb, tstzspanset),
   -- functions
   FUNCTION  1 tstzspan_spgist_config(internal, internal),
   FUNCTION  2 span_kdtree_choose(internal, internal),

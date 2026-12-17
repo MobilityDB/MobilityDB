@@ -166,9 +166,9 @@ extern uint32_t quadbin_get_resolution(Quadbin cell);
 
 /* Hierarchy */
 
-extern Quadbin quadbin_cell_to_parent(Quadbin cell, uint32_t parent_resolution);
+extern Quadbin quadbin_cell_to_parent(Quadbin cell, uint32_t resolution);
 extern Quadbin *quadbin_cell_to_children(Quadbin cell,
-  uint32_t children_resolution, int *count);
+  uint32_t resolution, int *count);
 extern Quadbin quadbin_cell_sibling(Quadbin cell, const char *direction);
 
 /* Grid traversal */
@@ -215,7 +215,7 @@ extern char *quadbin_cell_to_quadkey(Quadbin cell, size_t *size_out);
 extern Set *quadbin_grid_disk(Quadbin origin, int k);
 extern Set *quadbinset_grid_disk(const Set *cells, int k);
 extern Set *quadbin_cell_to_children_set(Quadbin origin,
-  int children_resolution);
+  int resolution);
 extern Set *quadbinset_compact_cells(const Set *cells);
 extern Set *quadbinset_uncompact_cells(const Set *cells, int resolution);
 extern Set *quadbin_cell_to_cover(Quadbin cell, int resolution);

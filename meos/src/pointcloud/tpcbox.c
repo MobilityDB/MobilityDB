@@ -1077,26 +1077,28 @@ tpcbox_tmax_inc(const TPCBox *bbox, bool *result)
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the SRID of a TPCBox
+ * @errval SRID_INVALID
  * @csqlfn #Tpcbox_srid()
  */
 int32_t
 tpcbox_srid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, SRID_INVALID);
   return bbox->srid;
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the pgPointCloud schema id (pcid) of a TPCBox
+ * @errval UINT32_MAX
  * @csqlfn #Tpcbox_pcid()
  */
 uint32_t
 tpcbox_pcid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, UINT32_MAX);
   return bbox->pcid;
 }
 
@@ -1243,20 +1245,16 @@ TPCBox *
 union_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2, bool strict)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_valid_tpcbox_tpcbox(box1, box2))
+  if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
+      ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  if (MEOS_FLAGS_GET_X(box1->flags) != MEOS_FLAGS_GET_X(box2->flags) ||
-      MEOS_FLAGS_GET_Z(box1->flags) != MEOS_FLAGS_GET_Z(box2->flags) ||
-      MEOS_FLAGS_GET_T(box1->flags) != MEOS_FLAGS_GET_T(box2->flags))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "TPCBox union requires matching dimensionality flags");
-    return NULL;
-  }
+  /* If the strict parameter is true, we need to ensure that the boxes
+   * intersect, otherwise their union cannot be represented by a box, as
+   * #union_stbox_stbox states */
   if (strict && ! overlaps_tpcbox_tpcbox(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Strict union requires overlapping TPCBox values");
+      "Result of box union would not be contiguous");
     return NULL;
   }
   TPCBox *result = tpcbox_copy(box1);

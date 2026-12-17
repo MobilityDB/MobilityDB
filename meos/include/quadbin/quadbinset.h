@@ -69,11 +69,11 @@
 extern Set *quadbin_grid_disk(Quadbin origin, int k);
 
 /**
- * Return all children of `origin` at resolution `children_resolution`
+ * Return all children of `origin` at `resolution`
  * (fails if the target resolution is not finer than `origin`).
  */
 extern Set *quadbin_cell_to_children_set(Quadbin origin,
-  int children_resolution);
+  int resolution);
 
 /**
  * Return the compacted set of `cells`, and the set of cells at resolution

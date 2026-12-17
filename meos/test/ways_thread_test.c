@@ -118,8 +118,9 @@ static void *
 worker(void *arg)
 {
   (void) arg;
-  meos_initialize();
-  meos_initialize_noexit_error_handler();
+  /* The thread initializes its own collation, the program having initialized
+   * MEOS and its error handler once in main */
+  meos_initialize_collation();
   wait_step(1);
   check("worker", "route 1 of length 5 of the first file", 1, true, 5.0);
   check("worker", "route 4 of length 10 of the first file", 4, true, 10.0);

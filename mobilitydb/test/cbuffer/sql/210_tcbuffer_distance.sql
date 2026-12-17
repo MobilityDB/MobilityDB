@@ -10,9 +10,13 @@ SELECT round(cbuffer 'Cbuffer(Point(4 0),0.5)' |=| stbox 'STBOX X((1,-1),(3,1))'
 SELECT round(distance(cbuffer 'Cbuffer(Point(0 0),0.5)', cbuffer 'Cbuffer(Point(3 4),0.5)'), 6);
 
 SELECT round(geometry 'Point(1 0)' <-> cbuffer 'Cbuffer(Point(4 0),0.5)', 6);
+\set VERBOSITY terse
 SELECT round(stbox 'STBOX X((1,-1),(3,1))' <-> cbuffer 'Cbuffer(Point(4 0),0.5)', 6);
+\set VERBOSITY default
 SELECT round(cbuffer 'Cbuffer(Point(4 0),0.5)' <-> geometry 'Point(1 0)', 6);
+\set VERBOSITY terse
 SELECT round(cbuffer 'Cbuffer(Point(4 0),0.5)' <-> stbox 'STBOX X((1,-1),(3,1))', 6);
+\set VERBOSITY default
 SELECT round(cbuffer 'Cbuffer(Point(0 0),0.5)' <-> cbuffer 'Cbuffer(Point(3 4),0.5)', 6);
 
 -- The radii cover the gap between the centres, so the distance is zero
@@ -151,6 +155,12 @@ SELECT round(nearestApproachDistance(tcbuffer '[Cbuffer(Point(-5 -5), 0.3)@2001-
 -- growing from 0 to 2, sqrt(1599) / 40 - 1/2 for one growing from 0.25 to 0.75
 SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(0 3), 0)@2001-01-01, Cbuffer(Point(10 3), 2)@2001-01-02]', geometry 'Point(5 0)') = 1.9393876913398138;
 SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(-10 1), 0.25)@2001-01-01, Cbuffer(Point(10 1), 0.75)@2001-01-02]', geometry 'Point(0 0)') = 0.49968745115661023;
+-- A radius growing from 0 to 1 on a path from (6 -3) to (-7 -3) against the
+-- point (-1 -8) is nearest at (5 sqrt(168) - 7) / 13 = 4.4467, and so in
+-- units of 2^-1074, where the gap between doubles is 2^-1074 and its half no
+-- double: 4 units, 2e-323
+SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(6 -3), 0)@2001-01-01, Cbuffer(Point(-7 -3), 1)@2001-01-02]', geometry 'Point(-1 -8)') = 4.446723614159892;
+SELECT nearestApproachDistance(tcbuffer '[Cbuffer(Point(3e-323 -1.5e-323), 0)@2001-01-01, Cbuffer(Point(-3.5e-323 -1.5e-323), 5e-324)@2001-01-02]', geometry 'Point(-5e-324 -4e-323)') = 2e-323;
 
 -- A circular-arc geometry stays arc-exact, sharing the edge decomposition of
 -- the already arc-exact nad_tcbuffer_geo kernel
@@ -221,6 +231,31 @@ SELECT round(tcbuffer 'Cbuffer(Point(8 6), 1)@2001-01-01' |=| geometry 'MultiCur
 -- stroking)
 SELECT round(tcbuffer 'Cbuffer(Point(0 0), 1)@2001-01-01' |=| geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))', 6);
 SELECT round(tcbuffer 'Cbuffer(Point(4 4), 0.3)@2001-01-01' |=| geometry 'CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0))', 6);
+-- A disc of constant radius moving against an arc is answered exactly: a
+-- point crossing the whole circle on the diameter from (-2 0) to (2 0), the
+-- disc it bounds, or its upper half meets it, at 0, and a disc of radius 0.1
+-- passing above it is at the double nearest the distance of its path to the
+-- circle less its radius
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CircularString(-2 0, 2 0, -2 0)' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CurvePolygon(CircularString(-2 0, 2 0, -2 0))' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-3 0.7), 0)@2001-01-01, Cbuffer(Point(3 1.25), 0)@2001-01-02]' |=| geometry 'CircularString(-2 0, 0 2, 2 0)' = 0;
+SELECT tcbuffer '[Cbuffer(Point(-5 2.1), 0.1)@2001-01-01, Cbuffer(Point(5 2.2), 0.1)@2001-01-02]' |=| geometry 'CircularString(-2 0, 2 0, -2 0)' = 0.04989250806182831;
+SELECT tcbuffer '[Cbuffer(Point(-5 2.1), 0.1)@2001-01-01, Cbuffer(Point(5 2.2), 0.1)@2001-01-02]' |=| geometry 'CircularString(-2 0, 0 2, 2 0)' = 0.04989250806182831;
+-- An arc whose doubled area is below the least double is read as the arc:
+-- a point and a disc of radius 1e-301 passing above the upper half of a
+-- circle of radius 1e-300 are at the double nearest their distance to it
+SELECT tcbuffer '[Cbuffer(Point(2e-300 5e-301), 0)@2001-01-01, Cbuffer(Point(5e-301 2e-300), 0)@2001-01-02]' |=| geometry 'CircularString(-1e-300 0, 0 1e-300, 1e-300 0)' = 7.677669529663689e-301;
+SELECT tcbuffer '[Cbuffer(Point(2e-300 5e-301), 1e-301)@2001-01-01, Cbuffer(Point(5e-301 2e-300), 1e-301)@2001-01-02]' |=| geometry 'CircularString(-1e-300 0, 0 1e-300, 1e-300 0)' = 6.677669529663688e-301;
+-- An arc whose points span binades, so that their differences round, is
+-- read on its own circle: a point 10 above the chord of an arc through
+-- (1 1), (2^60 0) and (-1 1), centred at (0, 1 - 2^119), is 9.25 from it,
+-- as a point is from the arc through (1 1), (4 0) and (-1 1) at unit scale
+SELECT tcbuffer 'Cbuffer(Point(576460752303423488 10), 0)@2001-01-01' |=| geometry 'CircularString(1 1, 1152921504606846976 0, -1 1)' = 9.25;
+SELECT tcbuffer 'Cbuffer(Point(2 1), 0)@2001-01-01' |=| geometry 'CircularString(1 1, 4 0, -1 1)' = 0.18395350293677146;
+-- The arcs of the region within a subnormal distance of a disc of subnormal
+-- radius keep their middle points on their circles: a point passing at about
+-- 9.4e-310 from a disc of radius 2.6e-310 is within 6.5e-311 of it at no time
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(6.3501789940115566e-310 3.4217674429224339e-309),0)@2001-01-01, Cbuffer(Point(2.4009712129209997e-309 -1.2258654090596588e-309),0)@2001-01-02]', geometry 'CURVEPOLYGON(CIRCULARSTRING(2.2978668021204741e-309 1.7295963292999742e-309,2.8193684877080994e-309 1.7295963292999742e-309,2.2978668021204741e-309 1.7295963292999742e-309))', 6.5187710698453166e-311);
 SELECT round(geometry 'Polygon((5 5,5 8,8 8,8 5,5 5))' |=| tcbuffer 'Cbuffer(Point(0 0), 1)@2001-01-01', 6);
 SELECT round(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(10 0), 2)@2001-01-02, Cbuffer(Point(10 10), 1)@2001-01-03]' |=| geometry 'Polygon((20 20,20 24,24 24,24 20,20 20))', 6);
 SELECT round(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(10 0), 2)@2001-01-02, Cbuffer(Point(10 10), 1)@2001-01-03]' |=| geometry 'Linestring(20 -5,20 20)', 6);
@@ -390,5 +425,25 @@ SELECT tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e
 SELECT tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]' <-> geometry 'Linestring(1e308 -1,1e308 1)';
 SELECT ST_AsText(shortestLine(tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]', geometry 'Linestring(1e308 -1,1e308 1)'));
 SELECT getTimestamp(nearestApproachInstant(tcbuffer '[Cbuffer(Point(-1e308 0),1.5e308)@2001-01-01, Cbuffer(Point(-1e308 4),1.5e308)@2001-01-02]', geometry 'Linestring(1e308 -1,1e308 1)'));
+-- Centres whose coordinates differ by more than the largest double: the
+-- distance turns at the closest approach, at the middle of the segment
+SELECT tDistance(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(1e308 0),1)@2001-01-03]', geometry 'Point(0 5)');
+
+-- Coordinates near 2^-66, read back by 2^66: the distance turns where the
+-- growing radius outpaces the approach of the centre, at 01:12:21.763361
+-- as at magnitude 1
+SELECT round(tDistance(tcbuffer '[Cbuffer(Point(-1.3552527156068805e-19 0),1.3552527156068805e-20)@2001-01-01, Cbuffer(Point(1.3552527156068805e-19 0),4.0657581468206416e-20)@2001-01-03]', geometry 'Point(0 6.776263578034403e-20)') * 7.378697629483821e19, 6);
+
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- Coordinates whose products fall below the doubles
+
+-- A disc whose radius changes, moving from (-(1 - 2^-10) 2^-541, 2^500) to
+-- ((1 + 2^-10) 2^-541, -2^500), passes the origin at about 2^-551, where a
+-- square of its motion falls below the doubles before a larger factor scales
+-- it, beside a disc at unit scale whose centre passes the origin at 0.2
+SELECT tcbuffer '[Cbuffer(Point(-1.3878675541523647e-163 3.273390607896142e+150),2.409919865102884e-181)@2001-01-01, Cbuffer(Point(1.3905808827039822e-163 -3.273390607896142e+150),1.204959932551442e-181)@2001-01-02]' |=| geometry 'Point(0 0)' > 0,
+  tcbuffer '[Cbuffer(Point(-1 0.2),0.1)@2001-01-01, Cbuffer(Point(1 0.2),0.05)@2001-01-02]' |=| geometry 'Point(0 0)' > 0;
 
 -------------------------------------------------------------------------------

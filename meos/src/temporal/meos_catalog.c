@@ -415,21 +415,37 @@ meostype_camel_name(MeosType type)
 /*****************************************************************************/
 
 /**
- * @brief Return the string representation of the subtype of the temporal type
- * corresponding to the enum value
+ * @ingroup meos_temporal_inout
+ * @brief Return the name of a temporal subtype: `Any subtype`, `Instant`,
+ * `Sequence` or `SequenceSet`
+ * @param[in] subtype Temporal subtype
+ * @note This is the counterpart of #tempsubtype_from_string(), so a host
+ * passes a subtype and reads it back as text, as #temporal_subtype() answers it
+ * @errval NULL
  */
 const char *
 tempsubtype_name(tempSubtype subtype)
 {
+  const int n = (int) (sizeof(MEOS_TEMPSUBTYPE_NAMES) / sizeof(char *));
+  if ((int) subtype < 0 || (int) subtype >= n)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Unknown temporal subtype: %d", (int) subtype);
+    return NULL;
+  }
   return MEOS_TEMPSUBTYPE_NAMES[subtype];
 }
 
 /**
- * @brief Return the enum value corresponding to the string representation
- * of the concrete subtype of a temporal type
+ * @brief Return in the last argument the enum value corresponding to the
+ * string representation of the concrete subtype of a temporal type, and
+ * whether the string names one
+ * @details Leading and trailing spaces are ignored and the name is read
+ * without regard to case. An unknown name answers false without raising, so a
+ * caller reading a type modifier tries the name as another of its parts
  */
 bool
-tempsubtype_from_string(const char *str, int16_t *subtype)
+tempsubtype_parse(const char *str, int16_t *subtype)
 {
   char *tmpstr;
   size_t tmpstartpos, tmpendpos;
@@ -476,6 +492,30 @@ tempsubtype_from_string(const char *str, int16_t *subtype)
   }
   pfree(tmpstr);
   return false;
+}
+
+/**
+ * @ingroup meos_temporal_inout
+ * @brief Return the temporal subtype corresponding to its name
+ * @details The name is read without regard to case and its leading and
+ * trailing spaces are ignored, as #tempsubtype_parse() reads it.
+ * @param[in] str Subtype name: `Any subtype`, `Instant`, `Sequence` or
+ * `SequenceSet`
+ * @note This is the parser counterpart of #tempsubtype_name()
+ * @errval -1
+ */
+tempSubtype
+tempsubtype_from_string(const char *str)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(str, (tempSubtype) -1);
+
+  int16_t subtype;
+  if (tempsubtype_parse(str, &subtype))
+    return (tempSubtype) subtype;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "Unknown temporal subtype: %s", str);
+  return (tempSubtype) -1;
 }
 
 /**

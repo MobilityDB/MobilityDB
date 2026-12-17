@@ -336,6 +336,11 @@ typedef int (*tpfunc_temp)(Datum, Datum, Datum, Datum, Datum, TimestampTz,
 typedef bool (*tpfunc_temp_at)(Datum, Datum, Datum, Datum, Datum,
   TimestampTz, TimestampTz, TimestampTz);
 
+/* Definition of the ever or always semantics of a predicate of two temporal
+ * types strictly inside a segment, decided over continuous time: whether it
+ * holds at some instant there (ever) or at every one */
+typedef bool (*tpfunc_temp_inside)(Datum, Datum, Datum, Datum, Datum, bool);
+
 /*****************************************************************************
  * fmgr macros temporal types
  *****************************************************************************/

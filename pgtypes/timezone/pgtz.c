@@ -466,8 +466,10 @@ pg_tz_copy(const pg_tz *tz)
  *
  * select_default_timezone() probes the OS timezone through the C library's
  * tzset()/localtime(), which mutate process-global state and therefore race
- * when several host worker threads run meos_initialize() concurrently (e.g.
- * a Spark local[N>1] pool). The OS default zone is a process-global,
+ * when several threads take the zone of the machine at once: the program
+ * runs meos_initialize() once and each worker thread of a host pool (e.g. a
+ * Spark local[N>1] pool) may call meos_initialize_timezone() naming no zone,
+ * see doc/specs/meos-caches.md. The OS default zone is a process-global,
  * run-invariant property, so identify it exactly once: the first thread to
  * arrive runs the probe while any concurrent threads wait for the result,
  * which is then cached for every later call. No lock is used -- a small

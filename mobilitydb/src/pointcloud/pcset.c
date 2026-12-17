@@ -947,9 +947,10 @@ Datum
 Pointcloud_schema_srid(PG_FUNCTION_ARGS)
 {
   uint32_t pcid = (uint32_t) PG_GETARG_INT32(0);
-  if (meos_pc_schema_ndims(pcid) < 0)
+  int32_t result = meos_pc_schema_srid(pcid);
+  if (result == SRID_INVALID)
     PG_RETURN_NULL();
-  PG_RETURN_INT32(meos_pc_schema_srid(pcid));
+  PG_RETURN_INT32(result);
 }
 
 PGDLLEXPORT Datum Pointcloud_schema_compression(PG_FUNCTION_ARGS);

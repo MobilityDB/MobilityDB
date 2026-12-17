@@ -86,39 +86,11 @@
  * raster/rt_pg/rtpostgis.c, as MEOS_LW_MSG_MAXLEN of meos.c is liblwgeom's */
 #define MEOS_RT_MSG_MAXLEN 256
 
-/**
- * @brief Report an error of the raster core through the MEOS error channel
- * @details The raster core reports through the handlers its embedder installs,
- * and its own default writes the message to @c stdout and returns, so the
- * message never reaches the caller, who reads only the error the MEOS function
- * raises once the raster core has answered @p NULL. The error reaches the
- * caller the way every other MEOS error does: the installed error handler
- * decides what follows, and in a PostgreSQL backend it raises, as PostGIS's
- * own handler of the raster core does.
- */
-static void
-meos_rterror_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_RT_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_RT_MSG_MAXLEN] = '\0';
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "%s", msg);
-}
-
-/**
- * @brief Report a warning of the raster core through the MEOS error channel
- * @details A warning accompanies an answer, so it is reported at level
- * @p NOTICE with no error code, as PostGIS reports it, and the handler returns
- * as the raster core expects. The error number is left as it is.
- */
-static void
-meos_rtwarn_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_RT_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_RT_MSG_MAXLEN] = '\0';
-  meos_error(NOTICE, MEOS_SUCCESS, "%s", msg);
-}
+/* The handlers reporting an error and a notice of liblwgeom through the MEOS
+ * error channel (meos/src/temporal/meos.c), whose signature the raster core's
+ * handlers share */
+extern void meos_lwerror_handler(const char *fmt, va_list ap);
+extern void meos_lwnotice_handler(const char *fmt, va_list ap);
 
 /**
  * @brief Report an information message of the raster core
@@ -144,15 +116,21 @@ meos_rtinfo_handler(const char *fmt, va_list ap)
  * @brief Install the message handlers of the raster core
  * @details The allocators stay the raster core's own, which every MEOS
  * function releases through rtdealloc() or the destroy functions of the
- * raster core. Called from @c meos_initialize in a MEOS program and from
+ * raster core. The raster core's own default handlers write a message to
+ * @c stdout and return, so the message never reaches the caller; its errors
+ * and warnings reach the MEOS error channel instead through
+ * #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
+ * installs for liblwgeom, at the levels ERROR and NOTICE, as PostGIS reports
+ * them, and as #meos_initialize_pointcloud routes those of the point cloud
+ * library. Called from @c meos_initialize in a MEOS program and from
  * @c mobilitydb_init in a PostgreSQL backend.
  */
 void
 meos_initialize_raster(void)
 {
   rt_set_handlers(default_rt_allocator, default_rt_reallocator,
-    default_rt_deallocator, meos_rterror_handler, meos_rtinfo_handler,
-    meos_rtwarn_handler);
+    default_rt_deallocator, meos_lwerror_handler, meos_rtinfo_handler,
+    meos_lwnotice_handler);
 }
 
 /*****************************************************************************
@@ -4507,7 +4485,7 @@ raster_arithop(const Raster *rast1, const Raster *rast2, double d,
 {
   /* A division by a number is tested once, before any pixel is read, as a
    * temporal number divided by a number is */
-  if (! rast2 && oper == DIV && ! invert && fabs(d) < MEOS_EPSILON)
+  if (! rast2 && oper == DIV && ! invert && d == 0.0)
   {
     meos_error(ERROR, MEOS_ERR_DIVISION_BY_ZERO, "Division by zero");
     return NULL;

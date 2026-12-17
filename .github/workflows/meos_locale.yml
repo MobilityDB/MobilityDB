@@ -26,6 +26,7 @@ on:
       - 'h3lib/**'
       - 'meos/**'
       - 'pgtypes/**'
+      - 'pointcloud-pg/**'
       - 'postgis/**'
       - 'CMakeLists.txt'
     branches-ignore:
@@ -40,6 +41,7 @@ on:
       - 'h3lib/**'
       - 'meos/**'
       - 'pgtypes/**'
+      - 'pointcloud-pg/**'
       - 'postgis/**'
       - 'CMakeLists.txt'
     branches-ignore:

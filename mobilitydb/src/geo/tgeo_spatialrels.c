@@ -556,8 +556,8 @@ EA_touches_tgeo_geo(FunctionCallInfo fcinfo, bool ever, bool tpoint)
  * DO NOT EDIT BY HAND; edit the template + manifest.d/spatialrel_families.yaml and re-run. */
 /*****************************************************************************
  * Ever/always touches
- * The function does not accept geography since it is based on the PostGIS
- * ST_Boundary function
+ * The boundary of a geometry is that of the PostGIS ST_Boundary function, and
+ * that of a geography is read exactly on the degrees
  *****************************************************************************/
 
 PGDLLEXPORT Datum Etouches_geo_tgeo(PG_FUNCTION_ARGS);

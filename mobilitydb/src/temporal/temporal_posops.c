@@ -52,6 +52,124 @@
  *****************************************************************************/
 
 /*****************************************************************************/
+/* timestamptz span set op temporal value */
+
+PGDLLEXPORT Datum Before_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is before a temporal value
+ * @sqlfn spanBefore(), tboxBefore(), stboxBefore(), tpcboxBefore()
+ * @sqlop @p <<#
+ */
+inline Datum
+Before_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &left_span_span);
+}
+
+PGDLLEXPORT Datum Overbefore_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is not after a temporal value
+ * @sqlfn spanOverbefore(), tboxOverbefore(), stboxOverbefore(), tpcboxOverbefore()
+ * @sqlop @p &<#
+ */
+inline Datum
+Overbefore_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &overleft_span_span);
+}
+
+PGDLLEXPORT Datum After_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is after a temporal value
+ * @sqlfn spanAfter(), tboxAfter(), stboxAfter(), tpcboxAfter()
+ * @sqlop @p #>>
+ */
+inline Datum
+After_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &right_span_span);
+}
+
+PGDLLEXPORT Datum Overafter_tstzspanset_temporal(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_tstzspanset_temporal);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a timestamptz span set is not before a temporal value
+ * @sqlfn spanOverafter(), tboxOverafter(), stboxOverafter(), tpcboxOverafter()
+ * @sqlop @p #&>
+ */
+inline Datum
+Overafter_tstzspanset_temporal(PG_FUNCTION_ARGS)
+{
+  return Boxop_tstzspanset_temporal(fcinfo, &overright_span_span);
+}
+
+/*****************************************************************************/
+/* temporal value op timestamptz span set */
+
+PGDLLEXPORT Datum Before_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Before_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a temporal value is before a timestamptz span set
+ * @sqlfn spanBefore(), tboxBefore(), stboxBefore(), tpcboxBefore()
+ * @sqlop @p <<#
+ */
+inline Datum
+Before_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &left_span_span);
+}
+
+PGDLLEXPORT Datum Overbefore_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overbefore_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a temporal value is not after a timestamptz span set
+ * @sqlfn spanOverbefore(), tboxOverbefore(), stboxOverbefore(), tpcboxOverbefore()
+ * @sqlop @p &<#
+ */
+inline Datum
+Overbefore_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &overleft_span_span);
+}
+
+PGDLLEXPORT Datum After_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(After_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a temporal value is after a timestamptz span set
+ * @sqlfn spanAfter(), tboxAfter(), stboxAfter(), tpcboxAfter()
+ * @sqlop @p #>>
+ */
+inline Datum
+After_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &right_span_span);
+}
+
+PGDLLEXPORT Datum Overafter_temporal_tstzspanset(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Overafter_temporal_tstzspanset);
+/**
+ * @ingroup mobilitydb_temporal_bbox_pos
+ * @brief Return true if a temporal value is not before a timestamptz span set
+ * @sqlfn spanOverafter(), tboxOverafter(), stboxOverafter(), tpcboxOverafter()
+ * @sqlop @p #&>
+ */
+inline Datum
+Overafter_temporal_tstzspanset(PG_FUNCTION_ARGS)
+{
+  return Boxop_temporal_tstzspanset(fcinfo, &overright_span_span);
+}
+
+/*****************************************************************************/
 /* timestamptz span op temporal value */
 
 PGDLLEXPORT Datum Before_tstzspan_temporal(PG_FUNCTION_ARGS);
