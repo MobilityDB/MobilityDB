@@ -779,10 +779,11 @@ pose3d_same_axis(DyadicWideArena *ar, DyadicWide *const *pn,
 
 /**
  * @brief Return true where the half-angles of two rotations about one axis
- * in one direction are in the ratio @p t, `alpha_n = t alpha_d`: certified
- * enclosures of the two angles (#atan2_ratio_cmp) separate every ratio that
- * differs, and the field of the rotation decides one they do not
- * (#atan2_ratio_eq_exact)
+ * in one direction are in the ratio @p t, `alpha_n = t alpha_d`: the bounded
+ * pairs of doubles of the two angles (#atan2_ratio_cmp, its first tier)
+ * separate most ratios that differ, and the field of the rotation decides
+ * every other one (#atan2_ratio_eq_exact), so that a ratio which holds is
+ * never read at a precision raised in vain
  * @param[in] ctx The wide context of the exact numbers
  * @param[in] pn,pd The relative rotations (W, X, Y, Z), exact, `vd` not 0
  * @param[in] Sn,S The squares of the norms of their vector parts
@@ -796,7 +797,7 @@ pose3d_halfangle_ratio_eq(DyadicCtx *ctx, DyadicWide *const *pn,
 {
   DyadicWideArena *ar = &ctx->warena;
   if (Sn->sign != 0 &&
-      atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, ANGLE_LAST_BITS) != 2)
+      atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, 0) != 2)
     return false;
   /* The vector parts are parallel in one direction, so |vn| |vd| = vn . vd */
   return atan2_ratio_eq_exact(ctx, S, pd[0], Sn, pn[0],
@@ -812,9 +813,7 @@ pose3d_halfangle_ratio_eq(DyadicCtx *ctx, DyadicWide *const *pn,
  * to the hemisphere of q1, lies on the segment where its rotation relative to
  * q1 turns about the axis of the segment's, in its direction, two exact signs,
  * by the fraction of the segment's half-angle that the ratio of the position
- * states: certified enclosures of the two angles (#atan2_ratio_cmp) separate
- * every ratio that differs, and the field of the rotation decides one they do
- * not (#atan2_ratio_eq_exact)
+ * states, decided exactly (#pose3d_halfangle_ratio_eq)
  * @param[in] start,end The 3D poses of the segment
  * @param[in] value The 3D pose to locate
  * @param[out] ratio The ratio it lies at
