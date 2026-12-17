@@ -242,6 +242,19 @@ ival_dot(Ival ax, Ival ay, Ival bx, Ival by)
   return ival_add(ival_mul(ax, bx), ival_mul(ay, by));
 }
 
+/* The centre of the circle through the origin, A and B, from the origin: the
+ * point equidistant from the three, (|A|^2 B' - |B|^2 A') / (2 A x B) with
+ * X' = (y, -x) */
+static pg_attribute_always_inline void
+ival_circumcentre(Ival ax, Ival ay, Ival bx, Ival by, Ival *ux, Ival *uy)
+{
+  Ival a2 = ival_dot(ax, ay, ax, ay), b2 = ival_dot(bx, by, bx, by);
+  Ival d = ival_mul(ival(2.0), ival_cross(ax, ay, bx, by));
+  *ux = ival_div(ival_cross(a2, b2, ay, by), d);
+  *uy = ival_div(ival_cross(b2, a2, bx, ax), d);
+  return;
+}
+
 /* The union of two intervals */
 static inline Ival
 ival_hull(Ival a, Ival b)

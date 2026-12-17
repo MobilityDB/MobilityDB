@@ -12475,7 +12475,7 @@ tower_point_radial(DyadicCtx *ctx, const TangentPoint *tp, double ox,
     tower_set(ctx, w, 1, out->w.c);
     return;
   }
-  const double *a = tp->k ? arc->e : arc->s;
+  const double *a = tangent_point_arc_end(tp);
   double ax = a[0], ay = a[1];
   DyadicX px = dx_diff(ctx, ax, ox), py = dx_diff(ctx, ay, oy);
   DyadicX nx = dx_sub(ctx, dx_mul(ctx, w, px), cx);
@@ -12524,7 +12524,7 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   DyadicX dy = dx_diff(ctx, tp->c2y, tp->c1y);
   DyadicX dr = dx_diff(ctx, tp->r1, tp->r2);
   DyadicX d2 = dx_add(ctx, dx_mul(ctx, dx, dx), dx_mul(ctx, dy, dy));
-  DyadicX rk = dx_val(ctx, tp->k ? tp->r2 : tp->r1);
+  DyadicX rk = dx_val(ctx, tangent_point_radius(tp));
   DyadicX rkdr = dx_mul(ctx, rk, dr);
   DyadicX srk = dx_scale(ctx, rk, (double) tp->side);
   out->t.depth = 1;
@@ -12532,10 +12532,10 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   out->t.h[0].c[0] = dx_sub(ctx, d2, dx_mul(ctx, dr, dr));
   /* Ck d^2 + rk (r1 - r2) d + side rk sqrt(E) rot(d), over d^2 */
   out->x.c[0] = dx_add(ctx, dx_mul(ctx,
-    dx_diff(ctx, tp->k ? tp->c2x : tp->c1x, ox), d2), dx_mul(ctx, rkdr, dx));
+    dx_diff(ctx, tangent_point_xcentre(tp), ox), d2), dx_mul(ctx, rkdr, dx));
   out->x.c[1] = dx_scale(ctx, dx_mul(ctx, srk, dy), -1.0);
   out->y.c[0] = dx_add(ctx, dx_mul(ctx,
-    dx_diff(ctx, tp->k ? tp->c2y : tp->c1y, oy), d2), dx_mul(ctx, rkdr, dy));
+    dx_diff(ctx, tangent_point_ycentre(tp), oy), d2), dx_mul(ctx, rkdr, dy));
   out->y.c[1] = dx_mul(ctx, srk, dx);
   if (tp->along)
   {
@@ -13105,7 +13105,7 @@ tangent_point_round(const TangentPoint *tp, double *x, double *y)
       *y = arc->cy;
       return;
     }
-    const double *a = tp->k ? arc->e : arc->s;
+    const double *a = tangent_point_arc_end(tp);
     double ax = a[0], ay = a[1];
     double nx = ax - arc->cx, ny = ay - arc->cy;
     if (arc->err < 0.0)
@@ -13130,9 +13130,9 @@ tangent_point_round(const TangentPoint *tp, double *x, double *y)
   double se = tp->side * e, ae = tp->along * e;
   double ux = (dr * dx - se * dy + ae * dx) / d2;
   double uy = (dr * dy + se * dx + ae * dy) / d2;
-  double rk = tp->k ? tp->r2 : tp->r1;
-  *x = (tp->k ? tp->c2x : tp->c1x) + rk * ux;
-  *y = (tp->k ? tp->c2y : tp->c1y) + rk * uy;
+  double rk = tangent_point_radius(tp);
+  *x = tangent_point_xcentre(tp) + rk * ux;
+  *y = tangent_point_ycentre(tp) + rk * uy;
   return;
 }
 
@@ -16862,8 +16862,8 @@ static inline void
 towerseg_filter_origin(const Edge *p, double *ox, double *oy)
 {
   const TangentPoint *s = p->from;
-  *ox = s ? (s->k ? s->c2x : s->c1x) : p->x1;
-  *oy = s ? (s->k ? s->c2y : s->c1y) : p->y1;
+  *ox = s ? tangent_point_xcentre(s) : p->x1;
+  *oy = s ? tangent_point_ycentre(s) : p->y1;
   return;
 }
 
@@ -16982,9 +16982,9 @@ meets_order_tower_pred(DyadicCtx *ctx, const void *arg)
         f->c1x == t->c1x && f->c1y == t->c1y && f->r1 == t->r1 &&
         f->c2x == t->c2x && f->c2y == t->c2y && f->r2 == t->r2)
     {
-      tower_point_xy(ctx, f->k ? f->c2x : f->c1x, f->k ? f->c2y : f->c1y,
+      tower_point_xy(ctx, tangent_point_xcentre(f), tangent_point_ycentre(f),
         ox, oy, &e0);
-      tower_point_xy(ctx, t->k ? t->c2x : t->c1x, t->k ? t->c2y : t->c1y,
+      tower_point_xy(ctx, tangent_point_xcentre(t), tangent_point_ycentre(t),
         ox, oy, &e1);
     }
     else
@@ -17106,11 +17106,9 @@ towerseg_side(const Edge *s, double px, double py)
     ArcsegFilter qx = arcseg_f_diff(px, t->c1x);
     ArcsegFilter qy = arcseg_f_diff(py, t->c1y);
     ArcsegFilter r = {t->r1, 0.0};
-    ArcsegFilter len = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(dx, dx),
-      arcseg_f_mul(dy, dy)));
-    ArcsegFilter v = arcseg_f_sub(arcseg_f_sub(arcseg_f_mul(dx, qy),
-      arcseg_f_mul(dy, qx)), arcseg_f_scale(arcseg_f_mul(r, len),
-      (double) so));
+    ArcsegFilter len = tower_f_sqrt(arcseg_f_dot(dx, dy, dx, dy));
+    ArcsegFilter v = arcseg_f_sub(arcseg_f_cross(dx, dy, qx, qy),
+      arcseg_f_scale(arcseg_f_mul(r, len), (double) so));
     int sg = arcseg_f_sign(v);
     if (sg != 2)
       return (t->k == 0) ? sg : - sg;
@@ -17498,8 +17496,8 @@ meet_point_origin(const MeetPoint *m, double *ox, double *oy)
         *ox = a[0]; *oy = a[1];
         return;
       }
-      *ox = m->tp->k ? m->tp->c2x : m->tp->c1x;
-      *oy = m->tp->k ? m->tp->c2y : m->tp->c1y;
+      *ox = tangent_point_xcentre(m->tp);
+      *oy = tangent_point_ycentre(m->tp);
       return;
     }
     case MEET_LINES:
@@ -17593,7 +17591,7 @@ tangent_point_bounds(const TangentPoint *tp, double *x, double *y,
   double l = tp->r1 / sqrt(d2);
   double f = tp->side * l, g = tp->along * l;
   double ox = g * dx - f * dy, oy = f * dx + g * dy;
-  double cx = tp->k ? tp->c2x : tp->c1x, cy = tp->k ? tp->c2y : tp->c1y;
+  double cx = tangent_point_xcentre(tp), cy = tangent_point_ycentre(tp);
   *x = cx + ox;
   *y = cy + oy;
   double ex = 48.0 * DBL_EPSILON * (fabs(g * dx) + fabs(f * dy)) +
@@ -17847,9 +17845,8 @@ filter_corner_normal(ArcsegFilter d1x, ArcsegFilter d1y, int s1,
   ArcsegFilter l2 = tower_f_sqrt(arcseg_f_dot(d2x, d2y, d2x, d2y));
   ArcsegFilter w1 = arcseg_f_scale(l2, (double) s1);
   ArcsegFilter w2 = arcseg_f_scale(l1, (double) s2);
-  *nx = arcseg_f_scale(arcseg_f_add(arcseg_f_mul(w1, d1y),
-    arcseg_f_mul(w2, d2y)), -1.0);
-  *ny = arcseg_f_add(arcseg_f_mul(w1, d1x), arcseg_f_mul(w2, d2x));
+  *nx = arcseg_f_scale(arcseg_f_dot(w1, w2, d1y, d2y), -1.0);
+  *ny = arcseg_f_dot(w1, w2, d1x, d2x);
   *den = arcseg_f_add(arcseg_f_mul(l1, l2),
     arcseg_f_scale(arcseg_f_dot(d1x, d1y, d2x, d2y), (double) (s1 * s2)));
   return;
@@ -18019,7 +18016,7 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
   }
   if (tp->r1 != tp->r2 || tp->arc)
     return false;
-  double cx = tp->k ? tp->c2x : tp->c1x, cy = tp->k ? tp->c2y : tp->c1y;
+  double cx = tangent_point_xcentre(tp), cy = tangent_point_ycentre(tp);
   *fx = arcseg_f_diff(cx, ox);
   *fy = arcseg_f_diff(cy, oy);
   /* A circle of radius zero touches its tangent at its centre */
@@ -18067,8 +18064,8 @@ towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
     filter_offset_line(a, s, ox, oy, nx, ny, h);
     return true;
   }
-  double vx = a->k ? a->c2x : a->c1x, vy = a->k ? a->c2y : a->c1y;
-  if (vx != (b->k ? b->c2x : b->c1x) || vy != (b->k ? b->c2y : b->c1y))
+  double vx = tangent_point_xcentre(a), vy = tangent_point_ycentre(a);
+  if (vx != tangent_point_xcentre(b) || vy != tangent_point_ycentre(b))
     return false;
   ArcsegFilter wx = arcseg_f_diff(vx, ox), wy = arcseg_f_diff(vy, oy);
   ArcsegFilter d1x = arcseg_f_diff(a->c2x, a->c1x);
@@ -18160,9 +18157,8 @@ offset_line_circle_bounds(const MeetPoint *m, double *x, double *y,
   ArcsegFilter ax = arcseg_f_diff(m->q->cx, t->c1x);
   ArcsegFilter ay = arcseg_f_diff(m->q->cy, t->c1y);
   ArcsegFilter r = {t->r1, 0.0}, rr = {m->q->radius, 0.0};
-  ArcsegFilter l = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(dx, dx),
-    arcseg_f_mul(dy, dy)));
-  ArcsegFilter cr = arcseg_f_sub(arcseg_f_mul(dx, ay), arcseg_f_mul(dy, ax));
+  ArcsegFilter l = tower_f_sqrt(arcseg_f_dot(dx, dy, dx, dy));
+  ArcsegFilter cr = arcseg_f_cross(dx, dy, ax, ay);
   ArcsegFilter q, delta, h, fx, fy;
   if (! filter_div(cr, l, &q))
     return false;
@@ -18171,10 +18167,8 @@ offset_line_circle_bounds(const MeetPoint *m, double *x, double *y,
   if (arcseg_f_sign(h) != 1)
     return false;
   ArcsegFilter sq = arcseg_f_scale(tower_f_sqrt(h), (double) m->sigma * u);
-  if (! filter_div(arcseg_f_add(arcseg_f_scale(arcseg_f_mul(delta, dy),
-        -1.0), arcseg_f_mul(sq, dx)), l, &fx) ||
-      ! filter_div(arcseg_f_add(arcseg_f_mul(delta, dx),
-        arcseg_f_mul(sq, dy)), l, &fy))
+  if (! filter_div(arcseg_f_cross(sq, delta, dy, dx), l, &fx) ||
+      ! filter_div(arcseg_f_dot(delta, sq, dx, dy), l, &fy))
     return false;
   return filter_point_bounds(m->q->cx, m->q->cy, fx, fy, x, y, box);
 }
@@ -18246,7 +18240,7 @@ equal_circles_bounds(const MeetPoint *m, double *x, double *y, double box[4])
   ArcsegFilter dx = arcseg_f_diff(m->q->cx, m->p->cx);
   ArcsegFilter dy = arcseg_f_diff(m->q->cy, m->p->cy);
   ArcsegFilter r = {m->p->radius, 0.0};
-  ArcsegFilter dd = arcseg_f_add(arcseg_f_mul(dx, dx), arcseg_f_mul(dy, dy));
+  ArcsegFilter dd = arcseg_f_dot(dx, dy, dx, dy);
   ArcsegFilter h = arcseg_f_sub(arcseg_f_scale(arcseg_f_mul(r, r), 4.0), dd);
   if (arcseg_f_sign(h) != 1 || arcseg_f_sign(dd) != 1)
     return false;
@@ -18545,9 +18539,9 @@ edges_add_tangent_segment(MeosArray *edges, const TangentPoint *from,
       double f = from->side * from->r1 / sqrt(d2);
       double ox = - f * dy, oy = f * dx;
       double eo = 48.0 * DBL_EPSILON;
-      double fx = from->k ? from->c2x : from->c1x;
-      double fy = from->k ? from->c2y : from->c1y;
-      double tx = to->k ? to->c2x : to->c1x, ty = to->k ? to->c2y : to->c1y;
+      double fx = tangent_point_xcentre(from);
+      double fy = tangent_point_ycentre(from);
+      double tx = tangent_point_xcentre(to), ty = tangent_point_ycentre(to);
       double x1 = fx + ox, y1 = fy + oy, x2 = tx + ox, y2 = ty + oy;
       double eox = eo * fabs(ox), eoy = eo * fabs(oy);
       double ex1 = eox + 2.0 * DBL_EPSILON * fabs(x1) + 4.0 * DBL_MIN;
@@ -20104,11 +20098,9 @@ hull_edge_filters(const POINT2D *hull, uint32_t nhull, HullEdgeMax *max)
     HullEdgeFilter *e = &result[i];
     e->ex = arcseg_f_diff(b->x, a->x);
     e->ey = arcseg_f_diff(b->y, a->y);
-    e->len = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(e->ex, e->ex),
-      arcseg_f_mul(e->ey, e->ey)));
-    e->k = arcseg_f_sub(
-      arcseg_f_mul(e->ex, arcseg_f_diff(a->y, hull[0].y)),
-      arcseg_f_mul(e->ey, arcseg_f_diff(a->x, hull[0].x)));
+    e->len = tower_f_sqrt(arcseg_f_dot(e->ex, e->ey, e->ex, e->ey));
+    e->k = arcseg_f_cross(e->ex, e->ey, arcseg_f_diff(a->x, hull[0].x),
+      arcseg_f_diff(a->y, hull[0].y));
     max->e = fmax(max->e, fmax(fabs(e->ex.v), fabs(e->ey.v)));
     max->ee = fmax(max->ee, fmax(e->ex.e, e->ey.e));
     max->k = fmax(max->k, fabs(e->k.v));
@@ -20176,8 +20168,8 @@ hull_circle_inside(const POINT2D *hull, uint32_t nhull,
     if (e->ex.v * gy.v - e->ey.v * gx.v - c.w.v * e->k.v -
         c.r.v * e->len.v > bound)
       continue;
-    ArcsegFilter sa = arcseg_f_sub(arcseg_f_sub(arcseg_f_mul(e->ex, gy),
-      arcseg_f_mul(e->ey, gx)), arcseg_f_mul(c.w, e->k));
+    ArcsegFilter sa = arcseg_f_sub(arcseg_f_cross(e->ex, e->ey, gx, gy),
+      arcseg_f_mul(c.w, e->k));
     int side = hull_filter_sign(sa);
     int clear = hull_filter_sign(arcseg_f_sub(sa,
       arcseg_f_mul(c.r, e->len)));
@@ -20841,16 +20833,13 @@ hull_dir_filter(const HullDirFilter *d, ArcsegFilter *nx, ArcsegFilter *ny,
   }
   ArcsegFilter bx, by;
   hull_filter_from(&d->b, d->a.ox, d->a.oy, &bx, &by);
-  ArcsegFilter dx = arcseg_f_sub(arcseg_f_mul(bx, d->a.w),
-    arcseg_f_mul(d->a.px, d->b.w));
-  ArcsegFilter dy = arcseg_f_sub(arcseg_f_mul(by, d->a.w),
-    arcseg_f_mul(d->a.py, d->b.w));
-  ArcsegFilter dd = arcseg_f_add(arcseg_f_mul(dx, dx), arcseg_f_mul(dy, dy));
-  ArcsegFilter rho = arcseg_f_sub(arcseg_f_mul(d->a.r, d->b.w),
-    arcseg_f_mul(d->b.r, d->a.w));
+  ArcsegFilter dx = arcseg_f_cross(bx, d->a.px, d->b.w, d->a.w);
+  ArcsegFilter dy = arcseg_f_cross(by, d->a.py, d->b.w, d->a.w);
+  ArcsegFilter dd = arcseg_f_dot(dx, dy, dx, dy);
+  ArcsegFilter rho = arcseg_f_cross(d->a.r, d->b.r, d->a.w, d->b.w);
   ArcsegFilter s = tower_f_sqrt(arcseg_f_sub(dd, arcseg_f_mul(rho, rho)));
-  *nx = arcseg_f_add(arcseg_f_mul(rho, dx), arcseg_f_mul(s, dy));
-  *ny = arcseg_f_sub(arcseg_f_mul(rho, dy), arcseg_f_mul(s, dx));
+  *nx = arcseg_f_dot(rho, s, dx, dy);
+  *ny = arcseg_f_cross(rho, s, dx, dy);
   *len = dd;
   return;
 }
@@ -20868,25 +20857,22 @@ hull_passes_filter(const HullFilter *x, const HullFilter *f,
 {
   ArcsegFilter fx, fy;
   hull_filter_from(f, x->ox, x->oy, &fx, &fy);
-  ArcsegFilter dx = arcseg_f_sub(arcseg_f_mul(fx, x->w),
-    arcseg_f_mul(x->px, f->w));
-  ArcsegFilter dy = arcseg_f_sub(arcseg_f_mul(fy, x->w),
-    arcseg_f_mul(x->py, f->w));
+  ArcsegFilter dx = arcseg_f_cross(fx, x->px, f->w, x->w);
+  ArcsegFilter dy = arcseg_f_cross(fy, x->py, f->w, x->w);
   ArcsegFilter nx, ny, len;
   hull_dir_filter(to, &nx, &ny, &len);
   /* F reaches past X at the second direction */
-  ArcsegFilter rho = arcseg_f_sub(arcseg_f_mul(f->r, x->w),
-    arcseg_f_mul(x->r, f->w));
-  int s = hull_filter_sign(arcseg_f_add(arcseg_f_add(arcseg_f_mul(dx, nx),
-    arcseg_f_mul(dy, ny)), arcseg_f_mul(rho, len)));
+  ArcsegFilter rho = arcseg_f_cross(f->r, x->r, f->w, x->w);
+  int s = hull_filter_sign(arcseg_f_add(arcseg_f_dot(dx, dy, nx, ny),
+    arcseg_f_mul(rho, len)));
   if (s == 1)
     return 1;
   int reach = (s == 2) ? 2 : 0;
   /* J is not empty: r_X - r_F is negative or |D|^2 - (r_X - r_F)^2 is
    * positive, all times w_X w_F */
   int sr = hull_filter_sign(rho);
-  int se = hull_filter_sign(arcseg_f_sub(arcseg_f_add(arcseg_f_mul(dx, dx),
-    arcseg_f_mul(dy, dy)), arcseg_f_mul(rho, rho)));
+  int se = hull_filter_sign(arcseg_f_sub(arcseg_f_dot(dx, dy, dx, dy),
+    arcseg_f_mul(rho, rho)));
   int nested = (sr == 1 || se == 1) ? 1 :
     ((sr == 2 || se == 2) ? 2 : 0);
   /* The centre of J is strictly after the first direction and before the
@@ -20895,10 +20881,8 @@ hull_passes_filter(const HullFilter *x, const HullFilter *f,
   {
     ArcsegFilter mx, my, mlen;
     hull_dir_filter(from, &mx, &my, &mlen);
-    int c0 = hull_filter_sign(arcseg_f_sub(arcseg_f_mul(mx, dy),
-      arcseg_f_mul(my, dx)));
-    int c1 = hull_filter_sign(arcseg_f_sub(arcseg_f_mul(dx, ny),
-      arcseg_f_mul(dy, nx)));
+    int c0 = hull_filter_sign(arcseg_f_cross(mx, my, dx, dy));
+    int c1 = hull_filter_sign(arcseg_f_cross(dx, dy, nx, ny));
     if ((c0 != 1 && c0 != 2) || (c1 != 1 && c1 != 2))
       nested = 0;
     else if (c0 == 2 || c1 == 2)
@@ -20985,8 +20969,7 @@ hull_event_filter(HullEvent *e)
     e->len.e = 0.0;
   }
   else
-    e->len = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(e->vx, e->vx),
-      arcseg_f_mul(e->vy, e->vy)));
+    e->len = tower_f_sqrt(arcseg_f_dot(e->vx, e->vy, e->vx, e->vy));
   dyadic_ctx_free(&ctx);
   return;
 }
@@ -21036,8 +21019,8 @@ hull_event_cmp(const HullEvent *ea, const HullEvent *eb)
       result = (ha < hb) ? -1 : 1;
     else
     {
-      int s = hull_filter_sign(arcseg_f_sub(arcseg_f_mul(ea->vx, eb->vy),
-        arcseg_f_mul(ea->vy, eb->vx)));
+      int s = hull_filter_sign(arcseg_f_cross(ea->vx, ea->vy, eb->vx,
+        eb->vy));
       if (s != 2)
         result = - s;
     }

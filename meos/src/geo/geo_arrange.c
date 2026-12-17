@@ -112,14 +112,11 @@ arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
     Ival ay = ival_sub(ival(arc->sy), ival(arc->my));
     Ival bx = ival_sub(ival(arc->ex), ival(arc->mx));
     Ival by = ival_sub(ival(arc->ey), ival(arc->my));
-    /* With the middle at the origin, the centre is equidistant from A, B and
-     * the origin: C = (|A|^2 B' - |B|^2 A') / (2 A x B), X' = (y, -x) */
-    Ival a2 = ival_dot(ax, ay, ax, ay), b2 = ival_dot(bx, by, bx, by);
-    Ival d = ival_mul(ival(2.0), ival_cross(ax, ay, bx, by));
-    Ival nx = ival_sub(ival_mul(a2, by), ival_mul(b2, ay));
-    Ival ny = ival_sub(ival_mul(b2, ax), ival_mul(a2, bx));
-    *cx = ival_add(ival(arc->mx), ival_div(nx, d));
-    *cy = ival_add(ival(arc->my), ival_div(ny, d));
+    /* The centre from the middle, equidistant from the three points */
+    Ival ux, uy;
+    ival_circumcentre(ax, ay, bx, by, &ux, &uy);
+    *cx = ival_add(ival(arc->mx), ux);
+    *cy = ival_add(ival(arc->my), uy);
   }
   Ival dx = ival_sub(ival(arc->sx), *cx), dy = ival_sub(ival(arc->sy), *cy);
   *r2 = ival_dot(dx, dy, dx, dy);
@@ -1245,10 +1242,10 @@ arr_meet_exact_xy(const ArrMeet *m, double *x, double *y)
     return true;
   }
   if (m->kind == MEET_TANGENT && m->tp && ! m->tp->arc &&
-      (m->tp->k ? m->tp->r2 : m->tp->r1) == 0.0)
+      tangent_point_radius(m->tp) == 0.0)
   {
-    *x = m->tp->k ? m->tp->c2x : m->tp->c1x;
-    *y = m->tp->k ? m->tp->c2y : m->tp->c1y;
+    *x = tangent_point_xcentre(m->tp);
+    *y = tangent_point_ycentre(m->tp);
     return true;
   }
   return false;
@@ -2105,7 +2102,7 @@ arr_tangent_on(const TangentPoint *tp, const Edge *c)
     /* The centre of an arc lies on no circle of the distance */
     if (tp->k == 2)
       return false;
-    const double *a = tp->k ? tp->arc->e : tp->arc->s;
+    const double *a = tangent_point_arc_end(tp);
     return tp->r1 == c->radius && a[0] == c->cx && a[1] == c->cy;
   }
   return tp->k ? (tp->c2x == c->cx && tp->c2y == c->cy && tp->r2 == c->radius) :
@@ -3686,7 +3683,7 @@ arr_half_exact(const Arr *a, uint32_t e, bool out, const ArrNode *nd,
     return false;
   const TangentPoint *t = nd->meet.tp;
   if (t->along || t->r1 != t->r2 || ed->radius != t->r1 ||
-      ed->cx != (t->k ? t->c2x : t->c1x) || ed->cy != (t->k ? t->c2y : t->c1y))
+      ed->cx != tangent_point_xcentre(t) || ed->cy != tangent_point_ycentre(t))
     return false;
   *tp = t;
   *s = - t->side * (a->ccw[e] ? 1 : -1) * (out ? 1 : -1);
@@ -4336,7 +4333,7 @@ arr_tangent_x_sum(const TangentPoint *tp, double x[2])
 {
   if (tp->r1 != tp->r2 || tp->along)
     return false;
-  x[0] = tp->k ? tp->c2x : tp->c1x;
+  x[0] = tangent_point_xcentre(tp);
   if (tp->c1y == tp->c2y && tp->c1x != tp->c2x)
   {
     x[1] = 0.0;
@@ -6588,10 +6585,8 @@ cert_arc_h(const Arr *a, const ArrPiece *p, double dl)
     by = ival_sub(ival(w.y2), ival(w.y1));
   Ival mx = ival_sub(ival(w.mx), ival(w.x1)),
     my = ival_sub(ival(w.my), ival(w.y1));
-  Ival d = ival_mul(ival(2.0), ival_cross(bx, by, mx, my));
-  Ival b2 = ival_dot(bx, by, bx, by), m2 = ival_dot(mx, my, mx, my);
-  Ival ux = ival_div(ival_sub(ival_mul(my, b2), ival_mul(by, m2)), d);
-  Ival uy = ival_div(ival_sub(ival_mul(bx, m2), ival_mul(mx, b2)), d);
+  Ival ux, uy;
+  ival_circumcentre(bx, by, mx, my, &ux, &uy);
   bool circle_ok = isfinite(ux.lo) && isfinite(ux.hi) && isfinite(uy.lo) &&
     isfinite(uy.hi);
   if (! circle_ok)

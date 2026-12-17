@@ -148,6 +148,39 @@ typedef struct
                                       touches a circle */
 } TangentPoint;
 
+/* The x of the centre of the circle a point where a tangent touches a
+ * circle lies on: the first circle's for @p k 0, the second's for 1, as
+ * #arr_circle_xival reads the centre of an arc */
+static inline double
+tangent_point_xcentre(const TangentPoint *tp)
+{
+  return tp->k ? tp->c2x : tp->c1x;
+}
+
+/* The y of the centre of the circle a tangent point lies on
+ * (#tangent_point_xcentre) */
+static inline double
+tangent_point_ycentre(const TangentPoint *tp)
+{
+  return tp->k ? tp->c2y : tp->c1y;
+}
+
+/* The radius of the circle a point where a tangent touches a circle lies on
+ * (#tangent_point_xcentre) */
+static inline double
+tangent_point_radius(const TangentPoint *tp)
+{
+  return tp->k ? tp->r2 : tp->r1;
+}
+
+/* The end of the input arc a point at an end of the offset of that arc lies
+ * about: its start for @p k 0, its end for 1 (#TangentPoint, member arc) */
+static inline const double *
+tangent_point_arc_end(const TangentPoint *tp)
+{
+  return tp->k ? tp->arc->e : tp->arc->s;
+}
+
 /* The numbers of a tower of square roots Q(sqrt h_1)(sqrt h_2) ... (the
  * section of geo_funcs.c that computes in it): a number of k roots is
  * a + b sqrt(h_k), held as the 2^k coefficients of the products of the
