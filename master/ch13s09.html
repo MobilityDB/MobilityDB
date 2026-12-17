@@ -40,12 +40,12 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 -- Interp=Step;[1.414213562373095@2001-01-01, 1.414213562373095@2001-01-02]
 </pre><p>The answer is given in the units of the SRID's CRS, which multiplied by 3600 in this case, corresponds to meters per hour.</p></li><li class="listitem"><a name="tpose_angular_speed"></a><a class="indexterm" name="id11331"></a><p>Return the angular speed of a temporal pose as a step-interpolated temporal float (radians per unit time)</p><pre class="programlisting">
 angularSpeed(tpose) → tfloat
-</pre><p>For 2D poses this is the per-segment shortest-arc theta delta divided by the segment duration; for 3D poses it is the SLERP arc angle <code class="varname">2 · acos(|q1 · q2|)</code> divided by the segment duration. SLERP is by construction constant-angular-velocity along a segment, so the result is piecewise-constant.</p><pre class="programlisting">
+</pre><p>For 2D poses this is the per-segment shortest-arc theta delta divided by the segment duration; for 3D poses it is the angle <code class="varname">2 · atan2(|v|, w)</code> of the rotation <code class="varname">(w, v) = q2 · q1*</code> of the segment, <code class="varname">q2</code> taken in the hemisphere of <code class="varname">q1</code>, divided by the segment duration. A segment turns about one axis at one rate, whatever its angle, so the result is piecewise-constant.</p><pre class="programlisting">
 -- 90-degree yaw rotation over one day -&gt; pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
 -- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
-</pre></li><li class="listitem"><a name="tposechain_getValue"></a><a class="indexterm" name="id11340"></a><a class="indexterm" name="id11343"></a><a class="indexterm" name="id11346"></a><p>Return the value of a temporal instant, the set of values, or the time span</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tposechain_getValue"></a><a class="indexterm" name="id11343"></a><a class="indexterm" name="id11346"></a><a class="indexterm" name="id11349"></a><p>Return the value of a temporal instant, the set of values, or the time span</p><pre class="programlisting">
 getValue({tpose,tposechain}) → {pose,posechain}
 timeSpan({tpose,tposechain}) → tstzspan
 </pre><pre class="programlisting">

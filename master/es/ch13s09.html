@@ -40,12 +40,12 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 -- Interp=Step;[1.414213562373095@2001-01-01, 1.414213562373095@2001-01-02]
 </pre></li><li class="listitem"><a name="tpose_angular_speed"></a><a class="indexterm" name="id10755"></a><p>Devuelve la velocidad angular de una pose temporal como un flotante temporal con interpolación por pasos (radianes por unidad de tiempo)</p><pre class="programlisting">
 angularSpeed(tpose) → tfloat
-</pre><p>Para las poses 2D es el delta theta del arco más corto por segmento dividido por la duración del segmento; para las poses 3D es el ángulo de arco de SLERP <code class="varname">2 · acos(|q1 · q2|)</code> dividido por la duración del segmento. SLERP tiene por construcción velocidad angular constante a lo largo de un segmento, por lo que el resultado es constante a trozos.</p><pre class="programlisting">
+</pre><p>Para las poses 2D es el delta theta del arco más corto por segmento dividido por la duración del segmento; para las poses 3D es el ángulo <code class="varname">2 · atan2(|v|, w)</code> de la rotación <code class="varname">(w, v) = q2 · q1*</code> del segmento, con <code class="varname">q2</code> tomado en el hemisferio de <code class="varname">q1</code>, dividido por la duración del segmento. Un segmento gira alrededor de un eje a una velocidad constante, cualquiera que sea su ángulo, por lo que el resultado es constante por tramos.</p><pre class="programlisting">
 -- 90-degree yaw rotation over one day -&gt; pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
 -- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
-</pre></li><li class="listitem"><a name="tposechain_getValue"></a><a class="indexterm" name="id10764"></a><a class="indexterm" name="id10767"></a><a class="indexterm" name="id10770"></a><p>Devuelve el valor de un instante temporal, el conjunto de valores o el lapso de tiempo</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tposechain_getValue"></a><a class="indexterm" name="id10767"></a><a class="indexterm" name="id10770"></a><a class="indexterm" name="id10773"></a><p>Devuelve el valor de un instante temporal, el conjunto de valores o el lapso de tiempo</p><pre class="programlisting">
 getValue({tpose,tposechain}) → {pose,posechain}
 timeSpan({tpose,tposechain}) → tstzspan
 </pre><pre class="programlisting">
