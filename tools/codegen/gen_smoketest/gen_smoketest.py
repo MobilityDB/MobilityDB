@@ -1793,6 +1793,10 @@ TGEOMETRY_CONFIG = dict(
         "geog_from_geojson":     {0: "geo_geojson1"},
         "geom_in":               {0: "geom_wkt1", 1: "-1"},
         "geo_transform_pipeline":     {1: "pipeline1", 2: "4326"},
+        # A name is read and written for an SRID of spatial_ref_sys, which
+        # SRID 0 is not, and the name an OGC standard writes for it
+        "srid_srs":                   {0: "4326"},
+        "srs_srid":                   {0: '"http://www.opengis.net/def/crs/EPSG/0/3857"'},
         "geom_buffer":                {2: "geom_buffer_params1"},
         # A pattern is nine symbols of the DE-9IM alphabet
         "geo_relate_pattern":         {2: "geom_relate_pattern1"},

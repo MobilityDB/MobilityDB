@@ -230,38 +230,50 @@ csv_read_field(char **pos, char *buf, size_t bufsize)
   return true;
 }
 
-PjStrs
-GetProjStringsSPI(int32_t srid)
+/**
+ * @brief A row of the file `spatial_ref_sys.csv`, its four fields read
+ */
+typedef struct
 {
-  char header_buffer[MAX_LEN_HEADER];
   char auth_name[256];
-  char auth_srid_text[256];
-  int32_t auth_srid;
+  char auth_srid[256];
   char proj4text[2048];
   char srtext[2048];
+} SrsRow;
 
-  PjStrs strs; // TODO palloc ?
-  memset(&strs, 0, sizeof(strs));
-
-  /* Substitute the full file path in the first argument of fopen */
+/**
+ * @brief Return the file `spatial_ref_sys.csv` opened past its header line,
+ * or @p NULL where it cannot be opened
+ */
+static FILE *
+srs_csv_open(void)
+{
   FILE *file = fopen(SPATIAL_REF_SYS_CSV, "r");
   if (! file)
-  {
-    printf("Cannot open the spatial_ref_sys.csv file (reading from %s)\n", SPATIAL_REF_SYS_CSV);
-    return strs;
-  }
-
+    return NULL;
   /* Read and discard the first line of the file with the headers */
+  char header_buffer[MAX_LEN_HEADER];
   int nread = fscanf(file, "%1023s\n", header_buffer);
   (void) nread;
+  return file;
+}
 
-  /* Continue reading the file */
-  bool found = false;
+/**
+ * @brief Read the next row of the file `spatial_ref_sys.csv` into the last
+ * argument, return false at the end of the file
+ * @details A record longer than the buffer would be read as two, and its
+ * halves parsed as two malformed records, so the remainder of its line is
+ * discarded; a record whose fields do not fit is skipped. The rows of
+ * #GetProjStringsSPI and #GetSridSPI, each fields read by #csv_read_field
+ * @param[in] file File, as #srs_csv_open opens it
+ * @param[out] row Row read
+ */
+static bool
+srs_csv_next(FILE *file, SrsRow *row)
+{
   char line[MAX_LEN_SRS_RECORD];
   while (fgets(line, sizeof(line), file))
   {
-    /* A record longer than the buffer would be read as two, and its halves
-     * parsed as two malformed records, so discard the remainder of the line */
     size_t linelen = strlen(line);
     if (linelen == sizeof(line) - 1 && line[linelen - 1] != '\n')
     {
@@ -270,23 +282,43 @@ GetProjStringsSPI(int32_t srid)
         ;
       continue;
     }
-
     /* Read each line from the file as the four fields of a record */
     char *pos = line;
-    if (! csv_read_field(&pos, auth_name, sizeof(auth_name)) ||
-        ! csv_read_field(&pos, auth_srid_text, sizeof(auth_srid_text)) ||
-        ! csv_read_field(&pos, proj4text, sizeof(proj4text)) ||
-        ! csv_read_field(&pos, srtext, sizeof(srtext)))
-      continue;
-    auth_srid = atoi(auth_srid_text);
+    if (csv_read_field(&pos, row->auth_name, sizeof(row->auth_name)) &&
+        csv_read_field(&pos, row->auth_srid, sizeof(row->auth_srid)) &&
+        csv_read_field(&pos, row->proj4text, sizeof(row->proj4text)) &&
+        csv_read_field(&pos, row->srtext, sizeof(row->srtext)))
+      return true;
+  }
+  return false;
+}
 
+PjStrs
+GetProjStringsSPI(int32_t srid)
+{
+  PjStrs strs;
+  memset(&strs, 0, sizeof(strs));
+
+  FILE *file = srs_csv_open();
+  if (! file)
+  {
+    printf("Cannot open the spatial_ref_sys.csv file (reading from %s)\n", SPATIAL_REF_SYS_CSV);
+    return strs;
+  }
+
+  /* Continue reading the file */
+  bool found = false;
+  SrsRow row;
+  while (srs_csv_next(file, &row))
+  {
+    int32_t auth_srid = atoi(row.auth_srid);
     if (auth_srid == srid)
     {
       char tmp[MAX_PROJ_LEN];
-      snprintf(tmp, MAX_PROJ_LEN, "%s:%d", auth_name, auth_srid);
+      snprintf(tmp, MAX_PROJ_LEN, "%s:%d", row.auth_name, auth_srid);
       strs.authtext = strdup(tmp);
-      strs.proj4text = strdup(proj4text);
-      strs.srtext = strdup(srtext);
+      strs.proj4text = strdup(row.proj4text);
+      strs.srtext = strdup(row.srtext);
       found = true;
       break;
     }
@@ -306,4 +338,47 @@ GetProjStringsSPI(int32_t srid)
   }
   fclose(file);
   return strs;
+}
+
+/**
+ * @brief Return the SRID of an authority and its code read from the file
+ * `spatial_ref_sys.csv`, or @p SRID_INVALID where the file has no such row
+ * @details The reverse of #GetProjStringsSPI over the same rows. The file
+ * states no SRID of its own: the SRID of a row is its code, as
+ * #GetProjStringsSPI reads it
+ * @param[in] auth_name Authority, as `EPSG`
+ * @param[in] auth_srid Code of the system in the authority
+ */
+int32_t
+GetSridSPI(const char *auth_name, int32_t auth_srid)
+{
+  FILE *file = srs_csv_open();
+  if (! file)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Cannot open the spatial_ref_sys.csv file (reading from %s)",
+      SPATIAL_REF_SYS_CSV);
+    return SRID_INVALID;
+  }
+  int32_t result = SRID_INVALID;
+  SrsRow row;
+  while (srs_csv_next(file, &row))
+  {
+    if (atoi(row.auth_srid) == auth_srid &&
+        strcmp(row.auth_name, auth_name) == 0)
+    {
+      result = auth_srid;
+      break;
+    }
+  }
+  /* A failed read is no answer, as for #GetProjStringsSPI */
+  if (ferror(file))
+  {
+    fclose(file);
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Error reading the spatial_ref_sys.csv file");
+    return SRID_INVALID;
+  }
+  fclose(file);
+  return result;
 }

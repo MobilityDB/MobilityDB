@@ -95,6 +95,7 @@ typedef struct
 /* The functions each build defines */
 extern MEOSPROJSRSCache *GetMEOSPROJSRSCache(void);
 extern PjStrs GetProjStringsSPI(int32_t srid);
+extern int32_t GetSridSPI(const char *auth_name, int32_t auth_srid);
 extern void *proj_cache_enter(void);
 extern void proj_cache_leave(void *state);
 
