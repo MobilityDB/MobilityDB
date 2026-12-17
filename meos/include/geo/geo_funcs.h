@@ -1262,6 +1262,22 @@ typedef struct
                              sense it turns; 0 for a touching */
 } TowerMeet;
 
+/* The crossing interior to two segments, which @p sign, the orientation of
+ * the second end of the second against the first, carries as the sign of
+ * the cross product of their directions (#TowerMeet), as #towerseg_meet
+ * and the arrangement's offsets of consecutive segments write it */
+static inline void
+towerseg_crossing_meet(TowerMeet *out, const Edge *p, const Edge *q,
+  int sign)
+{
+  memset(out, 0, sizeof(TowerMeet));
+  out->m.kind = MEET_LINES;
+  out->m.p = p; out->m.q = q;
+  out->end_p = out->end_q = -1;
+  out->sign = sign;
+  return;
+}
+
 extern void edges_add_tangent_segment(MeosArray *edges,
   const TangentPoint *from, const TangentPoint *to);
 extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,

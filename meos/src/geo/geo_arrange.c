@@ -2248,12 +2248,7 @@ arr_offsets_meet(const Arr *a, uint32_t s, uint32_t o, TowerMeet tm[2])
   int c = arr_offsets_cross(&a->e[s], &a->e[o], &sign);
   if (c != 1)
     return c;
-  memset(&tm[0], 0, sizeof(TowerMeet));
-  tm[0].m.kind = MEET_LINES;
-  tm[0].m.p = &a->e[s];
-  tm[0].m.q = &a->e[o];
-  tm[0].end_p = tm[0].end_q = -1;
-  tm[0].sign = sign;
+  towerseg_crossing_meet(&tm[0], &a->e[s], &a->e[o], sign);
   return 1;
 }
 

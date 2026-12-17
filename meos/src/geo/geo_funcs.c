@@ -17143,11 +17143,7 @@ towerseg_meet_segs(DyadicCtx *ctx, const Edge *p, const Edge *q,
   {
     /* A crossing interior to both: (P1 - P0) x (Q1 - Q0) is the orientation
      * of P0, P1, Q1 less that of P0, P1, Q0, of the sign of the former */
-    memset(&out[0], 0, sizeof(TowerMeet));
-    out[0].m.kind = MEET_LINES;
-    out[0].m.p = p; out[0].m.q = q;
-    out[0].end_p = out[0].end_q = -1;
-    out[0].sign = o[1];
+    towerseg_crossing_meet(&out[0], p, q, o[1]);
     return 1;
   }
   if (o[0] == 0 && o[1] == 0)
@@ -17264,6 +17260,73 @@ towerseg_meet_circle(DyadicCtx *ctx, const Edge *p, const Edge *q,
   return n;
 }
 
+static bool towerseg_end_filter(const Edge *e, bool end, double ox,
+  double oy, ArcsegFilter *fx, ArcsegFilter *fy);
+
+/* The sign of the orientation of three ends, read off filtered values from
+ * one origin (#towerseg_end_filter): 1 or -1, 2 where the bound holds zero
+ * (#arcseg_f_sign) */
+static inline int
+filter_orient(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by, ArcsegFilter cx, ArcsegFilter cy)
+{
+  return arcseg_f_sign(arcseg_f_cross(arcseg_f_sub(bx, ax),
+    arcseg_f_sub(by, ay), arcseg_f_sub(cx, ax), arcseg_f_sub(cy, ay)));
+}
+
+/* The origin the filtered ends of a meeting are read from: the centre the
+ * first end of @p p is built on, or that end itself where it is a double */
+static inline void
+towerseg_filter_origin(const Edge *p, double *ox, double *oy)
+{
+  const TangentPoint *s = p->from;
+  *ox = s ? (s->k ? s->c2x : s->c1x) : p->x1;
+  *oy = s ? (s->k ? s->c2y : s->c1y) : p->y1;
+  return;
+}
+
+/* The two ends of each of two segments between tangent points as filtered
+ * values from an origin (#towerseg_end_filter), the filtered twin of
+ * #towerseg_ends: those of @p p first, false where one is not read */
+static bool
+towerseg_ends_filter(const Edge *p, const Edge *q, double ox, double oy,
+  ArcsegFilter ex[4], ArcsegFilter ey[4])
+{
+  return towerseg_end_filter(p, false, ox, oy, &ex[0], &ey[0]) &&
+    towerseg_end_filter(p, true, ox, oy, &ex[1], &ey[1]) &&
+    towerseg_end_filter(q, false, ox, oy, &ex[2], &ey[2]) &&
+    towerseg_end_filter(q, true, ox, oy, &ex[3], &ey[3]);
+}
+
+/* How two segments between tangent points meet where the doubles decide the
+ * four orientations of the ends of each against the other: none where one
+ * lies wholly on a side of the other, one crossing interior to both where
+ * each separates the ends of the other, as #towerseg_meet_segs answers them;
+ * -3 where an orientation is not told, or an end of either lies on the
+ * other, which #towerseg_meet_segs decides */
+static int
+towerseg_meet_filter(const Edge *p, const Edge *q, TowerMeet *out)
+{
+  /* The four ends as #towerseg_meet_segs reads them in its tower
+   * (#towerseg_ends_filter) */
+  double ox, oy;
+  ArcsegFilter ex[4], ey[4];
+  towerseg_filter_origin(p, &ox, &oy);
+  if (! towerseg_ends_filter(p, q, ox, oy, ex, ey))
+    return -3;
+  const int o[4] = {
+    filter_orient(ex[0], ey[0], ex[1], ey[1], ex[2], ey[2]),
+    filter_orient(ex[0], ey[0], ex[1], ey[1], ex[3], ey[3]),
+    filter_orient(ex[2], ey[2], ex[3], ey[3], ex[0], ey[0]),
+    filter_orient(ex[2], ey[2], ex[3], ey[3], ex[1], ey[1])};
+  if (o[0] == 2 || o[1] == 2 || o[2] == 2 || o[3] == 2)
+    return -3;
+  if (o[0] == o[1] || o[2] == o[3])
+    return 0;
+  towerseg_crossing_meet(&out[0], p, q, o[1]);
+  return 1;
+}
+
 static int
 towerseg_meet_pred(DyadicCtx *ctx, const void *arg)
 {
@@ -17294,6 +17357,14 @@ int
 towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2])
 {
   assert(p); assert(q); assert(out);
+  /* Two segments whose four orientations the doubles decide are apart or
+   * cross within both, as #towerseg_meet_segs reads the signs */
+  if (! q->centred)
+  {
+    int n = towerseg_meet_filter(p, q, out);
+    if (n >= 0)
+      return n;
+  }
   TowersegMeetArg arg = {p, q, out};
   int r = dyadic_pred_run(towerseg_meet_pred, &arg);
   return (r == 2) ? -2 : ((r == 3) ? 2 : r);
@@ -18156,6 +18227,78 @@ offset_lines_cross_bounds(const TangentPoint *p, const TangentPoint *q,
       &box[2], &box[3]);
 }
 
+/* The offset on the side s of d = C2 - C1, C1 and C2 the centres of
+ * @p tp, at the distance r of its radius, as the line N . (X - O) = H of
+ * filtered values, read from the centres rather than from the points:
+ * N = rot(d), H = s r |d| + N . (C1 - O), as #filter_corner_normal reads a
+ * corner from them */
+static void
+filter_offset_line(const TangentPoint *tp, int s, double ox, double oy,
+  ArcsegFilter *nx, ArcsegFilter *ny, ArcsegFilter *h)
+{
+  ArcsegFilter dx = arcseg_f_diff(tp->c2x, tp->c1x);
+  ArcsegFilter dy = arcseg_f_diff(tp->c2y, tp->c1y);
+  ArcsegFilter r = {tp->r1, 0.0};
+  *nx = arcseg_f_scale(dy, -1.0);
+  *ny = dx;
+  *h = arcseg_f_scale(arcseg_f_mul(r, tower_f_sqrt(arcseg_f_dot(dx, dy, dx,
+    dy))), (double) s);
+  if (tp->c1x != ox || tp->c1y != oy)
+    *h = arcseg_f_add(*h, arcseg_f_dot(*nx, *ny, arcseg_f_diff(tp->c1x, ox),
+      arcseg_f_diff(tp->c1y, oy)));
+  return;
+}
+
+/* The corner of the offsets on the sides s1 of d1 and s2 of d2 of two
+ * segments sharing a centre V, at one distance, of lengths l1 and l2: their
+ * unit normals u = s rot(d) / |d| multiplied through by l1 l2, the normal
+ * n = s1 l2 rot(d1) + s2 l1 rot(d2) and den = l1 l2 + s1 s2 d1 . d2, so that
+ * the two offsets cross at V + r n / den and the chord between their points
+ * on the circle about V is n . (X - V) = r den, as #filter_offset_line reads
+ * one offset */
+static void
+filter_corner_normal(ArcsegFilter d1x, ArcsegFilter d1y, int s1,
+  ArcsegFilter d2x, ArcsegFilter d2y, int s2, ArcsegFilter *nx,
+  ArcsegFilter *ny, ArcsegFilter *den)
+{
+  ArcsegFilter l1 = tower_f_sqrt(arcseg_f_dot(d1x, d1y, d1x, d1y));
+  ArcsegFilter l2 = tower_f_sqrt(arcseg_f_dot(d2x, d2y, d2x, d2y));
+  ArcsegFilter w1 = arcseg_f_scale(l2, (double) s1);
+  ArcsegFilter w2 = arcseg_f_scale(l1, (double) s2);
+  *nx = arcseg_f_scale(arcseg_f_add(arcseg_f_mul(w1, d1y),
+    arcseg_f_mul(w2, d2y)), -1.0);
+  *ny = arcseg_f_add(arcseg_f_mul(w1, d1x), arcseg_f_mul(w2, d2x));
+  *den = arcseg_f_add(arcseg_f_mul(l1, l2),
+    arcseg_f_scale(arcseg_f_dot(d1x, d1y, d2x, d2y), (double) (s1 * s2)));
+  return;
+}
+
+/* The line through A and B, filtered values taken from an origin, as
+ * N . Y = H with N = rot(B - A) and H = N . A, the form
+ * #filter_offset_line writes an offset in */
+static void
+filter_line_through(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by, ArcsegFilter *nx, ArcsegFilter *ny, ArcsegFilter *h)
+{
+  *nx = arcseg_f_scale(arcseg_f_sub(by, ay), -1.0);
+  *ny = arcseg_f_sub(bx, ax);
+  *h = arcseg_f_dot(*nx, *ny, ax, ay);
+  return;
+}
+
+/* The crossing of the lines N1 . Y = H1 and N2 . Y = H2 of filtered values,
+ * Y = X - O taken from an origin, by Cramer's rule, as #filter_div divides:
+ * false where the bound holds the determinant zero */
+static bool
+filter_lines_cross(ArcsegFilter n1x, ArcsegFilter n1y, ArcsegFilter h1,
+  ArcsegFilter n2x, ArcsegFilter n2y, ArcsegFilter h2, ArcsegFilter *yx,
+  ArcsegFilter *yy)
+{
+  ArcsegFilter det = arcseg_f_cross(n1x, n1y, n2x, n2y);
+  return filter_div(arcseg_f_cross(h1, h2, n1y, n2y), det, yx) &&
+    filter_div(arcseg_f_cross(n1x, n2x, h1, h2), det, yy);
+}
+
 /* The crossing of two segments between tangent points that are offsets of
  * the segments between the centres of pairs of circles of one radius
  * (#towerseg_offset), and a box holding it exactly, read off the doubles
@@ -18188,47 +18331,27 @@ offset_lines_bounds(const MeetPoint *m, double *x, double *y, double box[4])
   if (shared ? offset_lines_shared_bounds(p, q, sp, sq, vx, vy, x, y, box) :
       offset_lines_cross_bounds(p, q, sp, sq, x, y, box))
     return true;
-  ArcsegFilter dpx = arcseg_f_diff(p->c2x, p->c1x);
-  ArcsegFilter dpy = arcseg_f_diff(p->c2y, p->c1y);
-  ArcsegFilter dqx = arcseg_f_diff(q->c2x, q->c1x);
-  ArcsegFilter dqy = arcseg_f_diff(q->c2y, q->c1y);
-  ArcsegFilter rp = {p->r1, 0.0}, rq = {q->r1, 0.0};
-  ArcsegFilter lp = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(dpx, dpx),
-    arcseg_f_mul(dpy, dpy)));
-  ArcsegFilter lq = tower_f_sqrt(arcseg_f_add(arcseg_f_mul(dqx, dqx),
-    arcseg_f_mul(dqy, dqy)));
+  ArcsegFilter fx, fy;
   if (shared)
   {
-    /* With the unit normals s rot(d) / |d| multiplied through by |dp| |dq|:
-     * r (sp |dq| rot(dp) + sq |dp| rot(dq)) / (|dp| |dq| + sp sq dp . dq) */
-    ArcsegFilter wp = arcseg_f_scale(lq, (double) sp);
-    ArcsegFilter wq = arcseg_f_scale(lp, (double) sq);
-    ArcsegFilter nx = arcseg_f_scale(arcseg_f_add(arcseg_f_mul(wp, dpy),
-      arcseg_f_mul(wq, dqy)), -1.0);
-    ArcsegFilter ny = arcseg_f_add(arcseg_f_mul(wp, dpx),
-      arcseg_f_mul(wq, dqx));
-    ArcsegFilter den = arcseg_f_add(arcseg_f_mul(lp, lq),
-      arcseg_f_scale(arcseg_f_add(arcseg_f_mul(dpx, dqx),
-        arcseg_f_mul(dpy, dqy)), (double) (sp * sq)));
-    ArcsegFilter fx, fy;
+    /* The corner of the two offsets about V (#filter_corner_normal) */
+    ArcsegFilter dpx = arcseg_f_diff(p->c2x, p->c1x);
+    ArcsegFilter dpy = arcseg_f_diff(p->c2y, p->c1y);
+    ArcsegFilter dqx = arcseg_f_diff(q->c2x, q->c1x);
+    ArcsegFilter dqy = arcseg_f_diff(q->c2y, q->c1y);
+    ArcsegFilter rp = {p->r1, 0.0}, nx, ny, den;
+    filter_corner_normal(dpx, dpy, sp, dqx, dqy, sq, &nx, &ny, &den);
     if (! filter_div(arcseg_f_mul(rp, nx), den, &fx) ||
         ! filter_div(arcseg_f_mul(rp, ny), den, &fy))
       return false;
     return filter_point_bounds(vx, vy, fx, fy, x, y, box);
   }
+  /* The two lines from the first centre O of the first */
   double ox = p->c1x, oy = p->c1y;
-  ArcsegFilter ax = arcseg_f_diff(q->c1x, ox), ay = arcseg_f_diff(q->c1y, oy);
-  ArcsegFilter hp = arcseg_f_scale(arcseg_f_mul(rp, lp), (double) sp);
-  ArcsegFilter hq = arcseg_f_add(arcseg_f_sub(arcseg_f_mul(dqx, ay),
-    arcseg_f_mul(dqy, ax)), arcseg_f_scale(arcseg_f_mul(rq, lq),
-    (double) sq));
-  ArcsegFilter den = arcseg_f_sub(arcseg_f_mul(dpx, dqy),
-    arcseg_f_mul(dpy, dqx));
-  ArcsegFilter fx, fy;
-  if (! filter_div(arcseg_f_sub(arcseg_f_mul(hp, dqx),
-        arcseg_f_mul(hq, dpx)), den, &fx) ||
-      ! filter_div(arcseg_f_sub(arcseg_f_mul(hp, dqy),
-        arcseg_f_mul(hq, dpy)), den, &fy))
+  ArcsegFilter npx, npy, hp, nqx, nqy, hq;
+  filter_offset_line(p, sp, ox, oy, &npx, &npy, &hp);
+  filter_offset_line(q, sq, ox, oy, &nqx, &nqy, &hq);
+  if (! filter_lines_cross(npx, npy, hp, nqx, nqy, hq, &fx, &fy))
     return false;
   return filter_point_bounds(ox, oy, fx, fy, x, y, box);
 }
@@ -18290,6 +18413,83 @@ offset_line_circle_plain(const MeetPoint *m, int s, double *x, double *y,
   return plain_quotient_point(m->q->cx, nx, nex, l, le, x, &box[0],
       &box[1]) &&
     plain_quotient_point(m->q->cy, ny, ney, l, le, y, &box[2], &box[3]);
+}
+
+/* An end of a segment between tangent points as a filtered value from an
+ * origin O, which is a double: for a point where the common tangent of two
+ * circles of one radius touches one, its centre C less O, each difference
+ * of doubles, plus its offset r (along d + side rot(d)) / |d| as
+ * #tangent_point_bounds reads it, so that its error is a few units in the
+ * last place of the offset and of C - O rather than of the point; for a
+ * segment whose ends are its doubles, the end less O. False for two radii,
+ * for the end of the offset of an arc, or where the squares leave the range
+ * the bound holds in */
+static bool
+towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
+  ArcsegFilter *fx, ArcsegFilter *fy)
+{
+  const TangentPoint *tp = end ? e->to : e->from;
+  if (! tp)
+  {
+    *fx = arcseg_f_diff(end ? e->x2 : e->x1, ox);
+    *fy = arcseg_f_diff(end ? e->y2 : e->y1, oy);
+    return true;
+  }
+  if (tp->r1 != tp->r2 || tp->arc)
+    return false;
+  double cx = tp->k ? tp->c2x : tp->c1x, cy = tp->k ? tp->c2y : tp->c1y;
+  *fx = arcseg_f_diff(cx, ox);
+  *fy = arcseg_f_diff(cy, oy);
+  /* A circle of radius zero touches its tangent at its centre */
+  if (tp->r1 == 0.0)
+    return true;
+  ArcsegFilter dx = arcseg_f_diff(tp->c2x, tp->c1x);
+  ArcsegFilter dy = arcseg_f_diff(tp->c2y, tp->c1y);
+  ArcsegFilter d2 = arcseg_f_dot(dx, dy, dx, dy);
+  if (! (d2.v > 0x1p-900 && d2.v < 0x1p900))
+    return false;
+  ArcsegFilter l, r = {tp->r1, 0.0};
+  if (! filter_div(r, tower_f_sqrt(d2), &l))
+    return false;
+  ArcsegFilter f = arcseg_f_scale(l, (double) tp->side);
+  *fx = arcseg_f_sub(*fx, arcseg_f_mul(f, dy));
+  *fy = arcseg_f_add(*fy, arcseg_f_mul(f, dx));
+  if (tp->along)
+  {
+    ArcsegFilter g = arcseg_f_scale(l, (double) tp->along);
+    *fx = arcseg_f_add(*fx, arcseg_f_mul(g, dx));
+    *fy = arcseg_f_add(*fy, arcseg_f_mul(g, dy));
+  }
+  return true;
+}
+
+/* The crossing of the lines of two segments between tangent points that
+ * #offset_lines_bounds does not read, as the chords of a bevel join and its
+ * segments to a vertex are, and a box holding it exactly, read off their
+ * ends with a bound on their error (#towerseg_end_filter) as
+ * #meet_point_bounds_pred reads a tower: from a centre O the first starts
+ * from, A + t (B - A) with t = (C - A) x (D - C) / ((B - A) x (D - C)) for
+ * the ends A, B of the first and C, D of the second. False where a bound is
+ * wider than a few units in the last place, as where the lines are nearly
+ * parallel, which the tower places instead */
+static bool
+tangent_lines_bounds(const MeetPoint *m, double *x, double *y, double box[4])
+{
+  if (! m->p || ! m->q || m->p->centred || m->q->centred ||
+      m->p->etype == EDGE_LINEARC || m->p->etype == EDGE_POLYARC ||
+      m->q->etype == EDGE_LINEARC || m->q->etype == EDGE_POLYARC)
+    return false;
+  double ox, oy;
+  towerseg_filter_origin(m->p, &ox, &oy);
+  /* The lines through their ends (#towerseg_ends_filter) */
+  ArcsegFilter n1x, n1y, h1, n2x, n2y, h2, yx, yy;
+  ArcsegFilter ex[4], ey[4];
+  if (! towerseg_ends_filter(m->p, m->q, ox, oy, ex, ey))
+    return false;
+  filter_line_through(ex[0], ey[0], ex[1], ey[1], &n1x, &n1y, &h1);
+  filter_line_through(ex[2], ey[2], ex[3], ey[3], &n2x, &n2y, &h2);
+  return filter_lines_cross(n1x, n1y, h1, n2x, n2y, h2, &yx, &yy) &&
+    filter_point_bounds(ox, oy, yx, yy, x, y, box);
 }
 
 /* The meeting of an offset of the segment between the centres of a pair of
@@ -18426,8 +18626,9 @@ equal_circles_bounds(const MeetPoint *m, double *x, double *y, double box[4])
  * is read off the doubles with a bound on their error
  * (#tangent_point_bounds), and so, where the bound is tight, are the
  * crossing of two offsets of segments between the centres of such circles
- * (#offset_lines_bounds), the meeting of such an offset with a circle
- * (#offset_line_circle_bounds) and the crossing of two circles of one
+ * (#offset_lines_bounds), that of any two other segments between such
+ * points (#tangent_lines_bounds), the meeting of such an offset with a
+ * circle (#offset_line_circle_bounds) and the crossing of two circles of one
  * radius (#equal_circles_bounds); any other is placed in its tower
  */
 bool
@@ -18436,7 +18637,8 @@ meet_point_bounds(const MeetPoint *m, double *x, double *y, double box[4])
   assert(m); assert(x); assert(y); assert(box);
   if (m->kind == MEET_TANGENT && tangent_point_bounds(m->tp, x, y, box))
     return true;
-  if (m->kind == MEET_LINES && offset_lines_bounds(m, x, y, box))
+  if (m->kind == MEET_LINES && (offset_lines_bounds(m, x, y, box) ||
+      tangent_lines_bounds(m, x, y, box)))
     return true;
   if (m->kind == MEET_LINECIRCLE && offset_line_circle_bounds(m, x, y, box))
     return true;

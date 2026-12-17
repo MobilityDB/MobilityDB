@@ -2042,6 +2042,24 @@ arcseg_f_scale(ArcsegFilter a, double k)
   return r;
 }
 
+/* The cross product a x b of two filtered vectors, as #ival_cross reads two
+ * intervals */
+static inline ArcsegFilter
+arcseg_f_cross(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by)
+{
+  return arcseg_f_sub(arcseg_f_mul(ax, by), arcseg_f_mul(ay, bx));
+}
+
+/* The dot product a . b of two filtered vectors, as #ival_dot reads two
+ * intervals */
+static inline ArcsegFilter
+arcseg_f_dot(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by)
+{
+  return arcseg_f_add(arcseg_f_mul(ax, bx), arcseg_f_mul(ay, by));
+}
+
 /* The sign a filtered value carries, or 2 where its bound cannot tell. The
  * bound is computed in doubles, hence the margin, as #polynomial_sign_exact
  * reads its own */
