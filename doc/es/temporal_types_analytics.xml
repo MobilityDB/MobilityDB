@@ -22,7 +22,7 @@
 minDistSimplify({tfloat,tgeo},mindist float) → {tfloat,tgeo}
 minTimeDeltaSimplify({tfloat,tgeo},mint interval) → {tfloat,tgeo}
 </programlisting>
-				<para>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
+				<para>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente. Para un punto temporal geográfico <varname>minDistSimplify</varname> genera un error, ya que la distancia sobre el esferoide no tiene una respuesta exacta: el punto se transforma a un sistema de coordenadas plano antes de simplificarlo. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT minDistSimplify(tfloat '[1@2001-01-01,2@2001-01-02,3@2001-01-04,4@2001-01-05]', 1);
 -- [1@2001-01-01, 3@2001-01-04, 4@2001-01-05]
@@ -53,7 +53,7 @@ maxDistSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
 douglasPeuckerSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
   syncdist boolean=true) → {tfloat,tgeompoint,tgeometry}
 </programlisting>
-				<para>La diferencia entre las dos funciones es que <varname>maxDistSimplify</varname> usa una versión del algoritmo de un solo recorrido, mientras que <varname>douglasPeuckerSimplify</varname> usa el algoritmo recursivo estándar. La función elimina los valores or los puntos cuya distancia es menor que la distancia pasada como segundo argumento. En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. El tercer argumento se aplica solo a puntos temporales y especifica si se utiliza la distancia espacial o la distancia  sincronizada. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
+				<para>La diferencia entre las dos funciones es que <varname>maxDistSimplify</varname> usa una versión del algoritmo de un solo recorrido, mientras que <varname>douglasPeuckerSimplify</varname> usa el algoritmo recursivo estándar. La función elimina los valores o los puntos cuya distancia es menor o igual que la distancia pasada como segundo argumento. En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente y, entre los valores a la misma distancia máxima, se mantiene el primero. El tercer argumento se aplica solo a puntos temporales y especifica si se utiliza la distancia espacial o la distancia sincronizada. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- Only synchronous distance for temporal floats
 SELECT maxDistSimplify(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 3@2001-01-04,
@@ -76,7 +76,7 @@ SELECT asText(douglasPeuckerSimplify(tgeompoint '[Point(1 1)@2001-01-01,
 -- [POINT(1 1)@2001-01-01, POINT(6 1)@2001-01-06, POINT(7 4)@2001-01-07]
 </programlisting>
 				<para>
-					La diferencia entre la distancia espacial y la distancia sincronizada se ilustra en los dos últimos ejemplos anteriores y en la <xref linkend="dist_vs_sed" />. En el primer ejemplo, que usa la distancia espacial, se elimina el segundo instante ya que la distancia perperdicular entre <varname>POINT(2 2)</varname> y la línea definida por <varname>POINT(1 1)</varname> y <varname>POINT(7 4)</varname> es igual a 2.23. Por el contrario, en el segundo ejemplo se mantiene el segundo instante dado que la proyección de <varname>Point(6 2)</varname> en la marca de tiempo <varname >2001-01-06</varname> sobre el segmento de línea temporal da como resultado <varname>Point(6 3.5)</varname> y la distancia entre el punto original y su proyección es 2.5.
+					La diferencia entre la distancia espacial y la distancia sincronizada se ilustra en los dos últimos ejemplos anteriores y en la <xref linkend="dist_vs_sed" />. En el primer ejemplo, que usa la distancia espacial, se elimina el segundo instante ya que la distancia perpendicular entre <varname>POINT(6 1)</varname> y la línea definida por <varname>POINT(1 1)</varname> y <varname>POINT(7 4)</varname> es igual a 2.24. Por el contrario, en el segundo ejemplo se mantiene el segundo instante dado que la proyección de <varname>POINT(6 1)</varname> en la marca de tiempo <varname>2001-01-06</varname> sobre el segmento de línea temporal da como resultado <varname>POINT(6 3.5)</varname> y la distancia entre el punto original y su proyección es 2.5.
 				</para>
 				<figure xml:id="dist_vs_sed">
 					<title>Diferencia entre la distancia espacial y la distancia sincronizada.</title>

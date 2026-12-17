@@ -48,6 +48,7 @@
 
 /*****************************************************************************/
 
+extern void point_coords_get(Datum point, int ndims, double *c);
 extern bool point3d_min_dist(const POINT3DZ *p1, const POINT3DZ *p2,
   const POINT3DZ *p3, const POINT3DZ *p4, double *fraction);
 

@@ -8698,6 +8698,245 @@ dist_cands_grow(DistCands *s)
   return;
 }
 
+/*****************************************************************************
+ * The farthest point from a segment
+ *****************************************************************************/
+
+/**
+ * @brief Bound in doubles the distance of a point at a timestamp, as the
+ * search @p s measures it, and return false where it bounds nothing
+ * @details The distance to the segment is bounded by #point_segment_bounds.
+ * The synchronized distance, in one, two or three coordinates, is that to the
+ * point at `l = (t - s0) / (s1 - s0)`, with `w = p - a` and `u = b - a`, a
+ * parameter rounded within `3e` of its value, `e` the unit roundoff 2^-53:
+ * the difference `(a - p) + l u` is then within `4e (|w| + |u|)` of its
+ * value in each coordinate, and the root of the rounded sum of squares within
+ * `2e` of it relatively, so the computed distance `d` is within
+ * `8e (|w|_1 + |u|_1) + 3e d` of the exact one, and the bounds stand
+ * `32 DBL_EPSILON` times those magnitudes on either side, as those of
+ * #point_segment_bounds stand
+ * @param[in] s The search
+ * @param[in] p The point
+ * @param[in] t Its timestamp, read by the synchronized distance
+ * @param[out] lo,hi The bounds, @p lo not negative
+ * @return false where a magnitude leaves the range in which every product
+ * above is a normal double, which leaves the distance to the exact kernels
+ */
+static bool
+farthest_dist_bounds(const FarthestCands *s, const double *p, int64 t,
+  double *lo, double *hi)
+{
+  if (! s->sync)
+  {
+    if (! point_segment_bounds(p, s->a, s->b, s->ndims, 0.0, lo, hi))
+      return false;
+    *lo = fmax(*lo, 0.0);
+    return true;
+  }
+  double w1 = 0.0, u1 = 0.0;
+  for (int i = 0; i < s->ndims; i++)
+  {
+    w1 += fabs(p[i] - s->a[i]);
+    u1 += fabs(s->b[i] - s->a[i]);
+  }
+  double m = fmax(w1, u1);
+  if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-480))
+    return false;
+  double l = (double) (t - s->s0) / (double) (s->s1 - s->s0), sq = 0.0;
+  for (int i = 0; i < s->ndims; i++)
+  {
+    double v = (s->a[i] - p[i]) + l * (s->b[i] - s->a[i]);
+    sq += v * v;
+  }
+  double d = sqrt(sq);
+  double delta = 32.0 * DBL_EPSILON * (w1 + u1 + d);
+  *lo = fmax(d - delta, 0.0);
+  *hi = d + delta;
+  return true;
+}
+
+/**
+ * @brief Set the exact square of the distance of a point at a timestamp, as
+ * the search @p s measures it, to `n / d` with `d` positive
+ * @details The squares of what #farthest_dist_bounds bounds, held exactly: the
+ * synchronized one as #point_motion_squares holds a position, a dot product
+ * of integer coefficients and input doubles, the one to the segment as
+ * #point_segment_square_exact holds it
+ */
+static void
+farthest_square_exact(DyadicWideArena *ar, const FarthestCands *s,
+  const double *p, int64 t, const DyadicWide **n, const DyadicWide **d)
+{
+  if (s->sync)
+  {
+    /* Q - D p = (s1 - t) a + (t - s0) b + (s0 - s1) p */
+    DyadicWide *k[3], *v[3] = {NULL, NULL, NULL};
+    k[0] = dyadic_wide_of_int64(ar, s->s1 - t);
+    k[1] = dyadic_wide_of_int64(ar, t - s->s0);
+    k[2] = dyadic_wide_of_int64(ar, s->s0 - s->s1);
+    for (int i = 0; i < s->ndims; i++)
+    {
+      const double val[3] = {s->a[i], s->b[i], p[i]};
+      DyadicWide *x[3];
+      wide_vec_of_double(ar, val, x, 3);
+      v[i] = wide_dot(ar, k, x, 3);
+    }
+    *n = wide_dot(ar, v, v, s->ndims);
+    *d = dyadic_wide_mul(ar, k[2], k[2]);
+    return;
+  }
+  DyadicWide *wp[3], *wa[3], *wb[3];
+  wide_vec_of_double(ar, p, wp, s->ndims);
+  wide_vec_of_double(ar, s->a, wa, s->ndims);
+  wide_vec_of_double(ar, s->b, wb, s->ndims);
+  (void) point_segment_square_exact(ar, wp, wa, wb, s->ndims, n, d);
+  return;
+}
+
+/**
+ * @brief Answer exactly a candidate of the farthest point that the running
+ * maximum holds by its bounds (#dist_cands_settle)
+ * @details The candidate answers the greatest where its square exceeds that
+ * of the one answering it, or equals it at an earlier place, so a tie keeps
+ * the first point. The distances are compared on their bounds
+ * (#farthest_dist_bounds), and exactly, as the squares `n1 / d1` and
+ * `n2 / d2` by `n1 d2` against `n2 d1` (#farthest_square_exact), only where
+ * the bounds meet. The maximum then holds the lower bound of the greatest,
+ * negated
+ */
+static bool
+farthest_cands_held(DistCands *t, const void *payload)
+{
+  FarthestCands *s = (FarthestCands *) t;
+  const FarthestCand *c = payload;
+  const FarthestCand *b = &s->bestcand;
+  bool farther;
+  if (! s->found || c->lo > b->hi)
+    farther = true;
+  else if (c->hi < b->lo)
+    farther = false;
+  else
+  {
+    DyadicWideArena arena, *ar = &arena;
+    dyadic_wide_arena_init(ar);
+    const DyadicWide *n1, *d1, *n2, *d2;
+    farthest_square_exact(ar, s, c->p, c->t, &n1, &d1);
+    farthest_square_exact(ar, s, b->p, b->t, &n2, &d2);
+    int cmp = dyadic_wide_product_cmp(ar, n1, d2, n2, d1);
+    dyadic_wide_arena_free(ar);
+    farther = cmp > 0 || (cmp == 0 && c->idx < b->idx);
+  }
+  if (farther)
+  {
+    s->bestcand = *c;
+    s->found = true;
+    t->best = - c->lo;
+  }
+  return false;
+}
+
+/**
+ * @brief Set up the candidates of the point farthest from a segment, none
+ * offered
+ * @param[out] s The candidates
+ * @param[in] a,b Ends of the segment, of @p ndims values
+ * @param[in] s0,s1 Their timestamps, read by the synchronized distance
+ * @param[in] ndims Number of values of a point, 1, 2 or 3; 1 only for the
+ * synchronized distance
+ * @param[in] sync True for the distance to the point moving along the segment
+ * at the timestamp of each point, false for the distance to the segment
+ * @pre `s0 < s1` for the synchronized distance
+ */
+void
+farthest_cands_init(FarthestCands *s, const double *a, const double *b,
+  int64 s0, int64 s1, int ndims, bool sync)
+{
+  assert(ndims >= 1 && ndims <= 3);
+  assert(sync || ndims >= 2);
+  assert(! sync || s0 < s1);
+  dist_cands_init(&s->t, sizeof(FarthestCand), DIST_MAX, 0.0, -INFINITY);
+  for (int i = 0; i < ndims; i++)
+  {
+    s->a[i] = a[i];
+    s->b[i] = b[i];
+  }
+  s->s0 = s0;
+  s->s1 = s1;
+  s->ndims = ndims;
+  s->sync = sync;
+  s->found = false;
+  return;
+}
+
+/**
+ * @brief Offer a point at a timestamp to the candidates of the farthest point
+ * @details The point is held by the bounds of its distance
+ * (#farthest_dist_bounds), 0 and infinity where they bound nothing
+ * @param[in,out] s The candidates
+ * @param[in] p The point
+ * @param[in] t Its timestamp, within those of the segment for the
+ * synchronized distance
+ * @param[in] idx Its place, increasing along the points offered
+ */
+void
+farthest_cands_push(FarthestCands *s, const double *p, int64 t, int idx)
+{
+  double lo, hi;
+  if (! farthest_dist_bounds(s, p, t, &lo, &hi))
+  {
+    lo = 0.0;
+    hi = INFINITY;
+  }
+  FarthestCand *c = dist_cands_push(&s->t, lo, hi);
+  for (int i = 0; i < s->ndims; i++)
+    c->p[i] = p[i];
+  c->t = t;
+  c->idx = idx;
+  c->lo = lo;
+  c->hi = hi;
+  return;
+}
+
+/**
+ * @brief Return the exact sign of the distance of the farthest point offered
+ * less a radius, and release the candidates
+ * @details The candidates whose bounds reach the greatest are answered
+ * exactly (#farthest_cands_held), so the farthest point is the first among
+ * equally far points. The sign is read on the bounds of its distance, and
+ * where they hold @p r exactly, as the sign of `n - r^2 d` for its square
+ * `n / d`
+ * @param[in] s The candidates
+ * @param[in] r Radius, not negative
+ * @param[out] idx Place of the farthest point, -1 where none is offered
+ * @return -1, 0 or 1; -1 where no point is offered
+ */
+int
+farthest_cands_settle(FarthestCands *s, double r, int *idx)
+{
+  assert(r >= 0.0);
+  dist_cands_settle(&s->t, &farthest_cands_held, -INFINITY, -INFINITY);
+  dist_cands_free(&s->t);
+  if (! s->found)
+  {
+    *idx = -1;
+    return -1;
+  }
+  const FarthestCand *b = &s->bestcand;
+  *idx = b->idx;
+  if (b->lo > r)
+    return 1;
+  if (b->hi < r)
+    return -1;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *n, *d, *wr = dyadic_wide_of_double(ar, r);
+  farthest_square_exact(ar, s, b->p, b->t, &n, &d);
+  int sign = dyadic_wide_cmp(n,
+    dyadic_wide_mul(ar, dyadic_wide_mul(ar, wr, wr), d));
+  dyadic_wide_arena_free(ar);
+  return sign;
+}
+
 /**
  * @brief Return true where two pairs of points are the same pair, in either
  * order (#point_eq)
@@ -10185,7 +10424,7 @@ segment_distance_unscaled(const double *a, const double *b, const double *c,
   double margin;
   bool filter = geom_distance_filter(big, &margin);
   DistCands s;
-  dist_cands_init(&s, sizeof(SegmentEnd), 0.0, INFINITY);
+  dist_cands_init(&s, sizeof(SegmentEnd), DIST_MIN, 0.0, INFINITY);
   for (int i = 0; i < 4; i++)
   {
     double lo = filter ? sqrt(point_segment_distance_sqr_approx(pt[i][0],
