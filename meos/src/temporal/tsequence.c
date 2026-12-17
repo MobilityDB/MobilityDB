@@ -3498,8 +3498,9 @@ tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
  * that value. A float crossing and its instant are decided exactly
  * (#tfloatsegm_crossing), a planar point meeting likewise
  * (#tgeompointsegm_crossing), and a geography point meets the value where
- * the doubles of the ends prove it (#tgeogpointsegm_crossing), each dated at
- * the microsecond nearest to it. The other types locate the value on the
+ * the doubles of the ends prove it (#tgeogpointsegm_crossing), and a pose is
+ * placed on the segment exactly (#tposesegm_crossing), each dated at the
+ * microsecond nearest to it. The other types locate the value on the
  * segment (#datumsegm_locate) and date it by the fraction of the period
  * truncated to the microsecond; an instant that is a bound belongs to the
  * bound, where the callers compare the values of the segment, as
@@ -3564,6 +3565,13 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
     return 1;
   }
 #endif /* NPOINT */
+#if POSE
+  /* A pose is placed on the segment exactly and its instant dated at the
+   * microsecond nearest to it (#tposesegm_crossing) */
+  if (temptype == T_TPOSE)
+    return tposesegm_intersection_value(start, end, value, lower, upper, t1,
+      t2);
+#endif /* POSE */
 #if POINTCLOUD
   /* A point cloud point meets the value where the segment standing still at
    * it meets the segment, every dimension of the schema at once */

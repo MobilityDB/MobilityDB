@@ -1656,6 +1656,24 @@ FROM t;
  Pose(POINT(0 0),2.51861) | t        | t
 (1 row)
 
+-- The instant a segment takes a pose is the microsecond nearest to the exact
+-- one: the value a segment reads at 00:01 is taken at 00:01, though the
+-- segment reaches it a fraction of a microsecond earlier, in 2D and in 3D
+-- turning about Y at rest
+WITH t(tp) AS (SELECT tpose '[Pose(Point(0 0), -1.536001909346121)@2001-01-01 00:00:00, Pose(Point(0 0), -2.299054179077613)@2001-01-01 00:00:02]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
+                           astext                            
+-------------------------------------------------------------
+ {[Pose(POINT(0 0),-1.917528)@Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
+WITH t(tp) AS (SELECT tpose '[Pose(Point(1 1 1), 0.9976541772363557, 0, 0.06845540623537405, 0)@2001-01-01 00:00:00, Pose(Point(1 1 1), 0.8374520127363257, 0, -0.546510865732674, 0)@2001-01-01 00:00:03]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
+                                    astext                                     
+-------------------------------------------------------------------------------
+ {[Pose(POINT Z (1 1 1),0.989206,0,-0.146529,0)@Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
 SELECT asText(minusValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', poseset '{"Pose(Point(1 1), 0.5)"}'));
  astext 
 --------
