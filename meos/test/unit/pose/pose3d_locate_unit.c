@@ -31,15 +31,14 @@
  * @file
  * @brief Whether a 3D pose lies on a segment whose position stands still is
  * decided exactly on its quaternion, #posesegm_locate and #ever_eq_tpose_pose
- * @details A 3D pose segment interpolates its quaternion from q1 to q2 by
- * #posesegm_interpolate, normalized linearly (NLERP) where the two are close,
- * by SLERP elsewhere, and both curves run in the plane of q1 and q2 along the
- * short arc between them. A segment whose position stands still therefore
- * takes a pose where its quaternion lies in that plane strictly between the
- * two, a question of signs of the input doubles. On a segment turning about
- * the X axis from q1 = (1, 0, 0, 0), by 0.02 (NLERP) and by 0.5 (SLERP), the
- * quaternion at half the angle is taken, while the quaternion at the same
- * angle to q1 but rotated off the plane, and the one past the end, are not.
+ * @details A 3D pose segment turns its quaternion from q1 to q2 about one
+ * axis at one rate by #posesegm_interpolate, at every angle. A segment whose
+ * position stands still therefore takes a pose where its quaternion turns
+ * from q1 about that axis, in its direction, by less than the segment's
+ * angle, a question of signs of the input doubles. On a segment turning about
+ * the X axis from q1 = (1, 0, 0, 0), by 0.02 and by 0.5, the quaternion at
+ * half the angle is taken, while the quaternion at the same angle to q1 but
+ * rotated off the axis, and the one past the end, are not.
  * The quaternions are the doubles of (cos a, sin a cos b, sin a sin b, 0),
  * whose norm lies within the tolerance #pose_make_3d keeps a quaternion
  * unchanged at, so the poses hold exactly these doubles.
@@ -118,9 +117,8 @@ main(void)
 {
   meos_initialize();
   meos_initialize_timezone("UTC");
-  /* cos(0.02) > 0.9995: the segment is interpolated by NLERP */
+  /* A small turn and a larger one, both at one rate */
   check_turn(0.02, "turn of 0.02");
-  /* cos(0.5) < 0.9995: the segment is interpolated by SLERP */
   check_turn(0.5, "turn of 0.5");
 
   /* A half turn of 180 degrees about X, from (1, 0, 0, 0) to (0, 1, 0, 0),

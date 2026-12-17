@@ -45,6 +45,7 @@
 #include <stdlib.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <port/pg_bitutils.h>
 #include <meos_error.h>
 /* PostGIS */
 #include <liblwgeom.h>
@@ -459,6 +460,26 @@ static inline int
 wide_sign(const DyadicWide *a)
 {
   return a->sign;
+}
+
+/**
+ * @brief Return the weight of the bit above the highest one of a value that
+ * is not 0
+ */
+static inline int
+dyadic_wide_top(const DyadicWide *a)
+{
+  return a->exp + 64 * (a->len - 1) +
+    pg_leftmost_one_pos64(a->limb[a->len - 1]) + 1;
+}
+
+/**
+ * @brief Return true if the three components of an exact vector are 0
+ */
+static inline bool
+wide_vec_is_zero(DyadicWide *const *a)
+{
+  return wide_sign(a[0]) == 0 && wide_sign(a[1]) == 0 && wide_sign(a[2]) == 0;
 }
 
 extern int wide_limbs_divmod(const uint64 *u, int nu, const uint64 *v,

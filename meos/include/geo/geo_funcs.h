@@ -2333,8 +2333,16 @@ extern void atan2_degrees_bound_exact(const DyadicWide *s,
   const DyadicWide *c, DDBound *deg);
 extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
   DDBound x2, DDBound p, DDBound q, DDBound *theta, DDBound *phi);
+/* The precision, in bits of an angle, beyond which #atan2_ratio_cmp answers
+ * undecided, a multiple of 32 */
+#define ANGLE_LAST_BITS (1 << 14)
 extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax);
+extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
+  const DyadicWide *s);
+extern bool atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
+  const DyadicWide *cd, const DyadicWide *sn, const DyadicWide *cn,
+  const DyadicWide *m, const WideFrac *t, long double tval);
 extern int geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   const double *a, const double *b, int64 num, int64 den);
 

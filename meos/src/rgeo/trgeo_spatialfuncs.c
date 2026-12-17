@@ -1365,10 +1365,9 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
      * orientation in the quaternion after them, which turns the body by twice
      * the angle between the two quaternions, the shortest way round */
     turn = ! pose3d_segment_translates(pose_a, pose_b);
-    double sign;
-    double dot = pose3d_quaternion_dot(pose_a->data + 3, pose_b->data + 3,
-      &sign);
-    dtheta = turn ? 2.0 * acos(fmin(dot, 1.0)) : 0.0;
+    double pw, pv[3];
+    dtheta = turn ? 2.0 * pose3d_relative_halfangle(pose_a->data + 3,
+      pose_b->data + 3, &pw, pv, NULL) : 0.0;
     double dx = pose_b->data[0] - pose_a->data[0];
     double dy = pose_b->data[1] - pose_a->data[1];
     double dz = pose_b->data[2] - pose_a->data[2];

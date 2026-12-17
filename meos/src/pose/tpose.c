@@ -1043,10 +1043,10 @@ tposeseqset_angular_speed(const TSequenceSet *ss)
  * @brief Return the angular speed of a temporal pose (radians per unit
  * time) as a step-interpolated temporal float
  * @details For 2D poses this is the per-segment shortest-arc theta delta
- * divided by the segment duration. For 3D poses this is the SLERP arc
- * angle @p 2 · acos(|q1 · q2|) divided by the segment duration; SLERP is
- * by construction constant-angular-velocity over a segment so the
- * resulting tfloat is step-interpolated.
+ * divided by the segment duration. For 3D poses this is the angle by which
+ * the segment turns (#pose_angular_distance) divided by the segment
+ * duration; a segment turns about one axis at one rate, so the resulting
+ * tfloat is step-interpolated.
  * @param[in] temp Temporal pose with linear interpolation
  * @note An instantaneous tpose spans no duration to turn over, so it has no
  * angular speed and the answer is NULL
