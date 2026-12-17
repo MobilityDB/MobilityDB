@@ -1359,6 +1359,31 @@ atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
 }
 
 /**
+ * @brief Set @p out to `a^p b^q`, with @p a and @p b numbers `x + y sqrt(-d)`
+ * of the field of the root sqrt(-d), each given by its two coefficients,
+ * computed exactly in a tower of that one root (#tower_pow_k)
+ * @param[in] ctx The context of the exact numbers
+ * @param[in] d The value under the root, positive
+ * @param[in] a,b The two numbers
+ * @param[in] p,q Their exponents, at least 0
+ * @param[out] out The two coefficients of the product
+ */
+void
+tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d, const DyadicX *a,
+  int64 p, const DyadicX *b, int64 q, DyadicX *out)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  Tower tw = {0};
+  tw.depth = 1;
+  tower_set(ctx, dx_of_wide(dyadic_wide_neg(ar, d)), 0, tw.h[0].c);
+  DyadicX ap[2], bq[2];
+  tower_pow_k(ctx, &tw, a, p, 1, ap);
+  tower_pow_k(ctx, &tw, b, q, 1, bq);
+  tower_mul_k(ctx, &tw, ap, bq, 1, out);
+  return;
+}
+
+/**
  * @brief Return true where the angles `alpha_n = atan2(sqrt(sn), cn)` and
  * `alpha_d = atan2(sqrt(sd), cd)`, both in [0, 90] degrees, are in the ratio
  * @p t, `alpha_n = t alpha_d`, decided exactly
@@ -1426,16 +1451,11 @@ atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
   if (qmax >= (1 << 30) ||
       ! wide_frac_small_denominator(ar, t, tval, qmax, &p, &q) || p > pmax)
     return false;
-  /* zn^(2q) conj(zd)^(2p) in F, F the tower of the one root sqrt(-sd) */
-  Tower tw = {0};
-  tw.depth = 1;
-  tower_set(ctx, dx_of_wide(dyadic_wide_neg(ar, sd)), 0, tw.h[0].c);
+  /* zn^(2q) conj(zd)^(2p) in F, F the field of the one root sqrt(-sd) */
   DyadicX zn[2] = {dx_of_wide(dyadic_wide_mul(ar, sd, cn)), dx_of_wide(m)};
   DyadicX zd[2] = {dx_of_wide(cd), dx_of_wide(dyadic_wide_of_int64(ar, -1))};
-  DyadicX lhs[2], rhs[2], prod[2];
-  tower_pow_k(ctx, &tw, zn, 2 * q, 1, lhs);
-  tower_pow_k(ctx, &tw, zd, 2 * p, 1, rhs);
-  tower_mul_k(ctx, &tw, lhs, rhs, 1, prod);
+  DyadicX prod[2];
+  tower_root_pow_product(ctx, sd, zn, 2 * q, zd, 2 * p, prod);
   if (! tower_zero_k(ctx, &prod[1], 0) || dx_sign(ctx, prod[0]) <= 0)
     return false;
   /* q alpha_n = p alpha_d modulo 180 degrees: the bounds tell they differ by
@@ -3697,9 +3717,9 @@ atan2_degrees_bound_exact(const DyadicWide *s, const DyadicWide *c,
   p.c = c;
   p.sign = 1;
   degree_angle_enclose(&p, TRIG_FIRST_BITS);
-  /* Each end as an exact value, read by the one bounded reading of a wide
-   * value (#dyadic_wide_of_fixed, #dyadic_wide_approx_bound) and moved
-   * outward by its bound */
+  /* Each end as an exact value, read as one double with its bound
+   * (#dyadic_wide_of_fixed, #dyadic_wide_approx_bound) and moved outward by
+   * that bound */
   DyadicWideArena ar;
   dyadic_wide_arena_init(&ar);
   double elo, ehi;
@@ -3715,6 +3735,23 @@ atan2_degrees_bound_exact(const DyadicWide *s, const DyadicWide *c,
   double mid = lo / 2.0 + hi / 2.0;
   *deg = (DDBound) {mid, 0.0, fmax(hi - mid, mid - lo) * (1.0 + 0x1p-50) +
     0x1p-1074};
+}
+
+/**
+ * @brief Set @p deg to a bound on the degrees of atan2(sqrt(s), c) of exact
+ * values, s >= 0 and c not both 0
+ * @details The bounded pairs of doubles of #ddb_atan2_degrees_bound on
+ * sqrt(s) and c where they hold the values (#ddb_of_wide, #ddb_sqrt), and
+ * elsewhere the bound on the exact values (#atan2_degrees_bound_exact)
+ */
+void
+atan2_degrees_bound(const DyadicWide *s, const DyadicWide *c, DDBound *deg)
+{
+  DDBound sd, rd, cd;
+  if (! ddb_of_wide(s, &sd) || ! ddb_sqrt(sd, &rd) || ! ddb_of_wide(c, &cd) ||
+      ! ddb_atan2_degrees_bound(rd, cd, deg))
+    atan2_degrees_bound_exact(s, c, deg);
+  return;
 }
 
 /**

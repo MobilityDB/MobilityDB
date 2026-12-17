@@ -371,6 +371,32 @@ SELECT asText(merge(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point
 SELECT asText(appendInstant(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:02, Pose(Point(0 0), 1)@2001-01-01 00:00:04]', tpose 'Pose(Point(0 0), 3)@2001-01-01 00:00:06'), 6);
 -- A rotation of exactly a whole turn in steps of half a turn is split in three
 SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(0 0), 3.141592653589793)@2001-01-01 00:00:01, Pose(Point(0 0), 0)@2001-01-01 00:00:02]', 6);
+-- In 3D, three quarter turns about Z in steps of a quarter turn are split
+-- in two, the middle pose turned by 135 degrees, as the recording of that
+-- split states it
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(2 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]', 6);
+SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(2 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]' =
+  tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1.5 0 0), 0.3826834323650898, 0, 0, 0.9238795325112867)@2001-01-01 00:00:01.5, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]';
+-- A whole turn about Z in steps of a quarter turn is split in three, each
+-- instant dated to the nearest microsecond
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -1, 0, 0, 0)@2001-01-01 00:00:04]', 6);
+-- A rotation that changes its axis keeps its instants
+SELECT numInstants(tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0.5, 0.5, -0.5, 0.5)@2001-01-01 00:00:02]');
+-- The same three quarter turns with a middle instant recorded at another
+-- moment are stored alike
+SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(2 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]' =
+  tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(2 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]';
+-- One and a half turns about Z in steps of a quarter turn are split in four,
+-- a component of the middle pose exactly 0
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 0.5, 0.5, 0.5, 0.5)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0, 0, 0.7071067811865476, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), -0.5000000000000001, -0.5000000000000001, 0.5000000000000001, 0.5000000000000001)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865477, -0.7071067811865477, 0, 0)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -0.5000000000000001, -0.5000000000000001, -0.5000000000000001, -0.5000000000000001)@2001-01-01 00:00:04, Pose(Point Z(0 0 0), 0, 0, -0.7071067811865477, -0.7071067811865477)@2001-01-01 00:00:05, Pose(Point Z(0 0 0), 0.5000000000000001, 0.5000000000000001, -0.5000000000000001, -0.5000000000000001)@2001-01-01 00:00:06]', 6);
+-- Two thirds of a turn about Y whose middle pose is recorded a rounding away
+-- from the double nearest it are stored alike, two components of the middle
+-- pose exactly 0 at an angle that is no rational number of degrees
+SELECT tpose '[Pose(Point Z(0 0 0), 0.35355339059327384, 0.35355339059327384, -0.6123724356957946, 0.6123724356957946)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865477, 0.7071067811865477, 0, 0)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0.35355339059327384, 0.35355339059327384, 0.6123724356957946, -0.6123724356957946)@2001-01-01 00:00:02]' =
+  tpose '[Pose(Point Z(0 0 0), 0.35355339059327384, 0.35355339059327384, -0.6123724356957946, 0.6123724356957946)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0.7071067811865476, 0, 0)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0.35355339059327384, 0.35355339059327384, 0.6123724356957946, -0.6123724356957946)@2001-01-01 00:00:02]';
+-- The 3D split is its own normal form
+WITH t(a) AS (SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -1, 0, 0, 0)@2001-01-01 00:00:04]')
+SELECT tposeFromHexEWKB(asHexEWKB(a)) = a, asHexEWKB(tposeFromHexEWKB(asHexEWKB(a))) = asHexEWKB(a), numInstants(a) FROM t;
 
 SELECT asText(startInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(startInstant(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));

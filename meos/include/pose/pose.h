@@ -105,12 +105,9 @@ extern bool pose_collinear(const Pose *pose1, const Pose *pose2,
   const Pose *pose3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
   double ratio);
-extern bool pose2d_uniform(const Pose *p1, const Pose *p2, const Pose *p3,
+extern bool pose_uniform(const Pose *p1, const Pose *p2, const Pose *p3,
   TimestampTz t1, TimestampTz t2, TimestampTz t3);
-extern int pose2d_split_count(const Pose *start, const Pose *end,
-  int64 turns);
-extern Pose *pose2d_split_value(const Pose *start, const Pose *end,
-  int64 turns, int k, int n);
+extern int pose_split_run(const Pose **poses, int count, Pose **values);
 /**
  * @brief The ratio at which a 2D pose lies along one coordinate of a 2D pose
  * segment, `(v + kn T - v0) / (v1 + kd T - v0)` with `T = 2 M_PI`, each term
@@ -141,8 +138,8 @@ typedef struct
   bool halfangle;   /**< Placed by the ratio of two half-angles */
   PoseRatio r;      /**< The ratio, where not placed by half-angles */
   double q1[4];     /**< The quaternion of the start, by half-angles */
-  double q2[4];     /**< That of the end, in the hemisphere of @p q1 */
-  double q[4];      /**< That of the pose, in the hemisphere of @p q1 */
+  double q2[4];     /**< That of the end */
+  double q[4];      /**< That of the pose */
 } PoseLocation;
 
 extern bool posesegm_location(const Pose *start, const Pose *end,

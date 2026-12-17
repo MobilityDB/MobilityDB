@@ -486,23 +486,26 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
   return result;
 }
 
+/* The step of the angle of a 2D pose segment, `a1 - a0 + turns T`, exactly */
+static const DyadicWide *
+pose2d_step_wide(DyadicWideArena *ar, double a0, double a1, int64 turns)
+{
+  const DyadicWide *d = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, a1), a0, -1);
+  if (turns == 0)
+    return d;
+  return dyadic_wide_add(ar, d, dyadic_wide_mul(ar,
+    dyadic_wide_of_int64(ar, turns), dyadic_wide_of_double(ar, 2.0 * M_PI)));
+}
+
 /* The numerator `v + kn T - v0` and the denominator `v1 + kd T - v0` of a
- * #PoseRatio, `T = 2 M_PI`, exactly */
+ * #PoseRatio, `T = 2 M_PI`, exactly (#pose2d_step_wide) */
 static void
 pose_ratio_wide(DyadicWideArena *ar, const PoseRatio *r, const DyadicWide **num,
   const DyadicWide **den)
 {
-  const double turn = 2.0 * M_PI;
-  const DyadicWide *n = dyadic_wide_add_double(ar,
-    dyadic_wide_of_double(ar, r->v), r->v0, -1);
-  const DyadicWide *d = dyadic_wide_add_double(ar,
-    dyadic_wide_of_double(ar, r->v1), r->v0, -1);
-  if (r->kn)
-    n = dyadic_wide_add_double(ar, n, turn, r->kn);
-  if (r->kd)
-    d = dyadic_wide_add_double(ar, d, turn, r->kd);
-  *num = n;
-  *den = d;
+  *num = pose2d_step_wide(ar, r->v0, r->v, r->kn);
+  *den = pose2d_step_wide(ar, r->v0, r->v1, r->kd);
   return;
 }
 
@@ -759,15 +762,32 @@ pose3d_same_axis(DyadicWideArena *ar, DyadicWide *const *pn,
     wide_sign(wide_dot(ar, pn + 1, pd + 1, 3)) > 0);
 }
 
-/* The rotations of @p q2 and of @p q relative to @p q1, in @p pd and @p pn,
- * and the squares of the norms of their vector parts, exactly */
+/**
+ * @brief Set @p r to the rotation of @p q2 relative to @p q1, the second
+ * brought to the hemisphere of the first (#pose3d_quaternion_dot)
+ */
+static void
+pose3d_relative_hemi(DyadicWideArena *ar, const double *q1, const double *q2,
+  DyadicWide **r)
+{
+  double sign;
+  (void) pose3d_quaternion_dot(q1, q2, &sign);
+  double b[4];
+  for (int i = 0; i < 4; i++)
+    b[i] = sign * q2[i];
+  pose3d_relative_wide(ar, q1, b, r);
+}
+
+/* The rotations of @p q2 and of @p q relative to @p q1, each brought to the
+ * hemisphere of @p q1 (#pose3d_relative_hemi), in @p pd and @p pn, and the
+ * squares of the norms of their vector parts, exactly */
 static void
 pose3d_relative_pair(DyadicWideArena *ar, const double *q1, const double *q2,
   const double *q, DyadicWide **pn, DyadicWide **pd, const DyadicWide **Sn,
   const DyadicWide **S)
 {
-  pose3d_relative_wide(ar, q1, q2, pd);
-  pose3d_relative_wide(ar, q1, q, pn);
+  pose3d_relative_hemi(ar, q1, q2, pd);
+  pose3d_relative_hemi(ar, q1, q, pn);
   *S = wide_dot(ar, pd + 1, pd + 1, 3);
   *Sn = wide_dot(ar, pn + 1, pn + 1, 3);
   return;
@@ -834,13 +854,8 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   bool moves;
   if (! pose_position_locate(p0, p1, p, 3, &pos, &moves))
     return false;
-  /* The quaternions, the second in the hemisphere of the first */
+  /* The quaternions of the start and of the pose */
   const double *a = p0 + 3, *q = p + 3;
-  double sign;
-  (void) pose3d_quaternion_dot(a, p1 + 3, &sign);
-  double b[4];
-  for (int i = 0; i < 4; i++)
-    b[i] = sign * p1[3 + i];
   /* A segment whose quaternions are one rotation translates, and holds the
    * poses of that rotation only (#pose3d_segment_translates) */
   if (pose3d_segment_translates(start, end))
@@ -851,20 +866,15 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
     return true;
   }
   /* The rotations of q2 and q relative to q1, each brought to the
-   * hemisphere of q1 (#pose3d_relative_wide): q lies on the curve where its
+   * hemisphere of q1 (#pose3d_relative_hemi): q lies on the curve where its
    * rotation turns about the axis of the segment's, in its direction, by the
    * fraction of its half-angle that the ratio states */
-  double sq;
-  (void) pose3d_quaternion_dot(a, q, &sq);
-  double c[4];
-  for (int i = 0; i < 4; i++)
-    c[i] = sq * q[i];
   DyadicCtx ctx;
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
   DyadicWide *pd[4], *pn[4];
   const DyadicWide *Sn, *S;
-  pose3d_relative_pair(ar, a, b, c, pn, pd, &Sn, &S);
+  pose3d_relative_pair(ar, a, p1 + 3, q, pn, pd, &Sn, &S);
   bool on = pose3d_same_axis(ar, pn, pd);
   if (S->sign == 0)
   {
@@ -891,8 +901,8 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
       for (int i = 0; i < 4; i++)
       {
         loc->q1[i] = a[i];
-        loc->q2[i] = b[i];
-        loc->q[i] = c[i];
+        loc->q2[i] = p1[3 + i];
+        loc->q[i] = q[i];
       }
     }
     return on;
@@ -1104,41 +1114,26 @@ pose_collinear(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
  * a uniform rotation of more than half a turn is recorded by several segments
  * whose middle instants a recording places anywhere. The normalization of a
  * sequence states such a rotation by its minimal equal split
- * (#tsequence_split_runs), whose values are computed here exactly: every
+ * (#tposeinstarr_split_runs), whose values are computed here exactly: every
  * step is a sum of doubles, held exactly as a #DyadicWide, and every value
  * stated is the double nearest the exact one (#dyadic_wide_nearest_quotient).
  *****************************************************************************/
 
-/* The step of the angle of a 2D pose segment, `a1 - a0 + turns T`, exactly */
-static const DyadicWide *
-pose2d_step_wide(DyadicWideArena *ar, double a0, double a1, int64 turns)
-{
-  const DyadicWide *d = dyadic_wide_add_double(ar,
-    dyadic_wide_of_double(ar, a1), a0, -1);
-  if (turns == 0)
-    return d;
-  return dyadic_wide_add(ar, d, dyadic_wide_mul(ar,
-    dyadic_wide_of_int64(ar, turns), dyadic_wide_of_double(ar, 2.0 * M_PI)));
-}
-
 /**
- * @brief Return true if two consecutive 2D pose segments make one uniform
- * motion, decided exactly
- * @details The position moves along one line at one speed where each of its
- * coordinates is collinear (#pose_position_collinear), and the angle turns at one
- * rate where the steps of the two segments (#angle_step_turns) are in the ratio of
- * their durations, `s1 (t3 - t2) = s2 (t2 - t1)`, compared exactly. A rotation
+ * @brief Return true if two consecutive 2D pose segments turn their angle
+ * at one rate, decided exactly
+ * @details The angle turns at one rate where the steps of the two segments
+ * (#angle_step_turns) are in the ratio of their durations,
+ * `s1 (t3 - t2) = s2 (t2 - t1)`, compared exactly. A rotation
  * that crosses the cut of the angles is uniform as one that does not
  * @param[in] p1,p2,p3 Poses
  * @param[in] t1,t2,t3 Timestamps of the poses, in increasing order
  */
-bool
+static bool
 pose2d_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
   TimestampTz t2, TimestampTz t3)
 {
   assert(! MEOS_FLAGS_GET_Z(p1->flags));
-  if (! pose_position_collinear(p1, p2, p3, t1, t2, t3))
-    return false;
   int k1 = angle_step_turns(p1->data[2], p2->data[2]);
   int k2 = angle_step_turns(p2->data[2], p3->data[2]);
   /* Two steps that take no whole turn are those of the angles themselves */
@@ -1165,7 +1160,7 @@ pose2d_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
  * @param[in] start,end Poses at the start and at the end of the rotation
  * @param[in] turns Sum of the whole turns of the steps of its segments
  */
-int
+static int
 pose2d_split_count(const Pose *start, const Pose *end, int64 turns)
 {
   DyadicWideArena arena, *ar = &arena;
@@ -1190,6 +1185,30 @@ pose2d_split_count(const Pose *start, const Pose *end, int64 turns)
 }
 
 /**
+ * @brief Set @p v to the position of the pose after @p k of the @p n
+ * segments of an equal split, each coordinate the double nearest
+ * `((n - k) p0 + k p1) / n`, decided exactly (#point_rational_nearest)
+ * @param[in] start,end The poses at the ends of the split
+ * @param[in] k,n The segment and their number, 0 < k < n
+ * @param[in] dim The number of coordinates of the position
+ * @param[out] v The coordinates
+ */
+static void
+pose_split_position(const Pose *start, const Pose *end, int k, int n, int dim,
+  double *v)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* The point a + u k / n, a the start and u the step to the end */
+  DyadicWide *a[3], *u[3];
+  wide_vec_of_double(ar, start->data, a, dim);
+  wide_diff_from(ar, end->data, a, u, dim);
+  point_rational_nearest(ar, a, u, dyadic_wide_of_int64(ar, k),
+    dyadic_wide_of_int64(ar, n), dim, v);
+  dyadic_wide_arena_free(ar);
+}
+
+/**
  * @brief Return the pose a uniform rotation of 2D poses takes after @p k of
  * its @p n equal segments, the double nearest each exact value
  * @details The position is `((n - k) p0 + k p1) / n` and the angle
@@ -1202,7 +1221,7 @@ pose2d_split_count(const Pose *start, const Pose *end, int64 turns)
  * @param[in] turns Sum of the whole turns of the steps of its segments
  * @param[in] k,n Segments before the pose and segments of the split, 0 < k < n
  */
-Pose *
+static Pose *
 pose2d_split_value(const Pose *start, const Pose *end, int64 turns, int k,
   int n)
 {
@@ -1211,15 +1230,8 @@ pose2d_split_value(const Pose *start, const Pose *end, int64 turns, int k,
   dyadic_wide_arena_init(ar);
   const DyadicWide *wn = dyadic_wide_of_int64(ar, n);
   const DyadicWide *wk = dyadic_wide_of_int64(ar, k);
-  const DyadicWide *wnk = dyadic_wide_of_int64(ar, n - k);
   double v[3];
-  for (int i = 0; i < 2; i++)
-  {
-    const DyadicWide *num = dyadic_wide_add(ar,
-      dyadic_wide_mul(ar, wnk, dyadic_wide_of_double(ar, start->data[i])),
-      dyadic_wide_mul(ar, wk, dyadic_wide_of_double(ar, end->data[i])));
-    v[i] = dyadic_wide_nearest_quotient(num, wn);
-  }
+  pose_split_position(start, end, k, n, 2, v);
   /* The angle times n, n a0 + k theta, brought into (-n M_PI, n M_PI] by
    * whole turns n T */
   const DyadicWide *num = dyadic_wide_add(ar,
@@ -1242,13 +1254,363 @@ pose2d_split_value(const Pose *start, const Pose *end, int64 turns, int k,
   while (dyadic_wide_cmp(num, dyadic_wide_neg(ar, nhalf)) <= 0)
     num = dyadic_wide_add(ar, num, nturn);
   v[2] = dyadic_wide_nearest_quotient(num, wn);
-  if (v[2] == - M_PI)
-    v[2] = M_PI;
   dyadic_wide_arena_free(ar);
   return pose_make_2d(v[0], v[1], v[2], MEOS_FLAGS_GET_GEODETIC(start->flags),
     pose_srid(start));
 }
 
+/*****************************************************************************
+ * Uniform rotations of 3D poses
+ *
+ * Three 3D poses at t1 < t2 < t3 turn uniformly where their positions move
+ * linearly in time and the rotations of the two segments, relative to their
+ * first quaternions (#pose3d_relative_wide), turn about one axis in one
+ * direction (#pose3d_same_axis) by half-angles in the ratio of the durations
+ * (#pose3d_halfangle_ratio_cmp), all decided exactly. A run of such segments
+ * from q_s to q_e turns about the unit axis u = v1 / sqrt(S) of its first
+ * segment, v1 the vector part of its rotation and S = v1 . v1, by the
+ * half-angle A = gamma + K pi, gamma = atan2(ve . v1, sqrt(S) we) for
+ * pe = q_e q_s* = (we, ve), K the integer nearest (sum of the half-angles of
+ * the segments - gamma) / pi, and A depends on the motion alone. Its minimal
+ * equal split has n = floor(2 A / pi) + 1 segments, the quadrant of gamma
+ * read from the exact signs of ve . v1 and we, and the pose after k of them
+ * is (cos phi, sin phi u) q_s / |q_s|, phi = A k / n, each component the
+ * double nearest its exact value where certified bounds decide it.
+ *****************************************************************************/
+
+/**
+ * @brief Return true where the two segments of three 3D poses turn about one
+ * axis in one direction at one rate, decided exactly
+ * @param[in] p1,p2,p3 The poses
+ * @param[in] t1,t2,t3 Their instants, increasing
+ */
+static bool
+pose3d_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
+  TimestampTz t2, TimestampTz t3)
+{
+  assert(MEOS_FLAGS_GET_Z(p1->flags));
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  DyadicWide *r1[4], *r2[4];
+  pose3d_relative_hemi(ar, p1->data + 3, p2->data + 3, r1);
+  pose3d_relative_hemi(ar, p2->data + 3, p3->data + 3, r2);
+  /* Two segments that both turn, about one axis in one direction */
+  const DyadicWide *S1 = wide_dot(ar, r1 + 1, r1 + 1, 3);
+  const DyadicWide *S2 = wide_dot(ar, r2 + 1, r2 + 1, 3);
+  bool result = S1->sign > 0 && S2->sign > 0 && pose3d_same_axis(ar, r2, r1);
+  if (result)
+  {
+    /* alpha2 (t2 - t1) = alpha1 (t3 - t2): the shorter segment's half-angle
+     * is the ratio of the durations of the longer one's */
+    int64 d1 = t2 - t1, d2 = t3 - t2;
+    bool first = d2 <= d1;
+    WideFrac t = {dyadic_wide_of_int64(ar, first ? d2 : d1),
+      dyadic_wide_of_int64(ar, first ? d1 : d2)};
+    long double tval = first ? (long double) d2 / d1 : (long double) d1 / d2;
+    result = (first ?
+      pose3d_halfangle_ratio_cmp(&ctx, r2, r1, S2, S1, &t, tval) :
+      pose3d_halfangle_ratio_cmp(&ctx, r1, r2, S1, S2, &t, tval)) == 0;
+  }
+  dyadic_ctx_free(&ctx);
+  return result;
+}
+
+/**
+ * @brief Return true where `c q + (s / sqrt(S)) r` is 0, with `c` and `s`
+ * the cosine and the sine of the angle `phi = A k / n` of an equal split and
+ * `q` and `r` not both 0, decided exactly
+ * @details The value is 0 where `e^(2 i phi) = conj(g) / g`, with
+ * `g = r + q sqrt(-S)`. The end of the split, relative to its start, turns by
+ * `A` with `e^(2 i A) = h / conj(h)`, `h = X S + Y sqrt(-S)`, so
+ * `e^(2 i n phi) = (h / conj(h))^k`, and the value is 0 where `g^n h^k` is
+ * real (#tower_root_pow_product, as #atan2_ratio_eq_exact computes in that
+ * field) and `e^(2 i phi)` is the one of the
+ * n roots of that power that lies nearest `conj(g) / g`, which the bounds of
+ * the value tell where they place it within less than 1 / (4 n) of |g|:
+ * the n roots lie 2 pi / n apart
+ * @param[in] ctx The context of the exact numbers
+ * @param[in] X,Y,S The end of the split relative to its start, `X` its scalar
+ * part, `Y` its vector part along the axis `v1` and `S = |v1|^2`
+ * @param[in] q The double multiplying the cosine
+ * @param[in] r The exact value multiplying the sine
+ * @param[in] k,n The segment and their number, 0 < k < n
+ * @param[in] val,nqs,sqS The bounds of the value, of |q_s| and of sqrt(S)
+ */
+static bool
+pose3d_split_component_zero(DyadicCtx *ctx, const DyadicWide *X,
+  const DyadicWide *Y, const DyadicWide *S, double q, const DyadicWide *r,
+  int k, int n, DDBound val, DDBound nqs, DDBound sqS)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  assert(q != 0.0 || r->sign != 0);
+  /* An upper bound of |c q sqrt(S) + s r| = |val| |q_s| sqrt(S), 4 n times,
+   * against a lower bound of |g| = sqrt(q^2 S + r^2), both certified
+   * (#ddb_mag_up, #ddb_low) */
+  double E = ddb_mag_up(ddb_mul(ddb_mul(val, nqs), sqS)) * (4.0 * n) * DDB_UP;
+  const DyadicWide *qw = dyadic_wide_of_double(ar, q);
+  DDBound g2, gn;
+  if (! ddb_of_wide(dyadic_wide_add(ar, dyadic_wide_mul(ar,
+        dyadic_wide_mul(ar, qw, qw), S), dyadic_wide_mul(ar, r, r)), &g2) ||
+      ! ddb_sqrt(g2, &gn) || ! (E < ddb_low(gn)))
+    return false;
+  DyadicX g[2] = {dx_of_wide(r), dx_of_wide(dyadic_wide_of_double(ar, q))};
+  DyadicX h[2] = {dx_of_wide(dyadic_wide_mul(ar, X, S)), dx_of_wide(Y)};
+  DyadicX prod[2];
+  tower_root_pow_product(ctx, S, g, n, h, k, prod);
+  return tower_zero_k(ctx, &prod[1], 0);
+}
+
+/**
+ * @brief Return the number of segments of the minimal equal split of a run
+ * of 3D poses turning uniformly, 0 where it is not decided, and set the
+ * values of its split in @p values
+ * @details See the section comment. A run whose values the bounds do not
+ * decide, or whose rounded values turn a segment off the direction of the
+ * run, is kept as recorded: 0 is returned and no value is set
+ * @param[in] poses The poses of the run, in order
+ * @param[in] count Their number, at least 3
+ * @param[out] values The n - 1 poses of the split, n the result
+ */
+static int
+pose3d_split_run(const Pose **poses, int count, Pose **values)
+{
+  assert(count >= 3);
+  const Pose *start = poses[0], *end = poses[count - 1];
+  const double *qs = start->data + 3, *qe = end->data + 3;
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  DyadicWide *r1[4], *pe[4];
+  pose3d_relative_hemi(ar, qs, poses[1]->data + 3, r1);
+  pose3d_relative_wide(ar, qs, qe, pe);
+  DyadicWide *const *v1 = r1 + 1;
+  DyadicWide *S = wide_dot(ar, v1, v1, 3);
+  DyadicWide *Y = wide_dot(ar, pe + 1, v1, 3);
+  DyadicWide *X = pe[0];
+  int n = 0;
+  for (int k = 0; k < count - 1; k++)
+    values[k] = NULL;
+  /* gamma = atan2(Y, sqrt(S) X) in whole degrees where it lies on an axis, or
+   * where its angle to the axis of X, atan2(|Y|, sqrt(S) |X|), is a rational
+   * number of degrees, 30, 45 or 60 (#atan2_niven_class on S X^2 and Y^2):
+   * there the bounds of the arctangent may touch a value they cannot place */
+  int ys = Y->sign, xs = X->sign;
+  int64 gexact = -1000;
+  if (ys == 0)
+    gexact = (xs > 0) ? 0 : 180;
+  else if (xs == 0)
+    gexact = (ys > 0) ? 90 : -90;
+  else
+  {
+    int twice = atan2_niven_class(ar,
+      dyadic_wide_mul(ar, S, dyadic_wide_mul(ar, X, X)),
+      dyadic_wide_mul(ar, Y, Y));
+    if (twice > 0)
+    {
+      int64 alpha = (xs > 0) ? twice / 2 : 180 - twice / 2;
+      gexact = (ys > 0) ? alpha : - alpha;
+    }
+  }
+  DDBound Sd, sqS, gamma;
+  if (! ddb_of_wide(S, &Sd) || ! ddb_sqrt(Sd, &sqS))
+    goto done;
+  if (gexact != -1000)
+    gamma = (DDBound) {(double) gexact, 0.0, 0.0};
+  else
+  {
+    /* The bound of the sign of Y and of the magnitude
+     * atan2(|Y| sqrt(S), S X) = atan2(sqrt(S Y^2), S X) */
+    atan2_degrees_bound(dyadic_wide_mul(ar, S, dyadic_wide_mul(ar, Y, Y)),
+      dyadic_wide_mul(ar, S, X), &gamma);
+    if (ys < 0)
+      gamma = (DDBound) {- gamma.hi, - gamma.lo, gamma.e};
+  }
+  /* K, the one whole number for which the sum A of the half-angles of the
+   * segments, A = gamma + 180 K exactly, lies within 90 degrees of
+   * gamma + 180 K: each half-angle atan2(|v|, w) of the relative rotation of
+   * a segment in its hemisphere (#pose3d_relative_hemi), bounded
+   * (#atan2_degrees_bound), the sum and the test on their bounds */
+  DDBound sum = {0.0, 0.0, 0.0};
+  for (int m = 0; m < count - 1; m++)
+  {
+    DyadicWide *rm[4];
+    pose3d_relative_hemi(ar, poses[m]->data + 3, poses[m + 1]->data + 3, rm);
+    DyadicWide *vv = wide_dot(ar, rm + 1, rm + 1, 3);
+    DDBound half;
+    /* A half turn, a quarter turn and no turn take 90, 45 and 0 degrees
+     * exactly, |v| = w being decided on v . v = w^2 */
+    if (rm[0]->sign == 0 || vv->sign == 0)
+      half = (DDBound) {(rm[0]->sign == 0) ? 90.0 : 0.0, 0.0, 0.0};
+    else if (dyadic_wide_cmp(vv, dyadic_wide_mul(ar, rm[0], rm[0])) == 0)
+      half = (DDBound) {45.0, 0.0, 0.0};
+    else
+      atan2_degrees_bound(vv, rm[0], &half);
+    sum = ddb_add(sum, half);
+  }
+  int64 K = llround((sum.hi - gamma.hi) / 180.0);
+  DDBound off = ddb_add(ddb_add(sum, (DDBound) {- gamma.hi, - gamma.lo,
+    gamma.e}), (DDBound) {-180.0 * (double) K, 0.0, 0.0});
+  if (! (ddb_mag_up(off) < 90.0))
+    goto done;
+  /* The quarter of gamma, floor(gamma / 90), from the exact signs */
+  int quarter;
+  if (ys == 0)
+    quarter = (xs > 0) ? 0 : 2;
+  else if (ys > 0)
+    quarter = (xs > 0) ? 0 : 1;
+  else
+    quarter = (xs >= 0) ? -1 : -2;
+  n = (int) (quarter + 2 * K + 1);
+  if (n < 1 || n > count)
+  {
+    n = 0;
+    goto done;
+  }
+  /* The vector parts (0, v1) q_s, its norm and that of q_s */
+  DyadicWide *rv[4], *qw[4];
+  for (int i = 0; i < 4; i++)
+    qw[i] = dyadic_wide_of_double(ar, qs[i]);
+  /* (0, v) (w, x) = (- v . x, w v + v x x) */
+  DyadicWide *vx[3];
+  rv[0] = dyadic_wide_neg(ar, wide_dot(ar, v1, qw + 1, 3));
+  wide_cross3(ar, v1, qw + 1, vx);
+  for (int i = 0; i < 3; i++)
+    rv[1 + i] = dyadic_wide_add(ar, dyadic_wide_mul(ar, qw[0], v1[i]), vx[i]);
+  DDBound rd[4], nq, nqs;
+  const DyadicWide *n2 = dyadic_wide_add(ar, dyadic_wide_mul(ar, qw[0],
+    qw[0]), wide_dot(ar, qw + 1, qw + 1, 3));
+  bool ok = ddb_of_wide(n2, &nq) && ddb_sqrt(nq, &nqs);
+  for (int i = 0; i < 4 && ok; i++)
+    ok = ddb_of_wide(rv[i], &rd[i]);
+  DDBound A = ddb_add(gamma, (DDBound) {180.0 * (double) K, 0.0, 0.0});
+  for (int k = 1; k < n && ok; k++)
+  {
+    DDBound s, c;
+    if (! ddb_sincos_degrees_fraction(A, k, n, &s, &c))
+    {
+      ok = false;
+      break;
+    }
+    double q[4];
+    for (int i = 0; i < 4 && ok; i++)
+    {
+      /* (c q_s + (s / sqrt(S)) (0, v1) q_s) / |q_s|, exactly 0 where both
+       * of its terms are */
+      if (qs[i] == 0.0 && rv[i]->sign == 0)
+      {
+        q[i] = 0.0;
+        continue;
+      }
+      DDBound t1 = ddb_mul(c, (DDBound) {qs[i], 0.0, 0.0}), t2, val;
+      ok = ddb_div(ddb_mul(s, rd[i]), sqS, &t2) &&
+        ddb_div(ddb_add(t1, t2), nqs, &val);
+      /* A value its bounds place about 0 is stated where it is 0 exactly */
+      if (ok && ! ddb_nearest_double(val, &q[i]))
+      {
+        ok = pose3d_split_component_zero(&ctx, X, Y, S, qs[i], rv[i], k,
+          n, val, nqs, sqS);
+        q[i] = 0.0;
+      }
+    }
+    if (! ok)
+      break;
+    double pos[3];
+    pose_split_position(start, end, k, n, 3, pos);
+    values[k - 1] = pose_make_3d(pos[0], pos[1], pos[2], q[0], q[1], q[2],
+      q[3], MEOS_FLAGS_GET_GEODETIC(start->flags), pose_srid(start));
+  }
+  /* The rounded values turn every segment in the direction of the run */
+  for (int k = 0; k < n && ok; k++)
+  {
+    const double *a = (k == 0) ? qs : values[k - 1]->data + 3;
+    const double *b = (k == n - 1) ? qe : values[k]->data + 3;
+    DyadicWide *rk[4];
+    pose3d_relative_hemi(ar, a, b, rk);
+    ok = wide_dot(ar, rk + 1, v1, 3)->sign > 0;
+  }
+  if (! ok)
+  {
+    for (int k = 1; k < n; k++)
+      if (values[k - 1])
+        pfree(values[k - 1]);
+    n = 0;
+  }
+done:
+  dyadic_ctx_free(&ctx);
+  return n;
+}
+
+/*****************************************************************************
+ * Minimal equal splits of either dimension
+ *****************************************************************************/
+
+/**
+ * @brief Return the number of segments of the minimal equal split of a run
+ * of 2D poses turning uniformly, 0 where its rounded values do not turn as
+ * the run does, and set the values of its split in @p values
+ */
+static int
+pose2d_split_run(const Pose **poses, int count, Pose **values)
+{
+  const Pose *start = poses[0], *end = poses[count - 1];
+  int64 turns = 0;
+  for (int m = 0; m < count - 1; m++)
+    turns += angle_step_turns(poses[m]->data[2], poses[m + 1]->data[2]);
+  int n = pose2d_split_count(start, end, turns);
+  /* Each step turns by at most half a turn, so a run of count - 1 segments
+   * turns by at most count - 1 half turns */
+  assert(n <= count);
+  int64 newturns = 0;
+  const Pose *prev = start;
+  for (int k = 1; k < n; k++)
+  {
+    values[k - 1] = pose2d_split_value(start, end, turns, k, n);
+    newturns += angle_step_turns(prev->data[2], values[k - 1]->data[2]);
+    prev = values[k - 1];
+  }
+  /* The rounded values turn as the run does, in total */
+  newturns += angle_step_turns(prev->data[2], end->data[2]);
+  if (newturns != turns)
+  {
+    for (int k = 1; k < n; k++)
+      pfree(values[k - 1]);
+    return 0;
+  }
+  return n;
+}
+
+/**
+ * @brief Return true where three poses make one uniform motion: the
+ * position moves along one line at one speed, each of its coordinates
+ * collinear (#pose_position_collinear), and the orientation turns at one rate
+ * (#pose2d_uniform, #pose3d_uniform)
+ */
+bool
+pose_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
+  TimestampTz t2, TimestampTz t3)
+{
+  if (! pose_position_collinear(p1, p2, p3, t1, t2, t3))
+    return false;
+  return MEOS_FLAGS_GET_Z(p1->flags) ? pose3d_uniform(p1, p2, p3, t1, t2, t3) :
+    pose2d_uniform(p1, p2, p3, t1, t2, t3);
+}
+
+/**
+ * @brief Return the number of segments n of the minimal equal split of a run
+ * of poses turning uniformly, setting its n - 1 values in @p values, or 0
+ * where the run is kept as recorded (#pose2d_split_run, #pose3d_split_run)
+ * @param[in] poses The poses of the run, in order
+ * @param[in] count Their number, at least 3
+ * @param[out] values The values of the split, room for count - 1 of them
+ */
+int
+pose_split_run(const Pose **poses, int count, Pose **values)
+{
+  return MEOS_FLAGS_GET_Z(poses[0]->flags) ?
+    pose3d_split_run(poses, count, values) :
+    pose2d_split_run(poses, count, values);
+}
 /*****************************************************************************
  * Parameter tests
  *****************************************************************************/
