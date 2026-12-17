@@ -125,8 +125,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pose__inout_gac9ba2f02ce636bf786b8de4bdf567219.html#gac9ba2f02ce636bf786b8de4bdf567219">tposeinst_in</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__constructor_ga260a06f64c998ebd70e5537fb9274b27.html#ga260a06f64c998ebd70e5537fb9274b27">tposeinst_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a0d7c23b666ac19a8dbc89c46e56b5e6f.html#a0d7c23b666ac19a8dbc89c46e56b5e6f">tposeinst_points</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a361a1f3d694a25037811de13ca752740.html#a361a1f3d694a25037811de13ca752740">tposesegm_crossing</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_ae4a3d90bb35431caec261b1a2cc58f1f.html#ae4a3d90bb35431caec261b1a2cc58f1f">tposesegm_intersection</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a687fcd11134ff4beb5a39d098f59b43e.html#a687fcd11134ff4beb5a39d098f59b43e">tposesegm_intersection_value</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a3b7f5f05ec4a5415f54922fe2ae0df1a.html#a3b7f5f05ec4a5415f54922fe2ae0df1a">tposesegm_offset_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a3b75542f89bc2179b99337de768cf265.html#a3b75542f89bc2179b99337de768cf265">tposeseq_angular_speed</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a43ee88c9b9249d39d046416a41810bc0.html#a43ee88c9b9249d39d046416a41810bc0">tposeseq_apply_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__constructor_ga3554d136eea15b25a6cce969bc8a2b64.html#ga3554d136eea15b25a6cce969bc8a2b64">tposeseq_from_base_tstzset</a></td></tr>
@@ -199,13 +201,13 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 or 0 if a temporal pose segment intersects a pose during the period defined by the output timestamps, return 0 otherwise. </p>
+<p>Return 1 if a temporal pose segment takes a pose strictly inside its period, at the microsecond nearest to the instant it takes it (<a class="el" href="meos_2src_2pose_2tpose_8c_a361a1f3d694a25037811de13ca752740.html#a361a1f3d694a25037811de13ca752740" title="Return true if a temporal pose segment takes a pose strictly inside its period, and the microsecond n...">tposesegm_crossing</a>), return 0 otherwise. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">start,end</td><td>Base values defining the segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>Base value </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, equal </td></tr>
   </table>
   </dd>
 </dl>

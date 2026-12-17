@@ -27,5 +27,6 @@ var searchData=
   ['polyterm_24',['PolyTerm',['../structPolyTerm.html',1,'']]],
   ['pose_25',['Pose',['../structPose.html',1,'']]],
   ['posechain_26',['PoseChain',['../structPoseChain.html',1,'']]],
-  ['poseratio_27',['PoseRatio',['../structPoseRatio.html',1,'']]]
+  ['poselocation_27',['PoseLocation',['../structPoseLocation.html',1,'']]],
+  ['poseratio_28',['PoseRatio',['../structPoseRatio.html',1,'']]]
 ];
