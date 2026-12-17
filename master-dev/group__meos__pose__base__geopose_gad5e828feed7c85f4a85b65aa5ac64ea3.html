@@ -116,7 +116,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a pose whose orientation quaternion has been renormalized to unit norm. </p>
-<p >A 2D pose is returned as a copy since its orientation is a single angle that does not drift. A 3D pose has its quaternion divided by its Euclidean norm so that long compositions of SLERPs (or any other path that accumulates floating-point drift in <code>|q|</code>) can be brought back to the <code>|q|</code> = 1 invariant required by the SLERP and Euler-decomposition code. </p><dl class="params"><dt>Parameters</dt><dd>
+<p >A 2D pose is returned as a copy since its orientation is a single angle. A 3D pose stores a unit quaternion (<a class="el" href="meos_2src_2pose_2pose_8c_acaf29b42e64a7d5ee4ee951895f964dc.html#acaf29b42e64a7d5ee4ee951895f964dc" title="Write in place the unit quaternion a pose stores for a quaternion.">pose_quaternion_unit</a>), so it is returned as it is stored </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pose</td><td><a class="el" href="structPose.html" title="Structure to represent pose values.">Pose</a> @csqlfn <a class="el" href="group__mobilitydb__pose__base__transf_ga9384a64fd3049597fabeeb8fb3b67d22.html#ga9384a64fd3049597fabeeb8fb3b67d22" title="Return a pose whose orientation quaternion has been renormalized to unit norm @sqlfn poseNormalize()">Pose_normalize()</a> </td></tr>
   </table>

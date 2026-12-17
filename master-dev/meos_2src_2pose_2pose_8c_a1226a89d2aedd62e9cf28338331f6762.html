@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: POSE_QUATERNION_NORM_EPSILON</title>
+<title>MobilityDB: pose_quaternion_cell_norm4</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -180,10 +180,11 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_ae337a7314ec71c96a1b30299d7b131c7.html#ae337a7314ec71c96a1b30299d7b131c7">pose_position_locate</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__accessor_ga2b569b8d4e5468a8713b5883f4ea6e34.html#ga2b569b8d4e5468a8713b5883f4ea6e34">pose_quaternion</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_a79ebe9159224acdf853257002d4ff18d.html#a79ebe9159224acdf853257002d4ff18d">pose_quaternion_canon</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2pose_2pose_8c_a1226a89d2aedd62e9cf28338331f6762.html#a1226a89d2aedd62e9cf28338331f6762">pose_quaternion_cell_norm4</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_a3a7b67e53d1d053270b0c534e02abc6c.html#a3a7b67e53d1d053270b0c534e02abc6c">pose_quaternion_mul</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2pose_2pose_8c_a057e726099f1f2b459e0283a27c5139d.html#a057e726099f1f2b459e0283a27c5139d">POSE_QUATERNION_NORM_EPSILON</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_afd03e617301aca623d54444a51db82d2.html#afd03e617301aca623d54444a51db82d2">POSE_QUATERNION_NORM_TOLERANCE</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_a0890288b58a0ae101415a5dd3cae074b.html#a0890288b58a0ae101415a5dd3cae074b">pose_quaternion_to_ypr</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_acaf29b42e64a7d5ee4ee951895f964dc.html#acaf29b42e64a7d5ee4ee951895f964dc">pose_quaternion_unit</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_adf37a3a45a216d13fd48d153ec380ae3.html#adf37a3a45a216d13fd48d153ec380ae3">pose_ratio_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_a7e1f15333c032419e648dd1d937fd69d.html#a7e1f15333c032419e648dd1d937fd69d">pose_ratio_frac</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2pose_8c_aacb60ddab221d69e62f32406ceb88f82.html#aacb60ddab221d69e62f32406ceb88f82">pose_ratio_inside</a></td></tr>
@@ -225,16 +226,44 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a057e726099f1f2b459e0283a27c5139d" name="a057e726099f1f2b459e0283a27c5139d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a057e726099f1f2b459e0283a27c5139d">&#9670;&#160;</a></span>POSE_QUATERNION_NORM_EPSILON</h2>
+<a id="a1226a89d2aedd62e9cf28338331f6762" name="a1226a89d2aedd62e9cf28338331f6762"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1226a89d2aedd62e9cf28338331f6762">&#9670;&#160;</a></span>pose_quaternion_cell_norm4()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">#define POSE_QUATERNION_NORM_EPSILON&#160;&#160;&#160;(8 * DBL_EPSILON)</td>
+          <td class="memname">static const <a class="el" href="structDyadicWide.html">DyadicWide</a> * pose_quaternion_cell_norm4 </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structDyadicWideArena.html">DyadicWideArena</a> *&#160;</td>
+          <td class="paramname"><em>ar</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>q</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>outer</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
 </div>
