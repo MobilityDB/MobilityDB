@@ -126,7 +126,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the shortest-arc angular distance (radians) between two poses' orientations. </p>
-<p >For 2D poses this is the shortest-arc difference in <code>theta</code>, accounting for the <code></code>(-π, π] wrap. For 3D poses this is the SLERP arc angle <code>2</code> · acos(|q1 · q2|) under the quaternion double-cover convention (the absolute value gives the shortest of the two equivalent representations). The dot product is clamped to <code></code>[-1, 1] to absorb the small numeric drift <code>|q|</code> - 1 that long compositions can introduce. </p><dl class="params"><dt>Parameters</dt><dd>
+<p >For 2D poses this is the shortest-arc difference in <code>theta</code>, accounting for the <code></code>(-π, π] wrap. For 3D poses this is the angle <code>2</code> · atan2(|v|, w) of the relative rotation <code></code>(w, v) = q2 · q1*, the second quaternion taken in the hemisphere of the first, the shorter of the two equivalent rotations (<a class="el" href="meos_2src_2pose_2pose_8c_a82ddbd09e6b69cf11e1a4c7f5d3add2f.html#a82ddbd09e6b69cf11e1a4c7f5d3add2f" title="Return the half-angle by which a 3D pose segment turns, setting in pw and pv its relative rotation s ...">pose3d_relative_halfangle</a>); unlike <code>2</code> · acos(|q1 · q2|) it keeps its precision at small angles and reads no norm. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pose1,pose2</td><td>Poses (must agree on dimension) </td></tr>
   </table>

@@ -120,7 +120,7 @@ var searchData=
   ['wide_5fsturm_5fsquarefree_117',['wide_sturm_squarefree',['../meos_2src_2geo_2geo__funcs_8c_af7ffe329962b00ee8e6be5c3dc891196.html#af7ffe329962b00ee8e6be5c3dc891196',1,'geo_funcs.c']]],
   ['wide_5fsturm_5fvar_118',['wide_sturm_var',['../meos_2src_2geo_2geo__funcs_8c_add1dc84bd3371452b3133174193449a5.html#add1dc84bd3371452b3133174193449a5',1,'geo_funcs.c']]],
   ['wide_5fsub_119',['wide_sub',['../geo__dyadic_8h_a55f5f7eff59ae3ea5922cf00bdcc4213.html#a55f5f7eff59ae3ea5922cf00bdcc4213',1,'geo_dyadic.h']]],
-  ['wide_5fvec_5fis_5fzero_120',['wide_vec_is_zero',['../geo__trig_8c_a8ce39f5caaaf792fcbc890e5925b8074.html#a8ce39f5caaaf792fcbc890e5925b8074',1,'geo_trig.c']]],
+  ['wide_5fvec_5fis_5fzero_120',['wide_vec_is_zero',['../geo__dyadic_8h_a8ce39f5caaaf792fcbc890e5925b8074.html#a8ce39f5caaaf792fcbc890e5925b8074',1,'geo_dyadic.h']]],
   ['wide_5fvec_5fof_5fdouble_121',['wide_vec_of_double',['../geo__dyadic_8h_a1d1b4a846364cee411f329eff0067c63.html#a1d1b4a846364cee411f329eff0067c63',1,'geo_dyadic.h']]],
   ['within_122',['within',['../postgis_8h_abfb0bea6ea7bc7c7ba7b99aa67b1f038.html#abfb0bea6ea7bc7c7ba7b99aa67b1f038',1,'postgis.h']]],
   ['within_5fcases_123',['within_cases',['../within__time__unit_8c_a9054edfbc748bdd554f3c3a0ec224931.html#a9054edfbc748bdd554f3c3a0ec224931',1,'within_time_unit.c']]],
