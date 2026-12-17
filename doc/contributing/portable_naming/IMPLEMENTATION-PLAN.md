@@ -470,7 +470,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - **Every integer of the MEOS API is spelled by the PostgreSQL name of its width**, int8 to
   uint64 in `meos/include/meos*.h`, int32 for an integer base value and int for a count, an
   index or a flag, as the owner approved on 2026-12-17.
-  Its position of the n-th value of a temporal big integer, branch `fix/tbigint-value-n-index`, takes the position of `tbigint_value_n` as an int, as every other n-th value accessor does, and rewrites `cfdd06dcb4`, the declaration that took it as an int64.
+  Its position of the n-th value of a temporal big integer, MobilityDB #4176, branch `fix/tbigint-value-n-index`, merged as `d82c128b16`, takes the position of `tbigint_value_n` as an int, as every other n-th value accessor does, and rewrites `cfdd06dcb4`, the declaration that took it as an int64.
 - **The value of a temporal value at a timestamptz** is written only when the temporal value
   holds the timestamp: the thirteen typed `*_value_at_timestamptz` that write their output when
   they return false take the form of `tposechain_value_at_timestamptz`, which returns false
