@@ -436,16 +436,17 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
     double theta_delta = end->data[2] - start->data[2];
     /* The pose turns where its two angles differ, however little, as
      * #posesegm_locate reads it: the difference of two distinct doubles is
-     * never 0. If fabs(theta_delta) == M_PI: Always turn counter-clockwise */
+     * never 0. It turns the shortest way, a half turn counter-clockwise, the
+     * way decided on the exact difference of its angles (#angle_step_turns),
+     * as #posesegm_locate decides it */
+    int turns = angle_step_turns(start->data[2], end->data[2]);
     if (theta_delta == 0.0)
       theta = start->data[2];
-    else if (theta_delta > 0 && fabs(theta_delta) <= M_PI)
+    else if (turns == 0)
       theta = start->data[2] + theta_delta * ratio;
-    else if (theta_delta > 0 && fabs(theta_delta) > M_PI)
+    else if (turns < 0)
       theta = end->data[2] + (2 * M_PI - theta_delta) * (1 - ratio);
-    else if (theta_delta < 0 && fabs(theta_delta) < M_PI)
-      theta = start->data[2] + theta_delta * ratio;
-    else /* (theta_delta < 0 && fabs(theta_delta) >= M_PI) */
+    else
       theta = start->data[2] + (2 * M_PI + theta_delta) * ratio;
     if (theta > M_PI)
       theta = theta - 2 * M_PI;
@@ -623,27 +624,8 @@ pose2dsegm_ratio(const Pose *start, const Pose *end, const Pose *value,
     *ratio = pos;
     return true;
   }
-  /* The whole turns of the angle's step, `D = a1 - a0` against M_PI: the
-   * double nearest D is above or below M_PI only where D is, rounding being
-   * monotone, so D is read exactly only where that double is +-M_PI */
-  int kd = 0;
-  double dd = p1[2] - p0[2];
-  if (dd > M_PI)
-    kd = -1;
-  else if (dd < -M_PI)
-    kd = 1;
-  else if (dd == M_PI || dd == -M_PI)
-  {
-    DyadicWideArena arena, *ar = &arena;
-    dyadic_wide_arena_init(ar);
-    const DyadicWide *d = dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, p1[2]), p0[2], -1);
-    if (dyadic_wide_add_double(ar, d, M_PI, -1)->sign > 0)
-      kd = -1;
-    else if (dyadic_wide_add_double(ar, d, M_PI, 1)->sign <= 0)
-      kd = 1;
-    dyadic_wide_arena_free(ar);
-  }
+  /* The whole turns of the angle's step, decided exactly */
+  int kd = angle_step_turns(p0[2], p1[2]);
   PoseRatio ang = {p0[2], p1[2], p[2], kd, 0};
   /* A step taking no whole turn keeps the angles in (-M_PI, M_PI], so the
    * value's angle is read as it is: it lies strictly between the two where
@@ -978,6 +960,10 @@ pose_collinear(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
     double delta = p3->data[2] - p1->data[2];
     bool linear = delta == 0.0 || (delta > 0.0 && delta <= M_PI) ||
       (delta < 0.0 && delta > - M_PI);
+    /* The rounded difference is +-M_PI where the exact one may lie past it:
+     * the exact difference decides (#angle_step_turns) */
+    if (fabs(delta) == M_PI)
+      linear = angle_step_turns(p1->data[2], p3->data[2]) == 0;
     return linear &&
       float_collinear(p1->data[2], p2->data[2], p3->data[2], t1, t2, t3);
   }

@@ -958,6 +958,7 @@ extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
+extern int angle_step_turns(double a0, double a1);
 extern int rigid_convex_apart(const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,
   const double *bpose0, const double *bpose1, double t0, double t1,

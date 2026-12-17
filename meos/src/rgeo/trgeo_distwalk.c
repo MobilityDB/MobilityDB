@@ -55,9 +55,9 @@
 /**
  * @brief Return the rotation from the angle @p th1 to the angle @p th2
  * @details The rotation takes the shorter way, as in
- * #posesegm_interpolate(), with the same rule for a half turn, and is 0 only
- * where the two angles are equal, however little they differ.  Thus the walk
- * and the database place a body at the same position.
+ * #posesegm_interpolate(), the way decided exactly (#angle_step_turns), and
+ * is 0 only where the two angles are equal, however little they differ.
+ * Thus the walk and the database place a body at the same position.
  */
 static double
 motion_omega(double th1, double th2)
@@ -65,9 +65,8 @@ motion_omega(double th1, double th2)
   double d = th2 - th1;
   if (d == 0.0)
     return 0.0;
-  if (d > 0.0)
-    return (d <= M_PI) ? d : d - 2.0 * M_PI;
-  return (d > -M_PI) ? d : d + 2.0 * M_PI;
+  int turns = angle_step_turns(th1, th2);
+  return (turns == 0) ? d : d + 2.0 * M_PI * turns;
 }
 
 /**

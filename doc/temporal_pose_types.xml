@@ -683,6 +683,7 @@ SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-0
 SELECT tpose '{[Pose(Point(1 1), 1)@2001-01-01, Pose(Point(2 2), 1)@2001-01-02],
   [Pose(Point(2 2), 2)@2001-01-04, Pose(Point(2 2), 3)@2001-01-05]}';
 </programlisting>
+		<para>A 2D temporal pose moves linearly in position and turns its angle the shorter way between the angles of two consecutive instants, a half turn counter-clockwise. The way is decided on the exact difference of the two stored angles, so every operation reads the same motion.</para>
 		<para>As for temporal point types, the temporal pose and the temporal pose chain types accept type modifiers (or <varname>typmod</varname> in PostgreSQL terminology) to specify the subtype, the dimensionality of the point, and/or the spatial reference identifier (SRID). The possible values for the subtype are <varname>Instant</varname>, <varname>Sequence</varname>, and <varname>SequenceSet</varname> and the possible values for the geometry type are either <varname>Point</varname> or <varname>PointZ</varname>. The three arguments are optional and if any of them is not specified for a column, values of any subtype, dimensionality, and/or SRID are allowed.</para>
 		<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asEWKT(tpose(Sequence,5676) 'SRID=5676;
