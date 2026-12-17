@@ -143,6 +143,20 @@ main(void)
     pcpatch_num_points(pc) == 3);
   check("the error number is clear", err == 0);
 
+  /* An accessor answers the maximum of its type on error, a pcid and a number
+   * of points UINT32_MAX, and an SRID the SRID_INVALID no SRID is */
+  check("pcid of no patch is UINT32_MAX", pcpatch_get_pcid(NULL) == UINT32_MAX &&
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG);
+  check("points of no patch are UINT32_MAX",
+    pcpatch_num_points(NULL) == UINT32_MAX &&
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG);
+  check("pcid of no point is UINT32_MAX", pcpoint_get_pcid(NULL) == UINT32_MAX &&
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG);
+  check("pcid of no box is UINT32_MAX", tpcbox_pcid(NULL) == UINT32_MAX &&
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG);
+  check("SRID of no box is SRID_INVALID", tpcbox_srid(NULL) == SRID_INVALID &&
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG);
+
   free((void *) laz[0]); free((void *) laz[1]);
   free((void *) none[0]); free((void *) none[1]);
   free(pb); free(pc);

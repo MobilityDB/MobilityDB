@@ -1124,6 +1124,7 @@ posechain_collinear(const PoseChain *pc1, const PoseChain *pc2,
  * @ingroup meos_posechain_base_srid
  * @brief Return the SRID of the outer frame of a pose chain
  * @param[in] pc Pose chain
+ * @errval SRID_INVALID
  * @csqlfn #Posechain_srid()
  */
 int32_t

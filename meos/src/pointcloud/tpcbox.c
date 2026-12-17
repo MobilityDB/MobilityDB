@@ -1077,26 +1077,28 @@ tpcbox_tmax_inc(const TPCBox *bbox, bool *result)
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the SRID of a TPCBox
+ * @errval SRID_INVALID
  * @csqlfn #Tpcbox_srid()
  */
 int32_t
 tpcbox_srid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, SRID_INVALID);
   return bbox->srid;
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the pgPointCloud schema id (pcid) of a TPCBox
+ * @errval UINT32_MAX
  * @csqlfn #Tpcbox_pcid()
  */
 uint32_t
 tpcbox_pcid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, UINT32_MAX);
   return bbox->pcid;
 }
 

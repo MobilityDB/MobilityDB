@@ -759,51 +759,74 @@ pose3d_same_axis(DyadicWideArena *ar, DyadicWide *const *pn,
     wide_sign(wide_dot(ar, pn + 1, pd + 1, 3)) > 0);
 }
 
+/* The rotations of @p q2 and of @p q relative to @p q1, in @p pd and @p pn,
+ * and the squares of the norms of their vector parts, exactly */
+static void
+pose3d_relative_pair(DyadicWideArena *ar, const double *q1, const double *q2,
+  const double *q, DyadicWide **pn, DyadicWide **pd, const DyadicWide **Sn,
+  const DyadicWide **S)
+{
+  pose3d_relative_wide(ar, q1, q2, pd);
+  pose3d_relative_wide(ar, q1, q, pn);
+  *S = wide_dot(ar, pd + 1, pd + 1, 3);
+  *Sn = wide_dot(ar, pn + 1, pn + 1, 3);
+  return;
+}
+
 /**
- * @brief Return true where the half-angles of two rotations about one axis
- * in one direction are in the ratio @p t, `alpha_n = t alpha_d`: the bounded
- * pairs of doubles of the two angles (#atan2_ratio_cmp, its first tier)
- * separate most ratios that differ, and the field of the rotation decides
- * every other one (#atan2_ratio_eq_exact), so that a ratio which holds is
- * never read at a precision raised in vain
+ * @brief Return the sign of `alpha_n - t alpha_d`, the half-angles of two
+ * rotations about one axis in one direction against the ratio @p t, or 2
+ * where it is not decided: the bounded pairs of doubles of the two angles
+ * (#atan2_ratio_cmp, its first tier) separate most ratios that differ, the
+ * field of the rotation decides whether the ratio holds
+ * (#atan2_ratio_eq_exact), so that a ratio which holds is never read at a
+ * precision raised in vain, and certified enclosures of the angles give the
+ * sign of one that does not
  * @param[in] ctx The wide context of the exact numbers
  * @param[in] pn,pd The relative rotations (W, X, Y, Z), exact, `vd` not 0
  * @param[in] Sn,S The squares of the norms of their vector parts
  * @param[in] t The ratio, in [0, 1], its denominator positive
  * @param[in] tval That ratio, as a long double
  */
-static bool
-pose3d_halfangle_ratio_eq(DyadicCtx *ctx, DyadicWide *const *pn,
+static int
+pose3d_halfangle_ratio_cmp(DyadicCtx *ctx, DyadicWide *const *pn,
   DyadicWide *const *pd, const DyadicWide *Sn, const DyadicWide *S,
   const WideFrac *t, long double tval)
 {
   DyadicWideArena *ar = &ctx->warena;
-  if (Sn->sign != 0 &&
-      atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, 0) != 2)
-    return false;
+  if (Sn->sign != 0)
+  {
+    int result = atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, 0);
+    if (result != 2)
+      return result;
+  }
   /* The vector parts are parallel in one direction, so |vn| |vd| = vn . vd */
-  return atan2_ratio_eq_exact(ctx, S, pd[0], Sn, pn[0],
-    wide_dot(ar, pn + 1, pd + 1, 3), t, tval);
+  if (atan2_ratio_eq_exact(ctx, S, pd[0], Sn, pn[0],
+      wide_dot(ar, pn + 1, pd + 1, 3), t, tval))
+    return 0;
+  return (Sn->sign != 0) ?
+    atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, ANGLE_LAST_BITS) : 2;
 }
 
 /**
  * @brief Return whether a 3D pose lies strictly inside a 3D pose segment,
- * decided exactly, setting in @p ratio the ratio it lies at
+ * decided exactly, setting in @p loc the place it lies at
  * @details The segment moves its position linearly and turns its quaternion
  * about one axis at one rate (#posesegm_interpolate). The position is located
  * as a point is (#pointsegm_meet_coord). The quaternion q of the pose, brought
  * to the hemisphere of q1, lies on the segment where its rotation relative to
  * q1 turns about the axis of the segment's, in its direction, two exact signs,
  * by the fraction of the segment's half-angle that the ratio of the position
- * states, decided exactly (#pose3d_halfangle_ratio_eq)
+ * states, decided exactly (#pose3d_halfangle_ratio_cmp)
  * @param[in] start,end The 3D poses of the segment
  * @param[in] value The 3D pose to locate
- * @param[out] ratio The ratio it lies at
+ * @param[out] loc The place it lies at: the ratio of the position, or the
+ * ratio of the half-angles where the position stands still (#PoseLocation)
  * @return True where the pose lies on the segment
  */
 static bool
 pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
-  long double *ratio)
+  PoseLocation *loc)
 {
   const double *p0 = start->data, *p1 = end->data, *p = value->data;
   /* The position, located as a point is (#pose_position_locate) */
@@ -824,7 +847,7 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   {
     if (! pose3d_segment_translates(start, value) || ! moves)
       return false;
-    *ratio = pose_ratio_value(&pos);
+    *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
     return true;
   }
   /* The rotations of q2 and q relative to q1, each brought to the
@@ -840,11 +863,9 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
   DyadicWide *pd[4], *pn[4];
-  pose3d_relative_wide(ar, a, b, pd);
-  pose3d_relative_wide(ar, a, c, pn);
+  const DyadicWide *Sn, *S;
+  pose3d_relative_pair(ar, a, b, c, pn, pd, &Sn, &S);
   bool on = pose3d_same_axis(ar, pn, pd);
-  const DyadicWide *S = wide_dot(ar, pd + 1, pd + 1, 3);
-  const DyadicWide *Sn = wide_dot(ar, pn + 1, pn + 1, 3);
   if (S->sign == 0)
   {
     /* Two quaternions of one rotation that differ by a positive factor hold
@@ -852,55 +873,60 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
     dyadic_ctx_free(&ctx);
     if (Sn->sign != 0 || ! moves)
       return false;
-    *ratio = pose_ratio_value(&pos);
+    *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
     return true;
   }
   if (on && ! moves)
   {
     /* The parameter of the rotation on its curve, for a position at rest,
      * strictly inside where 0 < alpha_n < alpha: vn is not 0 and
-     * sin(alpha - alpha_n) > 0, the sign of S wn - (vn . v) w */
-    DDBound sd, sn, wd, wn;
+     * sin(alpha - alpha_n) > 0, the sign of S wn - (vn . v) w; it is the
+     * ratio of the two half-angles (#pose_location_cmp) */
     on = Sn->sign != 0 && dyadic_wide_cmp(dyadic_wide_mul(ar, S, pn[0]),
       dyadic_wide_mul(ar, wide_dot(ar, pn + 1, pd + 1, 3), pd[0])) > 0;
-    on = on && ddb_of_wide(S, &sd) && ddb_of_wide(Sn, &sn) &&
-      ddb_of_wide(pd[0], &wd) && ddb_of_wide(pn[0], &wn);
-    if (on)
-      *ratio = atan2l(sqrtl((long double) sn.hi + sn.lo),
-        (long double) wn.hi + wn.lo) /
-        atan2l(sqrtl((long double) sd.hi + sd.lo),
-        (long double) wd.hi + wd.lo);
     dyadic_ctx_free(&ctx);
+    if (on)
+    {
+      loc->halfangle = true;
+      for (int i = 0; i < 4; i++)
+      {
+        loc->q1[i] = a[i];
+        loc->q2[i] = b[i];
+        loc->q[i] = c[i];
+      }
+    }
     return on;
   }
   if (on)
   {
     /* The ratio of the half-angles against that of the position */
     WideFrac r = pose_ratio_frac(ar, &pos);
-    on = pose3d_halfangle_ratio_eq(&ctx, pn, pd, Sn, S, &r,
-      pose_ratio_value(&pos));
+    on = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &r,
+      pose_ratio_value(&pos)) == 0;
   }
   dyadic_ctx_free(&ctx);
   if (! on)
     return false;
-  *ratio = pose_ratio_value(&pos);
+  *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
   return true;
 }
 
 /**
- * @brief Return the location of a pose in a pose segment
- * @details The location is a float in (0,1) if the segment intersects the
- * pose. The function returns -1.0 if the pose is not located in the segment or
- * if it is approximately equal to the start or the end values.
+ * @brief Return true where a pose lies strictly inside a pose segment,
+ * decided exactly, setting in @p loc the place it lies at
+ * @details A 2D pose is placed by the ratio of a coordinate or of the angle
+ * (#pose2dsegm_ratio), a 3D pose by the ratio of its position or, where the
+ * position stands still, by the ratio of the half-angles of the rotations
+ * (#pose3dsegm_locate). A pose equal to the start or to the end does not lie
+ * strictly inside: the lifting infrastructure compares the bounds of a
+ * segment with the value before it locates the value inside
  * @param[in] start,end Values defining the segment
  * @param[in] value Value to locate
- * @note The function returns -1.0 if the network point is approximately equal 
- * to the start or the end network points since it is used in the lifting
- * infrastructure for determining the crossings or the turning points after
- * verifying that the bounds of the segment are not equal to the value.
+ * @param[out] loc The place it lies at
  */
-long double
-posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
+bool
+posesegm_location(const Pose *start, const Pose *end, const Pose *value,
+  PoseLocation *loc)
 {
   /* The public entries state the SRID and the dimension of the value as the
    * sequence states those of the start and the end (#ensure_valid_tpose_pose,
@@ -909,17 +935,95 @@ posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
   assert(pose_srid(start) == pose_srid(value));
   assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(end->flags));
   assert(MEOS_FLAGS_GET_Z(start->flags) == MEOS_FLAGS_GET_Z(value->flags));
-  /* A 2D pose is located exactly (#pose2dsegm_ratio) */
   if (! MEOS_FLAGS_GET_Z(start->flags))
   {
-    PoseRatio r;
-    return pose2dsegm_ratio(start, end, value, &r) ? pose_ratio_value(&r) :
-      -1.0;
+    *loc = (PoseLocation) {false, {0}, {0}, {0}, {0}};
+    return pose2dsegm_ratio(start, end, value, &loc->r);
   }
+  return pose3dsegm_locate(start, end, value, loc);
+}
 
-  /* A 3D pose is located exactly (#pose3dsegm_locate) */
-  long double r;
-  return pose3dsegm_locate(start, end, value, &r) ? r : -1.0;
+/**
+ * @brief Return the place of a pose on a pose segment as a long double, the
+ * estimate a search of its instant starts from
+ * @param[in] loc The place (#posesegm_location)
+ */
+long double
+pose_location_value(const PoseLocation *loc)
+{
+  if (! loc->halfangle)
+    return pose_ratio_value(&loc->r);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *pn[4], *pd[4];
+  const DyadicWide *Sn, *S;
+  pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
+  long double result = atan2l(sqrtl(dyadic_wide_approx(Sn)),
+    dyadic_wide_approx(pn[0])) / atan2l(sqrtl(dyadic_wide_approx(S)),
+    dyadic_wide_approx(pd[0]));
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return the sign of the place of a pose on a pose segment minus the
+ * ratio `(m + half) / d`, decided exactly
+ * @details A ratio of a coordinate or of the angle is compared as a fraction
+ * of sums of doubles held exactly (#wide_frac_cmp). A ratio of half-angles is
+ * compared by #pose3d_halfangle_ratio_cmp; where it does not decide, an error
+ * is raised
+ * @param[in] loc The place (#posesegm_location)
+ * @param[in] m,half The offset `m + half`, @p half 0 or 1/2
+ * @param[in] d The duration, positive
+ */
+int
+pose_location_cmp(const PoseLocation *loc, int64 m, double half, int64 d)
+{
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  /* The rational (m + half) / d */
+  WideFrac t = {dyadic_wide_add_double(ar, dyadic_wide_of_int64(ar, m), half,
+    1), dyadic_wide_of_int64(ar, d)};
+  int result;
+  if (! loc->halfangle)
+  {
+    WideFrac r = pose_ratio_frac(ar, &loc->r);
+    result = wide_frac_cmp(ar, &r, &t);
+  }
+  else
+  {
+    DyadicWide *pn[4], *pd[4];
+    const DyadicWide *Sn, *S;
+    pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
+    result = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &t,
+      ((long double) m + half) / (long double) d);
+    if (result == 2)
+    {
+      dyadic_ctx_free(&ctx);
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "Cannot separate the place of a pose from a ratio of %lld / %lld",
+        (long long) m, (long long) d);
+      return 0;
+    }
+  }
+  dyadic_ctx_free(&ctx);
+  return result;
+}
+
+/**
+ * @brief Return the place of a pose in a pose segment as a long double in
+ * (0, 1), or -1.0 where the pose does not lie strictly inside the segment
+ * (#posesegm_location)
+ * @param[in] start,end Values defining the segment
+ * @param[in] value Value to locate
+ */
+long double
+posesegm_locate(const Pose *start, const Pose *end, const Pose *value)
+{
+  PoseLocation loc;
+  return posesegm_location(start, end, value, &loc) ?
+    pose_location_value(&loc) : -1.0;
 }
 
 /*****************************************************************************
@@ -2689,6 +2793,7 @@ posearr_round(const Pose **posearr, int count, int maxdd)
  * @ingroup meos_pose_base_srid
  * @brief Return the SRID
  * @param[in] pose Pose
+ * @errval SRID_INVALID
  * @csqlfn #Pose_srid()
  */
 int32_t

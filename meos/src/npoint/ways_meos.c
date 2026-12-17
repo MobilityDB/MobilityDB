@@ -494,6 +494,11 @@ route_length(int64 rid)
   return rec.length;
 }
 
+/**
+ * @ingroup meos_npoint_base_srid
+ * @brief Return the SRID of the routes in the ways table
+ * @errval SRID_INVALID
+ */
 int32_t
 get_srid_ways(void)
 {

@@ -5454,6 +5454,10 @@ SELECT asText(valueAtTimestamp(tp, '2001-01-01 00:00:01'), 6),
   asText(atValue(tp, valueAtTimestamp(tp, '2001-01-01 00:00:01'))) IS NOT NULL,
   atValue(tp, pose 'Pose(Point(0 0), -0.62298301359228825)') IS NULL
 FROM t;
+WITH t(tp) AS (SELECT tpose '[Pose(Point(0 0), -1.536001909346121)@2001-01-01 00:00:00, Pose(Point(0 0), -2.299054179077613)@2001-01-01 00:00:02]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
+WITH t(tp) AS (SELECT tpose '[Pose(Point(1 1 1), 0.9976541772363557, 0, 0.06845540623537405, 0)@2001-01-01 00:00:00, Pose(Point(1 1 1), 0.8374520127363257, 0, -0.546510865732674, 0)@2001-01-01 00:00:03]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
 SELECT asText(minusValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', poseset '{"Pose(Point(1 1), 0.5)"}'));

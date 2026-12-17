@@ -620,6 +620,7 @@ geogpoint_make3dz(int32_t srid, double x, double y, double z)
  * @ingroup meos_geo_base_srid
  * @brief Get the SRID of a geometry/geography
  * @param[in] gs Geometry
+ * @errval SRID_INVALID
  * @csqlfn #Geo_srid()
  */
 int32_t

@@ -271,7 +271,7 @@ geopose_frame_name(int32_t frame_id, size_t *size_out)
  * @ingroup meos_pose_base_geopose
  * @brief Return the spatial reference system of a frame of the OGC GeoPose
  * registry, 0 (`SRID_UNKNOWN`) for a frame parameterised at runtime
- * @details An unknown frame answers `SRID_INVALID`, the miss value of
+ * @details An unknown frame is an error, stated by the error value of
  * #meos_pc_schema_srid
  * @param[in] frame_id Identifier of the frame
  * @errval SRID_INVALID

@@ -328,15 +328,17 @@ answers of the function where the maximum is one of them:
 | `double` | `DBL_MAX` | `tfloat_start_value` |
 | an `int` answering 1, 0 or -1 for true, false or unknown | `-1` | `spatialrel_geo_geo` |
 | an `int` answering a count | `-1` | `geo_num_points` |
+| an `int32` answering an SRID | `SRID_INVALID` | `tspatial_srid`, `tpcbox_srid` |
 | a `double` answering a fraction along a line | `-1.0` | `line_locate_point` |
 | a number answering a distance | `-1`, `-1.0` for a `double` | `distance_cbuffer_cbuffer`, `nad_tgeo_tgeo`, `distance_set_int`, `temporal_frechet_distance` |
 | a `double` answering a length, an area, a perimeter, a volume or a radius | `-1.0` | `geo_length`, `stbox_area`, `tgeo_space_time_volume`, `cbuffer_radius` |
 
-The last five rows follow from the domain. A comparator answering -1 takes
+The last six rows follow from the domain. A comparator answering -1 takes
 the maximum, and a relationship answering -1 for unknown takes -1. A count
-of `INT_MAX` is a count, so its error is -1. A fraction lies in [0, 1]. A
-distance, a length, an area, a perimeter, a volume and a radius answer every
-value from 0 to the largest double, the largest double included, so their
+of `INT_MAX` is a count, so its error is -1. An SRID lies from 0 to
+`SRID_MAXIMUM`, so its error is `SRID_INVALID`, the SRID above the maximum.
+A fraction lies in [0, 1]. A distance, a length, an area, a perimeter, a
+volume and a radius answer every value from 0 to the largest double, the largest double included, so their
 error takes -1.0, a value none of them has. A distance is a function of a
 distance group of the reference manual, or one whose note states that a
 distance is never negative; a measure states the same of its own quantity,

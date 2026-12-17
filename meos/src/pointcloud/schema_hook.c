@@ -549,11 +549,12 @@ meos_pc_schema_clear(void)
 
 /**
  * @ingroup meos_pointcloud_schema_cache
- * @brief Return the cached SRID for a pcid (SRID_INVALID on miss)
+ * @brief Return the cached SRID for a pcid, a miss being an error
  * @details The SRID is extracted from the PCSCHEMA at registration time so
  * callers (e.g. spatial_srid in tspatial_srid.c) do not need the full PCSCHEMA
  * struct definition.
  * @sqlfn pointCloudSchemaSRID()
+ * @errval SRID_INVALID
  * @csqlfn #Pointcloud_schema_srid()
  */
 int32_t
@@ -607,7 +608,8 @@ meos_pc_schema_compression(uint32_t pcid)
  * @ingroup meos_pointcloud_schema_cache
  * @brief Return the number of active dimensions a point cloud schema states
  * @param[in] pcid Identifier of the schema
- * @return On a pcid no schema is registered for return -1
+ * @note A pcid no schema is registered for is an error
+ * @errval -1
  * @details The ACTIVE dimensions are counted, which is what the SQL function
  *   of the same name answers. The @p ndims field of the schema is the width
  *   of its layout: an inactive dimension still occupies a slot and still

@@ -240,6 +240,7 @@ spatial_set_srid(Datum d, MeosType basetype, int32_t srid)
  * @ingroup meos_geo_set_srid
  * @brief Return the SRID of a spatial set
  * @param[in] s Spatial set
+ * @errval SRID_INVALID
  * @csqlfn #Spatialset_srid()
  */
 int32_t

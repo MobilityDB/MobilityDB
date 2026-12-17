@@ -892,26 +892,28 @@ pcpatch_mem_size(const Pcpatch *pa)
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the pcid (schema id) of a pcpatch
+ * @errval UINT32_MAX
  * @csqlfn #Pcpatch_pcid()
  */
 uint32_t
 pcpatch_get_pcid(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pa, INT_MAX);
+  VALIDATE_NOT_NULL(pa, UINT32_MAX);
   return pa->pcid;
 }
 
 /**
  * @ingroup meos_pointcloud_base_accessor
  * @brief Return the number of points stored in a pcpatch
+ * @errval UINT32_MAX
  * @csqlfn #Pcpatch_num_points()
  */
 uint32_t
 pcpatch_num_points(const Pcpatch *pa)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(pa, INT_MAX);
+  VALIDATE_NOT_NULL(pa, UINT32_MAX);
   return pa->npoints;
 }
 

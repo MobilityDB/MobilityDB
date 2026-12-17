@@ -2078,6 +2078,7 @@ stbox_expand_time(const STBox *bbox, const Interval *interv)
  * @ingroup meos_geo_box_srid
  * @brief Return the SRID of a spatiotemporal box
  * @param[in] bbox Spatiotemporal box
+ * @errval SRID_INVALID
  * @csqlfn #Stbox_srid()
  */
 int32_t
