@@ -3739,133 +3739,6 @@ wide_point_scaled(DyadicWideArena *ar, WidePoint *r, double x, double y,
 }
 
 /**
- * @brief Set @p q to the point at the integer timestamp @p t of the point
- * moving linearly from @p p0 at @p s0 to @p p1 at @p s1, times `D = s1 - s0`,
- * and @p D to that integer
- * @details `Q = (s1 - t) p0 + (t - s0) p1`, a sum of products of integers and
- * input doubles held exactly, as #point_motion_squares holds a position, so
- * none is formed between the instants
- */
-static void
-point_motion_at_scaled(DyadicWideArena *ar, const double *p0,
-  const double *p1, int64 s0, int64 s1, int64 t, WidePoint *q, DyadicWide **D)
-{
-  const DyadicWide *K0, *K1;
-  WidePoint q0, q1;
-  *D = dyadic_wide_of_int64(ar, s1 - s0);
-  K0 = dyadic_wide_of_int64(ar, s1 - t);
-  K1 = dyadic_wide_of_int64(ar, t - s0);
-  wide_point_scaled(ar, &q0, p0[0], p0[1], K0);
-  wide_point_scaled(ar, &q1, p1[0], p1[1], K1);
-  q->x = dyadic_wide_add(ar, q0.x, q1.x);
-  q->y = dyadic_wide_add(ar, q0.y, q1.y);
-  return;
-}
-
-/**
- * @brief Return the double nearest the least distance, at the integer
- * timestamp @p t, of a point moving linearly from @p p0 at @p s0 to @p p1 at
- * @p s1 to the edges of a geometry of segments
- * @details The point at @p t is `Q / D` (#point_motion_at_scaled), and its
- * distance to a segment `[a, b]` that of `Q` to `[D a, D b]` over `D`: the
- * exact square `n / d` of #point_segment_square_exact divided by `D^2`,
- * answered as the double nearest its root (#dyadic_wide_nearest_root).
- * Rounding to the nearest is monotone, so the least of those doubles is the
- * double nearest the least distance. The interior of a polygon is not read
- * here (#point_motion_in_polygon_at)
- * @param[in] p0,p1,s0,s1 Segment of the point and its timestamps
- * @param[in] t Timestamp, within the segment
- * @param[in] edges,nedges Edges, each a point, a segment of a line or a
- * segment of a polygon ring whose ends are its doubles
- * @pre `s0 < s1`, `s0 <= t <= s1`, `nedges > 0`
- */
-double
-point_motion_edges_distance_at(const double *p0, const double *p1, int64 s0,
-  int64 s1, int64 t, Edge **edges, int nedges)
-{
-  assert(p0); assert(p1); assert(edges); assert(nedges > 0);
-  assert(s0 < s1); assert(s0 <= t); assert(t <= s1);
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *D2, *n, *d;
-  DyadicWide *D;
-  WidePoint q, a, b;
-  point_motion_at_scaled(ar, p0, p1, s0, s1, t, &q, &D);
-  D2 = dyadic_wide_mul(ar, D, D);
-  /* The values of each edge are released at the next */
-  DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  double best = DBL_MAX;
-  for (int i = 0; i < nedges && best > 0.0; i++)
-  {
-    dyadic_wide_arena_release(ar, m);
-    const Edge *e = edges[i];
-    assert(e->etype == EDGE_POINT || e->etype == EDGE_LINESEG ||
-      e->etype == EDGE_POLYSEG);
-    wide_point_scaled(ar, &a, e->x1, e->y1, D);
-    if (e->etype == EDGE_POINT)
-      b = a;
-    else
-      wide_point_scaled(ar, &b, e->x2, e->y2, D);
-    DyadicWide *wq[2] = {q.x, q.y}, *wa[2] = {a.x, a.y},
-      *wb[2] = {b.x, b.y};
-    (void) point_segment_square_exact(ar, wq, wa, wb, 2, &n, &d);
-    double v = (n->sign == 0) ? 0.0 :
-      dyadic_wide_nearest_root(ar, n, dyadic_wide_mul(ar, d, D2));
-    if (v < best)
-      best = v;
-  }
-  dyadic_wide_arena_free(ar);
-  return best;
-}
-
-/**
- * @brief Return true if the point at the integer timestamp @p t of the point
- * moving linearly from @p p0 at @p s0 to @p p1 at @p s1 is inside a polygon
- * of the edges, the point on none of them
- * @details The point is `Q / D` (#point_motion_at_scaled), and the horizontal
- * ray from it crosses the rings an odd number of times, each crossing read as
- * #point_in_polygon_vertex reads one, by exact signs (#wide_point_orient) on
- * `Q` and the ends of the edges times `D`
- * @param[in] p0,p1,s0,s1 Segment of the point and its timestamps
- * @param[in] t Timestamp, within the segment
- * @param[in] edges,nedges Edges, the segments of polygon rings among them
- * whose ends are their doubles
- * @pre `s0 < s1`, `s0 <= t <= s1`
- */
-bool
-point_motion_in_polygon_at(const double *p0, const double *p1, int64 s0,
-  int64 s1, int64 t, Edge **edges, int nedges)
-{
-  assert(p0); assert(p1); assert(edges);
-  assert(s0 < s1); assert(s0 <= t); assert(t <= s1);
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  DyadicWide *D;
-  WidePoint q, a, b;
-  point_motion_at_scaled(ar, p0, p1, s0, s1, t, &q, &D);
-  /* The values of each edge are released at the next */
-  DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  bool inside = false;
-  for (int i = 0; i < nedges; i++)
-  {
-    dyadic_wide_arena_release(ar, m);
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_POLYSEG)
-      continue;
-    wide_point_scaled(ar, &a, e->x1, e->y1, D);
-    wide_point_scaled(ar, &b, e->x2, e->y2, D);
-    bool above1 = dyadic_wide_cmp(a.y, q.y) > 0;
-    bool above2 = dyadic_wide_cmp(b.y, q.y) > 0;
-    if (above1 == above2)
-      continue;
-    int s = wide_point_orient(ar, &a, &b, &q);
-    inside ^= (e->y2 > e->y1) ? (s > 0) : (s < 0);
-  }
-  dyadic_wide_arena_free(ar);
-  return inside;
-}
-
-/**
  * @brief Return the double nearest the distance of the closed segments from
  * @p a to @p b and from @p c to @p d, or 0 where they meet
  * @details Two segments of the plane that do not meet are nearest at an end
@@ -6586,6 +6459,42 @@ segm_within_sign(const void *ctx, int64 n)
 }
 
 /**
+ * @brief Set the terms of a point moving linearly from @p c0 to @p c1 against
+ * the line of the segment `a b`, exactly
+ * @details With `u = b - a`, `w0 = c0 - a` and `dc = c1 - c0`, each
+ * difference exact (#point_segment_wide_dot): `k0 = u x w0` and
+ * `k1 = u x dc`, whose sum `k0 + k1 f` is the cross product of `u` and the
+ * point at the fraction f less `a`, and `s0 = w0 . u`, `s1 = dc . u` and
+ * `l2 = u . u`, whose `s0 + s1 f` is the projection of that point on `u`
+ * and `l2` its value at `b`
+ * @param[in] ar Arena of the values set
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a,b Ends of the segment
+ * @param[out] k0,k1,s0,s1,l2 Terms
+ */
+static void
+segm_line_terms(DyadicWideArena *ar, const double *c0, const double *c1,
+  const double *a, const double *b, const DyadicWide **k0,
+  const DyadicWide **k1, const DyadicWide **s0, const DyadicWide **s1,
+  const DyadicWide **l2)
+{
+  const DyadicWide *p;
+  DyadicWide *u[2], *w0[2], *dc[2], *q;
+  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, s0, l2);
+  wide_diff(ar, c1, c0, dc, 2);
+  p = dyadic_wide_mul(ar, u[0], w0[1]);
+  q = dyadic_wide_mul(ar, u[1], w0[0]);
+  q->sign = - q->sign;
+  *k0 = dyadic_wide_add(ar, p, q);
+  p = dyadic_wide_mul(ar, u[0], dc[1]);
+  q = dyadic_wide_mul(ar, u[1], dc[0]);
+  q->sign = - q->sign;
+  *k1 = dyadic_wide_add(ar, p, q);
+  *s1 = wide_dot(ar, dc, u, 2);
+  return;
+}
+
+/**
  * @brief Set the quadratic and the projection whose signs say whether a disc
  * moving linearly over a segment is within a distance of the line of a
  * segment `a b` where its foot lies on the segment, exactly
@@ -6608,21 +6517,10 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **s0,
   const DyadicWide **s1, const DyadicWide **l2)
 {
-  /* u = b - a, w0 = c0 - a, dc = c1 - c0, each difference exact, with
-   * l2 = u . u and s0 = w0 . u (#point_segment_wide_dot) */
-  const DyadicWide *p, *k0, *k1, *L0, *dL, *sq;
-  DyadicWide *u[2], *w0[2], *dc[2], *q, *l2L;
-  point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, s0, l2);
-  wide_diff(ar, c1, c0, dc, 2);
-  /* k0 = u x w0, k1 = u x dc */
-  p = dyadic_wide_mul(ar, u[0], w0[1]);
-  q = dyadic_wide_mul(ar, u[1], w0[0]);
-  q->sign = - q->sign;
-  k0 = dyadic_wide_add(ar, p, q);
-  p = dyadic_wide_mul(ar, u[0], dc[1]);
-  q = dyadic_wide_mul(ar, u[1], dc[0]);
-  q->sign = - q->sign;
-  k1 = dyadic_wide_add(ar, p, q);
+  /* k0 = u x w0, k1 = u x dc, s0 = w0 . u, s1 = dc . u, l2 = u . u */
+  const DyadicWide *k0, *k1, *L0, *dL, *sq;
+  DyadicWide *l2L;
+  segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -6646,8 +6544,6 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *C = dyadic_wide_add(ar, *C, l2L);
-  /* s1 = dc . u */
-  *s1 = wide_dot(ar, dc, u, 2);
   return;
 }
 
@@ -7795,51 +7691,6 @@ point_segment_beyond_inputs(const double *p, const double *a, const double *b,
 {
   int sign = point_segment_side_sign_inputs(p, a, b, ndims, r, c, g);
   return sign > 0 || (sign == 0 && odd);
-}
-
-/**
- * @brief Return whether a point moving along a segment at a constant speed
- * during @p D microseconds is nearest a point at rest strictly inside the
- * segment, setting in @p n the microsecond from the start that dates it
- * @details The fraction of the nearest point is `N / A`, with `N = (p - a).u`,
- * `A = u.u` and `u = b - a`, and it is inside the segment where the two signs
- * of #point_segment_dot_sign_inputs say so, as #linesegm_param_side reads them.
- * The instant is dated as MEOS dates a turning point, by truncating its exact
- * offset to a whole microsecond: `n` lies at or before it exactly where
- * `A n - N D` is not positive, the vertex test of #dwithin_grid_sign, an exact
- * sign on the input doubles and the integer @p D, so no rounded fraction decides
- * the date. An instant dated on the start of the segment is the start's, and
- * the function returns false.
- * @param[in] p Point at rest
- * @param[in] a,b Ends of the segment
- * @param[in] ndims Number of coordinates, 2 or 3
- * @param[in] D Duration of the segment in microseconds
- * @param[out] n Microsecond from the start of the segment
- * @pre `D > 0`
- */
-bool
-point_segment_nearest_microsecond(const double *p, const double *a,
-  const double *b, int ndims, int64 D, int64 *n)
-{
-  assert(D > 0); assert(ndims == 2 || ndims == 3);
-  if (linesegm_param_side(a, b, p, ndims) != 0)
-    return false;
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *N, *A, *wD;
-  point_segment_wide_dot(ar, p, a, b, ndims, NULL, NULL, NULL, &N, &A);
-  DWithinGrid g;
-  memset(&g, 0, sizeof(DWithinGrid));
-  g.ar = ar;
-  g.A = A;
-  wD = dyadic_wide_of_int64(ar, D);
-  DyadicWide *BD = dyadic_wide_mul(ar, N, wD);
-  BD->sign = - BD->sign;
-  g.BD = BD;
-  double est = dyadic_wide_approx(N) / dyadic_wide_approx(A) * (double) D;
-  *n = dwithin_grid_last(&g, 0, D, est, true);
-  dyadic_wide_arena_free(ar);
-  return *n > 0;
 }
 
 /**
@@ -14096,6 +13947,358 @@ wide_frac_floor(DyadicWideArena *ar, const WideFrac *x, int64 D)
     return D;
   double est = wide_frac_approx(x) * (double) D;
   return grid_sign_last(&g, wide_frac_grid_sign, 0, D, est);
+}
+
+/* The sign of `(m + half) / D - x`, a #LinearSignFn on the operands of
+ * #wide_frac_grid_sign */
+static int
+wide_frac_half_sign(const void *ctx, int64 m, double half)
+{
+  const WideFracGrid *g = (const WideFracGrid *) ctx;
+  DyadicWideArena *ar = g->ar;
+  DyadicWideMark mk = dyadic_wide_arena_mark(ar);
+  WideFrac v = {dyadic_wide_add(ar, dyadic_wide_of_int64(ar, m),
+    dyadic_wide_of_double(ar, half)), dyadic_wide_of_int64(ar, g->D)};
+  int result = wide_frac_cmp(ar, &v, g->x);
+  dyadic_wide_arena_release(ar, mk);
+  return result;
+}
+
+/* The microsecond nearest to `lower + (upper - lower) x`, for x in (0, 1), a
+ * tie going to the even timestamp, set in @p t, and false where it is a bound
+ * (#linear_crossing_nearest): the nearest of #wide_frac_floor */
+static bool
+wide_frac_nearest(DyadicWideArena *ar, const WideFrac *x, TimestampTz lower,
+  TimestampTz upper, TimestampTz *t)
+{
+  WideFracGrid g = {ar, x, upper - lower};
+  return linear_crossing_nearest(&wide_frac_half_sign, &g, -1, 1,
+    wide_frac_approx(x) * (double) (upper - lower), -1.0, lower, upper, t);
+}
+
+/**
+ * @brief Set @p f to the fraction of a segment of a point moving linearly
+ * from @p p0 to @p p1 at which an event of its distance to the edge @p e
+ * happens, and return false where the event does not happen
+ * @details The fractions are exact on the doubles: the closest approach to
+ * an end `e` of the edge is `((e - p0) . r) / (r . r)` with `r = p1 - p0`
+ * (#point_segment_wide_dot), the crossing of the line of the edge is
+ * `- k0 / k1` and the passes of the foot of the point over its ends are
+ * `- s0 / s1` and `(l2 - s0) / s1` (#segm_line_terms). The terms are written
+ * with a positive denominator; an event whose denominator is 0 does not
+ * happen
+ */
+static bool
+motion_edge_event_frac(DyadicWideArena *ar, const double *p0,
+  const double *p1, const Edge *e, EdgeEvent which, WideFrac *f)
+{
+  const double e1[2] = {e->x1, e->y1}, e2[2] = {e->x2, e->y2};
+  const DyadicWide *p, *q;
+  if (which == EDGE_EVENT_NEAR_START || which == EDGE_EVENT_NEAR_END)
+    point_segment_wide_dot(ar, (which == EDGE_EVENT_NEAR_START) ? e1 : e2,
+      p0, p1, 2, NULL, NULL, NULL, &p, &q);
+  else
+  {
+    const DyadicWide *k0, *k1, *s0, *s1, *l2;
+    segm_line_terms(ar, p0, p1, e1, e2, &k0, &k1, &s0, &s1, &l2);
+    if (which == EDGE_EVENT_LINE)
+    {
+      p = dyadic_wide_neg(ar, k0);
+      q = k1;
+    }
+    else
+    {
+      p = (which == EDGE_EVENT_FOOT_START) ? dyadic_wide_neg(ar, s0) :
+        dyadic_wide_sub(ar, l2, s0);
+      q = s1;
+    }
+  }
+  if (q->sign == 0)
+    return false;
+  if (q->sign < 0)
+  {
+    p = dyadic_wide_neg(ar, p);
+    q = dyadic_wide_neg(ar, q);
+  }
+  f->p = p;
+  f->q = q;
+  return true;
+}
+
+/* True where the event of #motion_edge_event_frac lies strictly inside the
+ * segment, decided by exact signs on the input doubles: the projection of an
+ * end of the edge inside the segment (#linesegm_param_side), the ends of the
+ * segment on the two sides of the line of the edge (#cross_product_sign) or
+ * of the line through an end of the edge orthogonal to it
+ * (#point_segment_dot_sign_inputs) */
+static bool
+motion_edge_event_inside(const double *p0, const double *p1, const Edge *e,
+  EdgeEvent which)
+{
+  const double e1[2] = {e->x1, e->y1}, e2[2] = {e->x2, e->y2};
+  switch (which)
+  {
+    case EDGE_EVENT_NEAR_START:
+    case EDGE_EVENT_NEAR_END:
+      return linesegm_param_side(p0, p1,
+        (which == EDGE_EVENT_NEAR_START) ? e1 : e2, 2) == 0;
+    case EDGE_EVENT_LINE:
+      return cross_product_sign(e->x1, e->y1, e->x2, e->y2, e->x1, e->y1,
+          p0[0], p0[1]) *
+        cross_product_sign(e->x1, e->y1, e->x2, e->y2, e->x1, e->y1,
+          p1[0], p1[1]) < 0;
+    default:
+    {
+      const double *s = (which == EDGE_EVENT_FOOT_START) ? e1 : e2;
+      return point_segment_dot_sign_inputs(p0, s, e1, e2, 2) *
+        point_segment_dot_sign_inputs(p1, s, e1, e2, 2) < 0;
+    }
+  }
+}
+
+/**
+ * @brief Return true if an event of the distance of a point moving linearly
+ * from @p p0 at @p s0 to @p p1 at @p s1 to the edge @p e happens strictly
+ * inside the segment and its nearest microsecond is not a bound, that
+ * microsecond in @p t
+ * @details Whether the event lies inside the segment is decided exactly
+ * (#motion_edge_event_inside). The event is then the
+ * exact fraction of #motion_edge_event_frac, dated at the microsecond nearest
+ * to it, a tie going to the even timestamp (#wide_frac_nearest); an event
+ * whose nearest microsecond is a bound belongs to the bound
+ * @param[in] p0,p1,s0,s1 Segment of the point and its timestamps
+ * @param[in] e Edge, a point or a segment whose ends are its doubles
+ * @param[in] which Event
+ * @param[out] t Microsecond nearest to the event, the bound where it is
+ * one; left as it is where the event does not lie strictly inside the
+ * segment
+ * @param[out] f Fraction of the event as a double, within
+ * `4 DBL_EPSILON f` of the exact one (#wide_frac_approx), set where the
+ * event lies strictly inside the segment
+ * @pre `s0 < s1`
+ */
+bool
+point_motion_edge_event(const double *p0, const double *p1, TimestampTz s0,
+  TimestampTz s1, const Edge *e, EdgeEvent which, TimestampTz *t, double *f)
+{
+  assert(p0); assert(p1); assert(e); assert(t); assert(f); assert(s0 < s1);
+  if (! motion_edge_event_inside(p0, p1, e, which))
+    return false;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  WideFrac fr;
+  bool found = motion_edge_event_frac(ar, p0, p1, e, which, &fr);
+  assert(found);
+  (void) found;
+  *f = wide_frac_approx(&fr);
+  bool result = wide_frac_nearest(ar, &fr, s0, s1, t);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Set @p q to the point of a segment from @p p0 to @p p1 where the
+ * reading @p at is taken, times @p D, and @p D to the denominator of its
+ * fraction
+ * @details The fraction is `(t - s0) / (s1 - s0)` at a timestamp and that
+ * of the event otherwise (#motion_edge_event_frac), and for `f = p / q` the
+ * point is `Q / q` with `Q = (q - p) p0 + p p1`, a sum of products of the
+ * input doubles held exactly, as #point_motion_squares holds a position, so
+ * none is formed between the instants
+ * @pre The reading lies within the segment
+ */
+static void
+point_motion_at(DyadicWideArena *ar, const double *p0, const double *p1,
+  const MotionAt *at, WidePoint *q, const DyadicWide **D)
+{
+  WideFrac f;
+  if (! at->e)
+    f = wide_frac_grid(ar, at->t - at->s0, at->s1 - at->s0);
+  else
+  {
+    bool found = motion_edge_event_frac(ar, p0, p1, at->e, at->which, &f);
+    assert(found);
+    (void) found;
+  }
+  WidePoint q0, q1;
+  wide_point_scaled(ar, &q0, p0[0], p0[1], dyadic_wide_sub(ar, f.q, f.p));
+  wide_point_scaled(ar, &q1, p1[0], p1[1], f.p);
+  q->x = dyadic_wide_add(ar, q0.x, q1.x);
+  q->y = dyadic_wide_add(ar, q0.y, q1.y);
+  *D = f.q;
+  return;
+}
+
+/**
+ * @brief Return the double nearest the least distance of the point `Q / D` to
+ * the edges of a geometry of segments
+ * @details The distance of `Q / D` to a segment `[a, b]` is that of `Q` to
+ * `[D a, D b]` over `D`: the exact square `n / d` of
+ * #point_segment_square_exact divided by `D^2`, answered as the double
+ * nearest its root (#dyadic_wide_nearest_root). Rounding to the nearest is
+ * monotone, so the least of those doubles is the double nearest the least
+ * distance. The interior of a polygon is not read here
+ * (#wide_point_in_polygon)
+ * @pre `D > 0`, `nedges > 0`
+ */
+static double
+wide_point_edges_distance(DyadicWideArena *ar, const WidePoint *q,
+  const DyadicWide *D, Edge **edges, int nedges)
+{
+  const DyadicWide *D2 = dyadic_wide_mul(ar, D, D), *n, *d;
+  WidePoint a, b;
+  /* The values of each edge are released at the next */
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  double best = DBL_MAX;
+  for (int i = 0; i < nedges && best > 0.0; i++)
+  {
+    dyadic_wide_arena_release(ar, m);
+    const Edge *e = edges[i];
+    assert(e->etype == EDGE_POINT || e->etype == EDGE_LINESEG ||
+      e->etype == EDGE_POLYSEG);
+    wide_point_scaled(ar, &a, e->x1, e->y1, D);
+    if (e->etype == EDGE_POINT)
+      b = a;
+    else
+      wide_point_scaled(ar, &b, e->x2, e->y2, D);
+    DyadicWide *wq[2] = {q->x, q->y}, *wa[2] = {a.x, a.y},
+      *wb[2] = {b.x, b.y};
+    (void) point_segment_square_exact(ar, wq, wa, wb, 2, &n, &d);
+    double v = (n->sign == 0) ? 0.0 :
+      dyadic_wide_nearest_root(ar, n, dyadic_wide_mul(ar, d, D2));
+    if (v < best)
+      best = v;
+  }
+  return best;
+}
+
+/**
+ * @brief Return true if the point `Q / D` is inside a polygon of the edges,
+ * the point on none of them
+ * @details The horizontal ray from the point crosses the rings an odd number
+ * of times, each crossing read as #point_in_polygon_vertex reads one, by
+ * exact signs (#wide_point_orient) on `Q` and the ends of the edges times `D`
+ * @pre `D > 0`
+ */
+static bool
+wide_point_in_polygon(DyadicWideArena *ar, const WidePoint *q,
+  const DyadicWide *D, Edge **edges, int nedges)
+{
+  WidePoint a, b;
+  /* The values of each edge are released at the next */
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  bool inside = false;
+  for (int i = 0; i < nedges; i++)
+  {
+    dyadic_wide_arena_release(ar, m);
+    const Edge *e = edges[i];
+    if (e->etype != EDGE_POLYSEG)
+      continue;
+    wide_point_scaled(ar, &a, e->x1, e->y1, D);
+    wide_point_scaled(ar, &b, e->x2, e->y2, D);
+    bool above1 = dyadic_wide_cmp(a.y, q->y) > 0;
+    bool above2 = dyadic_wide_cmp(b.y, q->y) > 0;
+    if (above1 == above2)
+      continue;
+    int s = wide_point_orient(ar, &a, &b, q);
+    inside ^= (e->y2 > e->y1) ? (s > 0) : (s < 0);
+  }
+  return inside;
+}
+
+/**
+ * @brief Return the double nearest the least distance to the edges of a
+ * geometry of segments of a point moving linearly from @p p0 to @p p1, at
+ * the reading @p at
+ * @details The point of #point_motion_at, read by #wide_point_edges_distance:
+ * at an event the value at the event over continuous time, not at its dated
+ * microsecond. The interior of a polygon is not read here
+ * (#point_motion_in_polygon_at)
+ * @param[in] p0,p1 Segment of the point
+ * @param[in] at Reading, a timestamp of the segment or an event happening
+ * strictly inside it (#point_motion_edge_event)
+ * @param[in] edges,nedges Edges, each a point, a segment of a line or a
+ * segment of a polygon ring whose ends are its doubles
+ * @pre `at->s0 < at->s1`, `nedges > 0`
+ */
+double
+point_motion_edges_distance_at(const double *p0, const double *p1,
+  const MotionAt *at, Edge **edges, int nedges)
+{
+  assert(p0); assert(p1); assert(at); assert(edges); assert(nedges > 0);
+  assert(at->s0 < at->s1);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *D;
+  WidePoint q;
+  point_motion_at(ar, p0, p1, at, &q, &D);
+  double result = wide_point_edges_distance(ar, &q, D, edges, nedges);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if a point moving linearly from @p p0 to @p p1 is
+ * inside a polygon of the edges at the reading @p at, the point on none of
+ * them
+ * @details The point of #point_motion_at, read by #wide_point_in_polygon
+ * @param[in] p0,p1 Segment of the point
+ * @param[in] at Reading, a timestamp of the segment or an event happening
+ * strictly inside it (#point_motion_edge_event)
+ * @param[in] edges,nedges Edges, the segments of polygon rings among them
+ * whose ends are their doubles
+ * @pre `at->s0 < at->s1`
+ */
+bool
+point_motion_in_polygon_at(const double *p0, const double *p1,
+  const MotionAt *at, Edge **edges, int nedges)
+{
+  assert(p0); assert(p1); assert(at); assert(edges);
+  assert(at->s0 < at->s1);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *D;
+  WidePoint q;
+  point_motion_at(ar, p0, p1, at, &q, &D);
+  bool result = wide_point_in_polygon(ar, &q, D, edges, nedges);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return whether a point moving along a segment at a constant speed
+ * from @p lower to @p upper is nearest a point at rest strictly inside the
+ * segment at an instant dated strictly inside it, setting that instant in
+ * @p t
+ * @details The fraction of the nearest point is `N / A`, with `N = (p - a).u`,
+ * `A = u.u` and `u = b - a` (#point_segment_wide_dot), and it is inside the
+ * segment where the two signs of #point_segment_dot_sign_inputs say so, as
+ * #linesegm_param_side reads them. The instant is the microsecond nearest to
+ * that fraction, a tie going to the even timestamp (#wide_frac_nearest), so
+ * no rounded fraction decides the date. An instant dated on a bound is the
+ * bound's, and the function returns false.
+ * @param[in] p Point at rest
+ * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[in] lower,upper Timestamps of the ends of the segment
+ * @param[out] t Instant of the nearest point
+ * @pre `lower < upper`
+ */
+bool
+point_segment_nearest_microsecond(const double *p, const double *a,
+  const double *b, int ndims, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t)
+{
+  assert(lower < upper); assert(ndims == 2 || ndims == 3);
+  if (linesegm_param_side(a, b, p, ndims) != 0)
+    return false;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  WideFrac f;
+  point_segment_wide_dot(ar, p, a, b, ndims, NULL, NULL, NULL, &f.p, &f.q);
+  bool result = wide_frac_nearest(ar, &f, lower, upper, t);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /* The larger of two fractions where @p max, the smaller otherwise */

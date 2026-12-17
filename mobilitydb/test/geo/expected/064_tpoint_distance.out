@@ -4549,6 +4549,39 @@ SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2
  Mon Jan 01 12:00:00 2001 PST
 (1 row)
 
+-- A crossing 37338551.859 microseconds in: the temporal distance states 0 at
+-- the nearest microsecond, the instant of the nearest approach
+SELECT minValue(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)');
+ minvalue 
+----------
+        0
+(1 row)
+
+SELECT getTimestamp(minInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)'));
+            gettimestamp             
+-------------------------------------
+ Mon Jan 01 00:00:37.338552 2001 PST
+(1 row)
+
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]', geometry 'Linestring(13 51.5,24 27.5)'));
+            gettimestamp             
+-------------------------------------
+ Mon Jan 01 00:00:37.338552 2001 PST
+(1 row)
+
+-- A closest approach to a point 666666.667 microseconds in
+SELECT round(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]' <-> geometry 'Point(2 1)', 6);
+                                                         round                                                         
+-----------------------------------------------------------------------------------------------------------------------
+ [2.236068@Mon Jan 01 00:00:00 2001 PST, 1@Mon Jan 01 00:00:00.666667 2001 PST, 1.414214@Mon Jan 01 00:00:01 2001 PST]
+(1 row)
+
+SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]', geometry 'Point(2 1)'));
+            gettimestamp             
+-------------------------------------
+ Mon Jan 01 00:00:00.666667 2001 PST
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Operands of different dimensions read the dimensions both have: the examples
 -- of the manual, the answers in both orders, and an operation building a value
