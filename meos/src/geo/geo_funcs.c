@@ -14295,7 +14295,7 @@ walk_turn_pred(DyadicCtx *ctx, const void *arg)
  * walk running on reads 0 and 1 and one turning back 0 and -1; 2 where it
  * is not told. For two segments @p dot is read only where the cross
  * product is 0, and is 0 elsewhere. The direction of an arc is its tangent
- * in the sense it runs (#tower_arc_circle), as #buffer_round_walk_offsets
+ * in the sense it runs (#tower_arc_circle), as #buffer_join_walk_offsets
  * reads the turn of two segments. The directions of two segments are
  * differences of input coordinates, so their signs are those of
  * #cross_product_sign and #point_segment_dot_sign_inputs
