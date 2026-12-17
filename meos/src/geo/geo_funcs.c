@@ -12914,7 +12914,7 @@ walk_turn_pred(DyadicCtx *ctx, const void *arg)
  * 1 for a left turn, and @p dot the sign of their dot product, so that a
  * walk running on reads 0 and 1 and one turning back 0 and -1; 2 where it
  * is not told. The direction of an arc is its tangent in the sense it runs
- * (#tower_arc_circle), as #buffer_round_walk_offsets reads the turn of two
+ * (#tower_arc_circle), as #buffer_join_walk_offsets reads the turn of two
  * segments
  */
 int
