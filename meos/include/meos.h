@@ -1703,7 +1703,7 @@ extern int64 tbigint_value(const Temporal *temp);
 extern bool tbigint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, int64 *value);
 extern bool tint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, int *value);
 extern bool tint_value_n(const Temporal *temp, int n, int *result);
-extern bool tbigint_value_n(const Temporal *temp, int64 n, int64 *result);
+extern bool tbigint_value_n(const Temporal *temp, int n, int64 *result);
 extern int *tint_values(const Temporal *temp, int *count);
 extern SpanSet **tint_unnest(const Temporal *temp, int **values, int *count);
 extern int64 *tbigint_values(const Temporal *temp, int *count);
