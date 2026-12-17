@@ -164,6 +164,12 @@ SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
 -- A polygon grows outwards and its holes inwards
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=mitre'), 6));
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1, 'join=mitre'), 6));
+-- Bevel joins: the buffer of a square is of area 142, the square, its
+-- perimeter by the distance and four triangles of half the square of the
+-- distance; a hole of side 4 is left open as the square of side 2
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=bevel'))::numeric, 6);
+SELECT round(area(buffer(geometry
+  'Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))', 1, 'join=bevel'))::numeric, 6);
 
 -- A hole narrower than twice the distance closes, one exactly that wide
 -- shrinks to a point and closes too, a wider one survives

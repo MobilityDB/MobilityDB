@@ -2274,7 +2274,7 @@ arr_offsets_meet(const Arr *a, uint32_t s, uint32_t o, TowerMeet tm[2])
  * each segment ending on its circle; the polygon reaches from one chord to
  * the other within the disc only across one of them, which it cannot, so
  * its part within the disc has two components at least, each hole wholly
- * within the disc having been dropped (#buffer_round_offsets): the winding
+ * within the disc having been dropped (#buffer_join_offsets): the winding
  * number there is two at least, as #arrange_wound_tangent_surfaces reads
  * it, and stays one at least. The factor 2 keeps the loops of the two ends
  * of a segment apart. The turn is decided exactly, the lengths in intervals
