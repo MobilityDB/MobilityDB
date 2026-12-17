@@ -989,6 +989,7 @@ cbufferarr_round(const Cbuffer **cbarr, int count, int maxdd)
  * @ingroup meos_cbuffer_base_srid
  * @brief Return the SRID of a circular buffer
  * @param[in] cb Circular buffer
+ * @errval SRID_INVALID
  * @csqlfn #Cbuffer_srid()
  */
 int32_t
