@@ -1295,7 +1295,8 @@ atan2_ratio_cmp_at(DyadicWideArena *ar, int L, int K, const void *arg)
  * @param[in] s1,c1 The first angle, the denominator, s1 >= 0, atan2 > 0
  * @param[in] s2,c2 The second angle, the numerator, s2 >= 0
  * @param[in] r The rational, r->p >= 0, r->q > 0
- * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS
+ * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS;
+ * below #ANGLE_FIRST_BITS the first tier is read alone
  */
 int
 atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
@@ -1312,6 +1313,8 @@ atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
     if (sign != 2)
       return sign;
   }
+  if (kmax < ANGLE_FIRST_BITS)
+    return 2;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   int e;
