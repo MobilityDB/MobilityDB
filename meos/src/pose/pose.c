@@ -474,12 +474,8 @@ posesegm_interpolate(const Pose *start, const Pose *end, double ratio)
       pose_quaternion_mul(c, k * pv[0], k * pv[1], k * pv[2], q1[0], q1[1],
         q1[2], q1[3], &W, &X, &Y, &Z);
     }
-    /* The quaternion is brought to unit norm, dividing by sqrt(|q|^2) */
-    double norm = sqrt(W * W + X * X + Y * Y + Z * Z);
-    W /= norm;
-    X /= norm;
-    Y /= norm;
-    Z /= norm;
+    /* The constructor stores the unit quaternion of the product
+     * (#pose_quaternion_unit) */
     result = pose_make_3d(x, y, z, W, X, Y, Z,
       MEOS_FLAGS_GET_GEODETIC(start->flags), pose_srid(start));
   }
@@ -1098,27 +1094,11 @@ ensure_valid_rotation(double theta)
   return true;
 }
 
-/* Tolerance for the |q|=1 check on input. Real sensor-fusion clients
- * (IMUs, AR/VR runtimes, third-party physics engines) routinely deliver
- * quaternions with drift of 1e-9 to 1e-6 in |q| because they don't
- * renormalize on every frame. The previous MEOS_EPSILON (1e-7) bound
- * rejected these as malformed, forcing every caller to renormalize
- * client-side. The wider bound below accepts any quaternion within 0.1%
- * of unit norm — enough to absorb the worst integrator drift seen in
- * practice — while still catching obvious bugs (an unnormalized
- * (1,1,1,1) is at |q|=2 and gets rejected). pose_make_3d will
- * renormalize on acceptance so the on-disk representation is always
- * exactly unit norm. */
+/* Distance from 1 of the norm of a quaternion a pose accepts: sensors and
+ * physics engines deliver quaternions whose norm drifts from 1 by 1e-9 to
+ * 1e-6, and an unnormalized one such as (1, 1, 1, 1), of norm 2, is refused.
+ * An accepted quaternion is stored as a unit one (#pose_quaternion_unit) */
 #define POSE_QUATERNION_NORM_TOLERANCE 1e-3
-
-/* Band within which |q|^2 counts as one, so that pose_make_3d leaves an
- * already-normalized quaternion untouched and is therefore a fixed point of
- * itself. Scaling a quaternion to unit norm leaves a residual |q|^2-1 of at
- * most 3 * DBL_EPSILON, so a band twice that admits every quaternion the
- * scaling produces while still normalizing every input that carries real
- * drift: the widest quaternion it passes through is within 4 * DBL_EPSILON
- * of unit norm. */
-#define POSE_QUATERNION_NORM_EPSILON (8 * DBL_EPSILON)
 
 /**
  * @brief Ensure that a 3D orientation has a unit norm (within
@@ -1142,6 +1122,60 @@ ensure_unit_norm(double W, double X, double Y, double Z)
     return false;
   }
   return true;
+}
+
+/* The sum of the squares of `|c| + n`, n the double next to |c| towards zero
+ * (inner) or away from it, four times the square of the norm of the corner of
+ * the cell of the doubles that round to @p q nearest to the origin or the
+ * farthest from it */
+static const DyadicWide *
+pose_quaternion_cell_norm4(DyadicWideArena *ar, const double *q, bool outer)
+{
+  const DyadicWide *sum = dyadic_wide_of_double(ar, 0.0);
+  for (int i = 0; i < 4; i++)
+  {
+    double c = fabs(q[i]);
+    double n = nextafter(c, outer ? INFINITY : 0.0);
+    const DyadicWide *e = dyadic_wide_add_double(ar,
+      dyadic_wide_of_double(ar, c), n, 1);
+    sum = dyadic_wide_add_signed(ar, sum, 1, dyadic_wide_mul(ar, e, e), 1);
+  }
+  return sum;
+}
+
+/**
+ * @brief Write in place the unit quaternion a pose stores for a quaternion
+ * @details A quaternion is a quadruple of doubles, which states a unit
+ * quaternion where its cell, the doubles that round to it, meets the unit
+ * sphere: it is kept as it is. Another one is stored as the doubles nearest
+ * to the unit quaternion `q / |q|`, which state a unit quaternion, so a
+ * stored quaternion is kept when it is read again. Both are decided exactly
+ * @param[in,out] q The quaternion (W, X, Y, Z), not zero
+ */
+void
+pose_quaternion_unit(double *q)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *four = dyadic_wide_of_double(ar, 4.0);
+  if (dyadic_wide_cmp(pose_quaternion_cell_norm4(ar, q, false), four) > 0 ||
+      dyadic_wide_cmp(pose_quaternion_cell_norm4(ar, q, true), four) < 0)
+  {
+    /* The double nearest to each component of q / |q|, |q|^2 exact
+     * (#dyadic_wide_nearest_offset_root) */
+    const DyadicWide *c[4];
+    const DyadicWide *N = dyadic_wide_of_double(ar, 0.0);
+    for (int i = 0; i < 4; i++)
+    {
+      c[i] = dyadic_wide_of_double(ar, q[i]);
+      N = dyadic_wide_add_signed(ar, N, 1, dyadic_wide_mul(ar, c[i], c[i]), 1);
+    }
+    for (int i = 0; i < 4; i++)
+      q[i] = (q[i] == 0.0) ? 0.0 :
+        dyadic_wide_nearest_offset_root(ar, 0.0, c[i], N);
+  }
+  dyadic_wide_arena_free(ar);
+  return;
 }
 
 /**
@@ -1807,29 +1841,13 @@ pose_make_3d(double x, double y, double z, double W, double X, double Y,
    * quaternion lets a NaN through */
   if (! ensure_finite(x) || ! ensure_finite(y) || ! ensure_finite(z) ||
       ! ensure_finite(W) || ! ensure_finite(X) || ! ensure_finite(Y) ||
-      ! ensure_finite(Z))
-    return NULL;
-  if (! ensure_finite(x) || ! ensure_finite(y) || ! ensure_finite(z) ||
-      ! ensure_finite(W) || ! ensure_finite(X) || ! ensure_finite(Y) ||
       ! ensure_finite(Z) || ! ensure_unit_norm(W, X, Y, Z))
     return NULL;
 
-  /* Renormalize to absorb the small input drift permitted by
-   * POSE_QUATERNION_NORM_TOLERANCE. After this step |q|=1 to machine
-   * precision regardless of the caller's floating-point hygiene, so
-   * cmp/hash byte-equality and SLERP/Euler-decomposition correctness
-   * are independent of input quality.
-   * A quaternion that is already of unit norm is left alone: scaling it
-   * rounds every component afresh, so the stored representation would not
-   * be a fixed point of this function and reading back a value written by
-   * it would not return that value. The band is the residual |q|^2-1 that
-   * the scaling itself leaves, measured at no more than 3 * DBL_EPSILON. */
-  double norm2 = W * W + X * X + Y * Y + Z * Z;
-  if (fabs(norm2 - 1.0) > POSE_QUATERNION_NORM_EPSILON)
-  {
-    double inv_norm = 1.0 / sqrt(norm2);
-    W *= inv_norm; X *= inv_norm; Y *= inv_norm; Z *= inv_norm;
-  }
+  /* The unit quaternion the pose stores (#pose_quaternion_unit) */
+  double q[4] = {W, X, Y, Z};
+  pose_quaternion_unit(q);
+  W = q[0]; X = q[1]; Y = q[2]; Z = q[3];
 
   /* Ensure a unique representation for the quaternion (q ↔ -q). */
   pose_quaternion_canon(&W, &X, &Y, &Z);
@@ -2669,10 +2687,8 @@ pose_motion_rotate_y(double angle, int32_t srid)
  * @brief Return a pose whose orientation quaternion has been renormalized
  * to unit norm
  * @details A 2D pose is returned as a copy since its orientation is a single
- * angle that does not drift. A 3D pose has its quaternion divided by its
- * Euclidean norm so that long compositions of SLERPs (or any other path that
- * accumulates floating-point drift in @p |q|) can be brought back to the
- * @p |q| = 1 invariant required by the SLERP and Euler-decomposition code.
+ * angle. A 3D pose stores a unit quaternion (#pose_quaternion_unit), so it is
+ * returned as it is stored
  * @param[in] pose Pose
  * @csqlfn #Pose_normalize()
  */
@@ -2685,17 +2701,8 @@ pose_normalize(const Pose *pose)
   if (! MEOS_FLAGS_GET_Z(pose->flags))
     return pose_copy(pose);
 
-  double W = pose->data[3], X = pose->data[4];
-  double Y = pose->data[5], Z = pose->data[6];
-  double norm = sqrt(W * W + X * X + Y * Y + Z * Z);
-  if (norm == 0.0)
-  {
-    meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE,
-      "Cannot normalize a pose with a zero-norm quaternion");
-    return NULL;
-  }
   return pose_make_3d(pose->data[0], pose->data[1], pose->data[2],
-    W / norm, X / norm, Y / norm, Z / norm,
+    pose->data[3], pose->data[4], pose->data[5], pose->data[6],
     MEOS_FLAGS_GET_GEODETIC(pose->flags), pose_srid(pose));
 }
 
@@ -2729,14 +2736,12 @@ pose_round(const Pose *pose, int maxdd)
     double Y = float8_round(pose->data[5], maxdd);
     double Z = float8_round(pose->data[6], maxdd);
     /* Each component is rounded alone, so the rotation is normalized back
-     * to unit length, as #pose_normalize does; a zero quaternion is left to
-     * the refusal of #pose_make_3d */
-    double norm = sqrt(W * W + X * X + Y * Y + Z * Z);
-    if (norm > 0.0)
-    {
-      W /= norm; X /= norm; Y /= norm; Z /= norm;
-    }
-    result = pose_make_3d(x, y, z, W, X, Y, Z,
+     * to unit length (#pose_quaternion_unit), as #pose_make_3d does; a zero
+     * quaternion is left to the refusal of #pose_make_3d */
+    double q[4] = {W, X, Y, Z};
+    if (W != 0.0 || X != 0.0 || Y != 0.0 || Z != 0.0)
+      pose_quaternion_unit(q);
+    result = pose_make_3d(x, y, z, q[0], q[1], q[2], q[3],
       MEOS_FLAGS_GET_GEODETIC(pose->flags), pose_srid(pose));
   }
   else
@@ -3153,9 +3158,10 @@ pose_orientation_transf_pj(const Pose *pose, Pose *result, const LWPROJ *pj)
     { u[1], v[1], u[2] * v[0] - u[0] * v[2] },
     { u[2], v[2], u[0] * v[1] - u[1] * v[0] } };
   pose_matrix_to_quaternion(Rn, &W, &X, &Y, &Z);
-  /* Renormalize and keep the representative a pose stores */
-  double n = sqrt(W * W + X * X + Y * Y + Z * Z);
-  W /= n; X /= n; Y /= n; Z /= n;
+  /* The unit quaternion and the representative a pose stores */
+  double q[4] = {W, X, Y, Z};
+  pose_quaternion_unit(q);
+  W = q[0]; X = q[1]; Y = q[2]; Z = q[3];
   pose_quaternion_canon(&W, &X, &Y, &Z);
   result->data[3] = W;
   result->data[4] = X;

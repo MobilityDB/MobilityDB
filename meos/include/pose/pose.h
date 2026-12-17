@@ -175,6 +175,7 @@ extern Pose *pose_motion_rotate_x(double angle, int32_t srid);
 extern Pose *pose_motion_rotate_y(double angle, int32_t srid);
 
 extern Datum datum_pose_round(Datum pose, Datum size);
+extern void pose_quaternion_unit(double *q);
 extern void pose_quaternion_mul(double aw, double ax, double ay, double az,
   double bw, double bx, double by, double bz,
   double *ow, double *ox, double *oy, double *oz);
