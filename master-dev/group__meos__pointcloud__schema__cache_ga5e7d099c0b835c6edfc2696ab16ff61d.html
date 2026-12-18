@@ -112,8 +112,9 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Drop every entry from the MEOS schema cache. </p>
-<p >Does NOT free the cached PCSCHEMA values themselves — they belong to whoever passed them in (the PG hook caller pallocs into CacheMemoryContext; standalone callers track lifetime via their own allocator). Call when shutting MEOS down or when invalidating after a schema change. </p>
+<p>Drop every schema the program registered as its dimensions and every entry of the schema cache of this thread. </p>
+<p >Drop every schema the program registered as its dimensions and free every entry of the schema cache of this thread, the cache owning the PCSCHEMA values it holds.</p>
+<p >Every other thread drops the schemas registered as their dimensions at its next lookup, as every thread takes the ways file <a class="el" href="group__meos__setup_ga365066326ec7852c1f7171195fbfff09.html#ga365066326ec7852c1f7171195fbfff09" title="Set the location of the ways CSV file used to resolve npoint route geometries.">meos_set_ways_csv</a> names last </p>
 
 </div>
 </div>
