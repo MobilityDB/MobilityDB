@@ -1915,6 +1915,7 @@ SELECT tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-
 			<listitem xml:id="tpose_tcomp">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Comparaciones temporales</para>
+				<para>Dos poses temporales 2D son iguales en un instante en que sus posiciones son iguales y sus ángulos son iguales, cada ángulo girando por su arco más corto, también a través del corte de los ángulos. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos poses 3D se comparan en el microsegundo más cercano al encuentro de sus posiciones.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpose {#=, #&lt;&gt;} tpose → tbool
 </programlisting>

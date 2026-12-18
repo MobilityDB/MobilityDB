@@ -2543,15 +2543,12 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       {
         tpvalue1 = tsegment_value_at_timestamptz(startvalue1, endvalue1,
           start1->temptype, start1->t, end1->t, tpt1);
-        /* Two segments take one value at their crossing, which the function
-         * reads. The values interpolated at the microsecond dating it differ
-         * by their rounding for two float segments, and two point segments
-         * construct two points apart by their rounding where the meeting
-         * falls between two microseconds, a meeting their intersection
-         * decides (#tgeompointsegm_meet, #tgeogpointsegm_intersection) */
+        /* Two segments take one value at a crossing their intersection
+         * decides, which the function reads; the values interpolated at the
+         * microsecond dating it differ by their rounding
+         * (#tsegment_meet_decided) */
         tpvalue2 = (! lfinfo->tpfn_temp &&
-            (start1->temptype == T_TFLOAT ||
-             tpoint_type(start1->temptype))) ?
+            tsegment_meet_decided(start1->temptype, startvalue1)) ?
           datum_copy(tpvalue1, basetype) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start1->temptype, start1->t, end1->t, tpt1);
@@ -4118,13 +4115,13 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
           continue;
         Datum tpvalue1 = tsegment_value_at_timestamptz(startvalue1, endvalue1,
           start1->temptype, start1->t, end1->t, tpts[k]);
-        /* Two point segments meeting at the crossing construct two points
-         * apart by their rounding where the meeting falls between two
-         * microseconds; the crossing is a meeting their intersection
-         * decides (#tgeompointsegm_meet, #tgeogpointsegm_intersection), so
-         * the function reads the one point they meet at */
+        /* Two segments take one value at a crossing their intersection
+         * decides, which the function reads; the values interpolated at the
+         * microsecond dating it differ by their rounding
+         * (#tsegment_meet_decided) */
         Datum tpvalue2 =
-          (! lfinfo->tpfn_temp && tpoint_type(start1->temptype)) ?
+          (! lfinfo->tpfn_temp &&
+           tsegment_meet_decided(start1->temptype, startvalue1)) ?
           datum_copy(tpvalue1, temptype_basetype(seq1->temptype)) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start2->temptype, start2->t, end2->t, tpts[k]);

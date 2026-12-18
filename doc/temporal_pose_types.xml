@@ -1920,6 +1920,7 @@ SELECT tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-
 			<listitem xml:id="tpose_tcomp">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
+				<para>Two temporal 2D poses are equal at an instant where their positions are equal and their angles are equal, each angle turning along its shortest arc, across the cut of the angles too. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two 3D poses are compared at the microsecond nearest to the meeting of their positions.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tpose {#=, #&lt;&gt;} tpose → tbool
 </programlisting>

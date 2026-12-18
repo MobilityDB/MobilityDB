@@ -14203,10 +14203,19 @@ wide_frac_half_sign(const void *ctx, int64 m, double half)
   return result;
 }
 
-/* The microsecond nearest to `lower + (upper - lower) x`, for x in (0, 1), a
- * tie going to the even timestamp, set in @p t, and false where it is a bound
- * (#linear_crossing_nearest): the nearest of #wide_frac_floor */
-static bool
+/**
+ * @brief Return true where the microsecond nearest to
+ * `lower + (upper - lower) x`, for an exact fraction x in (0, 1), is strictly
+ * inside the period, setting it in @p t, a tie going to the even timestamp
+ * @details The nearest of #wide_frac_floor, decided by
+ * #linear_crossing_nearest
+ * @param[in] ar Arena of the exact values
+ * @param[in] x Fraction, its denominator positive
+ * @param[in] lower,upper Timestamps of the period
+ * @param[out] t Microsecond nearest to the instant
+ * @return False where that microsecond is a bound
+ */
+bool
 wide_frac_nearest(DyadicWideArena *ar, const WideFrac *x, TimestampTz lower,
   TimestampTz upper, TimestampTz *t)
 {
