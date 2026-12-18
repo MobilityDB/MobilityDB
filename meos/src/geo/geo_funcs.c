@@ -17327,6 +17327,39 @@ towerseg_meet_filter(const Edge *p, const Edge *q, TowerMeet *out)
   return 1;
 }
 
+/* How two segments between tangent points meet where each runs from a vertex
+ * of the input, the point of the circle of radius zero about it, which its
+ * doubles hold (#TangentPoint), to where the offset of an edge from or to
+ * that vertex touches the circle about it (#towerseg_vertex_spoke): each
+ * runs along the normal of its edge,
+ * so at one vertex of both they meet there alone unless the two edges are
+ * parallel, as #towerseg_meet_segs answers it. -3 where the segments are not
+ * of this form, or the edges are parallel, which #towerseg_meet_segs
+ * decides */
+static int
+towerseg_meet_vertex(const Edge *p, const Edge *q, TowerMeet *out)
+{
+  const Edge *e[2] = {p, q};
+  const TangentPoint *o[2];
+  double vx[2], vy[2];
+  int at[2];
+  for (int i = 0; i < 2; i++)
+  {
+    if (! towerseg_vertex_spoke(e[i], -1, &at[i], &vx[i], &vy[i]))
+      return -3;
+    o[i] = at[i] ? e[i]->from : e[i]->to;
+  }
+  if (vx[0] != vx[1] || vy[0] != vy[1] ||
+      cross_product_sign(o[0]->c1x, o[0]->c1y, o[0]->c2x, o[0]->c2y,
+        o[1]->c1x, o[1]->c1y, o[1]->c2x, o[1]->c2y) == 0)
+    return -3;
+  memset(&out[0], 0, sizeof(TowerMeet));
+  towerseg_end_meet(&out[0].m, q, at[1]);
+  out[0].end_p = at[0];
+  out[0].end_q = at[1];
+  return 1;
+}
+
 static int
 towerseg_meet_pred(DyadicCtx *ctx, const void *arg)
 {
@@ -17358,10 +17391,14 @@ towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2])
 {
   assert(p); assert(q); assert(out);
   /* Two segments whose four orientations the doubles decide are apart or
-   * cross within both, as #towerseg_meet_segs reads the signs */
+   * cross within both, as #towerseg_meet_segs reads the signs, and two
+   * segments from one vertex along the normals of their edges meet there */
   if (! q->centred)
   {
     int n = towerseg_meet_filter(p, q, out);
+    if (n >= 0)
+      return n;
+    n = towerseg_meet_vertex(p, q, out);
     if (n >= 0)
       return n;
   }
