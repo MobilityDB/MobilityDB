@@ -689,8 +689,7 @@ gives both lifting sites one predicate, `tsegment_meet_decided`, naming the type
 decided exactly: floats, points and 2D poses. A CGAL oracle in rationals agrees on 6923 of 6923
 pairs (`cpwork/pose-meet/oracle/meet.manifest`, label `tpose-meet`); the positions alone disagree
 on 2822. Open: the temporal 3D poses keep their candidate at the meeting of their positions; the
-temporal pointcloud points and network points, whose meetings are decided exactly, join the
-predicate in a pull request of their own.
+temporal network points join the predicate once their meeting is decided exactly.
 
 **The meeting of two temporal circular buffers, MobilityDB #4192, MERGED as `f0adfc3cdc` (branch
 `fix/tcbuffer-meeting-exact`, step 3 for the circular buffers).** Two segments of temporal circular
@@ -703,9 +702,20 @@ which takes two segments, a buffer standing still being a segment whose two ends
 sign. `tcbuffersegm_intersection` is removed, and `tsegment_meet_decided` names the circular
 buffers. A CGAL oracle in rationals agrees on 7000 of 7000 pairs
 (`cpwork/cbuf-meet/oracle/cbuf.manifest`, label `tcbuffer-meet`); the centres alone disagree on
-2114. Open: the composition of `pointsegm_meet_coord` and `tnumbersegm_crossing` recurs in five
-crossings (points, pointcloud points, geography points, 2D poses, circular buffers), one shared
-function to hold it.
+2114. The composition of `pointsegm_meet_coord` and `tnumbersegm_crossing` recurs in five
+crossings; three of them (points, pointcloud points, circular buffers) have its plain shape, the
+geography points state the meeting before dating it and the 2D poses read the coordinate for the
+angles too, so it stays at each site.
+
+**The meeting of two temporal pointcloud points, MobilityDB #4193 (branch
+`fix/tpcpoint-meeting-read`, step 3 for the pointcloud points).** `tsegment_intersection` decides the
+meeting of two pointcloud point segments exactly (`tpcpointsegm_crossing`), but on master
+`f0adfc3cdc` `tsegment_meet_decided` leaves them out, so the lifting compares the two points
+interpolated at the microsecond dating the meeting, which differ wherever it falls between two
+microseconds. #4193 names them in the predicate. A CGAL oracle in rationals agrees on 7000 of
+7000 pairs of points of a schema of three double dimensions
+(`cpwork/pc-meet/oracle/pc.manifest`, label `tpcpoint-meet`); the points compared as interpolated
+at the dated microsecond disagree on 2770, every meeting of the corpus.
 
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
