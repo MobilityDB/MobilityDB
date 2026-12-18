@@ -123,7 +123,7 @@ MEOS loads no GDAL at all: it is `-DRASTER=OFF`, without PROJ.
 | B37 | MobilityDuck | `mobilityduckOpenSSLVersion`, the sample function of DuckDB's extension template, removed with its test and MobilityDuck's direct dependency on OpenSSL | MERGED as MobilityDuck #637 (`6fbf99a`) |
 | B38 | MobilitySpark, MobilityFlink, MobilityKafka, MobilityNebula, PyMEOS, PyMEOS-CFFI, JMEOS, MEOS.js, MEOS.NET, GoMEOS, meos-rs | the binding's own version pair (`<binding>Version` and `<binding>FullVersion` in the binding's form) emitted by its generator from the binding's name and its package version, beside MEOS's pair generated from the catalog, as B36 does; meos-rs once it builds MEOS 1.4 | open |
 | B39 | MobilityDuck | `tbool`, `tint`, `tbigint`, `tfloat` and `ttext` over a value of their type and an integer, MobilityDB's enforcement of a type modifier, removed with `Temporal_enforce_typmod` and `TemporalTypes::RegisterScalarFunctions`, DuckDB having no type modifiers | MERGED as MobilityDuck #638 (`2a889d7`) |
-| B40 | MobilityDuck | the hand-written functions no registration calls, the registration bodies holding only a comment, the declarations without a definition, the twenty source files and the headers they leave empty, and the generator's `from_mfjson` template, which backs an internal function | open, branch `cleanup/remove-unreferenced-hand-functions` |
+| B40 | MobilityDuck | the hand-written functions no registration calls, the registration bodies holding only a comment, the declarations without a definition, the twenty source files and the headers they leave empty, and the generator's `from_mfjson` template, which backs an internal function | MERGED as MobilityDuck #639 (`e7db022`) |
 
 ## Decisions this plan rests on
 
