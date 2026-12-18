@@ -2510,6 +2510,13 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
   return true;
 }
 
+/* What the merge pass told of a pair of segments between tangent points by
+ * the orientations of the ends of the second against the line of the first
+ * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
+#define ARR_TOLD_NONE   0   /* Not told */
+#define ARR_TOLD_APART  1   /* Both ends strictly on one side */
+#define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
+
 /**
  * @brief Return whether two stretches on whole circles or segments between
  * tangent points cannot meet, as the intervals holding the ends of their
@@ -2521,15 +2528,19 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
  * circles are kept apart by #arr_support_meets itself
  */
 static bool
-arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j)
+arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j, uint8_t told)
 {
   const Edge *p = &a->e[i], *q = &a->e[j];
   if (! p->centred && ! q->centred)
   {
     const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
     const ArrNode *qa = &a->nodes[a->start[j]], *qb = &a->nodes[a->end[j]];
-    int s1 = arr_orient_ival(pa, pb, qa), s2 = arr_orient_ival(pa, pb, qb);
-    if (arr_orient_one_side(s1, s2))
+    /* The ends of q against the line of p, read where the merge pass did
+     * not read them (#ARR_TOLD_NONE) */
+    if (told == ARR_TOLD_APART)
+      return true;
+    if (told == ARR_TOLD_NONE && arr_orient_one_side(
+        arr_orient_ival(pa, pb, qa), arr_orient_ival(pa, pb, qb)))
       return true;
     return arr_orient_one_side(arr_orient_ival(qa, qb, pa),
       arr_orient_ival(qa, qb, pb));
@@ -2807,7 +2818,7 @@ arr_circle_stretches_meet(const Arr *a, uint32_t i, uint32_t j)
  * segment meeting such a stretch is not answered
  */
 static ArrangeStatus
-arr_meet_curved(Arr *a, uint32_t i, uint32_t j)
+arr_meet_curved(Arr *a, uint32_t i, uint32_t j, uint8_t told)
 {
   /* Two stretches of one boundary, which the arrangement that wrote it left
    * apart but at their ends, whose nodes are one where the ends are one
@@ -2860,7 +2871,7 @@ arr_meet_curved(Arr *a, uint32_t i, uint32_t j)
     return ARR_MEETING;
   /* Stretches the intervals keep apart, as #arr_meet_stretches passes over
    * segments that do not cross, or whose meetings they tell */
-  if (arr_stretches_apart(a, i, j) || arr_meet_ival(a, i, j))
+  if (arr_stretches_apart(a, i, j, told) || arr_meet_ival(a, i, j))
     return ARR_ANSWERED;
   ArrMeet m[2];
   int sign[2], n;
@@ -3016,6 +3027,7 @@ arr_sweep_cmp(const ArrSweep *p, const ArrSweep *q)
 typedef struct
 {
   uint32_t i, j;
+  uint8_t told;   /* #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
 } ArrPair;
 
 /**
@@ -3065,6 +3077,7 @@ arr_box_pairs(const double (*box)[4], uint32_t n, uint32_t *npairs)
         pairs = repalloc(pairs, sizeof(ArrPair) * cap);
       }
       pairs[count].i = sw[k].id;
+      pairs[count].told = ARR_TOLD_NONE;
       pairs[count++].j = sw[l].id;
     }
   }
@@ -3089,7 +3102,7 @@ arr_node_all(Arr *a, const ArrPair *pairs, uint32_t npairs)
     if (a->sup && ! ai && ! aj && ! a->e[i].from && ! a->e[j].from)
       st = arr_meet_stretches(a, i, j);
     else if (a->sup)
-      st = arr_meet_curved(a, i, j);
+      st = arr_meet_curved(a, i, j, pairs[k].told);
     else if (a->e[i].from || a->e[j].from)
       st = arr_meet_tower(a, i, j);
     else if (! ai && ! aj)
@@ -6218,6 +6231,7 @@ arr_pair_add(ArrPair **pairs, uint32_t *count, uint32_t *cap, uint32_t i,
     *pairs = repalloc(*pairs, sizeof(ArrPair) * (*cap));
   }
   (*pairs)[*count].i = i;
+  (*pairs)[*count].told = ARR_TOLD_NONE;
   (*pairs)[(*count)++].j = j;
 }
 
@@ -8093,7 +8107,9 @@ arr_stretch_edges_free(Arr *a, Edge *e)
  * the segment of every edge holds the edge
  * @param[in,out] a Arrangement of stretches, its per-edge arrays replaced
  * where any two run along each other
- * @param[in] pairs,npairs The pairs of edges whose boxes meet
+ * @param[in,out] pairs,npairs The pairs of edges whose boxes meet, a pair of
+ * two segments marked with what the ends of the second against the line of
+ * the first tell (#ARR_TOLD_APART, #ARR_TOLD_SIDES)
  * @param[in,out] apart,napart,capapart The positions, ascending, of the pairs
  * of two segments with both ends of the second on one side of the line of the
  * first, which meet nowhere (#arr_stretches_apart), in the caller's array of
@@ -8103,7 +8119,7 @@ arr_stretch_edges_free(Arr *a, Edge *e)
  * @param[out] mg Where every edge went, set where @p done
  */
 static ArrangeStatus
-arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
+arr_merge_stretches(Arr *a, ArrPair *pairs, uint32_t npairs,
   Edge **ecopy, bool *done, ArrMerge *mg, uint32_t **apart,
   uint32_t *napart, uint32_t *capapart)
 {
@@ -8143,7 +8159,9 @@ arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
       const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
       int s1 = arr_orient_ival(pa, pb, &a->nodes[a->start[j]]);
       int s2 = arr_orient_ival(pa, pb, &a->nodes[a->end[j]]);
-      if (arr_orient_one_side(s1, s2))
+      bool side = arr_orient_one_side(s1, s2);
+      pairs[k].told = side ? ARR_TOLD_APART : ARR_TOLD_SIDES;
+      if (side)
       {
         if (*napart == *capapart)
         {
