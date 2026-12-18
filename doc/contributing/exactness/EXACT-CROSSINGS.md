@@ -688,8 +688,8 @@ through `tnumbersegm_crossing` and a meeting of the angles alone through `wide_f
 gives both lifting sites one predicate, `tsegment_meet_decided`, naming the types whose meeting is
 decided exactly: floats, points and 2D poses. A CGAL oracle in rationals agrees on 6923 of 6923
 pairs (`cpwork/pose-meet/oracle/meet.manifest`, label `tpose-meet`); the positions alone disagree
-on 2822. Open: the temporal 3D poses keep their candidate at the meeting of their positions; the
-temporal network points join the predicate through #4195, merged.
+on 2822. The temporal 3D poses join the predicate through #4199; the temporal network points
+through #4195, merged.
 
 **The meeting of two temporal circular buffers, MobilityDB #4192, MERGED as `f0adfc3cdc` (branch
 `fix/tcbuffer-meeting-exact`, step 3 for the circular buffers).** Two segments of temporal circular
@@ -727,6 +727,23 @@ meeting on the route: two segments on one route meet where their positions cross
 the network points. A CGAL oracle in rationals agrees on 7000 of 7000 pairs of segments on the
 routes of four vertices or more (`cpwork/tnpoint-meet/oracle/np.manifest`, label
 `tnpoint-meet`); the meeting of the chords disagrees on 5439 of them.
+
+**The meeting of two temporal 3D poses, MobilityDB #4199, OPEN (branch
+`fix/tpose3d-meeting-exact`, step 3 for the 3D poses).** On master `868c7c1123`,
+`tposesegm_intersection` decides the meeting of two 3D pose segments on their positions alone and
+the lifting compares the two poses at the microsecond dating it, so a meeting between two
+microseconds is lost, a pair whose rotations differ by less than an ulp reads as a meeting, and
+the positions alone cannot place a meeting of the rotations at one position. `pose3dsegm_meet`
+decides it exactly: where the positions move apart, at the fraction they share
+(`pointsegm_meet_frac`), dated through `tnumbersegm_crossing`; where they are one, on the planes
+of R^4 the two turns span: no shared line, never; one plane, the turn `p1 p2*` against the
+rotation `q3 q1*`; one shared line `X`, both turns reaching `X` at one ratio, compared by
+`atan2_ratios_cmp`. Two ratios of two turns about two axes that the enclosures do not separate
+at `ANGLE_LAST_BITS` and that are no rational of a denominator up to 2^20 raise an error: the
+equality of two ratios of angles is beyond any known decision procedure. `tsegment_meet_decided`
+names every pose type, the 3D temporal rigid geometries included. A CGAL oracle in rationals and
+MPFR at 4096 bits agrees on 6600 of 6600 pairs of segments (`cpwork/pose3d-meet/oracle/pose3d.manifest`,
+label `tpose3d-meet`), master on 4183; the positions alone disagree on 3223.
 
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
