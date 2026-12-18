@@ -707,7 +707,7 @@ crossings; three of them (points, pointcloud points, circular buffers) have its 
 geography points state the meeting before dating it and the 2D poses read the coordinate for the
 angles too, so it stays at each site.
 
-**The meeting of two temporal pointcloud points, MobilityDB #4193 (branch
+**The meeting of two temporal pointcloud points, MobilityDB #4193, MERGED as `59e90056bc` (branch
 `fix/tpcpoint-meeting-read`, step 3 for the pointcloud points).** `tsegment_intersection` decides the
 meeting of two pointcloud point segments exactly (`tpcpointsegm_crossing`), but on master
 `f0adfc3cdc` `tsegment_meet_decided` leaves them out, so the lifting compares the two points
