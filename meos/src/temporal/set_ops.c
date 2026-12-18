@@ -239,7 +239,7 @@ contains_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Contains_set_value()
  */
 bool
-contains_set_int(const Set *s, int i)
+contains_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -360,7 +360,7 @@ contained_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Contained_value_set()
  */
 bool
-contained_int_set(int i, const Set *s)
+contained_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -534,7 +534,7 @@ left_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Left_value_set()
  */
 bool
-left_int_set(int i, const Set *s)
+left_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -629,7 +629,7 @@ before_timestamptz_set(TimestampTz t, const Set *s)
  * @csqlfn #Left_set_value()
  */
 bool
-left_set_int(const Set *s, int i)
+left_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -762,7 +762,7 @@ right_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Right_value_set()
  */
 bool
-right_int_set(int i, const Set *s)
+right_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -856,7 +856,7 @@ after_timestamptz_set(TimestampTz t, const Set *s)
  * @csqlfn #Right_set_value()
  */
 bool
-right_set_int(const Set *s, int i)
+right_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -996,7 +996,7 @@ overleft_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Overleft_value_set()
  */
 bool
-overleft_int_set(int i, const Set *s)
+overleft_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -1091,7 +1091,7 @@ overbefore_timestamptz_set(TimestampTz t, const Set *s)
  * @csqlfn #Overleft_set_value()
  */
 bool
-overleft_set_int(const Set *s, int i)
+overleft_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -1230,7 +1230,7 @@ overright_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Overright_value_set()
  */
 bool
-overright_int_set(int i, const Set *s)
+overright_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -1325,7 +1325,7 @@ overafter_timestamptz_set(TimestampTz t, const Set *s)
  * @csqlfn #Overright_set_value()
  */
 bool
-overright_set_int(const Set *s, int i)
+overright_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false);
@@ -1482,7 +1482,7 @@ union_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Union_set_value()
  */
 Set *
-union_set_int(const Set *s, int i)
+union_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -1577,7 +1577,7 @@ union_set_timestamptz(const Set *s, const TimestampTz t)
  * @csqlfn #Union_value_set()
  */
 Set *
-union_int_set(int i, const Set *s)
+union_int_set(int32 i, const Set *s)
 {
   return union_set_int(s, i);
 }
@@ -1763,7 +1763,7 @@ minus_set_set(const Set *s1, const Set *s2)
  * @csqlfn #Intersection_set_value()
  */
 Set *
-intersection_set_int(const Set *s, int i)
+intersection_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -1857,7 +1857,7 @@ intersection_set_timestamptz(const Set *s, TimestampTz t)
  * @csqlfn #Intersection_value_set()
  */
 Set *
-intersection_int_set(int i, const Set *s)
+intersection_int_set(int32 i, const Set *s)
 {
   return intersection_set_int(s, i);
 }
@@ -1942,7 +1942,7 @@ intersection_timestamptz_set(const TimestampTz t, const Set *s)
  * @csqlfn #Minus_value_set()
  */
 Set *
-minus_int_set(int i, const Set *s)
+minus_int_set(int32 i, const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2037,7 +2037,7 @@ minus_timestamptz_set(TimestampTz t, const Set *s)
  * @csqlfn #Minus_set_value()
  */
 Set *
-minus_set_int(const Set *s, int i)
+minus_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2173,8 +2173,8 @@ distance_set_set(const Set *s1, const Set *s2)
  * @errval -1
  * @csqlfn #Distance_set_value() #Distance_value_set()
  */
-int
-distance_set_int(const Set *s, int i)
+int32
+distance_set_int(const Set *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, -1);
@@ -2257,7 +2257,7 @@ distance_set_timestamptz(const Set *s, TimestampTz t)
  * @errval -1
  * @csqlfn #Distance_set_set()
  */
-int
+int32
 distance_intset_intset(const Set *s1, const Set *s2)
 {
   /* Ensure the validity of the arguments */

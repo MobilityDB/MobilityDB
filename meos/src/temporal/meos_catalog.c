@@ -445,7 +445,7 @@ tempsubtype_name(tempSubtype subtype)
  * caller reading a type modifier tries the name as another of its parts
  */
 bool
-tempsubtype_parse(const char *str, int16_t *subtype)
+tempsubtype_parse(const char *str, int16 *subtype)
 {
   char *tmpstr;
   size_t tmpstartpos, tmpendpos;

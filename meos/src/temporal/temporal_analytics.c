@@ -894,7 +894,7 @@ reachabilitystate_kept(const ReachabilityState *state)
  * @return The bytes
  * @errval NULL
  */
-uint8_t *
+uint8 *
 reachabilitystate_serialize(const ReachabilityState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -982,7 +982,7 @@ reachabilitystate_read_inst(const uint8_t **pos, const uint8_t *end)
  * @errval NULL
  */
 ReachabilityState *
-reachabilitystate_deserialize(const uint8_t *bytes, size_t size)
+reachabilitystate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

@@ -3708,8 +3708,8 @@ tpoint_decouple(const Temporal *temp, int64 **timesarr, int *count)
  * @csqlfn #Tpoint_as_mvtgeom()
  */
 GSERIALIZED *
-tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32_t extent,
-  int32_t buffer, bool clip_geom, int64 **timesarr, int *count)
+tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent,
+  int32 buffer, bool clip_geom, int64 **timesarr, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);

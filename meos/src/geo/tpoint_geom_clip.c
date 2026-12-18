@@ -917,7 +917,7 @@ tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
   {
     /* Build the segment bounding box */
     STBox query;
-    int32_t srid = tspatial_srid((Temporal *) inst);
+    int32 srid = tspatial_srid((Temporal *) inst);
     stbox_set(true, false, false, srid, a->x, a->x, a->y, a->y, 0, 0, NULL,
       &query);
     /* Query the R-tree */
@@ -3071,20 +3071,90 @@ typedef struct
 } DistGeomCtx;
 
 /**
- * @brief Return the distance at the timestamp @p t of the point moving from
- * @p a at @p s0 to @p b at @p s1 to a geometry given as an edge array
- * @details For a geometry of points and segments the double nearest the exact
- * distance of the point at that exact microsecond, read in two layers. First
- * the point and its distance to each edge in doubles, on the coordinates
- * scaled by 2^k, with a bound on their error: the edges whose distance may be
- * the least are those whose lower bound does not exceed the least upper bound,
- * and the exact distance is computed of those alone
+ * @brief Write in the candidates of @p ctx the edges whose distance to the
+ * point at the fraction @p f of the segment from @p a to @p b may be the
+ * least, and return their number
+ * @details The point in doubles, on the coordinates scaled by 2^k, with a
+ * bound on its error, set in @p px, @p py and @p ep: each coordinate within 8
+ * units in the last place of the largest coordinate of the ends, so the point
+ * within 12 of them, plus the error @p ef of the fraction times the length of
+ * the segment, the floor bounding an underflow. The distance to each edge in
+ * doubles is within 32 units in the last place of the largest coordinate it
+ * reads of the distance of that point: the candidates are the edges whose
+ * lower bound does not exceed the least upper bound
+ */
+static int
+distance_geom_cands(const POINT2D *a, const POINT2D *b, double f, double ef,
+  const DistGeomCtx *ctx, double *px, double *py, double *ep)
+{
+  const int k = ctx->k;
+  const double ax = ldexp(a->x, k), ay = ldexp(a->y, k);
+  const double bx = ldexp(b->x, k), by = ldexp(b->y, k);
+  *px = ax + f * (bx - ax);
+  *py = ay + f * (by - ay);
+  const double mp = Max(Max(fabs(ax), fabs(bx)), Max(fabs(ay), fabs(by)));
+  *ep = 12.0 * DBL_EPSILON * mp + 0x1p-1060 +
+    ef * (fabs(bx - ax) + fabs(by - ay)) * (1.0 + 4.0 * DBL_EPSILON);
+  double hi = DBL_MAX;
+  for (int i = 0; i < ctx->nedges; i++)
+  {
+    const Edge *e = ctx->cedges[i];
+    const double m = Max(Max(Max(fabs(*px), fabs(*py)),
+      Max(fabs(e->x1), fabs(e->y1))), Max(fabs(e->x2), fabs(e->y2)));
+    const double d = sqrt(point_edge_dist2(*px, *py, e));
+    const double err = *ep + 32.0 * DBL_EPSILON * m + 0x1p-1060;
+    ctx->lower[i] = d - err;
+    if (d + err < hi)
+      hi = d + err;
+  }
+  int ncand = 0;
+  for (int i = 0; i < ctx->nedges; i++)
+  {
+    if (ctx->lower[i] <= hi)
+      ctx->cand[ncand++] = ctx->edges[i];
+  }
+  return ncand;
+}
+
+/**
+ * @brief Return the distance to a geometry of points and segments, given as
+ * an edge array, of the point moving from @p a to @p b at the reading @p at,
+ * its fraction within @p ef of @p f
+ * @details The double nearest the exact distance of the point there, read in
+ * two layers. First the point and its distance to each edge in doubles
+ * (#distance_geom_cands), and the exact distance of the candidates alone
  * (#point_motion_edges_distance_at). The point is then inside a polygon as
  * the point of doubles is (#point_in_polygon_vertex) where its exact distance
  * to the edges exceeds the error of that point, and otherwise as the exact
- * crossings of its rings say (#point_motion_in_polygon_at). For a geometry
- * with an arc the distance of the point at the parameter of @p t on the
- * segment (#point_geom_dist)
+ * crossings of its rings say (#point_motion_in_polygon_at)
+ */
+static double
+tpoint_distance_geom_exact(const POINT2D *a, const POINT2D *b, double f,
+  double ef, const MotionAt *at, const DistGeomCtx *ctx)
+{
+  const double p0[2] = {a->x, a->y}, p1[2] = {b->x, b->y};
+  double px, py, ep;
+  int ncand = distance_geom_cands(a, b, f, ef, ctx, &px, &py, &ep);
+  double best = point_motion_edges_distance_at(p0, p1, at, ctx->cand, ncand);
+  if (best == 0.0 || ! ctx->polygon)
+    return best;
+  /* The exact point and the point of doubles lie on the same side of every
+   * ring where the exact distance exceeds the error of the second */
+  const int k = ctx->k;
+  bool inside = (best * (1.0 - 2.0 * DBL_EPSILON) > ldexp(ep, -k)) ?
+    point_in_polygon_vertex(ldexp(px, -k), ldexp(py, -k), ctx->edges,
+      ctx->nedges) :
+    point_motion_in_polygon_at(p0, p1, at, ctx->edges, ctx->nedges);
+  return inside ? 0.0 : best;
+}
+
+/**
+ * @brief Return the distance at the timestamp @p t of the point moving from
+ * @p a at @p s0 to @p b at @p s1 to a geometry given as an edge array
+ * @details For a geometry of points and segments the double nearest the exact
+ * distance of the point at that exact microsecond
+ * (#tpoint_distance_geom_exact). For a geometry with an arc the distance of
+ * the point at the parameter of @p t on the segment (#point_geom_dist)
  */
 static double
 tpoint_distance_geom_at(const POINT2D *a, const POINT2D *b, TimestampTz s0,
@@ -3100,51 +3170,83 @@ tpoint_distance_geom_at(const POINT2D *a, const POINT2D *b, TimestampTz s0,
     return point_geom_dist(a->x + p * (b->x - a->x),
       a->y + p * (b->y - a->y), ctx->edges, ctx->nedges);
   }
-  const double p0[2] = {a->x, a->y}, p1[2] = {b->x, b->y};
   /* A point at rest at a single instant is read over one microsecond */
   if (s1 <= s0)
     s1 = s0 + 1;
-  /* The point in doubles, scaled: each coordinate within 8 units in the last
-   * place of the largest coordinate of the ends, so the point within 12 of
-   * them, the floor bounding an underflow */
-  const int k = ctx->k;
-  const double ax = ldexp(a->x, k), ay = ldexp(a->y, k);
-  const double bx = ldexp(b->x, k), by = ldexp(b->y, k);
-  const double f = (double) (t - s0) / (double) (s1 - s0);
-  const double px = ax + f * (bx - ax), py = ay + f * (by - ay);
-  const double mp = Max(Max(fabs(ax), fabs(bx)), Max(fabs(ay), fabs(by)));
-  const double ep = 12.0 * DBL_EPSILON * mp + 0x1p-1060;
-  /* The distance to each edge in doubles is within 32 units in the last
-   * place of the largest coordinate it reads of the distance of that point */
-  double hi = DBL_MAX;
-  for (int i = 0; i < ctx->nedges; i++)
+  MotionAt at = {NULL, EDGE_EVENT_NEAR_START, s0, s1, t};
+  return tpoint_distance_geom_exact(a, b,
+    (double) (t - s0) / (double) (s1 - s0), 0.0, &at, ctx);
+}
+
+/* An instant of the temporal distance at an event and its value */
+typedef struct
+{
+  TimestampTz t;
+  double v;
+} DistGeomEvent;
+
+/* Comparator of the events by their instant */
+static int
+dist_geom_event_cmp(const void *x, const void *y)
+{
+  return timestamptz_cmp_internal(((const DistGeomEvent *) x)->t,
+    ((const DistGeomEvent *) y)->t);
+}
+
+/**
+ * @brief Append to @p instants the instants of the interior events of the
+ * distance of the point moving from @p a at @p s0 to @p b at @p s1 to a
+ * geometry of points and segments, and return their number
+ * @details Each event is an exact fraction of the segment
+ * (#point_motion_edge_event): the closest approach to a vertex, the crossing
+ * of the line of an edge and the passes of the foot of the point over the
+ * ends of an edge. It is dated at its nearest microsecond, a tie going to the
+ * even timestamp, and states the value at the event over continuous time
+ * (#tpoint_distance_geom_exact), so a meeting of the point and the geometry
+ * states 0. An event whose nearest microsecond is a bound makes no instant,
+ * the bound stating its own value, and the events dated on one microsecond
+ * make one instant stating the least of their values
+ */
+static int
+tpointseg_distance_geom_events(const POINT2D *a, const POINT2D *b,
+  TimestampTz s0, TimestampTz s1, const DistGeomCtx *ctx, MeosArray *evs,
+  TInstant **instants)
+{
+  const double p0[2] = {a->x, a->y}, p1[2] = {b->x, b->y};
+  evs->count = 0;
+  for (int j = 0; j < ctx->nedges; j++)
   {
-    const Edge *e = ctx->cedges[i];
-    const double m = Max(Max(Max(fabs(px), fabs(py)),
-      Max(fabs(e->x1), fabs(e->y1))), Max(fabs(e->x2), fabs(e->y2)));
-    const double d = sqrt(point_edge_dist2(px, py, e));
-    const double err = ep + 32.0 * DBL_EPSILON * m + 0x1p-1060;
-    ctx->lower[i] = d - err;
-    if (d + err < hi)
-      hi = d + err;
+    const Edge *e = ctx->edges[j];
+    const int nevents = (e->etype == EDGE_POINT) ? 1 : 5;
+    for (int w = 0; w < nevents; w++)
+    {
+      MotionAt at = {e, (EdgeEvent) w, s0, s1, 0};
+      DistGeomEvent ev;
+      double f;
+      if (! point_motion_edge_event(p0, p1, s0, s1, e, at.which, &ev.t, &f))
+        continue;
+      ev.v = tpoint_distance_geom_exact(a, b, f, 4.0 * DBL_EPSILON * f, &at,
+        ctx);
+      meos_array_add_intl(evs, &ev);
+    }
   }
-  int ncand = 0;
-  for (int i = 0; i < ctx->nedges; i++)
+  if (evs->count == 0)
+    return 0;
+  DistGeomEvent *ev = (DistGeomEvent *) evs->elems;
+  qsort(ev, evs->count, sizeof(DistGeomEvent), dist_geom_event_cmp);
+  int n = 0;
+  for (int i = 0; i < (int) evs->count; i++)
   {
-    if (ctx->lower[i] <= hi)
-      ctx->cand[ncand++] = ctx->edges[i];
+    TimestampTz t = ev[i].t;
+    double v = ev[i].v;
+    while (i + 1 < (int) evs->count && ev[i + 1].t == t)
+    {
+      i++;
+      v = Min(v, ev[i].v);
+    }
+    instants[n++] = tinstant_make(Float8GetDatum(v), T_TFLOAT, t);
   }
-  double best = point_motion_edges_distance_at(p0, p1, s0, s1, t, ctx->cand,
-    ncand);
-  if (best == 0.0 || ! ctx->polygon)
-    return best;
-  /* The exact point and the point of doubles lie on the same side of every
-   * ring where the exact distance exceeds the error of the second */
-  bool inside = (best * (1.0 - 2.0 * DBL_EPSILON) > ldexp(ep, -k)) ?
-    point_in_polygon_vertex(ldexp(px, -k), ldexp(py, -k), ctx->edges,
-      ctx->nedges) :
-    point_motion_in_polygon_at(p0, p1, s0, s1, t, ctx->edges, ctx->nedges);
-  return inside ? 0.0 : best;
+  return n;
 }
 
 /**
@@ -3209,6 +3311,23 @@ tpointseq_distance_geom(const TSequence *seq, const DistGeomCtx *ctx)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     const POINT2D *b = tpointinst_point2d(inst2);
+    if (ctx->straight)
+    {
+      /* At most one instant per event of each edge plus the end instant */
+      if (ninsts + 5 * nedges + 1 > maxinsts)
+      {
+        maxinsts = Max(ninsts + 5 * nedges + 1, 2 * maxinsts);
+        instants = repalloc(instants, sizeof(TInstant *) * maxinsts);
+      }
+      ninsts += tpointseg_distance_geom_events(a, b, inst1->t, inst2->t, ctx,
+        evs, &instants[ninsts]);
+      instants[ninsts++] = tinstant_make(Float8GetDatum(
+        tpoint_distance_geom_at(a, b, inst1->t, inst2->t, inst2->t, ctx)),
+        T_TFLOAT, inst2->t);
+      inst1 = inst2;
+      a = b;
+      continue;
+    }
     const double ax = ldexp(a->x, scale), ay = ldexp(a->y, scale),
       rx = ldexp(b->x, scale) - ax, ry = ldexp(b->y, scale) - ay;
 
@@ -3291,15 +3410,16 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   for (int i = 0; i < (int) edges->count; i++)
     edge_ptrs[i] = (Edge *) meos_array_get_intl(edges, i);
 
-  /* Static array accumulating the per-segment candidate turning times */
-  events = meos_array_create(sizeof(double));
-
   /* A geometry of points and segments is read exactly at every instant */
   bool straight = true;
   for (int i = 0; i < (int) edges->count && straight; i++)
     straight = edge_ptrs[i]->etype == EDGE_POINT ||
       edge_ptrs[i]->etype == EDGE_LINESEG ||
       edge_ptrs[i]->etype == EDGE_POLYSEG;
+
+  /* Static array accumulating the events of a segment: their instants and
+   * values for a geometry of points and segments, their fractions otherwise */
+  events = meos_array_create(straight ? sizeof(DistGeomEvent) : sizeof(double));
 
   /* The turning points are read in doubles, on coordinates scaled by a power
    * of two that brings the largest near 1 where its square would leave the

@@ -888,7 +888,7 @@ tbool_at_value(const Temporal *temp, bool b)
  * @csqlfn #Temporal_at_value()
  */
 Temporal *
-tint_at_value(const Temporal *temp, int i)
+tint_at_value(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -968,7 +968,7 @@ tbool_minus_value(const Temporal *temp, bool b)
  * @csqlfn #Temporal_minus_value()
  */
 Temporal *
-tint_minus_value(const Temporal *temp, int i)
+tint_minus_value(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -1096,7 +1096,7 @@ tbool_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict,
  */
 bool
 tint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict,
-  int *value)
+  int32 *value)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, false); VALIDATE_NOT_NULL(value, false);

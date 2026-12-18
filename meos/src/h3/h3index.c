@@ -207,7 +207,7 @@ ensure_h3_success(H3Error err)
  * @param[in] cell H3 cell
  * @csqlfn #H3index_get_resolution()
  */
-uint32_t
+uint32
 h3index_get_resolution(H3Index cell)
 {
   /* Ensure the validity of the arguments */
@@ -226,7 +226,7 @@ h3index_get_resolution(H3Index cell)
  * @csqlfn #H3index_cell_to_parent()
  */
 H3Index
-h3index_cell_to_parent(H3Index cell, uint32_t resolution)
+h3index_cell_to_parent(H3Index cell, uint32 resolution)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_h3index_cell(cell))
@@ -787,7 +787,7 @@ h3index_out(H3Index cell, size_t *size_out)
  * @csqlfn #H3index_from_wkb()
  */
 H3Index
-h3index_from_wkb(const uint8_t *wkb, size_t size)
+h3index_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, (H3Index) 0);
@@ -818,8 +818,8 @@ h3index_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #H3index_as_wkb()
  */
-uint8_t *
-h3index_as_wkb(H3Index cell, uint8_t variant, size_t *size_out)
+uint8 *
+h3index_as_wkb(H3Index cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -836,7 +836,7 @@ h3index_as_wkb(H3Index cell, uint8_t variant, size_t *size_out)
  * @csqlfn #H3index_as_hexwkb()
  */
 char *
-h3index_as_hexwkb(H3Index cell, uint8_t variant, size_t *size_out)
+h3index_as_hexwkb(H3Index cell, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);

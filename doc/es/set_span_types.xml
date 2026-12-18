@@ -1069,6 +1069,7 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 			<listitem xml:id="floatsetspan_round">
 				<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 				<para>Redondea a un número de decimales</para>
+				<para>Cada valor es el float más cercano a su valor exacto redondeado al número de decimales, alejándose de cero en caso de empate, por lo que <literal>round(float '2.675', 2)</literal> es <literal>2.67</literal>: el float escrito <literal>2.675</literal> está ligeramente por debajo.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 round({floatset,floatspans},integer=0) → {floatset,floatspans}
 </programlisting>

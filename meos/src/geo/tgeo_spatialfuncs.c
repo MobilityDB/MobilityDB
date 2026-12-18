@@ -2757,7 +2757,7 @@ tgeo_centroid(const Temporal *temp, bool spheroid)
  * @csqlfn #Geo_cluster_kmeans()
  */
 int *
-geo_cluster_kmeans(const GSERIALIZED **geoms, uint32_t n, uint32_t k,
+geo_cluster_kmeans(const GSERIALIZED **geoms, uint32 n, uint32 k,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2819,8 +2819,8 @@ geo_cluster_kmeans(const GSERIALIZED **geoms, uint32_t n, uint32_t k,
  * @note PostGIS function: @p ST_ClusterDBSCAN(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_cluster_dbscan()
  */
-uint32_t *
-geo_cluster_dbscan(const GSERIALIZED **geoms, uint32_t ngeoms,
+uint32 *
+geo_cluster_dbscan(const GSERIALIZED **geoms, uint32 ngeoms,
   double tolerance, int minpoints, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2907,7 +2907,7 @@ geo_cluster_dbscan(const GSERIALIZED **geoms, uint32_t ngeoms,
  * @csqlfn #Geo_cluster_intersecting()
  */
 GSERIALIZED ** 
-geo_cluster_intersecting(const GSERIALIZED **geoms, uint32_t ngeoms,
+geo_cluster_intersecting(const GSERIALIZED **geoms, uint32 ngeoms,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2977,7 +2977,7 @@ geo_cluster_intersecting(const GSERIALIZED **geoms, uint32_t ngeoms,
  * @csqlfn #Geo_cluster_within()
  */
 GSERIALIZED **
-geo_cluster_within(const GSERIALIZED **geoms, uint32_t ngeoms,
+geo_cluster_within(const GSERIALIZED **geoms, uint32 ngeoms,
   double tolerance, int *count)
 {
   /* The out parameter is defined even when a later check fails */

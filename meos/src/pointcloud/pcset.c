@@ -678,7 +678,7 @@ pcpatch_union_transfn(Set *state, const Pcpatch *pa)
  * @csqlfn #Pointcloudset_transform()
  */
 Set *
-pointcloudset_transform(const Set *s, uint32_t pcid)
+pointcloudset_transform(const Set *s, uint32 pcid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL);

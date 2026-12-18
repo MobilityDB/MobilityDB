@@ -51,6 +51,7 @@
 #include <liblwgeom.h>
 /* MEOS */
 #include <meos.h>
+#include <meos_geo.h>
 #include "temporal/temporal.h"
 #include "geo/tspatial_transform_cache.h"
 
@@ -472,6 +473,7 @@ spheroid_init_from_srid(int32_t srid, SPHEROID *s)
 }
 
 /**
+ * @ingroup meos_geo_base_srid
  * @brief Return the name of the coordinate reference system of an SRID, as
  * the GeoJSON and MF-JSON representations state it
  * @details The short name is the authority and its code, as in `EPSG:3857`,
@@ -485,9 +487,10 @@ spheroid_init_from_srid(int32_t srid, SPHEROID *s)
  * @return The name, owned by the PROJ cache and valid until the cache stores
  * another projection, or @p NULL with an error where the SRID has no
  * authority in the systems read
+ * @csqlfn #Srid_srs()
  */
 const char *
-srid_srs(int32_t srid, bool short_crs)
+srid_srs(int32 srid, bool short_crs)
 {
   MEOSPROJSRSCache *cache = GetMEOSPROJSRSCache();
   if (! cache)
@@ -500,6 +503,41 @@ srid_srs(int32_t srid, bool short_crs)
   if (! result)
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "SRID %d unknown in spatial_ref_sys", srid);
+  return result;
+}
+
+/**
+ * @brief Return the SRID of an authority and its code, or @p SRID_INVALID
+ * where the systems read have none
+ * @details The reverse of #srid_srs, over the same systems and the same
+ * cache: the authority is first looked for among the systems the PROJ cache
+ * keeps and is otherwise read by #GetSridSPI, its system then kept in the
+ * cache with its projection onto itself as #srid_srs keeps it, so a name is
+ * read once per system
+ * @param[in] auth_name Authority, as `EPSG`
+ * @param[in] auth_srid Code of the system in the authority
+ */
+int32_t
+auth_srid_lookup(const char *auth_name, int32_t auth_srid)
+{
+  MEOSPROJSRSCache *cache = GetMEOSPROJSRSCache();
+  if (! cache)
+    return SRID_INVALID;
+  char authtext[MAX_PROJ_LEN];
+  snprintf(authtext, MAX_PROJ_LEN, "%s:%d", auth_name, auth_srid);
+  for (uint32_t i = 0; i < cache->PROJSRSCacheCount; i++)
+  {
+    PROJSRSCacheItem *item = &cache->MEOSPROJSRSCache[i];
+    if (item->authtext && strcmp(item->authtext, authtext) == 0)
+    {
+      item->hits++;
+      return item->srid_from;
+    }
+  }
+  int32_t result = GetSridSPI(auth_name, auth_srid);
+  LWPROJ *pj;
+  if (result != SRID_INVALID && lwproj_lookup(result, result, &pj) != LW_SUCCESS)
+    return SRID_INVALID;
   return result;
 }
 

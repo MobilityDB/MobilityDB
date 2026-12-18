@@ -208,7 +208,7 @@ route_lookup(int64 gid, bool any_gid, ways_record *rec)
  * @brief Return the SRID of the routes in the ways table
  * @errval SRID_INVALID
  */
-int32_t
+int32
 get_srid_ways(void)
 {
   /* Get the value from the global variable if it has been already set */

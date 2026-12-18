@@ -320,7 +320,7 @@
 /* Input and output functions */
 
 extern BOX3D *box3d_make(double xmin, double xmax, double ymin, double ymax,
-  double zmin, double zmax, int32_t srid);
+  double zmin, double zmax, int32 srid);
 extern BOX3D *box3d_in(const char *str);
 extern char *box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out);
 extern GBOX *gbox_make(bool hasz, bool hasm, bool geodetic, double xmin,
@@ -328,20 +328,20 @@ extern GBOX *gbox_make(bool hasz, bool hasm, bool geodetic, double xmin,
   double mmax);
 extern GBOX *gbox_in(const char *str);
 extern char *gbox_out(const GBOX *bbox, int maxdd, size_t *size_out);
-extern uint8_t *geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size);
+extern uint8 *geo_as_ewkb(const GSERIALIZED *gs, uint8 variant, size_t *size);
 extern char **geoarr_as_ewkt(const GSERIALIZED **geoarr, int count, int maxdd);
 extern char **geoarr_as_text(const GSERIALIZED **geoarr, int count, int maxdd);
 extern char *geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern char *geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd, const char *srs, size_t *size_out);
-extern char *geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out);
-extern char *geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out);
+extern char *geo_as_hexewkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
+extern char *geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
 extern char *geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out);
-extern uint8_t *geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size);
-extern GSERIALIZED *geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid);
+extern uint8 *geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size);
+extern GSERIALIZED *geo_from_ewkb(const uint8 *wkb, size_t wkb_size, int32 srid);
 extern GSERIALIZED *geo_from_geojson(const char *geojson);
-extern GSERIALIZED *geo_from_text(const char *wkt, int32_t srid);
+extern GSERIALIZED *geo_from_text(const char *wkt, int32 srid);
 extern char *geo_out(const GSERIALIZED *gs, size_t *size_out);
-extern GSERIALIZED *geog_from_ewkb(const uint8_t *wkb, size_t wkb_size);
+extern GSERIALIZED *geog_from_ewkb(const uint8 *wkb, size_t wkb_size);
 extern GSERIALIZED *geog_from_ewkt(const char *ewkt);
 extern GSERIALIZED *geog_from_geojson(const char *geojson);
 extern GSERIALIZED *geog_from_hexewkb(const char *hexwkb);
@@ -353,10 +353,10 @@ extern GSERIALIZED *geom_in(const char *str, int32 typmod);
 /* Constructor functions */
 
 extern GSERIALIZED *geo_copy(const GSERIALIZED *gs);
-extern GSERIALIZED *geogpoint_make2d(int32_t srid, double x, double y);
-extern GSERIALIZED *geogpoint_make3dz(int32_t srid, double x, double y, double z);
-extern GSERIALIZED *geompoint_make2d(int32_t srid, double x, double y);
-extern GSERIALIZED *geompoint_make3dz(int32_t srid, double x, double y, double z);
+extern GSERIALIZED *geogpoint_make2d(int32 srid, double x, double y);
+extern GSERIALIZED *geogpoint_make3dz(int32 srid, double x, double y, double z);
+extern GSERIALIZED *geompoint_make2d(int32 srid, double x, double y);
+extern GSERIALIZED *geompoint_make3dz(int32 srid, double x, double y, double z);
 
 /* Conversion functions */
 
@@ -396,10 +396,12 @@ extern GSERIALIZED *geo_transscale(const GSERIALIZED *gs, double deltax, double 
 
 /* Spatial reference system functions */
 
-extern GSERIALIZED *geo_set_srid(const GSERIALIZED *gs, int32_t srid);
-extern int32_t geo_srid(const GSERIALIZED *gs);
-extern GSERIALIZED *geo_transform(const GSERIALIZED *geom, int32_t srid_to);
-extern GSERIALIZED *geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr, int32_t srid, bool is_forward);
+extern GSERIALIZED *geo_set_srid(const GSERIALIZED *gs, int32 srid);
+extern int32 geo_srid(const GSERIALIZED *gs);
+extern const char *srid_srs(int32 srid, bool short_crs);
+extern int32 srs_srid(const char *srs);
+extern GSERIALIZED *geo_transform(const GSERIALIZED *geom, int32 srid_to);
+extern GSERIALIZED *geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr, int32 srid, bool is_forward);
 
 /* Spatial processing functions */
 
@@ -468,9 +470,9 @@ extern bool geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern Set *geogset_in(const char *str);
 extern Set *geomset_in(const char *str);
 extern char *spatialset_as_text(const Set *set, int maxdd, size_t *size_out);
-extern uint8_t *spatialset_as_ewkb(const Set *s, uint8_t variant, size_t *size_out);
+extern uint8 *spatialset_as_ewkb(const Set *s, uint8 variant, size_t *size_out);
 extern char *spatialset_as_ewkt(const Set *set, int maxdd, size_t *size_out);
-extern char *spatialset_as_hexewkb(const Set *s, uint8_t variant, size_t *size_out);
+extern char *spatialset_as_hexewkb(const Set *s, uint8 variant, size_t *size_out);
 
 /* Constructor functions */
 
@@ -509,10 +511,10 @@ extern double distance_set_geo(const Set *s, const GSERIALIZED *gs, bool spheroi
 
 /* SRID functions */
 
-extern Set *spatialset_set_srid(const Set *s, int32_t srid);
-extern int32_t spatialset_srid(const Set *s);
-extern Set *spatialset_transform(const Set *s, int32_t srid);
-extern Set *spatialset_transform_pipeline(const Set *s, const char *pipelinestr, int32_t srid, bool is_forward);
+extern Set *spatialset_set_srid(const Set *s, int32 srid);
+extern int32 spatialset_srid(const Set *s);
+extern Set *spatialset_transform(const Set *s, int32 srid);
+extern Set *spatialset_transform_pipeline(const Set *s, const char *pipelinestr, int32 srid, bool is_forward);
 
 /*****************************************************************************
  * Functions for spatiotemporal boxes
@@ -520,13 +522,13 @@ extern Set *spatialset_transform_pipeline(const Set *s, const char *pipelinestr,
 
 /* Input/output functions */
 
-extern uint8_t *stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out);
-extern char *stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out);
-extern char *stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out);
+extern uint8 *stbox_as_ewkb(const STBox *bbox, uint8 variant, size_t *size_out);
+extern char *stbox_as_hexewkb(const STBox *bbox, uint8 variant, size_t *size_out);
+extern char *stbox_as_hexwkb(const STBox *bbox, uint8 variant, size_t *size_out);
 extern char *stbox_as_text(const STBox *bbox, int maxdd, size_t *size_out);
-extern uint8_t *stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out);
+extern uint8 *stbox_as_wkb(const STBox *bbox, uint8 variant, size_t *size_out);
 extern STBox *stbox_from_hexwkb(const char *hexwkb);
-extern STBox *stbox_from_wkb(const uint8_t *wkb, size_t size);
+extern STBox *stbox_from_wkb(const uint8 *wkb, size_t size);
 extern STBox *stbox_in(const char *str);
 extern char *stbox_out(const STBox *bbox, int maxdd, size_t *size_out);
 
@@ -535,7 +537,7 @@ extern char *stbox_out(const STBox *bbox, int maxdd, size_t *size_out);
 extern STBox *geo_timestamptz_to_stbox(const GSERIALIZED *gs, TimestampTz t);
 extern STBox *geo_tstzspan_to_stbox(const GSERIALIZED *gs, const Span *s);
 extern STBox *stbox_copy(const STBox *bbox);
-extern STBox *stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin, double xmax, double ymin, double ymax, double zmin, double zmax, const Span *s);
+extern STBox *stbox_make(bool hasx, bool hasz, bool geodetic, int32 srid, double xmin, double xmax, double ymin, double ymax, double zmin, double zmax, const Span *s);
 
 /* Conversion functions */
 
@@ -588,10 +590,10 @@ extern STBox *stboxarr_round(const STBox *boxarr, int count, int maxdd);
 
 /* SRID functions */
 
-extern STBox *stbox_set_srid(const STBox *bbox, int32_t srid);
-extern int32_t stbox_srid(const STBox *bbox);
-extern STBox *stbox_transform(const STBox *bbox, int32_t srid);
-extern STBox *stbox_transform_pipeline(const STBox *bbox, const char *pipelinestr, int32_t srid, bool is_forward);
+extern STBox *stbox_set_srid(const STBox *bbox, int32 srid);
+extern int32 stbox_srid(const STBox *bbox);
+extern STBox *stbox_transform(const STBox *bbox, int32 srid);
+extern STBox *stbox_transform_pipeline(const STBox *bbox, const char *pipelinestr, int32 srid, bool is_forward);
 
 /* Topological functions */
 
@@ -682,7 +684,7 @@ extern bool stbox_gt(const STBox *box1, const STBox *box2);
 extern bool stbox_le(const STBox *box1, const STBox *box2);
 extern bool stbox_lt(const STBox *box1, const STBox *box2);
 extern bool stbox_ne(const STBox *box1, const STBox *box2);
-extern uint8_t *stbox_sortkey(const STBox *bbox, size_t *size);
+extern uint8 *stbox_sortkey(const STBox *bbox, size_t *size);
 
 /*****************************************************************************
  * Functions for temporal geometries/geographies
@@ -698,9 +700,9 @@ extern Temporal *tgeometry_from_mfjson(const char *str);
 extern Temporal *tgeometry_in(const char *str);
 extern Temporal *tgeompoint_from_mfjson(const char *str);
 extern Temporal *tgeompoint_in(const char *str);
-extern uint8_t *tspatial_as_ewkb(const Temporal *temp, uint8_t variant, size_t *size_out);
+extern uint8 *tspatial_as_ewkb(const Temporal *temp, uint8 variant, size_t *size_out);
 extern char *tspatial_as_ewkt(const Temporal *temp, int maxdd, size_t *size_out);
-extern char *tspatial_as_hexewkb(const Temporal *temp, uint8_t variant, size_t *size_out);
+extern char *tspatial_as_hexewkb(const Temporal *temp, uint8 variant, size_t *size_out);
 extern char *tspatial_as_text(const Temporal *temp, int maxdd, size_t *size_out);
 extern char **tspatialarr_as_ewkt(const Temporal **temparr, int count, int maxdd);
 extern char **tspatialarr_as_text(const Temporal **temparr, int count, int maxdd);
@@ -716,7 +718,7 @@ extern Temporal *tpoint_from_base_temp(const GSERIALIZED *gs, const Temporal *te
 extern TInstant *tpointinst_make(const GSERIALIZED *gs, TimestampTz t);
 extern TSequence *tpointseq_from_base_tstzset(const GSERIALIZED *gs, const Set *s);
 extern TSequence *tpointseq_from_base_tstzspan(const GSERIALIZED *gs, const Span *s, interpType interp);
-extern TSequence *tpointseq_make_coords(const double *xcoords, const double *ycoords, const double *zcoords, const TimestampTz *times, int count, int32_t srid, bool geodetic, bool lower_inc, bool upper_inc, interpType interp, bool normalize);
+extern TSequence *tpointseq_make_coords(const double *xcoords, const double *ycoords, const double *zcoords, const TimestampTz *times, int count, int32 srid, bool geodetic, bool lower_inc, bool upper_inc, interpType interp, bool normalize);
 extern TSequenceSet *tpointseqset_from_base_tstzspanset(const GSERIALIZED *gs, const SpanSet *ss, interpType interp);
 
 /* Conversion functions */
@@ -732,7 +734,7 @@ extern Temporal *tgeogpoint_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeogpoint(const Temporal *temp);
 extern Temporal *tgeometry_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeometry(const Temporal *temp);
-extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32_t extent, int32_t buffer, bool clip_geom, int64 **timesarr, int *count);
+extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent, int32 buffer, bool clip_geom, int64 **timesarr, int *count);
 extern bool tpoint_tfloat_to_geomeas(const Temporal *tpoint, const Temporal *measure, bool segmentize, GSERIALIZED **result);
 extern GSERIALIZED *tpoint_to_geomeas(const Temporal *tpoint, bool segmentize);
 extern STBox *tspatial_to_stbox(const Temporal *temp);
@@ -787,10 +789,10 @@ extern Temporal **tpoint_make_simple(const Temporal *temp, int *count);
 
 /* SRID functions */
 
-extern int32_t tspatial_srid(const Temporal *temp);
-extern Temporal *tspatial_set_srid(const Temporal *temp, int32_t srid);
-extern Temporal *tspatial_transform(const Temporal *temp, int32_t srid);
-extern Temporal *tspatial_transform_pipeline(const Temporal *temp, const char *pipelinestr, int32_t srid, bool is_forward);
+extern int32 tspatial_srid(const Temporal *temp);
+extern Temporal *tspatial_set_srid(const Temporal *temp, int32 srid);
+extern Temporal *tspatial_transform(const Temporal *temp, int32 srid);
+extern Temporal *tspatial_transform_pipeline(const Temporal *temp, const char *pipelinestr, int32 srid, bool is_forward);
 
 /* Restriction functions */
 
@@ -1036,10 +1038,10 @@ extern Temporal **tgeo_space_time_split(const Temporal *temp, double xsize, doub
 
 /* Clustering functions */
 
-extern int *geo_cluster_kmeans(const GSERIALIZED **geoms, uint32_t ngeoms, uint32_t k, int *count);
-extern uint32_t *geo_cluster_dbscan(const GSERIALIZED **geoms, uint32_t ngeoms, double tolerance, int minpoints, int *count);
-extern GSERIALIZED **geo_cluster_intersecting(const GSERIALIZED **geoms, uint32_t ngeoms, int *count);
-extern GSERIALIZED **geo_cluster_within(const GSERIALIZED **geoms, uint32_t ngeoms, double tolerance, int *count);
+extern int *geo_cluster_kmeans(const GSERIALIZED **geoms, uint32 ngeoms, uint32 k, int *count);
+extern uint32 *geo_cluster_dbscan(const GSERIALIZED **geoms, uint32 ngeoms, double tolerance, int minpoints, int *count);
+extern GSERIALIZED **geo_cluster_intersecting(const GSERIALIZED **geoms, uint32 ngeoms, int *count);
+extern GSERIALIZED **geo_cluster_within(const GSERIALIZED **geoms, uint32 ngeoms, double tolerance, int *count);
 
 /*****************************************************************************/
 

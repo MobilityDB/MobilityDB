@@ -2022,6 +2022,113 @@ NOTICE:  SRID value -1 converted to the officially unknown SRID value 0
 
 SELECT setSRID(geometry 'Point(1 1)', 1000001);
 ERROR:  The SRID is invalid
+-- The SRID of a coordinate reference system is read from its authority and
+-- its code in spatial_ref_sys, in each form the GeoJSON and MF-JSON
+-- representations and the published OGC standards write, of any version
+SELECT name, srsSRID(name) FROM (VALUES ('EPSG:3857'),
+  ('urn:ogc:def:crs:EPSG::3857'), ('urn:ogc:def:crs:EPSG:9.9.1:3857'),
+  ('http://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('https://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('http://www.opengis.net/def/crs/EPSG/9.9.1/3857'), ('[EPSG:3857]'),
+  ('ESRI:102001'), ('[ESRI:102001]'),
+  ('http://www.opengis.net/def/crs/ESRI/0/102001'),
+  ('OGC:CRS84'), ('[OGC:CRS84]'), ('urn:ogc:def:crs:OGC::CRS84'),
+  ('urn:ogc:def:crs:OGC:1.3:CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('https://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/0/CRS84')) AS t(name);
+                      name                      | srssrid 
+------------------------------------------------+---------
+ EPSG:3857                                      |    3857
+ urn:ogc:def:crs:EPSG::3857                     |    3857
+ urn:ogc:def:crs:EPSG:9.9.1:3857                |    3857
+ http://www.opengis.net/def/crs/EPSG/0/3857     |    3857
+ https://www.opengis.net/def/crs/EPSG/0/3857    |    3857
+ http://www.opengis.net/def/crs/EPSG/9.9.1/3857 |    3857
+ [EPSG:3857]                                    |    3857
+ ESRI:102001                                    |  102001
+ [ESRI:102001]                                  |  102001
+ http://www.opengis.net/def/crs/ESRI/0/102001   |  102001
+ OGC:CRS84                                      |    4326
+ [OGC:CRS84]                                    |    4326
+ urn:ogc:def:crs:OGC::CRS84                     |    4326
+ urn:ogc:def:crs:OGC:1.3:CRS84                  |    4326
+ http://www.opengis.net/def/crs/OGC/1.3/CRS84   |    4326
+ https://www.opengis.net/def/crs/OGC/1.3/CRS84  |    4326
+ http://www.opengis.net/def/crs/OGC/0/CRS84     |    4326
+(17 rows)
+
+-- Any other name is refused: another dimension, case or authority, an empty
+-- version, a sign, a blank, a leading zero, a code beyond an SRID or absent
+-- from spatial_ref_sys, an unclosed CURIE, a URN without its version, and a
+-- bare code
+SELECT srsSRID('[OGC:CRS84h]');
+ERROR:  Unknown coordinate reference system: [OGC:CRS84h]
+SELECT srsSRID('http://www.opengis.net/def/crs/OGC/0/CRS84h');
+ERROR:  Unknown coordinate reference system: http://www.opengis.net/def/crs/OGC/0/CRS84h
+SELECT srsSRID('http://www.opengis.net/def/crs/EPSG//3857');
+ERROR:  Unknown coordinate reference system: http://www.opengis.net/def/crs/EPSG//3857
+SELECT srsSRID('HTTP://www.opengis.net/def/crs/EPSG/0/3857');
+ERROR:  Unknown coordinate reference system: HTTP://www.opengis.net/def/crs/EPSG/0/3857
+SELECT srsSRID('http://www.opengis.net/def/crs/epsg/0/3857');
+ERROR:  Unknown coordinate reference system: http://www.opengis.net/def/crs/epsg/0/3857
+SELECT srsSRID('epsg:3857');
+ERROR:  Unknown coordinate reference system: epsg:3857
+SELECT srsSRID('EPSG:+3857');
+ERROR:  Unknown coordinate reference system: EPSG:+3857
+SELECT srsSRID('EPSG: 3857');
+ERROR:  Unknown coordinate reference system: EPSG: 3857
+SELECT srsSRID('EPSG:03857');
+ERROR:  Unknown coordinate reference system: EPSG:03857
+SELECT srsSRID('EPSG:0');
+ERROR:  Unknown coordinate reference system: EPSG:0
+SELECT srsSRID('EPSG:2147483648');
+ERROR:  Unknown coordinate reference system: EPSG:2147483648
+SELECT srsSRID('EPSG:999999');
+ERROR:  Unknown coordinate reference system: EPSG:999999
+SELECT srsSRID('FOO:3857');
+ERROR:  Unknown coordinate reference system: FOO:3857
+SELECT srsSRID('[EPSG:3857');
+ERROR:  Unknown coordinate reference system: [EPSG:3857
+SELECT srsSRID('[EPSG:3857]x');
+ERROR:  Unknown coordinate reference system: [EPSG:3857]x
+SELECT srsSRID('urn:ogc:def:crs:EPSG:x:3857');
+ERROR:  Unknown coordinate reference system: urn:ogc:def:crs:EPSG:x:3857
+SELECT srsSRID('urn:ogc:def:crs:EPSG:3857');
+ERROR:  Unknown coordinate reference system: urn:ogc:def:crs:EPSG:3857
+SELECT srsSRID('3857');
+ERROR:  Unknown coordinate reference system: 3857
+SELECT srsSRID('');
+ERROR:  Unknown coordinate reference system: 
+-- The names of the system of an SRID, the short one and the OGC URN, read
+-- back as the SRID
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+  sridsrs  |          sridsrs           
+-----------+----------------------------
+ EPSG:3857 | urn:ogc:def:crs:EPSG::3857
+(1 row)
+
+SELECT srid, srsSRID(sridSRS(srid, true)) = srid AS short,
+  srsSRID(sridSRS(srid, false)) = srid AS long
+FROM (VALUES (4326), (3857), (3812), (2154), (4258), (4979), (25831),
+  (32631), (102001), (102003), (900913)) AS t(srid);
+  srid  | short | long 
+--------+-------+------
+   4326 | t     | t
+   3857 | t     | t
+   3812 | t     | t
+   2154 | t     | t
+   4258 | t     | t
+   4979 | t     | t
+  25831 | t     | t
+  32631 | t     | t
+ 102001 | t     | t
+ 102003 | t     | t
+ 900913 | t     | t
+(11 rows)
+
+SELECT sridSRS(123456, true);
+ERROR:  Cannot find SRID (123456) in spatial_ref_sys
 -- The union of an empty array is NULL
 SELECT geoUnion(ARRAY[]::geometry[]);
  geounion 

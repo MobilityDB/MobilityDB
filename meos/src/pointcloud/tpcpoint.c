@@ -424,7 +424,7 @@ tpcpoint_minus_value(const Temporal *temp, const Pcpoint *pt)
  * @errval UINT32_MAX
  * @csqlfn #Tpcpoint_pcid()
  */
-uint32_t
+uint32
 tpcpoint_pcid(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */

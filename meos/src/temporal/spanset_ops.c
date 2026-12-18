@@ -191,7 +191,7 @@ contains_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Contains_spanset_value()
  */
 bool
-contains_spanset_int(const SpanSet *ss, int i)
+contains_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -307,7 +307,7 @@ contained_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Contained_value_spanset()
  */
 bool
-contained_int_spanset(int i, const SpanSet *ss)
+contained_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -560,7 +560,7 @@ adjacent_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Adjacent_spanset_value()
  */
 bool
-adjacent_spanset_int(const SpanSet *ss, int i)
+adjacent_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -637,7 +637,7 @@ adjacent_spanset_timestamptz(const SpanSet *ss, TimestampTz t)
  * @csqlfn #Adjacent_value_spanset()
  */
 bool
-adjacent_int_spanset(int i, const SpanSet *ss)
+adjacent_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -790,7 +790,7 @@ left_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Left_value_spanset()
  */
 bool
-left_int_spanset(int i, const SpanSet *ss)
+left_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -869,7 +869,7 @@ before_timestamptz_spanset(TimestampTz t, const SpanSet *ss)
  * @csqlfn #Left_spanset_value()
  */
 bool
-left_spanset_int(const SpanSet *ss, int i)
+left_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -1012,7 +1012,7 @@ right_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Right_value_spanset()
  */
 bool
-right_int_spanset(int i, const SpanSet *ss)
+right_int_spanset(int32 i, const SpanSet *ss)
 {
   return left_spanset_int(ss, i);
 }
@@ -1081,7 +1081,7 @@ after_timestamptz_spanset(TimestampTz t, const SpanSet *ss)
  * @csqlfn #Right_spanset_value()
  */
 bool
-right_spanset_int(const SpanSet *ss, int i)
+right_spanset_int(const SpanSet *ss, int32 i)
 {
   return left_int_spanset(i, ss);
 }
@@ -1227,7 +1227,7 @@ overleft_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Overleft_spanset_value()
  */
 bool
-overleft_spanset_int(const SpanSet *ss, int i)
+overleft_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -1307,7 +1307,7 @@ overbefore_spanset_timestamptz(const SpanSet *ss, TimestampTz t)
  * @csqlfn #Overleft_value_spanset()
  */
 bool
-overleft_int_spanset(int i, const SpanSet *ss)
+overleft_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -1463,7 +1463,7 @@ overright_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Overright_value_spanset()
  */
 bool
-overright_int_spanset(int i, const SpanSet *ss)
+overright_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -1542,7 +1542,7 @@ overafter_timestamptz_spanset(TimestampTz t, const SpanSet *ss)
  * @csqlfn #Overright_spanset_value()
  */
 bool
-overright_spanset_int(const SpanSet *ss, int i)
+overright_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, false);
@@ -1825,7 +1825,7 @@ union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @csqlfn #Union_value_spanset()
  */
 SpanSet *
-union_int_spanset(int i, SpanSet *ss)
+union_int_spanset(int32 i, SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -1902,7 +1902,7 @@ union_timestamptz_spanset(TimestampTz t, SpanSet *ss)
  * @csqlfn #Union_spanset_value()
  */
 SpanSet *
-union_spanset_int(const SpanSet *ss, int i)
+union_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -2549,7 +2549,7 @@ minus_spanset_set(const SpanSet *ss, const Set *set)
  * @csqlfn #Intersection_spanset_value()
  */
 SpanSet *
-intersection_spanset_int(const SpanSet *ss, int i)
+intersection_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -2564,7 +2564,7 @@ intersection_spanset_int(const SpanSet *ss, int i)
  * @csqlfn #Intersection_value_spanset()
  */
 SpanSet *
-intersection_int_spanset(int i, const SpanSet *ss)
+intersection_int_spanset(int32 i, const SpanSet *ss)
 {
   return intersection_spanset_int(ss, i);
 }
@@ -2698,7 +2698,7 @@ intersection_timestamptz_spanset(TimestampTz t, const SpanSet *ss)
  * @csqlfn #Minus_value_spanset()
  */
 SpanSet *
-minus_int_spanset(int i, const SpanSet *ss)
+minus_int_spanset(int32 i, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -2777,7 +2777,7 @@ minus_timestamptz_spanset(TimestampTz t, const SpanSet *ss)
  * @csqlfn #Minus_spanset_value()
  */
 SpanSet *
-minus_spanset_int(const SpanSet *ss, int i)
+minus_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -2906,8 +2906,8 @@ distance_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
  * @errval -1
  * @csqlfn #Distance_spanset_value() #Distance_value_spanset()
  */
-int
-distance_spanset_int(const SpanSet *ss, int i)
+int32
+distance_spanset_int(const SpanSet *ss, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, -1);
@@ -2991,7 +2991,7 @@ distance_spanset_timestamptz(const SpanSet *ss, TimestampTz t)
  * @errval -1
  * @csqlfn #Distance_spanset_span() #Distance_span_spanset()
  */
-int
+int32
 distance_intspanset_intspan(const SpanSet *ss, const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -3073,7 +3073,7 @@ distance_tstzspanset_tstzspan(const SpanSet *ss, const Span *s)
  * @errval -1
  * @csqlfn #Distance_spanset_spanset()
  */
-int
+int32
 distance_intspanset_intspanset(const SpanSet *ss1, const SpanSet *ss2)
 {
   /* Ensure the validity of the arguments */
@@ -3188,7 +3188,7 @@ distance_set_spanset(const Set *set, const SpanSet *ss)
  * @errval -1
  * @csqlfn #Distance_set_span() #Distance_span_set()
  */
-int
+int32
 distance_intset_intspan(const Set *set, const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -3268,7 +3268,7 @@ distance_tstzset_tstzspan(const Set *set, const Span *s)
  * @errval -1
  * @csqlfn #Distance_set_spanset() #Distance_spanset_set()
  */
-int
+int32
 distance_intset_intspanset(const Set *set, const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */

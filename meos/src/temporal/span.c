@@ -688,7 +688,7 @@ span_copy(const Span *s)
  * @csqlfn #Span_constructor()
  */
 Span *
-intspan_make(int lower, int upper, bool lower_inc, bool upper_inc)
+intspan_make(int32 lower, int32 upper, bool lower_inc, bool upper_inc)
 {
   /* The span is zero-filled so that a span #span_set refuses to fill keeps
    * no span type */
@@ -1180,7 +1180,7 @@ tstzspan_to_datespan(const Span *s)
  * @csqlfn #Value_to_span()
  */
 Span *
-int_to_span(int i)
+int_to_span(int32 i)
 {
   Span *result = palloc(sizeof(Span));
   /* Account for canonicalized spans */
@@ -1312,7 +1312,7 @@ tstzspan_duration(const Span *s)
  * @param[in] s Span
  * @csqlfn #Span_lower()
  */
-int
+int32
 intspan_lower(const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -1389,7 +1389,7 @@ tstzspan_lower(const Span *s)
  * @errval INT_MAX
  * @csqlfn #Span_upper()
  */
-int
+int32
 intspan_upper(const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -1494,7 +1494,7 @@ span_upper_inc(const Span *s)
  * @errval INT_MAX
  * @csqlfn #Numspan_width()
  */
-int
+int32
 intspan_width(const Span *s)
 {
   /* Ensure the validity of the arguments */
@@ -2584,7 +2584,7 @@ tstzspan_shift_scale(const Span *s, const Interval *shift,
  * @csqlfn #Numspan_shift()
  */
 Span *
-intspan_shift(const Span *s, int shift)
+intspan_shift(const Span *s, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -2599,7 +2599,7 @@ intspan_shift(const Span *s, int shift)
  * @csqlfn #Numspan_scale()
  */
 Span *
-intspan_scale(const Span *s, int width)
+intspan_scale(const Span *s, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -2615,7 +2615,7 @@ intspan_scale(const Span *s, int width)
  * @csqlfn #Numspan_shift_scale()
  */
 Span *
-intspan_shift_scale(const Span *s, int shift, int width)
+intspan_shift_scale(const Span *s, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -3242,7 +3242,7 @@ span_sortkey_body(const Span *s, uint8_t *out)
  * @param[out] size Number of bytes of the key
  * @see #span_sortkey
  */
-uint8_t *
+uint8 *
 span_sortkey_intl(const Span *s, size_t *size)
 {
   assert(s); assert(size); assert(datum_sortkey_size(s->basetype) > 0);
@@ -3261,7 +3261,7 @@ span_sortkey_intl(const Span *s, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 span_sortkey(const Span *s, size_t *size)
 {
   /* Ensure the validity of the arguments */

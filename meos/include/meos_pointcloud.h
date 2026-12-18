@@ -156,19 +156,19 @@ static_assert(offsetof(TPCBox, pcid) >= sizeof(STBox),
 
 extern Pcpoint *pcpoint_hex_in(const char *str);
 extern char *pcpoint_hex_out(const Pcpoint *pt, int maxdd, size_t *size_out);
-extern char *pcpoint_as_hexwkb(const Pcpoint *pt, uint8_t variant, size_t *size_out);
-extern uint8_t *pcpoint_as_wkb(const Pcpoint *pt, uint8_t variant, size_t *size_out);
+extern char *pcpoint_as_hexwkb(const Pcpoint *pt, uint8 variant, size_t *size_out);
+extern uint8 *pcpoint_as_wkb(const Pcpoint *pt, uint8 variant, size_t *size_out);
 extern Pcpoint *pcpoint_from_hexwkb(const char *hexwkb);
-extern Pcpoint *pcpoint_from_wkb(const uint8_t *wkb, size_t size);
+extern Pcpoint *pcpoint_from_wkb(const uint8 *wkb, size_t size);
 
 /* Constructor */
 
-extern Pcpoint *pcpoint_make(uint32_t pcid, const double *values, int count);
+extern Pcpoint *pcpoint_make(uint32 pcid, const double *values, int count);
 extern Pcpoint *pcpoint_copy(const Pcpoint *pt);
 
 /* Accessor */
 
-extern uint32_t pcpoint_get_pcid(const Pcpoint *pt);
+extern uint32 pcpoint_get_pcid(const Pcpoint *pt);
 extern uint32 pcpoint_hash(const Pcpoint *pt);
 extern uint64 pcpoint_hash_extended(const Pcpoint *pt, uint64 seed);
 extern int pcpoint_mem_size(const Pcpoint *pt);
@@ -191,7 +191,7 @@ extern TPCBox *pcpoint_to_tpcbox(const Pcpoint *pt);
 
 /* Transformation into the schema of another pcid, which states the SRID */
 
-extern Pcpoint *pcpoint_transform(const Pcpoint *pt, uint32_t pcid);
+extern Pcpoint *pcpoint_transform(const Pcpoint *pt, uint32 pcid);
 
 /* Schema cache — process-global lookup table of parsed PCSCHEMA values
  * keyed by pcid.  In a PG backend the cache is populated lazily via the
@@ -210,26 +210,26 @@ typedef struct
 {
   const char *name;           /**< Dimension name, unique within the schema */
   const char *description;    /**< Dimension description @nullable */
-  int32_t position;           /**< Position within the schema, from 1 */
+  int32 position;           /**< Position within the schema, from 1 */
   const char *interpretation; /**< Name of the numeric type stored */
   double scale;               /**< Factor a stored value is multiplied by */
   double offset;              /**< Value added to a scaled stored value */
   bool active;                /**< True when the dimension holds values */
 } PCDimensionSpec;
 
-extern PCSCHEMA *meos_pc_schema(uint32_t pcid);
-extern void meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema);
-extern PCSCHEMA *meos_pc_schema_from_dims(uint32_t pcid, int32_t srid,
+extern PCSCHEMA *meos_pc_schema(uint32 pcid);
+extern void meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema);
+extern PCSCHEMA *meos_pc_schema_from_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims);
-extern bool meos_pc_schema_register_dims(uint32_t pcid, int32_t srid,
+extern bool meos_pc_schema_register_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims);
-extern void meos_pc_schema_register_xml(uint32_t pcid, PCSCHEMA *schema,
+extern void meos_pc_schema_register_xml(uint32 pcid, PCSCHEMA *schema,
   const char *xml_text);
-extern const char *meos_pc_schema_xml(uint32_t pcid);
+extern const char *meos_pc_schema_xml(uint32 pcid);
 extern void meos_pc_schema_clear(void);
-extern int32_t meos_pc_schema_srid(uint32_t pcid);
-extern const char *meos_pc_schema_compression(uint32_t pcid);
-extern int32_t meos_pc_schema_ndims(uint32_t pcid);
+extern int32 meos_pc_schema_srid(uint32 pcid);
+extern const char *meos_pc_schema_compression(uint32 pcid);
+extern int32 meos_pc_schema_ndims(uint32 pcid);
 extern void meos_set_pointcloud_schemas_xml(const char *path);
 extern void meos_initialize_pointcloud(void);
 
@@ -256,22 +256,22 @@ extern bool pcpoint_ge(const Pcpoint *pt1, const Pcpoint *pt2);
 
 extern Pcpatch *pcpatch_hex_in(const char *str);
 extern char *pcpatch_hex_out(const Pcpatch *pa, int maxdd, size_t *size_out);
-extern char *pcpatch_as_hexwkb(const Pcpatch *pa, uint8_t variant, size_t *size_out);
-extern uint8_t *pcpatch_as_wkb(const Pcpatch *pa, uint8_t variant, size_t *size_out);
+extern char *pcpatch_as_hexwkb(const Pcpatch *pa, uint8 variant, size_t *size_out);
+extern uint8 *pcpatch_as_wkb(const Pcpatch *pa, uint8 variant, size_t *size_out);
 extern Pcpatch *pcpatch_from_hexwkb(const char *hexwkb);
-extern Pcpatch *pcpatch_from_wkb(const uint8_t *wkb, size_t size);
+extern Pcpatch *pcpatch_from_wkb(const uint8 *wkb, size_t size);
 
 /* Constructor */
 
 extern Pcpatch *pcpatch_make(const Pcpoint **points, int count);
-extern Pcpatch *pcpatch_make_coords(uint32_t pcid, const double *values,
+extern Pcpatch *pcpatch_make_coords(uint32 pcid, const double *values,
   int count);
 extern Pcpatch *pcpatch_copy(const Pcpatch *pa);
 
 /* Accessor */
 
-extern uint32_t pcpatch_get_pcid(const Pcpatch *pa);
-extern uint32_t pcpatch_num_points(const Pcpatch *pa);
+extern uint32 pcpatch_get_pcid(const Pcpatch *pa);
+extern uint32 pcpatch_num_points(const Pcpatch *pa);
 extern Pcpoint *pcpatch_point_n(const Pcpatch *pa, int n);
 extern Pcpoint **pcpatch_points(const Pcpatch *pa, int *count);
 extern uint32 pcpatch_hash(const Pcpatch *pa);
@@ -285,7 +285,7 @@ extern GSERIALIZED *pcpatch_to_geog(const Pcpatch *pa);
 
 /* Transformation into the schema of another pcid, which states the SRID */
 
-extern Pcpatch *pcpatch_transform(const Pcpatch *pa, uint32_t pcid);
+extern Pcpatch *pcpatch_transform(const Pcpatch *pa, uint32 pcid);
 
 /* Comparison */
 
@@ -376,7 +376,7 @@ extern Set *pcpatch_union_transfn(Set *state, const Pcpatch *pa);
 /* Transformation of a set of pcpoints or pcpatches into the schema of
  * another pcid, which states the SRID */
 
-extern Set *pointcloudset_transform(const Set *s, uint32_t pcid);
+extern Set *pointcloudset_transform(const Set *s, uint32 pcid);
 
 /******************************************************************************
  * Functions for the TPCBox bounding box
@@ -384,12 +384,12 @@ extern Set *pointcloudset_transform(const Set *s, uint32_t pcid);
 
 /* Input and output */
 
-extern uint8_t *tpcbox_as_ewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
-extern char *tpcbox_as_hexewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
-extern char *tpcbox_as_hexwkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
-extern uint8_t *tpcbox_as_wkb(const TPCBox *bbox, uint8_t variant, size_t *size_out);
+extern uint8 *tpcbox_as_ewkb(const TPCBox *bbox, uint8 variant, size_t *size_out);
+extern char *tpcbox_as_hexewkb(const TPCBox *bbox, uint8 variant, size_t *size_out);
+extern char *tpcbox_as_hexwkb(const TPCBox *bbox, uint8 variant, size_t *size_out);
+extern uint8 *tpcbox_as_wkb(const TPCBox *bbox, uint8 variant, size_t *size_out);
 extern TPCBox *tpcbox_from_hexwkb(const char *hexwkb);
-extern TPCBox *tpcbox_from_wkb(const uint8_t *wkb, size_t size);
+extern TPCBox *tpcbox_from_wkb(const uint8 *wkb, size_t size);
 extern char *tpcbox_as_text(const TPCBox *bbox, int maxdd, size_t *size_out);
 extern TPCBox *tpcbox_in(const char *str);
 extern char *tpcbox_out(const TPCBox *bbox, int maxdd, size_t *size_out);
@@ -397,7 +397,7 @@ extern char *tpcbox_out(const TPCBox *bbox, int maxdd, size_t *size_out);
 /* Constructor */
 
 extern TPCBox *tpcbox_make(bool hasx, bool hasz, bool geodetic,
-  uint32_t pcid, double xmin, double xmax, double ymin, double ymax,
+  uint32 pcid, double xmin, double xmax, double ymin, double ymax,
   double zmin, double zmax, const Span *period);
 extern TPCBox *tpcbox_copy(const TPCBox *bbox);
 
@@ -405,7 +405,7 @@ extern TPCBox *tpcbox_copy(const TPCBox *bbox);
 
 extern TPCBox *pcpatch_to_tpcbox(const Pcpatch *pa);
 extern TPCBox *tpointcloud_to_tpcbox(const Temporal *temp);
-extern Temporal *tpointcloud_transform(const Temporal *temp, uint32_t pcid);
+extern Temporal *tpointcloud_transform(const Temporal *temp, uint32 pcid);
 extern TPCBox *tpointcloud_tpcboxes(const Temporal *temp, int *count);
 extern TPCBox *tpointcloud_split_n_tpcboxes(const Temporal *temp, int box_count, int *count);
 extern TPCBox *tpointcloud_split_each_n_tpcboxes(const Temporal *temp, int elem_count, int *count);
@@ -429,14 +429,14 @@ extern bool tpcbox_tmin(const TPCBox *bbox, TimestampTz *result);
 extern bool tpcbox_tmin_inc(const TPCBox *bbox, bool *result);
 extern bool tpcbox_tmax(const TPCBox *bbox, TimestampTz *result);
 extern bool tpcbox_tmax_inc(const TPCBox *bbox, bool *result);
-extern int32_t tpcbox_srid(const TPCBox *bbox);
-extern uint32_t tpcbox_pcid(const TPCBox *bbox);
+extern int32 tpcbox_srid(const TPCBox *bbox);
+extern uint32 tpcbox_pcid(const TPCBox *bbox);
 extern STBox *tpcbox_to_stbox(const TPCBox *bbox);
 
 /* Transformation */
 
 extern TPCBox *tpcbox_round(const TPCBox *bbox, int maxdd);
-extern TPCBox *tpcbox_transform(const TPCBox *bbox, uint32_t pcid);
+extern TPCBox *tpcbox_transform(const TPCBox *bbox, uint32 pcid);
 
 /* Set operations (same-pcid / same-srid required) */
 
@@ -460,7 +460,7 @@ extern bool adjacent_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2);
 extern int tpcbox_cmp(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_eq(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_ne(const TPCBox *box1, const TPCBox *box2);
-extern uint8_t *tpcbox_sortkey(const TPCBox *bbox, size_t *size);
+extern uint8 *tpcbox_sortkey(const TPCBox *bbox, size_t *size);
 extern bool tpcbox_lt(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_le(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_gt(const TPCBox *box1, const TPCBox *box2);
@@ -567,7 +567,7 @@ extern Temporal *tpcpoint_at_value(const Temporal *temp, const Pcpoint *pt);
 extern Temporal *tpcpoint_minus_value(const Temporal *temp, const Pcpoint *pt);
 extern Temporal *tpcpoint_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpoint_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
-extern uint32_t tpcpoint_pcid(const Temporal *temp);
+extern uint32 tpcpoint_pcid(const Temporal *temp);
 
 extern TInstant *tpcpatchinst_make(const Pcpatch *pa, TimestampTz t);
 extern TSequence *tpcpatchseq_from_base_tstzset(const Pcpatch *pa, const Set *s);
@@ -587,9 +587,9 @@ extern Temporal *tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bo
 extern Temporal *tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
-extern uint32_t tpcpatch_pcid(const Temporal *temp);
-extern uint32_t tpcpatch_start_num_points(const Temporal *temp);
-extern uint32_t tpcpatch_end_num_points(const Temporal *temp);
+extern uint32 tpcpatch_pcid(const Temporal *temp);
+extern uint32 tpcpatch_start_num_points(const Temporal *temp);
+extern uint32 tpcpatch_end_num_points(const Temporal *temp);
 extern int64 tpcpatch_num_points(const Temporal *temp);
 extern GSERIALIZED *tpcpatch_swath(const Temporal *temp, const Interval *maxt);
 

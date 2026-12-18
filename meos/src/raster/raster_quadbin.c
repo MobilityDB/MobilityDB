@@ -610,7 +610,7 @@ raquet_gridops(RaquetSampleState *state, RasterGridOps *ops)
  * @csqlfn #Raster_tile_value_quadbin()
  */
 Temporal *
-raster_tile_value_quadbin(const Temporal *traj, const uint8_t *pixels,
+raster_tile_value_quadbin(const Temporal *traj, const uint8 *pixels,
   size_t pixels_size, int32 width, int32 height, Quadbin quadbin,
   MeosPixType pixtype, double nodata, bool has_nodata)
 {

@@ -113,7 +113,7 @@ extern meos_pc_parse_xml_fn_t meos_pc_parse_xml_fn;
  * here needs the schema, and with no facility to resolve one there is
  * nothing to report but the absence.
  */
-extern PCSCHEMA *meos_pc_schema(uint32_t pcid);
+extern PCSCHEMA *meos_pc_schema(uint32 pcid);
 
 /**
  * @brief Resolve a parsed PCSCHEMA by pcid, answering @p NULL on a miss
@@ -138,7 +138,7 @@ extern PCSCHEMA *meos_pc_schema_lookup(uint32_t pcid);
  * they intend to use; PG backends typically don't need to call it
  * directly — the hook impl handles registration.
  */
-extern void meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema);
+extern void meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema);
 
 /**
  * @brief Variant of @ref meos_pc_schema_register that also caches the
@@ -151,7 +151,7 @@ extern void meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema);
  * @p xml_text to register a parse-only entry — equivalent to
  * @ref meos_pc_schema_register.
  */
-extern void meos_pc_schema_register_xml(uint32_t pcid, PCSCHEMA *schema,
+extern void meos_pc_schema_register_xml(uint32 pcid, PCSCHEMA *schema,
   const char *xml_text);
 
 /**
@@ -172,7 +172,7 @@ extern void meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
  * Callers must NOT free the returned pointer — it is owned by the
  * cache.
  */
-extern const char *meos_pc_schema_xml(uint32_t pcid);
+extern const char *meos_pc_schema_xml(uint32 pcid);
 
 /**
  * @brief Drop every entry from the MEOS schema cache.

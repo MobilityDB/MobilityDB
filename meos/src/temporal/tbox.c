@@ -269,7 +269,7 @@ number_timestamptz_to_tbox(Datum value, MeosType basetype, TimestampTz t)
  * @csqlfn #Number_timestamptz_to_tbox()
  */
 TBox *
-int_timestamptz_to_tbox(int i, TimestampTz t)
+int_timestamptz_to_tbox(int32 i, TimestampTz t)
 {
   return number_timestamptz_to_tbox(Int32GetDatum(i), T_INT4, t);
 }
@@ -329,7 +329,7 @@ number_tstzspan_to_tbox(Datum value, MeosType basetype, const Span *s)
  * @csqlfn #Number_tstzspan_to_tbox()
  */
 TBox *
-int_tstzspan_to_tbox(int i, const Span *s)
+int_tstzspan_to_tbox(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL);
@@ -466,7 +466,7 @@ int_set_tbox(int i, TBox *bbox)
  * @csqlfn #Number_to_tbox()
  */
 TBox *
-int_to_tbox(int i)
+int_to_tbox(int32 i)
 {
   TBox *result = palloc(sizeof(TBox));
   int_set_tbox(i, result);
@@ -3627,7 +3627,7 @@ tbox_sortkey_put(const TBox *box, uint8_t *out)
  * @param[out] size Number of bytes of the key
  * @see #tbox_sortkey
  */
-uint8_t *
+uint8 *
 tbox_sortkey_intl(const TBox *bbox, size_t *size)
 {
   assert(bbox); assert(size);
@@ -3645,7 +3645,7 @@ tbox_sortkey_intl(const TBox *bbox, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 tbox_sortkey(const TBox *bbox, size_t *size)
 {
   /* Ensure the validity of the arguments */

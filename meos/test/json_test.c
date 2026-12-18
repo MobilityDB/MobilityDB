@@ -472,7 +472,7 @@ int main(void)
   printf("jsonb_from_text(%s, true): %s\n", js1_out, char_result);
   free(jsonb_result); free(char_result);
 
-  /* uint32_t jsonb_hash(const Jsonb *jb); */
+  /* uint32 jsonb_hash(const Jsonb *jb); */
   uint32_result = jsonb_hash(jb1);
   printf("jsonb_hash(%s): %u\n", jb1_out, uint32_result);
 
