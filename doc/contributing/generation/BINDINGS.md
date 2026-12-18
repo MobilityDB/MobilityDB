@@ -118,7 +118,7 @@ MEOS loads no GDAL at all: it is `-DRASTER=OFF`, without PROJ.
 | B32 | MobilityDuck | the registrations of `src/temporal`, `src/geo` and their includes the catalog states | open |
 | B33 | PyMEOS | the `__init__.py` of each package of PyMEOS 1.3.0 holding no module of its own (`pymeos.main`, `pymeos.boxes`, `pymeos.collections` and its packages, `pymeos.mixins`), each released name answered by a generated class, its SQL type, a union of the classes the catalog relates or `pymeos/_released.py`, in place of the hand modules `boxes/box.py` and `collections/time/time.py` | MERGED as PyMEOS #182 (`76bdbfe`) |
 | B34 | JMEOS | the conversions of `utils/ConversionUtils.java` and `TimestampTzConverter.java`, 347 hand-written lines on `master` `aae66bda`, from the catalog's types | open |
-| B35 | PyMEOS | the `__init__.py` of `pymeos`, the names PyMEOS 1.3.0 exported at its root and those of every family, each imported from the module that exports it, `__version__` stated in `pymeos/meos_init.py` | OPEN as PyMEOS #183 |
+| B35 | PyMEOS | the `__init__.py` of `pymeos`, the names PyMEOS 1.3.0 exported at its root and those of every family, each imported from the module that exports it, `__version__` stated in `pymeos/meos_init.py` | MERGED as PyMEOS #183 (`9070fcb`) |
 
 ## Decisions this plan rests on
 
