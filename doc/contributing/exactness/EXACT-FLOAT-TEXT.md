@@ -230,7 +230,7 @@ If the committers keep 15 digits, step 1 still applies, and the manual states in
 of `asText` and `asMFJSON` that the default text of a value below 10 may read back as a
 neighbouring double, and that `asText(v, 17)` is exact.
 
-**Rounding to decimal places, MobilityDB #4188.** `round(x, dd)`, over a float, the float sets,
+**Rounding to decimal places, MobilityDB #4188, MERGED as `abc7b0b399`.** `round(x, dd)`, over a float, the float sets,
 spans and span sets, the temporal floats and every value with float components, answers the
 double nearest the exact value of `x` rounded to `dd` places, half away from zero, through
 `float8_round`. The rounding in doubles, `round(x 10^dd) / 10^dd`, rounds twice: it answers
