@@ -195,11 +195,11 @@ items).
   ledger and 12366 of 12366 of the 192 natural areas, with no decline, where #3817's head declines
   1120 and 8920; every buffer speed cell at parity.
 - **Step 20** is draft #4180, on speed as its row states. Draft #4185, branch
-  `geo/filter-helpers-reuse`, carries its five commits and one more on master `d781631cb3`: the
-  filtered products and the circle of a tangent point read once through shared helpers. CGAL on
-  its head: 167 094 of 167 094 sharp queries, 159 846 of 159 846 natural and 1 313 of 1 313 round;
-  kernel speed 0.742, 0.784 and 0.676 with bevel joins and 1.009, 1.098 and 1.772 with round joins
-  at distances 1, 50 and 500. **Step 16** is branch `fix/relate-areas-on-the-noded-arrangement` at `236793af75`,
+  `geo/filter-helpers-reuse`, carries its five commits and one more on draft #4187
+  (`224befb978`): the filtered products and the circle of a tangent point read once through
+  shared helpers. CGAL on its head: 167 094 of 167 094 sharp queries, 159 846 of 159 846 natural
+  and 1 313 of 1 313 round; kernel speed 0.753, 0.829 and 0.747 with bevel joins and 1.015, 1.102
+  and 1.772 with round joins at distances 1, 50 and 500. **Step 16** is branch `fix/relate-areas-on-the-noded-arrangement` at `236793af75`,
   one commit on master `d043de2e04`, not on GitHub.
 
 Step 18 is built on step 17, since on the older line path the frame moves lines the older path
