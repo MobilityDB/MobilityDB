@@ -146,6 +146,12 @@ items).
   holds theirs, and writes the tangent and circle edges in their place: the kernel speed reads 1.06, 1.12 and 1.78 at distances 1, 50 and 500 and 1.32 on the joints, CGAL
   agreeing on 1 313 of 1 313 natural areas, whose 11 998 crossings of two circles all take the
   plain doubles. Its margin at distance 1 is what the certificate spends.
+- **Branch `perf/arrangement-shared-speed`** (`224befb978`, one commit on master `d781631cb3`)
+  leaves out of the noding the pairs of segments the merge pass of `geo_arrange.c` shows apart, the
+  arrangement the round and the bevel joins share, every answer the same: CGAL agrees on 1 313 of
+  1 313 natural areas, and the kernel speed reads 1.014, 1.091 and 1.753 at distances 1, 50 and
+  500 and 1.353 on the joints. With bevel joins, on the older path whose surfaces are merged on
+  this arrangement, it reads 1.024, 0.762 and 1.474. **Draft on speed** at the bevel distance 50.
 - **Step 17** is MobilityDB #3442, merged as `781b7cd6b9` with the certificate of the rings of a
   line buffer earned on it. CGAL, as an exact distance set, agrees with every answer of the
   head: 36 960 of 36 960 straight queries, 274 of the 336 far-vertex lines with 62 declined, and of the
