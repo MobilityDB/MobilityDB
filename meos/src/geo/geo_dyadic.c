@@ -1415,10 +1415,9 @@ square_products_wide(DyadicWideArena *ar, const double *left,
     DyadicWide *p = dyadic_wide_mul(ar, dyadic_wide_of_double(ar, left[j]),
       dyadic_wide_of_double(ar, right[j]));
     /* The multiplier moves the lowest bit and may negate */
-    if (factor[j] < 0.0)
-      p->sign = - p->sign;
-    p->exp += double_pow2_exponent(factor[j]);
-    acc = dyadic_wide_add(ar, acc, p);
+    dyadic_wide_ldexp(p, double_pow2_exponent(factor[j]));
+    acc = (factor[j] < 0.0) ? dyadic_wide_sub(ar, acc, p) :
+      dyadic_wide_add(ar, acc, p);
   }
   return acc;
 }
@@ -1469,7 +1468,7 @@ point_distance_offset_pair_side_sign(const double *p, const double *q,
   double hg = g / 2.0;
   if (hg * 2.0 == g)
   {
-    DDBound sq = {0.0, 0.0, 0.0};
+    DDBound sq = ddb_of_double(0.0);
     for (int i = 0; i < ndims; i++)
     {
       DDBound d;
@@ -1477,7 +1476,8 @@ point_distance_offset_pair_side_sign(const double *p, const double *q,
       d.e = 0.0;
       sq = ddb_add(sq, ddb_mul(d, d));
     }
-    DDBound rad = {r, rlo, 0.0}, cand = {c, 0.0, 0.0}, half = {hg, 0.0, 0.0};
+    DDBound rad = {r, rlo, 0.0}, cand = ddb_of_double(c),
+      half = ddb_of_double(hg);
     DDBound t = ddb_add(ddb_add(rad, cand), half);
     int sign = ddb_sign(ddb_sub(sq, ddb_mul(t, t)));
     if (sign != 0)
@@ -1535,9 +1535,7 @@ nearest_exact_side(uint64 bits, void *arg)
   const DyadicWide *low = dyadic_wide_of_double(ar, lo);
   const DyadicWide *up = dyadic_wide_add(ar, low,
     dyadic_wide_of_double(ar, gap));
-  DyadicWide *mid = dyadic_wide_add(ar, low, up);
-  if (mid->sign != 0)
-    mid->exp -= 1;
+  DyadicWide *mid = dyadic_wide_mid(ar, low, up);
   /* -v beyond mid is v below -mid */
   if (e->neg)
     mid->sign = - mid->sign;
@@ -1986,18 +1984,6 @@ ddb_set_int64(int64 x, DDBound *r)
   return true;
 }
 
-/* The magnitude of a bounded value */
-static DDBound
-ddb_abs(DDBound a)
-{
-  if (a.hi < 0.0)
-  {
-    a.hi = - a.hi;
-    a.lo = - a.lo;
-  }
-  return a;
-}
-
 /**
  * @brief Return the quotient of two pairs of doubles, the value of #ddb_div
  * without its bound
@@ -2008,7 +1994,7 @@ static pg_attribute_always_inline DDBound
 dd_div(DDBound a, DDBound b)
 {
   double bv = b.hi + b.lo;
-  DDBound q1 = { (a.hi + a.lo) / bv, 0.0, 0.0 }, q;
+  DDBound q1 = ddb_of_double((a.hi + a.lo) / bv), q;
   DDBound res = dd_sub(a, dd_mul(q1, b));
   two_sum(q1.hi, (res.hi + res.lo) / bv, &q.hi, &q.lo);
   q.e = 0.0;
@@ -2028,13 +2014,12 @@ ddb_div(DDBound a, DDBound b, DDBound *r)
   double blow = ddb_low(b);
   if (! (blow > 0.0))
     return false;
-  DDBound a0 = a, b0 = b;
-  a0.e = b0.e = 0.0;
+  DDBound a0 = ddb_mid(a), b0 = ddb_mid(b);
   DDBound q = dd_div(a0, b0);
   DDBound res2 = ddb_sub(a0, ddb_mul(q, b0));
   double e1 = ddb_mag_up(res2) / blow;
-  double e2 = (a.e + (fabs(q.hi) + fabs(q.lo) + e1) * DDB_UP * b.e) *
-    DDB_UP / blow;
+  DDBound qe = { q.hi, q.lo, e1 };
+  double e2 = (a.e + ddb_mag_up(qe) * b.e) * DDB_UP / blow;
   q.e = (e1 + e2) * DDB_UP;
   if (! isfinite(q.hi) || ! isfinite(q.lo) || ! isfinite(q.e))
     return false;
@@ -2051,7 +2036,7 @@ ddb_div(DDBound a, DDBound b, DDBound *r)
 static pg_attribute_always_inline DDBound
 dd_sqrt(DDBound a)
 {
-  DDBound s1 = { sqrt(a.hi + a.lo), 0.0, 0.0 }, s;
+  DDBound s1 = ddb_of_double(sqrt(a.hi + a.lo)), s;
   DDBound res = dd_sub(a, dd_mul(s1, s1));
   two_sum(s1.hi, (res.hi + res.lo) / (2.0 * s1.hi), &s.hi, &s.lo);
   s.e = 0.0;
@@ -2072,8 +2057,7 @@ ddb_sqrt(DDBound a, DDBound *r)
   double alow = ddb_low(a);
   if (! (alow > 0.0))
     return false;
-  DDBound a0 = a;
-  a0.e = 0.0;
+  DDBound a0 = ddb_mid(a);
   DDBound s = dd_sqrt(a0);
   DDBound res2 = ddb_sub(a0, ddb_mul(s, s));
   double slow = sqrt(alow) / DDB_UP;
@@ -2119,9 +2103,7 @@ ddb_div_int(DDBound a, int k)
 static bool
 ddb_atan_degrees_halving(DDBound t, DDBound *r)
 {
-  DDBound one;
-  one.hi = 1.0;
-  one.lo = one.e = 0.0;
+  DDBound one = ddb_of_double(1.0);
   for (int h = 0; h < 3; h++)
   {
     DDBound s, q;
@@ -2148,14 +2130,7 @@ ddb_atan_degrees_halving(DDBound t, DDBound *r)
   }
   if (! done)
     return false;
-  sum.hi *= 8.0;
-  sum.lo *= 8.0;
-  sum.e *= 8.0;
-  DDBound deg;
-  deg.hi = DDB_DEG_HI;
-  deg.lo = DDB_DEG_LO;
-  deg.e = DDB_DEG_ERR;
-  *r = ddb_mul(sum, deg);
+  *r = ddb_mul(ddb_scale(sum, 8.0), ddb_deg());
   return isfinite(r->hi) && isfinite(r->lo) && isfinite(r->e);
 }
 
@@ -2217,12 +2192,12 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   int k = (int) lrint(Max(0.0, Min(1.0, th)) * DDB_ATAN_STEPS);
   if (! atan_set[k])
   {
-    DDBound c = { (double) k / DDB_ATAN_STEPS, 0.0, 0.0 };
+    DDBound c = ddb_of_double((double) k / DDB_ATAN_STEPS);
     if (! ddb_atan_degrees_halving(c, &atan_tab[k]))
       return false;
     atan_set[k] = true;
   }
-  DDBound c = { (double) k / DDB_ATAN_STEPS, 0.0, 0.0 };
+  DDBound c = ddb_of_double((double) k / DDB_ATAN_STEPS);
   DDBound u;
   if (bounded)
   {
@@ -2231,7 +2206,7 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   }
   else
     u = dd_div(dd_sub(n, dd_mul(c, d)), dd_add(d, dd_mul(c, n)));
-  DDBound u2 = { u.hi * u.hi, 0.0, 0.0 };
+  DDBound u2 = ddb_of_double(u.hi * u.hi);
   if (bounded)
     u2 = ddb_mul(u, u);
   /* The number of terms N: the first power u^(2N + 1) below the stop, read
@@ -2248,11 +2223,11 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
   /* The reciprocals are stated in order, so one count says which are */
   while (tab->ninv <= nterms)
   {
-    DDBound one = { 1.0, 0.0, 0.0 };
+    DDBound one = ddb_of_double(1.0);
     inv[tab->ninv] = ddb_div_int(one, 2 * tab->ninv + 1);
     tab->ninv++;
   }
-  DDBound deg = { DDB_DEG_HI, DDB_DEG_LO, DDB_DEG_ERR };
+  DDBound deg = ddb_deg();
   if (bounded)
   {
     /* u (1/1 - u^2 (1/3 - u^2 (1/5 - ...))) by Horner's scheme */
@@ -2281,7 +2256,7 @@ atan_ratio_degrees_core(DdbAtanTables *tab, DDBound n, DDBound d,
         w = inv[i].hi - t * w;
       corr = u.hi * (t * w);
     }
-    DDBound cc = { corr, 0.0, 0.0 };
+    DDBound cc = ddb_of_double(corr);
     *r = dd_add(atan_tab[k], dd_mul(dd_sub(u, cc), deg));
     /* What the arithmetic leaves out is the caller's to bound: here the rest
      * of the series, the error of the correction, both in degrees, and the
@@ -2347,12 +2322,10 @@ atan_ratio_degrees_placed(DdbAtanTables *tab, DDBound n, DDBound d,
 {
   if (! atan_ratio_degrees_core(tab, n, d, stop, bounded, deg))
     return false;
-  deg->hi *= scale;
-  deg->lo *= scale;
-  deg->e *= fabs(scale);
+  *deg = ddb_scale(*deg, scale);
   if (offset != 0.0)
   {
-    DDBound k = { offset, 0.0, 0.0 };
+    DDBound k = ddb_of_double(offset);
     double e = deg->e;
     *deg = bounded ? ddb_add(k, *deg) : dd_add(k, *deg);
     if (! bounded)
@@ -2422,7 +2395,7 @@ ddb_of_wide(const DyadicWide *a, DDBound *r)
 {
   if (a->sign == 0)
   {
-    *r = (DDBound) {0.0, 0.0, 0.0};
+    *r = ddb_of_double(0.0);
     return true;
   }
   double v = dyadic_wide_approx(a);
@@ -2679,7 +2652,7 @@ ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg)
       ! atan_ratio_degrees_placed(atan_tables(), n, d, scale, offset,
         0x1p-112, true, &placed))
     return false;
-  *deg = ddb_mul((DDBound) {sign, 0.0, 0.0}, placed);
+  *deg = ddb_mul(ddb_of_double(sign), placed);
   return true;
 }
 
@@ -2759,15 +2732,11 @@ ddb_mercator_lat_nearest(double r, double *result)
   if (! (ar > 0x1p-900 && ar <= 1.0))
     return false;
   DDBound pi, x, two, m, p;
-  pi.hi = DDB_PI_HI;
-  pi.lo = DDB_PI_LO;
-  pi.e = DDB_PI_ERR;
-  x.hi = ar / 8.0;
-  x.lo = x.e = 0.0;
+  pi = ddb_pi();
+  x = ddb_of_double(ar / 8.0);
   /* u = pi |r| / 8, below 1/2 */
   DDBound u = ddb_mul(pi, x);
-  two.hi = 2.0;
-  two.lo = two.e = 0.0;
+  two = ddb_of_double(2.0);
   m = p = u;
   bool done = false;
   for (int k = 2; k < 60 && ! done; k++)
@@ -2803,7 +2772,7 @@ ddb_of_decimal(const char *s, DDBound *r)
   bool neg = (*s == '-');
   if (*s == '-' || *s == '+')
     s++;
-  DDBound acc = { 0.0, 0.0, 0.0 }, ten = { 10.0, 0.0, 0.0 };
+  DDBound acc = ddb_of_double(0.0), ten = ddb_of_double(10.0);
   int q = -1;
   for (; *s; s++)
   {
@@ -2812,22 +2781,19 @@ ddb_of_decimal(const char *s, DDBound *r)
       q = 0;
       continue;
     }
-    DDBound d = { *s - '0', 0.0, 0.0 };
+    DDBound d = ddb_of_double(*s - '0');
     acc = ddb_add(ddb_mul(acc, ten), d);
     if (q >= 0)
       q++;
   }
   q = Max(q, 0);
-  DDBound p = { 1.0, 0.0, 0.0 };
+  DDBound p = ddb_of_double(1.0);
   for (int i = 0; i < q; i++)
     p = ddb_mul(p, ten);
   if (! ddb_div(acc, p, r))
     return false;
   if (neg)
-  {
-    r->hi = - r->hi;
-    r->lo = - r->lo;
-  }
+    *r = ddb_neg(*r);
   return true;
 }
 
@@ -2847,13 +2813,13 @@ ddb_sincos(DDBound x, DDBound *s, DDBound *c)
   if (! isfinite(x.hi) || fabs(x.hi) > 1.0e6)
     return false;
   int64 kq = llrint(x.hi / M_PI_2);
-  DDBound half = { 0.5 * DDB_PI_HI, 0.5 * DDB_PI_LO, 0.5 * DDB_PI_ERR };
-  DDBound K = { (double) kq, 0.0, 0.0 };
+  DDBound half = ddb_scale(ddb_pi(), 0.5);
+  DDBound K = ddb_of_double((double) kq);
   DDBound y = ddb_sub(x, ddb_mul(K, half));
   if (! (fabs(y.hi) < 0.8))
     return false;
   DDBound y2 = ddb_mul(y, y);
-  DDBound ps = y, pc = { 1.0, 0.0, 0.0 }, ss = y, cc = pc;
+  DDBound ps = y, pc = ddb_of_double(1.0), ss = y, cc = pc;
   bool done = false;
   for (int n = 1; n < 30 && ! done; n++)
   {
@@ -2871,7 +2837,7 @@ ddb_sincos(DDBound x, DDBound *s, DDBound *c)
   }
   if (! done)
     return false;
-  DDBound nss = { - ss.hi, - ss.lo, ss.e }, ncc = { - cc.hi, - cc.lo, cc.e };
+  DDBound nss = ddb_neg(ss), ncc = ddb_neg(cc);
   switch (((kq % 4) + 4) % 4)
   {
     case 0: *s = ss; *c = cc; break;
@@ -2895,8 +2861,8 @@ ddb_sincos_degrees_fraction(DDBound deg, int num, int den, DDBound *s,
 {
   if (den <= 0 || den > INT_MAX / 180)
     return false;
-  DDBound pi = { DDB_PI_HI, DDB_PI_LO, DDB_PI_ERR };
-  DDBound k = { (double) num, 0.0, 0.0 };
+  DDBound pi = ddb_pi();
+  DDBound k = ddb_of_double((double) num);
   return ddb_sincos(ddb_div_int(ddb_mul(ddb_mul(deg, k), pi), 180 * den), s,
     c);
 }
@@ -2975,7 +2941,7 @@ ddb_gnomonic_face(const GnomonicFacePoint *p)
       return f;
   }
   DdbGnomonicFace f;
-  DDBound ax, three = { 3.0, 0.0, 0.0 }, seven = { 7.0, 0.0, 0.0 };
+  DDBound ax, three = ddb_of_double(3.0), seven = ddb_of_double(7.0);
   for (int i = 0; i < 3; i++)
     if (! ddb_of_decimal(p->center[i], &f.c[i]))
       return NULL;
@@ -2994,9 +2960,9 @@ ddb_gnomonic_face(const GnomonicFacePoint *p)
       ! ddb_sqrt(seven, &f.s7))
     return NULL;
   /* n = pole - (pole . c) c, n x c and |n| */
-  DDBound zero = { 0.0, 0.0, 0.0 }, one = { 1.0, 0.0, 0.0 };
-  f.n[0] = ddb_sub(zero, ddb_mul(f.c[2], f.c[0]));
-  f.n[1] = ddb_sub(zero, ddb_mul(f.c[2], f.c[1]));
+  DDBound one = ddb_of_double(1.0);
+  f.n[0] = ddb_neg(ddb_mul(f.c[2], f.c[0]));
+  f.n[1] = ddb_neg(ddb_mul(f.c[2], f.c[1]));
   f.n[2] = ddb_sub(one, ddb_mul(f.c[2], f.c[2]));
   for (int i = 0; i < 3; i++)
   {
@@ -3101,9 +3067,9 @@ dd_gnomonic_point_nearest(const DdbGnomonicFace *f, DDBound x, DDBound y,
   DdbAtanTables *tab = atan_tables();
   double vx = v[0].hi, vy = v[1].hi, vz = v[2].hi;
   DDBound X = v[0], Y = v[1], Z = v[2];
-  if (vx < 0.0) { X.hi = - X.hi; X.lo = - X.lo; }
-  if (vy < 0.0) { Y.hi = - Y.hi; Y.lo = - Y.lo; }
-  if (vz < 0.0) { Z.hi = - Z.hi; Z.lo = - Z.lo; }
+  if (vx < 0.0) X = ddb_neg(X);
+  if (vy < 0.0) Y = ddb_neg(Y);
+  if (vz < 0.0) Z = ddb_neg(Z);
   /* The longitude, atan2(vy, vx) */
   if (fabs(vx) > 4.0 * errv && fabs(vy) > 4.0 * errv)
   {
@@ -3188,9 +3154,8 @@ ddb_gnomonic_face_point_nearest(const GnomonicFacePoint *p, double *lon,
   if (! p->crossing)
   {
     /* D = 1: the halving is exact */
-    DDBound Ws = ddb_mul(W, f->s3);
-    x.hi = 0.5 * U.hi; x.lo = 0.5 * U.lo; x.e = 0.5 * U.e;
-    y.hi = 0.5 * Ws.hi; y.lo = 0.5 * Ws.lo; y.e = 0.5 * Ws.e;
+    x = ddb_scale(U, 0.5);
+    y = ddb_scale(ddb_mul(W, f->s3), 0.5);
   }
   else
   {
@@ -3237,7 +3202,7 @@ point_segment_side_sign_filter(const double *p, const double *a,
 {
   DDBound u[3], w[3], rr, wu, uu;
   point_segment_dd_dot(p, a, b, ndims, u, w, &wu, &uu);
-  rr.hi = r; rr.lo = 0.0; rr.e = 0.0;
+  rr = ddb_of_double(r);
   DDBound ww = ddb_dot3(w, w);
   DDBound val = ddb_sub(ddb_mul(uu, ddb_sub(ww, ddb_mul(rr, rr))),
     ddb_mul(wu, wu));
@@ -3500,7 +3465,7 @@ segment_interior_offset_filter(const double *a, const double *b,
   }
   if (! known)
     return 2;
-  rr.hi = r; rr.lo = 0.0; rr.e = 0.0;
+  rr = ddb_of_double(r);
   DDBound en = ddb_dot3(e, n);
   return ddb_sign_known(ddb_sub(ddb_mul(en, en),
     ddb_mul(ddb_mul(rr, rr), nn)));
@@ -3797,7 +3762,7 @@ plane_point_offset_sign(const double *a, const double *b, const double *c,
   }
   DDBound en, nn, dd;
   plane_point_ddb_values(a, b, c, p, &en, &nn);
-  dd.hi = d; dd.lo = 0.0; dd.e = 0.0;
+  dd = ddb_of_double(d);
   /* An exact zero, which the filter does not tell (#vector_triple_sign) */
   DDBound val = ddb_sub(ddb_mul(en, en), ddb_mul(ddb_mul(dd, dd), nn));
   if (ddb_is_zero(val))
@@ -4126,16 +4091,16 @@ incircle_sign_filter(double ax, double ay, double bx, double by, double cx,
   DDBound v[6];
   for (int i = 0; i < 6; i++)
   {
-    double err;
-    two_diff(from[i], to[i], &v[i].hi, &err);
-    double m = fabs(v[i].hi);
+    double h, err;
+    two_diff(from[i], to[i], &h, &err);
+    double m = fabs(h);
     if (err != 0.0 || (m != 0.0 && (m < 0x1p-200 || m > 0x1p200)))
       return 2;
-    v[i].lo = v[i].e = 0.0;
+    v[i] = ddb_of_double(h);
   }
   /* Each lift times the cross product of the other two points */
   static const int cu[3] = {2, 4, 0}, cv[3] = {4, 0, 2};
-  DDBound det = {0.0, 0.0, 0.0};
+  DDBound det = ddb_of_double(0.0);
   for (int k = 0; k < 3; k++)
   {
     DDBound lift = ddb_add(ddb_mul(v[2 * k], v[2 * k]),

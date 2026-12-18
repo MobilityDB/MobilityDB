@@ -458,6 +458,40 @@ dyadic_wide_neg(DyadicWideArena *ar, const DyadicWide *a)
 }
 
 /**
+ * @brief Multiply a value by 2^e in place, exactly, by moving its exponent;
+ * a zero keeps the exponent 0 that #dyadic_wide_normalize gives it
+ */
+static inline void
+dyadic_wide_ldexp(DyadicWide *a, int e)
+{
+  if (a->sign != 0)
+    a->exp += e;
+  return;
+}
+
+/**
+ * @brief Return the middle (a + b) / 2 of two values, exactly
+ */
+static inline DyadicWide *
+dyadic_wide_mid(DyadicWideArena *ar, const DyadicWide *a, const DyadicWide *b)
+{
+  DyadicWide *m = dyadic_wide_add(ar, a, b);
+  dyadic_wide_ldexp(m, -1);
+  return m;
+}
+
+/**
+ * @brief Return a copy of a value times 2^e, exactly (#dyadic_wide_ldexp)
+ */
+static inline DyadicWide *
+dyadic_wide_scaled(DyadicWideArena *ar, const DyadicWide *a, int e)
+{
+  DyadicWide *r = dyadic_wide_signed(ar, a, 1);
+  dyadic_wide_ldexp(r, e);
+  return r;
+}
+
+/**
  * @brief Return the sign of a value, -1, 0 or 1
  */
 static inline int
@@ -1251,6 +1285,90 @@ ddb_is_double(DDBound a)
 }
 
 /**
+ * @brief Return a double as a bounded value, held exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_of_double(double x)
+{
+  DDBound r = { x, 0.0, 0.0 };
+  return r;
+}
+
+/**
+ * @brief Return the opposite of a bounded value, exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_neg(DDBound a)
+{
+  DDBound r = { - a.hi, - a.lo, a.e };
+  return r;
+}
+
+/**
+ * @brief Return the magnitude of a bounded value, exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_abs(DDBound a)
+{
+  return (a.hi < 0.0) ? ddb_neg(a) : a;
+}
+
+/**
+ * @brief Return the value of a bounded value, its bound dropped: the exact
+ * pair of doubles at the middle of what it encloses
+ */
+static pg_attribute_always_inline DDBound
+ddb_mid(DDBound a)
+{
+  DDBound r = { a.hi, a.lo, 0.0 };
+  return r;
+}
+
+/**
+ * @brief Return pi as a bounded value (#DDB_PI_HI, #DDB_PI_LO, #DDB_PI_ERR)
+ */
+static pg_attribute_always_inline DDBound
+ddb_pi(void)
+{
+  DDBound r = { DDB_PI_HI, DDB_PI_LO, DDB_PI_ERR };
+  return r;
+}
+
+/**
+ * @brief Return 180 / pi as a bounded value (#DDB_DEG_HI, #DDB_DEG_LO,
+ * #DDB_DEG_ERR)
+ */
+static pg_attribute_always_inline DDBound
+ddb_deg(void)
+{
+  DDBound r = { DDB_DEG_HI, DDB_DEG_LO, DDB_DEG_ERR };
+  return r;
+}
+
+/**
+ * @brief Return the bounded value that bounds nothing, 0 within an infinite
+ * bound
+ */
+static pg_attribute_always_inline DDBound
+ddb_unbounded(void)
+{
+  DDBound r = { 0.0, 0.0, INFINITY };
+  return r;
+}
+
+/**
+ * @brief Return a bounded value times a power of two @p k, possibly
+ * negative, exactly while no part of it falls below the normal doubles, as
+ * #arcseg_f_scale scales a filtered value
+ */
+static pg_attribute_always_inline DDBound
+ddb_scale(DDBound a, double k)
+{
+  DDBound r = { a.hi * k, a.lo * k, a.e * fabs(k) };
+  return r;
+}
+
+/**
  * @brief Return the product of two pairs of doubles, the value of #ddb_mul
  * without its bound, which is left 0: the error is the caller's to state
  */
@@ -1290,9 +1408,7 @@ dd_add(DDBound a, DDBound b)
 static pg_attribute_always_inline DDBound
 dd_sub(DDBound a, DDBound b)
 {
-  b.hi = - b.hi;
-  b.lo = - b.lo;
-  return dd_add(a, b);
+  return dd_add(a, ddb_neg(b));
 }
 
 /**
@@ -1307,10 +1423,7 @@ ddb_mul(DDBound a, DDBound b)
 {
   DDBound r;
   if (ddb_is_zero(a) || ddb_is_zero(b))
-  {
-    r.hi = r.lo = r.e = 0.0;
-    return r;
-  }
+    return ddb_of_double(0.0);
   if (ddb_is_double(a) && ddb_is_double(b))
   {
     two_product(a.hi, b.hi, &r.hi, &r.lo);
@@ -1356,9 +1469,7 @@ ddb_add(DDBound a, DDBound b)
 static pg_attribute_always_inline DDBound
 ddb_sub(DDBound a, DDBound b)
 {
-  b.hi = - b.hi;
-  b.lo = - b.lo;
-  return ddb_add(a, b);
+  return ddb_add(a, ddb_neg(b));
 }
 
 /**
@@ -1926,10 +2037,10 @@ point_segment_dd_dot(const double *p, const double *a, const double *b,
     {
       two_diff(b[k], a[k], &u[k].hi, &u[k].lo);
       two_diff(p[k], a[k], &w[k].hi, &w[k].lo);
+      u[k].e = w[k].e = 0.0;
     }
     else
-      u[k].hi = u[k].lo = w[k].hi = w[k].lo = 0.0;
-    u[k].e = w[k].e = 0.0;
+      u[k] = w[k] = ddb_of_double(0.0);
   }
   *N = ddb_dot3(w, u);
   *D = ddb_dot3(u, u);
@@ -1969,7 +2080,7 @@ ddb_cross3(const DDBound *a, const DDBound *b, DDBound *r)
         (p2 == 0.0 && a[j].hi != 0.0 && b[i].hi != 0.0);
       if (! under && isfinite(p1) && p1 == p2 && e1 == e2)
       {
-        r[c].hi = r[c].lo = r[c].e = 0.0;
+        r[c] = ddb_of_double(0.0);
         continue;
       }
       two_diff(p1, p2, &s, &se);
@@ -2153,9 +2264,7 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
   }
   if (ctx->dd)
   {
-    r.d.hi = a.d.hi * k;
-    r.d.lo = a.d.lo * k;
-    r.d.e = a.d.e * fabs(k);
+    r.d = ddb_scale(a.d, k);
     return r;
   }
   if (! ctx->wide)
@@ -2166,8 +2275,7 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
   int e;
   frexp(k, &e);
   r.w = dyadic_wide_signed(&ctx->warena, a.w, (k < 0.0) ? -1 : 1);
-  if (r.w->sign != 0)
-    r.w->exp += e - 1;
+  dyadic_wide_ldexp(r.w, e - 1);
   return r;
 }
 
