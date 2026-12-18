@@ -21,12 +21,11 @@ var searchData=
   ['pointmotiongap_18',['PointMotionGap',['../structPointMotionGap.html',1,'']]],
   ['pointmotionoffsetside_19',['PointMotionOffsetSide',['../structPointMotionOffsetSide.html',1,'']]],
   ['pointrow_20',['PointRow',['../structPointRow.html',1,'']]],
-  ['polypointmovingedgestate_21',['PolypointMovingEdgeState',['../structPolypointMovingEdgeState.html',1,'']]],
-  ['polyroot_22',['PolyRoot',['../structPolyRoot.html',1,'']]],
-  ['polysignarg_23',['PolySignArg',['../structPolySignArg.html',1,'']]],
-  ['polyterm_24',['PolyTerm',['../structPolyTerm.html',1,'']]],
-  ['pose_25',['Pose',['../structPose.html',1,'']]],
-  ['posechain_26',['PoseChain',['../structPoseChain.html',1,'']]],
-  ['poselocation_27',['PoseLocation',['../structPoseLocation.html',1,'']]],
-  ['poseratio_28',['PoseRatio',['../structPoseRatio.html',1,'']]]
+  ['polyroot_21',['PolyRoot',['../structPolyRoot.html',1,'']]],
+  ['polysignarg_22',['PolySignArg',['../structPolySignArg.html',1,'']]],
+  ['polyterm_23',['PolyTerm',['../structPolyTerm.html',1,'']]],
+  ['pose_24',['Pose',['../structPose.html',1,'']]],
+  ['posechain_25',['PoseChain',['../structPoseChain.html',1,'']]],
+  ['poselocation_26',['PoseLocation',['../structPoseLocation.html',1,'']]],
+  ['poseratio_27',['PoseRatio',['../structPoseRatio.html',1,'']]]
 ];
