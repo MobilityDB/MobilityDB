@@ -119,6 +119,9 @@ MEOS loads no GDAL at all: it is `-DRASTER=OFF`, without PROJ.
 | B33 | PyMEOS | the `__init__.py` of each package of PyMEOS 1.3.0 holding no module of its own (`pymeos.main`, `pymeos.boxes`, `pymeos.collections` and its packages, `pymeos.mixins`), each released name answered by a generated class, its SQL type, a union of the classes the catalog relates or `pymeos/_released.py`, in place of the hand modules `boxes/box.py` and `collections/time/time.py` | MERGED as PyMEOS #182 (`76bdbfe`) |
 | B34 | JMEOS | the conversions of `utils/ConversionUtils.java` and `TimestampTzConverter.java`, 347 hand-written lines on `master` `aae66bda`, from the catalog's types | open |
 | B35 | PyMEOS | the `__init__.py` of `pymeos`, the names PyMEOS 1.3.0 exported at its root and those of every family, each imported from the module that exports it, `__version__` stated in `pymeos/meos_init.py` | MERGED as PyMEOS #183 (`9070fcb`) |
+| B36 | MobilityDuck | `mobilityduckVersion` and `mobilityduckFullVersion`, their names derived from the binding's name by `binding_version` in `tools/codegen_duck_udfs.py`, the version read from `MobilityduckExtension::Version` | MERGED as MobilityDuck #635 (`400fc8b`) |
+| B37 | MobilityDuck | `mobilityduckOpenSSLVersion`, the sample function of DuckDB's extension template, removed with its test and MobilityDuck's direct dependency on OpenSSL | open, branch `cleanup/remove-openssl-sample` |
+| B38 | MobilitySpark, MobilityFlink, MobilityKafka, MobilityNebula, PyMEOS, PyMEOS-CFFI, JMEOS, MEOS.js, MEOS.NET, GoMEOS, meos-rs | the binding's own version pair (`<binding>Version` and `<binding>FullVersion` in the binding's form) emitted by its generator from the binding's name and its package version, beside MEOS's pair generated from the catalog, as B36 does; meos-rs once it builds MEOS 1.4 | open |
 
 ## Decisions this plan rests on
 
