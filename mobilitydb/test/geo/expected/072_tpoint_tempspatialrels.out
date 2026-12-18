@@ -1785,6 +1785,19 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tge
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 21:48:53.195555 2001 PST, t@Tue Jan 02 02:11:06.804445 2001 PST], (f@Tue Jan 02 02:11:06.804445 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- Two points beyond the distance over the whole segment
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000, false);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
 -- A pass grazing the distance, a distance at a single instant, and no crossing
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0.1)', 11058.42769490227);
                                                                                          tdwithin                                                                                          
