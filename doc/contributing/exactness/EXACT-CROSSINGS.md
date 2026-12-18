@@ -689,8 +689,23 @@ gives both lifting sites one predicate, `tsegment_meet_decided`, naming the type
 decided exactly: floats, points and 2D poses. A CGAL oracle in rationals agrees on 6923 of 6923
 pairs (`cpwork/pose-meet/oracle/meet.manifest`, label `tpose-meet`); the positions alone disagree
 on 2822. Open: the temporal 3D poses keep their candidate at the meeting of their positions; the
-temporal pointcloud points, circular buffers and network points, whose meetings are decided
-exactly, join the predicate in a pull request of their own.
+temporal pointcloud points and network points, whose meetings are decided exactly, join the
+predicate in a pull request of their own.
+
+**The meeting of two temporal circular buffers, MobilityDB #4192 (branch
+`fix/tcbuffer-meeting-exact`, step 3 for the circular buffers).** Two segments of temporal circular
+buffers take one buffer where their centres are one and their radii are one. On master `7aa0e54ff9`,
+`tcbuffersegm_intersection` dates the nearest approach of the two points (x, y, radius) in doubles,
+truncated to the microsecond, and the lifting compares the two buffers interpolated there, so a
+meeting between two microseconds is lost. #4192 decides it exactly through `tcbuffersegm_crossing`,
+which takes two segments, a buffer standing still being a segment whose two ends are that buffer:
+`pointsegm_meet_coord` on the three coordinates and `tnumbersegm_crossing` on one that changes
+sign. `tcbuffersegm_intersection` is removed, and `tsegment_meet_decided` names the circular
+buffers. A CGAL oracle in rationals agrees on 7000 of 7000 pairs
+(`cpwork/cbuf-meet/oracle/cbuf.manifest`, label `tcbuffer-meet`); the centres alone disagree on
+2114. Open: the composition of `pointsegm_meet_coord` and `tnumbersegm_crossing` recurs in five
+crossings (points, pointcloud points, geography points, 2D poses, circular buffers), one shared
+function to hold it.
 
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
