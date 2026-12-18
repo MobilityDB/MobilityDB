@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: dist_cands_init</title>
+<title>MobilityDB: farthest_cands_push</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -143,7 +143,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a3c51a053fc3c82305a973185da1f3cc2.html#a3c51a053fc3c82305a973185da1f3cc2">dist_cands_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aa12bc8eadc4dc8e9fcfddeaae9309484.html#aa12bc8eadc4dc8e9fcfddeaae9309484">dist_cands_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_acb441f46babff029bf2f020a06879b96.html#acb441f46babff029bf2f020a06879b96">dist_cands_grow</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a5aae74dc344bc37442f76f62149ffa78.html#a5aae74dc344bc37442f76f62149ffa78">dist_cands_init</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a0bcd9cb0c54094b3eafb890bc0bb2344.html#a0bcd9cb0c54094b3eafb890bc0bb2344">dist_cands_init</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a77286443d347897d3a35f6603675a9dd.html#a77286443d347897d3a35f6603675a9dd">DIST_CANDS_PAYLOAD</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a509da2e38d84d6d3f4e1f06988c11bec.html#a509da2e38d84d6d3f4e1f06988c11bec">dist_cands_payload</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a42069ee1ce2f688f84ae2d58f2a7a05c.html#a42069ee1ce2f688f84ae2d58f2a7a05c">dist_cands_point_segment</a></td></tr>
@@ -198,6 +198,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_ade71f2e5dcb3dd971a3ad4e3335d3b21.html#ade71f2e5dcb3dd971a3ad4e3335d3b21">exact_arc_chord_box</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a325cd8464e63064f553f8c59f07e93b5.html#a325cd8464e63064f553f8c59f07e93b5">exact_arc_from_edge</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a391099a8e210e133eb594c8b199c4a41.html#a391099a8e210e133eb594c8b199c4a41">exact_arc_set</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aa23f9f264ef49bc0e2bdb14605de54d9.html#aa23f9f264ef49bc0e2bdb14605de54d9">farthest_cands_init</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a070e9dfeae0fbfc705dfadd628fe6190.html#a070e9dfeae0fbfc705dfadd628fe6190">farthest_cands_push</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_add6a7fc5a43943e62a6112d05ff84c7b.html#add6a7fc5a43943e62a6112d05ff84c7b">farthest_cands_settle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_acba98f4a17df2b0e929ab0b3c98667be.html#acba98f4a17df2b0e929ab0b3c98667be">geo_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a797c68bcf86a8e3982efc5ddaf20b8c5.html#a797c68bcf86a8e3982efc5ddaf20b8c5">geo_eq</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a3b6c00f048b76bebd8f1850ab565ad1c.html#a3b6c00f048b76bebd8f1850ab565ad1c">geo_extract_elements</a></td></tr>
@@ -352,6 +355,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a8639632d586c3c1cb6acf37a16ed47d8.html#a8639632d586c3c1cb6acf37a16ed47d8">point_on_segment_within</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a79d9810bfa219a747f0be9e3e653a666.html#a79d9810bfa219a747f0be9e3e653a666">point_rational_nearest</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a3ca7a47d386324a71d1b16395b17455f.html#a3ca7a47d386324a71d1b16395b17455f">point_segm_ray_parity</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_add4c12a6f1f06980bb52da0979f75017.html#add4c12a6f1f06980bb52da0979f75017">point_segment_bounds</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d">point_segment_distance_offset_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a8faeeab0f8ae61f79a16e2d58ecdfdc5.html#a8faeeab0f8ae61f79a16e2d58ecdfdc5">point_segment_distance_sqr_approx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a082d5df04debc6b307a3f7a226e61c11.html#a082d5df04debc6b307a3f7a226e61c11">point_segment_nearest_microsecond</a></td></tr>
@@ -444,38 +448,35 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a5aae74dc344bc37442f76f62149ffa78" name="a5aae74dc344bc37442f76f62149ffa78"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5aae74dc344bc37442f76f62149ffa78">&#9670;&#160;</a></span>dist_cands_init()</h2>
+<a id="a070e9dfeae0fbfc705dfadd628fe6190" name="a070e9dfeae0fbfc705dfadd628fe6190"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a070e9dfeae0fbfc705dfadd628fe6190">&#9670;&#160;</a></span>farthest_cands_push()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void dist_cands_init </td>
+          <td class="memname">void farthest_cands_push </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structDistCands.html">DistCands</a> *&#160;</td>
+          <td class="paramtype"><a class="el" href="structFarthestCands.html">FarthestCands</a> *&#160;</td>
           <td class="paramname"><em>s</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">size_t&#160;</td>
-          <td class="paramname"><em>size</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>p</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>r</em>, </td>
+          <td class="paramtype">int64&#160;</td>
+          <td class="paramname"><em>t</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>minhi</em>&#160;</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>idx</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -483,14 +484,18 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> up a running minimum of candidates of payloads of <code>size</code> bytes, at most <a class="el" href="geo__funcs_8h_a77286443d347897d3a35f6603675a9dd.html#a77286443d347897d3a35f6603675a9dd" title="Largest payload of a candidate, in doubles.">DIST_CANDS_PAYLOAD</a> doubles, <code>minhi</code> seeding the least upper bound. </p>
+<p>Offer a point at a timestamp to the candidates of the farthest point. </p>
+<p >The point is held by the bounds of its distance (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a6522b501c1cc28913b9610cf85d3374b.html#a6522b501c1cc28913b9610cf85d3374b" title="Bound in doubles the distance of a point at a timestamp, as the search s measures it,...">farthest_dist_bounds</a>), 0 and infinity where they bound nothing </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">s</td><td>The candidates </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">p</td><td>The point </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">t</td><td>Its timestamp, within those of the segment for the synchronized distance </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">idx</td><td>Its place, increasing along the points offered </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

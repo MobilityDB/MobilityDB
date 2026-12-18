@@ -119,11 +119,11 @@ $(function() {
 <p >This function is inspired from the Moving Pandas function MinDistanceGeneralizer <a href="https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py">https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py</a> </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance in the units of the values for temporal floats or the units of the coordinate system for temporal points. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance in the units of the values for temporal floats or the units of the coordinate system for temporal points, compared exactly with the distances of the values </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>The funcion applies only for temporal sequences or sequence sets with linear interpolation. In all other cases, it returns a copy of the temporal value. A temporal circular buffer or pose keeps its instants at the timestamps its simplified point projection keeps. @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__simplify_ga126b608d79712a18f62293fecf3e5df2.html#ga126b608d79712a18f62293fecf3e5df2" title="Return a temporal sequence (set) float or point simplified ensuring that consecutive values are at le...">Temporal_min_dist_simplify()</a> </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The function applies only for temporal sequences or sequence sets with linear interpolation. In all other cases, it returns a copy of the temporal value. A temporal circular buffer or pose keeps its instants at the timestamps its simplified point projection keeps. A temporal geography point raises an error, the distance on the spheroid having no exact answer: transform it to a planar coordinate system first. @csqlfn <a class="el" href="group__mobilitydb__temporal__analytics__simplify_ga126b608d79712a18f62293fecf3e5df2.html#ga126b608d79712a18f62293fecf3e5df2" title="Return a temporal sequence (set) float or point simplified ensuring that consecutive values are at le...">Temporal_min_dist_simplify()</a> </dd></dl>
 
 </div>
 </div>

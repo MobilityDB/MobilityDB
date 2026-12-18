@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: point_segment_bounds</title>
+<title>MobilityDB: point_coords_get</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -192,8 +192,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a469ca434145eb50a774200044775c1ef.html#a469ca434145eb50a774200044775c1ef">nai_value_of</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a08fc11172d5e3fd41f1558f0168f197a.html#a08fc11172d5e3fd41f1558f0168f197a">point2d_min_dist</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ace62ed9b723bbdd8919af1458ffd011f.html#ace62ed9b723bbdd8919af1458ffd011f">point3d_min_dist</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a7b51b02fea57766665842265f875ae52.html#a7b51b02fea57766665842265f875ae52">point_coords_get</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a8f7bac53e32f3c8544af95cc1f2d1135.html#a8f7bac53e32f3c8544af95cc1f2d1135">point_segment_bounds</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a9b3baf24ab3b32d4fe46fa63eab18565.html#a9b3baf24ab3b32d4fe46fa63eab18565">point_coords_get</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ae238645cad4bf82c4f8bc0f9f815c638.html#ae238645cad4bf82c4f8bc0f9f815c638">point_segment_bounds_xy</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a9fe24c36f36cc63b22e0aa2cfa0850f0.html#a9fe24c36f36cc63b22e0aa2cfa0850f0">segbox_cmp_minx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__dist_ga89d9a52ab1acf9bf8889b4c998d541da.html#ga89d9a52ab1acf9bf8889b4c998d541da">shortestline_tgeo_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__dist_ga0991af67dd57790c6023b94ecc029a56.html#ga0991af67dd57790c6023b94ecc029a56">shortestline_tgeo_tgeo</a></td></tr>
@@ -225,68 +225,29 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a8f7bac53e32f3c8544af95cc1f2d1135" name="a8f7bac53e32f3c8544af95cc1f2d1135"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8f7bac53e32f3c8544af95cc1f2d1135">&#9670;&#160;</a></span>point_segment_bounds()</h2>
+<a id="a9b3baf24ab3b32d4fe46fa63eab18565" name="a9b3baf24ab3b32d4fe46fa63eab18565"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b3baf24ab3b32d4fe46fa63eab18565">&#9670;&#160;</a></span>point_coords_get()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static pg_attribute_always_inline bool point_segment_bounds </td>
+          <td class="memname">void point_coords_get </td>
           <td>(</td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>px</em>, </td>
+          <td class="paramtype">Datum&#160;</td>
+          <td class="paramname"><em>point</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>py</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>ax</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>ay</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>bx</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>by</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>r</em>, </td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>ndims</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>lo</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>hi</em>&#160;</td>
+          <td class="paramname"><em>c</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -294,24 +255,17 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Bound in doubles the distance of a point to a segment less a radius. </p>
-<p >With <code>w</code> the point less the start of the segment and <code>u</code> the segment, the distance <code>D</code> of the point to the segment is that to the point at the clamped parameter <code>(w . u) / (u . u)</code>. In doubles, with <code>e</code> the unit roundoff 2^-53, the differences <code>w</code> and <code>u</code> are within <code>e</code> of their values in each coordinate, and <code>D</code> moves by no more than they do; the dot product is within <code>2e |w| |u|</code> of its value, so the parameter is within <code>(2e |w| + 3e |u|) / |u|</code> of it, and <code>D</code> is <code>|u|</code>-Lipschitz in the parameter and least at the exact one, so the clamp of the rounded parameter lands within <code>2e |w| + 3e |u|</code> above <code>D</code>; the foot is within <code>2e (|w| + |u|)</code> of where it should be, and the root of the rounded sum of squares within <code>2e</code> of it relatively. Less the radius, the computed value is within <code>8e (|w|_1 + |u|_1) + 3e (D + r)</code> of <code>D - r</code>. What the exact kernels answer, the double nearest <code>D - r</code> where the disc stands clear and the rounded distance less the radius where it does not (<a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a02fe1997a21c93a44cf0fdaa471ad430.html#a02fe1997a21c93a44cf0fdaa471ad430" title="Minimum of [ dist(c, p) - r(t) ] for t in [0,1], where the centre c rests and p is a point,...">dist_rest_point</a>, <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a14a6d032ed2747fbf007bde4a14f1bf0.html#a14a6d032ed2747fbf007bde4a14f1bf0" title="Minimum of [ dist(c, edge) - r(t) ] for t in [0,1], where the centre c rests and the edge is a segmen...">dist_rest_segment</a>), lies within as much of <code>D - r</code> again, so the bounds stand <code>32 DBL_EPSILON</code> times those magnitudes on either side, four times what the two together need. The same holds for <a class="el" href="geo__funcs_8h_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d" title="Return the distance of a point to a segment less a radius, computed exactly and rounded once,...">point_segment_distance_offset_exact</a>, the double nearest <code>D - r</code> where the point stands farther than the radius from the segment. </p><dl class="params"><dt>Parameters</dt><dd>
+<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the coordinates of a point, as <a class="el" href="tgeo__spatialfuncs_8h_a2ac8d1b4180ffc12b11841b0c9783b2d.html#a2ac8d1b4180ffc12b11841b0c9783b2d" title="Return the 2D distance between the two geometry points.">datum_pt_distance2d</a> and <a class="el" href="tgeo__spatialfuncs_8h_a5a1e302df2a9050f52d61a023b976f88.html#a5a1e302df2a9050f52d61a023b976f88" title="Return the 3D distance between the two geometry points.">datum_pt_distance3d</a> read them. </p>
+<dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">px,py</td><td>The point </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ax,ay,bx,by</td><td>The segment </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">r</td><td>The radius, not negative </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">lo,hi</td><td>The bounds </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">point</td><td>Point </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ndims</td><td>Number of coordinates, 2 or 3 </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">c</td><td>Coordinates </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>false where a magnitude leaves the range in which every product above is a normal double, which leaves the distance to the exact kernels </dd></dl>
 
 </div>
 </div>

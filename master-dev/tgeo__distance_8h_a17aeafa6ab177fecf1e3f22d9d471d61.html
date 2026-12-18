@@ -118,6 +118,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_aa1bc889c656fd59e43442ad9117aac04.html#aa1bc889c656fd59e43442ad9117aac04">nai_value_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a469ca434145eb50a774200044775c1ef.html#a469ca434145eb50a774200044775c1ef">nai_value_of</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_ace62ed9b723bbdd8919af1458ffd011f.html#ace62ed9b723bbdd8919af1458ffd011f">point3d_min_dist</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a9b3baf24ab3b32d4fe46fa63eab18565.html#a9b3baf24ab3b32d4fe46fa63eab18565">point_coords_get</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a9c1f4b48dd999fa0f02bb4f1b4ef4793.html#a9c1f4b48dd999fa0f02bb4f1b4ef4793">seglb_func</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a023ee2b1c1041a106e0658e3e24b1b18.html#a023ee2b1c1041a106e0658e3e24b1b18">tcont_interval_ends_out</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a101b09e7137b8144a2e37d388053efc1.html#a101b09e7137b8144a2e37d388053efc1">tcont_tcont_merge_walk</a></td></tr>
@@ -188,7 +189,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Bound in doubles what <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a7c90ef11c3e54dff9a2d92f8cb218573.html#a7c90ef11c3e54dff9a2d92f8cb218573" title="Minimum of [ dist(c(t), edge) - r(t) ] for t in [0,1], where the centre moves from (cx1,...">dist_segm_edge_mindist</a> answers for a centre at rest against a straight edge. </p>
-<p >The bounds of <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a8f7bac53e32f3c8544af95cc1f2d1135.html#a8f7bac53e32f3c8544af95cc1f2d1135" title="Bound in doubles the distance of a point to a segment less a radius.">point_segment_bounds</a> for the centre and the edge, less the larger radius, which is what <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a02fe1997a21c93a44cf0fdaa471ad430.html#a02fe1997a21c93a44cf0fdaa471ad430" title="Minimum of [ dist(c, p) - r(t) ] for t in [0,1], where the centre c rests and p is a point,...">dist_rest_point</a> and <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a14a6d032ed2747fbf007bde4a14f1bf0.html#a14a6d032ed2747fbf007bde4a14f1bf0" title="Minimum of [ dist(c, edge) - r(t) ] for t in [0,1], where the centre c rests and the edge is a segmen...">dist_rest_segment</a> answer: the disc is largest at the end it grows to. A search ranks the edges by them without the exact distance of each </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The bounds of <a class="el" href="geo__funcs_8h_add4c12a6f1f06980bb52da0979f75017.html#add4c12a6f1f06980bb52da0979f75017" title="Bound in doubles the distance of a point to a segment less a radius.">point_segment_bounds</a> for the centre and the edge, less the larger radius, which is what <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a02fe1997a21c93a44cf0fdaa471ad430.html#a02fe1997a21c93a44cf0fdaa471ad430" title="Minimum of [ dist(c, p) - r(t) ] for t in [0,1], where the centre c rests and p is a point,...">dist_rest_point</a> and <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a14a6d032ed2747fbf007bde4a14f1bf0.html#a14a6d032ed2747fbf007bde4a14f1bf0" title="Minimum of [ dist(c, edge) - r(t) ] for t in [0,1], where the centre c rests and the edge is a segmen...">dist_rest_segment</a> answer: the disc is largest at the end it grows to. A search ranks the edges by them without the exact distance of each </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">cx,cy</td><td>The centre </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">r1,r2</td><td>The radius at the two ends of the unit </td></tr>
@@ -197,7 +198,7 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>false where <a class="el" href="meos_2src_2geo_2tgeo__distance_8c_a8f7bac53e32f3c8544af95cc1f2d1135.html#a8f7bac53e32f3c8544af95cc1f2d1135" title="Bound in doubles the distance of a point to a segment less a radius.">point_segment_bounds</a> declines, which leaves the edge to the exact kernels </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>false where <a class="el" href="geo__funcs_8h_add4c12a6f1f06980bb52da0979f75017.html#add4c12a6f1f06980bb52da0979f75017" title="Bound in doubles the distance of a point to a segment less a radius.">point_segment_bounds</a> declines, which leaves the edge to the exact kernels </dd></dl>
 
 </div>
 </div>
