@@ -1430,6 +1430,7 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
 				<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
+				<para>Two temporal circular buffers are equal at an instant where their centres are equal and their radii are equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {tcbuffer,cbuffer} {#=, #&lt;&gt;} {tcbuffer,cbuffer} → tbool
 </programlisting>
