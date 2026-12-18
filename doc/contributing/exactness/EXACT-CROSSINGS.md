@@ -678,6 +678,20 @@ and `shortestline_tgeo_geo` 228 of 228. Open: a geometry with an arc keeps its r
 dated microsecond, the crossings of a circle being roots of a quadratic; EX1 is done for arcs when
 they are dated through the same primitive.
 
+**The meeting of two temporal 2D poses, MobilityDB #4191 (branch `fix/tpose-meeting-exact`, step 3
+for the poses).** Two segments of temporal 2D poses take one pose where their positions are one
+and their angles are one. On master `cbeae707da`, `tposesegm_intersection` decides the meeting on
+the positions alone and the lifting compares the two poses at the microsecond dating it, so a
+meeting between two microseconds is lost, and the positions alone cannot place a meeting of the
+angles at one position. #4191 decides both exactly (`pose2dsegm_meet`), dates the meeting of moving positions
+through `tnumbersegm_crossing` and a meeting of the angles alone through `wide_frac_nearest`, and
+gives both lifting sites one predicate, `tsegment_meet_decided`, naming the types whose meeting is
+decided exactly: floats, points and 2D poses. A CGAL oracle in rationals agrees on 6923 of 6923
+pairs (`cpwork/pose-meet/oracle/meet.manifest`, label `tpose-meet`); the positions alone disagree
+on 2822. Open: the temporal 3D poses keep their candidate at the meeting of their positions; the
+temporal pointcloud points, circular buffers and network points, whose meetings are decided
+exactly, join the predicate in a pull request of their own.
+
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
 the geodetic covers) are the answers of the exact oracles of the cell walks
