@@ -1568,11 +1568,13 @@ triple_product_filter(const double *u, const double *v, const double *w,
   return 0;
 }
 
-extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern double ddb_mag_up(DDBound a);
 extern double ddb_low(DDBound a);
 extern bool ddb_div(DDBound a, DDBound b, DDBound *r);
+extern DDBound ddb_div_int(DDBound a, int k);
+extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern bool ddb_nearest_double(DDBound a, double *result);
+extern bool ddb_sincos(DDBound x, DDBound *s, DDBound *c);
 extern bool ddb_sincos_degrees_fraction(DDBound deg, int num, int den,
   DDBound *s, DDBound *c);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);

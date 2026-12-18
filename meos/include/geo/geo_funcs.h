@@ -1116,21 +1116,37 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
   int64 n);
-/* Their geodetic twins, two geography point segments on the sphere
- * (tpoint_spatialfuncs.c) */
+/* Their geodetic twins, two geography point segments on the sphere or on the
+ * spheroid of semi-axes a and b (tpoint_spatialfuncs.c) */
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
-  int64 n, bool *result);
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
+  int64 D, int64 n, bool *result);
 extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double radius, int64 D, bool *in0, int64 *dated, bool *after,
+  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
   int maxcross);
 /* Their precise tier (geo_trig.c) */
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
+/* Their precise tiers on the spheroid of semi-axes a and b
+ * (tpoint_spatialfuncs.c, geo_trig.c) */
+extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
+extern int64 spheroid_sqrt_coef(int j);
+extern void spheroid_series_tails(double x, double w, int J, double *t1,
+  double *t3);
+extern double spheroid_search_start(double start, double sb1, double cb1,
+  double sb2, double cb2, double lam);
+extern int geog_spheroid_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
+extern int geog_sphere_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double radius, int64 D, int64 n);
 /* The fractions of a geography segment at which a sinusoid of the fraction
  * takes a value (tspatial_tempspatialrels.c) */
 extern void geogsegm_sinusoid_roots(double a, double b, double c, double om,
