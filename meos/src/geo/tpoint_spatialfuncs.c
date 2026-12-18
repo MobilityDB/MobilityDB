@@ -616,6 +616,27 @@ pointsegm_meet_coord(const double *start1, const double *end1,
 }
 
 /**
+ * @brief Return the fraction `F = p / q` at which coordinate @p k of the
+ * difference of two segments is 0, `p = start1 - start2` and
+ * `q = (start1 - start2) - (end1 - end2)`, exactly, its denominator positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] start1,end1 Coordinates of the ends of the first segment
+ * @param[in] start2,end2 Coordinates of the ends of the second segment
+ * @param[in] k A coordinate that changes sign strictly
+ * (#pointsegm_meet_coord)
+ */
+WideFrac
+pointsegm_meet_frac(DyadicWideArena *ar, const double *start1,
+  const double *end1, const double *start2, const double *end2, int k)
+{
+  const DyadicWide *p = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, start1[k]), start2[k], -1);
+  const DyadicWide *q = dyadic_wide_sub(ar, p, dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, end1[k]), end2[k], -1));
+  return wide_frac_make(ar, p, q);
+}
+
+/**
  * @brief Return in the last arguments the coordinates of the ends of two
  * temporal geometry point segments and their number
  */

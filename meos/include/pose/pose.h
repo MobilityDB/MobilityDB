@@ -128,6 +128,9 @@ extern bool pose2dsegm_ratio(const Pose *start, const Pose *end,
 extern bool pose2dsegm_meet(const Pose *start1, const Pose *end1,
   const Pose *start2, const Pose *end2, TimestampTz lower, TimestampTz upper,
   TimestampTz *t);
+extern bool pose3dsegm_meet(const Pose *start1, const Pose *end1,
+  const Pose *start2, const Pose *end2, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t);
 extern long double pose_ratio_value(const PoseRatio *r);
 
 /**

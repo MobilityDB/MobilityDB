@@ -3811,8 +3811,8 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
 
 /**
  * @brief Return true where #tsegment_intersection decides that two segments
- * of a temporal type, whose start value is @p value, take one value at the
- * instant it returns, so that the function reads that one value there
+ * of a temporal type take one value at the instant it returns, so that the
+ * function reads that one value there
  * @details Two float segments cross where their values are one
  * (#floatsegm_crossing), two point segments meet where their positions are
  * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), two circular
@@ -3820,14 +3820,13 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
  * (#tcbuffersegm_crossing), two network point segments where their routes
  * are one and their positions cross (#tnpointsegm_crossing), two point cloud
  * point segments where every dimension of their schema is one
- * (#tpcpointsegm_crossing), and two 2D pose
- * segments where their positions and angles are one (#pose2dsegm_meet), each
- * decided exactly; the values interpolated at the microsecond dating it
- * differ by their rounding. Two 3D pose segments are compared at that
- * microsecond
+ * (#tpcpointsegm_crossing), and two pose segments where their positions and
+ * orientations are one (#pose2dsegm_meet, #pose3dsegm_meet), each decided
+ * exactly; the values interpolated at the microsecond dating it differ by
+ * their rounding
  */
 bool
-tsegment_meet_decided(MeosType temptype, Datum value)
+tsegment_meet_decided(MeosType temptype)
 {
   if (temptype == T_TFLOAT || tpoint_type(temptype))
     return true;
@@ -3845,9 +3844,7 @@ tsegment_meet_decided(MeosType temptype, Datum value)
 #endif
 #if POSE
   if (temptype_basetype(temptype) == T_POSE)
-    return ! MEOS_FLAGS_GET_Z(DatumGetPoseP(value)->flags);
-#else
-  (void) value;
+    return true;
 #endif
   return false;
 }

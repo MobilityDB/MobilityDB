@@ -2460,27 +2460,28 @@ ddb_of_wide(const DyadicWide *a, DDBound *r)
 }
 
 /**
- * @brief Return true where an exact rational is `p / q` with `0 < q <=
- * qmax`, setting @p p and @p q in lowest terms
- * @details Such a rational lies within 1 / (2 q^2) of the value, so it is one
- * of the convergents of its continued fraction (Legendre), read on @p approx,
- * a value close enough that the convergents up to qmax are those of the
- * rational; each is checked exactly, `t.p q = t.q p`
- * (#dyadic_wide_product_cmp)
- * @param[in] ar The arena of the exact numbers
- * @param[in] t The rational, t.q > 0
- * @param[in] approx Its value
- * @param[in] qmax The largest denominator asked
- * @param[out] p,q The rational, where it is one
- * @note The rational lies in [0, 1] and qmax below 2^31, which keep every
+ * @brief Return true where a convergent `h / k` of the continued fraction of
+ * @p approx, `h > 0` and `0 < k <= qmax`, passes @p test, setting the first
+ * one in @p p and @p q, in lowest terms
+ * @details A rational `p / q` within 1 / (2 q^2) of a value is one of the
+ * convergents of its continued fraction (Legendre), so a rational of a
+ * denominator up to qmax that the value approximates closely enough is found
+ * among them, each tested exactly by @p test
+ * @param[in] approx The value, in [0, 1]
+ * @param[in] qmax The largest denominator asked, below 2^31
+ * @param[in] test The exact test of a convergent
+ * @param[in] arg The operands of @p test
+ * @param[out] p,q The convergent
+ * @note The value lies in [0, 1] and qmax below 2^31, which keep every
  * convergent within int64
  */
 bool
-wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
-  long double approx, int64 qmax, int64 *p, int64 *q)
+frac_convergent_find(long double approx, int64 qmax,
+  bool (*test)(const void *arg, int64 h, int64 k), const void *arg,
+  int64 *p, int64 *q)
 {
-  /* A rational of the recognizer lies in [0, 1], so its numerator stays at
-   * most its denominator and neither overflows */
+  /* A value in [0, 1] keeps the numerator at most the denominator, so
+   * neither overflows */
   if (! (approx >= 0.0L && approx <= 1.0L) || qmax < 1 || qmax > INT32_MAX)
     return false;
   long double x = approx;
@@ -2498,8 +2499,7 @@ wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
     int64 h = a * h1 + h0, k = a * k1 + k0;
     if (k > qmax)
       break;
-    if (k > 0 && h > 0 && dyadic_wide_product_cmp(ar, t->p,
-        dyadic_wide_of_int64(ar, k), t->q, dyadic_wide_of_int64(ar, h)) == 0)
+    if (k > 0 && h > 0 && test(arg, h, k))
     {
       *p = h;
       *q = k;
@@ -2512,6 +2512,89 @@ wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
     x = 1.0L / f;
   }
   return false;
+}
+
+/* The operands of #wide_frac_is_convergent */
+typedef struct
+{
+  DyadicWideArena *ar;  /**< The arena of the exact numbers */
+  const WideFrac *t;    /**< The rational */
+} WideFracConvergent;
+
+/* True where the rational of @p arg is `h / k`, `t.p k = t.q h` exactly
+ * (#dyadic_wide_product_cmp) */
+static bool
+wide_frac_is_convergent(const void *arg, int64 h, int64 k)
+{
+  const WideFracConvergent *c = (const WideFracConvergent *) arg;
+  return dyadic_wide_product_cmp(c->ar, c->t->p, dyadic_wide_of_int64(c->ar,
+    k), c->t->q, dyadic_wide_of_int64(c->ar, h)) == 0;
+}
+
+/**
+ * @brief Return true where an exact rational is `p / q` with `0 < q <=
+ * qmax`, setting @p p and @p q in lowest terms
+ * @details Such a rational is one of the convergents of the continued
+ * fraction of its value (#frac_convergent_find), read on @p approx, a value
+ * close enough that the convergents up to qmax are those of the rational;
+ * each is checked exactly (#wide_frac_is_convergent)
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] t The rational, t.q > 0
+ * @param[in] approx Its value, in [0, 1]
+ * @param[in] qmax The largest denominator asked, below 2^31
+ * @param[out] p,q The rational, where it is one
+ */
+bool
+wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
+  long double approx, int64 qmax, int64 *p, int64 *q)
+{
+  WideFracConvergent c = {ar, t};
+  return frac_convergent_find(approx, qmax, &wide_frac_is_convergent, &c, p,
+    q);
+}
+
+/**
+ * @brief Return the rational `p / q` of two integers, @p q positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] p,q The two terms, @p q positive
+ */
+WideFrac
+wide_frac_of_int64(DyadicWideArena *ar, int64 p, int64 q)
+{
+  assert(q > 0);
+  return (WideFrac) {dyadic_wide_of_int64(ar, p), dyadic_wide_of_int64(ar, q)};
+}
+
+/**
+ * @brief Return the rational `p / q` with its denominator made positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] p,q The two terms, @p q not 0
+ */
+WideFrac
+wide_frac_make(DyadicWideArena *ar, const DyadicWide *p, const DyadicWide *q)
+{
+  assert(q->sign != 0);
+  WideFrac f = {p, q};
+  if (q->sign < 0)
+  {
+    f.p = dyadic_wide_neg(ar, p);
+    f.q = dyadic_wide_neg(ar, q);
+  }
+  return f;
+}
+
+/**
+ * @brief Return the rational `(m + half) / d` of an offset in a segment of
+ * duration @p d
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] m,half The offset `m + half`, @p half 0 or 1/2
+ * @param[in] d The duration, positive
+ */
+WideFrac
+wide_frac_offset(DyadicWideArena *ar, int64 m, double half, int64 d)
+{
+  return (WideFrac) {dyadic_wide_add_double(ar, dyadic_wide_of_int64(ar, m),
+    half, 1), dyadic_wide_of_int64(ar, d)};
 }
 
 /**
@@ -3244,6 +3327,63 @@ wide_cross3(DyadicWideArena *ar, DyadicWide *const *u, DyadicWide *const *v,
     int i = (k + 1) % 3, j = (k + 2) % 3;
     r[k] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, u[i], v[j]),
       dyadic_wide_mul(ar, u[j], v[i]));
+  }
+  return;
+}
+
+/**
+ * @brief Set the vector @p w of four #DyadicWide with `w . x` the
+ * determinant of the rows a, b, c, x, exactly, in @p ar
+ * @details Its components are the cofactors of the last row, so it is
+ * orthogonal to the three and 0 exactly where they are dependent
+ */
+void
+wide_cross4(DyadicWideArena *ar, DyadicWide *const *a, DyadicWide *const *b,
+  DyadicWide *const *c, DyadicWide **w)
+{
+  for (int j = 0; j < 4; j++)
+  {
+    /* The minor of the three rows without column j */
+    DyadicWide *u[3], *v[3], *x[3], *y[3];
+    int k = 0;
+    for (int i = 0; i < 4; i++)
+    {
+      if (i == j)
+        continue;
+      u[k] = a[i];
+      v[k] = b[i];
+      x[k] = c[i];
+      k++;
+    }
+    wide_cross3(ar, v, x, y);
+    DyadicWide *m = wide_dot(ar, u, y, 3);
+    w[j] = (j % 2 == 0) ? dyadic_wide_neg(ar, m) : m;
+  }
+  return;
+}
+
+/**
+ * @brief Set the quaternion product `a b`, or `a b*` where @p conj holds, of
+ * two quaternions (W, X, Y, Z) of #DyadicWide, exactly, in @p ar
+ * @details `(aw, av) (bw, s bv) = (aw bw - s av . bv, aw s bv + bw av +
+ * s av x bv)`, s -1 for the conjugate of b and 1 otherwise
+ */
+void
+wide_quat_mul(DyadicWideArena *ar, DyadicWide *const *a, DyadicWide *const *b,
+  bool conj, DyadicWide **r)
+{
+  DyadicWide *c[3];
+  wide_cross3(ar, a + 1, b + 1, c);
+  const DyadicWide *dot = wide_dot(ar, a + 1, b + 1, 3);
+  const DyadicWide *ww = dyadic_wide_mul(ar, a[0], b[0]);
+  r[0] = conj ? dyadic_wide_add(ar, ww, dot) : dyadic_wide_sub(ar, ww, dot);
+  for (int i = 0; i < 3; i++)
+  {
+    const DyadicWide *bav = dyadic_wide_mul(ar, b[0], a[i + 1]);
+    const DyadicWide *sv = dyadic_wide_add(ar, dyadic_wide_mul(ar, a[0],
+      b[i + 1]), c[i]);
+    r[i + 1] = conj ? dyadic_wide_sub(ar, bav, sv) :
+      dyadic_wide_add(ar, bav, sv);
   }
   return;
 }

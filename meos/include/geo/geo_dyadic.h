@@ -359,6 +359,10 @@ extern int dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid,
 
 extern void wide_cross3(DyadicWideArena *ar, DyadicWide *const *u,
   DyadicWide *const *v, DyadicWide **r);
+extern void wide_cross4(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, DyadicWide *const *c, DyadicWide **w);
+extern void wide_quat_mul(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, bool conj, DyadicWide **r);
 
 /**
  * @brief Return the sum of two values, exactly
@@ -474,12 +478,15 @@ dyadic_wide_top(const DyadicWide *a)
 }
 
 /**
- * @brief Return true if the three components of an exact vector are 0
+ * @brief Return true if the @p ndims components of an exact vector are 0
  */
 static inline bool
-wide_vec_is_zero(DyadicWide *const *a)
+wide_vec_is_zero(DyadicWide *const *a, int ndims)
 {
-  return wide_sign(a[0]) == 0 && wide_sign(a[1]) == 0 && wide_sign(a[2]) == 0;
+  for (int k = 0; k < ndims; k++)
+    if (wide_sign(a[k]) != 0)
+      return false;
+  return true;
 }
 
 extern int wide_limbs_divmod(const uint64 *u, int nu, const uint64 *v,
@@ -865,8 +872,17 @@ wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
   return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
 }
 extern bool
+frac_convergent_find(long double approx, int64 qmax,
+  bool (*test)(const void *arg, int64 h, int64 k), const void *arg,
+  int64 *p, int64 *q);
+extern bool
 wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
   long double approx, int64 qmax, int64 *p, int64 *q);
+extern WideFrac wide_frac_of_int64(DyadicWideArena *ar, int64 p, int64 q);
+extern WideFrac wide_frac_make(DyadicWideArena *ar, const DyadicWide *p,
+  const DyadicWide *q);
+extern WideFrac wide_frac_offset(DyadicWideArena *ar, int64 m, double half,
+  int64 d);
 extern double dyadic_wide_approx_bound(const DyadicWide *a, double *err);
 extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
   const uint64 *mag, int nlimbs, int exp);

@@ -2548,7 +2548,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
          * microsecond dating it differ by their rounding
          * (#tsegment_meet_decided) */
         tpvalue2 = (! lfinfo->tpfn_temp &&
-            tsegment_meet_decided(start1->temptype, startvalue1)) ?
+            tsegment_meet_decided(start1->temptype)) ?
           datum_copy(tpvalue1, basetype) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start1->temptype, start1->t, end1->t, tpt1);
@@ -4121,7 +4121,7 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
          * (#tsegment_meet_decided) */
         Datum tpvalue2 =
           (! lfinfo->tpfn_temp &&
-           tsegment_meet_decided(start1->temptype, startvalue1)) ?
+           tsegment_meet_decided(start1->temptype)) ?
           datum_copy(tpvalue1, temptype_basetype(seq1->temptype)) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start2->temptype, start2->t, end2->t, tpts[k]);

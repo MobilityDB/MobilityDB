@@ -2477,14 +2477,23 @@ extern void atan2_degrees_bound(const DyadicWide *s, const DyadicWide *c,
   DDBound *deg);
 extern int atan2_ratio_cmp_ddb(DDBound y1, DDBound x1, DDBound y2,
   DDBound x2, DDBound p, DDBound q, DDBound *theta, DDBound *phi);
+/* The precision, in bits of an angle, the comparison of a crossing fraction
+ * starts from, a multiple of 32, as #fix_mul shifts by whole limbs; the one
+ * beyond which it answers undecided is #ANGLE_LAST_BITS */
+#define ANGLE_FIRST_BITS 128
 /* The precision, in bits of an angle, beyond which #atan2_ratio_cmp answers
  * undecided, a multiple of 32 */
 #define ANGLE_LAST_BITS (1 << 14)
 extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   const DyadicWide *s2, const DyadicWide *c2, const WideFrac *r, int kmax);
+extern int atan2_ratios_cmp(const DyadicWide *s1, const DyadicWide *c1,
+  const DyadicWide *s2, const DyadicWide *c2, const DyadicWide *s3,
+  const DyadicWide *c3, const DyadicWide *s4, const DyadicWide *c4, int kmax);
 extern void tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d,
   const DyadicX *a, int64 p, const DyadicX *b, int64 q, DyadicX *out);
 extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
+  const DyadicWide *s);
+extern int atan2_niven_class_signed(DyadicWideArena *ar, const DyadicWide *c,
   const DyadicWide *s);
 extern bool atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
   const DyadicWide *cd, const DyadicWide *sn, const DyadicWide *cn,

@@ -512,13 +512,7 @@ pose_ratio_frac(DyadicWideArena *ar, const PoseRatio *r)
 {
   const DyadicWide *n, *d;
   pose_ratio_wide(ar, r, &n, &d);
-  WideFrac f = {n, d};
-  if (d->sign < 0)
-  {
-    f.p = dyadic_wide_signed(ar, n, -1);
-    f.q = dyadic_wide_signed(ar, d, -1);
-  }
-  return f;
+  return wide_frac_make(ar, n, d);
 }
 
 /**
@@ -631,15 +625,10 @@ pose2dsegm_meet(const Pose *start1, const Pose *end1, const Pose *start2,
   const DyadicWide *ndstep = dyadic_wide_sub(ar,
     pose2d_step_wide(ar, b0[2], b1[2], angle_step_turns(b0[2], b1[2])),
     pose2d_step_wide(ar, a0[2], a1[2], angle_step_turns(a0[2], a1[2])));
-  /* Where the positions move apart, the fraction p / q where they are one */
-  const DyadicWide *p = NULL, *q = NULL;
+  /* Where the positions move apart, the fraction F where they are one */
+  WideFrac F = {NULL, NULL};
   if (! still)
-  {
-    p = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, a0[k]), b0[k],
-      -1);
-    q = dyadic_wide_sub(ar, p, dyadic_wide_add_double(ar,
-      dyadic_wide_of_double(ar, a1[k]), b1[k], -1));
-  }
+    F = pointsegm_meet_frac(ar, a0, a1, b0, b1, k);
   bool result = false;
   for (int j = -1; j <= 1; j++)
   {
@@ -649,7 +638,7 @@ pose2dsegm_meet(const Pose *start1, const Pose *end1, const Pose *start2,
     {
       /* The angles are one at the fraction of the positions: their
        * crossing is that of coordinate k (#tnumbersegm_crossing) */
-      if (dyadic_wide_product_cmp(ar, g0, q, ndstep, p) == 0)
+      if (dyadic_wide_product_cmp(ar, g0, F.q, ndstep, F.p) == 0)
       {
         result = tnumbersegm_crossing(a0[k], a1[k], b0[k], b1[k], lower,
           upper, t);
@@ -660,12 +649,7 @@ pose2dsegm_meet(const Pose *start1, const Pose *end1, const Pose *start2,
     if (ndstep->sign == 0)
       break;
     /* The root g0 / (D2 - D1), its denominator positive */
-    WideFrac r = {g0, ndstep};
-    if (r.q->sign < 0)
-    {
-      r.p = dyadic_wide_neg(ar, r.p);
-      r.q = dyadic_wide_neg(ar, r.q);
-    }
+    WideFrac r = wide_frac_make(ar, g0, ndstep);
     if (r.p->sign > 0 && dyadic_wide_cmp(r.p, r.q) < 0)
     {
       result = wide_frac_nearest(ar, &r, lower, upper, t);
@@ -801,9 +785,8 @@ pose_ratio_value(const PoseRatio *r)
 /**
  * @brief Set @p r to the relative rotation `b a*` of two quaternions,
  * exactly, @p b already brought to the hemisphere of @p a
- * @details The quaternion product of `b = (bw, bv)` and the conjugate of
- * `a = (aw, av)` is `(bw aw + bv . av, aw bv - bw av - bv x av)`, each
- * component a sum of products of doubles (#square_products_wide); its scalar
+ * @details The quaternion product of @p b and the conjugate of @p a
+ * (#wide_quat_mul), each component a sum of products of doubles; its scalar
  * part is the dot product of the two, at least 0
  * @param[in] ar Arena of the result
  * @param[in] a,b The quaternions (W, X, Y, Z)
@@ -813,23 +796,11 @@ static void
 pose3d_relative_wide(DyadicWideArena *ar, const double *a, const double *b,
   DyadicWide **r)
 {
-  const double lw[4] = {b[0], b[1], b[2], b[3]};
-  const double rw[4] = {a[0], a[1], a[2], a[3]};
-  const double one[4] = {1.0, 1.0, 1.0, 1.0};
-  const double fv[4] = {1.0, -1.0, -1.0, 1.0};
-  r[0] = square_products_wide(ar, lw, rw, one, 4);
-  /* aw bx - bw ax - by az + bz ay */
-  const double lx[4] = {a[0], b[0], b[2], b[3]};
-  const double rx[4] = {b[1], a[1], a[3], a[2]};
-  r[1] = square_products_wide(ar, lx, rx, fv, 4);
-  /* aw by - bw ay - bz ax + bx az */
-  const double ly[4] = {a[0], b[0], b[3], b[1]};
-  const double ry[4] = {b[2], a[2], a[1], a[3]};
-  r[2] = square_products_wide(ar, ly, ry, fv, 4);
-  /* aw bz - bw az - bx ay + by ax */
-  const double lz[4] = {a[0], b[0], b[1], b[2]};
-  const double rz[4] = {b[3], a[3], a[2], a[1]};
-  r[3] = square_products_wide(ar, lz, rz, fv, 4);
+  DyadicWide *aw[4], *bw[4];
+  wide_vec_of_double(ar, a, aw, 4);
+  wide_vec_of_double(ar, b, bw, 4);
+  wide_quat_mul(ar, bw, aw, true, r);
+  return;
 }
 
 /**
@@ -845,38 +816,86 @@ pose3d_same_axis(DyadicWideArena *ar, DyadicWide *const *pn,
 {
   DyadicWide *n[3];
   wide_cross3(ar, pn + 1, pd + 1, n);
-  return wide_vec_is_zero(n) && (wide_vec_is_zero(pn + 1) ||
+  return wide_vec_is_zero(n, 3) && (wide_vec_is_zero(pn + 1, 3) ||
     wide_sign(wide_dot(ar, pn + 1, pd + 1, 3)) > 0);
+}
+
+/* The rotation x q* of an exact quaternion x relative to q, x brought to
+ * the hemisphere of q by the exact sign of their dot product, 1 at 0 */
+static void
+pose3d_relative_hemi_wide(DyadicWideArena *ar, const double *q,
+  DyadicWide *const *x, DyadicWide **r)
+{
+  DyadicWide *qw[4], *xs[4];
+  wide_vec_of_double(ar, q, qw, 4);
+  bool neg = wide_sign(wide_dot(ar, x, qw, 4)) < 0;
+  for (int i = 0; i < 4; i++)
+    xs[i] = neg ? dyadic_wide_neg(ar, x[i]) : x[i];
+  wide_quat_mul(ar, xs, qw, true, r);
+  return;
+}
+
+/* The second vector `(0, v) q` spanning the plane of a turn about the axis
+ * @p v from @p q (#wide_quat_mul) */
+static void
+pose3d_turn_plane(DyadicWideArena *ar, DyadicWide *const *v,
+  DyadicWide *const *q, DyadicWide **r)
+{
+  DyadicWide *v0[4] = {dyadic_wide_of_int64(ar, 0), v[0], v[1], v[2]};
+  wide_quat_mul(ar, v0, q, false, r);
+  return;
 }
 
 /**
  * @brief Set @p r to the rotation of @p q2 relative to @p q1, the second
- * brought to the hemisphere of the first (#pose3d_quaternion_dot)
+ * brought to the hemisphere of the first (#pose3d_relative_hemi_wide)
  */
 static void
 pose3d_relative_hemi(DyadicWideArena *ar, const double *q1, const double *q2,
   DyadicWide **r)
 {
-  double sign;
-  (void) pose3d_quaternion_dot(q1, q2, &sign);
-  double b[4];
-  for (int i = 0; i < 4; i++)
-    b[i] = sign * q2[i];
-  pose3d_relative_wide(ar, q1, b, r);
+  DyadicWide *x[4];
+  wide_vec_of_double(ar, q2, x, 4);
+  pose3d_relative_hemi_wide(ar, q1, x, r);
+  return;
 }
 
-/* The rotations of @p q2 and of @p q relative to @p q1, each brought to the
- * hemisphere of @p q1 (#pose3d_relative_hemi), in @p pd and @p pn, and the
- * squares of the norms of their vector parts, exactly */
+/**
+ * @brief The place of a rotation on the turn of a 3D pose segment: the
+ * ratio of the half-angle `atan2(sqrt(Sn), wn)` of the rotation @p pn to the
+ * half-angle `atan2(sqrt(S), wd)` of the turn @p pd, both about one axis in
+ * one direction, or, where @p halfturn holds, to a half turn of 180 degrees
+ * about the axis of @p pd
+ */
+typedef struct
+{
+  DyadicWide *pn[4];  /**< The rotation placed (W, X, Y, Z), exact */
+  DyadicWide *pd[4];  /**< The turn (W, X, Y, Z), exact */
+  const DyadicWide *Sn; /**< The square of the norm of the vector of pn */
+  const DyadicWide *S;  /**< The square of the norm of the vector of pd */
+  bool halfturn;      /**< The turn is a half turn */
+} Pose3dTurnRatio;
+
+/* Set the squares of the norms of the vector parts of a place */
+static void
+pose3d_turn_ratio_norms(DyadicWideArena *ar, Pose3dTurnRatio *r)
+{
+  r->Sn = wide_dot(ar, r->pn + 1, r->pn + 1, 3);
+  r->S = wide_dot(ar, r->pd + 1, r->pd + 1, 3);
+  return;
+}
+
+/* The place of @p q on the turn of the segment from @p q1 to @p q2: the
+ * rotations of q2 and of q relative to q1, each brought to the hemisphere of
+ * q1 (#pose3d_relative_hemi), exactly */
 static void
 pose3d_relative_pair(DyadicWideArena *ar, const double *q1, const double *q2,
-  const double *q, DyadicWide **pn, DyadicWide **pd, const DyadicWide **Sn,
-  const DyadicWide **S)
+  const double *q, Pose3dTurnRatio *r)
 {
-  pose3d_relative_hemi(ar, q1, q2, pd);
-  pose3d_relative_hemi(ar, q1, q, pn);
-  *S = wide_dot(ar, pd + 1, pd + 1, 3);
-  *Sn = wide_dot(ar, pn + 1, pn + 1, 3);
+  pose3d_relative_hemi(ar, q1, q2, r->pd);
+  pose3d_relative_hemi(ar, q1, q, r->pn);
+  r->halfturn = false;
+  pose3d_turn_ratio_norms(ar, r);
   return;
 }
 
@@ -915,6 +934,98 @@ pose3d_halfangle_ratio_cmp(DyadicCtx *ctx, DyadicWide *const *pn,
     atan2_ratio_cmp(S, pd[0], Sn, pn[0], t, ANGLE_LAST_BITS) : 2;
 }
 
+/* True where the rotation of a place turns about the axis of its turn, in
+ * its direction, by more than 0 (#pose3d_same_axis) */
+static bool
+pose3d_turn_ratio_on(DyadicWideArena *ar, const Pose3dTurnRatio *r)
+{
+  return r->Sn->sign != 0 && pose3d_same_axis(ar, r->pn, r->pd);
+}
+
+/* True where the half-angle of the rotation of a place lies below that of
+ * its turn: sin(alpha - alpha_n) > 0, the sign of `S wn - (vn . vd) wd`, and
+ * always for a half turn */
+static bool
+pose3d_turn_ratio_below(DyadicWideArena *ar, const Pose3dTurnRatio *r)
+{
+  if (r->halfturn)
+    return true;
+  return dyadic_wide_cmp(dyadic_wide_mul(ar, r->S, r->pn[0]),
+    dyadic_wide_mul(ar, wide_dot(ar, r->pn + 1, r->pd + 1, 3),
+    r->pd[0])) > 0;
+}
+
+/**
+ * @brief Return the sign of the ratio of a place on a turn minus @p t, or 2
+ * where it is not decided
+ * @details The ratio of two half-angles is compared by
+ * #pose3d_halfangle_ratio_cmp. Against a half turn, the half-angle is
+ * compared with `180 t` (#atan2_ratio_cmp, the half turn atan2(0, -1)), and
+ * the ratio is rational exactly where twice the half-angle is a whole number
+ * of degrees of a root of unity (#atan2_niven_class_signed), compared in
+ * integers
+ * @param[in] ctx The wide context of the exact numbers
+ * @param[in] r The place
+ * @param[in] t The ratio, in [0, 1], its denominator positive
+ * @param[in] tval That ratio, as a long double
+ */
+static int
+pose3d_turn_ratio_cmp(DyadicCtx *ctx, const Pose3dTurnRatio *r,
+  const WideFrac *t, long double tval)
+{
+  if (! r->halfturn)
+    return pose3d_halfangle_ratio_cmp(ctx, r->pn, r->pd, r->Sn, r->S, t,
+      tval);
+  DyadicWideArena *ar = &ctx->warena;
+  const DyadicWide *zero = dyadic_wide_of_int64(ar, 0),
+    *mone = dyadic_wide_of_int64(ar, -1);
+  int result = atan2_ratio_cmp(zero, mone, r->Sn, r->pn[0], t, 0);
+  if (result != 2)
+    return result;
+  int k = atan2_niven_class_signed(ar, r->pn[0], r->Sn);
+  if (k >= 0)
+  {
+    WideFrac q = wide_frac_of_int64(ar, k, 360);
+    return wide_frac_cmp(ar, &q, t);
+  }
+  return atan2_ratio_cmp(zero, mone, r->Sn, r->pn[0], t, ANGLE_LAST_BITS);
+}
+
+/* The ratio of a place as a long double, the estimate a search of its
+ * instant starts from */
+static long double
+pose3d_turn_ratio_value(const Pose3dTurnRatio *r)
+{
+  long double an = atan2l(sqrtl(dyadic_wide_approx(r->Sn)),
+    dyadic_wide_approx(r->pn[0]));
+  long double ad = r->halfturn ? (long double) M_PI :
+    atan2l(sqrtl(dyadic_wide_approx(r->S)), dyadic_wide_approx(r->pd[0]));
+  return an / ad;
+}
+
+/* The sign of the ratio of a place minus the ratio `(m + half) / d`,
+ * decided exactly (#pose3d_turn_ratio_cmp); where it is not decided, an
+ * error is raised */
+static int
+pose3d_turn_ratio_offset_cmp(DyadicCtx *ctx, const Pose3dTurnRatio *r,
+  int64 m, double half, int64 d)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+  WideFrac t = wide_frac_offset(ar, m, half, d);
+  int result = pose3d_turn_ratio_cmp(ctx, r, &t,
+    ((long double) m + half) / (long double) d);
+  dyadic_wide_arena_release(ar, mark);
+  if (result == 2)
+  {
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Cannot separate the place of a pose from a ratio of %lld / %lld",
+      (long long) m, (long long) d);
+    return 0;
+  }
+  return result;
+}
+
 /**
  * @brief Return whether a 3D pose lies strictly inside a 3D pose segment,
  * decided exactly, setting in @p loc the place it lies at
@@ -924,7 +1035,7 @@ pose3d_halfangle_ratio_cmp(DyadicCtx *ctx, DyadicWide *const *pn,
  * to the hemisphere of q1, lies on the segment where its rotation relative to
  * q1 turns about the axis of the segment's, in its direction, two exact signs,
  * by the fraction of the segment's half-angle that the ratio of the position
- * states, decided exactly (#pose3d_halfangle_ratio_cmp)
+ * states, decided exactly (#pose3d_turn_ratio_cmp)
  * @param[in] start,end The 3D poses of the segment
  * @param[in] value The 3D pose to locate
  * @param[out] loc The place it lies at: the ratio of the position, or the
@@ -952,23 +1063,22 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
     *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
     return true;
   }
-  /* The rotations of q2 and q relative to q1, each brought to the
-   * hemisphere of q1 (#pose3d_relative_hemi): q lies on the curve where its
-   * rotation turns about the axis of the segment's, in its direction, by the
-   * fraction of its half-angle that the ratio states */
+  /* The place of q on the turn of the segment (#pose3d_relative_pair): q
+   * lies on the curve where its rotation turns about the axis of the
+   * segment's, in its direction, by the fraction of its half-angle that the
+   * ratio states */
   DyadicCtx ctx;
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
-  DyadicWide *pd[4], *pn[4];
-  const DyadicWide *Sn, *S;
-  pose3d_relative_pair(ar, a, p1 + 3, q, pn, pd, &Sn, &S);
-  bool on = pose3d_same_axis(ar, pn, pd);
-  if (S->sign == 0)
+  Pose3dTurnRatio r;
+  pose3d_relative_pair(ar, a, p1 + 3, q, &r);
+  bool on = pose3d_same_axis(ar, r.pn, r.pd);
+  if (r.S->sign == 0)
   {
     /* Two quaternions of one rotation that differ by a positive factor hold
      * that rotation along the segment */
     dyadic_ctx_free(&ctx);
-    if (Sn->sign != 0 || ! moves)
+    if (r.Sn->sign != 0 || ! moves)
       return false;
     *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
     return true;
@@ -976,11 +1086,9 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   if (on && ! moves)
   {
     /* The parameter of the rotation on its curve, for a position at rest,
-     * strictly inside where 0 < alpha_n < alpha: vn is not 0 and
-     * sin(alpha - alpha_n) > 0, the sign of S wn - (vn . v) w; it is the
-     * ratio of the two half-angles (#pose_location_cmp) */
-    on = Sn->sign != 0 && dyadic_wide_cmp(dyadic_wide_mul(ar, S, pn[0]),
-      dyadic_wide_mul(ar, wide_dot(ar, pn + 1, pd + 1, 3), pd[0])) > 0;
+     * strictly inside where 0 < alpha_n < alpha (#pose3d_turn_ratio_below);
+     * it is the ratio of the two half-angles (#pose_location_cmp) */
+    on = r.Sn->sign != 0 && pose3d_turn_ratio_below(ar, &r);
     dyadic_ctx_free(&ctx);
     if (on)
     {
@@ -997,15 +1105,306 @@ pose3dsegm_locate(const Pose *start, const Pose *end, const Pose *value,
   if (on)
   {
     /* The ratio of the half-angles against that of the position */
-    WideFrac r = pose_ratio_frac(ar, &pos);
-    on = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &r,
-      pose_ratio_value(&pos)) == 0;
+    WideFrac rf = pose_ratio_frac(ar, &pos);
+    on = pose3d_turn_ratio_cmp(&ctx, &r, &rf, pose_ratio_value(&pos)) == 0;
   }
   dyadic_ctx_free(&ctx);
   if (! on)
     return false;
   *loc = (PoseLocation) {false, pos, {0}, {0}, {0}};
   return true;
+}
+
+/*****************************************************************************
+ * Meeting of two 3D pose segments
+ *
+ * A 3D pose segment turns its quaternion q1 about the axis of its rotation
+ * pd = s q2 q1* (#pose3d_relative_hemi), so its quaternions lie on the plane
+ * of R^4 spanned by q1 and (0, vd) q1, vd the vector part of pd, and two
+ * segments that both turn take one rotation only on a line both planes hold.
+ * Every vector below is a sum of products of doubles, held exactly.
+ *****************************************************************************/
+
+
+
+/* The operands of #pose3d_turn_offset_sign */
+typedef struct
+{
+  DyadicCtx *ctx;              /**< The wide context of the exact numbers */
+  const Pose3dTurnRatio *r;    /**< The place */
+  int64 d;                     /**< Duration of the segment in microseconds */
+} Pose3dTurnDating;
+
+/* The exact sign of `x / d - place` at the offset `x = m + half`, the twin
+ * of #tposesegm_offset_sign */
+static int
+pose3d_turn_offset_sign(const void *arg, int64 m, double half)
+{
+  const Pose3dTurnDating *c = (const Pose3dTurnDating *) arg;
+  return - pose3d_turn_ratio_offset_cmp(c->ctx, c->r, m, half, c->d);
+}
+
+/* The microsecond nearest to the instant at the ratio of a place, a tie
+ * going to the even timestamp, false where it is a bound
+ * (#linear_crossing_nearest), as #tposesegm_crossing dates a pose */
+static bool
+pose3d_turn_date(DyadicCtx *ctx, const Pose3dTurnRatio *r,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  Pose3dTurnDating c = {ctx, r, upper - lower};
+  double x = (double) (pose3d_turn_ratio_value(r) * (long double) c.d);
+  return linear_crossing_nearest(&pose3d_turn_offset_sign, &c, -1, 1, x,
+    -1.0, lower, upper, t);
+}
+
+/* The operands of #pose3d_turn_ratios_at */
+typedef struct
+{
+  DyadicCtx *ctx;              /**< The wide context of the exact numbers */
+  const Pose3dTurnRatio *r1;   /**< The first place */
+  const Pose3dTurnRatio *r2;   /**< The second place */
+} Pose3dTurnRatios;
+
+/* True where the ratios of both places are `h / k`, strictly inside (0, 1),
+ * decided exactly (#pose3d_turn_ratio_cmp) */
+static bool
+pose3d_turn_ratios_at(const void *arg, int64 h, int64 k)
+{
+  const Pose3dTurnRatios *c = (const Pose3dTurnRatios *) arg;
+  if (h >= k)
+    return false;
+  DyadicWideArena *ar = &c->ctx->warena;
+  WideFrac t = wide_frac_of_int64(ar, h, k);
+  long double tval = (long double) h / k;
+  return pose3d_turn_ratio_cmp(c->ctx, c->r1, &t, tval) == 0 &&
+    pose3d_turn_ratio_cmp(c->ctx, c->r2, &t, tval) == 0;
+}
+
+/**
+ * @brief Return the sign of the ratio of the first place minus that of the
+ * second, 0 where both are one rational, which @p p and @p q state, or 2
+ * where it is not decided
+ * @details Certified enclosures of the four half-angles separate two ratios
+ * that differ (#atan2_ratios_cmp), a few hundred bits first. Two ratios they
+ * do not separate are one where each is one rational of a denominator up to
+ * 2^20, a convergent of the estimate of the first (#frac_convergent_find)
+ * that both places take exactly (#pose3d_turn_ratios_at). The enclosures are
+ * then raised to #ANGLE_LAST_BITS
+ */
+static int
+pose3d_turn_ratios_cmp(DyadicCtx *ctx, const Pose3dTurnRatio *r1,
+  const Pose3dTurnRatio *r2, int64 *p, int64 *q)
+{
+  int result = atan2_ratios_cmp(r1->S, r1->pd[0], r1->Sn, r1->pn[0], r2->S,
+    r2->pd[0], r2->Sn, r2->pn[0], 4 * ANGLE_FIRST_BITS);
+  if (result != 2)
+    return result;
+  Pose3dTurnRatios c = {ctx, r1, r2};
+  if (frac_convergent_find(pose3d_turn_ratio_value(r1),
+      INT64CONST(1) << 20, &pose3d_turn_ratios_at, &c, p, q))
+    return 0;
+  result = atan2_ratios_cmp(r1->S, r1->pd[0], r1->Sn, r1->pn[0], r2->S,
+    r2->pd[0], r2->Sn, r2->pn[0], ANGLE_LAST_BITS);
+  return (result == 0) ? 2 : result;
+}
+
+/* True where the place @p r is on its turn and either the ratio @p F of the
+ * moving positions, or, where they stand still, an instant strictly inside
+ * the period dated in @p t (#pose3d_turn_date) */
+static bool
+pose3d_turn_meets(DyadicCtx *ctx, const Pose3dTurnRatio *r, bool still,
+  const WideFrac *F, long double Fval, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  if (! pose3d_turn_ratio_on(ar, r))
+    return false;
+  return still ?
+    (pose3d_turn_ratio_below(ar, r) &&
+      pose3d_turn_date(ctx, r, lower, upper, t)) :
+    pose3d_turn_ratio_cmp(ctx, r, F, Fval) == 0;
+}
+
+/**
+ * @brief Return true where two 3D pose segments over one period take one
+ * pose strictly inside it, decided exactly, setting in @p t the microsecond
+ * nearest to that instant
+ * @details The twin of #pose2dsegm_meet. Two poses are one where their
+ * positions are one and their quaternions one rotation. Where the positions
+ * move apart, they are one at the one fraction `F = p / q` that every
+ * coordinate shares (#pointsegm_meet_frac), dated as the crossing of the
+ * coordinate they meet on (#tnumbersegm_crossing), and the rotations are
+ * compared there; where they are one throughout, the rotations alone decide,
+ * at the place of their meeting on the turns, dated at the microsecond
+ * nearest to it, a tie going to the even timestamp (#linear_crossing_nearest,
+ * #wide_frac_nearest). A segment whose turn is 0 holds one rotation, which
+ * the other takes where it lies on its turn at its ratio
+ * (#pose3d_turn_meets). Two segments that turn hold their quaternions on two
+ * planes of R^4, `P1` spanned by `a = q1` and `b = (0, v1) q1` and `P2` by
+ * `c = q3` and `d = (0, v2) q3` (#pose3d_turn_plane):
+ * - where `det(a, b, c, d)` is not 0 they share no line, and never meet;
+ * - where `P1 = P2`, the two turns are about one axis and commute, the turn
+ *   of the first relative to the second is `D = p1 p2*`, and the rotations
+ *   are one where `D` turns by the ratio of the rotation `q3 q1*`, a half
+ *   turn where `D` is a negative number;
+ * - elsewhere they share one line, spanned by `X = (m . b) a - (m . a) b`,
+ *   `m` the normal of `P2` in the space of the four (#wide_cross4), and the
+ *   rotations are one where each turn takes X, at one ratio. That ratio is F
+ *   where the positions move, and where they stand still the ratios of the
+ *   two turns are compared (#pose3d_turn_ratios_cmp): two that differ are
+ *   separated by their enclosures, two that are one rational are decided
+ *   exactly, and two that the enclosures do not separate at #ANGLE_LAST_BITS
+ *   and that are no rational of a denominator up to 2^20 raise an error
+ * A meeting whose nearest microsecond is a bound belongs to the bound, and
+ * the function returns false
+ * @param[in] start1,end1 Poses of the first segment
+ * @param[in] start2,end2 Poses of the second segment
+ * @param[in] lower,upper Timestamps of the period
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre The poses are 3D and `lower < upper`
+ */
+bool
+pose3dsegm_meet(const Pose *start1, const Pose *end1, const Pose *start2,
+  const Pose *end2, TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  assert(lower < upper); assert(t);
+  const double *a0 = start1->data, *a1 = end1->data, *b0 = start2->data,
+    *b1 = end2->data;
+  bool still = true;
+  for (int i = 0; i < 3; i++)
+    still &= a0[i] == b0[i] && a1[i] == b1[i];
+  int k = still ? -1 : pointsegm_meet_coord(a0, a1, b0, b1, 3);
+  if (! still && (k < 0 ||
+      ! tnumbersegm_crossing(a0[k], a1[k], b0[k], b1[k], lower, upper, t)))
+    return false;
+  const double *q1 = a0 + 3, *q2 = a1 + 3, *q3 = b0 + 3, *q4 = b1 + 3;
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, true);
+  DyadicWideArena *ar = &ctx.warena;
+  /* Where the positions move apart, the fraction F where they are one */
+  WideFrac F = {NULL, NULL};
+  long double Fval = 0.0L;
+  if (! still)
+  {
+    F = pointsegm_meet_frac(ar, a0, a1, b0, b1, k);
+    Fval = (long double) dyadic_wide_approx(F.p) /
+      (long double) dyadic_wide_approx(F.q);
+  }
+  /* The turns of the two segments */
+  DyadicWide *p1[4], *p2[4];
+  pose3d_relative_hemi(ar, q1, q2, p1);
+  pose3d_relative_hemi(ar, q3, q4, p2);
+  bool turns1 = ! wide_vec_is_zero(p1 + 1, 3),
+    turns2 = ! wide_vec_is_zero(p2 + 1, 3);
+  bool result = false;
+  Pose3dTurnRatio r1, r2;
+  memset(&r1, 0, sizeof(r1));
+  memset(&r2, 0, sizeof(r2));
+  if (! turns1 && ! turns2)
+  {
+    /* Each holds one rotation: one throughout or never */
+    DyadicWide *r[4];
+    pose3d_relative_wide(ar, q1, q3, r);
+    result = ! still && wide_vec_is_zero(r + 1, 3);
+  }
+  else if (! turns1 || ! turns2)
+  {
+    /* The one rotation of the first segment that holds one, placed on the
+     * turn of the other */
+    const double *qc = turns1 ? q3 : q1, *qs = turns1 ? q1 : q3;
+    pose3d_relative_hemi(ar, qs, qc, r1.pn);
+    memcpy(r1.pd, turns1 ? p1 : p2, sizeof(r1.pd));
+    pose3d_turn_ratio_norms(ar, &r1);
+    result = pose3d_turn_meets(&ctx, &r1, still, &F, Fval, lower, upper, t);
+  }
+  else
+  {
+    /* The planes of the two turns */
+    DyadicWide *a[4], *b[4], *c[4], *d[4], *w[4];
+    wide_vec_of_double(ar, q1, a, 4);
+    wide_vec_of_double(ar, q3, c, 4);
+    pose3d_turn_plane(ar, p1 + 1, a, b);
+    pose3d_turn_plane(ar, p2 + 1, c, d);
+    wide_cross4(ar, a, b, c, w);
+    if (wide_sign(wide_dot(ar, w, d, 4)) != 0)
+      ; /* They share no line */
+    else
+    {
+      bool cin = wide_vec_is_zero(w, 4);
+      if (cin)
+        wide_cross4(ar, a, b, d, w);
+      if (cin && wide_vec_is_zero(w, 4))
+      {
+        /* One plane: the turn of the first relative to the second, and the
+         * rotation of q3 relative to q1 */
+        DyadicWide *D[4], *r[4];
+        wide_quat_mul(ar, p1, p2, true, D);
+        pose3d_relative_wide(ar, q1, q3, r);
+        bool halfturn = wide_vec_is_zero(D + 1, 3);
+        if (halfturn && D[0]->sign > 0)
+          /* The two turn as one: one relative rotation throughout */
+          result = ! still && wide_vec_is_zero(r + 1, 3);
+        else if (! wide_vec_is_zero(r + 1, 3))
+        {
+          /* A half turn is about the axis of the first turn */
+          DyadicWide *const *axis = halfturn ? p1 : D;
+          r1.halfturn = halfturn;
+          memcpy(r1.pd, axis, sizeof(r1.pd));
+          /* The rotation, or its opposite, about the axis of the turn */
+          bool neg = wide_sign(wide_dot(ar, r + 1, axis + 1, 3)) < 0;
+          for (int i = 0; i < 4; i++)
+            r1.pn[i] = neg ? dyadic_wide_neg(ar, r[i]) : r[i];
+          pose3d_turn_ratio_norms(ar, &r1);
+          result = pose3d_turn_meets(&ctx, &r1, still, &F, Fval, lower,
+            upper, t);
+        }
+      }
+      else
+      {
+        /* One line: X, in P1 and orthogonal to the normal m of P2 */
+        DyadicWide *m[4], *X[4];
+        wide_cross4(ar, c, d, w, m);
+        const DyadicWide *mb = wide_dot(ar, m, b, 4),
+          *ma = wide_dot(ar, m, a, 4);
+        for (int i = 0; i < 4; i++)
+          X[i] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, mb, a[i]),
+            dyadic_wide_mul(ar, ma, b[i]));
+        pose3d_relative_hemi_wide(ar, q1, X, r1.pn);
+        memcpy(r1.pd, p1, sizeof(r1.pd));
+        pose3d_turn_ratio_norms(ar, &r1);
+        pose3d_relative_hemi_wide(ar, q3, X, r2.pn);
+        memcpy(r2.pd, p2, sizeof(r2.pd));
+        pose3d_turn_ratio_norms(ar, &r2);
+        if (pose3d_turn_ratio_on(ar, &r1) && pose3d_turn_ratio_on(ar, &r2))
+        {
+          if (! still)
+            result = pose3d_turn_ratio_cmp(&ctx, &r1, &F, Fval) == 0 &&
+              pose3d_turn_ratio_cmp(&ctx, &r2, &F, Fval) == 0;
+          else if (pose3d_turn_ratio_below(ar, &r1) &&
+            pose3d_turn_ratio_below(ar, &r2))
+          {
+            int64 p = 0, q = 1;
+            int cmp = pose3d_turn_ratios_cmp(&ctx, &r1, &r2, &p, &q);
+            if (cmp == 2)
+            {
+              dyadic_ctx_free(&ctx);
+              meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+                "Cannot decide whether two 3D pose segments standing at one "
+                "position meet");
+              return false;
+            }
+            if (cmp == 0)
+            {
+              WideFrac f = wide_frac_of_int64(ar, p, q);
+              result = wide_frac_nearest(ar, &f, lower, upper, t);
+            }
+          }
+        }
+      }
+    }
+  }
+  dyadic_ctx_free(&ctx);
+  return result;
 }
 
 /**
@@ -1052,12 +1451,9 @@ pose_location_value(const PoseLocation *loc)
     return pose_ratio_value(&loc->r);
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  DyadicWide *pn[4], *pd[4];
-  const DyadicWide *Sn, *S;
-  pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
-  long double result = atan2l(sqrtl(dyadic_wide_approx(Sn)),
-    dyadic_wide_approx(pn[0])) / atan2l(sqrtl(dyadic_wide_approx(S)),
-    dyadic_wide_approx(pd[0]));
+  Pose3dTurnRatio r;
+  pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, &r);
+  long double result = pose3d_turn_ratio_value(&r);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -1067,8 +1463,8 @@ pose_location_value(const PoseLocation *loc)
  * ratio `(m + half) / d`, decided exactly
  * @details A ratio of a coordinate or of the angle is compared as a fraction
  * of sums of doubles held exactly (#wide_frac_cmp). A ratio of half-angles is
- * compared by #pose3d_halfangle_ratio_cmp; where it does not decide, an error
- * is raised
+ * compared by #pose3d_turn_ratio_offset_cmp; where it does not decide, an
+ * error is raised
  * @param[in] loc The place (#posesegm_location)
  * @param[in] m,half The offset `m + half`, @p half 0 or 1/2
  * @param[in] d The duration, positive
@@ -1079,30 +1475,18 @@ pose_location_cmp(const PoseLocation *loc, int64 m, double half, int64 d)
   DyadicCtx ctx;
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
-  /* The rational (m + half) / d */
-  WideFrac t = {dyadic_wide_add_double(ar, dyadic_wide_of_int64(ar, m), half,
-    1), dyadic_wide_of_int64(ar, d)};
   int result;
   if (! loc->halfangle)
   {
-    WideFrac r = pose_ratio_frac(ar, &loc->r);
+    WideFrac r = pose_ratio_frac(ar, &loc->r),
+      t = wide_frac_offset(ar, m, half, d);
     result = wide_frac_cmp(ar, &r, &t);
   }
   else
   {
-    DyadicWide *pn[4], *pd[4];
-    const DyadicWide *Sn, *S;
-    pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, pn, pd, &Sn, &S);
-    result = pose3d_halfangle_ratio_cmp(&ctx, pn, pd, Sn, S, &t,
-      ((long double) m + half) / (long double) d);
-    if (result == 2)
-    {
-      dyadic_ctx_free(&ctx);
-      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-        "Cannot separate the place of a pose from a ratio of %lld / %lld",
-        (long long) m, (long long) d);
-      return 0;
-    }
+    Pose3dTurnRatio r;
+    pose3d_relative_pair(ar, loc->q1, loc->q2, loc->q, &r);
+    result = pose3d_turn_ratio_offset_cmp(&ctx, &r, m, half, d);
   }
   dyadic_ctx_free(&ctx);
   return result;
@@ -1379,25 +1763,26 @@ pose3d_uniform(const Pose *p1, const Pose *p2, const Pose *p3, TimestampTz t1,
   DyadicCtx ctx;
   dyadic_ctx_init(&ctx, true);
   DyadicWideArena *ar = &ctx.warena;
-  DyadicWide *r1[4], *r2[4];
-  pose3d_relative_hemi(ar, p1->data + 3, p2->data + 3, r1);
-  pose3d_relative_hemi(ar, p2->data + 3, p3->data + 3, r2);
+  /* The turn of the second segment placed on that of the first, and the
+   * reverse */
+  Pose3dTurnRatio r21, r12;
+  pose3d_relative_hemi(ar, p1->data + 3, p2->data + 3, r21.pd);
+  pose3d_relative_hemi(ar, p2->data + 3, p3->data + 3, r21.pn);
+  r21.halfturn = false;
+  pose3d_turn_ratio_norms(ar, &r21);
   /* Two segments that both turn, about one axis in one direction */
-  const DyadicWide *S1 = wide_dot(ar, r1 + 1, r1 + 1, 3);
-  const DyadicWide *S2 = wide_dot(ar, r2 + 1, r2 + 1, 3);
-  bool result = S1->sign > 0 && S2->sign > 0 && pose3d_same_axis(ar, r2, r1);
+  bool result = pose3d_turn_ratio_on(ar, &r21) && r21.S->sign > 0;
   if (result)
   {
     /* alpha2 (t2 - t1) = alpha1 (t3 - t2): the shorter segment's half-angle
      * is the ratio of the durations of the longer one's */
     int64 d1 = t2 - t1, d2 = t3 - t2;
     bool first = d2 <= d1;
-    WideFrac t = {dyadic_wide_of_int64(ar, first ? d2 : d1),
-      dyadic_wide_of_int64(ar, first ? d1 : d2)};
+    r12 = (Pose3dTurnRatio) {{r21.pd[0], r21.pd[1], r21.pd[2], r21.pd[3]},
+      {r21.pn[0], r21.pn[1], r21.pn[2], r21.pn[3]}, r21.S, r21.Sn, false};
+    WideFrac t = wide_frac_of_int64(ar, first ? d2 : d1, first ? d1 : d2);
     long double tval = first ? (long double) d2 / d1 : (long double) d1 / d2;
-    result = (first ?
-      pose3d_halfangle_ratio_cmp(&ctx, r2, r1, S2, S1, &t, tval) :
-      pose3d_halfangle_ratio_cmp(&ctx, r1, r2, S1, S2, &t, tval)) == 0;
+    result = pose3d_turn_ratio_cmp(&ctx, first ? &r21 : &r12, &t, tval) == 0;
   }
   dyadic_ctx_free(&ctx);
   return result;
@@ -1556,17 +1941,10 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
   }
   /* The vector parts (0, v1) q_s, its norm and that of q_s */
   DyadicWide *rv[4], *qw[4];
-  for (int i = 0; i < 4; i++)
-    qw[i] = dyadic_wide_of_double(ar, qs[i]);
-  /* (0, v) (w, x) = (- v . x, w v + v x x) */
-  DyadicWide *vx[3];
-  rv[0] = dyadic_wide_neg(ar, wide_dot(ar, v1, qw + 1, 3));
-  wide_cross3(ar, v1, qw + 1, vx);
-  for (int i = 0; i < 3; i++)
-    rv[1 + i] = dyadic_wide_add(ar, dyadic_wide_mul(ar, qw[0], v1[i]), vx[i]);
+  wide_vec_of_double(ar, qs, qw, 4);
+  pose3d_turn_plane(ar, v1, qw, rv);
   DDBound rd[4], nq, nqs;
-  const DyadicWide *n2 = dyadic_wide_add(ar, dyadic_wide_mul(ar, qw[0],
-    qw[0]), wide_dot(ar, qw + 1, qw + 1, 3));
+  const DyadicWide *n2 = wide_dot(ar, qw, qw, 4);
   bool ok = ddb_of_wide(n2, &nq) && ddb_sqrt(nq, &nqs);
   for (int i = 0; i < 4 && ok; i++)
     ok = ddb_of_wide(rv[i], &rd[i]);
