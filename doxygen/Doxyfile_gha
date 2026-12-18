@@ -281,6 +281,7 @@ ALIASES                = "csqlfunc=@par C-SQL Function:^^" \
                          "pymeosfunc=@par PyMEOS Function:^^" \
                          "errval=@return On error return" \
                          "nullable=(accepts @p NULL)" \
+                         "sqlname=; SQL name" \
                          "freed=(freed by the call)" \
                          "borrowed=(borrowed: its owner releases it, the borrower never does)"
 
