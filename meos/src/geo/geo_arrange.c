@@ -2427,12 +2427,19 @@ static inline Ival arr_box_position(const Arr *a, uint32_t i, Ival bx,
 
 /* The sign of the cross product (B - A) x (P - A) of points the intervals
  * hold, 2 where they cannot tell */
+static inline Ival
+arr_orient_ival_val(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
+{
+  return ival_cross(ival_sub(nb->bx, na->bx), ival_sub(nb->by, na->by),
+    ival_sub(np->bx, na->bx), ival_sub(np->by, na->by));
+}
+
+/* The sign of the cross product (B - A) x (P - A) of points the intervals
+ * hold, 2 where they cannot tell (#arr_orient_ival_val) */
 static inline int
 arr_orient_ival(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
 {
-  return ival_sign(ival_cross(ival_sub(nb->bx, na->bx),
-    ival_sub(nb->by, na->by), ival_sub(np->bx, na->bx),
-    ival_sub(np->by, na->by)));
+  return ival_sign(arr_orient_ival_val(na, nb, np));
 }
 
 /* Whether two signs of #arr_orient_ival put both points strictly on one side
@@ -2525,10 +2532,14 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
  * @details A meeting outside a stretch is passed over (#arr_meet_curved),
  * so the stretches decide: two segments each wholly on one side of the line
  * of the other, a segment within the disc of a circle or clear of it. Two
- * circles are kept apart by #arr_support_meets itself
+ * circles are kept apart by #arr_support_meets itself. For two segments
+ * where the merge pass did not keep them apart, @p rev receives the
+ * orientations of the ends of the first against the line of the second,
+ * which #arr_meet_ival reads
  */
 static bool
-arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j, uint8_t told)
+arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j, uint8_t told,
+  Ival rev[2])
 {
   const Edge *p = &a->e[i], *q = &a->e[j];
   if (! p->centred && ! q->centred)
@@ -2542,8 +2553,9 @@ arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j, uint8_t told)
     if (told == ARR_TOLD_NONE && arr_orient_one_side(
         arr_orient_ival(pa, pb, qa), arr_orient_ival(pa, pb, qb)))
       return true;
-    return arr_orient_one_side(arr_orient_ival(qa, qb, pa),
-      arr_orient_ival(qa, qb, pb));
+    rev[0] = arr_orient_ival_val(qa, qb, pa);
+    rev[1] = arr_orient_ival_val(qa, qb, pb);
+    return arr_orient_one_side(ival_sign(rev[0]), ival_sign(rev[1]));
   }
   if (! p->centred && q->centred)
     return arr_segment_misses_circle(a, i, j) ||
@@ -2649,21 +2661,23 @@ arr_ival_crossing(Arr *a, uint32_t i, uint32_t j, ArrMeet m, Ival px,
  * (#arcarc_meet_exact), placed by the intervals that told it
  */
 static bool
-arr_meet_ival(Arr *a, uint32_t i, uint32_t j)
+arr_meet_ival(Arr *a, uint32_t i, uint32_t j, const Ival rev[2])
 {
   const Edge *p = &a->e[i], *q = &a->e[j];
   if (! p->centred && ! q->centred)
   {
     const ArrNode *na = &a->nodes[a->start[i]], *nb = &a->nodes[a->end[i]];
-    const ArrNode *nc = &a->nodes[a->start[j]], *nd = &a->nodes[a->end[j]];
+    const ArrNode *nc = &a->nodes[a->start[j]];
     Ival rx = ival_sub(nb->bx, na->bx), ry = ival_sub(nb->by, na->by);
-    Ival sx = ival_sub(nd->bx, nc->bx), sy = ival_sub(nd->by, nc->by);
     Ival cx = ival_sub(nc->bx, na->bx), cy = ival_sub(nc->by, na->by);
-    Ival den = ival_cross(rx, ry, sx, sy);
+    /* With the orientations o0, o1 of the ends of the first against the
+     * line of the second (#arr_stretches_apart), (C - A) x (D - C) is o0
+     * and (B - A) x (D - C) is o0 - o1 */
+    Ival den = ival_sub(rev[0], rev[1]);
     int sd = ival_sign(den);
     if (sd != 1 && sd != -1)
       return false;
-    Ival t = ival_div(ival_cross(cx, cy, sx, sy), den);
+    Ival t = ival_div(rev[0], den);
     Ival u = ival_div(ival_cross(cx, cy, rx, ry), den);
     if (! isfinite(t.lo) || ! isfinite(t.hi) || ! isfinite(u.lo) ||
         ! isfinite(u.hi))
@@ -2871,7 +2885,8 @@ arr_meet_curved(Arr *a, uint32_t i, uint32_t j, uint8_t told)
     return ARR_MEETING;
   /* Stretches the intervals keep apart, as #arr_meet_stretches passes over
    * segments that do not cross, or whose meetings they tell */
-  if (arr_stretches_apart(a, i, j, told) || arr_meet_ival(a, i, j))
+  Ival rev[2] = {{0.0, 0.0}, {0.0, 0.0}};
+  if (arr_stretches_apart(a, i, j, told, rev) || arr_meet_ival(a, i, j, rev))
     return ARR_ANSWERED;
   ArrMeet m[2];
   int sign[2], n;
