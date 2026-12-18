@@ -2435,6 +2435,14 @@ arr_orient_ival(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
     ival_sub(np->by, na->by)));
 }
 
+/* Whether two signs of #arr_orient_ival put both points strictly on one side
+ * of the line */
+static inline bool
+arr_orient_one_side(int s1, int s2)
+{
+  return s1 != 2 && s1 != 0 && s1 == s2;
+}
+
 /* Whether the circle of the stretch of a circle c misses the stretch of a
  * segment s, the intervals holding its ends showing it within the disc or
  * clear of it */
@@ -2521,11 +2529,10 @@ arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j)
     const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
     const ArrNode *qa = &a->nodes[a->start[j]], *qb = &a->nodes[a->end[j]];
     int s1 = arr_orient_ival(pa, pb, qa), s2 = arr_orient_ival(pa, pb, qb);
-    if (s1 != 2 && s1 != 0 && s1 == s2)
+    if (arr_orient_one_side(s1, s2))
       return true;
-    s1 = arr_orient_ival(qa, qb, pa);
-    s2 = arr_orient_ival(qa, qb, pb);
-    return s1 != 2 && s1 != 0 && s1 == s2;
+    return arr_orient_one_side(arr_orient_ival(qa, qb, pa),
+      arr_orient_ival(qa, qb, pb));
   }
   if (! p->centred && q->centred)
     return arr_segment_misses_circle(a, i, j) ||
@@ -8070,6 +8077,9 @@ arr_stretch_edges_free(Arr *a, Edge *e)
   return;
 }
 
+/* The positions of the pairs meeting nowhere held on the stack */
+#define ARR_APART_STACK 4096
+
 /**
  * @brief Replace the stretches running along each other by the stretches
  * they share, each weighted by the stretches running along it
@@ -8082,15 +8092,22 @@ arr_stretch_edges_free(Arr *a, Edge *e)
  * @param[in,out] a Arrangement of stretches, its per-edge arrays replaced
  * where any two run along each other
  * @param[in] pairs,npairs The pairs of edges whose boxes meet
+ * @param[in,out] apart,napart,capapart The positions, ascending, of the pairs
+ * of two segments with both ends of the second on one side of the line of the
+ * first, which meet nowhere (#arr_stretches_apart), in the caller's array of
+ * capacity capapart, moved to an allocated one where it overflows
  * @param[in,out] ecopy The edges the arrangement owns
  * @param[out] done Whether any two ran along each other
  * @param[out] mg Where every edge went, set where @p done
  */
 static ArrangeStatus
 arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
-  Edge **ecopy, bool *done, ArrMerge *mg)
+  Edge **ecopy, bool *done, ArrMerge *mg, uint32_t **apart,
+  uint32_t *napart, uint32_t *capapart)
 {
   *done = false;
+  *napart = 0;
+  const uint32_t *given = *apart;
   uint32_t n = a->n;
   uint32_t *parent = NULL;
   for (uint32_t k = 0; k < npairs; k++)
@@ -8124,6 +8141,21 @@ arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
       const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
       int s1 = arr_orient_ival(pa, pb, &a->nodes[a->start[j]]);
       int s2 = arr_orient_ival(pa, pb, &a->nodes[a->end[j]]);
+      if (arr_orient_one_side(s1, s2))
+      {
+        if (*napart == *capapart)
+        {
+          *capapart = Min(2 * *capapart, npairs);
+          if (*apart == given)
+          {
+            *apart = palloc(sizeof(uint32_t) * *capapart);
+            memcpy(*apart, given, sizeof(uint32_t) * *napart);
+          }
+          else
+            *apart = repalloc(*apart, sizeof(uint32_t) * *capapart);
+        }
+        (*apart)[(*napart)++] = k;
+      }
       if ((s1 != 0 && s1 != 2) || (s2 != 0 && s2 != 2))
         continue;
       TowerMeet tm[2];
@@ -8736,8 +8768,15 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
    * read once with the rise of the winding number they give across it */
   bool done = false;
   ArrMerge mg;
+  /* The pairs that meet nowhere, held on the stack while they are few: an
+   * allocation between the growths of the nodes keeps them from growing in
+   * place */
+  uint32_t apartbuf[ARR_APART_STACK];
+  uint32_t *apart = apartbuf;
+  uint32_t napart = 0, capapart = ARR_APART_STACK;
   if (status == ARR_ANSWERED)
-    status = arr_merge_stretches(&a, pairs, npairs, &ecopy, &done, &mg);
+    status = arr_merge_stretches(&a, pairs, npairs, &ecopy, &done, &mg,
+      &apart, &napart, &capapart);
   if (status == ARR_ANSWERED && done)
   {
     /* The merged stretches are numbered anew */
@@ -8766,6 +8805,8 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
   if (status != ARR_ANSWERED)
   {
     pfree(pairs);
+    if (apart != apartbuf)
+      pfree(apart);
     pfree(a.start); pfree(a.end); pfree(a.xtab);
     if (a.vtab)
       pfree(a.vtab);
@@ -8784,6 +8825,24 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
     for (uint32_t k = 0; k < npairs; k++)
       a.alone[pairs[k].i] = a.alone[pairs[k].j] = false;
   }
+  /* With no stretches merged, the pairs that meet nowhere are left out of
+   * those the edges are noded on (#arr_node_all), in their order, where they
+   * are one pair in sixteen or more: a pair left out saves the questions
+   * #arr_meet_curved asks of it, a pair kept costs its copy; the certificate
+   * reads every pair */
+  if (napart && ! done && a.certd == 0.0 && napart >= npairs / 16)
+  {
+    uint32_t kept = apart[0];
+    for (uint32_t m = 0; m < napart; m++)
+    {
+      uint32_t to = (m + 1 < napart) ? apart[m + 1] : npairs;
+      for (uint32_t k = apart[m] + 1; k < to; k++)
+        pairs[kept++] = pairs[k];
+    }
+    npairs = kept;
+  }
+  if (apart != apartbuf)
+    pfree(apart);
   status = arr_finish(&a, pairs, npairs, rings, nrings, owner, sout, nsout);
   arr_stretch_edges_free(&a, ecopy);
   return status;
