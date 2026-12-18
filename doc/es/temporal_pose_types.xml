@@ -1915,14 +1915,18 @@ SELECT tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-
 			<listitem xml:id="tpose_tcomp">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Comparaciones temporales</para>
-				<para>Dos poses temporales son iguales en un instante en que sus posiciones son iguales y sus orientaciones son iguales: los ángulos de las poses 2D, cada ángulo girando por su arco más corto, también a través del corte de los ángulos, y las rotaciones de las poses 3D, cada cuaternión girando por su arco más corto. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos segmentos 3D que permanecen en una misma posición y giran sobre dos ejes se encuentran donde ambos giros alcanzan la única rotación que comparten en una misma fracción del periodo; donde las dos fracciones no pueden distinguirse y no son una misma fracción con un denominador de hasta 2<superscript>20</superscript>, se produce un error.</para>
+				<para>Dos poses temporales son iguales en un instante en que sus posiciones son iguales y sus orientaciones son iguales: los ángulos de las poses 2D, cada ángulo girando por su arco más corto, también a través del corte de los ángulos, y las rotaciones de las poses 3D, cada cuaternión girando por su arco más corto. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos cadenas de poses temporales son iguales en un instante en que tienen el mismo número de eslabones y cada par de eslabones es igual en él, de modo que dos de sus segmentos se encuentran donde cada par de eslabones se encuentra en un mismo instante. Dos segmentos 3D que permanecen en una misma posición y giran sobre dos ejes se encuentran donde ambos giros alcanzan la única rotación que comparten en una misma fracción del periodo; donde las dos fracciones no pueden distinguirse y no son una misma fracción con un denominador de hasta 2<superscript>20</superscript>, se produce un error.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tpose {#=, #&lt;&gt;} tpose → tbool
+{tpose,tposechain} {#=, #&lt;&gt;} {tpose,tposechain} → tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(1 1), 0.4)@2001-01-03)' #= pose 'Pose(Point(1 1), 0.3)';
 -- {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03)}
+SELECT tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-01,
+  PoseChain(Pose(Point(3 0), 0), Pose(Point(1 0), 0))@2001-01-03]' #=
+  posechain 'PoseChain(Pose(Point(1 0), 0), Pose(Point(1 0), 0))';
+-- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-03]}
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.8)@2001-01-03)' #&lt;&gt;
   tpose '[Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.7)@2001-01-03)';
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03)}

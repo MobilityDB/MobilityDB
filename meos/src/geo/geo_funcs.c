@@ -14157,16 +14157,6 @@ wide_frac_grid_sign(const void *ctx, int64 n)
   return wide_frac_cmp(g->ar, &v, g->x);
 }
 
-/* A fraction as a double, read from the fraction and the exponent of each of
- * its terms so that neither overflows where their quotient does not */
-static double
-wide_frac_approx(const WideFrac *x)
-{
-  int ep, eq;
-  double mp = dyadic_wide_frexp(x->p, &ep), mq = dyadic_wide_frexp(x->q, &eq);
-  return x->p->sign * ldexp(mp / mq, ep - eq);
-}
-
 /* The truncation of D x, for x in [0, 1]: the last n with n / D <= x, found
  * by #grid_sign_last from an estimate in doubles */
 static int64

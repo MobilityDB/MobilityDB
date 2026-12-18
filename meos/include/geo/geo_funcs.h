@@ -2495,6 +2495,8 @@ extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
   const DyadicWide *s);
 extern int atan2_niven_class_signed(DyadicWideArena *ar, const DyadicWide *c,
   const DyadicWide *s);
+extern bool atan2_sqrt_eq(DyadicWideArena *ar, const DyadicWide *S1,
+  const DyadicWide *w1, const DyadicWide *S2, const DyadicWide *w2);
 extern bool atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
   const DyadicWide *cd, const DyadicWide *sn, const DyadicWide *cn,
   const DyadicWide *m, const WideFrac *t, long double tval);

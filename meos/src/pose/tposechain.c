@@ -131,42 +131,35 @@ ensure_same_count_tposechaininst(const TInstant *inst1, const TInstant *inst2)
  *****************************************************************************/
 
 /**
- * @brief Return 1 or 0 if a temporal pose chain segment intersects a pose
- * chain during the period defined by the output timestamps
+ * @brief Return 1 if a temporal pose chain segment takes a pose chain
+ * strictly inside its period, at the microsecond nearest to the instant it
+ * takes it, return 0 otherwise
+ * @details A segment meets a value as it meets the segment standing still
+ * at that value (#tposechainsegm_intersection)
  * @param[in] start,end Base values defining the segment
  * @param[in] value Base value
- * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
+ * @param[in] lower,upper Timestamps defining the segment
+ * @param[out] t1,t2 Timestamps defining the resulting period, equal
  */
 int
 tposechainsegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  /* Locate the value in the segment: every link locates at the ratio the
-   * chain moves through, so a chain that differs from the segment in any one
-   * of its links is not on it */
-  long double fraction = posechainsegm_locate(DatumGetPoseChainP(start),
-    DatumGetPoseChainP(end), DatumGetPoseChainP(value));
-  if (fraction < 0.0)
-    return 0;
-  double duration = (double) (upper - lower);
-  *t1 = lower + (TimestampTz) (duration * (double) fraction);
-  if (t2)
-    *t2 = *t1;
-  return 1;
+  return tposechainsegm_intersection(start, end, value, value, lower, upper,
+    t1, t2);
 }
 
 /**
- * @brief Return 1 if two temporal pose chain segments intersect during the
- * period defined by the output timestamps, return 0 otherwise
- * @param[in] start1,end1 Temporal instants defining the first segment
- * @param[in] start2,end2 Temporal instants defining the second segment
+ * @brief Return 1 if two temporal pose chain segments meet strictly inside
+ * their period, at the microsecond nearest to the instant they meet, return
+ * 0 otherwise
+ * @details Two pose chain segments meet where every pair of their links is
+ * one at one instant, decided exactly (#posechainsegm_meet), so the lifting
+ * reads the one chain they take there (#tsegment_meet_decided)
+ * @param[in] start1,end1 Base values defining the first segment
+ * @param[in] start2,end2 Base values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- * @note The candidate instant is derived from the composed position of the
- * two chains; the lifting infrastructure verifies equality of the whole
- * value at the returned timestamp
+ * @param[out] t1,t2 Timestamps defining the resulting period, equal
  */
 int
 tposechainsegm_intersection(Datum start1, Datum end1, Datum start2,
@@ -174,15 +167,12 @@ tposechainsegm_intersection(Datum start1, Datum end1, Datum start2,
   TimestampTz *t2)
 {
   assert(lower < upper); assert(t1); assert(t2);
-  GSERIALIZED *gs1 = posechain_to_point(DatumGetPoseChainP(start1));
-  GSERIALIZED *gs2 = posechain_to_point(DatumGetPoseChainP(end1));
-  GSERIALIZED *gs3 = posechain_to_point(DatumGetPoseChainP(start2));
-  GSERIALIZED *gs4 = posechain_to_point(DatumGetPoseChainP(end2));
-  int result = tgeompointsegm_intersection(PointerGetDatum(gs1),
-    PointerGetDatum(gs2), PointerGetDatum(gs3), PointerGetDatum(gs4),
-    lower, upper, t1, t2);
-  pfree(gs1); pfree(gs2); pfree(gs3); pfree(gs4);
-  return result;
+  if (! posechainsegm_meet(DatumGetPoseChainP(start1),
+      DatumGetPoseChainP(end1), DatumGetPoseChainP(start2),
+      DatumGetPoseChainP(end2), lower, upper, t1))
+    return 0;
+  *t2 = *t1;
+  return 1;
 }
 
 /*****************************************************************************

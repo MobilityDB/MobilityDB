@@ -1554,6 +1554,25 @@ atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
 }
 
 /**
+ * @brief Return true where the angles `atan2(sqrt(S1), w1)` and
+ * `atan2(sqrt(S2), w2)` are one, decided exactly
+ * @details With `S1, S2 >= 0` both angles lie in [0, 180] degrees, and they
+ * are one where their cosines `w / sqrt(w^2 + S)` are one: `w1` and `w2` of
+ * one sign and `w1^2 S2 = w2^2 S1` (#dyadic_wide_product_cmp), the twin of
+ * #atan2_ratio_eq_exact for a ratio of 1
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] S1,w1 The terms of the first angle, `S1 >= 0`
+ * @param[in] S2,w2 The terms of the second angle, `S2 >= 0`
+ */
+bool
+atan2_sqrt_eq(DyadicWideArena *ar, const DyadicWide *S1, const DyadicWide *w1,
+  const DyadicWide *S2, const DyadicWide *w2)
+{
+  return w1->sign == w2->sign && dyadic_wide_product_cmp(ar,
+    dyadic_wide_mul(ar, w1, w1), S2, dyadic_wide_mul(ar, w2, w2), S1) == 0;
+}
+
+/**
  * @brief Return the sign of f - num/den, f the fraction of the great-circle
  * arc from @p p0 to @p p1 at which it crosses the great circle of @p a and
  * @p b, read at constant angular speed, -1, 0 or 1; 2 where undecided

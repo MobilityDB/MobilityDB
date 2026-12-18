@@ -688,7 +688,7 @@ push_event_grow(double t, double **events, int *nevents, int *cap)
  * @brief Append the fraction of a translation at which a vertex moving from
  * @p v1 to @p v2 passes through the point @p p strictly inside it
  * @details The meeting of a moving point and a point at rest is decided
- * exactly (#pointsegm_meet_coord, as #pose_position_locate reads it), and
+ * exactly (#pointsegm_meet_coord, as #pose2dsegm_meet_place reads it), and
  * dated on a coordinate of the vertex that changes sign about the point, as
  * #tgeompointsegm_crossing dates a meeting. A vertex travelling along the
  * line of its edge meets a point on that line at no crossing of the edge,

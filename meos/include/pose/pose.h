@@ -108,53 +108,9 @@ extern Pose *posesegm_interpolate(const Pose *start, const Pose *end,
 extern bool pose_uniform(const Pose *p1, const Pose *p2, const Pose *p3,
   TimestampTz t1, TimestampTz t2, TimestampTz t3);
 extern int pose_split_run(const Pose **poses, int count, Pose **values);
-/**
- * @brief The ratio at which a 2D pose lies along one coordinate of a 2D pose
- * segment, `(v + kn T - v0) / (v1 + kd T - v0)` with `T = 2 M_PI`, each term
- * a sum of doubles held exactly (#pose2dsegm_ratio)
- */
-typedef struct
-{
-  double v0;      /**< The coordinate at the start */
-  double v1;      /**< The coordinate at the end */
-  double v;       /**< The coordinate of the pose located */
-  int kd;         /**< Whole turns added to the end: the angle's shortest turn */
-  int kn;         /**< Whole turns added to the pose: the angle read unwrapped */
-} PoseRatio;
-
-extern int pose_ratio_cmp(const PoseRatio *a, const PoseRatio *b);
-extern bool pose2dsegm_ratio(const Pose *start, const Pose *end,
-  const Pose *value, PoseRatio *ratio);
-extern bool pose2dsegm_meet(const Pose *start1, const Pose *end1,
-  const Pose *start2, const Pose *end2, TimestampTz lower, TimestampTz upper,
-  TimestampTz *t);
-extern bool pose3dsegm_meet(const Pose *start1, const Pose *end1,
-  const Pose *start2, const Pose *end2, TimestampTz lower, TimestampTz upper,
-  TimestampTz *t);
-extern long double pose_ratio_value(const PoseRatio *r);
-
-/**
- * @brief The exact place of a pose on a pose segment (#posesegm_location):
- * the ratio of a coordinate or of the angle (#PoseRatio), or, for a 3D pose
- * whose position stands still, the ratio of the half-angle of its rotation
- * relative to the start to that of the segment's
- */
-typedef struct
-{
-  bool halfangle;   /**< Placed by the ratio of two half-angles */
-  PoseRatio r;      /**< The ratio, where not placed by half-angles */
-  double q1[4];     /**< The quaternion of the start, by half-angles */
-  double q2[4];     /**< That of the end */
-  double q[4];      /**< That of the pose */
-} PoseLocation;
-
-extern bool posesegm_location(const Pose *start, const Pose *end,
-  const Pose *value, PoseLocation *loc);
-extern long double pose_location_value(const PoseLocation *loc);
-extern int pose_location_cmp(const PoseLocation *loc, int64 m, double half,
-  int64 d);
-extern long double posesegm_locate(const Pose *start, const Pose *end,
-  const Pose *value);
+extern bool posesegms_meet(const Pose **start1, const Pose **end1,
+  const Pose **start2, const Pose **end2, int count, TimestampTz lower,
+  TimestampTz upper, TimestampTz *t);
 
 /* Input/output functions */
 
