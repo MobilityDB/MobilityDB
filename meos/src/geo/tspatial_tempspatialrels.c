@@ -2297,15 +2297,23 @@ tdwithin_geogsegm_cross(TDwithinRun *run, bool value, TimestampTz t,
  * read about each crossing #geogsegmpair_crossings finds
  * @param[in] inend Whether the two are within the distance at the values of
  * the instants ending the segment, read where @p upper_inc
+ * @param[in] beyond True for two segments proved beyond the distance over
+ * the whole segment (#geog_segms_beyond), which are never within it
  */
 static bool
 tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   TimestampTz lower, TimestampTz upper, bool lower_inc, bool upper_inc,
-  bool inend, TDwithinRun *run)
+  bool inend, bool beyond, TDwithinRun *run)
 {
   TimestampTz prev = lower;
   bool previnc = false, value;
-  if (sp->sphere)
+  if (beyond)
+  {
+    value = false;
+    if (lower_inc)
+      tdwithin_run_add(run, BoolGetDatum(value), lower, lower, true, true);
+  }
+  else if (sp->sphere)
   {
     int64 dated[GEOG_DWITHIN_MAXCROSS];
     bool after[GEOG_DWITHIN_MAXCROSS];
@@ -2436,20 +2444,25 @@ tdwithin_geogpoints_segm(void *ctx, Datum sv1, Datum ev1,
   sp->e1 = linear1 ? *DATUM_POINT2D_P(ev1) : sp->s1;
   sp->s2 = *DATUM_POINT2D_P(sv2);
   sp->e2 = linear2 ? *DATUM_POINT2D_P(ev2) : sp->s2;
+  /* Two segments proved beyond the distance over the whole segment are
+   * never within it, read before their great circles are set */
+  bool beyond = geog_segms_beyond(&sp->s1, &sp->e1, &sp->s2, &sp->e2, dist,
+    sp->s.a, sp->s.b);
   /* The distance at the end of the last segment is the one of the values
    * of the two instants, which a step segment reaches only there */
   Datum inend = BoolGetDatum(false);
   if (upper_inc && ! tdwithin_geogpoints_inst(ctx, ev1, ev2, &inend))
     return false;
-  if (! geogsegm_circle(&sp->s1, &sp->e1, &sp->A1, &sp->C1, &sp->om1) ||
-      ! geogsegm_circle(&sp->s2, &sp->e2, &sp->A2, &sp->C2, &sp->om2))
+  if (! beyond &&
+      (! geogsegm_circle(&sp->s1, &sp->e1, &sp->A1, &sp->C1, &sp->om1) ||
+       ! geogsegm_circle(&sp->s2, &sp->e2, &sp->A2, &sp->C2, &sp->om2)))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "A segment between antipodal positions states no great circle");
     return false;
   }
   if (! tdwithin_geogsegm_run(sp, dist, lower, upper, lower_inc, upper_inc,
-      DatumGetBool(inend), run))
+      DatumGetBool(inend), beyond, run))
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
       "The crossings of the distance of two geography points could not "
@@ -2666,7 +2679,7 @@ geogsegmgeog_dist(const GeogSegmGeog *sg, double f)
  * @details The sinusoid is rho cos(om f - phi), which takes c at
  * om f = phi -+ acos(c / rho), every angle being taken modulo 2 pi
  */
-static void
+void
 geogsegm_sinusoid_roots(double a, double b, double c, double om,
   double *frac, int *nfrac)
 {

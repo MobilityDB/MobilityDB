@@ -1121,6 +1121,8 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n, bool *result);
+extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double radius, int64 D, bool *in0, int64 *dated, bool *after,
@@ -1129,6 +1131,10 @@ extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
+/* The fractions of a geography segment at which a sinusoid of the fraction
+ * takes a value (tspatial_tempspatialrels.c) */
+extern void geogsegm_sinusoid_roots(double a, double b, double c, double om,
+  double *frac, int *nfrac);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
 extern int angle_step_turns(double a0, double a1);
 extern int rigid_convex_apart(const double *axy, int na,
