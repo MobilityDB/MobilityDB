@@ -132,10 +132,12 @@ trgeoseqset_make1_exp(const GSERIALIZED *geom, TSequence **sequences,
   if (solid)
     geom = solid;
 
-  /* Normalize the array of sequences */
+  /* Normalize the array of sequences, which is itself where no two
+   * consecutive sequences join (#tseqarr_join_any) */
   TSequence **normseqs = (TSequence **) sequences;
   int newcount = count;
-  if (normalize && count > 1)
+  bool norm = normalize && count > 1 && tseqarr_join_any(sequences, count);
+  if (norm)
     normseqs = tseqarr_normalize(sequences, count, &newcount);
 
   /* Get the bounding box size */
@@ -206,7 +208,7 @@ trgeoseqset_make1_exp(const GSERIALIZED *geom, TSequence **sequences,
   memcpy(((char *) result) + pdata + pos, geom_from, VARSIZE(geom_from));
   (TSEQUENCESET_OFFSETS_PTR(result))[newcount] = pos;
 
-  if (normalize && count > 1)
+  if (norm)
     pfree_array((void **) normseqs, newcount);
   if (solid)
     pfree(solid);

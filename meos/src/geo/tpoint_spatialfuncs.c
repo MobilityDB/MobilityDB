@@ -1621,32 +1621,8 @@ geog_dwithin_within_sign(const void *ctx, int64 n)
 }
 
 /**
- * @brief Add the crossing of the distance between the microseconds @p a and
- * @p b, where the two are within it or not as @p wa and @p wb state and at
- * most one crossing lies, dated as every within form dates one
- * (#grid_sign_within)
- * @return False where a sign is not decided or @p maxcross crossings are
- * already held
- */
-static bool
-geog_dwithin_grid_cross(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
-  bool wb, int64 *dated, bool *after, int *count, int maxcross)
-{
-  if (wa == wb)
-    return true;
-  if (*count == maxcross)
-    return false;
-  if (! grid_sign_within(g, &geog_dwithin_within_sign, a, b,
-      (double) (a + (b - a) / 2), ! wa, &dated[*count]))
-    return false;
-  after[(*count)++] = wb;
-  return true;
-}
-
-/**
- * @brief Add the crossings of the distance between the microseconds @p a and
- * @p b of a grid, at which the two segments are within it or not as @p wa
- * and @p wb state, in increasing order
+ * @brief Return what the node of the within walk (#dwithin_walk) of a grid
+ * reads of the microseconds [@p a, @p b], at their middle @p m
  * @details The function h of #geog_dwithin_grid_h is read at the middle m of
  * the interval with its bound. With V a bound on |P1' - P2'| over the
  * interval, |P1' - P2'| at m plus w2 times the half width, and R a bound on
@@ -1654,18 +1630,14 @@ geog_dwithin_grid_cross(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
  * 2 R V and |h''| at most 2 (V^2 + R w2): no crossing lies in the interval
  * where |h(m)| exceeds 2 R V times the half width, and at most one where
  * |h'(m)| exceeds 2 (V^2 + R w2) times it, which a search on the exact signs
- * of the microseconds then dates (#geog_dwithin_grid_cross)
- * @return False where a sign is not decided or more than @p maxcross
- * crossings are found
+ * of the microseconds then dates (#grid_sign_within)
  */
-static bool
-geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
-  bool wb, int64 *dated, bool *after, int *count, int maxcross)
+static DWithinNode
+geog_dwithin_grid_node(const void *ctx, int64 a, int64 m, int64 b,
+  bool cross, double *est, int *side)
 {
-  if (b - a <= 1)
-    return geog_dwithin_grid_cross(g, a, b, wa, wb, dated, after, count,
-      maxcross);
-  int64 m = a + (b - a) / 2;
+  const GeogDWithinGrid *g = (const GeogDWithinGrid *) ctx;
+  (void) cross;
   BoundedDouble dp[3], dv[3];
   geog_dwithin_grid_diff(g, geog_dwithin_grid_frac(g, m), dp, dv);
   BoundedDouble h = geog_dwithin_grid_h(g, dp);
@@ -1684,22 +1656,17 @@ geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
   double R = (sqrt(rp) * up + V * hw) * up;
   if (isfinite(h.v) && isfinite(h.e) && isfinite(R) &&
       fabs(h.v) - h.e > 2.0 * R * V * hw * up)
-    return true;
+    return DWITHIN_NODE_NONE;
   if (isfinite(dh.v) && isfinite(dh.e) &&
       2.0 * (fabs(dh.v) - dh.e) > 2.0 * (V * V + R * g->w2) * hw * up)
   {
     /* Monotone over the interval: no crossing where the ends agree, else
      * one */
-    return geog_dwithin_grid_cross(g, a, b, wa, wb, dated, after, count,
-      maxcross);
+    *est = (double) m;
+    return DWITHIN_NODE_ONE;
   }
-  int sm = geog_dwithin_grid_sign(g, m);
-  if (sm < 0)
-    return false;
-  return geog_dwithin_grid_walk(g, a, m, wa, sm == 1, dated, after, count,
-      maxcross) &&
-    geog_dwithin_grid_walk(g, m, b, sm == 1, wb, dated, after, count,
-      maxcross);
+  *side = geog_dwithin_grid_sign(g, m);
+  return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
 }
 
 /**
@@ -1717,7 +1684,7 @@ geog_dwithin_grid_walk(const GeogDWithinGrid *g, int64 a, int64 b, bool wa,
  * microsecond is the exact one (#geog_motion_dwithin_at_exact), so that a
  * within period holds exactly the whole microseconds at which the two are
  * within, as #point_motion_dwithin_period_exact states a planar one, and a
- * touch between two microseconds states no instant (#geog_dwithin_grid_walk)
+ * touch between two microseconds states no instant (#dwithin_walk)
  * @param[in] a0,a1 Ends of the first segment, longitude and latitude
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in the units of @p radius, positive
@@ -1744,8 +1711,10 @@ geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
     return -1;
   *in0 = (s0 == 1);
   int count = 0;
-  if (! g.all && ! geog_dwithin_grid_walk(&g, 0, D, s0 == 1, s1 == 1, dated,
-      after, &count, maxcross))
+  DWithinWalker w = { &g, &geog_dwithin_grid_node, &geog_dwithin_within_sign,
+    NULL };
+  if (! g.all && ! dwithin_walk(&w, 0, D, s0 == 1, s1 == 1, dated, after,
+      &count, maxcross))
     return -1;
   return count;
 }
