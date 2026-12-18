@@ -184,16 +184,26 @@ tposesegm_intersection_value(Datum start, Datum end, Datum value,
  * @param[in] start2,end2 Temporal instants defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
  * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- * @note The candidate instant is derived from the position component by
- * delegating to #tgeompointsegm_intersection; the lifting infrastructure
- * verifies full pose equality (position + rotation) at the returned
- * timestamp.
+ * @details Two 2D pose segments meet where their positions and their angles
+ * are one, decided exactly and dated at the microsecond nearest to it
+ * (#pose2dsegm_meet), so the lifting reads the one pose they take there
+ * (#tsegment_meet_decided). For 3D poses the candidate instant is that of
+ * the positions (#tgeompointsegm_intersection), at which the lifting
+ * compares the two poses
  */
 int
 tposesegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
   assert(lower < upper); assert(t1); assert(t2);
+  if (! MEOS_FLAGS_GET_Z(DatumGetPoseP(start1)->flags))
+  {
+    if (! pose2dsegm_meet(DatumGetPoseP(start1), DatumGetPoseP(end1),
+        DatumGetPoseP(start2), DatumGetPoseP(end2), lower, upper, t1))
+      return 0;
+    *t2 = *t1;
+    return 1;
+  }
   GSERIALIZED *gs1 = pose_to_point(DatumGetPoseP(start1));
   GSERIALIZED *gs2 = pose_to_point(DatumGetPoseP(end1));
   GSERIALIZED *gs3 = pose_to_point(DatumGetPoseP(start2));

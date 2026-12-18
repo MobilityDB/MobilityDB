@@ -428,51 +428,15 @@ dist_rest_segment(double cx, double cy, double r1, double r2, const Edge *e,
 }
 
 /**
- * @brief Bound in doubles the distance of a point to a segment less a radius
- * @details With `w` the point less the start of the segment and `u` the
- * segment, the distance `D` of the point to the segment is that to the point
- * at the
- * clamped parameter `(w . u) / (u . u)`. In doubles, with `e` the unit
- * roundoff 2^-53, the differences `w` and `u` are within `e` of their values
- * in each coordinate, and `D` moves by no more than they do; the dot product
- * is within `2e |w| |u|` of its value, so the parameter is within
- * `(2e |w| + 3e |u|) / |u|` of it, and `D` is `|u|`-Lipschitz in the
- * parameter and least at the exact one, so the clamp of the rounded
- * parameter lands within `2e |w| + 3e |u|` above `D`; the foot is within
- * `2e (|w| + |u|)` of where it should be, and the root of the rounded sum of
- * squares within `2e` of it relatively. Less the radius, the computed value
- * is within `8e (|w|_1 + |u|_1) + 3e (D + r)` of `D - r`. What the exact
- * kernels answer, the double nearest `D - r` where the disc stands clear and
- * the rounded distance less the radius where it does not
- * (#dist_rest_point, #dist_rest_segment), lies within as much of `D - r`
- * again, so the bounds stand `32 DBL_EPSILON` times those magnitudes on
- * either side, four times what the two together need. The same holds for
- * #point_segment_distance_offset_exact, the double nearest `D - r` where the
- * point stands farther than the radius from the segment.
- * @param[in] px,py The point
- * @param[in] ax,ay,bx,by The segment
- * @param[in] r The radius, not negative
- * @param[out] lo,hi The bounds
- * @return false where a magnitude leaves the range in which every product
- * above is a normal double, which leaves the distance to the exact kernels
+ * @brief Bound in doubles the distance of a 2D point to a segment less a
+ * radius, given by their coordinates (#point_segment_bounds)
  */
 static pg_attribute_always_inline bool
-point_segment_bounds(double px, double py, double ax, double ay, double bx,
+point_segment_bounds_xy(double px, double py, double ax, double ay, double bx,
   double by, double r, double *lo, double *hi)
 {
-  double wx = px - ax, wy = py - ay;
-  double ux = bx - ax, uy = by - ay;
-  double w1 = fabs(wx) + fabs(wy), u1 = fabs(ux) + fabs(uy);
-  double m = fmax(w1, fmax(u1, r));
-  if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-480))
-    return false;
   const double p[2] = {px, py}, a[2] = {ax, ay}, b[2] = {bx, by};
-  double d = sqrt(point_segment_distance_sqr_approx(p, a, b, 2));
-  double v = d - r;
-  double delta = 32.0 * DBL_EPSILON * (w1 + u1 + d + r);
-  *lo = v - delta;
-  *hi = v + delta;
-  return true;
+  return point_segment_bounds(p, a, b, 2, r, lo, hi);
 }
 
 /**
@@ -493,7 +457,7 @@ bool
 dist_rest_bounds(double cx, double cy, double r1, double r2, const Edge *e,
   double *lo, double *hi)
 {
-  return point_segment_bounds(cx, cy, e->x1, e->y1, e->x2, e->y2,
+  return point_segment_bounds_xy(cx, cy, e->x1, e->y1, e->x2, e->y2,
     (r2 > r1) ? r2 : r1, lo, hi);
 }
 
@@ -514,18 +478,38 @@ dist_rest_bounds(double cx, double cy, double r1, double r2, const Edge *e,
  * position of an edge end along it (#point_segment_param_exact), read for
  * the end that reaches it. Where the squares are not
  * compared, each of the four is rounded, and rounding is monotone, so the
- * least of them is the double nearest the least distance
+ * least of them is the double nearest the least distance. The event of the
+ * distance whose exact fraction the instant rounds is set in @p argev
+ * (#point_motion_edge_event): the crossing of the line of the edge, or the
+ * closest approach to an end of the edge where the path runs along it from
+ * that end or the least is reached at it, and -1 at an end of the path
  */
 static double
 dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
-  const Edge *e, double *argt)
+  const Edge *e, double *argt, int *argev)
 {
-  IntersectResult meet = linesegm_intersect(cx1, cy1, cx2, cy2, e->x1, e->y1,
-    e->x2, e->y2);
+  double lo[4];
+  IntersectResult meet = linesegm_intersect_at(cx1, cy1, cx2, cy2, e->x1,
+    e->y1, e->x2, e->y2, lo);
   if (meet.type != INTERSECT_NONE)
   {
     if (argt)
       *argt = meet.t0;
+    if (argev)
+    {
+      /* Where an end of the edge lies off the line of the path the meeting
+       * is the crossing of the line of the edge, as #linesegm_intersect_at
+       * tells; along it the first shared point is the start of the path or
+       * an end of the edge */
+      if (cross_product_sign(cx1, cy1, cx2, cy2, cx1, cy1, e->x1, e->y1) != 0 ||
+          cross_product_sign(cx1, cy1, cx2, cy2, cx1, cy1, e->x2, e->y2) != 0)
+        *argev = EDGE_EVENT_LINE;
+      else if (lo[0] == cx1 && lo[1] == cy1)
+        *argev = -1;
+      else
+        *argev = (lo[0] == e->x1 && lo[1] == e->y1) ?
+          EDGE_EVENT_NEAR_START : EDGE_EVENT_NEAR_END;
+    }
     return 0.0;
   }
   const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
@@ -556,6 +540,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
     if (argt)
       *argt = (moves && w >= 2) ?
         point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
+    if (argev)
+      *argev = (moves && w >= 2) ? EDGE_EVENT_NEAR_START + (w - 2) : -1;
     return point_segment_distance_offset_exact(pt[w][0], pt[w][1], pt[w][2],
       2, 0.0);
   }
@@ -574,6 +560,8 @@ dist_moving_segment(double cx1, double cy1, double cx2, double cy2,
   if (argt)
     *argt = (moves && w >= 2) ?
       point_segment_param_exact(at[w], c1, c2, 2, NULL) : t[w];
+  if (argev)
+    *argev = (moves && w >= 2) ? EDGE_EVENT_NEAR_START + (w - 2) : -1;
   return cand[w];
 }
 
@@ -617,7 +605,7 @@ dist_moving_offset(double cx1, double cy1, double cx2, double cy2,
         pt[w][2], 2, r);
       if (clear > 0.0)
         return clear;
-      return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL) - r;
+      return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL, NULL) - r;
     }
     double clear = fmin(
       fmin(point_segment_distance_offset_exact(c1, a, b, 2, r),
@@ -627,7 +615,7 @@ dist_moving_offset(double cx1, double cy1, double cx2, double cy2,
     if (clear > 0.0)
       return clear;
   }
-  return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL) - r;
+  return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL, NULL) - r;
 }
 
 /**
@@ -711,13 +699,13 @@ dist_moving_bounds(double cx1, double cy1, double cx2, double cy2, double r,
   if (meet.type != INTERSECT_NONE)
     return false;
   double l[4], h[4];
-  if (! point_segment_bounds(cx1, cy1, e->x1, e->y1, e->x2, e->y2, r, &l[0],
+  if (! point_segment_bounds_xy(cx1, cy1, e->x1, e->y1, e->x2, e->y2, r, &l[0],
         &h[0]) ||
-      ! point_segment_bounds(cx2, cy2, e->x1, e->y1, e->x2, e->y2, r, &l[1],
+      ! point_segment_bounds_xy(cx2, cy2, e->x1, e->y1, e->x2, e->y2, r, &l[1],
         &h[1]) ||
-      ! point_segment_bounds(e->x1, e->y1, cx1, cy1, cx2, cy2, r, &l[2],
+      ! point_segment_bounds_xy(e->x1, e->y1, cx1, cy1, cx2, cy2, r, &l[2],
         &h[2]) ||
-      ! point_segment_bounds(e->x2, e->y2, cx1, cy1, cx2, cy2, r, &l[3],
+      ! point_segment_bounds_xy(e->x2, e->y2, cx1, cy1, cx2, cy2, r, &l[3],
         &h[3]))
     return false;
   *lo = fmin(fmin(l[0], l[1]), fmin(l[2], l[3]));
@@ -760,9 +748,9 @@ dist_varying_bounds(double cx1, double cy1, double cx2, double cy2,
     if (meet.type != INTERSECT_NONE)
       return false;
     double l1, h1, l2, h2;
-    if (! point_segment_bounds(cx1, cy1, a[0], a[1], b[0], b[1], r1, &l1,
+    if (! point_segment_bounds_xy(cx1, cy1, a[0], a[1], b[0], b[1], r1, &l1,
           &h1) ||
-        ! point_segment_bounds(cx2, cy2, a[0], a[1], b[0], b[1], r2, &l2,
+        ! point_segment_bounds_xy(cx2, cy2, a[0], a[1], b[0], b[1], r2, &l2,
           &h2))
       return false;
     l = fmin(l1, l2);
@@ -948,7 +936,7 @@ dist_segm_edge_mindist_below(double cx1, double cy1, double cx2, double cy2,
   }
   /* A point moving against the edge */
   if (r1 == 0.0 && r2 == 0.0)
-    return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL);
+    return dist_moving_segment(cx1, cy1, cx2, cy2, e, NULL, NULL);
   /* A circular buffer of constant radius moving against the edge */
   if (r1 == r2)
     return dist_moving_offset(cx1, cy1, cx2, cy2, e, r1);
@@ -1209,12 +1197,15 @@ dist_segm_arc_mindist(double cx1, double cy1, double cx2, double cy2,
 
 /**
  * @brief Minimum of [ dist(c(t), edge) - r(t) ] for t in [0,1] together
- * with the argument t that attains it (mirrors #dist_segm_edge_mindist)
+ * with the argument t that attains it (mirrors #dist_segm_edge_mindist), and
+ * in @p out_ev the event of #dist_moving_segment for a moving point, -1
+ * otherwise
  */
 static double
 dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
-  double r2, const Edge *e, double *out_t)
+  double r2, const Edge *e, double *out_t, int *out_ev)
 {
+  *out_ev = -1;
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
   const double ax = e->x1, ay = e->y1, bx = e->x2, by = e->y2;
   /* A centre at rest and a point, a degenerate edge, are a pair of points */
@@ -1225,7 +1216,7 @@ dist_segm_edge_dt(double cx1, double cy1, double cx2, double cy2, double r1,
     return dist_rest_segment(cx1, cy1, r1, r2, e, out_t);
   /* A point moving against the edge */
   if (r1 == 0.0 && r2 == 0.0)
-    return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t);
+    return dist_moving_segment(cx1, cy1, cx2, cy2, e, out_t, out_ev);
   return dist_segm_edge_walk(cx1, cy1, cx2, cy2, r1, r2, e, out_t);
 }
 
@@ -1608,7 +1599,7 @@ dist_nad_held(DistCands *n, const void *payload)
 void
 dist_nad_init(DistCands *n)
 {
-  dist_cands_init(n, sizeof(DistNadCand), 0.0, DBL_MAX);
+  dist_cands_init(n, sizeof(DistNadCand), DIST_MIN, 0.0, DBL_MAX);
   return;
 }
 
@@ -1674,9 +1665,9 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
     const double c1[2] = {cx1, cy1}, c2[2] = {cx2, cy2};
     double l[2], h[2];
     if (r1 != r2 || ! arc_distance_offset_lower(c1, c2, e, r1, lo) ||
-        ! point_segment_bounds(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, &l[0],
+        ! point_segment_bounds_xy(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, &l[0],
           &h[0]) ||
-        ! point_segment_bounds(e->x2, e->y2, cx1, cy1, cx2, cy2, r1, &l[1],
+        ! point_segment_bounds_xy(e->x2, e->y2, cx1, cy1, cx2, cy2, r1, &l[1],
           &h[1]))
       return false;
     *hi = fmin(h[0], h[1]);
@@ -1686,7 +1677,7 @@ dist_unit_nad_bounds(double cx1, double cy1, double cx2, double cy2,
     bounded = dist_rest_bounds(cx1, cy1, r1, r2, e, lo, hi);
   else if (r1 == r2 && e->x1 == e->x2 && e->y1 == e->y2)
     /* A point, a degenerate edge, against the path of the centre */
-    bounded = point_segment_bounds(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, lo,
+    bounded = point_segment_bounds_xy(e->x1, e->y1, cx1, cy1, cx2, cy2, r1, lo,
       hi);
   else if (r1 == r2)
     bounded = dist_moving_bounds(cx1, cy1, cx2, cy2, r1, e, lo, hi);
@@ -1862,10 +1853,11 @@ dist_disc_nad(double cx, double cy, double r, const DistGeom *g)
 
 /**
  * @brief Record in a witness the edge @p e that a unit reaches at the
- * distance @p m at the fraction @p t of the unit
+ * distance @p m at the fraction @p t of the unit, the exact fraction that of
+ * the event @p ev of a moving point (#dist_moving_segment), -1 where none
  */
 typedef void (*DistUnitImprove)(void *w, const DistUnit *u, const Edge *e,
-  double m, double t);
+  double m, double t, int ev);
 
 /**
  * @brief Walk the edges of a geometry that a unit may come nearer to than the
@@ -1921,12 +1913,13 @@ dist_segm_witness_walk(const DistUnit *u, const DistGeom *g, const double *wd,
           continue;
       }
       double t;
+      int ev = -1;
       double m = (e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC) ?
         dist_segm_arc_dt(cx1, cy1, cx2, cy2, u->r1, u->r2, e, &t) :
-        dist_segm_edge_dt(cx1, cy1, cx2, cy2, u->r1, u->r2, e, &t);
+        dist_segm_edge_dt(cx1, cy1, cx2, cy2, u->r1, u->r2, e, &t, &ev);
       if (! *wset || m < *wd)
       {
-        improve(w, u, e, m, t);
+        improve(w, u, e, m, t, ev);
         thr2 = dist_unit_thr2(m, rmax);
       }
     }
@@ -1940,7 +1933,7 @@ dist_segm_witness_walk(const DistUnit *u, const DistGeom *g, const double *wd,
  */
 static void
 dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
-  double t)
+  double t, int ev UNUSED)
 {
   DistShortLine *w = (DistShortLine *) wv;
   const double cx1 = u->cx1, cy1 = u->cy1, cx2 = u->cx2, cy2 = u->cy2,
@@ -2098,15 +2091,29 @@ dist_shortline_rest(const double *c, double r, const GSERIALIZED *gs)
 /**
  * @brief Record in a nearest-approach witness the instant at the fraction
  * @p t of the unit
+ * @details The instant of an event of a moving point is the microsecond
+ * nearest to its exact fraction, a tie going to the even timestamp, the bound
+ * where that microsecond is one (#point_motion_edge_event), so a crossing
+ * carries the instant the temporal distance dates it at; an end of the unit
+ * is its own instant
  */
 static void
-dist_nai_improve(void *wv, const DistUnit *u, const Edge *e UNUSED, double m,
-  double t)
+dist_nai_improve(void *wv, const DistUnit *u, const Edge *e, double m,
+  double t, int ev)
 {
   DistNai *w = (DistNai *) wv;
   if (t < 0.0) t = 0.0; else if (t > 1.0) t = 1.0;
   w->d = m;
   w->t = u->t1 + (TimestampTz) ((double) (u->t2 - u->t1) * t);
+  if (ev >= 0 && u->t1 < u->t2)
+  {
+    const double p0[2] = {u->cx1, u->cy1}, p1[2] = {u->cx2, u->cy2};
+    double f;
+    /* The instant is set where the event lies strictly inside the unit,
+     * whether its nearest microsecond is interior or a bound */
+    (void) point_motion_edge_event(p0, p1, u->t1, u->t2, e, (EdgeEvent) ev,
+      &w->t, &f);
+  }
   w->set = true;
 }
 
@@ -2367,8 +2374,11 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
 /**
  * @brief Set the coordinates of a point, as #datum_pt_distance2d and
  * #datum_pt_distance3d read them
+ * @param[in] point Point
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] c Coordinates
  */
-static void
+void
 point_coords_get(Datum point, int ndims, double *c)
 {
   if (ndims == 3)
@@ -2442,12 +2452,12 @@ tgeompointseq_distance_point(const TSequence *seq, const double *q, int ndims)
     point_coords_get(tinstant_value_p(inst2), ndims, b);
     instants[n++] = tinstant_make(Float8GetDatum(
       point_distance_exact(a, q, ndims)), T_TFLOAT, inst1->t);
-    int64 m;
-    if (point_segment_nearest_microsecond(q, a, b, ndims,
-        (int64) (inst2->t - inst1->t), &m))
+    TimestampTz t;
+    if (point_segment_nearest_microsecond(q, a, b, ndims, inst1->t, inst2->t,
+        &t))
       instants[n++] = tinstant_make(Float8GetDatum(
         point_segment_distance_offset_exact(q, a, b, ndims, 0.0)), T_TFLOAT,
-        inst1->t + (TimestampTz) m);
+        t);
     inst1 = inst2;
     memcpy(a, b, sizeof(a));
   }

@@ -52,6 +52,7 @@
 #include <meos_error.h>
 /* PostGIS */
 #include <liblwgeom.h>
+#include <measures.h> /* DIST_MIN and DIST_MAX */
 #include <gserialized2.h>
 /* MEOS */
 #include <meos.h>
@@ -262,6 +263,33 @@ typedef struct
   EdgeType etype;                /**< Edge type */
 } Edge;
 
+/**
+ * @brief The events of the distance of a point moving along a segment to an
+ * edge, the fractions of the segment at which that distance may turn
+ * (#point_motion_edge_event)
+ */
+typedef enum
+{
+  EDGE_EVENT_NEAR_START,  /**< Closest approach to the first end */
+  EDGE_EVENT_NEAR_END,    /**< Closest approach to the second end */
+  EDGE_EVENT_LINE,        /**< Crossing of the line of the edge */
+  EDGE_EVENT_FOOT_START,  /**< Foot of the point over the first end */
+  EDGE_EVENT_FOOT_END,    /**< Foot of the point over the second end */
+} EdgeEvent;
+
+/**
+ * @brief Where an exact reading of a point moving along a segment is taken:
+ * at the integer timestamp @p t, or, where @p e is not NULL, at the event
+ * @p which of its distance to the edge @p e (#point_motion_edge_event)
+ */
+typedef struct
+{
+  const Edge *e;        /**< Edge of the event, NULL for a timestamp */
+  EdgeEvent which;      /**< Event */
+  TimestampTz s0, s1;   /**< Timestamps of the ends of the segment */
+  TimestampTz t;        /**< Timestamp read where @p e is NULL */
+} MotionAt;
+
 /** Most periods one edge gives #motion_edges_dwithin_periods: an arc gives
  * one for each of its ends and three on each of the two parts its wedge
  * may take of a segment, where its quartic is not positive */
@@ -415,7 +443,8 @@ extern double point_distance_offset_exact(const double *p, const double *q,
 extern double point_distance_offset_sum_exact(const double *p,
   const double *q, int ndims, double r1, double r2);
 extern bool point_segment_nearest_microsecond(const double *p, const double *a,
-  const double *b, int ndims, int64 D, int64 *n);
+  const double *b, int ndims, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t);
 extern void point_segment_shortestline_exact(const double *c, double r,
   const double *a, const double *b, double *sx, double *sy, double *ex,
   double *ey);
@@ -524,6 +553,57 @@ point_segment_distance_sqr_approx(const double *p, const double *a,
     result += dd * dd;
   }
   return result;
+}
+
+/**
+ * @brief Bound in doubles the distance of a point to a segment less a radius
+ * @details In two or three coordinates. With `w` the point less the start of the segment and `u` the
+ * segment, the distance `D` of the point to the segment is that to the point
+ * at the
+ * clamped parameter `(w . u) / (u . u)`. In doubles, with `e` the unit
+ * roundoff 2^-53, the differences `w` and `u` are within `e` of their values
+ * in each coordinate, and `D` moves by no more than they do; the dot product
+ * is within `2e |w| |u|` of its value, `3e |w| |u|` in three coordinates, so the parameter is within
+ * `(2e |w| + 3e |u|) / |u|` of it, and `D` is `|u|`-Lipschitz in the
+ * parameter and least at the exact one, so the clamp of the rounded
+ * parameter lands within `2e |w| + 3e |u|` above `D`; the foot is within
+ * `2e (|w| + |u|)` of where it should be, and the root of the rounded sum of
+ * squares within `2e` of it relatively. Less the radius, the computed value
+ * is within `8e (|w|_1 + |u|_1) + 3e (D + r)` of `D - r`. What the exact
+ * kernels answer, the double nearest `D - r` where the disc stands clear and
+ * the rounded distance less the radius where it does not
+ * (#dist_rest_point, #dist_rest_segment), lies within as much of `D - r`
+ * again, so the bounds stand `32 DBL_EPSILON` times those magnitudes on
+ * either side, four times what the two together need. The same holds for
+ * #point_segment_distance_offset_exact, the double nearest `D - r` where the
+ * point stands farther than the radius from the segment.
+ * @param[in] p The point
+ * @param[in] a,b The two ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[in] r The radius, not negative
+ * @param[out] lo,hi The bounds
+ * @return false where a magnitude leaves the range in which every product
+ * above is a normal double, which leaves the distance to the exact kernels
+ */
+static pg_attribute_always_inline bool
+point_segment_bounds(const double *p, const double *a, const double *b,
+  int ndims, double r, double *lo, double *hi)
+{
+  double w1 = 0.0, u1 = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    w1 += fabs(p[i] - a[i]);
+    u1 += fabs(b[i] - a[i]);
+  }
+  double m = fmax(w1, fmax(u1, r));
+  if (! (m <= 0x1p480) || (m > 0.0 && m < 0x1p-480))
+    return false;
+  double d = sqrt(point_segment_distance_sqr_approx(p, a, b, ndims));
+  double v = d - r;
+  double delta = 32.0 * DBL_EPSILON * (w1 + u1 + d + r);
+  *lo = v - delta;
+  *hi = v + delta;
+  return true;
 }
 
 /**
@@ -687,7 +767,10 @@ typedef bool (*DistCandsAnswer)(struct DistCands *s, const void *payload);
  * answer: the least is the least exact distance answered, and a candidate
  * whose lower bound exceeds an upper bound of the least cannot be less than
  * it. Every distance answered may be the distance of its candidate less the
- * radius @p r; the bounds are those of the distance itself.
+ * radius @p r; the bounds are those of the distance itself. In the mode
+ * #DIST_MAX it is the running maximum: every distance is held negated, its
+ * bounds by #dist_cands_push and its answer by the caller's answer, so the
+ * least held is the greatest distance, as liblwgeom's `DISTPTS` reads its mode
  */
 typedef struct DistCands
 {
@@ -699,6 +782,7 @@ typedef struct DistCands
   size_t size;                   /**< Size of a payload */
   int ncand;                     /**< Number of candidates held */
   int maxcand;                   /**< Room for candidates */
+  int mode;                      /**< #DIST_MIN or #DIST_MAX */
   double r;                      /**< Radius taken off every distance */
   double minhi;                  /**< Least upper bound of the distance of a
                                       candidate */
@@ -711,20 +795,25 @@ extern void dist_cands_grow(DistCands *s);
 extern void dist_cands_drop(DistCands *s);
 
 /**
- * @brief Set up a running minimum of candidates of payloads of @p size bytes,
- * at most #DIST_CANDS_PAYLOAD doubles, @p minhi seeding the least upper bound
+ * @brief Set up a running minimum, or maximum in the mode #DIST_MAX
+ * @details Its candidates have payloads of @p size bytes, at most
+ * #DIST_CANDS_PAYLOAD doubles; @p minhi seeds the least upper bound, the
+ * greatest lower bound of a maximum
+ * @pre The radius @p r is 0 in the mode #DIST_MAX
  */
 static inline void
-dist_cands_init(DistCands *s, size_t size, double r, double minhi)
+dist_cands_init(DistCands *s, size_t size, int mode, double r, double minhi)
 {
   assert(size <= DIST_CANDS_PAYLOAD * sizeof(double));
+  assert(mode == DIST_MIN || (mode == DIST_MAX && r == 0.0));
   s->cand = s->stack;
   s->payload = s->pstack;
   s->size = size;
   s->ncand = 0;
   s->maxcand = DIST_CANDS_STACK;
+  s->mode = mode;
   s->r = r;
-  s->minhi = minhi;
+  s->minhi = mode * minhi;
   s->best = INFINITY;
   return;
 }
@@ -752,10 +841,17 @@ dist_cands_payload(const DistCands *s, int i)
 /**
  * @brief Hold a candidate of lower bound @p lo and upper bound @p hi, and
  * return the room of its payload, which the caller fills
+ * @details A running maximum holds the bounds negated, `-hi` below `-lo`
  */
 static inline void *
 dist_cands_push(DistCands *s, double lo, double hi)
 {
+  if (s->mode == DIST_MAX)
+  {
+    double t = lo;
+    lo = - hi;
+    hi = - t;
+  }
   if (s->ncand == s->maxcand)
     dist_cands_grow(s);
   DistCand *c = &s->cand[s->ncand];
@@ -834,14 +930,15 @@ dist_cands_point_segment(DistCands *s, const double *p, const double *a,
 }
 
 /**
- * @brief Return the least of a settled running minimum and release it
- * @details DBL_MAX where no candidate is read
+ * @brief Return the least of a settled running minimum, or the greatest of a
+ * running maximum, and release it
+ * @details DBL_MAX where no candidate is read, -DBL_MAX for a maximum
  */
 static inline double
 dist_cands_answer(DistCands *s)
 {
   dist_cands_free(s);
-  return (s->best == INFINITY) ? DBL_MAX : s->best;
+  return s->mode * ((s->best == INFINITY) ? DBL_MAX : s->best);
 }
 
 /**
@@ -856,6 +953,42 @@ dist_cands_exact(DistCands *s, DistCandsAnswer answer)
   dist_cands_settle(s, answer, -INFINITY, 0.0);
   return dist_cands_answer(s);
 }
+
+/**
+ * @brief A candidate of the farthest point from a segment
+ */
+typedef struct
+{
+  double p[3];                   /**< The point */
+  int64 t;                       /**< Its timestamp */
+  int idx;                       /**< Its place */
+  double lo, hi;                 /**< Bounds of its distance */
+} FarthestCand;
+
+/**
+ * @brief Candidates of the point farthest from a segment
+ * @details The distance is that to the segment, or that to the point moving
+ * linearly along it at the timestamp of each point; the candidates are held
+ * by a running maximum (#DistCands) of their distances
+ */
+typedef struct
+{
+  DistCands t;                   /**< The running maximum, first */
+  double a[3], b[3];             /**< Ends of the segment */
+  int64 s0, s1;                  /**< Their timestamps, read by the
+                                      synchronized distance */
+  int ndims;                     /**< Number of values of a point, 1, 2 or 3 */
+  bool sync;                     /**< True for the synchronized distance */
+  bool found;                    /**< Whether a candidate answers the
+                                      greatest */
+  FarthestCand bestcand;         /**< The candidate answering it */
+} FarthestCands;
+
+extern void farthest_cands_init(FarthestCands *s, const double *a,
+  const double *b, int64 s0, int64 s1, int ndims, bool sync);
+extern void farthest_cands_push(FarthestCands *s, const double *p, int64 t,
+  int idx);
+extern int farthest_cands_settle(FarthestCands *s, double r, int *idx);
 
 /**
  * @brief Set in @p lo and @p hi bounds of a distance read as
@@ -892,9 +1025,14 @@ extern double point_motion_nad_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
   int64 ta, int64 tb);
 extern double point_motion_edges_distance_at(const double *p0,
-  const double *p1, int64 s0, int64 s1, int64 t, Edge **edges, int nedges);
+  const double *p1, const MotionAt *at, Edge **edges, int nedges);
 extern bool point_motion_in_polygon_at(const double *p0, const double *p1,
-  int64 s0, int64 s1, int64 t, Edge **edges, int nedges);
+  const MotionAt *at, Edge **edges, int nedges);
+extern bool wide_frac_nearest(DyadicWideArena *ar, const WideFrac *x,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t);
+extern bool point_motion_edge_event(const double *p0, const double *p1,
+  TimestampTz s0, TimestampTz s1, const Edge *e, EdgeEvent which,
+  TimestampTz *t, double *f);
 extern bool translation_is_exact(const double *b, int nb, const double *p);
 extern double convex_motion_nad_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);

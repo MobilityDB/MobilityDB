@@ -835,18 +835,14 @@ ERROR:  Operation on mixed SRID
 -------------------------------------------------------------------------------
 -- A simplified temporal point keeps the type of its argument
 SELECT asText(minDistSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(1.000001 1)@2001-01-02, Point(3 3)@2001-01-03]', 1), 6);
-                                       astext                                       
-------------------------------------------------------------------------------------
- [POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(3 3)@Wed Jan 03 00:00:00 2001 PST]
-(1 row)
-
+ERROR:  Only planar coordinates supported
 SELECT pg_typeof(minDistSimplify(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
  pg_typeof  
 ------------
  tgeompoint
 (1 row)
 
-SELECT pg_typeof(minDistSimplify(tgeogpoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
+SELECT pg_typeof(minDistSimplify(tgeogpoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]', 1));
  pg_typeof  
 ------------
  tgeogpoint
@@ -918,6 +914,43 @@ SELECT douglasPeuckerSimplify(tfloat 'Interp=Step;{[1@2001-01-01, 2@2001-01-02, 
                                              douglaspeuckersimplify                                             
 ----------------------------------------------------------------------------------------------------------------
  Interp=Step;{[1@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST, 1@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+-- A distance the tolerance meets within the rounding of the doubles is compared exactly
+SELECT numInstants(douglasPeuckerSimplify(tgeompoint '[Point(-833.6694156527074 -340.4480160294412)@2001-01-01 00:00:00, Point(-826.2293733518142 -360.9734205016181)@2001-01-01 00:00:01, Point(-791.3520758349412 -361.6591541165276)@2001-01-01 00:00:03]', 15.015486652026292, false));
+ numinstants 
+-------------
+           3
+(1 row)
+
+SELECT numInstants(maxDistSimplify(tgeompoint '[Point(-833.6694156527074 -340.4480160294412)@2001-01-01 00:00:00, Point(-826.2293733518142 -360.9734205016181)@2001-01-01 00:00:01, Point(-791.3520758349412 -361.6591541165276)@2001-01-01 00:00:03]', 15.015486652026292, false));
+ numinstants 
+-------------
+           3
+(1 row)
+
+SELECT numInstants(douglasPeuckerSimplify(tgeompoint '[Point(-355.23240209911353 843.2541460476298)@2001-01-01 00:00:00, Point(-341.2953469686981 836.7414367399389)@2001-01-01 00:00:01, Point(-326.9346201036168 830.0944574039071)@2001-01-01 00:00:03]', 4.981030888847497, true));
+ numinstants 
+-------------
+           3
+(1 row)
+
+SELECT numInstants(maxDistSimplify(tgeompoint '[Point(-355.23240209911353 843.2541460476298)@2001-01-01 00:00:00, Point(-341.2953469686981 836.7414367399389)@2001-01-01 00:00:01, Point(-326.9346201036168 830.0944574039071)@2001-01-01 00:00:03]', 4.981030888847497, true));
+ numinstants 
+-------------
+           3
+(1 row)
+
+SELECT numInstants(douglasPeuckerSimplify(tfloat '[-0.5017625721191301@2001-01-01 00:00:00, 0.7214663425044219@2001-01-01 00:00:03, -1.3420657822714164@2001-01-01 00:00:10]', 1.4753198776692378));
+ numinstants 
+-------------
+           3
+(1 row)
+
+SELECT numInstants(maxDistSimplify(tfloat '[-0.5017625721191301@2001-01-01 00:00:00, 0.7214663425044219@2001-01-01 00:00:03, -1.3420657822714164@2001-01-01 00:00:10]', 1.4753198776692378));
+ numinstants 
+-------------
+           3
 (1 row)
 
 -- A linear value simplifies

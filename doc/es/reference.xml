@@ -1055,6 +1055,9 @@
 					<para><link linkend="geo_srid"><varname>SRID</varname>, <varname>setSRID</varname></link>: Devuelve o establece el identificador de referencia espacial de una geometría o una geografía</para>
 				</listitem>
 				<listitem>
+					<para><link linkend="geo_srsSRID"><varname>srsSRID</varname>, <varname>sridSRS</varname></link>: Devuelve el SRID de un sistema de referencia de coordenadas a partir de su nombre, o el nombre del sistema de referencia de coordenadas de un SRID</para>
+				</listitem>
+				<listitem>
 					<para><link linkend="geo_memsize"><varname>memSize</varname></link>: Devuelve el tamaño en bytes de una geometría o una geografía</para>
 				</listitem>
 				<listitem>

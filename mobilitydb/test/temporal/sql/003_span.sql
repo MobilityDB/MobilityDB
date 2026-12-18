@@ -280,6 +280,16 @@ SELECT round(1.7976931348623157e308::float, 15);
 SELECT round(-1.7976931348623157e308::float, 15);
 -- A power of ten beyond the doubles
 SELECT round(1.5::float, 400);
+-- The double nearest the exact value rounded half away from zero: 2.675 is
+-- the double 2.67499999999999982236431605997495353221893310546875, and
+-- 6.450396e-15 already has fewer than 25 decimal places
+SELECT round(2.675::float, 2) = 2.67::float;
+SELECT round(-2.675::float, 2) = -2.67::float;
+SELECT round(0.125::float, 2) = 0.13::float;
+SELECT round(3.7649806481497023::float, 15) = 3.764980648149702::float;
+SELECT round(-54.58457011417339::float, 15) = -54.58457011417339::float;
+SELECT round(6.450396e-15::float, 25) = 6.450396e-15::float;
+SELECT round(3.334186e-28::float, 38) = 3.334186e-28::float;
 SELECT round(floatspan '[-1.7e308, 1.7e308]', 15);
 
 -------------------------------------------------------------------------------

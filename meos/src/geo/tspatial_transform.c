@@ -41,6 +41,7 @@
 #include <stdio.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <catalog/pg_type_d.h>
 #include <executor/spi.h>
 #include <utils/memutils.h>
 /* PostGIS */
@@ -225,4 +226,50 @@ GetProjStringsSPI(int32_t srid)
       "Could not disconnect from database using SPI");
   }
   return strs;
+}
+
+/**
+ * @brief Return the SRID of an authority and its code read from the table
+ * `spatial_ref_sys` of PostGIS, or @p SRID_INVALID where the table has no
+ * such row
+ * @details The reverse of #GetProjStringsSPI, which reads the authority of an
+ * SRID from the same table, as #getSRIDbySRS of PostGIS reads the SRID of a
+ * name, the authority compared as the table writes it
+ * @param[in] auth_name Authority, as `EPSG`
+ * @param[in] auth_srid Code of the system in the authority
+ */
+int32_t
+GetSridSPI(const char *auth_name, int32_t auth_srid)
+{
+  char query[spibufferlen];
+  snprintf(query, spibufferlen,
+    "SELECT srid FROM %s WHERE auth_name = $1::text AND auth_srid = $2 "
+    "LIMIT 1",
+    postgis_spatial_ref_sys());
+  Oid argtypes[] = {CSTRINGOID, INT4OID};
+  Datum values[] = {CStringGetDatum(auth_name), Int32GetDatum(auth_srid)};
+
+  if (SPI_connect() != SPI_OK_CONNECT)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Could not connect to database using SPI");
+    return SRID_INVALID;
+  }
+  int32_t result = SRID_INVALID;
+  if (SPI_execute_with_args(query, 2, argtypes, values, NULL, true, 1) ==
+        SPI_OK_SELECT && SPI_processed > 0)
+  {
+    bool isnull;
+    Datum srid = SPI_getbinval(SPI_tuptable->vals[0],
+      SPI_tuptable->tupdesc, 1, &isnull);
+    if (! isnull)
+      result = DatumGetInt32(srid);
+  }
+  if (SPI_finish() != SPI_OK_FINISH)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Could not disconnect from database using SPI");
+    return SRID_INVALID;
+  }
+  return result;
 }
