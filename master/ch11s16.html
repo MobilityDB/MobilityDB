@@ -35,7 +35,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.8)@2001-01-03]' ?&amp;&a
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&amp;
   tnpoint '[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.7)@2001-01-03]';
 -- false
-</pre></li><li class="listitem"><a name="tnpoint_tcomp"></a><a class="indexterm" name="id9628"></a><a class="indexterm" name="id9631"></a><p>Temporal comparisons</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tnpoint_tcomp"></a><a class="indexterm" name="id9628"></a><a class="indexterm" name="id9631"></a><p>Temporal comparisons</p><p>Two temporal network points are equal at an instant where their routes and their positions are equal. Where two segments on one route meet between their instants, the meeting is decided exactly on their positions and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two segments on two routes never meet.</p><pre class="programlisting">
 {npoint,tnpoint} {#=, #&lt;&gt;} {npoint,tnpoint} → tbool
 </pre><pre class="programlisting">
 SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01,
