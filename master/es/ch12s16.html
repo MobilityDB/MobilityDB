@@ -58,7 +58,7 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
   tcbuffer '[Cbuffer(Point(2 0), 1)@2001-01-01, Cbuffer(Point(6 0), 1)@2001-01-02,
   Cbuffer(Point(2 0), 1)@2001-01-03]';
 -- false
-</pre></li><li class="listitem"><a name="tcbuffer_tcomp"></a><a class="indexterm" name="id9990"></a><a class="indexterm" name="id9993"></a><p>Comparaciones temporales</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tcbuffer_tcomp"></a><a class="indexterm" name="id9990"></a><a class="indexterm" name="id9993"></a><p>Comparaciones temporales</p><p>Dos búferes circulares temporales son iguales en un instante en que sus centros son iguales y sus radios son iguales. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p><pre class="programlisting">
 {tcbuffer,cbuffer} {#=, #&lt;&gt;} {tcbuffer,cbuffer} → tbool
 </pre><pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
