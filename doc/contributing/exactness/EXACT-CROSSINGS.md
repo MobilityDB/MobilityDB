@@ -660,7 +660,8 @@ the parameter of the segments, without constructing the points, and removes the 
 first pull request (one turning-point callback per arity, with the same results), then steps 2–5
 here on the merged readers, then that note's intervals of any number and its rigid geometries.
 
-**EX1: the temporal distance of a point and a geometry at a crossing, MobilityDB #4186.** By
+**EX1: the temporal distance of a point and a geometry at a crossing, MobilityDB #4186, MERGED
+as `b8677365ce`.** By
 rule 3, the temporal distance states 0 at the instant dating a crossing of a temporal point and a
 geometry. On master `d781631cb3`, `tdistance_tgeo_geo` states the distance at the dated
 microsecond instead: a trip from `POINT(17.25 35)` to `POINT(13.75 54.25)` over one minute
