@@ -125,6 +125,9 @@ typedef struct
 extern int pose_ratio_cmp(const PoseRatio *a, const PoseRatio *b);
 extern bool pose2dsegm_ratio(const Pose *start, const Pose *end,
   const Pose *value, PoseRatio *ratio);
+extern bool pose2dsegm_meet(const Pose *start1, const Pose *end1,
+  const Pose *start2, const Pose *end2, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t);
 extern long double pose_ratio_value(const PoseRatio *r);
 
 /**

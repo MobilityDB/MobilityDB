@@ -3814,6 +3814,32 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
 }
 
 /**
+ * @brief Return true where #tsegment_intersection decides that two segments
+ * of a temporal type, whose start value is @p value, take one value at the
+ * instant it returns, so that the function reads that one value there
+ * @details Two float segments cross where their values are one
+ * (#floatsegm_crossing), two point segments meet where their positions are
+ * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), and two 2D pose
+ * segments where their positions and angles are one (#pose2dsegm_meet), each
+ * decided exactly; the values interpolated at the microsecond dating it
+ * differ by their rounding. Two 3D pose segments are compared at that
+ * microsecond
+ */
+bool
+tsegment_meet_decided(MeosType temptype, Datum value)
+{
+  if (temptype == T_TFLOAT || tpoint_type(temptype))
+    return true;
+#if POSE
+  if (temptype_basetype(temptype) == T_POSE)
+    return ! MEOS_FLAGS_GET_Z(DatumGetPoseP(value)->flags);
+#else
+  (void) value;
+#endif
+  return false;
+}
+
+/**
  * @brief Return 1 or 2 if two temporal segments intersect during the period 
  * defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment

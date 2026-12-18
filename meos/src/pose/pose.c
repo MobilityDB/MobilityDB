@@ -586,6 +586,97 @@ pose_position_locate(const double *p0, const double *p1, const double *p,
 }
 
 /**
+ * @brief Return true where two 2D pose segments over one period take one pose
+ * strictly inside it, decided exactly, setting in @p t the microsecond
+ * nearest to that instant
+ * @details Each segment moves its position along a line and its angle along
+ * its shortest turn (#posesegm_interpolate), so the difference of the two
+ * angles, unwrapped, is `g(f) = a0 - b0 + (D1 - D2) f` with `D1` and `D2` the
+ * steps of the angles (#pose2d_step_wide), and the two poses are one where
+ * their positions are one and `g(f)` is a whole number `j` of turns
+ * `T = 2 M_PI`, `j` in {-1, 0, 1} since `|g(f)| < 2 T`. Where the positions
+ * move apart, they are one at the one fraction `F = p / q` that every
+ * coordinate shares (#pointsegm_meet_coord), and the angles there where
+ * `(a0 - b0 - j T) q + (D1 - D2) p` is 0. Where the positions are one
+ * throughout, the angles alone decide, at the root of `g(f) - j T` strictly
+ * inside (0, 1), one at most since the roots of consecutive `j` lie
+ * `T / |D1 - D2| >= 1` apart. Every term is a sum of products of doubles,
+ * held exactly, and the instant is the microsecond nearest to the fraction, a
+ * tie going to the even timestamp: the crossing of the coordinate the
+ * positions meet on where they move (#tnumbersegm_crossing), the root
+ * (#wide_frac_nearest) where they are one throughout; a meeting whose
+ * nearest microsecond is a bound belongs to the bound, and the function
+ * returns false
+ * @param[in] start1,end1 Poses of the first segment
+ * @param[in] start2,end2 Poses of the second segment
+ * @param[in] lower,upper Timestamps of the period
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre The poses are 2D and `lower < upper`
+ */
+bool
+pose2dsegm_meet(const Pose *start1, const Pose *end1, const Pose *start2,
+  const Pose *end2, TimestampTz lower, TimestampTz upper, TimestampTz *t)
+{
+  assert(lower < upper); assert(t);
+  const double *a0 = start1->data, *a1 = end1->data, *b0 = start2->data,
+    *b1 = end2->data;
+  bool still = a0[0] == b0[0] && a0[1] == b0[1] && a1[0] == b1[0] &&
+    a1[1] == b1[1];
+  int k = still ? -1 : pointsegm_meet_coord(a0, a1, b0, b1, 2);
+  if (! still && k < 0)
+    return false;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* D1 - D2, the difference of the steps of the two angles, negated */
+  const DyadicWide *ndstep = dyadic_wide_sub(ar,
+    pose2d_step_wide(ar, b0[2], b1[2], angle_step_turns(b0[2], b1[2])),
+    pose2d_step_wide(ar, a0[2], a1[2], angle_step_turns(a0[2], a1[2])));
+  /* Where the positions move apart, the fraction p / q where they are one */
+  const DyadicWide *p = NULL, *q = NULL;
+  if (! still)
+  {
+    p = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, a0[k]), b0[k],
+      -1);
+    q = dyadic_wide_sub(ar, p, dyadic_wide_add_double(ar,
+      dyadic_wide_of_double(ar, a1[k]), b1[k], -1));
+  }
+  bool result = false;
+  for (int j = -1; j <= 1; j++)
+  {
+    /* a0 - b0 - j T */
+    const DyadicWide *g0 = pose2d_step_wide(ar, b0[2], a0[2], -j);
+    if (! still)
+    {
+      /* The angles are one at the fraction of the positions: their
+       * crossing is that of coordinate k (#tnumbersegm_crossing) */
+      if (dyadic_wide_product_cmp(ar, g0, q, ndstep, p) == 0)
+      {
+        result = tnumbersegm_crossing(a0[k], a1[k], b0[k], b1[k], lower,
+          upper, t);
+        break;
+      }
+      continue;
+    }
+    if (ndstep->sign == 0)
+      break;
+    /* The root g0 / (D2 - D1), its denominator positive */
+    WideFrac r = {g0, ndstep};
+    if (r.q->sign < 0)
+    {
+      r.p = dyadic_wide_neg(ar, r.p);
+      r.q = dyadic_wide_neg(ar, r.q);
+    }
+    if (r.p->sign > 0 && dyadic_wide_cmp(r.p, r.q) < 0)
+    {
+      result = wide_frac_nearest(ar, &r, lower, upper, t);
+      break;
+    }
+  }
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
  * @brief Return true where a 2D pose lies strictly inside a 2D pose segment,
  * decided exactly, setting in @p ratio the ratio it lies at
  * @details The segment moves the position along the line through its two

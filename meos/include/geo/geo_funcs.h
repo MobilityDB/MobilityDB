@@ -923,6 +923,8 @@ extern double point_motion_edges_distance_at(const double *p0,
   const double *p1, const MotionAt *at, Edge **edges, int nedges);
 extern bool point_motion_in_polygon_at(const double *p0, const double *p1,
   const MotionAt *at, Edge **edges, int nedges);
+extern bool wide_frac_nearest(DyadicWideArena *ar, const WideFrac *x,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t);
 extern bool point_motion_edge_event(const double *p0, const double *p1,
   TimestampTz s0, TimestampTz s1, const Edge *e, EdgeEvent which,
   TimestampTz *t, double *f);
