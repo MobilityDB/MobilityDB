@@ -1784,6 +1784,7 @@ SELECT tpcpointSeq(ARRAY[
 				<listitem xml:id="tpcpoint_temporal_eq">
 					<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 					<para>Comparaciones temporales</para>
+					<para>Dos puntos de nube de puntos temporales son iguales en un instante en que cada dimensión de su esquema es igual. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {pcpoint,tpcpoint} {#=, #&lt;&gt;} {pcpoint,tpcpoint} → tbool
 </programlisting>
