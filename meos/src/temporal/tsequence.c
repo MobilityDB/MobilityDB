@@ -280,14 +280,6 @@ datumsegm_locate(Datum value1, Datum value2, Datum value, MeosType basetype)
     case T_FLOAT8:
       return floatsegm_locate(DatumGetFloat8(value1), DatumGetFloat8(value2),
         DatumGetFloat8(value));
-#if POSE
-    case T_POSE:
-      return posesegm_locate(DatumGetPoseP(value1), DatumGetPoseP(value2),
-        DatumGetPoseP(value));
-    case T_POSECHAIN:
-      return posechainsegm_locate(DatumGetPoseChainP(value1),
-        DatumGetPoseChainP(value2), DatumGetPoseChainP(value));
-#endif
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown locate function for type: %s", meostype_name(basetype));
@@ -3668,8 +3660,10 @@ tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
  * that value. A float crossing and its instant are decided exactly
  * (#tfloatsegm_crossing), a planar point meeting likewise
  * (#tgeompointsegm_crossing), and a geography point meets the value where
- * the doubles of the ends prove it (#tgeogpointsegm_crossing), and a pose is
- * placed on the segment exactly (#tposesegm_crossing), each dated at the
+ * the doubles of the ends prove it (#tgeogpointsegm_crossing), a pose, the
+ * pose of a rigid geometry included, where the segment standing still at it
+ * meets the segment (#posesegms_meet), and a pose chain link by link
+ * (#posechainsegm_meet), each decided exactly and dated at the
  * microsecond nearest to it. The other types locate the value on the
  * segment (#datumsegm_locate) and date it by the fraction of the period
  * truncated to the microsecond; an instant that is a bound belongs to the
@@ -3732,11 +3726,17 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
   }
 #endif /* NPOINT */
 #if POSE
-  /* A pose is placed on the segment exactly and its instant dated at the
-   * microsecond nearest to it (#tposesegm_crossing) */
-  if (temptype == T_TPOSE)
+  /* A pose, of a temporal pose or of a temporal rigid geometry, meets the
+   * value where the segment standing still at it meets the segment
+   * (#posesegms_meet) */
+  if (basetype == T_POSE)
     return tposesegm_intersection_value(start, end, value, lower, upper, t1,
       t2);
+  /* A pose chain meets the value where the segment standing still at it
+   * meets the segment, every link at once (#posechainsegm_meet) */
+  if (temptype == T_TPOSECHAIN)
+    return tposechainsegm_intersection_value(start, end, value, lower, upper,
+      t1, t2);
 #endif /* POSE */
 #if POINTCLOUD
   /* A point cloud point meets the value where the segment standing still at
@@ -3820,10 +3820,11 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
  * (#tcbuffersegm_crossing), two network point segments where their routes
  * are one and their positions cross (#tnpointsegm_crossing), two point cloud
  * point segments where every dimension of their schema is one
- * (#tpcpointsegm_crossing), and two pose segments where their positions and
- * orientations are one (#pose2dsegm_meet, #pose3dsegm_meet), each decided
- * exactly; the values interpolated at the microsecond dating it differ by
- * their rounding
+ * (#tpcpointsegm_crossing), two pose segments where their positions and
+ * orientations are one (#posesegms_meet), and two pose chain segments where
+ * every pair of their links is (#posechainsegm_meet), each decided exactly;
+ * the values interpolated at the microsecond dating it differ by their
+ * rounding
  */
 bool
 tsegment_meet_decided(MeosType temptype)
@@ -3843,7 +3844,7 @@ tsegment_meet_decided(MeosType temptype)
     return true;
 #endif
 #if POSE
-  if (temptype_basetype(temptype) == T_POSE)
+  if (temptype_basetype(temptype) == T_POSE || temptype == T_TPOSECHAIN)
     return true;
 #endif
   return false;

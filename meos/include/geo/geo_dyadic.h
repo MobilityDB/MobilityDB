@@ -893,6 +893,7 @@ extern double
 dyadic_wide_frexp(const DyadicWide *a, int *exp);
 extern double
 dyadic_wide_approx(const DyadicWide *a);
+extern double wide_frac_approx(const WideFrac *x);
 extern DyadicWide *
 square_products_wide(DyadicWideArena *ar, const double *left,
   const double *right, const double *factor, int n);

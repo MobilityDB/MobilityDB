@@ -1177,18 +1177,18 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 			</listitem>
 
 			<listitem xml:id="trgeometry_tcomp">
-				<indexterm significance="normal"><primary><varname>%=</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
+				<para>Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {geometry,trgeometry} {#=, #&lt;&gt;} {geometry,trgeometry} &#8594; tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
-  [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0),
-  0.0)@2001-01-02]' %= trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
-  [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]';
--- t
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
+  Pose(Point(4 1), 0)@2001-01-02]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));
+  [Pose(Point(3 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-02]}
 </programlisting>
 			</listitem>
 		</itemizedlist>

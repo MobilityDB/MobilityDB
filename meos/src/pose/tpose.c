@@ -112,69 +112,26 @@ ensure_valid_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
  * Intersection functions
  *****************************************************************************/
 
-/* The place of a pose on a segment and the duration of the segment, the
- * operands of #tposesegm_offset_sign */
-typedef struct
-{
-  PoseLocation loc;   /**< The place of the pose (#posesegm_location) */
-  int64 d;            /**< Duration of the segment in microseconds */
-} TposesegmCrossing;
-
-/* The exact sign of `x / d - place` at the offset `x = m + half` */
-static int
-tposesegm_offset_sign(const void *ctx, int64 m, double half)
-{
-  const TposesegmCrossing *c = (const TposesegmCrossing *) ctx;
-  return - pose_location_cmp(&c->loc, m, half, c->d);
-}
-
-/**
- * @brief Return true if a temporal pose segment takes a pose strictly inside
- * its period, and the microsecond nearest to the instant it takes it in the
- * output argument
- * @details The pose is placed on the segment exactly (#posesegm_location),
- * and the instant is dated by the exact sign of the offset against that place
- * (#linear_crossing_nearest), as #tfloatsegm_crossing dates a float: the
- * nearest microsecond, a tie going to the even timestamp, and an instant whose
- * nearest microsecond is a bound belonging to the bound
- * @param[in] start,end Values of the segment
- * @param[in] value Value
- * @param[in] lower,upper Timestamps defining the segment
- * @param[out] t Microsecond nearest to the instant
- */
-bool
-tposesegm_crossing(const Pose *start, const Pose *end, const Pose *value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t)
-{
-  assert(lower < upper); assert(t);
-  TposesegmCrossing c;
-  if (! posesegm_location(start, end, value, &c.loc))
-    return false;
-  c.d = upper - lower;
-  double x = (double) (pose_location_value(&c.loc) * (long double) c.d);
-  return linear_crossing_nearest(&tposesegm_offset_sign, &c, -1, 1, x, -1.0,
-    lower, upper, t);
-}
-
 /**
  * @brief Return 1 if a temporal pose segment takes a pose strictly inside its
- * period, at the microsecond nearest to the instant it takes it
- * (#tposesegm_crossing), return 0 otherwise
+ * period, at the microsecond nearest to the instant it takes it, return 0
+ * otherwise
+ * @details A segment meets a value as it meets the segment standing still at
+ * that value (#tposesegm_intersection), decided exactly: the nearest
+ * microsecond, a tie going to the even timestamp, and an instant whose
+ * nearest microsecond is a bound belonging to the bound. The base values are
+ * those of a temporal pose or of a temporal rigid geometry
  * @param[in] start,end Base values defining the segment
  * @param[in] value Base value
- * @param[in] lower,upper Timestamps defining the segments
+ * @param[in] lower,upper Timestamps defining the segment
  * @param[out] t1,t2 Timestamps defining the resulting period, equal
  */
 int
 tposesegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  if (! tposesegm_crossing(DatumGetPoseP(start), DatumGetPoseP(end),
-      DatumGetPoseP(value), lower, upper, t1))
-    return 0;
-  *t2 = *t1;
-  return 1;
+  return tposesegm_intersection(start, end, value, value, lower, upper, t1,
+    t2);
 }
 
 /**
@@ -186,8 +143,8 @@ tposesegm_intersection_value(Datum start, Datum end, Datum value,
  * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
  * @details Two pose segments meet where their positions and their
  * orientations are one, decided exactly and dated at the microsecond nearest
- * to it, the angles of 2D poses (#pose2dsegm_meet) and the rotations of 3D
- * poses (#pose3dsegm_meet), so the lifting reads the one pose they take there
+ * to it, the angles of 2D poses and the rotations of 3D poses
+ * (#posesegms_meet), so the lifting reads the one pose they take there
  * (#tsegment_meet_decided)
  */
 int
@@ -197,9 +154,7 @@ tposesegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
   assert(lower < upper); assert(t1); assert(t2);
   const Pose *p1 = DatumGetPoseP(start1), *p2 = DatumGetPoseP(end1),
     *p3 = DatumGetPoseP(start2), *p4 = DatumGetPoseP(end2);
-  if (! (MEOS_FLAGS_GET_Z(p1->flags) ?
-      pose3dsegm_meet(p1, p2, p3, p4, lower, upper, t1) :
-      pose2dsegm_meet(p1, p2, p3, p4, lower, upper, t1)))
+  if (! posesegms_meet(&p1, &p2, &p3, &p4, 1, lower, upper, t1))
     return 0;
   *t2 = *t1;
   return 1;
