@@ -1059,6 +1059,30 @@ typedef int (*GridSignFn)(const void *ctx, int64 n);
 #define GRID_SIGN_UNDECIDED (-2)
 extern bool grid_sign_within(const void *ctx, GridSignFn fn, int64 lo,
   int64 hi, double est, bool entering, int64 *n);
+/* What the node of a within walk reads of its interval (#dwithin_walk) */
+typedef enum
+{
+  DWITHIN_NODE_FAIL,    /**< Not decided */
+  DWITHIN_NODE_NONE,    /**< No crossing in the interval */
+  DWITHIN_NODE_ONE,     /**< At most one, dated from the estimate */
+  DWITHIN_NODE_SPLIT,   /**< Split at the middle, of the side set */
+} DWithinNode;
+/* The node of a within walk over [a, b], read at its middle m: where
+ * @p cross, the ends disagree and an estimate of the one crossing may be set
+ * in @p est; for a split, the side of the middle, 1 within, in @p side */
+typedef DWithinNode (*DWithinNodeFn)(const void *ctx, int64 a, int64 m,
+  int64 b, bool cross, double *est, int *side);
+/* A within walk: its operands, its node, its within sign (#grid_sign_within)
+ * and the nodes it may still read, NULL for no budget */
+typedef struct
+{
+  const void *ctx;
+  DWithinNodeFn node;
+  GridSignFn sign;
+  int64 *budget;
+} DWithinWalker;
+extern bool dwithin_walk(const DWithinWalker *w, int64 a, int64 b, bool wa,
+  bool wb, int64 *dated, bool *after, int *count, int maxcross);
 extern int point_motion_dwithin_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,

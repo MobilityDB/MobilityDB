@@ -5310,6 +5310,79 @@ grid_sign_first(const void *ctx, GridSignFn fn, int64 lo, int64 hi,
   return n;
 }
 
+/**
+ * @brief Add the crossing of a distance between the microseconds @p a and
+ * @p b, where the two are within it or not as @p wa and @p wb state and at
+ * most one crossing lies, dated as every within form dates one
+ * (#grid_sign_within) by the within sign of the walk from the estimate
+ * @p est
+ * @return False where a sign is not decided or @p maxcross crossings are
+ * already held
+ */
+static bool
+dwithin_cross_add(const DWithinWalker *w, int64 a, int64 b, bool wa,
+  bool wb, double est, int64 *dated, bool *after, int *count, int maxcross)
+{
+  if (wa == wb)
+    return true;
+  if (*count == maxcross)
+    return false;
+  if (! grid_sign_within(w->ctx, w->sign, a, b, est, ! wa, &dated[*count]))
+    return false;
+  after[(*count)++] = wb;
+  return true;
+}
+
+/**
+ * @brief Add the crossings of a distance between the microseconds @p a and
+ * @p b of a segment, at which the two are within it or not as @p wa and
+ * @p wb state, in increasing order: the one walk of every within form whose
+ * distance is not convex in time
+ * @details The node of the walk reads the interval at its middle m
+ * (#DWithinNodeFn): no crossing in it, at most one, dated by a search on the
+ * exact signs of the microseconds from the node's estimate
+ * (#grid_sign_within), or the side of the middle, the two halves walked in
+ * turn. An interval of one microsecond holds at most one crossing, which the
+ * signs of its ends date. Where the walk holds a budget, every node it reads
+ * spends one, and the walk fails once it is spent
+ * @return False where a sign is not decided, more than @p maxcross crossings
+ * are found or the budget is spent
+ */
+bool
+dwithin_walk(const DWithinWalker *w, int64 a, int64 b, bool wa, bool wb,
+  int64 *dated, bool *after, int *count, int maxcross)
+{
+  /* The second half of a split is walked in this frame */
+  while (true)
+  {
+    if (b - a <= 1)
+      return dwithin_cross_add(w, a, b, wa, wb, (double) a, dated, after,
+        count, maxcross);
+    if (w->budget && --(*w->budget) < 0)
+      return false;
+    int64 m = a + (b - a) / 2;
+    double est = (double) m;
+    int side = -1;
+    switch (w->node(w->ctx, a, m, b, wa != wb, &est, &side))
+    {
+      case DWITHIN_NODE_NONE:
+        return true;
+      case DWITHIN_NODE_ONE:
+        return dwithin_cross_add(w, a, b, wa, wb, est, dated, after, count,
+          maxcross);
+      case DWITHIN_NODE_SPLIT:
+        if (! dwithin_walk(w, a, m, wa, side == 1, dated, after, count,
+            maxcross))
+          return false;
+        a = m;
+        wa = (side == 1);
+        break;
+      default:
+        return false;
+    }
+  }
+}
+
 /* The sign of `D^2 q(n / D)` (#dwithin_grid_sign) */
 static int
 dwithin_grid_sign_q(const void *ctx, int64 n)
