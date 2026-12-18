@@ -38,8 +38,8 @@
  * - M2 (rotation, 2D only): a curved quadrilateral whose two
  * "lateral" sides are arcs; P(u, t) is non-linear in t. Boundary
  * residuals are `a + b*t + c*cos(theta(t)) + d*sin(theta(t))`.
- * Two solver paths: closed-form Taylor for |Delta theta| < 0.10
- * rad, and 20-bin sign-change scan + bracket bisection otherwise.
+ * They are the cross products of the distance walk, whose roots
+ * #distfun_roots isolates, none missed.
  *
  * Note: "trapezoid" in this codebase refers to the shape swept by a
  * tcbuffer segment (two circle arcs + two tangent lines), implemented
@@ -56,6 +56,7 @@
 
 #include "geo/geo_funcs.h"
 #include "rgeo/trgeo_geom_clip.h"
+#include "rgeo/trgeo_distwalk.h"
 
 /* C */
 #include <math.h>
@@ -77,21 +78,6 @@
 
 /* Floating-point tolerance — matches the convention in tpoint_geom_clip.c */
 
-/* M2: below this absolute angular delta (radians) we use a Taylor
- * closed-form solver; above it we fall back to numerical bisection. */
-#ifndef TRGEO_GEOM_CLIP_TAYLOR_THRESHOLD
-#define TRGEO_GEOM_CLIP_TAYLOR_THRESHOLD  0.10
-#endif
-
-/* M2: number of equally-spaced bins for the sign-change scan. */
-#ifndef TRGEO_GEOM_CLIP_BISECT_BINS
-#define TRGEO_GEOM_CLIP_BISECT_BINS  20
-#endif
-
-/* M2: maximum bracket-bisection iterations per sign-change interval. */
-#ifndef TRGEO_GEOM_CLIP_BISECT_ITERS
-#define TRGEO_GEOM_CLIP_BISECT_ITERS  30
-#endif
 
 /*****************************************************************************
  * Common helpers
@@ -407,10 +393,9 @@ trgeometry_geom_clip_lwpoly(const POINT2D *a1, const POINT2D *b1,
  * P(u, t) = pos(t) + R(theta(t)) * ((1-u)*p_a + u*p_b),
  * where pos(t) = lerp(pos1, pos2; t) and theta(t) = lerp(theta1, theta2; t).
  *
- * Boundary residuals are sums of linear and trigonometric terms in t.
- * Two solver paths:
- *   - Closed-form Taylor (|Delta theta| < TAYLOR_THRESHOLD).
- *   - 20-bin sign-change scan + bracket bisection.
+ * Boundary residuals are sums of linear and trigonometric terms in t: the
+ * cross products of the distance walk (#distwalk_cross), whose roots
+ * #distfun_roots isolates.
  *
  * Pure-translation input (theta1 == theta2 within tolerance) delegates
  * to the M1 fast path.
@@ -450,155 +435,6 @@ posed_endpoint_at(double t, double x1, double y1, double th1,
   *out_y = cy + px * s + py * c;
 }
 
-/**
- * @brief Boundary residual for the u=0 / u=1 cases
- * @details "moving body's local point traced through pose interpolation lies on
- * the static polygon edge from p1 to p2".
- */
-static double
-m2_residual_endpoint_on_edge(double t,
-  double x1, double y1, double th1,
-  double x2, double y2, double th2,
-  double px_local, double py_local,
-  double e1x, double e1y, double e2x, double e2y)
-{
-  double ex, ey;
-  posed_endpoint_at(t, x1, y1, th1, x2, y2, th2,
-    px_local, py_local, &ex, &ey);
-  double rx = e2x - e1x, ry = e2y - e1y;
-  return (ex - e1x) * ry - (ey - e1y) * rx;
-}
-
-/**
- * @brief Boundary residual for the s=0 / s=1 cases
- * @details "polygon edge endpoint p_e lies on the moving edge (between the
- * body's two body-local endpoint trajectories) at time t".
- */
-static double
-m2_residual_polypoint_on_movingedge(double t,
-  double x1, double y1, double th1,
-  double x2, double y2, double th2,
-  double pa_x, double pa_y, double pb_x, double pb_y,
-  double pe_x, double pe_y)
-{
-  double ax, ay, bx, by;
-  posed_endpoint_at(t, x1, y1, th1, x2, y2, th2, pa_x, pa_y, &ax, &ay);
-  posed_endpoint_at(t, x1, y1, th1, x2, y2, th2, pb_x, pb_y, &bx, &by);
-  double rx = bx - ax, ry = by - ay;
-  return rx * (pe_y - ay) - ry * (pe_x - ax);
-}
-
-typedef double (*residual_fn)(double t, void *state);
-
-typedef struct {
-  double x1, y1, th1, x2, y2, th2;
-  double px_local, py_local;
-  double e1x, e1y, e2x, e2y;
-} EndpointEdgeState;
-
-typedef struct {
-  double x1, y1, th1, x2, y2, th2;
-  double pa_x, pa_y, pb_x, pb_y;
-  double pe_x, pe_y;
-} PolypointMovingEdgeState;
-
-static double
-/* cppcheck-suppress constParameterCallback */
-residual_endpoint_on_edge_wrap(double t, void *state)
-{
-  const EndpointEdgeState *s = (const EndpointEdgeState *) state;
-  return m2_residual_endpoint_on_edge(t, s->x1, s->y1, s->th1,
-    s->x2, s->y2, s->th2, s->px_local, s->py_local,
-    s->e1x, s->e1y, s->e2x, s->e2y);
-}
-
-static double
-/* cppcheck-suppress constParameterCallback */
-residual_polypoint_on_movingedge_wrap(double t, void *state)
-{
-  const PolypointMovingEdgeState *s = (const PolypointMovingEdgeState *) state;
-  return m2_residual_polypoint_on_movingedge(t, s->x1, s->y1, s->th1,
-    s->x2, s->y2, s->th2, s->pa_x, s->pa_y, s->pb_x, s->pb_y,
-    s->pe_x, s->pe_y);
-}
-
-/**
- * @brief Sign-change scan + bracket bisection in [0, 1] for the non-Taylor
- * regime
- */
-static int
-solve_m2_numerical(residual_fn f, void *state, double *roots, int max_roots)
-{
-  int n = 0;
-  double prev_t = 0.0;
-  double prev_v = f(0.0, state);
-  for (int i = 1; i <= TRGEO_GEOM_CLIP_BISECT_BINS && n < max_roots; i++)
-  {
-    double cur_t = (double) i / TRGEO_GEOM_CLIP_BISECT_BINS;
-    double cur_v = f(cur_t, state);
-    if (fabs(cur_v) < MEOS_GEOM_TOLERANCE)
-    {
-      roots[n++] = cur_t;
-      prev_t = cur_t;
-      prev_v = cur_v;
-      continue;
-    }
-    if ((prev_v < 0 && cur_v > 0) || (prev_v > 0 && cur_v < 0))
-    {
-      double a = prev_t, b = cur_t;
-      double fa = prev_v;
-      for (int k = 0; k < TRGEO_GEOM_CLIP_BISECT_ITERS; k++)
-      {
-        double m = 0.5 * (a + b);
-        double fm = f(m, state);
-        if (fabs(fm) < MEOS_GEOM_TOLERANCE) { a = b = m; break; }
-        if ((fa < 0 && fm > 0) || (fa > 0 && fm < 0))
-          b = m;
-        else { a = m; fa = fm; }
-      }
-      roots[n++] = 0.5 * (a + b);
-    }
-    prev_t = cur_t;
-    prev_v = cur_v;
-  }
-  return n;
-}
-
-/**
- * @brief Closed-form Taylor solver for the u=0 / u=1 case
- * @details Linearises cos(theta(t)) and sin(theta(t)) around theta_1, valid for
- * |Delta theta| < TAYLOR_THRESHOLD. Yields a residual linear in t →
- * single closed-form root.
- *
- * @return 1 if a root in [0, 1] exists, else 0.
- */
-static int
-solve_m2_taylor_endpoint_on_edge(const EndpointEdgeState *s, double *root)
-{
-  double dth = s->th2 - s->th1;
-  double dx = s->x2 - s->x1, dy = s->y2 - s->y1;
-  double c1 = cos(s->th1), si1 = sin(s->th1);
-  double rx_const = s->px_local * c1 - s->py_local * si1;
-  double ry_const = s->px_local * si1 + s->py_local * c1;
-  double ex0 = s->x1 + rx_const;
-  double ey0 = s->y1 + ry_const;
-  double ex_slope = dx - dth * ry_const;
-  double ey_slope = dy + dth * rx_const;
-  double erx = s->e2x - s->e1x;
-  double ery = s->e2y - s->e1y;
-  double a0 = (ex0 - s->e1x) * ery - (ey0 - s->e1y) * erx;
-  double a1 = ex_slope * ery - ey_slope * erx;
-  if (fabs(a1) < MEOS_GEOM_TOLERANCE)
-    return 0;
-  double t = -a0 / a1;
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return 0;
-  if (t < 0.0) t = 0.0;
-  if (t > 1.0) t = 1.0;
-  *root = t;
-  return 1;
-}
-
 /* M2 midpoint-test context: full pose interpolation. */
 typedef struct {
   double x1, y1, th1, x2, y2, th2;
@@ -632,6 +468,12 @@ trgeometry_geom_clip_polygon_posed(const POINT2D *p_a_local,
   if (! pose2d_read(pose1, &x1, &y1, &th1) ||
       ! pose2d_read(pose2, &x2, &y2, &th2))
     return -1;
+  /* The body turns the shorter way, as #posesegm_interpolate turns it, with
+   * a half turn counter-clockwise, so that th2 - th1 is in (-pi, pi] */
+  if (th2 - th1 > M_PI)
+    th2 -= 2.0 * M_PI;
+  else if (th2 - th1 <= -M_PI)
+    th2 += 2.0 * M_PI;
 
   /* Pure-translation fast path: delegate to M1. */
   if (fabs(th2 - th1) < MEOS_GEOM_TOLERANCE)
@@ -649,12 +491,36 @@ trgeometry_geom_clip_polygon_posed(const POINT2D *p_a_local,
     return trgeometry_geom_clip_polygon(&a1, &b1, &a2, &b2, pa, intervals_out);
   }
 
-  double dth = th2 - th1;
-  bool use_taylor = fabs(dth) < TRGEO_GEOM_CLIP_TAYLOR_THRESHOLD;
+  /* The body moves as the distance walk moves it, about its position, and
+   * the polygon rests about the origin; the events are the roots of the
+   * walk's cross products: an end of the moving edge on the line of a polygon
+   * edge, and a polygon vertex on the line of the moving edge */
+  DistMotion mbody, mrest;
+  distmotion_set(&mbody, x1, y1, th1, x2, y2, th2);
+  distmotion_set_static(&mrest, 0.0, 0.0);
+  DistSegm body_on_poly, poly_on_body;
+  distsegm_set(&body_on_poly, &mrest, &mbody);
+  distsegm_set(&poly_on_body, &mbody, &mrest);
+  DistRefVert va, vb;
+  distrefvert_set(&va, p_a_local->x, p_a_local->y);
+  distrefvert_set(&vb, p_b_local->x, p_b_local->y);
+  bool edge = (p_a_local->x != p_b_local->x || p_a_local->y != p_b_local->y);
+  DistRefEdge eab;
+  if (edge)
+    distrefedge_set(&eab, p_a_local->x, p_a_local->y, p_b_local->x,
+      p_b_local->y);
+  /* The tolerance of #distwalk_ftol, from the sizes of the two bodies */
+  DistRefPoly rbody = {0}, rpoly = {0};
+  rbody.rmax = fmax(va.rho, vb.rho);
+  for (uint32_t i = 0; i < pa->npoints; i++)
+  {
+    const POINT2D *pt = getPoint2d_cp(pa, i);
+    rpoly.rmax = fmax(rpoly.rmax, hypot(pt->x, pt->y));
+  }
+  double ftol = distwalk_ftol(&body_on_poly, &rpoly, &rbody);
 
   uint32_t nedges = pa->npoints - 1;
-  /* Up to 4 numerical roots × 4 boundary cases per polygon edge. */
-  int cap = (int) (16 * nedges + 2);
+  int cap = (int) (4 * DISTFUN_MAXROOTS * nedges + 2);
   double *events = palloc(sizeof(double) * (size_t) cap);
   int nevents = 0;
   push_event(0.0, events, &nevents, cap);
@@ -664,66 +530,37 @@ trgeometry_geom_clip_polygon_posed(const POINT2D *p_a_local,
   {
     const POINT2D *pi = getPoint2d_cp(pa, i);
     const POINT2D *pj = getPoint2d_cp(pa, j);
-
-    /* u=0: a-endpoint trajectory crosses edge (pj, pi) */
+    DistFun f[4];
+    int nf = 0;
+    if (pj->x != pi->x || pj->y != pi->y)
     {
-      EndpointEdgeState s = {x1, y1, th1, x2, y2, th2,
-        p_a_local->x, p_a_local->y, pj->x, pj->y, pi->x, pi->y};
-      if (use_taylor)
-      {
-        double r;
-        if (solve_m2_taylor_endpoint_on_edge(&s, &r))
-          push_event(r, events, &nevents, cap);
-      }
-      else
-      {
-        double roots[4];
-        int nr = solve_m2_numerical(residual_endpoint_on_edge_wrap, &s,
-          roots, 4);
-        for (int k = 0; k < nr; k++)
-          push_event(roots[k], events, &nevents, cap);
-      }
+      DistRefEdge e;
+      distrefedge_set(&e, pj->x, pj->y, pi->x, pi->y);
+      distwalk_cross(&body_on_poly, &e, &va, &f[nf++]);
+      distwalk_cross(&body_on_poly, &e, &vb, &f[nf++]);
     }
-    /* u=1: b-endpoint trajectory crosses edge */
+    if (edge)
     {
-      EndpointEdgeState s = {x1, y1, th1, x2, y2, th2,
-        p_b_local->x, p_b_local->y, pj->x, pj->y, pi->x, pi->y};
-      if (use_taylor)
-      {
-        double r;
-        if (solve_m2_taylor_endpoint_on_edge(&s, &r))
-          push_event(r, events, &nevents, cap);
-      }
-      else
-      {
-        double roots[4];
-        int nr = solve_m2_numerical(residual_endpoint_on_edge_wrap, &s,
-          roots, 4);
-        for (int k = 0; k < nr; k++)
-          push_event(roots[k], events, &nevents, cap);
-      }
+      DistRefVert vj, vi;
+      distrefvert_set(&vj, pj->x, pj->y);
+      distrefvert_set(&vi, pi->x, pi->y);
+      distwalk_cross(&poly_on_body, &eab, &vj, &f[nf++]);
+      distwalk_cross(&poly_on_body, &eab, &vi, &f[nf++]);
     }
-    /* s=0: pj lies on the moving edge at time t */
+    for (int k = 0; k < nf; k++)
     {
-      PolypointMovingEdgeState s = {x1, y1, th1, x2, y2, th2,
-        p_a_local->x, p_a_local->y, p_b_local->x, p_b_local->y,
-        pj->x, pj->y};
-      double roots[4];
-      int nr = solve_m2_numerical(residual_polypoint_on_movingedge_wrap,
-        &s, roots, 4);
-      for (int k = 0; k < nr; k++)
-        push_event(roots[k], events, &nevents, cap);
-    }
-    /* s=1: pi lies on the moving edge at time t */
-    {
-      PolypointMovingEdgeState s = {x1, y1, th1, x2, y2, th2,
-        p_a_local->x, p_a_local->y, p_b_local->x, p_b_local->y,
-        pi->x, pi->y};
-      double roots[4];
-      int nr = solve_m2_numerical(residual_polypoint_on_movingedge_wrap,
-        &s, roots, 4);
-      for (int k = 0; k < nr; k++)
-        push_event(roots[k], events, &nevents, cap);
+      double roots[DISTFUN_MAXROOTS];
+      int nr = distfun_roots(&f[k], 0.0, 0.0, 1.0, ftol, roots,
+        DISTFUN_MAXROOTS);
+      if (nr == DISTFUN_ZERO)
+        continue;
+      if (nr < 0)
+      {
+        pfree(events);
+        return -1;
+      }
+      for (int r = 0; r < nr; r++)
+        push_event(roots[r], events, &nevents, cap);
     }
   }
 
