@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: srid_srs</title>
+<title>MobilityDB: auth_srid_lookup</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -80,6 +80,7 @@ $(function() {
       <div class="navtab">
         <table>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_a2419274daf30937eb20696385ce7a571.html#a2419274daf30937eb20696385ce7a571">AddToMEOSPROJSRSCache</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tspatial__transform__cache_8c_aea804613f67d1d30347a08fbb98ef623.html#aea804613f67d1d30347a08fbb98ef623">auth_srid_lookup</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_aea0f4d35728086d24c41b92409077308.html#aea0f4d35728086d24c41b92409077308">DeleteFromMEOSPROJSRSCache</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_aace3e83b5eb6b7f20b611a72ba111953.html#aace3e83b5eb6b7f20b611a72ba111953">GetItemFromPROJCache</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_a372cad15431f84e0913afb0714109da8.html#a372cad15431f84e0913afb0714109da8">GetProjectionFromPROJCache</a></td></tr>
@@ -90,28 +91,28 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_a95fff6adab1fe9804a553c0e6fc5e1f4.html#a95fff6adab1fe9804a553c0e6fc5e1f4">pjstrs_pfree</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_af13b95fe14aad3dfa114218b664472c8.html#af13b95fe14aad3dfa114218b664472c8">PROJSRSDestroyPJ</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__transform__cache_8c_a5f52970397e99dbd3a5b0db6067a8994.html#a5f52970397e99dbd3a5b0db6067a8994">spheroid_init_from_srid</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tspatial__transform__cache_8c_aa8ae70f7ed7521f388dff43699b8c64a.html#aa8ae70f7ed7521f388dff43699b8c64a">srid_srs</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__srid_ga75391332f38ce7ca15158ca47a8ab756.html#ga75391332f38ce7ca15158ca47a8ab756">srid_srs</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aa8ae70f7ed7521f388dff43699b8c64a" name="aa8ae70f7ed7521f388dff43699b8c64a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa8ae70f7ed7521f388dff43699b8c64a">&#9670;&#160;</a></span>srid_srs()</h2>
+<a id="aea804613f67d1d30347a08fbb98ef623" name="aea804613f67d1d30347a08fbb98ef623"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea804613f67d1d30347a08fbb98ef623">&#9670;&#160;</a></span>auth_srid_lookup()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">const char * srid_srs </td>
+          <td class="memname">int32_t auth_srid_lookup </td>
           <td>(</td>
-          <td class="paramtype">int32_t&#160;</td>
-          <td class="paramname"><em>srid</em>, </td>
+          <td class="paramtype">const char *&#160;</td>
+          <td class="paramname"><em>auth_name</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>short_crs</em>&#160;</td>
+          <td class="paramtype">int32_t&#160;</td>
+          <td class="paramname"><em>auth_srid</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -121,15 +122,14 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representations state it. </p>
-<p >The short name is the authority and its code, as in <code>EPSG:3857</code>, and the long one is the OGC URN, as in <code>urn:ogc:def:crs:EPSG::3857</code>. Both are read, from <code>spatial_ref_sys.csv</code> in MEOS and from the table <code>spatial_ref_sys</code> in the PostgreSQL extension, together with the projection of the SRID onto itself and kept with it in the PROJ cache, so the systems are read once per SRID </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return the SRID of an authority and its code, or <code>SRID_INVALID</code> where the systems read have none. </p>
+<p >The reverse of <a class="el" href="group__meos__geo__base__srid_ga75391332f38ce7ca15158ca47a8ab756.html#ga75391332f38ce7ca15158ca47a8ab756" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a>, over the same systems and the same cache: the authority is first looked for among the systems the PROJ cache keeps and is otherwise read by <a class="el" href="tspatial__transform__cache_8h_a23142a0db512578d7f220ef0e1e5c7c2.html#a23142a0db512578d7f220ef0e1e5c7c2" title="Return the SRID of an authority and its code read from the table spatial_ref_sys of PostGIS,...">GetSridSPI</a>, its system then kept in the cache with its projection onto itself as <a class="el" href="group__meos__geo__base__srid_ga75391332f38ce7ca15158ca47a8ab756.html#ga75391332f38ce7ca15158ca47a8ab756" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a> keeps it, so a name is read once per system </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">srid</td><td>SRID </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">short_crs</td><td>True for the short name, false for the long one </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">auth_name</td><td>Authority, as <code>EPSG</code> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">auth_srid</td><td>Code of the system in the authority </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The name, owned by the PROJ cache and valid until the cache stores another projection, or <code>NULL</code> with an error where the SRID has no authority in the systems read </dd></dl>
 
 </div>
 </div>

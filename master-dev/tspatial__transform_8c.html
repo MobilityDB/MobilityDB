@@ -88,6 +88,7 @@ $(function() {
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
 <code>#include &lt;postgres.h&gt;</code><br />
+<code>#include &lt;catalog/pg_type_d.h&gt;</code><br />
 <code>#include &lt;executor/spi.h&gt;</code><br />
 <code>#include &lt;utils/memutils.h&gt;</code><br />
 <code>#include &lt;liblwgeom.h&gt;</code><br />
@@ -112,6 +113,9 @@ Functions</h2></td></tr>
 <tr class="memitem:abbd6f49e0865b804bb4dc20282763228"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structPjStrs.html">PjStrs</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__transform_8c_abbd6f49e0865b804bb4dc20282763228.html#abbd6f49e0865b804bb4dc20282763228">GetProjStringsSPI</a> (int32_t srid)</td></tr>
 <tr class="memdesc:abbd6f49e0865b804bb4dc20282763228"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the PROJ strings of an SRID read from the table <code>spatial_ref_sys</code> of PostGIS.  <a href="tspatial__transform_8c_abbd6f49e0865b804bb4dc20282763228.html#abbd6f49e0865b804bb4dc20282763228">More...</a><br /></td></tr>
 <tr class="separator:abbd6f49e0865b804bb4dc20282763228"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a23142a0db512578d7f220ef0e1e5c7c2"><td class="memItemLeft" align="right" valign="top">int32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__transform_8c_a23142a0db512578d7f220ef0e1e5c7c2.html#a23142a0db512578d7f220ef0e1e5c7c2">GetSridSPI</a> (const char *auth_name, int32_t auth_srid)</td></tr>
+<tr class="memdesc:a23142a0db512578d7f220ef0e1e5c7c2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the SRID of an authority and its code read from the table <code>spatial_ref_sys</code> of PostGIS, or <code>SRID_INVALID</code> where the table has no such row.  <a href="tspatial__transform_8c_a23142a0db512578d7f220ef0e1e5c7c2.html#a23142a0db512578d7f220ef0e1e5c7c2">More...</a><br /></td></tr>
+<tr class="separator:a23142a0db512578d7f220ef0e1e5c7c2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae0756a7215ecda0787076f3203fb9e4a"><td class="memItemLeft" align="right" valign="top">void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__transform_8c_ae0756a7215ecda0787076f3203fb9e4a.html#ae0756a7215ecda0787076f3203fb9e4a">proj_cache_enter</a> (void)</td></tr>
 <tr class="memdesc:ae0756a7215ecda0787076f3203fb9e4a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make the entries of the Proj object cache in its context, returning the context to go back to.  <a href="tspatial__transform_8c_ae0756a7215ecda0787076f3203fb9e4a.html#ae0756a7215ecda0787076f3203fb9e4a">More...</a><br /></td></tr>
 <tr class="separator:ae0756a7215ecda0787076f3203fb9e4a"><td class="memSeparator" colspan="2">&#160;</td></tr>

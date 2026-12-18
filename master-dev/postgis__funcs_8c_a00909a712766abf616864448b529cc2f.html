@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: srs_srid</title>
+<title>MobilityDB: srs_version_len</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -460,7 +460,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3c18dfb522f98a692388eeb89f20fddc.html#a3c18dfb522f98a692388eeb89f20fddc">ring_length_2d</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a71cbbf7e29edd43a90dc07546a9cc5d3.html#a71cbbf7e29edd43a90dc07546a9cc5d3">segment_length_far</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a5f52970397e99dbd3a5b0db6067a8994.html#a5f52970397e99dbd3a5b0db6067a8994">spheroid_init_from_srid</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_a72a3fb39bdac3d6ccb3f49d9487d924f.html#a72a3fb39bdac3d6ccb3f49d9487d924f">srs_srid</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a62966899f1e530092d357888f2ffb60a.html#a62966899f1e530092d357888f2ffb60a">srs_auth_len</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a89e65cbdfb2a7392e181e1b65f2b7c35.html#a89e65cbdfb2a7392e181e1b65f2b7c35">srs_code</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__srid_ga3ce18bf9f2d3c4ff0ac648cca8469c8f.html#ga3ce18bf9f2d3c4ff0ac648cca8469c8f">srs_srid</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_a00909a712766abf616864448b529cc2f.html#a00909a712766abf616864448b529cc2f">srs_version_len</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_ae5fc8417acf66580345326f08afecac9.html#ae5fc8417acf66580345326f08afecac9">union_collection_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a1bf76ab8996ac78b0f90e889e2cfc92a.html#a1bf76ab8996ac78b0f90e889e2cfc92a">union_collection_members</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7dbe5b3aaec19dc7673219371720b347.html#a7dbe5b3aaec19dc7673219371720b347">union_components</a></td></tr>
@@ -475,30 +478,55 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a72a3fb39bdac3d6ccb3f49d9487d924f" name="a72a3fb39bdac3d6ccb3f49d9487d924f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a72a3fb39bdac3d6ccb3f49d9487d924f">&#9670;&#160;</a></span>srs_srid()</h2>
+<a id="a00909a712766abf616864448b529cc2f" name="a00909a712766abf616864448b529cc2f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00909a712766abf616864448b529cc2f">&#9670;&#160;</a></span>srs_version_len()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">int32_t srs_srid </td>
+          <td class="memname">static int srs_version_len </td>
           <td>(</td>
           <td class="paramtype">const char *&#160;</td>
-          <td class="paramname"><em>srs</em></td><td>)</td>
+          <td class="paramname"><em>str</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">char&#160;</td>
+          <td class="paramname"><em>sep</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>empty</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Return the SRID of a coordinate reference system named as the GeoJSON and MF-JSON representations name it. </p>
-<p >The name is the short one, as in <code>EPSG:3857</code>, or the OGC URN, as in <code>urn:ogc:def:crs:EPSG::3857</code>, the two names <a class="el" href="meos__transform_8h_aa8ae70f7ed7521f388dff43699b8c64a.html#aa8ae70f7ed7521f388dff43699b8c64a" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a> writes, or an OGC name of the WGS84 longitude and latitude, as in <code>urn:ogc:def:crs:OGC:1.3:CRS84</code> </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return the length of the version that starts a string and ends at a separator, -1 where none does. </p>
+<dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">srs</td><td>Name of the coordinate reference system </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">str</td><td>String </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">sep</td><td>Separator ending the version </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">empty</td><td>True if the version may be empty </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The SRID, or #SRID_INVALID with an error where the name is none of these </dd></dl>
 
 </div>
 </div>

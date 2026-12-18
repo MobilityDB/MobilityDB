@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: srs_srid</title>
+<title>MobilityDB: auth_srid_lookup</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,6 +79,7 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
+          <tr><td class="navtabHL"><a class="navtab" href="meos__transform_8h_aea804613f67d1d30347a08fbb98ef623.html#aea804613f67d1d30347a08fbb98ef623">auth_srid_lookup</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_a5170604d4f1e3a3bb702c852cb0555fd.html#a5170604d4f1e3a3bb702c852cb0555fd">lwproj_lookup</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_a5f52970397e99dbd3a5b0db6067a8994.html#a5f52970397e99dbd3a5b0db6067a8994">spheroid_init_from_srid</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_a2c9d9e00d425910e3f17d4aeab8bad97.html#a2c9d9e00d425910e3f17d4aeab8bad97">srid_builtin_ellipsoid</a></td></tr>
@@ -95,37 +96,45 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_aafdbdd1c2eda869e726c4070dd39b329.html#aafdbdd1c2eda869e726c4070dd39b329">SRID_SOUTH_STEREO</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_af067610e720095490e010c87b5730fdb.html#af067610e720095490e010c87b5730fdb">SRID_SOUTH_UTM_END</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_a8ddeb81a955939b8a9d8d39b44b5b1b2.html#a8ddeb81a955939b8a9d8d39b44b5b1b2">SRID_SOUTH_UTM_START</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_aa8ae70f7ed7521f388dff43699b8c64a.html#aa8ae70f7ed7521f388dff43699b8c64a">srid_srs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos__transform_8h_a7c38f22ec576abd162b97fd32e09d2f2.html#a7c38f22ec576abd162b97fd32e09d2f2">SRID_WORLD_MERCATOR</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos__transform_8h_a72a3fb39bdac3d6ccb3f49d9487d924f.html#a72a3fb39bdac3d6ccb3f49d9487d924f">srs_srid</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a72a3fb39bdac3d6ccb3f49d9487d924f" name="a72a3fb39bdac3d6ccb3f49d9487d924f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a72a3fb39bdac3d6ccb3f49d9487d924f">&#9670;&#160;</a></span>srs_srid()</h2>
+<a id="aea804613f67d1d30347a08fbb98ef623" name="aea804613f67d1d30347a08fbb98ef623"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea804613f67d1d30347a08fbb98ef623">&#9670;&#160;</a></span>auth_srid_lookup()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int32_t srs_srid </td>
+          <td class="memname">int32_t auth_srid_lookup </td>
           <td>(</td>
           <td class="paramtype">const char *&#160;</td>
-          <td class="paramname"><em>srs</em></td><td>)</td>
+          <td class="paramname"><em>auth_name</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">int32_t&#160;</td>
+          <td class="paramname"><em>auth_srid</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Return the SRID of a coordinate reference system named as the GeoJSON and MF-JSON representations name it. </p>
-<p >The name is the short one, as in <code>EPSG:3857</code>, or the OGC URN, as in <code>urn:ogc:def:crs:EPSG::3857</code>, the two names <a class="el" href="meos__transform_8h_aa8ae70f7ed7521f388dff43699b8c64a.html#aa8ae70f7ed7521f388dff43699b8c64a" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a> writes, or an OGC name of the WGS84 longitude and latitude, as in <code>urn:ogc:def:crs:OGC:1.3:CRS84</code> </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return the SRID of an authority and its code, or <code>SRID_INVALID</code> where the systems read have none. </p>
+<p >The reverse of <a class="el" href="group__meos__geo__base__srid_ga75391332f38ce7ca15158ca47a8ab756.html#ga75391332f38ce7ca15158ca47a8ab756" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a>, over the same systems and the same cache: the authority is first looked for among the systems the PROJ cache keeps and is otherwise read by <a class="el" href="tspatial__transform__cache_8h_a23142a0db512578d7f220ef0e1e5c7c2.html#a23142a0db512578d7f220ef0e1e5c7c2" title="Return the SRID of an authority and its code read from the table spatial_ref_sys of PostGIS,...">GetSridSPI</a>, its system then kept in the cache with its projection onto itself as <a class="el" href="group__meos__geo__base__srid_ga75391332f38ce7ca15158ca47a8ab756.html#ga75391332f38ce7ca15158ca47a8ab756" title="Return the name of the coordinate reference system of an SRID, as the GeoJSON and MF-JSON representat...">srid_srs</a> keeps it, so a name is read once per system </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">srs</td><td>Name of the coordinate reference system </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">auth_name</td><td>Authority, as <code>EPSG</code> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">auth_srid</td><td>Code of the system in the authority </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The SRID, or #SRID_INVALID with an error where the name is none of these </dd></dl>
 
 </div>
 </div>
