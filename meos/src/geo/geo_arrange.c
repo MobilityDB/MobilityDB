@@ -2575,6 +2575,22 @@ arr_box_position(const Arr *a, uint32_t i, Ival bx, Ival by)
     arr_segment_position(e, bx, by);
 }
 
+/* The position along segment i of an arrangement of stretches of its
+ * crossing at t of the way between the nodes A and B it starts and ends at,
+ * the point held by the intervals @p px, @p py: A + t (B - A) lies at
+ * p(A) + t (p(B) - p(A)) along it, p(A) and p(B) the positions of its ends
+ * the arrangement holds (#arr_end_position), read off the intervals
+ * (#arr_box_position) where those are not finite */
+static inline Ival
+arr_crossing_position(const Arr *a, uint32_t i, Ival t, Ival px, Ival py)
+{
+  Ival k0 = a->tfrom[i], k1 = a->tto[i];
+  if (isfinite(k0.lo) && isfinite(k0.hi) && isfinite(k1.lo) &&
+      isfinite(k1.hi))
+    return ival_add(k0, ival_mul(t, ival_sub(k1, k0)));
+  return arr_box_position(a, i, px, py);
+}
+
 /* Whether the intervals place the crossing sigma of the circles of
  * stretches i and j, P = B + sigma f rot(d) as #arr_meet_arcs_exact reads it,
  * strictly before the start or after the end of either stretch */
@@ -2634,18 +2650,20 @@ arr_ival_where(const Arr *a, uint32_t i, Ival t)
  * intervals @p px, @p py holding it, its coordinates their middles until the
  * answer is written: only a node the answer holds is narrowed exactly
  * (#arr_nodes_narrow), and one whose box a ray cannot clear is narrowed
- * where the ray reads it (#arr_component_ray_point) */
+ * where the ray reads it (#arr_component_ray_point). @p pos holds its
+ * positions along the two edges where the caller has them, NULL for those
+ * the intervals give (#arr_box_position) */
 static ArrangeStatus
 arr_ival_crossing(Arr *a, uint32_t i, uint32_t j, ArrMeet m, Ival px,
-  Ival py, int sign)
+  Ival py, int sign, const Ival *pos)
 {
   double box[4] = {px.lo, px.hi, py.lo, py.hi};
   double x = 0.5 * (px.lo + px.hi), y = 0.5 * (py.lo + py.hi);
   uint32_t node = arr_tower_node_at(a, &m, x, y, box);
   a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
   ArrMeet am = a->nodes[node].meet;
-  arr_cut(a, i, node, arr_box_position(a, i, px, py), am);
-  arr_cut(a, j, node, arr_box_position(a, j, px, py), am);
+  arr_cut(a, i, node, pos ? pos[0] : arr_box_position(a, i, px, py), am);
+  arr_cut(a, j, node, pos ? pos[1] : arr_box_position(a, j, px, py), am);
   return ARR_ANSWERED;
 }
 
@@ -2687,8 +2705,13 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j, const Ival rev[2])
     if (! (t.lo > 0.0 && t.hi < 1.0 && u.lo > 0.0 && u.hi < 1.0))
       return false;
     ArrMeet m = {MEET_LINES, a->sup[i], a->sup[j], 0, 0.0, 0.0, NULL};
-    arr_ival_crossing(a, i, j, m, ival_add(na->bx, ival_mul(t, rx)),
-      ival_add(na->by, ival_mul(t, ry)), sd);
+    /* Its positions along the two segments, t and u of the way between the
+     * nodes of their ends (#arr_crossing_position) */
+    Ival px = ival_add(na->bx, ival_mul(t, rx));
+    Ival py = ival_add(na->by, ival_mul(t, ry));
+    Ival pos[2] = {arr_crossing_position(a, i, t, px, py),
+      arr_crossing_position(a, j, u, px, py)};
+    arr_ival_crossing(a, i, j, m, px, py, sd, pos);
     return true;
   }
   if (p->centred && q->centred)
@@ -2732,7 +2755,7 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j, const Ival rev[2])
         int sigma = r ? 1 : -1;
         ArrMeet m = {MEET_ARCARC, a->sup[i], a->sup[j], sigma, 0.0, 0.0,
           NULL};
-        arr_ival_crossing(a, i, j, m, px[r], py[r], sigma * c12);
+        arr_ival_crossing(a, i, j, m, px[r], py[r], sigma * c12, NULL);
       }
     return true;
   }
@@ -2779,7 +2802,8 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j, const Ival rev[2])
         arr_support_sigma(a, s, sigma), 0.0, 0.0, NULL};
       /* The segment leaves the disc at its farther root (#towerseg_meet) */
       int sign = sigma * (a->ccw[c] ? 1 : -1);
-      arr_ival_crossing(a, i, j, m, px[r], py[r], (s == i) ? sign : - sign);
+      arr_ival_crossing(a, i, j, m, px[r], py[r], (s == i) ? sign : - sign,
+        NULL);
     }
   return true;
 }
