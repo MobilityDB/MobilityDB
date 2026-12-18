@@ -1986,17 +1986,15 @@ tdwithin_tspatial_spatial(const Temporal *temp, Datum base,
  * A cos(om f) + C sin(om f)
  * on the unit sphere, A being its start, C the unit vector orthogonal to A in
  * the plane of the great circle toward its end, and om the angle between its
- * ends. A constant segment has om = 0.
+ * ends. A constant segment has om = 0. The walks of the within distance set
+ * these circles from the ends (#geog_motion_dwithin_crossings_exact)
  */
 typedef struct
 {
   POINT2D s1, e1;   /**< Ends of the first segment, longitude and latitude */
   POINT2D s2, e2;   /**< Ends of the second segment */
-  POINT3D A1, C1;   /**< Great circle of the first segment */
-  POINT3D A2, C2;   /**< Great circle of the second segment */
-  double om1, om2;  /**< Angles the segments sweep */
-  SPHEROID s;       /**< Model of the earth on which the distance is measured */
-  bool sphere;      /**< True when the distance is measured on the sphere */
+  SPHEROID s;       /**< Model of the earth on which the distance is measured,
+                         a sphere where its semi-axes are equal */
 } GeogSegmPair;
 
 /**
@@ -2133,6 +2131,9 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
       value = after[k];
     }
   }
+  /* A within period holds the whole microseconds at which the two are
+   * within, so that the value after the last crossing is the one at the last
+   * microsecond, which the run holds where it states the end itself */
   if (upper > prev)
     tdwithin_run_add(run, BoolGetDatum(value), prev, upper, previnc, false);
   if (upper_inc)
@@ -2209,9 +2210,12 @@ tdwithin_geogpoints_segm(void *ctx, Datum sv1, Datum ev1,
   Datum inend = BoolGetDatum(false);
   if (upper_inc && step && ! tdwithin_geogpoints_inst(ctx, ev1, ev2, &inend))
     return false;
+  /* The walks read their own bounded circles, so that the loop only
+   * refuses the antipodal segments, tested exactly as
+   * #geog_ptarray_no_antipodal_edge tests an edge */
   if (! beyond &&
-      (! geogsegm_circle(&sp->s1, &sp->e1, &sp->A1, &sp->C1, &sp->om1) ||
-       ! geogsegm_circle(&sp->s2, &sp->e2, &sp->A2, &sp->C2, &sp->om2)))
+      (lonlat_same_position(&sp->s1, &sp->e1, true) ||
+       lonlat_same_position(&sp->s2, &sp->e2, true)))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "A segment between antipodal positions states no great circle");

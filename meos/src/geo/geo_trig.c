@@ -3166,6 +3166,28 @@ rigid_convex_distance(const double *axy, int na, const double *apose0,
   return result;
 }
 
+/**
+ * @brief Set the range of the heights z, the sines of the latitudes, of the
+ * points of a minor great circle arc of angle @p t whose ends have their
+ * heights in [@p zlo, @p zhi], false where @p t is 2 or more
+ * @details A point X of the arc from A to B is X = a A + b B for a, b >= 0,
+ * a + b = cos((1 - 2s) t / 2) / cos(t / 2) for some s in [0, 1], between 1
+ * and 1 / cos(t / 2), so that its height lies between those of the ends,
+ * each taken times 1 or 1 / cos(t / 2), the farther from 0. With
+ * cos(t / 2) >= 1 - t^2 / 8, the factor is enlarged by a margin far above
+ * the rounding of the doubles
+ */
+bool
+geog_arc_z_range(double zlo, double zhi, double t, double *lo, double *hi)
+{
+  if (! (t < 2.0))
+    return false;
+  double k = (1.0 + 0x1p-40) / (1.0 - t * t / 8.0);
+  *lo = (zlo >= 0.0) ? zlo : zlo * k;
+  *hi = (zhi >= 0.0) ? zhi * k : zhi;
+  return true;
+}
+
 /*****************************************************************************
  * Within distance on the spheroid, precise tier
  *
@@ -3962,6 +3984,49 @@ spheroid_dd_end(const SpheroidDD *w, const DDBound *N, DDBound sc,
 }
 
 /**
+ * @brief Return true where the differences I1(sigma2) - I1(sigma1) and
+ * I3(sigma2) - I3(sigma1) of the integrals of the distance and of the
+ * longitude are enclosed, set in @p d1 and @p d3, on bounded pairs of
+ * doubles: the series of #spheroid_integrals, its tails bounded by
+ * #spheroid_series_tails
+ * @param[in] w Ellipsoid and series
+ * @param[in] k2 Square of the parameter k of the geodesic
+ * @param[in] sig1,sig2 Arcs of the two ends on the auxiliary sphere
+ * @param[in] ss1,cs1,ss2,cs2 Their sines and cosines
+ * @param[out] d1,d3 The differences
+ */
+static bool
+spheroid_dd_integrals(const SpheroidDD *w, DDBound k2, DDBound sig1,
+  DDBound sig2, DDBound ss1, DDBound cs1, DDBound ss2, DDBound cs2,
+  DDBound *d1, DDBound *d3)
+{
+  DDBound q1 = ddb_mul(ss1, ss1), q2 = ddb_mul(ss2, ss2);
+  DDBound p1 = ddb_mul(ss1, cs1), p2 = ddb_mul(ss2, cs2);
+  DDBound dS = ddb_sub(sig2, sig1), kp = ddb_of_double(1.0);
+  *d1 = *d3 = dS;
+  for (int j = 1; j <= SPHEROID_DD_SERIES; j++)
+  {
+    dS = ddb_div_int(ddb_sub(ddb_mul(ddb_of_double(2.0 * j - 1.0), dS),
+      ddb_sub(p2, p1)), 2 * j);
+    p1 = ddb_mul(p1, q1);
+    p2 = ddb_mul(p2, q2);
+    kp = ddb_mul(kp, k2);
+    DDBound tj = ddb_mul(kp, dS);
+    *d1 = ddb_add(*d1, ddb_mul(w->c1[j], tj));
+    *d3 = ddb_add(*d3, ddb_mul(w->c3[j], tj));
+  }
+  double x = ddb_mag_up(k2);
+  if (! (x < 0.25))
+    return false;
+  double wd = ddb_mag_up(ddb_sub(sig2, sig1));
+  double t1, t3;
+  spheroid_series_tails(x, wd, SPHEROID_DD_SERIES, &t1, &t3);
+  d1->e = (d1->e + t1) * DDB_UP;
+  d3->e = (d3->e + t3) * DDB_UP;
+  return true;
+}
+
+/**
  * @brief Return true where the canonical inverse problem is evaluated at an
  * exact azimuth, as #spheroid_wide_eval evaluates it on intervals, the
  * tails of the series bounded as there
@@ -3986,31 +4051,10 @@ spheroid_dd_eval(const SpheroidDD *w, const SpheroidDDInverse *iv,
       ! spheroid_dd_atan2(ddb_mul(sa0, ss1), cs1, &om1) ||
       ! spheroid_dd_atan2(ddb_mul(sa0, ss2), cs2, &om2))
     return false;
-  DDBound k2 = ddb_mul(w->ep2, ca0sq);
-  /* The series of #spheroid_integrals */
-  DDBound q1 = ddb_mul(ss1, ss1), q2 = ddb_mul(ss2, ss2);
-  DDBound p1 = ddb_mul(ss1, cs1), p2 = ddb_mul(ss2, cs2);
-  DDBound dS = ddb_sub(sig2, sig1), kp = ddb_of_double(1.0);
-  DDBound d1 = dS, d3 = dS;
-  for (int j = 1; j <= SPHEROID_DD_SERIES; j++)
-  {
-    dS = ddb_div_int(ddb_sub(ddb_mul(ddb_of_double(2.0 * j - 1.0), dS),
-      ddb_sub(p2, p1)), 2 * j);
-    p1 = ddb_mul(p1, q1);
-    p2 = ddb_mul(p2, q2);
-    kp = ddb_mul(kp, k2);
-    DDBound tj = ddb_mul(kp, dS);
-    d1 = ddb_add(d1, ddb_mul(w->c1[j], tj));
-    d3 = ddb_add(d3, ddb_mul(w->c3[j], tj));
-  }
-  double x = ddb_mag_up(k2);
-  if (! (x < 0.25))
+  DDBound k2 = ddb_mul(w->ep2, ca0sq), d1, d3;
+  if (! spheroid_dd_integrals(w, k2, sig1, sig2, ss1, cs1, ss2, cs2, &d1,
+      &d3))
     return false;
-  double wd = ddb_mag_up(ddb_sub(sig2, sig1));
-  double t1, t3;
-  spheroid_series_tails(x, wd, SPHEROID_DD_SERIES, &t1, &t3);
-  d1.e = (d1.e + t1) * DDB_UP;
-  d3.e = (d3.e + t3) * DDB_UP;
   *F = ddb_sub(ddb_sub(ddb_sub(om2, om1), ddb_mul(w->f,
     ddb_mul(sa0, d3))), iv->lam12);
   *s12 = ddb_mul(w->b, d1);
@@ -4090,9 +4134,11 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
  * between its bounded doubles and its precise tier
  * (#geog_spheroid_dwithin_at_wide), which it reads on bounded pairs of
  * doubles, about 2^-100 relative: the positions (#spheroid_dd_geogsegm),
- * the canonical form and the distance (#spheroid_dd_distance). A sign it
- * cannot certify, a position on the equator or on the meridian of the other
- * included, leaves the microsecond to the precise tier
+ * the canonical form and the distance (#spheroid_dd_distance). Two segments
+ * on the equator, or on one meridian, are joined by it, whose length is a
+ * closed form, as #spheroid_distance_bounded reads the equator: a lambda12,
+ * and b |I1(beta2) - I1(beta1)| for k^2 = e'^2. A sign it cannot certify
+ * leaves the microsecond to the precise tier
  * @param[in] a0,a1 Ends of the first segment, longitude and latitude
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in metres, positive
@@ -4109,8 +4155,9 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
   int64 D, int64 n, double start)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
-  if (a0->y == 0.0 && a1->y == 0.0 && b0->y == 0.0 && b1->y == 0.0)
-    return 2;
+  const bool equator = geog_ends_on_equator(a0, a1, b0, b1);
+  const bool meridian = (a0->x == a1->x && a1->x == b0->x &&
+    b0->x == b1->x);
   const POINT2D *ends[2][2] = { { a0, a1 }, { b0, b1 } };
   SpheroidDD w;
   DDBound N[2][3], sc[2], P[2][3], sb[2], cb[2], lam, s;
@@ -4120,6 +4167,21 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
     if (! spheroid_dd_geogsegm(ends[k][0], ends[k][1], n, D, N[k], &sc[k]) ||
         ! spheroid_dd_end(&w, N[k], sc[k], P[k], &sb[k], &cb[k]))
       return 2;
+  DDBound d = ddb_of_double(dist);
+  /* Two positions on one meridian are joined by it, alpha0 = 0 and
+   * sigma = beta, so that s = b |I1(beta2) - I1(beta1)| with k^2 = e'^2 */
+  if (meridian)
+  {
+    DDBound be[2], sn[2], cs[2], d1, d3;
+    for (int k = 0; k < 2; k++)
+      if (! spheroid_dd_atan2(sb[k], cb[k], &be[k]) ||
+          ! ddb_sincos(be[k], &sn[k], &cs[k]))
+        return 2;
+    if (! spheroid_dd_integrals(&w, w.ep2, be[0], be[1], sn[0], cs[0],
+        sn[1], cs[1], &d1, &d3))
+      return 2;
+    return ddb_within_side(ddb_abs(ddb_mul(w.b, d1)), d);
+  }
   /* The canonical form of #spheroid_distance_bounded */
   int i0 = 0, i1 = 1;
   if (fabs(sb[0].hi) < fabs(sb[1].hi))
@@ -4133,10 +4195,18 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
     zero }, X[3];
   ddb_cross3(h0, h1, X);
   DDBound cr = X[2], dt = ddb_dot3(h0, h1);
-  int scr = ddb_sign(cr);
-  if (scr == 0 || ! spheroid_dd_atan2(scr > 0 ? cr : ddb_neg(cr), dt,
-      &lam))
+  if (ddb_sign(cr) == 0 || ! spheroid_dd_atan2(ddb_abs(cr), dt, &lam))
     return 2;
+  /* Two positions on the equator are joined by it up to a longitude
+   * difference of (1 - f) pi, where s = a lambda12 */
+  if (equator)
+  {
+    DDBound pi = ddb_pi();
+    DDBound lim = ddb_mul(w.omf, pi);
+    if (ddb_within_side(ddb_abs(lam), lim) != 1)
+      return 2;
+    return ddb_within_side(ddb_mul(w.a, lam), d);
+  }
   SpheroidDDInverse iv = { sb[i0], cb[i0], sb[i1], cb[i1], lam };
   if (ddb_sign(iv.sb1) > 0)
   {
@@ -4147,15 +4217,9 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
     return 2;
   /* The start of #spheroid_inverse_solve, or the azimuth on the sphere of
    * the reduced latitudes */
-  double x0 = start;
-  if (! (x0 >= 0.0 && x0 <= M_PI))
-  {
-    x0 = spheroid_start_azimuth(iv.sb1.hi, iv.cb1.hi, iv.sb2.hi, iv.cb2.hi,
-      lam.hi);
-  }
-  DDBound d = ddb_of_double(dist);
-  if (! spheroid_dd_distance(&w, &iv, fmin(fmax(x0, 0.0), M_PI - 1e-9), d,
-      &s))
+  double x0 = spheroid_search_start(start, iv.sb1.hi, iv.cb1.hi, iv.sb2.hi,
+    iv.cb2.hi, lam.hi);
+  if (! spheroid_dd_distance(&w, &iv, x0, d, &s))
     return 2;
   return ddb_within_side(s, d);
 }
