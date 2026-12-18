@@ -3821,9 +3821,11 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
  * (#floatsegm_crossing), two point segments meet where their positions are
  * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), two circular
  * buffer segments where their centres and radii are one
- * (#tcbuffersegm_crossing), and two 2D pose segments where their positions
- * and angles are one (#pose2dsegm_meet), each decided exactly; the values
- * interpolated at the microsecond dating it differ by their rounding. Two 3D pose segments are compared at that
+ * (#tcbuffersegm_crossing), two point cloud point segments where every
+ * dimension of their schema is one (#tpcpointsegm_crossing), and two 2D pose
+ * segments where their positions and angles are one (#pose2dsegm_meet), each
+ * decided exactly; the values interpolated at the microsecond dating it
+ * differ by their rounding. Two 3D pose segments are compared at that
  * microsecond
  */
 bool
@@ -3833,6 +3835,10 @@ tsegment_meet_decided(MeosType temptype, Datum value)
     return true;
 #if CBUFFER
   if (temptype == T_TCBUFFER)
+    return true;
+#endif
+#if POINTCLOUD
+  if (temptype == T_TPCPOINT)
     return true;
 #endif
 #if POSE
