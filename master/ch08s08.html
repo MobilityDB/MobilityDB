@@ -12,7 +12,7 @@ SELECT ids[i] AS ship1, ids[j] AS ship2
 FROM fleet, eDwithinPairs(trips, trips, 2)
 WHERE i &lt; j;
 -- A | C
-</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id7438"></a><a class="indexterm" name="id7441"></a><a class="indexterm" name="id7444"></a><a class="indexterm" name="id7447"></a><p>Ever or always contains <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id7440"></a><a class="indexterm" name="id7443"></a><a class="indexterm" name="id7446"></a><a class="indexterm" name="id7449"></a><p>Ever or always contains <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eContains({geometry,tgeom},{geometry,tgeom}) → boolean
 eContains(geography,tgeogpoint) → boolean
@@ -57,7 +57,7 @@ SELECT i, j FROM aContainsPairs(
     tgeometry '[Point(2 2)@2001-01-01, Point(2 2)@2001-01-03]',
     tgeometry '[Point(6 6)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id7465"></a><a class="indexterm" name="id7468"></a><a class="indexterm" name="id7471"></a><a class="indexterm" name="id7474"></a><p>Ever or always covers <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id7467"></a><a class="indexterm" name="id7470"></a><a class="indexterm" name="id7473"></a><a class="indexterm" name="id7476"></a><p>Ever or always covers <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eCovers({geometry,tgeom},{geometry,tgeom}) → boolean
 eCovers(geography,tgeogpoint) → boolean
@@ -100,7 +100,7 @@ SELECT i, j FROM aCoversPairs(
     tgeometry '[Point(5 2)@2001-01-01, Point(2 2)@2001-01-02,
     Point(2 2)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id7493"></a><a class="indexterm" name="id7496"></a><a class="indexterm" name="id7499"></a><a class="indexterm" name="id7502"></a><p>Is ever or always disjoint <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id7495"></a><a class="indexterm" name="id7498"></a><a class="indexterm" name="id7501"></a><a class="indexterm" name="id7504"></a><p>Is ever or always disjoint <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDisjoint({geo,tgeo},{geo,tgeo}) → boolean
@@ -125,7 +125,7 @@ SELECT i, j FROM aDisjointPairs(
   ARRAY[tgeompoint '[Point(5 0)@2001-01-01, Point(-5 10)@2001-01-02]',
     tgeompoint '[Point(5 0)@2001-01-01, Point(5 10)@2001-01-02]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7525"></a><a class="indexterm" name="id7528"></a><a class="indexterm" name="id7531"></a><a class="indexterm" name="id7534"></a><p>Is ever or always at distance within <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7527"></a><a class="indexterm" name="id7530"></a><a class="indexterm" name="id7533"></a><a class="indexterm" name="id7536"></a><p>Is ever or always at distance within <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDwithin({geo,tgeo},{geo,tgeo},float) → boolean
@@ -166,7 +166,7 @@ SELECT count(*) FROM eDwithinPairs(
   ARRAY[tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'],
   ARRAY[tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'], 110800, false);
 -- 0
-</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7559"></a><a class="indexterm" name="id7562"></a><a class="indexterm" name="id7565"></a><a class="indexterm" name="id7568"></a><p>Ever or always intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7561"></a><a class="indexterm" name="id7564"></a><a class="indexterm" name="id7567"></a><a class="indexterm" name="id7570"></a><p>Ever or always intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eIntersects({geo,tgeo},{geo,tgeo}) → boolean
@@ -194,7 +194,7 @@ SELECT i, j FROM aIntersectsPairs(
     tgeompoint '[Point(0 2)@2001-01-01, Point(2 0)@2001-01-03]',
     tgeompoint '[Point(5 5)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7591"></a><a class="indexterm" name="id7594"></a><a class="indexterm" name="id7597"></a><a class="indexterm" name="id7600"></a><p>Ever or always touches <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7593"></a><a class="indexterm" name="id7596"></a><a class="indexterm" name="id7599"></a><a class="indexterm" name="id7602"></a><p>Ever or always touches <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eTouches({geometry,tgeom},{geometry,tgeom}) → boolean
 eTouches(geography,tgeogpoint) → boolean
