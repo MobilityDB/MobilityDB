@@ -17,6 +17,7 @@ var searchData=
   ['meststboxoptions_14',['MestStboxOptions',['../structMestStboxOptions.html',1,'']]],
   ['mesttileoptions_15',['MestTileOptions',['../structMestTileOptions.html',1,'']]],
   ['mobilitydb_5fconstants_16',['mobilitydb_constants',['../structmobilitydb__constants.html',1,'']]],
-  ['motionedges_17',['MotionEdges',['../structMotionEdges.html',1,'']]],
-  ['motionstate_18',['MotionState',['../structMotionState.html',1,'']]]
+  ['motionat_17',['MotionAt',['../structMotionAt.html',1,'']]],
+  ['motionedges_18',['MotionEdges',['../structMotionEdges.html',1,'']]],
+  ['motionstate_19',['MotionState',['../structMotionState.html',1,'']]]
 ];

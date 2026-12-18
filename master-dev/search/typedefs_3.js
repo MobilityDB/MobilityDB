@@ -13,7 +13,7 @@ var searchData=
   ['distcandsanswer_10',['DistCandsAnswer',['../geo__funcs_8h_a25490fa95fe29c6f9b3769d92f072943.html#a25490fa95fe29c6f9b3769d92f072943',1,'geo_funcs.h']]],
   ['distinstdisc_11',['DistInstDisc',['../tgeo__distance_8h_a5ccdb5b8a10984a6e8cdd7c60ccf393f.html#a5ccdb5b8a10984a6e8cdd7c60ccf393f',1,'tgeo_distance.h']]],
   ['disttempscale_12',['DistTempScale',['../tgeo__distance_8h_ab2bbc70295103d3a09eef47f62f41d6a.html#ab2bbc70295103d3a09eef47f62f41d6a',1,'tgeo_distance.h']]],
-  ['distunitimprove_13',['DistUnitImprove',['../meos_2src_2geo_2tgeo__distance_8c_a7df7b6d0f8e5d68d09bf744577a8a28a.html#a7df7b6d0f8e5d68d09bf744577a8a28a',1,'tgeo_distance.c']]],
+  ['distunitimprove_13',['DistUnitImprove',['../meos_2src_2geo_2tgeo__distance_8c_a4c7122265d1fce3563b4840aebd6cb9b.html#a4c7122265d1fce3563b4840aebd6cb9b',1,'tgeo_distance.c']]],
   ['distunitvisit_14',['DistUnitVisit',['../meos_2src_2geo_2tgeo__distance_8c_a21d02cfed3470193666d2c633b82bb69.html#a21d02cfed3470193666d2c633b82bb69',1,'tgeo_distance.c']]],
   ['dyadicaskfn_15',['DyadicAskFn',['../geo__dyadic_8h_ae22ba92924772340ca95433ac7e27c51.html#ae22ba92924772340ca95433ac7e27c51',1,'geo_dyadic.h']]],
   ['dyadicpred_16',['DyadicPred',['../geo__dyadic_8h_a67a3452b94d693ce444de9e05754e0b4.html#a67a3452b94d693ce444de9e05754e0b4',1,'geo_dyadic.h']]],
