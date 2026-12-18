@@ -692,7 +692,7 @@ on 2822. Open: the temporal 3D poses keep their candidate at the meeting of thei
 temporal pointcloud points and network points, whose meetings are decided exactly, join the
 predicate in a pull request of their own.
 
-**The meeting of two temporal circular buffers, MobilityDB #4192 (branch
+**The meeting of two temporal circular buffers, MobilityDB #4192, MERGED as `f0adfc3cdc` (branch
 `fix/tcbuffer-meeting-exact`, step 3 for the circular buffers).** Two segments of temporal circular
 buffers take one buffer where their centres are one and their radii are one. On master `7aa0e54ff9`,
 `tcbuffersegm_intersection` dates the nearest approach of the two points (x, y, radius) in doubles,
