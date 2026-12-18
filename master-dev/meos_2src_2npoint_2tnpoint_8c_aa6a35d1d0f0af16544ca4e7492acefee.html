@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tnpointsegm_intersection</title>
+<title>MobilityDB: tnpointsegm_crossing</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -124,7 +124,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_a87e3784e850f200523f3009fc3c8140f.html#a87e3784e850f200523f3009fc3c8140f">tnpointinst_route</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_a9e58cbec6dc1b14dd509c21d1041bd97.html#a9e58cbec6dc1b14dd509c21d1041bd97">tnpointinst_routes</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_a911b1d105d05cb8f173a47bfefdee05e.html#a911b1d105d05cb8f173a47bfefdee05e">tnpointinst_tgeompointinst</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_a02155b2d8217227077f8c6d48159b543.html#a02155b2d8217227077f8c6d48159b543">tnpointsegm_intersection</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_aa6a35d1d0f0af16544ca4e7492acefee.html#aa6a35d1d0f0af16544ca4e7492acefee">tnpointsegm_crossing</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_a24d8b39bc53a23ca83e60d30cedb5a97.html#a24d8b39bc53a23ca83e60d30cedb5a97">tnpointseq_cont_routes</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2npoint_2tnpoint_8c_ad04dab3820fc09817b477bd86438353d.html#ad04dab3820fc09817b477bd86438353d">tnpointseq_disc_routes</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__npoint__constructor_ga463cf953013a26d34175a3a34c0e98eb.html#ga463cf953013a26d34175a3a34c0e98eb">tnpointseq_from_base_tstzset</a></td></tr>
@@ -146,14 +146,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a02155b2d8217227077f8c6d48159b543" name="a02155b2d8217227077f8c6d48159b543"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a02155b2d8217227077f8c6d48159b543">&#9670;&#160;</a></span>tnpointsegm_intersection()</h2>
+<a id="aa6a35d1d0f0af16544ca4e7492acefee" name="aa6a35d1d0f0af16544ca4e7492acefee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa6a35d1d0f0af16544ca4e7492acefee">&#9670;&#160;</a></span>tnpointsegm_crossing()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int tnpointsegm_intersection </td>
+          <td class="memname">bool tnpointsegm_crossing </td>
           <td>(</td>
           <td class="paramtype">Datum&#160;</td>
           <td class="paramname"><em>start1</em>, </td>
@@ -192,13 +192,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">TimestampTz *&#160;</td>
-          <td class="paramname"><em>t1</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">TimestampTz *&#160;</td>
-          <td class="paramname"><em>t2</em>&#160;</td>
+          <td class="paramname"><em>t</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -208,16 +202,17 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 or 2 if two temporal network point segments intersect during the period defined by the output timestamps, return 0 otherwise. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Return true if two temporal network point segments meet strictly inside their period, dated in the output argument by the microsecond nearest to the meeting. </p>
+<p >A segment of a temporal network point moves its position linearly along one route, and two network points are one where their routes and their positions are one. Two segments on one route thus meet where their positions cross, decided exactly and dated as two float segments are (<a class="el" href="tsequence_8h_a3b4516bf75f4eef2feae40c59fe7ce2a.html#a3b4516bf75f4eef2feae40c59fe7ce2a" title="Return true if two float segments cross strictly inside their period, dated in the output argument by...">tnumbersegm_crossing</a>); two segments on two routes never meet </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the first segment </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the second segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td>Values defining the first segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td>Values defining the second segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t</td><td>Microsecond nearest to the meeting </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section pre"><dt>Precondition</dt><dd>The segments are synchronized and each lies on one route </dd></dl>
 
 </div>
 </div>
