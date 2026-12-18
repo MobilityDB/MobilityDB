@@ -85,7 +85,7 @@ SELECT floor(floatspan '(1.5, 1.6)');
 -- [1, 1]
 SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 -- {[2, 3], [4, 5]}
-</pre></li><li class="listitem"><a name="floatsetspan_round"></a><a class="indexterm" name="id2173"></a><p>Redondea a un número de decimales</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="floatsetspan_round"></a><a class="indexterm" name="id2173"></a><p>Redondea a un número de decimales</p><p>Cada valor es el float más cercano a su valor exacto redondeado al número de decimales, alejándose de cero en caso de empate, por lo que <code class="literal">round(float '2.675', 2)</code> es <code class="literal">2.67</code>: el float escrito <code class="literal">2.675</code> está ligeramente por debajo.</p><pre class="programlisting">
 round({floatset,floatspans},integer=0) → {floatset,floatspans}
 </pre><pre class="programlisting">
 SELECT round(floatset '{1.123456789,2.123456789}', 3);
@@ -96,7 +96,7 @@ SELECT round(floatspan '[1.123456789, 1000000)', 3);
 -- [1.123, 1000000)
 SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]}', 3);
 -- {[1.123, 2.123], [3.123, 4.123]}
-</pre></li><li class="listitem"><a name="floatsetspan_degrees"></a><a class="indexterm" name="id2180"></a><a class="indexterm" name="id2183"></a><p>Convierte a grados o radianes</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="floatsetspan_degrees"></a><a class="indexterm" name="id2184"></a><a class="indexterm" name="id2187"></a><p>Convierte a grados o radianes</p><pre class="programlisting">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
 radians({floatset,floatspans}) → {floatset,floatspans}
 </pre><p>El parámetro adicional en la función <code class="varname">degrees</code> puede ser utilizado para normalizar los valores entre 0 y 360 grados.</p><pre class="programlisting">
@@ -104,7 +104,7 @@ SELECT round(degrees(floatset '{0, 0.5, 0.7, 1.0}', true), 3);
 -- {0, 28.648, 40.107, 57.296}
 SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 -- {[0, 0.785], [1.571, 2.356]}
-</pre></li><li class="listitem"><a name="textset_lower"></a><a class="indexterm" name="id2192"></a><a class="indexterm" name="id2195"></a><a class="indexterm" name="id2198"></a><p>Transforma en minúsculas, majúsculas o initcap</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="textset_lower"></a><a class="indexterm" name="id2196"></a><a class="indexterm" name="id2199"></a><a class="indexterm" name="id2202"></a><p>Transforma en minúsculas, majúsculas o initcap</p><pre class="programlisting">
 lower(textset) → textset
 upper(textset) → textset
 initcap(textset) → textset
@@ -115,14 +115,14 @@ SELECT upper(textset '{"aaa", "bbb", "ccc"}');
 -- {"AAA", "BBB", "CCC"}
 SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 -- {"Aaa", "Bbb", "Ccc"}
-</pre></li><li class="listitem"><a name="textset_concat"></a><a class="indexterm" name="id2205"></a><p>Concatenación de texto</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="textset_concat"></a><a class="indexterm" name="id2209"></a><p>Concatenación de texto</p><pre class="programlisting">
 {text,textset} || {text,textset} → textset
 </pre><pre class="programlisting">
 SELECT textset '{aaa, bbb}' || text 'XX';
 -- {"aaaXX", "bbbXX"}
 SELECT text 'XX' || textset '{aaa, bbb}';
 -- {"XXaaa", "XXbbb"}
-</pre></li><li class="listitem"><a name="time_tprecision"></a><a class="indexterm" name="id2212"></a><p>Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="time_tprecision"></a><a class="indexterm" name="id2216"></a><p>Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p><pre class="programlisting">
 tprecision(times,duration interval,torigin timestamptz='2000-01-03') → times
 </pre><p>Si el origen no se especifica, su valor se establece por defecto en lunes 3 de enero de 2000.</p><pre class="programlisting">
 SELECT tprecision(timestamptz '2001-12-03', '30 days');
