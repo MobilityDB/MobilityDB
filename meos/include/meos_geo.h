@@ -398,6 +398,8 @@ extern GSERIALIZED *geo_transscale(const GSERIALIZED *gs, double deltax, double 
 
 extern GSERIALIZED *geo_set_srid(const GSERIALIZED *gs, int32 srid);
 extern int32 geo_srid(const GSERIALIZED *gs);
+extern const char *srid_srs(int32 srid, bool short_crs);
+extern int32 srs_srid(const char *srs);
 extern GSERIALIZED *geo_transform(const GSERIALIZED *geom, int32 srid_to);
 extern GSERIALIZED *geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr, int32 srid, bool is_forward);
 

@@ -262,6 +262,33 @@ typedef struct
   EdgeType etype;                /**< Edge type */
 } Edge;
 
+/**
+ * @brief The events of the distance of a point moving along a segment to an
+ * edge, the fractions of the segment at which that distance may turn
+ * (#point_motion_edge_event)
+ */
+typedef enum
+{
+  EDGE_EVENT_NEAR_START,  /**< Closest approach to the first end */
+  EDGE_EVENT_NEAR_END,    /**< Closest approach to the second end */
+  EDGE_EVENT_LINE,        /**< Crossing of the line of the edge */
+  EDGE_EVENT_FOOT_START,  /**< Foot of the point over the first end */
+  EDGE_EVENT_FOOT_END,    /**< Foot of the point over the second end */
+} EdgeEvent;
+
+/**
+ * @brief Where an exact reading of a point moving along a segment is taken:
+ * at the integer timestamp @p t, or, where @p e is not NULL, at the event
+ * @p which of its distance to the edge @p e (#point_motion_edge_event)
+ */
+typedef struct
+{
+  const Edge *e;        /**< Edge of the event, NULL for a timestamp */
+  EdgeEvent which;      /**< Event */
+  TimestampTz s0, s1;   /**< Timestamps of the ends of the segment */
+  TimestampTz t;        /**< Timestamp read where @p e is NULL */
+} MotionAt;
+
 /** Most periods one edge gives #motion_edges_dwithin_periods: an arc gives
  * one for each of its ends and three on each of the two parts its wedge
  * may take of a segment, where its quartic is not positive */
@@ -415,7 +442,8 @@ extern double point_distance_offset_exact(const double *p, const double *q,
 extern double point_distance_offset_sum_exact(const double *p,
   const double *q, int ndims, double r1, double r2);
 extern bool point_segment_nearest_microsecond(const double *p, const double *a,
-  const double *b, int ndims, int64 D, int64 *n);
+  const double *b, int ndims, TimestampTz lower, TimestampTz upper,
+  TimestampTz *t);
 extern void point_segment_shortestline_exact(const double *c, double r,
   const double *a, const double *b, double *sx, double *sy, double *ex,
   double *ey);
@@ -892,9 +920,12 @@ extern double point_motion_nad_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
   int64 ta, int64 tb);
 extern double point_motion_edges_distance_at(const double *p0,
-  const double *p1, int64 s0, int64 s1, int64 t, Edge **edges, int nedges);
+  const double *p1, const MotionAt *at, Edge **edges, int nedges);
 extern bool point_motion_in_polygon_at(const double *p0, const double *p1,
-  int64 s0, int64 s1, int64 t, Edge **edges, int nedges);
+  const MotionAt *at, Edge **edges, int nedges);
+extern bool point_motion_edge_event(const double *p0, const double *p1,
+  TimestampTz s0, TimestampTz s1, const Edge *e, EdgeEvent which,
+  TimestampTz *t, double *f);
 extern bool translation_is_exact(const double *b, int nb, const double *p);
 extern double convex_motion_nad_exact(const double *b, int nb,
   const double *p0, const double *p1, const double *g, int ng);

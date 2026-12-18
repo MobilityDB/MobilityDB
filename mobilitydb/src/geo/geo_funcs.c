@@ -779,6 +779,45 @@ Geo_set_srid(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(result);
 }
 
+PGDLLEXPORT Datum Srs_srid(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Srs_srid);
+/**
+ * @ingroup mobilitydb_geo_base_inout
+ * @brief Return the SRID of a coordinate reference system from its name
+ * @details Read through the public MEOS function, which raises an error for
+ * a name it does not read, as #Geopose_frame_srid reads the SRID of a frame
+ * @sqlfn srsSRID()
+ */
+Datum
+Srs_srid(PG_FUNCTION_ARGS)
+{
+  text *txt = PG_GETARG_TEXT_PP(0);
+  char *srs = text_to_cstring(txt);
+  int32_t result = srs_srid(srs);
+  pfree(srs);
+  PG_FREE_IF_COPY(txt, 0);
+  PG_RETURN_INT32(result);
+}
+
+PGDLLEXPORT Datum Srid_srs(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Srid_srs);
+/**
+ * @ingroup mobilitydb_geo_base_inout
+ * @brief Return the name of the coordinate reference system of an SRID, the
+ * short one or the OGC URN
+ * @details Written through the public MEOS function, which raises an error
+ * for an SRID without an authority in `spatial_ref_sys`, as
+ * #Geopose_frame_name writes the name of a frame
+ * @sqlfn sridSRS()
+ */
+Datum
+Srid_srs(PG_FUNCTION_ARGS)
+{
+  int32_t srid = PG_GETARG_INT32(0);
+  bool short_crs = PG_GETARG_BOOL(1);
+  PG_RETURN_TEXT_P(cstring_to_text(srid_srs(srid, short_crs)));
+}
+
 /*****************************************************************************
  * Constructors
  *****************************************************************************/

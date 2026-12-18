@@ -356,6 +356,7 @@ nearestApproachInstant({geo,tgeo},{geo,tgeo}) → tgeo
 nearestApproachInstant({geography,tgeog},{geography,tgeog},spheroid boolean=true) → tgeog
 </programlisting>
 				<para>The function will only return the first instant that it finds if there are more than one. The resulting instant may be at an exclusive bound. For geographies, the closest points of each segment are located on the sphere and their distances are compared on the WGS 84 spheroid by default, as the PostGIS function <varname>ST_Distance</varname> measures a geography distance. If the last argument is false, they are compared on the sphere.</para>
+				<para>A nearest approach inside a segment is dated at the microsecond nearest to it, the instant at which the temporal distance states it.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asText(nearestApproachInstant(tgeompoint '(Point(1 1)@2001-01-01,
   Point(3 1)@2001-01-03]', geometry 'Linestring(1 3,2 2,3 3)'));
@@ -452,6 +453,7 @@ SELECT ST_CPAWithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-0
 		<para>The temporal distance operator, denoted <varname>&lt;-&gt;</varname>, computes the distance at each instant of the intersection of the temporal extents of their arguments and results in a temporal float. Computing temporal distance is useful in many mobility applications. For example, a moving cluster (also known as convoy or flock) is defined as a set of objects that move close to each other for a long time interval. This requires to compute temporal distance between two moving objects.</para>
 
 		<para>A temporal point with linear interpolation takes as its other argument a temporal point, a point, or, when it is planar and 2D, a geometry of any other type. A temporal point of any other interpolation, an instant included, has a value at its instants only, and takes any geometry or geography, its distance at each instant being the distance of the point to it. Notice that the temporal types only consider linear interpolation between values, while the distance is a root of a quadratic function. Therefore, the temporal distance operator gives a linear approximation of the actual distance value for temporal sequence points. In this case, the arguments are synchronized in the time dimension, and for each of the composing line segments of the arguments, the spatial distance between the start point, the end point, and the nearest point of approach is computed, as shown in the examples below.</para>
+		<para>Against a geometry of points and segments, the points where the nearest part of the geometry changes are computed too. The value at such a point is its distance over continuous time, 0 where the point meets the geometry, and it is stated at the microsecond nearest to that point, a tie going to the even microsecond; a point whose nearest microsecond is the instant of an end of the segment adds no value.</para>
 
 		<itemizedlist>
 			<listitem xml:id="tgeo_tdistance">

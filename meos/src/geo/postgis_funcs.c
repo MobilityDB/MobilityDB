@@ -12770,36 +12770,155 @@ geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
 }
 
 /**
- * @brief Return the SRID of a coordinate reference system named as the GeoJSON
- * and MF-JSON representations name it
- * @details The name is the short one, as in `EPSG:3857`, or the OGC URN, as in
- * `urn:ogc:def:crs:EPSG::3857`, the two names #srid_srs writes, or an OGC name
- * of the WGS84 longitude and latitude, as in `urn:ogc:def:crs:OGC:1.3:CRS84`
- * @param[in] srs Name of the coordinate reference system
- * @return The SRID, or #SRID_INVALID with an error where the name is none of
- * these
+ * @brief Return true if a string is the code of a system followed by a
+ * closing character that ends the string, the code returned in the last
+ * argument
+ * @details The code is written as the standards write it, in decimal digits
+ * with no sign, blank or leading zero, and its value is a positive SRID
+ * @param[in] str String
+ * @param[in] close Character closing the code, `'\0'` for none
+ * @param[out] code Code
  */
-int32_t
+static bool
+srs_code(const char *str, char close, int32_t *code)
+{
+  const char *pos = str;
+  if (*pos < '1' || *pos > '9')
+    return false;
+  int64_t value = 0;
+  for (; *pos >= '0' && *pos <= '9'; pos++)
+  {
+    value = value * 10 + (*pos - '0');
+    if (value > INT32_MAX)
+      return false;
+  }
+  if (close != '\0' && *pos++ != close)
+    return false;
+  if (*pos != '\0')
+    return false;
+  *code = (int32_t) value;
+  return true;
+}
+
+/**
+ * @brief Return the length of the authority that starts a string and ends at
+ * a separator, 0 where none does
+ * @param[in] str String
+ * @param[in] sep Separator ending the authority
+ */
+static size_t
+srs_auth_len(const char *str, char sep)
+{
+  size_t len = strcspn(str, ":/[] \t\n");
+  return (len > 0 && str[len] == sep) ? len : 0;
+}
+
+/**
+ * @brief Return the length of the version that starts a string and ends at a
+ * separator, -1 where none does
+ * @param[in] str String
+ * @param[in] sep Separator ending the version
+ * @param[in] empty True if the version may be empty
+ */
+static int
+srs_version_len(const char *str, char sep, bool empty)
+{
+  size_t len = strspn(str, "0123456789.");
+  return (str[len] == sep && (empty || len > 0)) ? (int) len : -1;
+}
+
+/**
+ * @ingroup meos_geo_base_srid
+ * @brief Return the SRID of a coordinate reference system from its name
+ * @details The name states an authority and the code of the system in the
+ * authority, in one of the forms the GeoJSON and MF-JSON representations and
+ * the published OGC standards write, as for the EPSG code 3857:
+ * - the short name `EPSG:3857`, and the safe CURIE `[EPSG:3857]`;
+ * - the OGC URN `urn:ogc:def:crs:EPSG::3857`, also with a version of the
+ *   authority, as in `urn:ogc:def:crs:EPSG:9.9.1:3857`;
+ * - the URI `http://www.opengis.net/def/crs/EPSG/0/3857`, also under
+ *   `https://` and with another version, as `0` or `9.9.1`.
+ *
+ * The SRID is that of the authority and the code in `spatial_ref_sys`, from
+ * which #srid_srs writes the name of an SRID, the authority spelled as there
+ * and the code in decimal digits with no sign, blank or leading zero; the
+ * version does not change the system. The WGS 84 longitude and latitude of
+ * OGC, as `OGC:CRS84` and `http://www.opengis.net/def/crs/OGC/1.3/CRS84`, is
+ * of SRID 4326. Any other name is an error, among them a system of another
+ * dimension, as `OGC:CRS84h`
+ * @param[in] srs Name of the coordinate reference system
+ * @errval SRID_INVALID
+ * @csqlfn #Srs_srid()
+ */
+int32
 srs_srid(const char *srs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(srs, SRID_INVALID);
-  int32_t srid = 0;
-  int len = 0;
-  /* The short name, then the OGC URN without and with a version of the code */
-  if ((sscanf(srs, "EPSG:%d%n", &srid, &len) == 1 && srs[len] == '\0') ||
-      (sscanf(srs, "urn:ogc:def:crs:EPSG::%d%n", &srid, &len) == 1 &&
-        srs[len] == '\0') ||
-      (sscanf(srs, "urn:ogc:def:crs:EPSG:%*[0-9.]:%d%n", &srid, &len) == 1 &&
-        srs[len] == '\0'))
+
+  static const char urn[] = "urn:ogc:def:crs:";
+  static const char *uris[] = {"http://www.opengis.net/def/crs/",
+    "https://www.opengis.net/def/crs/"};
+
+  /* Split the name into its authority and its code */
+  const char *auth = NULL, *code = NULL;
+  size_t authlen = 0;
+  char close = '\0';
+  if (strncmp(srs, urn, sizeof(urn) - 1) == 0)
   {
-    if (srid > 0)
-      return srid;
+    auth = srs + sizeof(urn) - 1;
+    authlen = srs_auth_len(auth, ':');
+    int vlen = authlen ? srs_version_len(auth + authlen + 1, ':', true) : -1;
+    if (vlen >= 0)
+      code = auth + authlen + 1 + vlen + 1;
   }
-  else if (strcmp(srs, "urn:ogc:def:crs:OGC:1.3:CRS84") == 0 ||
-      strcmp(srs, "urn:ogc:def:crs:OGC::CRS84") == 0 ||
-      strcmp(srs, "OGC:CRS84") == 0)
-    return WGS84_SRID;
+  else if (strncmp(srs, uris[0], strlen(uris[0])) == 0 ||
+           strncmp(srs, uris[1], strlen(uris[1])) == 0)
+  {
+    auth = strstr(srs, "/crs/") + sizeof("/crs/") - 1;
+    authlen = srs_auth_len(auth, '/');
+    int vlen = authlen ? srs_version_len(auth + authlen + 1, '/', false) : -1;
+    if (vlen >= 0)
+      code = auth + authlen + 1 + vlen + 1;
+  }
+  else
+  {
+    auth = srs;
+    if (*auth == '[')
+    {
+      auth++;
+      close = ']';
+    }
+    authlen = srs_auth_len(auth, ':');
+    if (authlen)
+      code = auth + authlen + 1;
+  }
+
+  if (code)
+  {
+    /* The WGS 84 longitude and latitude, which OGC names */
+    static const char crs84[] = "CRS84";
+    if (authlen == 3 && strncmp(auth, "OGC", 3) == 0)
+    {
+      size_t len = sizeof(crs84) - 1;
+      if (strncmp(code, crs84, len) == 0 && (close == '\0' ||
+          code[len++] == close) && code[len] == '\0')
+        return WGS84_SRID;
+    }
+    else
+    {
+      char auth_name[256];  /* the width of auth_name in spatial_ref_sys */
+      int32_t auth_srid;
+      if (authlen < sizeof(auth_name) && srs_code(code, close, &auth_srid))
+      {
+        memcpy(auth_name, auth, authlen);
+        auth_name[authlen] = '\0';
+        int32 srid = auth_srid_lookup(auth_name, auth_srid);
+        if (srid != SRID_INVALID)
+          return srid;
+      }
+    }
+  }
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Unknown coordinate reference system: %s", srs);
   return SRID_INVALID;
