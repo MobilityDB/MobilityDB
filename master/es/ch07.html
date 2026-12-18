@@ -265,21 +265,35 @@ SELECT ST_AsEWKT(setSRID(geometry 'Point(1 1)', 3812));
 -- SRID=3812;POINT(1 1)
 SELECT setSRID(geometry 'Point(1 1)', 1000001);
 -- ERROR:  The SRID is invalid
-</pre></li><li class="listitem"><a name="geo_memsize"></a><a class="indexterm" name="id5348"></a><p>Devuelve el tamaño en bytes de una geometría o una geografía</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_srsSRID"></a><a class="indexterm" name="id5348"></a><a class="indexterm" name="id5351"></a><p>Devuelve el SRID de un sistema de referencia de coordenadas a partir de su nombre, o el nombre del sistema de referencia de coordenadas de un SRID</p><pre class="programlisting">
+srsSRID(text) → integer
+sridSRS(integer,boolean) → text
+</pre><p>Un nombre indica una autoridad y el código del sistema en la autoridad, en una de las formas que escriben los estándares OGC publicados y las representaciones GeoJSON y MF-JSON, como para el código EPSG 3857: <code class="varname">EPSG:3857</code>, <code class="varname">[EPSG:3857]</code>, <code class="varname">urn:ogc:def:crs:EPSG::3857</code>, también con una versión, como en <code class="varname">urn:ogc:def:crs:EPSG:9.9.1:3857</code>, y <code class="varname">http://www.opengis.net/def/crs/EPSG/0/3857</code>, también bajo <code class="varname">https://</code> y con otra versión. El SRID es el de la autoridad y el código en <code class="varname">spatial_ref_sys</code>, la tabla a partir de la cual <code class="varname">sridSRS</code> escribe el nombre de un SRID, de modo que todo nombre que escribe se lee de vuelta; la autoridad se escribe como en la tabla, el código en dígitos decimales sin signo, espacio ni cero inicial, y la versión no cambia el sistema. La longitud y latitud WGS 84 de OGC, como <code class="varname">OGC:CRS84</code> o <code class="varname">http://www.opengis.net/def/crs/OGC/1.3/CRS84</code>, es de SRID 4326. Cualquier otro nombre genera un error, entre ellos un sistema de otra dimensión, como <code class="varname">OGC:CRS84h</code>. El nombre de un SRID es el corto, como <code class="varname">EPSG:3857</code>, cuando el segundo argumento es verdadero, y el URN de OGC en caso contrario.</p><pre class="programlisting">
+SELECT srsSRID('http://www.opengis.net/def/crs/EPSG/0/3857');
+-- 3857
+SELECT srsSRID('[OGC:CRS84]');
+-- 4326
+SELECT srsSRID('ESRI:102001');
+-- 102001
+SELECT srsSRID('[OGC:CRS84h]');
+-- ERROR:  Unknown coordinate reference system: [OGC:CRS84h]
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+-- EPSG:3857 | urn:ogc:def:crs:EPSG::3857
+</pre></li><li class="listitem"><a name="geo_memsize"></a><a class="indexterm" name="id5371"></a><p>Devuelve el tamaño en bytes de una geometría o una geografía</p><pre class="programlisting">
 memSize({geometry,geography}) → integer
 </pre><p>Responde como la función de PostGIS <code class="varname">ST_MemSize</code>.</p><pre class="programlisting">
 SELECT memSize(geometry 'Point(1 2)');
 -- 32
 SELECT memSize(geometry 'Linestring(0 0,4 0,4 3)');
 -- 80
-</pre></li><li class="listitem"><a name="geo_isempty"></a><a class="indexterm" name="id5357"></a><p>Devuelve verdadero si una geometría o una geografía está vacía</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_isempty"></a><a class="indexterm" name="id5380"></a><p>Devuelve verdadero si una geometría o una geografía está vacía</p><pre class="programlisting">
 isEmpty({geometry,geography}) → boolean
 </pre><p>Responde como la función de PostGIS <code class="varname">ST_IsEmpty</code>.</p><pre class="programlisting">
 SELECT isEmpty(geometry 'Point empty');
 -- true
 SELECT isEmpty(geography 'Point(4.35 50.85)');
 -- false
-</pre></li><li class="listitem"><a name="geo_points"></a><a class="indexterm" name="id5366"></a><a class="indexterm" name="id5369"></a><p>Devuelve los vértices de una geometría o uno de ellos</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_points"></a><a class="indexterm" name="id5389"></a><a class="indexterm" name="id5392"></a><p>Devuelve los vértices de una geometría o uno de ellos</p><pre class="programlisting">
 points(geometry) → geometry
 pointN(geometry,integer) → geometry
 </pre><p>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <code class="varname">ST_</code>: <code class="varname">points</code> es un multipunto que contiene todos los vértices, y <code class="varname">pointN</code> cuenta los vértices de una línea desde 1, un número negativo contando desde su final, y responde <code class="varname">NULL</code> más allá de ellos.</p><pre class="programlisting">
@@ -289,7 +303,7 @@ SELECT ST_AsText(pointN(geometry 'Linestring(2 2,6 2,6 5)', 2));
 -- POINT(6 2)
 SELECT ST_AsText(pointN(geometry 'Linestring(2 2,6 2,6 5)', -1));
 -- POINT(6 5)
-</pre></li><li class="listitem"><a name="geo_azimuth"></a><a class="indexterm" name="id5381"></a><p>Devuelve el acimut del segmento que une dos puntos</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_azimuth"></a><a class="indexterm" name="id5404"></a><p>Devuelve el acimut del segmento que une dos puntos</p><pre class="programlisting">
 azimuth(geometry,geometry) → float
 </pre><p>El acimut es el ángulo en radianes en el sentido de las agujas del reloj desde el norte, como lo responde la función de PostGIS <code class="varname">ST_Azimuth</code>, y es <code class="varname">NULL</code> para dos puntos iguales.</p><pre class="programlisting">
 SELECT round(azimuth(geometry 'Point(0 0)', geometry 'Point(1 1)')::numeric, 6);
@@ -298,7 +312,7 @@ SELECT round(azimuth(geometry 'Point(0 0)', geometry 'Point(-1 0)')::numeric, 6)
 -- 4.712389
 SELECT azimuth(geometry 'Point(1 1)', geometry 'Point(1 1)');
 -- NULL
-</pre></li><li class="listitem"><a name="geo_lines"></a><a class="indexterm" name="id5391"></a><a class="indexterm" name="id5394"></a><a class="indexterm" name="id5397"></a><p>Devuelve el punto en una fracción de una línea, la parte entre dos fracciones o la fracción más cercana a un punto</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_lines"></a><a class="indexterm" name="id5414"></a><a class="indexterm" name="id5417"></a><a class="indexterm" name="id5420"></a><p>Devuelve el punto en una fracción de una línea, la parte entre dos fracciones o la fracción más cercana a un punto</p><pre class="programlisting">
 lineInterpolatePoint(geometry,float) → geometry
 lineSubstring(geometry,float,float) → geometry
 lineLocatePoint(geometry,geometry) → float
@@ -309,7 +323,7 @@ SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
 -- LINESTRING(1.75 0,4 0,4 1.6)
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
 -- 1
-</pre></li><li class="listitem"><a name="geo_constructors"></a><a class="indexterm" name="id5406"></a><a class="indexterm" name="id5409"></a><p>Devuelve la colección de un arreglo de geometrías o la línea que las une</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_constructors"></a><a class="indexterm" name="id5429"></a><a class="indexterm" name="id5432"></a><p>Devuelve la colección de un arreglo de geometrías o la línea que las une</p><pre class="programlisting">
 collect(geometry[]) → geometry
 makeLine(geometry[]) → geometry
 </pre><p>Una colección toma su tipo únicamente de los tipos de las geometrías, como lo da la función de PostGIS <code class="varname">ST_Collect</code>, de modo que un arreglo de un punto devuelve un multipunto, y una línea une los puntos y las líneas del arreglo en su orden, como los une <code class="varname">ST_MakeLine</code>. Un arreglo vacío devuelve <code class="varname">NULL</code>.</p><pre class="programlisting">
@@ -319,7 +333,7 @@ SELECT ST_AsText(collect(ARRAY[geometry 'Point(1 1)', geometry 'Linestring(0 0,1
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 1))
 SELECT ST_AsText(makeLine(ARRAY[geometry 'Point(1 1)', geometry 'Point(2 2)']));
 -- LINESTRING(1 1,2 2)
-</pre></li><li class="listitem"><a name="geo_makepoint"></a><a class="indexterm" name="id5420"></a><p>Devuelve un punto geométrico a partir de sus coordenadas y su SRID</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_makepoint"></a><a class="indexterm" name="id5443"></a><p>Devuelve un punto geométrico a partir de sus coordenadas y su SRID</p><pre class="programlisting">
 makePoint(x float, y float, srid integer) → geometry
 makePoint(x float, y float, z float, srid integer) → geometry
 </pre><p>Los argumentos vienen en el orden de las funciones de PostGIS <code class="varname">ST_Point</code> y <code class="varname">ST_PointZ</code>, el SRID al final, y la forma que da una coordenada z devuelve un punto 3D. Una coordenada que no es finita se rechaza, y un SRID fuera del rango de PostGIS se convierte como lo convierte PostGIS. Un punto geográfico es la geografía del punto geométrico, como <code class="varname">geography(makePoint(x, y, 4326))</code>.</p><pre class="programlisting">
@@ -327,7 +341,7 @@ SELECT ST_AsEWKT(makePoint(4.35, 50.85, 4326));
 -- SRID=4326;POINT(4.35 50.85)
 SELECT ST_AsEWKT(makePoint(1, 2, 3, 3812));
 -- SRID=3812;POINT(1 2 3)
-</pre></li><li class="listitem"><a name="geo_transform"></a><a class="indexterm" name="id5431"></a><p>Transforma una geometría o una geografía a un identificador de referencia espacial</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_transform"></a><a class="indexterm" name="id5454"></a><p>Transforma una geometría o una geografía a un identificador de referencia espacial</p><pre class="programlisting">
 transform(geometry,integer) → geometry
 transform(geography,integer) → geography
 </pre><p>Una geometría se transforma como la transforma la función de PostGIS <code class="varname">ST_Transform</code>. Una geografía se transforma únicamente a un sistema de coordenadas de longitud y latitud, como lo exige la conversión de una geometría en una geografía.</p><pre class="programlisting">
@@ -335,7 +349,7 @@ SELECT asEWKT(transform(geometry 'SRID=4326;Point(4.35 50.85)', 3857), 2);
 -- SRID=3857;POINT(484239.78 6594803.23)
 SELECT asEWKT(transform(geography 'Point(4.35 50.85)', 3857));
 -- ERROR:  Only lon/lat coordinate systems are supported
-</pre></li><li class="listitem"><a name="geo_segmentize"></a><a class="indexterm" name="id5440"></a><p>Densifica una geometría o una geografía de modo que ningún segmento sea más largo que una distancia</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_segmentize"></a><a class="indexterm" name="id5463"></a><p>Densifica una geometría o una geografía de modo que ningún segmento sea más largo que una distancia</p><pre class="programlisting">
 segmentize(geometry,float) → geometry
 segmentize(geography,float) → geography
 </pre><p>Una geometría se densifica en el plano, la distancia en las unidades de su sistema de referencia espacial, y una geografía sobre la esfera, la distancia en metros, como las densifica la función de PostGIS <code class="varname">ST_Segmentize</code>. Un punto, un multipunto y un valor vacío se devuelven sin cambios, al igual que un triángulo, un TIN y una superficie poliédrica. Una distancia que no es positiva se rechaza.</p><pre class="programlisting">
@@ -343,7 +357,7 @@ SELECT ST_AsText(segmentize(geometry 'Linestring(0 0,3 0)', 1));
 -- LINESTRING(0 0,1 0,2 0,3 0)
 SELECT asText(segmentize(geography 'Linestring(4.35 50.85,2.35 48.85)', 100000), 4);
 -- LINESTRING(4.35 50.85,3.8343 50.3533,3.3293 49.8543,2.8347 49.3532,2.35 48.85)
-</pre></li><li class="listitem"><a name="geo_clustering"></a><a class="indexterm" name="id5449"></a><a class="indexterm" name="id5452"></a><a class="indexterm" name="id5455"></a><a class="indexterm" name="id5458"></a><p>Devuelve los grupos de un arreglo de geometrías</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_clustering"></a><a class="indexterm" name="id5472"></a><a class="indexterm" name="id5475"></a><a class="indexterm" name="id5478"></a><a class="indexterm" name="id5481"></a><p>Devuelve los grupos de un arreglo de geometrías</p><pre class="programlisting">
 clusterKMeans(geometry[],k integer) → integer[]
 clusterDBSCAN(geometry[],eps float,minpoints integer) → integer[]
 clusterIntersecting(geometry[]) → geometry[]
@@ -358,7 +372,7 @@ SELECT clusterDBSCAN(ARRAY[geometry 'Point(0 0)', geometry 'Point(1 0)', geometr
 SELECT array_length(clusterWithin(ARRAY[geometry 'Point(0 0)', geometry 'Point(1 0)', geometry 'Point(10 10)',
   geometry 'Point(11 10)', geometry 'Point(30 30)'], 2), 1);
 -- 3
-</pre></li><li class="listitem"><a name="geo_intersection"></a><a class="indexterm" name="id5476"></a><p>Devuelve la región que dos geometrías comparten</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_intersection"></a><a class="indexterm" name="id5499"></a><p>Devuelve la región que dos geometrías comparten</p><pre class="programlisting">
 intersection(geometry,geometry) → geometry
 </pre><p>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <code class="varname">ST_</code>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado vacío se responde como <code class="varname">NULL</code>.</p><pre class="programlisting">
 SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
@@ -370,7 +384,7 @@ SELECT ST_AsText(intersection(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
 SELECT intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
   geometry 'Polygon((10 10,10 11,11 11,11 10,10 10))') IS NULL;
 -- true
-</pre></li><li class="listitem"><a name="geo_geounion"></a><a class="indexterm" name="id5486"></a><p>Devuelve la región que dos geometrías, o un arreglo de geometrías o de geografías, cubren en conjunto</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_geounion"></a><a class="indexterm" name="id5509"></a><p>Devuelve la región que dos geometrías, o un arreglo de geometrías o de geografías, cubren en conjunto</p><pre class="programlisting">
 geoUnion(geometry,geometry) → geometry
 geoUnion(geometry[]) → geometry
 geoUnion(geography[]) → geography
@@ -383,7 +397,7 @@ SELECT ST_AsText(geoUnion(ARRAY[geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
 -- MULTIPOLYGON(((5 5,6 5,6 6,5 6,5 5)),((0 0,2 0,2 1,3 1,3 3,1 3,1 2,0 2,0 0)))
 SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)', 'Point(1 1)']));
 -- MULTIPOINT((1 1),(2 2))
-</pre></li><li class="listitem"><a name="geo_unaryunion"></a><a class="indexterm" name="id5499"></a><p>Devuelve la unión de las partes de una geometría</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_unaryunion"></a><a class="indexterm" name="id5522"></a><p>Devuelve la unión de las partes de una geometría</p><pre class="programlisting">
 unaryUnion(geometry) → geometry
 </pre><p>Responde como la función de PostGIS <code class="varname">ST_UnaryUnion</code>, y la unión de una geometría vacía es esa geometría.</p><pre class="programlisting">
 SELECT ST_AsText(unaryUnion(geometry
@@ -391,7 +405,7 @@ SELECT ST_AsText(unaryUnion(geometry
 -- POLYGON((2 1,3 1,3 3,1 3,1 2,0 2,0 0,2 0,2 1))
 SELECT ST_AsText(unaryUnion(geometry 'MultiLinestring((0 0,2 0),(1 0,3 0))'));
 -- LINESTRING(0 0,2 0,3 0)
-</pre></li><li class="listitem"><a name="geo_difference"></a><a class="indexterm" name="id5508"></a><p>Devuelve la región de la primera geometría que la segunda no cubre</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_difference"></a><a class="indexterm" name="id5531"></a><p>Devuelve la región de la primera geometría que la segunda no cubre</p><pre class="programlisting">
 difference(geometry,geometry) → geometry
 </pre><p>Una segunda geometría situada dentro de la primera deja un agujero en lugar de dividirla.</p><pre class="programlisting">
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
@@ -400,7 +414,7 @@ SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
 SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
   geometry 'Polygon((2 2,2 4,4 4,4 2,2 2))'));
 -- POLYGON((5 1,1 1,1 5,5 5,5 1),(2 4,2 2,4 2,4 4,2 4))
-</pre></li><li class="listitem"><a name="geo_symdifference"></a><a class="indexterm" name="id5516"></a><p>Devuelve la región que cubre exactamente una de dos geometrías</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="geo_symdifference"></a><a class="indexterm" name="id5539"></a><p>Devuelve la región que cubre exactamente una de dos geometrías</p><pre class="programlisting">
 symDifference(geometry,geometry) → geometry
 </pre><p>Es la unión de las dos geometrías menos la región que comparten, por lo que una geometría contra sí misma se responde como <code class="varname">NULL</code>.</p><pre class="programlisting">
 SELECT ST_AsText(symDifference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
