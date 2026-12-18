@@ -626,32 +626,28 @@ tcbuffersegm_intersection_value(Datum start, Datum end, Datum value,
 }
 
 /**
- * @brief Return a coordinate of the difference of a temporal circular buffer
- * segment and a circular buffer that changes sign strictly over the period of
- * the segment, where the segment takes the buffer strictly inside it, -1
- * otherwise, and set in the output arrays the coordinates of the ends and of
- * the buffer
+ * @brief Return a coordinate of the difference of two temporal circular
+ * buffer segments that changes sign strictly over their period, where they
+ * meet strictly inside it, -1 otherwise, and set in the output array the
+ * coordinates of the four ends
  * @details A segment interpolates its centre and its radius linearly, so it
  * moves the point (x, y, radius) along a segment of the space of three
- * dimensions, and it takes the value where that segment passes through the
- * point of the value, decided exactly on the doubles of the ends as a
- * temporal point with Z meets a point standing still (#pointsegm_meet_coord).
- * Nothing is constructed
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[out] s,e,v Coordinates of the ends and of the value
+ * dimensions, and two buffers are one where these two points meet, decided
+ * exactly on the doubles of the ends as two temporal points with Z meet
+ * (#pointsegm_meet_coord). A buffer standing still is a segment whose two
+ * ends are that buffer. Nothing is constructed
+ * @param[in] start1,end1 Values defining the first segment
+ * @param[in] start2,end2 Values defining the second segment
+ * @param[out] v Coordinates of the ends, in the order of the arguments
  */
 static int
-tcbuffersegm_meet_coord(Datum start, Datum end, Datum value, double *s,
-  double *e, double *v)
+tcbuffersegm_meet_coord(Datum start1, Datum end1, Datum start2, Datum end2,
+  double v[4][3])
 {
-  const Cbuffer *cb1 = DatumGetCbufferP(start);
-  const Cbuffer *cb2 = DatumGetCbufferP(end);
-  const Cbuffer *cb = DatumGetCbufferP(value);
-  s[0] = cb1->x; s[1] = cb1->y; s[2] = cb1->radius;
-  e[0] = cb2->x; e[1] = cb2->y; e[2] = cb2->radius;
-  v[0] = cb->x; v[1] = cb->y; v[2] = cb->radius;
-  return pointsegm_meet_coord(s, e, v, v, 3);
+  const Datum ends[4] = { start1, end1, start2, end2 };
+  for (int i = 0; i < 4; i++)
+    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  return pointsegm_meet_coord(v[0], v[1], v[2], v[3], 3);
 }
 
 /**
@@ -663,72 +659,39 @@ tcbuffersegm_meet_coord(Datum start, Datum end, Datum value, double *s,
 bool
 tcbuffersegm_meet(Datum start, Datum end, Datum value)
 {
-  double s[3], e[3], v[3];
-  return tcbuffersegm_meet_coord(start, end, value, s, e, v) >= 0;
+  double v[4][3];
+  return tcbuffersegm_meet_coord(start, end, value, value, v) >= 0;
 }
 
 /**
- * @brief Return true if a temporal circular buffer segment takes a circular
- * buffer strictly inside its period, dated in the output argument by the
- * microsecond nearest to that instant
- * @details The point twin is #tgeompointsegm_crossing: the meeting is decided
- * exactly (#tcbuffersegm_meet_coord), and every coordinate of the difference
- * that changes sign crosses zero at its time parameter, so the crossing of
- * the two segments of one such coordinate dates it (#tnumbersegm_crossing)
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[in] lower,upper Timestamps defining the segment
- * @param[out] t Microsecond nearest to the instant, a tie going to the even
- * timestamp
- * @return False where the segment does not take the value inside the period
- * or where the microsecond nearest to the instant is a bound
- */
-bool
-tcbuffersegm_crossing(Datum start, Datum end, Datum value, TimestampTz lower,
-  TimestampTz upper, TimestampTz *t)
-{
-  assert(lower < upper); assert(t);
-  double s[3], e[3], v[3];
-  int k = tcbuffersegm_meet_coord(start, end, value, s, e, v);
-  if (k < 0)
-    return false;
-  return tnumbersegm_crossing(s[k], e[k], v[k], v[k], lower, upper, t);
-}
-
-/**
- * @brief Return 1 if two temporal circular buffer segments may be equal at
- * the output timestamp, return 0 otherwise
- * @details Two circular buffers are equal where their centres and their radii
- * are both equal. A segment interpolates its centre and its radius linearly,
- * so it moves the point (x, y, radius) along a segment of the space of three
- * dimensions, and the two buffers may be equal only at the instant where
- * these two points are nearest, as two temporal points with Z are
- * (#tgeompointsegm_distance_turnpt)
+ * @brief Return true if two temporal circular buffer segments meet strictly
+ * inside their period, dated in the output argument by the microsecond
+ * nearest to that instant
+ * @details The point twin is #tgeompointsegm_crossing: two buffers are one
+ * where their centres and their radii are one, decided exactly
+ * (#tcbuffersegm_meet_coord), and every coordinate of the difference that
+ * changes sign crosses zero at its time parameter, so the crossing of the two
+ * segments of one such coordinate dates it (#tnumbersegm_crossing). A buffer
+ * standing still is passed as a segment whose two ends are that buffer
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, equal
- * @pre The segments are not both constants
+ * @param[out] t Microsecond nearest to the instant, a tie going to the even
+ * timestamp
+ * @return False where the segments do not meet inside the period or where
+ * the microsecond nearest to the instant is a bound
  */
-int
-tcbuffersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
+bool
+tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  const Cbuffer *cb1 = DatumGetCbufferP(start1);
-  const Cbuffer *cb2 = DatumGetCbufferP(end1);
-  const Cbuffer *cb3 = DatumGetCbufferP(start2);
-  const Cbuffer *cb4 = DatumGetCbufferP(end2);
-  POINT3DZ p1 = { cb1->x, cb1->y, cb1->radius };
-  POINT3DZ p2 = { cb2->x, cb2->y, cb2->radius };
-  POINT3DZ p3 = { cb3->x, cb3->y, cb3->radius };
-  POINT3DZ p4 = { cb4->x, cb4->y, cb4->radius };
-  double fraction;
-  if (! point3d_min_dist(&p1, &p2, &p3, &p4, &fraction))
-    return 0;
-  double duration = (double) (upper - lower);
-  *t1 = *t2 = lower + (TimestampTz) (duration * fraction);
-  return 1;
+  assert(lower < upper); assert(t);
+  double v[4][3];
+  int k = tcbuffersegm_meet_coord(start1, end1, start2, end2, v);
+  if (k < 0)
+    return false;
+  return tnumbersegm_crossing(v[0][k], v[1][k], v[2][k], v[3][k], lower,
+    upper, t);
 }
 
 /*****************************************************************************

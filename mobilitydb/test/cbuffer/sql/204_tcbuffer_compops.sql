@@ -38,6 +38,11 @@ SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}' #= tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]';
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}' #= tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}';
 
+-- Two segments meet where their centres and their radii are one, at the
+-- microsecond nearest to that instant
+SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01 00:00:00, Cbuffer(Point(3 0), 4)@2001-01-01 00:00:00.000002]' #= tcbuffer '[Cbuffer(Point(1 1), 3)@2001-01-01 00:00:00, Cbuffer(Point(1 -2), 0)@2001-01-01 00:00:00.000002]';
+SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01 00:00:00, Cbuffer(Point(3 0), 4)@2001-01-01 00:00:00.000002]' #= tcbuffer '[Cbuffer(Point(1 1), 3)@2001-01-01 00:00:00, Cbuffer(Point(1.0000000000000002 -2), 0)@2001-01-01 00:00:00.000002]';
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------

@@ -3713,7 +3713,7 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
    * radius does */
   if (temptype == T_TCBUFFER)
   {
-    if (! tcbuffersegm_crossing(start, end, value, lower, upper, t1))
+    if (! tcbuffersegm_crossing(start, end, value, value, lower, upper, t1))
       return 0;
     *t2 = *t1;
     return 1;
@@ -3819,10 +3819,11 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
  * instant it returns, so that the function reads that one value there
  * @details Two float segments cross where their values are one
  * (#floatsegm_crossing), two point segments meet where their positions are
- * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), and two 2D pose
- * segments where their positions and angles are one (#pose2dsegm_meet), each
- * decided exactly; the values interpolated at the microsecond dating it
- * differ by their rounding. Two 3D pose segments are compared at that
+ * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), two circular
+ * buffer segments where their centres and radii are one
+ * (#tcbuffersegm_crossing), and two 2D pose segments where their positions
+ * and angles are one (#pose2dsegm_meet), each decided exactly; the values
+ * interpolated at the microsecond dating it differ by their rounding. Two 3D pose segments are compared at that
  * microsecond
  */
 bool
@@ -3830,6 +3831,10 @@ tsegment_meet_decided(MeosType temptype, Datum value)
 {
   if (temptype == T_TFLOAT || tpoint_type(temptype))
     return true;
+#if CBUFFER
+  if (temptype == T_TCBUFFER)
+    return true;
+#endif
 #if POSE
   if (temptype_basetype(temptype) == T_POSE)
     return ! MEOS_FLAGS_GET_Z(DatumGetPoseP(value)->flags);
@@ -3891,9 +3896,15 @@ tsegment_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
         upper, t1, t2);
       break;
 #if CBUFFER
+    /* The buffers meet where their centres and their radii meet, decided
+     * exactly and dated by the microsecond nearest to it
+     * (#tcbuffersegm_crossing) */
     case T_TCBUFFER:
-      result = tcbuffersegm_intersection(start1, end1, start2, end2, lower,
-        upper, t1, t2);
+      if (tcbuffersegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if NPOINT
