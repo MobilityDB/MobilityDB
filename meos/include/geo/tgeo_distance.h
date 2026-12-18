@@ -169,10 +169,10 @@ typedef struct
   RTree *rtree; /**< Generic R-tree (relationship path) @nullable */
   MeosArray *edges; /**< Array of the extracted edges, which @p segs reads
                          until the buckets copy them in their own order, then
-                         NULL */
+                         NULL @nullable */
   int *face;        /**< Face each edge bounds, in the order of @p segs, or -1
                          for an edge bounding no region; NULL when the region
-                         edges bound one face */
+                         edges bound one face @nullable */
   int nfaces;       /**< Number of faces */
   uint8 *state;     /**< Scratch parity and seen flag of each face, read by
                          #dist_geom_point_inside */
