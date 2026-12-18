@@ -2427,12 +2427,27 @@ static inline Ival arr_box_position(const Arr *a, uint32_t i, Ival bx,
 
 /* The sign of the cross product (B - A) x (P - A) of points the intervals
  * hold, 2 where they cannot tell */
+static inline Ival
+arr_orient_ival_val(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
+{
+  return ival_cross(ival_sub(nb->bx, na->bx), ival_sub(nb->by, na->by),
+    ival_sub(np->bx, na->bx), ival_sub(np->by, na->by));
+}
+
+/* The sign of the cross product (B - A) x (P - A) of points the intervals
+ * hold, 2 where they cannot tell (#arr_orient_ival_val) */
 static inline int
 arr_orient_ival(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
 {
-  return ival_sign(ival_cross(ival_sub(nb->bx, na->bx),
-    ival_sub(nb->by, na->by), ival_sub(np->bx, na->bx),
-    ival_sub(np->by, na->by)));
+  return ival_sign(arr_orient_ival_val(na, nb, np));
+}
+
+/* Whether two signs of #arr_orient_ival put both points strictly on one side
+ * of the line */
+static inline bool
+arr_orient_one_side(int s1, int s2)
+{
+  return s1 != 2 && s1 != 0 && s1 == s2;
 }
 
 /* Whether the circle of the stretch of a circle c misses the stretch of a
@@ -2502,6 +2517,13 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
   return true;
 }
 
+/* What the merge pass told of a pair of segments between tangent points by
+ * the orientations of the ends of the second against the line of the first
+ * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
+#define ARR_TOLD_NONE   0   /* Not told */
+#define ARR_TOLD_APART  1   /* Both ends strictly on one side */
+#define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
+
 /**
  * @brief Return whether two stretches on whole circles or segments between
  * tangent points cannot meet, as the intervals holding the ends of their
@@ -2510,22 +2532,30 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
  * @details A meeting outside a stretch is passed over (#arr_meet_curved),
  * so the stretches decide: two segments each wholly on one side of the line
  * of the other, a segment within the disc of a circle or clear of it. Two
- * circles are kept apart by #arr_support_meets itself
+ * circles are kept apart by #arr_support_meets itself. For two segments
+ * where the merge pass did not keep them apart, @p rev receives the
+ * orientations of the ends of the first against the line of the second,
+ * which #arr_meet_ival reads
  */
 static bool
-arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j)
+arr_stretches_apart(const Arr *a, uint32_t i, uint32_t j, uint8_t told,
+  Ival rev[2])
 {
   const Edge *p = &a->e[i], *q = &a->e[j];
   if (! p->centred && ! q->centred)
   {
     const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
     const ArrNode *qa = &a->nodes[a->start[j]], *qb = &a->nodes[a->end[j]];
-    int s1 = arr_orient_ival(pa, pb, qa), s2 = arr_orient_ival(pa, pb, qb);
-    if (s1 != 2 && s1 != 0 && s1 == s2)
+    /* The ends of q against the line of p, read where the merge pass did
+     * not read them (#ARR_TOLD_NONE) */
+    if (told == ARR_TOLD_APART)
       return true;
-    s1 = arr_orient_ival(qa, qb, pa);
-    s2 = arr_orient_ival(qa, qb, pb);
-    return s1 != 2 && s1 != 0 && s1 == s2;
+    if (told == ARR_TOLD_NONE && arr_orient_one_side(
+        arr_orient_ival(pa, pb, qa), arr_orient_ival(pa, pb, qb)))
+      return true;
+    rev[0] = arr_orient_ival_val(qa, qb, pa);
+    rev[1] = arr_orient_ival_val(qa, qb, pb);
+    return arr_orient_one_side(ival_sign(rev[0]), ival_sign(rev[1]));
   }
   if (! p->centred && q->centred)
     return arr_segment_misses_circle(a, i, j) ||
@@ -2543,6 +2573,22 @@ arr_box_position(const Arr *a, uint32_t i, Ival bx, Ival by)
   const Edge *e = &a->e[i];
   return arr_is_arc(e) ? arr_arc_position(e, a->ccx[i], a->ccy[i], bx, by) :
     arr_segment_position(e, bx, by);
+}
+
+/* The position along segment i of an arrangement of stretches of its
+ * crossing at t of the way between the nodes A and B it starts and ends at,
+ * the point held by the intervals @p px, @p py: A + t (B - A) lies at
+ * p(A) + t (p(B) - p(A)) along it, p(A) and p(B) the positions of its ends
+ * the arrangement holds (#arr_end_position), read off the intervals
+ * (#arr_box_position) where those are not finite */
+static inline Ival
+arr_crossing_position(const Arr *a, uint32_t i, Ival t, Ival px, Ival py)
+{
+  Ival k0 = a->tfrom[i], k1 = a->tto[i];
+  if (isfinite(k0.lo) && isfinite(k0.hi) && isfinite(k1.lo) &&
+      isfinite(k1.hi))
+    return ival_add(k0, ival_mul(t, ival_sub(k1, k0)));
+  return arr_box_position(a, i, px, py);
 }
 
 /* Whether the intervals place the crossing sigma of the circles of
@@ -2602,32 +2648,22 @@ arr_ival_where(const Arr *a, uint32_t i, Ival t)
 
 /* Node stretches i and j at a meeting strictly within both, placed by the
  * intervals @p px, @p py holding it, its coordinates their middles until the
- * rings are written (#arr_nodes_narrow). Intervals that hold it loosely, as
- * at the crossing of two nearly parallel segments, are narrowed exactly
- * first (#meet_point_bounds): the box is carried to the arrangements after
- * this one, whose filters and rays read it (#arr_point_clear) */
+ * answer is written: only a node the answer holds is narrowed exactly
+ * (#arr_nodes_narrow), and one whose box a ray cannot clear is narrowed
+ * where the ray reads it (#arr_component_ray_point). @p pos holds its
+ * positions along the two edges where the caller has them, NULL for those
+ * the intervals give (#arr_box_position) */
 static ArrangeStatus
 arr_ival_crossing(Arr *a, uint32_t i, uint32_t j, ArrMeet m, Ival px,
-  Ival py, int sign)
+  Ival py, int sign, const Ival *pos)
 {
   double box[4] = {px.lo, px.hi, py.lo, py.hi};
   double x = 0.5 * (px.lo + px.hi), y = 0.5 * (py.lo + py.hi);
-  if (box[1] - box[0] > 0x1p-40 * fabs(x) ||
-      box[3] - box[2] > 0x1p-40 * fabs(y))
-  {
-    MeetPoint mp = arr_meet_point(&m);
-    double nx, ny, nb[4];
-    if (meet_point_bounds(&mp, &nx, &ny, nb))
-    {
-      x = nx; y = ny;
-      memcpy(box, nb, sizeof(box));
-    }
-  }
   uint32_t node = arr_tower_node_at(a, &m, x, y, box);
   a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
   ArrMeet am = a->nodes[node].meet;
-  arr_cut(a, i, node, arr_box_position(a, i, px, py), am);
-  arr_cut(a, j, node, arr_box_position(a, j, px, py), am);
+  arr_cut(a, i, node, pos ? pos[0] : arr_box_position(a, i, px, py), am);
+  arr_cut(a, j, node, pos ? pos[1] : arr_box_position(a, j, px, py), am);
   return ARR_ANSWERED;
 }
 
@@ -2643,21 +2679,23 @@ arr_ival_crossing(Arr *a, uint32_t i, uint32_t j, ArrMeet m, Ival px,
  * (#arcarc_meet_exact), placed by the intervals that told it
  */
 static bool
-arr_meet_ival(Arr *a, uint32_t i, uint32_t j)
+arr_meet_ival(Arr *a, uint32_t i, uint32_t j, const Ival rev[2])
 {
   const Edge *p = &a->e[i], *q = &a->e[j];
   if (! p->centred && ! q->centred)
   {
     const ArrNode *na = &a->nodes[a->start[i]], *nb = &a->nodes[a->end[i]];
-    const ArrNode *nc = &a->nodes[a->start[j]], *nd = &a->nodes[a->end[j]];
+    const ArrNode *nc = &a->nodes[a->start[j]];
     Ival rx = ival_sub(nb->bx, na->bx), ry = ival_sub(nb->by, na->by);
-    Ival sx = ival_sub(nd->bx, nc->bx), sy = ival_sub(nd->by, nc->by);
     Ival cx = ival_sub(nc->bx, na->bx), cy = ival_sub(nc->by, na->by);
-    Ival den = ival_cross(rx, ry, sx, sy);
+    /* With the orientations o0, o1 of the ends of the first against the
+     * line of the second (#arr_stretches_apart), (C - A) x (D - C) is o0
+     * and (B - A) x (D - C) is o0 - o1 */
+    Ival den = ival_sub(rev[0], rev[1]);
     int sd = ival_sign(den);
     if (sd != 1 && sd != -1)
       return false;
-    Ival t = ival_div(ival_cross(cx, cy, sx, sy), den);
+    Ival t = ival_div(rev[0], den);
     Ival u = ival_div(ival_cross(cx, cy, rx, ry), den);
     if (! isfinite(t.lo) || ! isfinite(t.hi) || ! isfinite(u.lo) ||
         ! isfinite(u.hi))
@@ -2667,8 +2705,13 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j)
     if (! (t.lo > 0.0 && t.hi < 1.0 && u.lo > 0.0 && u.hi < 1.0))
       return false;
     ArrMeet m = {MEET_LINES, a->sup[i], a->sup[j], 0, 0.0, 0.0, NULL};
-    arr_ival_crossing(a, i, j, m, ival_add(na->bx, ival_mul(t, rx)),
-      ival_add(na->by, ival_mul(t, ry)), sd);
+    /* Its positions along the two segments, t and u of the way between the
+     * nodes of their ends (#arr_crossing_position) */
+    Ival px = ival_add(na->bx, ival_mul(t, rx));
+    Ival py = ival_add(na->by, ival_mul(t, ry));
+    Ival pos[2] = {arr_crossing_position(a, i, t, px, py),
+      arr_crossing_position(a, j, u, px, py)};
+    arr_ival_crossing(a, i, j, m, px, py, sd, pos);
     return true;
   }
   if (p->centred && q->centred)
@@ -2712,7 +2755,7 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j)
         int sigma = r ? 1 : -1;
         ArrMeet m = {MEET_ARCARC, a->sup[i], a->sup[j], sigma, 0.0, 0.0,
           NULL};
-        arr_ival_crossing(a, i, j, m, px[r], py[r], sigma * c12);
+        arr_ival_crossing(a, i, j, m, px[r], py[r], sigma * c12, NULL);
       }
     return true;
   }
@@ -2759,7 +2802,8 @@ arr_meet_ival(Arr *a, uint32_t i, uint32_t j)
         arr_support_sigma(a, s, sigma), 0.0, 0.0, NULL};
       /* The segment leaves the disc at its farther root (#towerseg_meet) */
       int sign = sigma * (a->ccw[c] ? 1 : -1);
-      arr_ival_crossing(a, i, j, m, px[r], py[r], (s == i) ? sign : - sign);
+      arr_ival_crossing(a, i, j, m, px[r], py[r], (s == i) ? sign : - sign,
+        NULL);
     }
   return true;
 }
@@ -2812,7 +2856,7 @@ arr_circle_stretches_meet(const Arr *a, uint32_t i, uint32_t j)
  * segment meeting such a stretch is not answered
  */
 static ArrangeStatus
-arr_meet_curved(Arr *a, uint32_t i, uint32_t j)
+arr_meet_curved(Arr *a, uint32_t i, uint32_t j, uint8_t told)
 {
   /* Two stretches of one boundary, which the arrangement that wrote it left
    * apart but at their ends, whose nodes are one where the ends are one
@@ -2865,7 +2909,8 @@ arr_meet_curved(Arr *a, uint32_t i, uint32_t j)
     return ARR_MEETING;
   /* Stretches the intervals keep apart, as #arr_meet_stretches passes over
    * segments that do not cross, or whose meetings they tell */
-  if (arr_stretches_apart(a, i, j) || arr_meet_ival(a, i, j))
+  Ival rev[2] = {{0.0, 0.0}, {0.0, 0.0}};
+  if (arr_stretches_apart(a, i, j, told, rev) || arr_meet_ival(a, i, j, rev))
     return ARR_ANSWERED;
   ArrMeet m[2];
   int sign[2], n;
@@ -3021,6 +3066,7 @@ arr_sweep_cmp(const ArrSweep *p, const ArrSweep *q)
 typedef struct
 {
   uint32_t i, j;
+  uint8_t told;   /* #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
 } ArrPair;
 
 /**
@@ -3070,6 +3116,7 @@ arr_box_pairs(const double (*box)[4], uint32_t n, uint32_t *npairs)
         pairs = repalloc(pairs, sizeof(ArrPair) * cap);
       }
       pairs[count].i = sw[k].id;
+      pairs[count].told = ARR_TOLD_NONE;
       pairs[count++].j = sw[l].id;
     }
   }
@@ -3094,7 +3141,7 @@ arr_node_all(Arr *a, const ArrPair *pairs, uint32_t npairs)
     if (a->sup && ! ai && ! aj && ! a->e[i].from && ! a->e[j].from)
       st = arr_meet_stretches(a, i, j);
     else if (a->sup)
-      st = arr_meet_curved(a, i, j);
+      st = arr_meet_curved(a, i, j, pairs[k].told);
     else if (a->e[i].from || a->e[j].from)
       st = arr_meet_tower(a, i, j);
     else if (! ai && ! aj)
@@ -6223,6 +6270,7 @@ arr_pair_add(ArrPair **pairs, uint32_t *count, uint32_t *cap, uint32_t i,
     *pairs = repalloc(*pairs, sizeof(ArrPair) * (*cap));
   }
   (*pairs)[*count].i = i;
+  (*pairs)[*count].told = ARR_TOLD_NONE;
   (*pairs)[(*count)++].j = j;
 }
 
@@ -6327,18 +6375,31 @@ arr_mapped_pairs(const double (*box)[4], const ArrPair *pairs,
 static ArrangeStatus arr_stretches_write(Arr *a, int sgn, uint32_t outer,
   ArrStretch **out, uint32_t *nout);
 
-/* Write every node no double holds that the intervals placed, wider than a
- * few units in the last place (#arr_meet_ival), at its coordinates rounded
- * from the exact point (#meet_point_bounds), so that only the vertices
- * written are rounded and each once; one the bounds do not place keeps the
- * middle of its intervals */
+/* Write every node of a piece the answer holds, one bounding the region of
+ * sense @p sgn (#arr_rings) or a piece of linework outside it where the
+ * linework is answered (#arr_lines_points), that no double holds and that
+ * the intervals placed, wider than a few units in the last place
+ * (#arr_meet_ival), at its coordinates rounded from the exact point
+ * (#meet_point_bounds), so that only the vertices written are rounded and
+ * each once; one the bounds do not place keeps the middle of its intervals.
+ * A node of no such piece is never written and is left as the intervals
+ * placed it */
 static void
-arr_nodes_narrow(Arr *a)
+arr_nodes_narrow(Arr *a, int sgn)
 {
+  bool *written = palloc0(sizeof(bool) * Max(a->nnodes, 1u));
+  for (uint32_t k = 0; k < a->npieces; k++)
+  {
+    const ArrPiece *p = &a->pieces[k];
+    bool inl = sgn * p->left >= 1;
+    if (inl != (sgn * p->right >= 1) ||
+        (a->lout && ! inl && arr_weight(a, p->edge) == 0))
+      written[p->from] = written[p->to] = true;
+  }
   for (uint32_t v = 0; v < a->nnodes; v++)
   {
     ArrNode *nd = &a->nodes[v];
-    if (! nd->tower)
+    if (! nd->tower || ! written[v])
       continue;
     if (coord_few_ulps(nd->x, (nd->bx.hi - nd->bx.lo) / 2) &&
         coord_few_ulps(nd->y, (nd->by.hi - nd->by.lo) / 2))
@@ -6353,6 +6414,7 @@ arr_nodes_narrow(Arr *a)
     nd->bx = ival_out(box[0], box[1]);
     nd->by = ival_out(box[2], box[3]);
   }
+  pfree(written);
   return;
 }
 
@@ -7349,11 +7411,11 @@ arr_finish(Arr *a, ArrPair *pairs, uint32_t npairs, MeosArray ***rings,
     if (a->sense != 0)
       sgn = a->sense;
     uint32_t *rp = NULL, *roff = NULL;
+    arr_nodes_narrow(a, sgn);
     if (sout)
       st = arr_stretches_write(a, sgn, outer, sout, nsout);
     else
     {
-      arr_nodes_narrow(a);
       st = arr_rings(a, sgn, outer, rings, nrings, owner ? &rp : NULL,
         owner ? &roff : NULL);
       if (st == ARR_ANSWERED && cert && a->ekept)
@@ -8070,6 +8132,9 @@ arr_stretch_edges_free(Arr *a, Edge *e)
   return;
 }
 
+/* The positions of the pairs meeting nowhere held on the stack */
+#define ARR_APART_STACK 4096
+
 /**
  * @brief Replace the stretches running along each other by the stretches
  * they share, each weighted by the stretches running along it
@@ -8081,16 +8146,25 @@ arr_stretch_edges_free(Arr *a, Edge *e)
  * the segment of every edge holds the edge
  * @param[in,out] a Arrangement of stretches, its per-edge arrays replaced
  * where any two run along each other
- * @param[in] pairs,npairs The pairs of edges whose boxes meet
+ * @param[in,out] pairs,npairs The pairs of edges whose boxes meet, a pair of
+ * two segments marked with what the ends of the second against the line of
+ * the first tell (#ARR_TOLD_APART, #ARR_TOLD_SIDES)
+ * @param[in,out] apart,napart,capapart The positions, ascending, of the pairs
+ * of two segments with both ends of the second on one side of the line of the
+ * first, which meet nowhere (#arr_stretches_apart), in the caller's array of
+ * capacity capapart, moved to an allocated one where it overflows
  * @param[in,out] ecopy The edges the arrangement owns
  * @param[out] done Whether any two ran along each other
  * @param[out] mg Where every edge went, set where @p done
  */
 static ArrangeStatus
-arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
-  Edge **ecopy, bool *done, ArrMerge *mg)
+arr_merge_stretches(Arr *a, ArrPair *pairs, uint32_t npairs,
+  Edge **ecopy, bool *done, ArrMerge *mg, uint32_t **apart,
+  uint32_t *napart, uint32_t *capapart)
 {
   *done = false;
+  *napart = 0;
+  const uint32_t *given = *apart;
   uint32_t n = a->n;
   uint32_t *parent = NULL;
   for (uint32_t k = 0; k < npairs; k++)
@@ -8124,6 +8198,23 @@ arr_merge_stretches(Arr *a, const ArrPair *pairs, uint32_t npairs,
       const ArrNode *pa = &a->nodes[a->start[i]], *pb = &a->nodes[a->end[i]];
       int s1 = arr_orient_ival(pa, pb, &a->nodes[a->start[j]]);
       int s2 = arr_orient_ival(pa, pb, &a->nodes[a->end[j]]);
+      bool side = arr_orient_one_side(s1, s2);
+      pairs[k].told = side ? ARR_TOLD_APART : ARR_TOLD_SIDES;
+      if (side)
+      {
+        if (*napart == *capapart)
+        {
+          *capapart = Min(2 * *capapart, npairs);
+          if (*apart == given)
+          {
+            *apart = palloc(sizeof(uint32_t) * *capapart);
+            memcpy(*apart, given, sizeof(uint32_t) * *napart);
+          }
+          else
+            *apart = repalloc(*apart, sizeof(uint32_t) * *capapart);
+        }
+        (*apart)[(*napart)++] = k;
+      }
       if ((s1 != 0 && s1 != 2) || (s2 != 0 && s2 != 2))
         continue;
       TowerMeet tm[2];
@@ -8736,8 +8827,15 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
    * read once with the rise of the winding number they give across it */
   bool done = false;
   ArrMerge mg;
+  /* The pairs that meet nowhere, held on the stack while they are few: an
+   * allocation between the growths of the nodes keeps them from growing in
+   * place */
+  uint32_t apartbuf[ARR_APART_STACK];
+  uint32_t *apart = apartbuf;
+  uint32_t napart = 0, capapart = ARR_APART_STACK;
   if (status == ARR_ANSWERED)
-    status = arr_merge_stretches(&a, pairs, npairs, &ecopy, &done, &mg);
+    status = arr_merge_stretches(&a, pairs, npairs, &ecopy, &done, &mg,
+      &apart, &napart, &capapart);
   if (status == ARR_ANSWERED && done)
   {
     /* The merged stretches are numbered anew */
@@ -8766,6 +8864,8 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
   if (status != ARR_ANSWERED)
   {
     pfree(pairs);
+    if (apart != apartbuf)
+      pfree(apart);
     pfree(a.start); pfree(a.end); pfree(a.xtab);
     if (a.vtab)
       pfree(a.vtab);
@@ -8784,6 +8884,24 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
     for (uint32_t k = 0; k < npairs; k++)
       a.alone[pairs[k].i] = a.alone[pairs[k].j] = false;
   }
+  /* With no stretches merged, the pairs that meet nowhere are left out of
+   * those the edges are noded on (#arr_node_all), in their order, where they
+   * are one pair in sixteen or more: a pair left out saves the questions
+   * #arr_meet_curved asks of it, a pair kept costs its copy; the certificate
+   * reads every pair */
+  if (napart && ! done && a.certd == 0.0 && napart >= npairs / 16)
+  {
+    uint32_t kept = apart[0];
+    for (uint32_t m = 0; m < napart; m++)
+    {
+      uint32_t to = (m + 1 < napart) ? apart[m + 1] : npairs;
+      for (uint32_t k = apart[m] + 1; k < to; k++)
+        pairs[kept++] = pairs[k];
+    }
+    npairs = kept;
+  }
+  if (apart != apartbuf)
+    pfree(apart);
   status = arr_finish(&a, pairs, npairs, rings, nrings, owner, sout, nsout);
   arr_stretch_edges_free(&a, ecopy);
   return status;

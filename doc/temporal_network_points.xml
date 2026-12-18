@@ -1204,6 +1204,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&a
 				<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
+				<para>Two temporal network points are equal at an instant where their routes and their positions are equal. Where two segments on one route meet between their instants, the meeting is decided exactly on their positions and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two segments on two routes never meet.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {npoint,tnpoint} {#=, #&lt;&gt;} {npoint,tnpoint} → tbool
 </programlisting>

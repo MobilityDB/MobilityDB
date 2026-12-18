@@ -208,13 +208,13 @@ extern Pcpoint *pcpoint_transform(const Pcpoint *pt, uint32 pcid);
  */
 typedef struct
 {
-  const char *name;           /**< Dimension name, unique within the schema */
-  const char *description;    /**< Dimension description @nullable */
-  int32 position;           /**< Position within the schema, from 1 */
-  const char *interpretation; /**< Name of the numeric type stored */
-  double scale;               /**< Factor a stored value is multiplied by */
-  double offset;              /**< Value added to a scaled stored value */
-  bool active;                /**< True when the dimension holds values */
+  const char *name;           /**< Dimension name, unique within the schema @sqlname dim_name */
+  const char *description;    /**< Dimension description @nullable @sqlname description */
+  int32 position;             /**< Position within the schema, from 1 @sqlname dim_no */
+  const char *interpretation; /**< Name of the numeric type stored @sqlname interpretation */
+  double scale;               /**< Factor a stored value is multiplied by @sqlname dim_scale */
+  double offset;              /**< Value added to a scaled stored value @sqlname dim_offset */
+  bool active;                /**< True when the dimension holds values @sqlname active */
 } PCDimensionSpec;
 
 extern PCSCHEMA *meos_pc_schema(uint32 pcid);
