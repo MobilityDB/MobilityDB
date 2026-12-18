@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tcbuffersegm_intersection</title>
+<title>MobilityDB: tcbuffersegm_crossing</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -102,11 +102,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a5419f5d8f3f08a1b8427d150341cbbf5.html#a5419f5d8f3f08a1b8427d150341cbbf5">tcbufferseg_within_exact_ctx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a1f3c7cff35a9787d8fb30ccc7d8ca746.html#a1f3c7cff35a9787d8fb30ccc7d8ca746">tcbuffersegm_contains_inside</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a1e77393d3bc8833cbe4d2734f5fdbb18.html#a1e77393d3bc8833cbe4d2734f5fdbb18">tcbuffersegm_contains_turnpt</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_abb4864a4ea04f99bbdc0f8a1c43baf97.html#abb4864a4ea04f99bbdc0f8a1c43baf97">tcbuffersegm_crossing</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tcbuffer_8h_aa332b037900a799b14a0ceb29149d313.html#aa332b037900a799b14a0ceb29149d313">tcbuffersegm_crossing</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_ae183f355a9a8c883ca455c78b4ac70b4.html#ae183f355a9a8c883ca455c78b4ac70b4">tcbuffersegm_discs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a6686acaefe6cb4c23bc594bf1571c800.html#a6686acaefe6cb4c23bc594bf1571c800">tcbuffersegm_distance_turnpt</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a42bef1e66a5cc4bbba948dcd0886c912.html#a42bef1e66a5cc4bbba948dcd0886c912">tcbuffersegm_dwithin_turnpt</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tcbuffer_8h_ad43e8fc7429abf2a1a715d8487a06112.html#ad43e8fc7429abf2a1a715d8487a06112">tcbuffersegm_intersection</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_a737d1fd050a3e1f157099b161487b5c6.html#a737d1fd050a3e1f157099b161487b5c6">tcbuffersegm_intersection_value</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_ad01d1166100dbc87f2a6c6f0d315487f.html#ad01d1166100dbc87f2a6c6f0d315487f">tcbuffersegm_length_roots_xy</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tcbuffer_8h_ada2511b3223c8a16ffd40bf6cc6054b0.html#ada2511b3223c8a16ffd40bf6cc6054b0">tcbuffersegm_meet</a></td></tr>
@@ -116,14 +115,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ad43e8fc7429abf2a1a715d8487a06112" name="ad43e8fc7429abf2a1a715d8487a06112"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad43e8fc7429abf2a1a715d8487a06112">&#9670;&#160;</a></span>tcbuffersegm_intersection()</h2>
+<a id="aa332b037900a799b14a0ceb29149d313" name="aa332b037900a799b14a0ceb29149d313"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa332b037900a799b14a0ceb29149d313">&#9670;&#160;</a></span>tcbuffersegm_crossing()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int tcbuffersegm_intersection </td>
+          <td class="memname">bool tcbuffersegm_crossing </td>
           <td>(</td>
           <td class="paramtype">Datum&#160;</td>
           <td class="paramname"><em>start1</em>, </td>
@@ -162,13 +161,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">TimestampTz *&#160;</td>
-          <td class="paramname"><em>t1</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">TimestampTz *&#160;</td>
-          <td class="paramname"><em>t2</em>&#160;</td>
+          <td class="paramname"><em>t</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -178,17 +171,17 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 if two temporal circular buffer segments may be equal at the output timestamp, return 0 otherwise. </p>
-<p >Two circular buffers are equal where their centres and their radii are both equal. A segment interpolates its centre and its radius linearly, so it moves the point (x, y, radius) along a segment of the space of three dimensions, and the two buffers may be equal only at the instant where these two points are nearest, as two temporal points with Z are (<a class="el" href="tgeo__distance_8h_ae5d97998e52da522b36dabbe3adc97e3.html#ae5d97998e52da522b36dabbe3adc97e3">tgeompointsegm_distance_turnpt</a>) </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Return true if two temporal circular buffer segments meet strictly inside their period, dated in the output argument by the microsecond nearest to that instant. </p>
+<p >The point twin is <a class="el" href="tgeo__spatialfuncs_8h_a6ec90c7b1faaa31c220693a4b22b3b7d.html#a6ec90c7b1faaa31c220693a4b22b3b7d" title="Return true if two temporal geometry point segments meet strictly inside their period,...">tgeompointsegm_crossing</a>: two buffers are one where their centres and their radii are one, decided exactly (<a class="el" href="meos_2src_2cbuffer_2tcbuffer_8c_ada9da950eb4f125abda61ee7d4e79e12.html#ada9da950eb4f125abda61ee7d4e79e12" title="Return a coordinate of the difference of two temporal circular buffer segments that changes sign stri...">tcbuffersegm_meet_coord</a>), and every coordinate of the difference that changes sign crosses zero at its time parameter, so the crossing of the two segments of one such coordinate dates it (<a class="el" href="tsequence_8h_a3b4516bf75f4eef2feae40c59fe7ce2a.html#a3b4516bf75f4eef2feae40c59fe7ce2a" title="Return true if two float segments cross strictly inside their period, dated in the output argument by...">tnumbersegm_crossing</a>). A buffer standing still is passed as a segment whose two ends are that buffer </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td>Values defining the first segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td>Values defining the second segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, equal </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t</td><td>Microsecond nearest to the instant, a tie going to the even timestamp </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section pre"><dt>Precondition</dt><dd>The segments are not both constants </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>False where the segments do not meet inside the period or where the microsecond nearest to the instant is a bound </dd></dl>
 
 </div>
 </div>
