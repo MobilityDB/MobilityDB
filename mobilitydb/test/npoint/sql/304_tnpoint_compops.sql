@@ -32,6 +32,11 @@ SELECT tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1
 SELECT tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}' #= tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]';
 SELECT tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}' #= tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}';
 
+-- Two segments on route 3, which bends at three vertices, meet where their
+-- positions cross; on two routes they never meet
+SELECT tnpoint '[Npoint(3, 0)@2001-01-01, Npoint(3, 0.75)@2001-01-02]' #= tnpoint '[Npoint(3, 0.5)@2001-01-01, Npoint(3, 0)@2001-01-02]';
+SELECT tnpoint '[Npoint(3, 0)@2001-01-01, Npoint(3, 0.75)@2001-01-02]' #= tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0)@2001-01-02]';
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------

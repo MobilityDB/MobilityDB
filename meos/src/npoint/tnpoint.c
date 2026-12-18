@@ -185,28 +185,34 @@ ensure_valid_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Return 1 or 2 if two temporal network point segments intersect
- * during the period defined by the output timestamps, return 0 otherwise
- * @param[in] start1,end1 Temporal instants defining the first segment
- * @param[in] start2,end2 Temporal instants defining the second segment
+ * @brief Return true if two temporal network point segments meet strictly
+ * inside their period, dated in the output argument by the microsecond
+ * nearest to the meeting
+ * @details A segment of a temporal network point moves its position linearly
+ * along one route, and two network points are one where their routes and
+ * their positions are one. Two segments on one route thus meet where their
+ * positions cross, decided exactly and dated as two float segments are
+ * (#tnumbersegm_crossing); two segments on two routes never meet
+ * @param[in] start1,end1 Values defining the first segment
+ * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre The segments are synchronized and each lies on one route
  */
-int
-tnpointsegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
+bool
+tnpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  /* Convert the network points into geometric points */
-  GSERIALIZED *sv1 = npoint_to_geompoint(DatumGetNpointP(start1));
-  GSERIALIZED *ev1 = npoint_to_geompoint(DatumGetNpointP(end1));
-  GSERIALIZED *sv2 = npoint_to_geompoint(DatumGetNpointP(start2));
-  GSERIALIZED *ev2 = npoint_to_geompoint(DatumGetNpointP(end2));
-  int result = tgeompointsegm_intersection(PointerGetDatum(sv1),
-    PointerGetDatum(ev1), PointerGetDatum(sv2), PointerGetDatum(ev2),
-    lower, upper, t1, t2);
-  pfree(sv1); pfree(ev1); pfree(sv2); pfree(ev2);
-  return result;
+  assert(lower < upper); assert(t);
+  const Npoint *np1 = DatumGetNpointP(start1);
+  const Npoint *np2 = DatumGetNpointP(end1);
+  const Npoint *np3 = DatumGetNpointP(start2);
+  const Npoint *np4 = DatumGetNpointP(end2);
+  assert(np1->rid == np2->rid); assert(np3->rid == np4->rid);
+  if (np1->rid != np3->rid)
+    return false;
+  return tnumbersegm_crossing(np1->pos, np2->pos, np3->pos, np4->pos, lower,
+    upper, t);
 }
 
 /*****************************************************************************
