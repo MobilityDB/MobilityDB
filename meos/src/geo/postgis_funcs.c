@@ -10427,8 +10427,7 @@ geog_ptarray_no_antipodal_edge(const POINTARRAY *pa)
   {
     const POINT2D *a = (const POINT2D *) (base + i * stride),
       *b = (const POINT2D *) (base + (i + 1) * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (a->y == - b->y && lonlat_same_position(a, b, true))
+    if (lonlat_same_position(a, b, true))
     {
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "An edge between two antipodal positions has no one great circle");
@@ -10986,8 +10985,7 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     }
     const POINT2D *pa = (const POINT2D *) (base + i * stride);
     const POINT2D *pb = (const POINT2D *) (base + j * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (antipodal && pa->y == - pb->y && lonlat_same_position(pa, pb, true))
+    if (antipodal && lonlat_same_position(pa, pb, true))
       return -1;
     /* Where no spans are kept, an edge whose two ends the doubles place
      * strictly on one side of the meridian, as #lon_meridian_side places
