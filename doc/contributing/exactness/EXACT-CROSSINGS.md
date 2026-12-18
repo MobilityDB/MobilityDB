@@ -689,7 +689,7 @@ gives both lifting sites one predicate, `tsegment_meet_decided`, naming the type
 decided exactly: floats, points and 2D poses. A CGAL oracle in rationals agrees on 6923 of 6923
 pairs (`cpwork/pose-meet/oracle/meet.manifest`, label `tpose-meet`); the positions alone disagree
 on 2822. Open: the temporal 3D poses keep their candidate at the meeting of their positions; the
-temporal network points join the predicate once their meeting is decided exactly.
+temporal network points join the predicate through #4195.
 
 **The meeting of two temporal circular buffers, MobilityDB #4192, MERGED as `f0adfc3cdc` (branch
 `fix/tcbuffer-meeting-exact`, step 3 for the circular buffers).** Two segments of temporal circular
@@ -716,6 +716,17 @@ microseconds. #4193 names them in the predicate. A CGAL oracle in rationals agre
 7000 pairs of points of a schema of three double dimensions
 (`cpwork/pc-meet/oracle/pc.manifest`, label `tpcpoint-meet`); the points compared as interpolated
 at the dated microsecond disagree on 2770, every meeting of the corpus.
+
+**The meeting of two temporal network points, MobilityDB #4195, OPEN (branch
+`fix/tnpoint-meeting-route`, step 3 for the network points).** On master `f3539bd4dc`,
+`tnpointsegm_intersection` converts the four ends of two
+network point segments into geometry points and decides the meeting of the chords between them,
+which leave the route wherever it bends between the ends. `tnpointsegm_crossing` decides the
+meeting on the route: two segments on one route meet where their positions cross
+(`tnumbersegm_crossing`), two segments on two routes never meet, and `tsegment_meet_decided` names
+the network points. A CGAL oracle in rationals agrees on 7000 of 7000 pairs of segments on the
+routes of four vertices or more (`cpwork/tnpoint-meet/oracle/np.manifest`, label
+`tnpoint-meet`); the meeting of the chords disagrees on 5439 of them.
 
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
