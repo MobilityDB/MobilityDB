@@ -678,7 +678,7 @@ and `shortestline_tgeo_geo` 228 of 228. Open: a geometry with an arc keeps its r
 dated microsecond, the crossings of a circle being roots of a quadratic; EX1 is done for arcs when
 they are dated through the same primitive.
 
-**The meeting of two temporal 2D poses, MobilityDB #4191 (branch `fix/tpose-meeting-exact`, step 3
+**The meeting of two temporal 2D poses, MobilityDB #4191, MERGED as `7aa0e54ff9` (step 3
 for the poses).** Two segments of temporal 2D poses take one pose where their positions are one
 and their angles are one. On master `cbeae707da`, `tposesegm_intersection` decides the meeting on
 the positions alone and the lifting compares the two poses at the microsecond dating it, so a
