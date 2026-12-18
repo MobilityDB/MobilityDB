@@ -724,7 +724,7 @@ typedef struct
                          as #ArcsegFilter reads them: one component and
                          the bound in its @p err, so a sign the bound cannot
                          tell marks the arena unsafe */
-  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise */
+  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise @nullable */
 } ArcsegArena;
 
 /* An exact value: an expansion whose last component carries its sign, and a
@@ -735,7 +735,7 @@ typedef struct
   int n;
   double *e;
   double err;
-  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise */
+  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise @nullable */
 } ArcsegExact;
 
 /* The filter value a value of a filter arena holds */

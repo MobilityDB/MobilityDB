@@ -146,7 +146,7 @@ typedef struct
                                       clockwise */
   const ExactArc *arc;           /**< The input arc whose offset ends at the
                                       point, NULL for a point where a tangent
-                                      touches a circle */
+                                      touches a circle @nullable */
 } TangentPoint;
 
 /* The numbers of a tower of square roots Q(sqrt h_1)(sqrt h_2) ... (the
@@ -244,7 +244,7 @@ typedef struct
                                       the part of the circle from @p from to
                                       @p to in the sense it turns, or NULL
                                       for the whole circle
-                                      (#edges_add_tangent_arc) */
+                                      (#edges_add_tangent_arc) @nullable */
   bool cut;                      /**< A segment is a piece of the input
                                       segment from (sx,sy) to (ex,ey), an end
                                       of it constructed on that segment and
@@ -284,7 +284,7 @@ typedef enum
  */
 typedef struct
 {
-  const Edge *e;        /**< Edge of the event, NULL for a timestamp */
+  const Edge *e;        /**< Edge of the event, NULL for a timestamp @nullable */
   EdgeEvent which;      /**< Event */
   TimestampTz s0, s1;   /**< Timestamps of the ends of the segment */
   TimestampTz t;        /**< Timestamp read where @p e is NULL */
@@ -1390,9 +1390,9 @@ typedef struct
 {
   Edge **edges;   /**< Edges the array holds */
   int nedges;     /**< Number of edges */
-  EdgeIndex *index; /**< Index over the edge boxes, NULL below the threshold */
+  EdgeIndex *index; /**< Index over the edge boxes, NULL below the threshold @nullable */
   MeosArray *results; /**< Array a search of the index collects ids into,
-                           made and released with the index, NULL without it */
+                           made and released with the index, NULL without it @nullable */
   double xmin;    /**< Least x the edges reach */
   double xmax;    /**< Greatest x the edges reach */
   double ymin;    /**< Least y the edges reach */
@@ -2458,7 +2458,7 @@ typedef struct
 {
   const char *center[3];  /**< Center of the face, a vector */
   const char *axis;       /**< Azimuth of its first axis, in radians */
-  const char *rotation;   /**< Turn of the angle of the point, or NULL */
+  const char *rotation;   /**< Turn of the angle of the point, or NULL @nullable */
   const char *gnomonic;   /**< Gnomonic length of the unit at resolution 0 */
   int res;                /**< Resolution, each one a factor 1 / sqrt 7 */
   bool substrate;         /**< The grid is the substrate, a third of it */

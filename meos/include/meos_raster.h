@@ -214,7 +214,7 @@ typedef struct
   bool named;        /**< True when the pixel operation is named */
   int numbands;      /**< Number of bands of the union */
   Raster **rasters;  /**< Two parts per band, the second for `MEAN` and
-                          `RANGE` only, NULL where none is built */
+                          `RANGE` only, NULL where none is built @nullable */
 } RasterUnionState;
 
 /**

@@ -131,18 +131,18 @@ typedef struct RasterGridOps
   raster_grid_fn grid;      /**< Grid coordinates of a position */
   raster_pixel_fn pixel;    /**< Value of a pixel */
   raster_point_fn point;    /**< Value at a position, NULL where a position
-                                 answers the value of the pixel it falls in */
+                                 answers the value of the pixel it falls in @nullable */
   raster_data_fn data;      /**< Whether a pixel holds data, NULL where
-                                 @p point is NULL */
+                                 @p point is NULL @nullable */
   raster_cross_fn cross;   /**< Parameter at which a segment reaches a grid
                                  line, NULL to solve it from the grid
-                                 coordinates of the endpoints */
+                                 coordinates of the endpoints @nullable */
   raster_side_fn side;      /**< Exact side of a position of a grid line,
                                  NULL to read the pixel of a position from
-                                 its grid coordinates */
+                                 its grid coordinates @nullable */
   raster_offset_fn offset;  /**< Exact microsecond of the crossing of a grid
                                  line, NULL to read it from the parameter of
-                                 @p cross */
+                                 @p cross @nullable */
   void *ctx;                /**< State of the engine, passed to the callbacks */
   int width;                /**< Number of columns of the grid */
   int height;               /**< Number of rows of the grid */
