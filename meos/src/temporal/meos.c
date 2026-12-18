@@ -57,6 +57,7 @@
 #include "temporal/type_util.h"
 #if POINTCLOUD
   #include <meos_pointcloud.h>
+  #include "pointcloud/meos_schema_hook.h"
 #endif
 
 /***************************************************************************
@@ -756,7 +757,7 @@ meos_finalize(void)
 #endif
 #if POINTCLOUD
   /* Free the schemas the pointcloud schema cache of this thread holds */
-  meos_pc_schema_clear();
+  pcschema_destroy_cache();
 #endif
   /* Finalize PROJ */
   proj_finalize();

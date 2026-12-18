@@ -40,7 +40,8 @@ empties it. Every such call is made by `meos_finalize`.
 
 1. **Every cache is per thread.** A thread fills its own caches and reads only
    its own: what one thread loads, parses or registers is invisible to the
-   others, and no lock is taken on a lookup.
+   others, but for a point cloud schema registered as its dimensions
+   (rule 8), and no lock is taken on a lookup.
 2. **`meos_finalize` frees every cache of the calling thread.** After it, the
    thread holds no memory MEOS allocated for a cache. A thread that ends
    without calling it leaves its caches allocated, since the storage of a
@@ -89,6 +90,17 @@ empties it. Every such call is made by `meos_finalize`.
    and its entry keeps every word. A slot holds its key, a lookup of another
    key computes the value and overwrites the slot, and the table holds no
    memory, so nothing frees it.
+8. **A point cloud schema registered as its dimensions is a schema of the
+   program.** `meos_pc_schema_register_dims` registers the schema in the
+   cache of the thread and in a record the program keeps, in the order of
+   the registrations. Every lookup of a schema first reads the generation of
+   that record, the count of its changes, with one atomic load, as a thread
+   naming no zone reads the naming of the program (rule 5); a thread finding
+   it changed registers in its own cache, under the lock of the record, the
+   schemas registered since, each thread building its own copy of a schema.
+   A registration of a pcid on any thread thus replaces the earlier one on
+   every thread from its next lookup, and `meos_pc_schema_clear`, which
+   empties the record, drops the schemas of the record on every thread.
 
 A program using MEOS from several threads therefore calls `meos_initialize`
 once for the process, then, on each thread before its first MEOS call,
@@ -111,7 +123,7 @@ names a zone of its own, and on each thread before it ends, `meos_finalize`.
 | PROJ context | `MEOS_PJ_CONTEXT` (`meos/src/temporal/meos.c`) | the PROJ context of the thread | the first transformation | — | `meos_finalize` |
 | Spatial relationships | `MEOS_RELATE_CTX_CACHE` (`meos/src/geo/geo_funcs.c`) | the edges of the geometries a relationship is asked about | a spatial relationship | — | `meos_finalize_relate` |
 | Ways | `MEOS_WAYS_CACHE`, `MEOS_WAYS_CACHE_PATH`, `MEOS_WAYS_INDEX` (`meos/src/npoint/ways_meos.c`) | the routes read from the ways file, the path of that file, and their index | a network point turned into a geometry | the next network point turned into a geometry after `meos_set_ways_csv` names another file | `meos_finalize_ways` |
-| Point cloud schemas | `cache_buf`, `cache_count`, `cache_cap`, `schemas_xml_read` (`meos/src/pointcloud/schema_hook.c`) | the schema of each pcid, registered or read from the schemas document | `meos_pc_schema_register*`, a lookup the document answers | `meos_pc_schema_clear` | `meos_finalize` |
+| Point cloud schemas | `cache_buf`, `cache_count`, `cache_cap`, `schemas_xml_read`, `record_taken`, `record_gen_taken`, `record_clears_taken` (`meos/src/pointcloud/schema_hook.c`) | the schema of each pcid, registered, read from the schemas document or taken from the record of the schemas registered as their dimensions, and how much of that record the thread holds | `meos_pc_schema_register*`, a lookup the document answers, a lookup after a schema is registered as its dimensions on any thread | `meos_pc_schema_clear`, on every thread for the schemas of the record | `meos_finalize` |
 | Format pictures | `DCHCache`, `n_DCHCache`, `DCHCounter`, `NUMCache`, `n_NUMCache`, `NUMCounter` (`pgtypes/utils/formatting.c`) | the parsed date/time and number format pictures, 20 of each | a date/time template, as the `.datetime(template)` method of a JSON path reads | — | `meos_finalize` |
 | Default date/time formats | `fmt_txt` (`pgtypes/utils/jsonpath_exec.c`) | the ISO formats the `.datetime()` method of a JSON path tries | the `.datetime()` method of a JSON path | — | `meos_finalize` |
 | Regular expressions | `re_array`, `num_res` (`pgtypes/utils/regexp.c`) | the compiled regular expressions, 32, the oldest dropped and freed first | `like_regex` in a JSON path | — | `meos_finalize` |
@@ -178,6 +190,11 @@ it is set once, or it is a table no call changes.
 - **The time zone the program names**, the last named by any thread, with
   the count of its namings, under its own lock (`meos_program_tz_name`,
   `meos_program_tz_gen` in `pgtypes/timezone/pgtz.c`).
+- **The point cloud schemas registered as their dimensions**, by any thread,
+  in the order of the registrations, with the count of the changes of the
+  record and of the times it was emptied, under its own lock (`record_buf`,
+  `record_gen`, `record_clears` in `meos/src/pointcloud/schema_hook.c`). The
+  record lives as long as the program, `meos_pc_schema_clear` emptying it.
 - **The time zone abbreviation table** of `pgtypes/timezone/tznames_default.c`,
   installed by the first thread setting a time zone and released by the last
   thread freeing it, under its own lock.
@@ -186,9 +203,12 @@ it is set once, or it is a table no call changes.
 
 ## 6. Point cloud schemas on several threads
 
-Since the schema cache is per thread, a schema registered on one thread is
-found on that thread only. A program reading point cloud values on several
-threads registers its schemas on each thread, or names the schemas document
+A schema registered as its dimensions (`meos_pc_schema_register_dims`) on
+one thread is found on every thread (rule 8), so a program reading point
+cloud values on several threads registers each schema once, on any thread. A
+schema registered as a parsed `PCSCHEMA` (`meos_pc_schema_register`,
+`meos_pc_schema_register_xml`) is an object of the thread registering it and
+is found on that thread only. A program may also name the schemas document
 with `meos_set_pointcloud_schemas_xml` once for the process, which each thread
 then reads into its own cache on its first lookup. Reading a value needs no
 schema; only an operation decoding a coordinate looks the schema of its pcid
@@ -221,3 +241,7 @@ each thread.
 - `meos/src/temporal/meos.c`: `meos_initialize` and `meos_finalize`.
 - `meos/test/threaded_test.c`: the program the MEOS workflow runs under the
   thread sanitizer.
+- `meos/test/pcschema_thread_test.c`: the program that reads on one thread
+  the point cloud schemas another registers as their dimensions, registers
+  again and clears, which the MEOS workflow also runs under the thread
+  sanitizer.

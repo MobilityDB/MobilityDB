@@ -1784,6 +1784,7 @@ SELECT tpcpointSeq(ARRAY[
 				<listitem xml:id="tpcpoint_temporal_eq">
 					<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 					<para>Temporal comparisons</para>
+					<para>Two temporal point cloud points are equal at an instant where every dimension of their schema is equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {pcpoint,tpcpoint} {#=, #&lt;&gt;} {pcpoint,tpcpoint} → tbool
 </programlisting>

@@ -5123,6 +5123,8 @@ SELECT asText((:iA) #= (:pA));
 SELECT asText((:seqAB) #= (:pA));
 SELECT asText((:iA) #<> (:pB));
 SELECT asText((:seqAB) #<> (:seqAA));
+SELECT asText(tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[0.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]) #= tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[1.0, -2.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]));
+SELECT asText(tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[0.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]) #= tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[1.5, -2.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]));
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/434_tpcpatch_compops.sql
 -------------------------------------------------------------------------------
