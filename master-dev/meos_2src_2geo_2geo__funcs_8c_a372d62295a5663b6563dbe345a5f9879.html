@@ -1057,7 +1057,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac220d281759e4b75635b70ee4ca4c8fa.html#ac220d281759e4b75635b70ee4ca4c8fa">wide_frac_half_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6b9eaab7707f05f546f17d5452bbb234.html#a6b9eaab7707f05f546f17d5452bbb234">wide_frac_max</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a4cb22e80ed6a449c0191ac5851978047.html#a4cb22e80ed6a449c0191ac5851978047">wide_frac_mid</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a03d0b8204ebb8a6157112586a0b1e679.html#a03d0b8204ebb8a6157112586a0b1e679">wide_frac_nearest</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a372d62295a5663b6563dbe345a5f9879.html#a372d62295a5663b6563dbe345a5f9879">wide_frac_nearest</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ab4cc04d73efe97fb207cd5ac4dee96e5.html#ab4cc04d73efe97fb207cd5ac4dee96e5">wide_point_between</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ab5f7137bac9794133254dbf9581ce7d1.html#ab5f7137bac9794133254dbf9581ce7d1">wide_point_edges_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6f75150dec5a3d924a30bd8a543efd08.html#a6f75150dec5a3d924a30bd8a543efd08">wide_point_in_convex</a></td></tr>
@@ -1108,17 +1108,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a03d0b8204ebb8a6157112586a0b1e679" name="a03d0b8204ebb8a6157112586a0b1e679"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a03d0b8204ebb8a6157112586a0b1e679">&#9670;&#160;</a></span>wide_frac_nearest()</h2>
+<a id="a372d62295a5663b6563dbe345a5f9879" name="a372d62295a5663b6563dbe345a5f9879"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a372d62295a5663b6563dbe345a5f9879">&#9670;&#160;</a></span>wide_frac_nearest()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static bool wide_frac_nearest </td>
+          <td class="memname">bool wide_frac_nearest </td>
           <td>(</td>
           <td class="paramtype"><a class="el" href="structDyadicWideArena.html">DyadicWideArena</a> *&#160;</td>
           <td class="paramname"><em>ar</em>, </td>
@@ -1153,12 +1150,19 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
+
+<p>Return true where the microsecond nearest to <code>lower + (upper - lower) x</code>, for an exact fraction x in (0, 1), is strictly inside the period, setting it in <code>t</code>, a tie going to the even timestamp. </p>
+<p >The nearest of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac12de7254e003c3b7e6c5bc9af77cb14.html#ac12de7254e003c3b7e6c5bc9af77cb14">wide_frac_floor</a>, decided by <a class="el" href="tsequence_8h_a374a7c85c5fcd8888b35551fbe735b36.html#a374a7c85c5fcd8888b35551fbe735b36" title="Return true if a function linear in the offset whose signs at the bounds of a period are opposite cro...">linear_crossing_nearest</a> </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">ar</td><td>Arena of the exact values </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>Fraction, its denominator positive </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps of the period </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t</td><td>Microsecond nearest to the instant </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>False where that microsecond is a bound </dd></dl>
 
 </div>
 </div>

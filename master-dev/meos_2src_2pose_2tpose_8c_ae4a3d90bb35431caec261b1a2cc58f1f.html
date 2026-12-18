@@ -213,11 +213,11 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the first segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the second segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>The candidate instant is derived from the position component by delegating to <a class="el" href="tgeo__spatialfuncs_8h_a522b1ea70c9730183128ea4c97e9c3a4.html#a522b1ea70c9730183128ea4c97e9c3a4" title="Return 1 or 2 if two temporal geometry point segments intersect during the period defined by the outp...">tgeompointsegm_intersection</a>; the lifting infrastructure verifies full pose equality (position + rotation) at the returned timestamp. </dd></dl>
+<p>Two 2D pose segments meet where their positions and their angles are one, decided exactly and dated at the microsecond nearest to it (<a class="el" href="pose_8h_a0e94cc1c99acdad0cce2b1d54db3a31a.html#a0e94cc1c99acdad0cce2b1d54db3a31a" title="Return true where two 2D pose segments over one period take one pose strictly inside it,...">pose2dsegm_meet</a>), so the lifting reads the one pose they take there (<a class="el" href="tsequence_8h_a0c46db15dfb7638edd1ba15f20f8a8da.html#a0c46db15dfb7638edd1ba15f20f8a8da" title="Return true where tsegment_intersection decides that two segments of a temporal type,...">tsegment_meet_decided</a>). For 3D poses the candidate instant is that of the positions (<a class="el" href="tgeo__spatialfuncs_8h_a522b1ea70c9730183128ea4c97e9c3a4.html#a522b1ea70c9730183128ea4c97e9c3a4" title="Return 1 or 2 if two temporal geometry point segments intersect during the period defined by the outp...">tgeompointsegm_intersection</a>), at which the lifting compares the two poses </p>
 
 </div>
 </div>
