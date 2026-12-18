@@ -168,6 +168,56 @@ main(void)
       free(iv);
     }
   }
+  /* An edge that leaves a rectangle one unit wide and enters it again within
+   * a twentieth of the segment: the clip answers two intervals, and every
+   * placement agrees with them */
+  {
+    const POINT2D a = {-0.75, -1.0}, b = {-0.25, 0.5};
+    const double box[5][2] = {{4, 4}, {5, 4}, {5, 7}, {4, 7}, {4, 4}};
+    POINTARRAY *ring2 = ptarray_construct_empty(0, 0, 5);
+    for (int i = 0; i < 5; i++)
+    {
+      POINT4D pt = {box[i][0], box[i][1], 0.0, 0.0};
+      ptarray_append_point(ring2, &pt, LW_TRUE);
+    }
+    POINTARRAY **rings2 = lwalloc(sizeof(POINTARRAY *));
+    rings2[0] = ring2;
+    LWPOLY *rect = lwpoly_construct(0, NULL, 1, rings2);
+    Pose *q1 = pose_make_2d(5.0, 7.0, -0.7704942315213308, false, 0);
+    Pose *q2 = pose_make_2d(1.0, 4.5, -2.933406349422818, false, 0);
+    Span *iv = NULL;
+    int n = trgeometry_geom_clip_polygon_posed(&a, &b, q1, q2, ring2, &iv);
+    printf("leave and enter again:");
+    for (int i = 0; i < n; i++)
+      printf(" [%.6f, %.6f]", floatspan_lower(&iv[i]), floatspan_upper(&iv[i]));
+    printf("\n");
+    if (n != 2)
+      nbad++;
+    for (int k = 0; n > 0 && k <= NSAMPLES; k++)
+    {
+      double t = (double) k / NSAMPLES;
+      bool in = false, near = false;
+      for (int i = 0; i < n; i++)
+      {
+        double lo = floatspan_lower(&iv[i]), hi = floatspan_upper(&iv[i]);
+        if (t >= lo && t <= hi)
+          in = true;
+        if (fabs(t - lo) < TOL || fabs(t - hi) < TOL)
+          near = true;
+      }
+      if (near)
+        continue;
+      Pose *pose = posesegm_interpolate(q1, q2, t);
+      if (in != placed_edge_meets(pose, &a, &b, rect))
+        nbad++;
+      free(pose);
+    }
+    free(iv);
+    free(q1);
+    free(q2);
+    lwpoly_free(rect);
+  }
+
   printf("%d intervals, %d placements inside and %d outside, %d disagree\n",
     nintervals, nin, nout, nbad);
 
