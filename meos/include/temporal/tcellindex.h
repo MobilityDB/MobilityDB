@@ -293,7 +293,7 @@ typedef struct
  */
 typedef struct DggsPlanarOps
 {
-  /** The outline of a cell, NULL when the grid reads none */
+  /** The outline of a cell, NULL when the grid reads none @nullable */
   const DggsOutline *(*outline)(uint64 cell);
   /** The planar cell of a resolution holding a position, 0 when none */
   uint64 (*point_cell)(double lon, double lat, int32 resolution);
@@ -303,7 +303,7 @@ typedef struct DggsPlanarOps
   bool (*vertex_held)(const DggsOutline *o, int k);
   /** The cell a segment lies in just after its start, where it is another
    * than the one holding the start, 0 otherwise; NULL for a grid whose
-   * owner of a position always lies on the segment from it */
+   * owner of a position always lies on the segment from it @nullable */
   uint64 (*start_cell)(double lon1, double lat1, double lon2, double lat2,
     int32 resolution);
 } DggsPlanarOps;
@@ -347,7 +347,7 @@ struct SphereDir;
 typedef struct
 {
   /** The outline of a cell, NULL on an error; it may be overwritten by the
-   * next call */
+   * next call @nullable */
   const DggsOutline *(*outline)(uint64 cell);
   /** The outline of a cell, into the caller's copy */
   bool (*outline_copy)(uint64 cell, DggsOutline *out);

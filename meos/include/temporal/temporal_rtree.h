@@ -102,7 +102,7 @@ struct RTree
    * no point at all */
   bool (*bbox_adjacent)(const void *, const void *);
   /** Position of the first box with respect to the second one, for the
-   * operations that order a dimension. NULL for a box type with none */
+   * operations that order a dimension. NULL for a box type with none @nullable */
   bool (*bbox_position)(const void *, const void *, IndexSearchOp);
   char box[];
 };

@@ -100,11 +100,11 @@ struct SPTree
                              boxes projected, which drops what tells the
                              structures apart */
   int (*box_dims)(const void *box);  /**< Dimensions of a box, or @p NULL when
-                                          fixed at creation */
+                                          fixed at creation @nullable */
   void (*project)(const void *in, void *out);  /**< Project an incoming box
                                           into the internal box type, or
                                           @p NULL when boxes are stored as
-                                          received */
+                                          received @nullable */
   uint8 (*get_quadrant)(const void *centroid, const void *key);
   void (*nodebox_init)(void *nodebox, const void *centroid,
     const struct SPTree *sptree);
