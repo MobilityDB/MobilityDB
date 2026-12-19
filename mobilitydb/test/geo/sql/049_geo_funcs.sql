@@ -170,6 +170,14 @@ SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1,
 SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=bevel'))::numeric, 6);
 SELECT round(area(buffer(geometry
   'Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))', 1, 'join=bevel'))::numeric, 6);
+-- Mitre joins: the buffer of a square is the square grown by the distance on
+-- every side, of area 144; the limit 1.2 cuts each corner by a right isosceles
+-- triangle of height sqrt(2) - 1.2, and the limit 0.5, whose cut falls behind
+-- the chord, joins by the chord, of area 142
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=1.2'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=0.5'))::numeric, 6);
 
 -- A hole narrower than twice the distance closes, one exactly that wide
 -- shrinks to a point and closes too, a wider one survives

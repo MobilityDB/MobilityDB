@@ -1,0 +1,148 @@
+/*****************************************************************************
+ *
+ * This MobilityDB code is provided under The PostgreSQL License.
+ * Copyright (c) 2016-2026, Université libre de Bruxelles and MobilityDB
+ * contributors
+ *
+ * MobilityDB includes portions of PostGIS version 3 source code released
+ * under the GNU General Public License (GPLv2 or later).
+ * Copyright (c) 2001-2026, PostGIS contributors
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without a written
+ * agreement is hereby granted, provided that the above copyright notice and
+ * this paragraph and the following two paragraphs appear in all copies.
+ *
+ * IN NO EVENT SHALL UNIVERSITE LIBRE DE BRUXELLES BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING
+ * LOST PROFITS, ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION,
+ * EVEN IF UNIVERSITE LIBRE DE BRUXELLES HAS BEEN ADVISED OF THE POSSIBILITY
+ * OF SUCH DAMAGE.
+ *
+ * UNIVERSITE LIBRE DE BRUXELLES SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON
+ * AN "AS IS" BASIS, AND UNIVERSITE LIBRE DE BRUXELLES HAS NO OBLIGATIONS TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ *
+ *****************************************************************************/
+
+/**
+ * @file
+ * @brief The mitre-join buffer of polygons by their exact offset curves
+ * @details The buffer of a polygon with mitre joins is the polygon, the
+ * rectangle each edge sweeps away from it by the distance and, at each
+ * vertex turning away from it, the corner the two offsets make up to their
+ * crossing; where the crossing lies further from the vertex than the limit
+ * times the distance, the corner is cut by the line square to the bisector
+ * at that distance, and where that cut falls behind the chord between the
+ * two offsets the join is the chord. The area of such a buffer has a closed
+ * form where the polygon is a square, the crossing lying at the square root
+ * of 2 times the distance from each vertex: with the default limit 5 the
+ * square grown by the distance on every side, with the limit 1.2 that
+ * square less four right isosceles triangles of height the square root of
+ * 2 less 1.2, and with the limit 0.5 the bevel-join buffer, the square, its
+ * perimeter times the distance and four triangles of half the square of
+ * the distance. The buffers below answer it, with a hole the buffer leaves
+ * open as the square of side less twice the distance and two squares
+ * apart, a buffer of two surfaces.
+ *
+ * A point just within the cut of a corner past the limit lies in the
+ * buffer.
+ *
+ * To compile and run:
+ * @code
+ * gcc -Wall -g -I/usr/local/include -o buffer_mitre_join_test \
+ *   buffer_mitre_join_test.c -L/usr/local/lib -lmeos -lm
+ * ./buffer_mitre_join_test
+ * @endcode
+ */
+
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <meos.h>
+#include <meos_geo.h>
+#include <meos_internal_geo.h>
+
+/* The buffer of @p wkt by 1 with the parameters @p params, as #buffer_area_is
+ * of buffer_bevel_join_test.c takes the bevel one, asserted to have the area
+ * @p area */
+static void
+buffer_area_is(const char *label, const char *wkt, const char *params,
+  double area)
+{
+  GSERIALIZED *geo = geom_in(wkt, -1);
+  assert(geo != NULL);
+  meos_errno_reset();
+  GSERIALIZED *buf = geom_buffer(geo, 1.0, params);
+  assert(buf != NULL);
+  assert(meos_errno() == 0);
+  double got = geom_area(buf);
+  printf("area of geom_buffer(%s, %s): %.15g, closed form %.15g\n", label,
+    params, got, area);
+  assert(fabs(got - area) <= 1e-12 * area);
+  free(geo); free(buf);
+  return;
+}
+
+int
+main(void)
+{
+  meos_initialize();
+  meos_initialize_timezone("UTC");
+  meos_initialize_noexit_error_handler();
+
+  /* A square of side 10 by 1: the square of side 12 */
+  buffer_area_is("an axis-aligned square",
+    "Polygon((0 0,10 0,10 10,0 10,0 0))", "join=mitre", 144.0);
+  buffer_area_is("a square off the binary grid",
+    "Polygon((0.1 0.1,10.1 0.1,10.1 10.1,0.1 10.1,0.1 0.1))", "join=mitre",
+    144.0);
+  /* The hole of side 4 eroded by 1 is the square of side 2 */
+  buffer_area_is("a square with a hole the buffer leaves open",
+    "Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))", "join=mitre",
+    140.0);
+  buffer_area_is("two squares apart",
+    "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
+    "join=mitre", 18.0);
+  /* The limit 1.2 cuts each corner, the triangle beyond the cut of height
+   * sqrt(2) - 1.2 and base twice that */
+  double h = sqrt(2.0) - 1.2;
+  buffer_area_is("an axis-aligned square",
+    "Polygon((0 0,10 0,10 10,0 10,0 0))", "join=mitre mitre_limit=1.2",
+    144.0 - 4.0 * h * h);
+  /* The limit 0.5 puts the cut behind the chord: the bevel join */
+  buffer_area_is("an axis-aligned square",
+    "Polygon((0 0,10 0,10 10,0 10,0 0))", "join=mitre mitre_limit=0.5",
+    142.0);
+
+  /* A point just within the cut of a corner past the limit 5, buffered by
+   * 0.05 */
+  GSERIALIZED *geo = geom_in("Polygon((1.0194798976153414 1.2836521331883599,"
+    "1.7589914395902062 3.4300899295599172,"
+    "-1.2605572437044825 -0.083268549662475516,"
+    "-3.0248812873102433 -1.3364087455811977,"
+    "0.42620734165304719 -3.2451434894663729,"
+    "0.48863640821737786 -0.44402847036568627,"
+    "0.76154220720116539 -0.52688660852531788,"
+    "1.0194798976153414 1.2836521331883599))", -1);
+  GSERIALIZED *pt = geom_in("Point(1.8820712935747888 3.6476989235171664)",
+    -1);
+  assert(geo != NULL && pt != NULL);
+  meos_errno_reset();
+  GSERIALIZED *buf = geom_buffer(geo, 0.05, "join=mitre");
+  assert(buf != NULL);
+  assert(meos_errno() == 0);
+  bool in = geom_contains(buf, pt);
+  printf("geom_buffer(a ring with a corner past the limit, 0.05, join=mitre) "
+    "contains the point within its cut: %d\n", in);
+  assert(in);
+  free(geo); free(pt); free(buf);
+
+  printf("buffer_mitre_join_test: every buffer of the area of its closed "
+    "form, the point within the cut in it\n");
+  meos_finalize();
+  return 0;
+}

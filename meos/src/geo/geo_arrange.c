@@ -1174,7 +1174,7 @@ arr_vertex_at_origin(const Edge *e, double x, double y)
 static inline bool
 arr_tangent_signs(const TangentPoint *tp, int *sx, int *sy)
 {
-  if (tp->r1 != tp->r2 || tp->along)
+  if (tp->r1 != tp->r2 || tp->along || tp->mitre)
     return false;
   int dx = (tp->c2x > tp->c1x) - (tp->c2x < tp->c1x);
   int dy = (tp->c2y > tp->c1y) - (tp->c2y < tp->c1y);
@@ -1247,8 +1247,8 @@ arr_meet_exact_xy(const ArrMeet *m, double *x, double *y)
   if (m->kind == MEET_TANGENT && m->tp && ! m->tp->arc &&
       (m->tp->k ? m->tp->r2 : m->tp->r1) == 0.0)
   {
-    *x = m->tp->k ? m->tp->c2x : m->tp->c1x;
-    *y = m->tp->k ? m->tp->c2y : m->tp->c1y;
+    *x = tangent_point_xcentre(m->tp);
+    *y = tangent_point_ycentre(m->tp);
     return true;
   }
   return false;
@@ -2096,7 +2096,8 @@ arr_support_sigma(const Arr *a, uint32_t s, int sigma)
 static inline bool
 arr_tangent_on(const TangentPoint *tp, const Edge *c)
 {
-  if (tp->along)
+  /* A corner of a mitre join lies on no circle of the distance */
+  if (tp->along || tp->mitre)
     return false;
   /* The end of the offset of an input arc lies on the circle of the
    * distance about that end of the arc (#TangentPoint, member arc) */
@@ -2176,36 +2177,6 @@ arr_offset_of(const Edge *e, POINT2D *u, POINT2D *v, int *side, double *r)
   return true;
 }
 
-/* The two directions of a turn in intervals, d1 = V - U and d2 = W - V, with
- * |d1 x d2|, their squared lengths, their lengths, d1 . d2 and
- * den = |d1| |d2| + d1 . d2 (#ival_cross, #ival_dot) */
-typedef struct
-{
-  Ival c, q1, q2, l1, l2, dot, den;
-} ArrTurn;
-
-/* The intervals of the turn U, V, W, of the sign @p turn decided exactly
- * (#arr_right_turn_of, #arr_offsets_cross) */
-static void
-arr_turn_ivals(const POINT2D *u, const POINT2D *v, const POINT2D *w,
-  int turn, ArrTurn *t)
-{
-  Ival d1x = ival_sub(ival(v->x), ival(u->x));
-  Ival d1y = ival_sub(ival(v->y), ival(u->y));
-  Ival d2x = ival_sub(ival(w->x), ival(v->x));
-  Ival d2y = ival_sub(ival(w->y), ival(v->y));
-  /* |d1 x d2| is d1 x d2 of the sign of the turn */
-  Ival c = ival_cross(d1x, d1y, d2x, d2y);
-  t->c = (turn > 0) ? c : ival_neg(c);
-  t->q1 = ival_dot(d1x, d1y, d1x, d1y);
-  t->q2 = ival_dot(d2x, d2y, d2x, d2y);
-  t->l1 = ival_sqrt(t->q1);
-  t->l2 = ival_sqrt(t->q2);
-  t->dot = ival_dot(d1x, d1y, d2x, d2y);
-  t->den = ival_add(ival_mul(t->l1, t->l2), t->dot);
-  return;
-}
-
 /**
  * @brief Return how the offsets of two consecutive segments of the input
  * meet, where the turn at their common vertex and intervals tell it
@@ -2248,8 +2219,8 @@ arr_offsets_cross(const Edge *p, const Edge *q, int *sign)
     return -2;
   if (turn != sside)
     return 0;
-  ArrTurn t;
-  arr_turn_ivals(u, v, w, turn, &t);
+  IvalTurn t;
+  ival_turn(u->x, u->y, v->x, v->y, w->x, w->y, turn, &t);
   Ival rc = ival_mul(ival(sr), t.c);
   int in1 = ival_sign(ival_sub(ival_mul(t.l1, t.den), rc));
   int in2 = ival_sign(ival_sub(ival_mul(t.l2, t.den), rc));
@@ -2352,8 +2323,8 @@ arr_offsets_trim(const Edge *p, const Edge *q)
       }
     }
   }
-  ArrTurn t;
-  arr_turn_ivals(&u, &v, &w, -1, &t);
+  IvalTurn t;
+  ival_turn(u.x, u.y, v.x, v.y, w.x, w.y, -1, &t);
   if (ival_sign(t.den) != 1)
     return false;
   /* L den > 2 r (den + 2 |d1 x d2|) for each */
@@ -2390,7 +2361,7 @@ static bool
 arr_bevel_trim(const Edge *p, const Edge *q)
 {
   /* The two offsets of a right turn and their intervals
-   * (#arr_right_turn_of, #arr_turn_ivals), as #arr_offsets_trim reads them */
+   * (#arr_right_turn_of, #ival_turn), as #arr_offsets_trim reads them */
   POINT2D u, v, w;
   double pr;
   if (! arr_right_turn_of(p, q, &u, &v, &w, &pr))
@@ -2422,8 +2393,8 @@ arr_bevel_trim(const Edge *p, const Edge *q)
         return true;
     }
   }
-  ArrTurn t;
-  arr_turn_ivals(&u, &v, &w, -1, &t);
+  IvalTurn t;
+  ival_turn(u.x, u.y, v.x, v.y, w.x, w.y, -1, &t);
   if (ival_sign(t.dot) != 1)
     return false;
   /* L^2 |d| > 2 r |d1 x d2| for each */
@@ -3764,7 +3735,7 @@ arr_half_exact(const Arr *a, uint32_t e, bool out, const ArrNode *nd,
     return false;
   const TangentPoint *t = nd->meet.tp;
   if (t->along || t->r1 != t->r2 || ed->radius != t->r1 ||
-      ed->cx != (t->k ? t->c2x : t->c1x) || ed->cy != (t->k ? t->c2y : t->c1y))
+      ed->cx != tangent_point_xcentre(t) || ed->cy != tangent_point_ycentre(t))
     return false;
   *tp = t;
   *s = - t->side * (a->ccw[e] ? 1 : -1) * (out ? 1 : -1);
@@ -4412,9 +4383,9 @@ arr_node_meet(const Arr *a, uint32_t v)
 static bool
 arr_tangent_x_sum(const TangentPoint *tp, double x[2])
 {
-  if (tp->r1 != tp->r2 || tp->along)
+  if (tp->r1 != tp->r2 || tp->along || tp->mitre)
     return false;
-  x[0] = tp->k ? tp->c2x : tp->c1x;
+  x[0] = tangent_point_xcentre(tp);
   if (tp->c1y == tp->c2y && tp->c1x != tp->c2x)
   {
     x[1] = 0.0;

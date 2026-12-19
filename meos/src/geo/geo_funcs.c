@@ -57,6 +57,7 @@
 #include "meos_tls.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_dyadic.h"
+#include "geo/geo_ival.h"
 #include "geo/geo_arrange.h"
 #include "geo/postgis_funcs.h"
 #include "geo/meos_transform.h"
@@ -12599,6 +12600,9 @@ tower_point_radial(DyadicCtx *ctx, const TangentPoint *tp, double ox,
  * two circles of one radius, adds along rk sqrt(E) d, sqrt(E) being |d|.
  * The tower has the one root sqrt(E)
  */
+static void tower_point_mitre(DyadicCtx *ctx, const TangentPoint *tp,
+  double ox, double oy, TowerPoint *out);
+
 static void
 tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   double oy, TowerPoint *out)
@@ -12607,6 +12611,12 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   if (tp->arc)
   {
     tower_point_radial(ctx, tp, ox, oy, out);
+    return;
+  }
+  /* The corner of a mitre join (#tower_point_mitre) */
+  if (tp->mitre)
+  {
+    tower_point_mitre(ctx, tp, ox, oy, out);
     return;
   }
   DyadicX dx = dx_diff(ctx, tp->c2x, tp->c1x);
@@ -12621,10 +12631,10 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   out->t.h[0].c[0] = dx_sub(ctx, d2, dx_mul(ctx, dr, dr));
   /* Ck d^2 + rk (r1 - r2) d + side rk sqrt(E) rot(d), over d^2 */
   out->x.c[0] = dx_add(ctx, dx_mul(ctx,
-    dx_diff(ctx, tp->k ? tp->c2x : tp->c1x, ox), d2), dx_mul(ctx, rkdr, dx));
+    dx_diff(ctx, tangent_point_xcentre(tp), ox), d2), dx_mul(ctx, rkdr, dx));
   out->x.c[1] = dx_scale(ctx, dx_mul(ctx, srk, dy), -1.0);
   out->y.c[0] = dx_add(ctx, dx_mul(ctx,
-    dx_diff(ctx, tp->k ? tp->c2y : tp->c1y, oy), d2), dx_mul(ctx, rkdr, dy));
+    dx_diff(ctx, tangent_point_ycentre(tp), oy), d2), dx_mul(ctx, rkdr, dy));
   out->y.c[1] = dx_mul(ctx, srk, dx);
   if (tp->along)
   {
@@ -12635,6 +12645,159 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   }
   tower_set(ctx, d2, 1, out->w.c);
   return;
+}
+
+/**
+ * @brief Set a corner of a mitre join, exactly
+ * @details The sibling of #tower_point_tangent for a corner (#ExactMitre),
+ * taken from an origin O, with V the vertex, d1 and d2 the edges arriving
+ * and leaving, rho1 and rho2 their lengths, x their cross product d1 x d2
+ * and t their dot product d1 . d2. The crossing of the two offsets is
+ * (V - O) + r (d1y rho2 + d2y rho1, -(d1x rho2 + d2x rho1)) over
+ * rho1 rho2 + t, in the roots rho1 and rho2 of the tangent points where
+ * the two offsets touch the circle about V, which carry them as keys. The
+ * cut point on the offset arriving is (V - O) + r (d1y, -d1x) / rho1 +
+ * r (L R - rho1 rho2 - t) d1 / (x rho1), over x rho1, and the one on the
+ * offset leaving (V - O) + r (d2y, -d2x) / rho2 - r (L R - rho1 rho2 - t)
+ * d2 / (x rho2), over x rho2, R the third root, of 2 rho1 rho2
+ * (rho1 rho2 + t)
+ */
+static void
+tower_point_mitre(DyadicCtx *ctx, const TangentPoint *tp, double ox,
+  double oy, TowerPoint *out)
+{
+  const ExactMitre *mt = tp->mitre;
+  const TangentPoint *in = mt->in, *on = mt->out;
+  /* The point on the offset arriving, which a corner other than the
+   * crossing tells by the point it copies (#TangentPoint, member mitre) */
+  bool first = tp->k == 1;
+  DyadicX vx = dx_diff(ctx, in->c2x, ox), vy = dx_diff(ctx, in->c2y, oy);
+  DyadicX d1x = dx_diff(ctx, in->c2x, in->c1x);
+  DyadicX d1y = dx_diff(ctx, in->c2y, in->c1y);
+  DyadicX d2x = dx_diff(ctx, on->c2x, on->c1x);
+  DyadicX d2y = dx_diff(ctx, on->c2y, on->c1y);
+  DyadicX r = dx_val(ctx, in->r1), z = dx_val(ctx, 0.0);
+  DyadicX h1 = dx_add(ctx, dx_mul(ctx, d1x, d1x), dx_mul(ctx, d1y, d1y));
+  DyadicX h2 = dx_add(ctx, dx_mul(ctx, d2x, d2x), dx_mul(ctx, d2y, d2y));
+  DyadicX t = dx_add(ctx, dx_mul(ctx, d1x, d2x), dx_mul(ctx, d1y, d2y));
+  int k = (mt->kind == MITRE_POINT) ? 2 : 3;
+  out->t.depth = k;
+  out->t.key[0] = in;
+  out->t.h[0].c[0] = h1;
+  out->t.key[1] = on;
+  tower_set(ctx, h2, 1, out->t.h[1].c);
+  tower_set(ctx, z, k, out->x.c);
+  tower_set(ctx, z, k, out->y.c);
+  tower_set(ctx, z, k, out->w.c);
+  if (mt->kind == MITRE_POINT)
+  {
+    /* Coefficients of 1, rho1, rho2 and rho1 rho2 */
+    out->x.c[0] = dx_mul(ctx, vx, t);
+    out->x.c[1] = dx_mul(ctx, r, d2y);
+    out->x.c[2] = dx_mul(ctx, r, d1y);
+    out->x.c[3] = vx;
+    out->y.c[0] = dx_mul(ctx, vy, t);
+    out->y.c[1] = dx_scale(ctx, dx_mul(ctx, r, d2x), -1.0);
+    out->y.c[2] = dx_scale(ctx, dx_mul(ctx, r, d1x), -1.0);
+    out->y.c[3] = vy;
+    out->w.c[0] = t;
+    out->w.c[3] = dx_val(ctx, 1.0);
+    return;
+  }
+  /* The root R over the other two: 2 rho1^2 rho2^2 + 2 t rho1 rho2 */
+  out->t.key[2] = NULL;
+  tower_set(ctx, z, 2, out->t.h[2].c);
+  out->t.h[2].c[0] = dx_scale(ctx, dx_mul(ctx, h1, h2), 2.0);
+  out->t.h[2].c[3] = dx_scale(ctx, t, 2.0);
+  DyadicX x = dx_sub(ctx, dx_mul(ctx, d1x, d2y), dx_mul(ctx, d1y, d2x));
+  /* r (dy, -dx) x + sg r (L R - rho1 rho2 - t) d over x rho, sg 1 on the
+   * offset arriving and -1 on the one leaving */
+  DyadicX dx = first ? d1x : d2x, dy = first ? d1y : d2y;
+  DyadicX sr = dx_scale(ctx, r, first ? 1.0 : -1.0);
+  DyadicX srx = dx_mul(ctx, sr, dx), sry = dx_mul(ctx, sr, dy);
+  DyadicX rx = dx_mul(ctx, r, x), lim = dx_val(ctx, mt->limit);
+  int rho = first ? 1 : 2;
+  out->x.c[0] = dx_sub(ctx, dx_mul(ctx, rx, dy), dx_mul(ctx, srx, t));
+  out->x.c[rho] = dx_mul(ctx, vx, x);
+  out->x.c[3] = dx_scale(ctx, srx, -1.0);
+  out->x.c[4] = dx_mul(ctx, srx, lim);
+  out->y.c[0] = dx_scale(ctx, dx_add(ctx, dx_mul(ctx, rx, dx),
+    dx_mul(ctx, sry, t)), -1.0);
+  out->y.c[rho] = dx_mul(ctx, vy, x);
+  out->y.c[3] = dx_scale(ctx, sry, -1.0);
+  out->y.c[4] = dx_mul(ctx, sry, lim);
+  out->w.c[rho] = x;
+  return;
+}
+
+/* The arguments of #mitre_corner_kind_pred */
+typedef struct
+{
+  const TangentPoint *in, *out;
+  double limit;
+} MitreKindArg;
+
+static void tower_of_roots(DyadicCtx *ctx, Tower *t, const DyadicX *h,
+  int n);
+
+static int
+mitre_corner_kind_pred(DyadicCtx *ctx, const void *arg)
+{
+  const MitreKindArg *o = arg;
+  DyadicX d1x = dx_diff(ctx, o->in->c2x, o->in->c1x);
+  DyadicX d1y = dx_diff(ctx, o->in->c2y, o->in->c1y);
+  DyadicX d2x = dx_diff(ctx, o->out->c2x, o->out->c1x);
+  DyadicX d2y = dx_diff(ctx, o->out->c2y, o->out->c1y);
+  DyadicX t = dx_add(ctx, dx_mul(ctx, d1x, d2x), dx_mul(ctx, d1y, d2y));
+  DyadicX h = dx_mul(ctx,
+    dx_add(ctx, dx_mul(ctx, d1x, d1x), dx_mul(ctx, d1y, d1y)),
+    dx_add(ctx, dx_mul(ctx, d2x, d2x), dx_mul(ctx, d2y, d2y)));
+  DyadicX l = dx_val(ctx, o->limit);
+  DyadicX l2 = dx_mul(ctx, l, l);
+  /* The signs of b + a sqrt(h), rho1 rho2 = sqrt(h), in the tower of that
+   * root (#tower_of_roots). Within the limit: (L^2 - 2) rho1 rho2 +
+   * L^2 t >= 0 */
+  Tower tw;
+  tower_of_roots(ctx, &tw, &h, 1);
+  DyadicX x[2] = {dx_mul(ctx, l2, t), dx_sub(ctx, l2, dx_val(ctx, 2.0))};
+  int s = tower_sign_k(ctx, &tw, x, 1);
+  if (s == 2)
+    return 2;
+  if (s >= 0)
+    return MITRE_POINT;
+  /* Cut ahead of the chord: (2 L^2 - 1) rho1 rho2 - t > 0 */
+  x[0] = dx_scale(ctx, t, -1.0);
+  x[1] = dx_sub(ctx, dx_scale(ctx, l2, 2.0), dx_val(ctx, 1.0));
+  s = tower_sign_k(ctx, &tw, x, 1);
+  if (s == 2)
+    return 2;
+  return (s > 0) ? MITRE_CUT : MITRE_BEVEL;
+}
+
+/**
+ * @brief Return how the corner of a mitre join is cut where a ring turns
+ * away from its offsets, decided exactly
+ * @details With rho1, rho2 the lengths of the edges d1 and d2 arriving at
+ * and leaving the vertex, t = d1 . d2 and L the limit, the crossing of the
+ * two offsets lies at r sqrt(2 / (1 + n1 . n2)) from the vertex, within
+ * L r where (L^2 - 2) rho1 rho2 + L^2 t >= 0, the crossing then the corner
+ * (#ExactMitre); past it the cut lies ahead of the chord between the two
+ * offsets where (2 L^2 - 1) rho1 rho2 - t > 0, the sign of L R - (rho1 rho2
+ * + t) times a positive number, and the join is else that chord, as GEOS
+ * writes it
+ * @param[in] in,out The points where the offsets of the edges arriving and
+ * leaving touch the circle about the vertex (#ExactMitre)
+ * @param[in] limit The limit, positive
+ * @return The kind, or -1 where it is not told
+ */
+int
+mitre_corner_kind(const TangentPoint *in, const TangentPoint *out,
+  double limit)
+{
+  assert(in); assert(out); assert(limit > 0.0);
+  MitreKindArg arg = {in, out, limit};
+  int kind = dyadic_pred_run(mitre_corner_kind_pred, &arg);
+  return (kind == 2) ? -1 : kind;
 }
 
 /* The circle of an arc of an arrangement of tangent points in a tower: its
@@ -13176,11 +13339,109 @@ tower_orient(DyadicCtx *ctx, const TowerPoint *p, const TowerPoint *q,
  * Segments between tangent points, and the meetings they make
  *****************************************************************************/
 
+/* A corner of a mitre join in doubles, from the formulas #tower_point_mitre
+ * places it by exactly (#ExactMitre): the first point (k 1) lies on the
+ * offset of the edge arriving, the second (k 0) on that of the edge leaving,
+ * the offsets on the right, n = (dy, -dx) / rho */
+static void
+mitre_corner_round(const TangentPoint *tp, double *x, double *y)
+{
+  const ExactMitre *mt = tp->mitre;
+  const TangentPoint *in = mt->in, *on = mt->out;
+  double vx = in->c2x, vy = in->c2y, r = in->r1;
+  double d1x = in->c2x - in->c1x, d1y = in->c2y - in->c1y;
+  double d2x = on->c2x - on->c1x, d2y = on->c2y - on->c1y;
+  double rho1 = hypot(d1x, d1y), rho2 = hypot(d2x, d2y);
+  bool first = tp->k == 1;
+  double dx = first ? d1x : d2x, dy = first ? d1y : d2y;
+  double rho = first ? rho1 : rho2;
+  double p = rho1 * rho2, t = d1x * d2x + d1y * d2y;
+  if (mt->kind == MITRE_POINT)
+  {
+    /* V + r (n1 + n2) / (1 + n1 . n2) */
+    *x = vx + r * (d2y * rho1 + d1y * rho2) / (p + t);
+    *y = vy - r * (d2x * rho1 + d1x * rho2) / (p + t);
+    return;
+  }
+  /* The cut: past the end of the first offset by s along it, before the
+   * start of the second by as much */
+  double cr = d1x * d2y - d1y * d2x;
+  double s = r * (mt->limit * sqrt(2.0 * p * (p + t)) - p - t) / cr;
+  if (! first)
+    s = - s;
+  *x = vx + (r * dy + s * dx) / rho;
+  *y = vy + (s * dy - r * dx) / rho;
+  return;
+}
+
+/* A corner of a mitre join less an origin O in intervals, the formulas of
+ * #mitre_corner_round on the turn at its vertex (#ival_turn), whose bounds
+ * round outward (#Ival), V - O a difference of doubles; false where a
+ * divisor is not told from zero or an interval is not finite */
+static bool
+mitre_corner_ival(const TangentPoint *tp, double ox, double oy, Ival *ix,
+  Ival *iy)
+{
+  const ExactMitre *mt = tp->mitre;
+  const TangentPoint *in = mt->in, *on = mt->out;
+  IvalTurn t;
+  ival_turn(in->c1x, in->c1y, in->c2x, in->c2y, on->c2x, on->c2y, 1, &t);
+  Ival vx = ival_sub(ival(in->c2x), ival(ox));
+  Ival vy = ival_sub(ival(in->c2y), ival(oy)), r = ival(in->r1);
+  if (mt->kind == MITRE_POINT)
+  {
+    *ix = ival_add(vx, ival_div(ival_mul(r, ival_add(ival_mul(t.d2y, t.l1),
+      ival_mul(t.d1y, t.l2))), t.den));
+    *iy = ival_sub(vy, ival_div(ival_mul(r, ival_add(ival_mul(t.d2x, t.l1),
+      ival_mul(t.d1x, t.l2))), t.den));
+  }
+  else
+  {
+    bool first = tp->k == 1;
+    Ival dx = first ? t.d1x : t.d2x, dy = first ? t.d1y : t.d2y;
+    Ival rho = first ? t.l1 : t.l2;
+    Ival rt = ival_sqrt(ival_mul(ival(2.0), ival_mul(ival_mul(t.l1, t.l2),
+      t.den)));
+    Ival s = ival_div(ival_mul(r, ival_sub(ival_mul(ival(mt->limit), rt),
+      t.den)), t.c);
+    if (! first)
+      s = ival_neg(s);
+    *ix = ival_add(vx, ival_div(ival_add(ival_mul(r, dy), ival_mul(s, dx)),
+      rho));
+    *iy = ival_add(vy, ival_div(ival_sub(ival_mul(s, dy), ival_mul(r, dx)),
+      rho));
+  }
+  return isfinite(ix->lo) && isfinite(ix->hi) && isfinite(iy->lo) &&
+    isfinite(iy->hi);
+}
+
+/* A box holding exactly a corner of a mitre join (#mitre_corner_ival) and
+ * the point @p x, @p y; false where the intervals decline or the point is
+ * not finite, as #tangent_point_bounds declines */
+static bool
+mitre_corner_box(const TangentPoint *tp, double x, double y, double box[4])
+{
+  Ival ix, iy;
+  if (! mitre_corner_ival(tp, 0.0, 0.0, &ix, &iy) || ! isfinite(x) ||
+      ! isfinite(y))
+    return false;
+  ix = ival_hull(ix, ival(x));
+  iy = ival_hull(iy, ival(y));
+  box[0] = ix.lo; box[1] = ix.hi;
+  box[2] = iy.lo; box[3] = iy.hi;
+  return true;
+}
+
 /* A tangent point in doubles, from the formula #tower_point_tangent places
  * it by exactly */
 static void
 tangent_point_round(const TangentPoint *tp, double *x, double *y)
 {
+  if (tp->mitre)
+  {
+    mitre_corner_round(tp, x, y);
+    return;
+  }
   if (tp->arc)
   {
     /* The end of the offset of an input arc, on the line from the centre of
@@ -13220,8 +13481,8 @@ tangent_point_round(const TangentPoint *tp, double *x, double *y)
   double ux = (dr * dx - se * dy + ae * dx) / d2;
   double uy = (dr * dy + se * dx + ae * dy) / d2;
   double rk = tp->k ? tp->r2 : tp->r1;
-  *x = (tp->k ? tp->c2x : tp->c1x) + rk * ux;
-  *y = (tp->k ? tp->c2y : tp->c1y) + rk * uy;
+  *x = tangent_point_xcentre(tp) + rk * ux;
+  *y = tangent_point_ycentre(tp) + rk * uy;
   return;
 }
 
@@ -13240,6 +13501,29 @@ towerseg_ends(DyadicCtx *ctx, const Edge *s, double ox, double oy,
     tower_point_xy(ctx, s->x1, s->y1, ox, oy, p0);
     tower_point_xy(ctx, s->x2, s->y2, ox, oy, p1);
   }
+  return;
+}
+
+static inline bool towerseg_offset(const Edge *e, int *s);
+
+/* The two points a segment between tangent points takes its line from, in
+ * the order of its ends: its ends (#towerseg_ends), or for an offset ending
+ * at the corner of a mitre join the points where it touches the circles
+ * about its ends, which the corners replace on the same line
+ * (#ExactMitre), so that the line holds the root of that offset alone */
+static void
+towerseg_line_ends(DyadicCtx *ctx, const Edge *s, double ox, double oy,
+  TowerPoint *p0, TowerPoint *p1)
+{
+  int side;
+  const TangentPoint *f = s->from, *t = s->to;
+  if (f && (f->mitre || t->mitre) && towerseg_offset(s, &side))
+  {
+    tower_point_tangent(ctx, f->mitre ? f->mitre->out : f, ox, oy, p0);
+    tower_point_tangent(ctx, t->mitre ? t->mitre->in : t, ox, oy, p1);
+    return;
+  }
+  towerseg_ends(ctx, s, ox, oy, p0, p1);
   return;
 }
 
@@ -13267,14 +13551,14 @@ meet_tower_build(DyadicCtx *ctx, const MeetPoint *m, double ox, double oy,
     case MEET_LINES:
     {
       TowerPoint p0, p1, q0, q1;
-      towerseg_ends(ctx, m->p, ox, oy, &p0, &p1);
-      towerseg_ends(ctx, m->q, ox, oy, &q0, &q1);
+      towerseg_line_ends(ctx, m->p, ox, oy, &p0, &p1);
+      towerseg_line_ends(ctx, m->q, ox, oy, &q0, &q1);
       return tower_point_lines(ctx, &p0, &p1, &q0, &q1, out) ? 1 : 2;
     }
     case MEET_LINECIRCLE:
     {
       TowerPoint p0, p1;
-      towerseg_ends(ctx, m->p, ox, oy, &p0, &p1);
+      towerseg_line_ends(ctx, m->p, ox, oy, &p0, &p1);
       TowerCircle circ;
       tower_circle_of(ctx, m->q, ox, oy, &circ);
       int disc = tower_point_line_circle(ctx, &p0, &p1, &circ, m->sigma,
@@ -17129,13 +17413,16 @@ towerseg_meet_segs(DyadicCtx *ctx, const Edge *p, const Edge *q,
   TowerMeet *out)
 {
   double ox = p->x1, oy = p->y1;
-  TowerPoint pe[2], qe[2];
+  /* The ends of each against the line of the other (#towerseg_line_ends) */
+  TowerPoint pe[2], qe[2], pl[2], ql[2];
   towerseg_ends(ctx, p, ox, oy, &pe[0], &pe[1]);
   towerseg_ends(ctx, q, ox, oy, &qe[0], &qe[1]);
-  const int o[4] = {tower_orient(ctx, &pe[0], &pe[1], &qe[0]),
-    tower_orient(ctx, &pe[0], &pe[1], &qe[1]),
-    tower_orient(ctx, &qe[0], &qe[1], &pe[0]),
-    tower_orient(ctx, &qe[0], &qe[1], &pe[1])};
+  towerseg_line_ends(ctx, p, ox, oy, &pl[0], &pl[1]);
+  towerseg_line_ends(ctx, q, ox, oy, &ql[0], &ql[1]);
+  const int o[4] = {tower_orient(ctx, &pl[0], &pl[1], &qe[0]),
+    tower_orient(ctx, &pl[0], &pl[1], &qe[1]),
+    tower_orient(ctx, &ql[0], &ql[1], &pe[0]),
+    tower_orient(ctx, &ql[0], &ql[1], &pe[1])};
   for (int i = 0; i < 4; i++)
     if (o[i] == 2)
       return -2;
@@ -17217,14 +17504,16 @@ towerseg_meet_circle(DyadicCtx *ctx, const Edge *p, const Edge *q,
   TowerMeet *out)
 {
   double ox = p->x1, oy = p->y1;
-  TowerPoint pe[2], y[2];
+  /* The line meets the circle (#towerseg_line_ends), the ends bound it */
+  TowerPoint pe[2], pl[2], y[2];
   towerseg_ends(ctx, p, ox, oy, &pe[0], &pe[1]);
+  towerseg_line_ends(ctx, p, ox, oy, &pl[0], &pl[1]);
   TowerCircle circ;
   tower_circle_of(ctx, q, ox, oy, &circ);
   int disc = 0;
   for (int r = 0; r < 2; r++)
   {
-    disc = tower_point_line_circle(ctx, &pe[0], &pe[1], &circ, r ? 1 : -1,
+    disc = tower_point_line_circle(ctx, &pl[0], &pl[1], &circ, r ? 1 : -1,
       &y[r]);
     if (disc == 2)
       return -2;
@@ -17280,8 +17569,8 @@ static inline void
 towerseg_filter_origin(const Edge *p, double *ox, double *oy)
 {
   const TangentPoint *s = p->from;
-  *ox = s ? (s->k ? s->c2x : s->c1x) : p->x1;
-  *oy = s ? (s->k ? s->c2y : s->c1y) : p->y1;
+  *ox = s ? tangent_point_xcentre(s) : p->x1;
+  *oy = s ? tangent_point_ycentre(s) : p->y1;
   return;
 }
 
@@ -17437,9 +17726,9 @@ meets_order_tower_pred(DyadicCtx *ctx, const void *arg)
         f->c1x == t->c1x && f->c1y == t->c1y && f->r1 == t->r1 &&
         f->c2x == t->c2x && f->c2y == t->c2y && f->r2 == t->r2)
     {
-      tower_point_xy(ctx, f->k ? f->c2x : f->c1x, f->k ? f->c2y : f->c1y,
+      tower_point_xy(ctx, tangent_point_xcentre(f), tangent_point_ycentre(f),
         ox, oy, &e0);
-      tower_point_xy(ctx, t->k ? t->c2x : t->c1x, t->k ? t->c2y : t->c1y,
+      tower_point_xy(ctx, tangent_point_xcentre(t), tangent_point_ycentre(t),
         ox, oy, &e1);
     }
     else
@@ -17531,12 +17820,10 @@ towerseg_side_pred(DyadicCtx *ctx, const void *arg)
 {
   const TowerSideArg *o = arg;
   TowerPoint e0, e1, p;
-  towerseg_ends(ctx, o->s, o->px, o->py, &e0, &e1);
+  towerseg_line_ends(ctx, o->s, o->px, o->py, &e0, &e1);
   tower_point_xy(ctx, o->px, o->py, o->px, o->py, &p);
   return tower_orient(ctx, &e0, &e1, &p);
 }
-
-static inline bool towerseg_offset(const Edge *e, int *s);
 
 /**
  * @brief Return the side of a segment between tangent points a point stands
@@ -17953,8 +18240,8 @@ meet_point_origin(const MeetPoint *m, double *ox, double *oy)
         *ox = a[0]; *oy = a[1];
         return;
       }
-      *ox = m->tp->k ? m->tp->c2x : m->tp->c1x;
-      *oy = m->tp->k ? m->tp->c2y : m->tp->c1y;
+      *ox = tangent_point_xcentre(m->tp);
+      *oy = tangent_point_ycentre(m->tp);
       return;
     }
     case MEET_LINES:
@@ -18032,13 +18319,18 @@ meet_point_bounds_pred(DyadicCtx *ctx, const void *arg)
  * it, and a box holding it exactly: each operation rounds to nearest, so each
  * term of the offset is off by less than 12 units of the machine epsilon of
  * its size and the sum by half a unit of its own, a bound taken four times
- * over. False for two
- * radii, or where the squares leave the range the bound holds in, which
- * #meet_point_bounds_pred places in the tower instead */
+ * over; the corner of a mitre join is read in intervals (#mitre_corner_box).
+ * False for two radii or where the squares leave the range the bound holds
+ * in, which #meet_point_bounds_pred places in the tower instead */
 static bool
 tangent_point_bounds(const TangentPoint *tp, double *x, double *y,
   double box[4])
 {
+  if (tp->mitre)
+  {
+    mitre_corner_round(tp, x, y);
+    return mitre_corner_box(tp, *x, *y, box);
+  }
   if (tp->r1 != tp->r2)
     return false;
   double dx = tp->c2x - tp->c1x, dy = tp->c2y - tp->c1y;
@@ -18048,7 +18340,7 @@ tangent_point_bounds(const TangentPoint *tp, double *x, double *y,
   double l = tp->r1 / sqrt(d2);
   double f = tp->side * l, g = tp->along * l;
   double ox = g * dx - f * dy, oy = f * dx + g * dy;
-  double cx = tp->k ? tp->c2x : tp->c1x, cy = tp->k ? tp->c2y : tp->c1y;
+  double cx = tangent_point_xcentre(tp), cy = tangent_point_ycentre(tp);
   *x = cx + ox;
   *y = cy + oy;
   double ex = 48.0 * DBL_EPSILON * (fabs(g * dx) + fabs(f * dy)) +
@@ -18076,6 +18368,8 @@ bool
 tangent_point_box(const TangentPoint *tp, double x, double y, double box[4])
 {
   assert(tp); assert(box);
+  if (tp->mitre)
+    return mitre_corner_box(tp, x, y, box);
   if (tp->r1 != tp->r2)
     return false;
   double dx = tp->c2x - tp->c1x, dy = tp->c2y - tp->c1y;
@@ -18458,9 +18752,11 @@ offset_line_circle_plain(const MeetPoint *m, int s, double *x, double *y,
  * of doubles, plus its offset r (along d + side rot(d)) / |d| as
  * #tangent_point_bounds reads it, so that its error is a few units in the
  * last place of the offset and of C - O rather than of the point; for a
- * segment whose ends are its doubles, the end less O. False for two radii,
- * for the end of the offset of an arc, or where the squares leave the range
- * the bound holds in */
+ * segment whose ends are its doubles, the end less O; for the corner of a
+ * mitre join the middle of its interval from O (#mitre_corner_ival), the
+ * width of the interval bounding its error. False for two radii, for the
+ * end of the offset of an arc, or where the squares leave the range the
+ * bound holds in */
 static bool
 towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
   ArcsegFilter *fx, ArcsegFilter *fy)
@@ -18472,9 +18768,20 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
     *fy = arcseg_f_diff(end ? e->y2 : e->y1, oy);
     return true;
   }
+  if (tp->mitre)
+  {
+    Ival ix, iy;
+    if (! mitre_corner_ival(tp, ox, oy, &ix, &iy))
+      return false;
+    fx->v = ix.lo + 0.5 * (ix.hi - ix.lo);
+    fy->v = iy.lo + 0.5 * (iy.hi - iy.lo);
+    fx->e = (ix.hi - ix.lo) + DBL_EPSILON * fabs(fx->v) + DBL_MIN;
+    fy->e = (iy.hi - iy.lo) + DBL_EPSILON * fabs(fy->v) + DBL_MIN;
+    return isfinite(fx->e) && isfinite(fy->e);
+  }
   if (tp->r1 != tp->r2 || tp->arc)
     return false;
-  double cx = tp->k ? tp->c2x : tp->c1x, cy = tp->k ? tp->c2y : tp->c1y;
+  double cx = tangent_point_xcentre(tp), cy = tangent_point_ycentre(tp);
   *fx = arcseg_f_diff(cx, ox);
   *fy = arcseg_f_diff(cy, oy);
   /* A circle of radius zero touches its tangent at its centre */
@@ -18509,7 +18816,7 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
  * (u1 + u2) . (X - V) = r (1 + u1 . u2), multiplied through by |d1| |d2|;
  * for the segment from such a point to V, the point of the circle of radius
  * zero about V, d . (X - V) = 0 (#towerseg_vertex_spoke). False for any
- * other segment */
+ * other segment, the cut of a mitre join among them */
 static bool
 towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
   ArcsegFilter *ny, ArcsegFilter *h)
@@ -18523,8 +18830,11 @@ towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
     filter_offset_line(a, s, ox, oy, nx, ny, h);
     return true;
   }
-  double vx = a->k ? a->c2x : a->c1x, vy = a->k ? a->c2y : a->c1y;
-  if (vx != (b->k ? b->c2x : b->c1x) || vy != (b->k ? b->c2y : b->c1y))
+  /* The corners of a mitre join keep the line of their offset alone */
+  if (a->mitre || b->mitre)
+    return false;
+  double vx = tangent_point_xcentre(a), vy = tangent_point_ycentre(a);
+  if (vx != tangent_point_xcentre(b) || vy != tangent_point_ycentre(b))
     return false;
   ArcsegFilter wx = arcseg_f_diff(vx, ox), wy = arcseg_f_diff(vy, oy);
   ArcsegFilter d1x = arcseg_f_diff(a->c2x, a->c1x);
@@ -18769,6 +19079,13 @@ int
 meets_same_point(const MeetPoint *a, const MeetPoint *b)
 {
   assert(a); assert(b);
+  /* The two points of one corner of a mitre join (#ExactMitre): its
+   * crossing is one point, the two ends of its cut two, the cut lying where
+   * the offsets do not meet */
+  if (a->kind == MEET_TANGENT && b->kind == MEET_TANGENT && a->tp->mitre &&
+      a->tp->mitre == b->tp->mitre)
+    return (a->tp->mitre->kind == MITRE_POINT || a->tp->k == b->tp->k) ?
+      1 : 0;
   TowerSameArg arg = {a, b};
   return dyadic_pred_run(meets_same_point_pred, &arg);
 }
@@ -18848,7 +19165,7 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
   for (int i = 0; i < 2; i++)
     if (es[i] && ! es[i]->centred)
     {
-      towerseg_ends(ctx, es[i], ox, oy, &s0[i], &s1[i]);
+      towerseg_line_ends(ctx, es[i], ox, oy, &s0[i], &s1[i]);
       segat[i] = npts;
       pts[npts++] = &s0[i];
       pts[npts++] = &s1[i];
@@ -18974,7 +19291,8 @@ static pg_attribute_always_inline bool
 tangent_ends_read(const TangentPoint *from, const TangentPoint *to,
   double pf[6], double pt[6])
 {
-  if (from->along || to->along || from->r1 != from->r2 ||
+  if (from->mitre || to->mitre || from->along || to->along ||
+      from->r1 != from->r2 ||
       to->r1 != to->r2 || from->r1 != to->r1 ||
       from->side != to->side || from->k == to->k ||
       from->c1x != to->c1x || from->c1y != to->c1y ||
@@ -18987,9 +19305,9 @@ tangent_ends_read(const TangentPoint *from, const TangentPoint *to,
   double f = from->side * from->r1 / sqrt(d2);
   double ox = - f * dy, oy = f * dx;
   double eo = 48.0 * DBL_EPSILON;
-  double fx = from->k ? from->c2x : from->c1x;
-  double fy = from->k ? from->c2y : from->c1y;
-  double tx = to->k ? to->c2x : to->c1x, ty = to->k ? to->c2y : to->c1y;
+  double fx = tangent_point_xcentre(from);
+  double fy = tangent_point_ycentre(from);
+  double tx = tangent_point_xcentre(to), ty = tangent_point_ycentre(to);
   double x1 = fx + ox, y1 = fy + oy, x2 = tx + ox, y2 = ty + oy;
   double eox = eo * fabs(ox), eoy = eo * fabs(oy);
   double ex1 = eox + 2.0 * DBL_EPSILON * fabs(x1) + 4.0 * DBL_MIN;
