@@ -158,6 +158,122 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01 00
  [f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:01 2001 PST]
 (1 row)
 
+-- Bodies that no rigid motion maps onto each other are never one
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 1)@2001-01-01 01:00]' #= trgeometry 'Polygon((0 0,2 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 1)@2001-01-01 01:00]';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]
+(1 row)
+
+SELECT eEqual(trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 1)@2001-01-01 01:00]', trgeometry 'Polygon((0 0,2 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 1)@2001-01-01 01:00]');
+ eequal 
+--------
+ f
+(1 row)
+
+-- A translated copy of the body: the placed bodies are one where the poses differ by the motion
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));Pose(Point(1 0), 0)@2001-01-01' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));Pose(Point(0 0), 0)@2001-01-01';
+            ?column?            
+--------------------------------
+ t@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 0)@2001-01-01 01:00]' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 01:00]';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:30:00 2001 PST], (f@Mon Jan 01 00:30:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+-- A body turned a quarter about the origin, the first turning 2 rad an hour: one at pi/4 h
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]' #= trgeometry 'Polygon((0 0,0 1,-1 0,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 01:00]';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:47:07.433388 2001 PST], (f@Mon Jan 01 00:47:07.433388 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+-- A translated copy, both turning alike: one where the turned offset meets the relative position
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 1), 0)@2001-01-01 00:00, Pose(Point(0 1), 2)@2001-01-01 01:00]' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:47:07.433388 2001 PST], (f@Mon Jan 01 00:47:07.433388 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+-- The first turning 1.9 rad an hour: never
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 1), 0)@2001-01-01 00:00, Pose(Point(0 1), 1.9)@2001-01-01 01:00]' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]
+(1 row)
+
+SELECT eEqual(trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 1), 0)@2001-01-01 00:00, Pose(Point(0 1), 1.9)@2001-01-01 01:00]', trgeometry 'Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]');
+ eequal 
+--------
+ f
+(1 row)
+
+-- Inequality, ever and always
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]' #<> trgeometry 'Polygon((0 0,0 1,-1 0,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 01:00]';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:47:07.433388 2001 PST], (t@Mon Jan 01 00:47:07.433388 2001 PST, t@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+SELECT eEqual(trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]', trgeometry 'Polygon((0 0,0 1,-1 0,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 01:00]'), aNotEqual(trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 2)@2001-01-01 01:00]', trgeometry 'Polygon((0 0,0 1,-1 0,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 01:00]');
+ eequal | anotequal 
+--------+-----------
+ t      | f
+(1 row)
+
+-- Step sequences, and a step sequence against a linear one
+SELECT trgeometry 'Interp=Step;Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(1 0), 0)@2001-01-01 01:00, Pose(Point(3 0), 0)@2001-01-01 02:00]' #= trgeometry 'Interp=Step;Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(0 0), 0)@2001-01-01 02:00]';
+                                             ?column?                                             
+--------------------------------------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 01:00:00 2001 PST, f@Mon Jan 01 02:00:00 2001 PST]
+(1 row)
+
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(2 0), 0)@2001-01-01 01:00]' #= trgeometry 'Interp=Step;Polygon((1 0,2 0,1 1,1 0));[Pose(Point(0 0), 0)@2001-01-01 00:00, Pose(Point(5 0), 0)@2001-01-01 01:00]';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:30:00 2001 PST], (f@Mon Jan 01 00:30:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+-- In 3D: a translated copy, a quarter turn about z, both turning alike, turning at another rate, an instant
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(2 0 0),1,0,0,0)@2001-01-01 01:00]' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:30:00 2001 PST], (f@Mon Jan 01 00:30:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]' #= trgeometry 'Polygon Z((0 0 0,0 1 0,-1 0 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:47:07.433388 2001 PST], (f@Mon Jan 01 00:47:07.433388 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 1 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 1 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:47:07.433388 2001 PST], (f@Mon Jan 01 00:47:07.433388 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 1 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 1 0),0.5816830894638836,0,0,0.8134155047893737)@2001-01-01 01:00]' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]
+(1 row)
+
+SELECT eEqual(trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]', trgeometry 'Polygon Z((0 0 0,0 1 0,-1 0 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]'), aEqual(trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]', trgeometry 'Polygon Z((0 0 0,0 1 0,-1 0 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]');
+ eequal | aequal 
+--------+--------
+ t      | f
+(1 row)
+
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));Pose(Point(0 1 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));Pose(Point(0 0 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01';
+            ?column?            
+--------------------------------
+ t@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------
@@ -331,6 +447,8 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01,
 (1 row)
 
 /* Errors */
+SELECT trgeometry 'Polygon((0 0,0 0,0 0,0 0));Pose(Point(0 0), 0)@2001-01-01' #= trgeometry 'Polygon((0 0,0 0,0 0,0 0));Pose(Point(0 0), 0)@2001-01-01';
+ERROR:  The comparison of temporal rigid geometries needs bodies whose vertices fix a rigid motion: two distinct ones in 2D, three not on a line in 3D
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01' #= trgeometry 'SRID=3812;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01';
 ERROR:  Operation on mixed SRID
 -------------------------------------------------------------------------------/

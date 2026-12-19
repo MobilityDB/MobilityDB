@@ -2491,6 +2491,79 @@ wide_interval_neg(DyadicWideArena *ar, WideInterval a)
   return r;
 }
 
+/* The values #atan2_linear_form_sign reads at each precision */
+typedef struct
+{
+  int n;
+  const DyadicWide *const *s, *const *c, *const *coef;
+  const DyadicWide *coefpi, *coef0;
+} Atan2FormArgs;
+
+/* The sign of #atan2_linear_form_sign at the scale 2^-K: each angle and pi
+ * enclosed (#fix_atan2_enclose_root, #fix_pi) and the form summed in exact
+ * intervals (#wide_interval_mul, #wide_interval_add, #wide_interval_sign) */
+static int
+atan2_linear_form_sign_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const Atan2FormArgs *x = arg;
+  size_t sz = L * sizeof(uint32_t);
+  uint32_t *fl = palloc(sz), *fh = palloc(sz);
+  WideInterval sum = wide_interval_point((DyadicWide *) x->coef0);
+  for (int i = 0; i <= x->n; i++)
+  {
+    const DyadicWide *coef = (i < x->n) ? x->coef[i] : x->coefpi;
+    if (coef->sign == 0)
+      continue;
+    bool neg = false;
+    if (i < x->n)
+    {
+      /* atan2(-y, x) = -atan2(y, x) */
+      neg = x->s[i]->sign < 0;
+      fix_atan2_enclose_root(neg ? dyadic_wide_neg(ar, x->s[i]) : x->s[i],
+        true, x->c[i], fl, fh, L, K);
+    }
+    else
+      fix_pi(fl, fh, L, K);
+    WideInterval v = { wide_interval_of_fixed(ar, fl, L, K, 1),
+      wide_interval_of_fixed(ar, fh, L, K, 1) };
+    if (neg)
+      v = wide_interval_neg(ar, v);
+    sum = wide_interval_add(ar, sum, wide_interval_mul(ar,
+      wide_interval_point((DyadicWide *) coef), v));
+  }
+  pfree(fl); pfree(fh);
+  return wide_interval_sign(sum);
+}
+
+/**
+ * @brief Return the sign of the linear form
+ * `sum coef[i] atan2(s[i], c[i]) + coefpi pi + coef0` of angles of exact
+ * values, -1 or 1, and 2 where enclosures up to @p kmax bits cannot
+ * separate it from 0
+ * @details Each angle, in (-pi, pi], and pi are enclosed at the scale 2^-K
+ * (#fix_atan2_enclose_root, #fix_pi) and the form is bounded exactly by the
+ * ends of the enclosures its coefficients need; K is raised from
+ * #ANGLE_FIRST_BITS until the bounds have one sign or K passes @p kmax. A
+ * zero is never stated: the caller decides it on its own algebra
+ * @param[in] n Number of angles
+ * @param[in] s,c The angles, `s[i]` and `c[i]` not both 0
+ * @param[in] coef Their coefficients
+ * @param[in] coefpi,coef0 The coefficient of pi and the constant term
+ * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS
+ */
+int
+atan2_linear_form_sign(int n, const DyadicWide *const *s,
+  const DyadicWide *const *c, const DyadicWide *const *coef,
+  const DyadicWide *coefpi, const DyadicWide *coef0, int kmax)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  Atan2FormArgs x = {n, s, c, coef, coefpi, coef0};
+  int result = wide_sign_raised(ar, atan2_linear_form_sign_at, &x, kmax, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
 /**
  * @brief Enclose the sine and the cosine of the angle @p x in radians, an
  * interval of width at most pi / 4, at the scale 2^-K
