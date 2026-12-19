@@ -343,6 +343,26 @@ datum2_ne(Datum l, Datum r, MeosType type)
 }
 
 /**
+ * @brief Return a Datum true whatever the values, the comparison of two values
+ * that are one wherever both are defined
+ */
+Datum
+datum2_true(Datum l UNUSED, Datum r UNUSED, MeosType type UNUSED)
+{
+  return BoolGetDatum(true);
+}
+
+/**
+ * @brief Return a Datum false whatever the values, the comparison of two
+ * values that are never one
+ */
+Datum
+datum2_false(Datum l UNUSED, Datum r UNUSED, MeosType type UNUSED)
+{
+  return BoolGetDatum(false);
+}
+
+/**
  * @brief Return a Datum true if the first value is less than the second one
  */
 Datum

@@ -871,6 +871,14 @@ wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
 {
   return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
 }
+
+/* True where a fraction lies strictly inside (lo, hi) (#wide_frac_cmp) */
+static inline bool
+wide_frac_inside(DyadicWideArena *ar, const WideFrac *f, const WideFrac *lo,
+  const WideFrac *hi)
+{
+  return wide_frac_cmp(ar, f, lo) > 0 && wide_frac_cmp(ar, f, hi) < 0;
+}
 extern bool
 frac_convergent_find(long double approx, int64 qmax,
   bool (*test)(const void *arg, int64 h, int64 k), const void *arg,
@@ -886,6 +894,8 @@ extern WideFrac wide_frac_offset(DyadicWideArena *ar, int64 m, double half,
 extern double dyadic_wide_approx_bound(const DyadicWide *a, double *err);
 extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
   const uint64 *mag, int nlimbs, int exp);
+extern bool dyadic_wide_sqrt_exact(DyadicWideArena *ar, const DyadicWide *a,
+  DyadicWide **r);
 extern bool ddb_of_wide(const DyadicWide *a, DDBound *r);
 extern bool ddb_set_int64(int64 x, DDBound *r);
 

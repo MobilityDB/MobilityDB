@@ -39,10 +39,41 @@
 #include <postgres.h>
 /* MEOS */
 #include "temporal/temporal.h"
+#include "geo/geo_dyadic.h"
 #include "pose/pose.h"
 
 /*****************************************************************************/
 
+/**
+ * @brief How the bodies of two temporal rigid geometries are related, which
+ * tells where their placed bodies are one (#trgeo_bodies_motion)
+ */
+typedef enum
+{
+  TRGEO_BODIES_SAME,        /**< One body, placed alike where the poses are */
+  TRGEO_BODIES_APART,       /**< No rigid motion maps one onto the other */
+  TRGEO_BODIES_CONGRUENT,   /**< One rigid motion, not the identity, does */
+  TRGEO_BODIES_DEGENERATE,  /**< The vertices fix no rigid motion */
+} TrgeoBodies;
+
+/**
+ * @brief The rigid motion `b = R a + c` mapping the body of a temporal rigid
+ * geometry onto another, every term over the positive denominator @p den,
+ * held exactly: in 2D `R` is the rotation by `phi`, in 3D the rotation of a
+ * quaternion `k`, whose scale does not matter
+ */
+typedef struct
+{
+  const DyadicWide *den;    /**< The denominator, |u|^2 of an edge u in 2D,
+                                 |u x u2|^2 of two edges in 3D */
+  const DyadicWide *cos;    /**< den cos(phi), in 2D */
+  const DyadicWide *sin;    /**< den sin(phi), in 2D */
+  DyadicWide *k[4];         /**< The quaternion (W, X, Y, Z), in 3D */
+  DyadicWide *c[3];         /**< den c */
+} TrgeoMotion;
+
+extern TrgeoBodies trgeo_bodies_motion(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, DyadicWideArena *ar, TrgeoMotion *m);
 extern bool ensure_same_geom(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern double geom_radius(const GSERIALIZED *gs);
 

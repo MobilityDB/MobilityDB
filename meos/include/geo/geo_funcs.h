@@ -2489,6 +2489,9 @@ extern int atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
 extern int atan2_ratios_cmp(const DyadicWide *s1, const DyadicWide *c1,
   const DyadicWide *s2, const DyadicWide *c2, const DyadicWide *s3,
   const DyadicWide *c3, const DyadicWide *s4, const DyadicWide *c4, int kmax);
+extern int atan2_linear_form_sign(int n, const DyadicWide *const *s,
+  const DyadicWide *const *c, const DyadicWide *const *coef,
+  const DyadicWide *coefpi, const DyadicWide *coef0, int kmax);
 extern void tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d,
   const DyadicX *a, int64 p, const DyadicX *b, int64 q, DyadicX *out);
 extern int atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
