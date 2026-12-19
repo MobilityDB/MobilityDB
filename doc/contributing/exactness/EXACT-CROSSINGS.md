@@ -728,7 +728,7 @@ the network points. A CGAL oracle in rationals agrees on 7000 of 7000 pairs of s
 routes of four vertices or more (`cpwork/tnpoint-meet/oracle/np.manifest`, label
 `tnpoint-meet`); the meeting of the chords disagrees on 5439 of them.
 
-**The meeting of two temporal 3D poses, MobilityDB #4199, OPEN (branch
+**The meeting of two temporal 3D poses, MobilityDB #4199, merged as `83e9c39c57` (branch
 `fix/tpose3d-meeting-exact`, step 3 for the 3D poses).** On master `868c7c1123`,
 `tposesegm_intersection` decides the meeting of two 3D pose segments on their positions alone and
 the lifting compares the two poses at the microsecond dating it, so a meeting between two
