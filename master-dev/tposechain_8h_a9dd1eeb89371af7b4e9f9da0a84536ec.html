@@ -153,17 +153,16 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 if two temporal pose chain segments intersect during the period defined by the output timestamps, return 0 otherwise. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Return 1 if two temporal pose chain segments meet strictly inside their period, at the microsecond nearest to the instant they meet, return 0 otherwise. </p>
+<p >Two pose chain segments meet where every pair of their links is one at one instant, decided exactly (<a class="el" href="posechain_8h_a444fa3f25aa14c3c6e85a5d99407c05d.html#a444fa3f25aa14c3c6e85a5d99407c05d" title="Return true where two pose chain segments over one period take one pose chain strictly inside it,...">posechainsegm_meet</a>), so the lifting reads the one chain they take there (<a class="el" href="tsequence_8h_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23" title="Return true where tsegment_intersection decides that two segments of a temporal type take one value a...">tsegment_meet_decided</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the first segment </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instants defining the second segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">start1,end1</td><td>Base values defining the first segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">start2,end2</td><td>Base values defining the second segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, equal </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>The candidate instant is derived from the composed position of the two chains; the lifting infrastructure verifies equality of the whole value at the returned timestamp </dd></dl>
 
 </div>
 </div>

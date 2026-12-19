@@ -85,7 +85,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tpose_8h_a62978fda7097a4a91f716897a4805db4.html#a62978fda7097a4a91f716897a4805db4">ensure_valid_tpose_tpose</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpose_8h_af03906be87f15cb3f45caa4a684dd442.html#af03906be87f15cb3f45caa4a684dd442">tpose_motion</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpose_8h_a8e93d8f5efa9cf41f2a28dbad994f13b.html#a8e93d8f5efa9cf41f2a28dbad994f13b">tpose_turns_about_vertical</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="tpose_8h_a361a1f3d694a25037811de13ca752740.html#a361a1f3d694a25037811de13ca752740">tposesegm_crossing</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="tpose_8h_ae4a3d90bb35431caec261b1a2cc58f1f.html#ae4a3d90bb35431caec261b1a2cc58f1f">tposesegm_intersection</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpose_8h_a687fcd11134ff4beb5a39d098f59b43e.html#a687fcd11134ff4beb5a39d098f59b43e">tposesegm_intersection_value</a></td></tr>
         </table>
@@ -164,7 +163,7 @@ $(function() {
   </table>
   </dd>
 </dl>
-<p>Two pose segments meet where their positions and their orientations are one, decided exactly and dated at the microsecond nearest to it, the angles of 2D poses (<a class="el" href="pose_8h_a0e94cc1c99acdad0cce2b1d54db3a31a.html#a0e94cc1c99acdad0cce2b1d54db3a31a" title="Return true where two 2D pose segments over one period take one pose strictly inside it,...">pose2dsegm_meet</a>) and the rotations of 3D poses (<a class="el" href="pose_8h_a118ad31895190c0771027470b7e85292.html#a118ad31895190c0771027470b7e85292" title="Return true where two 3D pose segments over one period take one pose strictly inside it,...">pose3dsegm_meet</a>), so the lifting reads the one pose they take there (<a class="el" href="tsequence_8h_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23" title="Return true where tsegment_intersection decides that two segments of a temporal type take one value a...">tsegment_meet_decided</a>) </p>
+<p>Two pose segments meet where their positions and their orientations are one, decided exactly and dated at the microsecond nearest to it, the angles of 2D poses and the rotations of 3D poses (<a class="el" href="pose_8h_a947aa13a0859d7d7259e233a1801ba1a.html#a947aa13a0859d7d7259e233a1801ba1a" title="Return true where count pairs of pose segments over one period each take one pose strictly inside it ...">posesegms_meet</a>), so the lifting reads the one pose they take there (<a class="el" href="tsequence_8h_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23" title="Return true where tsegment_intersection decides that two segments of a temporal type take one value a...">tsegment_meet_decided</a>) </p>
 
 </div>
 </div>

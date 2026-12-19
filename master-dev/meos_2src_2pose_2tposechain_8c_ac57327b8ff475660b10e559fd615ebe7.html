@@ -179,13 +179,13 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return 1 or 0 if a temporal pose chain segment intersects a pose chain during the period defined by the output timestamps. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Return 1 if a temporal pose chain segment takes a pose chain strictly inside its period, at the microsecond nearest to the instant it takes it, return 0 otherwise. </p>
+<p >A segment meets a value as it meets the segment standing still at that value (<a class="el" href="meos_2src_2pose_2tposechain_8c_a9dd1eeb89371af7b4e9f9da0a84536ec.html#a9dd1eeb89371af7b4e9f9da0a84536ec" title="Return 1 if two temporal pose chain segments meet strictly inside their period, at the microsecond ne...">tposechainsegm_intersection</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">start,end</td><td>Base values defining the segment </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>Base value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segments </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, may be equal </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">lower,upper</td><td>Timestamps defining the segment </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">t1,t2</td><td>Timestamps defining the resulting period, equal </td></tr>
   </table>
   </dd>
 </dl>

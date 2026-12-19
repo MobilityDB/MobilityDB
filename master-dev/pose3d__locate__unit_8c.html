@@ -75,13 +75,14 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
+<a href="#define-members">Macros</a> &#124;
 <a href="#func-members">Functions</a> &#124;
 <a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">pose3d_locate_unit.c File Reference</div></div>
 </div><!--header-->
 <div class="contents">
 
-<p>Whether a 3D pose lies on a segment whose position stands still is decided exactly on its quaternion, <a class="el" href="pose_8h_a641de21e545b9c6327cfc3f2526d499b.html#a641de21e545b9c6327cfc3f2526d499b" title="Return the place of a pose in a pose segment as a long double in (0, 1), or -1.0 where the pose does ...">posesegm_locate</a> and <a class="el" href="group__meos__pose__comp__ever_ga11997f39acc454a3470dc6d023a9403d.html#ga11997f39acc454a3470dc6d023a9403d" title="Return true if a temporal pose is ever equal to a circular buffer.">ever_eq_tpose_pose</a>.  
+<p>Whether a 3D pose lies on a segment whose position stands still is decided exactly on its quaternion, <a class="el" href="pose_8h_a947aa13a0859d7d7259e233a1801ba1a.html#a947aa13a0859d7d7259e233a1801ba1a" title="Return true where count pairs of pose segments over one period each take one pose strictly inside it ...">posesegms_meet</a> and <a class="el" href="group__meos__pose__comp__ever_ga11997f39acc454a3470dc6d023a9403d.html#ga11997f39acc454a3470dc6d023a9403d" title="Return true if a temporal pose is ever equal to a circular buffer.">ever_eq_tpose_pose</a>.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
@@ -92,12 +93,19 @@ $(function() {
 <code>#include &lt;pg_timestamp.h&gt;</code><br />
 <code>#include &quot;<a class="el" href="pose_8h_source.html">pose/pose.h</a>&quot;</code><br />
 </div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:a9965e798197fe78fcd5fdffb7df32740"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_a9965e798197fe78fcd5fdffb7df32740.html#a9965e798197fe78fcd5fdffb7df32740">DAYS2</a>&#160;&#160;&#160;((int64) 172800000000LL)</td></tr>
+<tr class="separator:a9965e798197fe78fcd5fdffb7df32740"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a53c26df6b2638029798d4b958e0ef487"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_a53c26df6b2638029798d4b958e0ef487.html#a53c26df6b2638029798d4b958e0ef487">check</a> (bool ok, const char *what)</td></tr>
 <tr class="separator:a53c26df6b2638029798d4b958e0ef487"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ada89930a24f6615f28ad84a0b38c75d3"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_ada89930a24f6615f28ad84a0b38c75d3.html#ada89930a24f6615f28ad84a0b38c75d3">check_turn</a> (double angle, const char *<a class="el" href="meos_2src_2temporal_2meos__catalog_8c_a8f8f80d37794cde9472343e4487ba3eb.html#a8f8f80d37794cde9472343e4487ba3eb">name</a>)</td></tr>
 <tr class="separator:ada89930a24f6615f28ad84a0b38c75d3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9fb7edcea1fb936d802794d040f4f24c"><td class="memItemLeft" align="right" valign="top">static int64&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_a9fb7edcea1fb936d802794d040f4f24c.html#a9fb7edcea1fb936d802794d040f4f24c">locate_at</a> (const <a class="el" href="structPose.html">Pose</a> *start, const <a class="el" href="structPose.html">Pose</a> *end, const <a class="el" href="structPose.html">Pose</a> *<a class="el" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a>)</td></tr>
+<tr class="separator:a9fb7edcea1fb936d802794d040f4f24c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a840291bc02cba5474a4cb46a9b9566fe"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a> (void)</td></tr>
 <tr class="separator:a840291bc02cba5474a4cb46a9b9566fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9ae6ca7abeb073281f3287b2ff8eec18"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="structPose.html">Pose</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="pose3d__locate__unit_8c_a9ae6ca7abeb073281f3287b2ff8eec18.html#a9ae6ca7abeb073281f3287b2ff8eec18">pose_at</a> (double <a class="el" href="geo__sortkey__test_8c_a4cd038d7f17e31f35a991f6456fbc34d.html#a4cd038d7f17e31f35a991f6456fbc34d">a</a>, double <a class="el" href="trgeo__distance_8txt_a348e5091b750380e4462dbd9f4b259b9.html#a348e5091b750380e4462dbd9f4b259b9">b</a>)</td></tr>
@@ -111,7 +119,7 @@ Variables</h2></td></tr>
 <tr class="separator:a5c7ba59d434acf5dafb8ec5fd28e9a1e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >Whether a 3D pose lies on a segment whose position stands still is decided exactly on its quaternion, <a class="el" href="pose_8h_a641de21e545b9c6327cfc3f2526d499b.html#a641de21e545b9c6327cfc3f2526d499b" title="Return the place of a pose in a pose segment as a long double in (0, 1), or -1.0 where the pose does ...">posesegm_locate</a> and <a class="el" href="group__meos__pose__comp__ever_ga11997f39acc454a3470dc6d023a9403d.html#ga11997f39acc454a3470dc6d023a9403d" title="Return true if a temporal pose is ever equal to a circular buffer.">ever_eq_tpose_pose</a>. </p>
+<div class="textblock"><p >Whether a 3D pose lies on a segment whose position stands still is decided exactly on its quaternion, <a class="el" href="pose_8h_a947aa13a0859d7d7259e233a1801ba1a.html#a947aa13a0859d7d7259e233a1801ba1a" title="Return true where count pairs of pose segments over one period each take one pose strictly inside it ...">posesegms_meet</a> and <a class="el" href="group__meos__pose__comp__ever_ga11997f39acc454a3470dc6d023a9403d.html#ga11997f39acc454a3470dc6d023a9403d" title="Return true if a temporal pose is ever equal to a circular buffer.">ever_eq_tpose_pose</a>. </p>
 <p >A 3D pose segment turns its quaternion from q1 to q2 about one axis at one rate by <a class="el" href="pose_8h_aa155485dc29c2c72b327cc4fcc22ac3f.html#aa155485dc29c2c72b327cc4fcc22ac3f" title="Return the pose value interpolated from the two poses and a ratio.">posesegm_interpolate</a>, at every angle. A segment whose position stands still therefore takes a pose where its quaternion turns from q1 about that axis, in its direction, by less than the segment's angle, a question of signs of the input doubles. On a segment turning about the X axis from q1 = (1, 0, 0, 0), by 0.02 and by 0.5, the quaternion at half the angle is taken, while the quaternion at the same angle to q1 but rotated off the axis, and the one past the end, are not. The quaternions are the doubles of (cos a, sin a cos b, sin a sin b, 0), whose norm lies within the tolerance <a class="el" href="group__meos__pose__base__constructor_gae39fe1b616637a8218db9852558a89b3.html#gae39fe1b616637a8218db9852558a89b3" title="Construct a 3D pose value from the arguments.">pose_make_3d</a> keeps a quaternion unchanged at, so the poses hold exactly these doubles. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->

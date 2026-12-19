@@ -125,10 +125,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pose__inout_gac9ba2f02ce636bf786b8de4bdf567219.html#gac9ba2f02ce636bf786b8de4bdf567219">tposeinst_in</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__constructor_ga260a06f64c998ebd70e5537fb9274b27.html#ga260a06f64c998ebd70e5537fb9274b27">tposeinst_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a0d7c23b666ac19a8dbc89c46e56b5e6f.html#a0d7c23b666ac19a8dbc89c46e56b5e6f">tposeinst_points</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a361a1f3d694a25037811de13ca752740.html#a361a1f3d694a25037811de13ca752740">tposesegm_crossing</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2pose_2tpose_8c_ae4a3d90bb35431caec261b1a2cc58f1f.html#ae4a3d90bb35431caec261b1a2cc58f1f">tposesegm_intersection</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a687fcd11134ff4beb5a39d098f59b43e.html#a687fcd11134ff4beb5a39d098f59b43e">tposesegm_intersection_value</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a3b7f5f05ec4a5415f54922fe2ae0df1a.html#a3b7f5f05ec4a5415f54922fe2ae0df1a">tposesegm_offset_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a3b75542f89bc2179b99337de768cf265.html#a3b75542f89bc2179b99337de768cf265">tposeseq_angular_speed</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2pose_2tpose_8c_a43ee88c9b9249d39d046416a41810bc0.html#a43ee88c9b9249d39d046416a41810bc0">tposeseq_apply_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__constructor_ga3554d136eea15b25a6cce969bc8a2b64.html#ga3554d136eea15b25a6cce969bc8a2b64">tposeseq_from_base_tstzset</a></td></tr>
@@ -217,7 +215,7 @@ $(function() {
   </table>
   </dd>
 </dl>
-<p>Two pose segments meet where their positions and their orientations are one, decided exactly and dated at the microsecond nearest to it, the angles of 2D poses (<a class="el" href="pose_8h_a0e94cc1c99acdad0cce2b1d54db3a31a.html#a0e94cc1c99acdad0cce2b1d54db3a31a" title="Return true where two 2D pose segments over one period take one pose strictly inside it,...">pose2dsegm_meet</a>) and the rotations of 3D poses (<a class="el" href="pose_8h_a118ad31895190c0771027470b7e85292.html#a118ad31895190c0771027470b7e85292" title="Return true where two 3D pose segments over one period take one pose strictly inside it,...">pose3dsegm_meet</a>), so the lifting reads the one pose they take there (<a class="el" href="tsequence_8h_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23" title="Return true where tsegment_intersection decides that two segments of a temporal type take one value a...">tsegment_meet_decided</a>) </p>
+<p>Two pose segments meet where their positions and their orientations are one, decided exactly and dated at the microsecond nearest to it, the angles of 2D poses and the rotations of 3D poses (<a class="el" href="pose_8h_a947aa13a0859d7d7259e233a1801ba1a.html#a947aa13a0859d7d7259e233a1801ba1a" title="Return true where count pairs of pose segments over one period each take one pose strictly inside it ...">posesegms_meet</a>), so the lifting reads the one pose they take there (<a class="el" href="tsequence_8h_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23" title="Return true where tsegment_intersection decides that two segments of a temporal type take one value a...">tsegment_meet_decided</a>) </p>
 
 </div>
 </div>

@@ -29,5 +29,9 @@ var searchData=
   ['pg_5fss_5ftdisjoint_26',['PG_SS_TDISJOINT',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a405c8bee60c712ef92b6b76fbae40b8d',1,'tgeo_spatialrels.c']]],
   ['pg_5fss_5ftdwithin_27',['PG_SS_TDWITHIN',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a362669b4c20e67927bf8b118fa29c0b4',1,'tgeo_spatialrels.c']]],
   ['pg_5fss_5ftintersects_28',['PG_SS_TINTERSECTS',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a5c2cedf682944d5a086a6955e640c85b',1,'tgeo_spatialrels.c']]],
-  ['pg_5fss_5fttouches_29',['PG_SS_TTOUCHES',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a37a269f8ded83f0482b484565f2b6fb4',1,'tgeo_spatialrels.c']]]
+  ['pg_5fss_5fttouches_29',['PG_SS_TTOUCHES',['../mobilitydb_2src_2geo_2tgeo__spatialrels_8c_a0a938aaa84f95e6c1d0e7c8f63859918.html#a0a938aaa84f95e6c1d0e7c8f63859918a37a269f8ded83f0482b484565f2b6fb4',1,'tgeo_spatialrels.c']]],
+  ['pose_5fmeet_5fall_30',['POSE_MEET_ALL',['../meos_2src_2pose_2pose_8c_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358ad4e32b24d0039cc3dade5fdb4077da3b',1,'pose.c']]],
+  ['pose_5fmeet_5ffrac_31',['POSE_MEET_FRAC',['../meos_2src_2pose_2pose_8c_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a72bcc67ddc577be98d7744c35a6b1152',1,'pose.c']]],
+  ['pose_5fmeet_5fnone_32',['POSE_MEET_NONE',['../meos_2src_2pose_2pose_8c_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358a3387d803d224c8801d5070c5a235a0ff',1,'pose.c']]],
+  ['pose_5fmeet_5fturn_33',['POSE_MEET_TURN',['../meos_2src_2pose_2pose_8c_a8c68bb641a6a4c666e286b4c57c41358.html#a8c68bb641a6a4c666e286b4c57c41358aae07a4327cc73b42e033e259ec08971b',1,'pose.c']]]
 ];
