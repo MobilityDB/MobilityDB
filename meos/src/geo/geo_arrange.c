@@ -2496,13 +2496,12 @@ arr_support_meets(const Arr *a, uint32_t i, uint32_t j, ArrMeet m[2],
 static inline Ival arr_box_position(const Arr *a, uint32_t i, Ival bx,
   Ival by);
 
-/* The sign of the cross product (B - A) x (P - A) of points the intervals
- * hold, 2 where they cannot tell */
+/* The cross product (B - A) x (P - A) of points the intervals hold
+ * (#ival_orient) */
 static inline Ival
 arr_orient_ival_val(const ArrNode *na, const ArrNode *nb, const ArrNode *np)
 {
-  return ival_cross(ival_sub(nb->bx, na->bx), ival_sub(nb->by, na->by),
-    ival_sub(np->bx, na->bx), ival_sub(np->by, na->by));
+  return ival_orient(na->bx, na->by, nb->bx, nb->by, np->bx, np->by);
 }
 
 /* The sign of the cross product (B - A) x (P - A) of points the intervals
