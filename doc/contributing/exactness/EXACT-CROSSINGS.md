@@ -743,7 +743,11 @@ at `ANGLE_LAST_BITS` and that are no rational of a denominator up to 2^20 raise 
 equality of two ratios of angles is beyond any known decision procedure. `tsegment_meet_decided`
 names every pose type, the 3D temporal rigid geometries included. A CGAL oracle in rationals and
 MPFR at 4096 bits agrees on 6600 of 6600 pairs of segments (`cpwork/pose3d-meet/oracle/pose3d.manifest`,
-label `tpose3d-meet`), master on 4183; the positions alone disagree on 3223.
+label `tpose3d-meet`), master on 4183; the positions alone disagree on 3223. At head `81c8b12993`
+the exact fraction of two integers is the public `wide_frac_of_int64` of `geo_dyadic.c` that
+`geo_funcs.c`, `geo_trig.c` and `pose.c` share, `pose3d_relative_hemi` reads
+`pose3d_relative_hemi_wide` and `pose3d_split_run` reads `pose3d_turn_plane`; the oracle agrees on
+6600 of 6600, and the kernel speed is at parity with GEOS on all 26 cells (`distance_geo` 2.007).
 
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
