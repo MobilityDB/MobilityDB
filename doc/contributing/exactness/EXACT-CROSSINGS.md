@@ -749,7 +749,7 @@ the exact fraction of two integers is the public `wide_frac_of_int64` of `geo_dy
 `pose3d_relative_hemi_wide` and `pose3d_split_run` reads `pose3d_turn_plane`; the oracle agrees on
 6600 of 6600, and the kernel speed is at parity with GEOS on all 26 cells (`distance_geo` 2.007).
 
-**The meetings of temporal pose chains and rigid geometries, MobilityDB #4202 (branch
+**The meetings of temporal pose chains and rigid geometries, MobilityDB #4202, merged as `b4be7d987e` (branch
 `fix/tposechain-meeting-exact`, step 3 for the pose chains).** On master `63424f353b`,
 `posechainsegm_locate` compares the ratios of the 3D links of two chains within `MEOS_EPSILON`,
 the meeting of two chains is read from the composed positions and dated by truncation, and a
