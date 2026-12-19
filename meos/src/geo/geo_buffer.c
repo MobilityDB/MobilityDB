@@ -10510,9 +10510,32 @@ buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
         NULL};
   }
   *ntp += (join == JOIN_BEVEL ? 3 : 2) * m;
+  /* With bevel joins each point is placed once (#tangent_ends_place,
+   * #tangent_point_place): the two ends of the offset of each edge are
+   * also those of the chord or of the two segments through the vertex
+   * before and after it */
+  double (*ps)[6] = NULL, (*pe)[6] = NULL, (*pv)[6] = NULL;
+  if (join == JOIN_BEVEL)
+  {
+    ps = palloc(sizeof(double[6]) * m);
+    pe = palloc(sizeof(double[6]) * m);
+    pv = palloc(sizeof(double[6]) * m);
+    for (uint32_t k = 0; k < m; k++)
+    {
+      if (! tangent_ends_place(&ts[k], &te[k], ps[k], pe[k]))
+      {
+        tangent_point_place(&ts[k], ps[k]);
+        tangent_point_place(&te[k], pe[k]);
+      }
+      tangent_point_place(&tv[k], pv[k]);
+    }
+  }
   for (uint32_t k = 0; k < m; k++)
   {
-    edges_add_tangent_segment(edges, &ts[k], &te[k]);
+    if (join == JOIN_BEVEL)
+      edges_add_placed_segment(edges, &ts[k], &te[k], ps[k], pe[k]);
+    else
+      edges_add_tangent_segment(edges, &ts[k], &te[k]);
     uint32_t l = (k + 1) % m;
     const POINT2D *a = &v[k], *b = &v[l], *c = &v[(l + 1) % m];
     int turn = cross_product_sign(a->x, a->y, b->x, b->y, b->x, b->y, c->x,
@@ -10533,12 +10556,16 @@ buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
       edges_add_tangent_arc(edges, b->x, b->y, radius, turn >= 0, &te[k],
         &ts[l]);
     else if (turn > 0)
-      edges_add_tangent_segment(edges, &te[k], &ts[l]);
+      edges_add_placed_segment(edges, &te[k], &ts[l], pe[k], ps[l]);
     else
     {
-      edges_add_tangent_segment(edges, &te[k], &tv[l]);
-      edges_add_tangent_segment(edges, &tv[l], &ts[l]);
+      edges_add_placed_segment(edges, &te[k], &tv[l], pe[k], pv[l]);
+      edges_add_placed_segment(edges, &tv[l], &ts[l], pv[l], ps[l]);
     }
+  }
+  if (join == JOIN_BEVEL)
+  {
+    pfree(ps); pfree(pe); pfree(pv);
   }
   return;
 }
