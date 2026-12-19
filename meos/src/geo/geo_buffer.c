@@ -10535,13 +10535,13 @@ buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
   /* With bevel joins each point is placed once (#tangent_ends_place,
    * #tangent_point_place): the two ends of the offset of each edge are
    * also those of the chord or of the two segments through the vertex
-   * before and after it */
-  double (*ps)[6] = NULL, (*pe)[6] = NULL, (*pv)[6] = NULL;
+   * before and after it, and the vertex is placed where the walk turns
+   * right, the only joins passing through it */
+  double (*ps)[6] = NULL, (*pe)[6] = NULL;
   if (join == JOIN_BEVEL)
   {
     ps = palloc(sizeof(double[6]) * m);
     pe = palloc(sizeof(double[6]) * m);
-    pv = palloc(sizeof(double[6]) * m);
     for (uint32_t k = 0; k < m; k++)
     {
       if (! tangent_ends_place(&ts[k], &te[k], ps[k], pe[k]))
@@ -10549,7 +10549,6 @@ buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
         tangent_point_place(&ts[k], ps[k]);
         tangent_point_place(&te[k], pe[k]);
       }
-      tangent_point_place(&tv[k], pv[k]);
     }
   }
   for (uint32_t k = 0; k < m; k++)
@@ -10583,15 +10582,17 @@ buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
         &xs[per * k + 1]);
     else
     {
-      edges_add_placed_segment(edges, &te[k], &tv[l], pe[k], pv[l],
+      double pv[6];
+      tangent_point_place(&tv[l], pv);
+      edges_add_placed_segment(edges, &te[k], &tv[l], pe[k], pv,
         &xs[per * k + 1]);
-      edges_add_placed_segment(edges, &tv[l], &ts[l], pv[l], ps[l],
+      edges_add_placed_segment(edges, &tv[l], &ts[l], pv, ps[l],
         &xs[per * k + 2]);
     }
   }
   if (join == JOIN_BEVEL)
   {
-    pfree(ps); pfree(pe); pfree(pv);
+    pfree(ps); pfree(pe);
   }
   return;
 }
