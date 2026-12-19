@@ -14,9 +14,9 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01,
 (1 row)
 
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]' #= geometry 'Polygon((1 1,2 2,3 1,1 1))';
-                              ?column?                              
---------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #= geometry 'Polygon((1 1,2 2,3 1,1 1))';
@@ -38,9 +38,9 @@ SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #= trgeometry 'Polygon((1 1,2 2,3 1
 (1 row)
 
 SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]';
-                              ?column?                              
---------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}';
@@ -274,6 +274,73 @@ SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));Pose(Point(0 1 0),0.7071
  t@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+-- A geometry is a body held still: placed on it between the instants, turned onto it, a body it is not, a point, a geometry with M
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT geometry 'Polygon((4 2,5 3,6 2,4 2))' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 16:00:00 2001 PST], (f@Mon Jan 01 16:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #<> geometry 'Polygon((4 2,5 3,6 2,4 2))';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 16:00:00 2001 PST], (t@Mon Jan 01 16:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT eEqual(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]', geometry 'Polygon((4 2,5 3,6 2,4 2))'), aEqual(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]', geometry 'Polygon((4 2,5 3,6 2,4 2))'), eNotEqual(geometry 'Polygon((4 2,5 3,6 2,4 2))', trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]');
+ eequal | aequal | enotequal 
+--------+--------+-----------
+ t      | f      | t
+(1 row)
+
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 2)@2001-01-02]' #= geometry 'Polygon((0 0,0 1,-1 0,0 0))';
+                                                                      ?column?                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 18:50:58.401318 2001 PST], (f@Mon Jan 01 18:50:58.401318 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,7 2,4 2))';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Point(4 2)';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon M((4 2 0,5 3 0,6 2 0,4 2 0))';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02, Pose(Point(4 1), 0)@2001-01-03]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+                                             ?column?                                             
+--------------------------------------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02}' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+                             ?column?                             
+------------------------------------------------------------------
+ {f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST}
+(1 row)
+
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(2 0 0),1,0,0,0)@2001-01-01 01:00]' #= geometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0))';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:30:00 2001 PST], (f@Mon Jan 01 00:30:00 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------
@@ -290,9 +357,9 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0.3)@2001-01-01,
 (1 row)
 
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]' #<> geometry 'Polygon((1 1,2 2,3 1,1 1))';
-                              ?column?                              
---------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+                             ?column?                             
+------------------------------------------------------------------
+ [t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #<> geometry 'Polygon((1 1,2 2,3 1,1 1))';
@@ -314,9 +381,9 @@ SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #<> trgeometry 'Polygon((1 1,2 2,3 
 (1 row)
 
 SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #<> trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]';
-                              ?column?                              
---------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+                             ?column?                             
+------------------------------------------------------------------
+ [t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT geometry 'Polygon((1 1,2 2,3 1,1 1))' #<> trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}';

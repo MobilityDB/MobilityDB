@@ -30,7 +30,8 @@
 /**
  * @file
  * @brief A simple program that tests the temporal, ever and always equality
- * of two temporal rigid geometries whose bodies differ
+ * of two temporal rigid geometries whose bodies differ, and of a temporal
+ * rigid geometry and a geometry
  * @details The value of a temporal rigid geometry is its body placed by its
  * pose, so two values with different bodies are equal where the poses differ
  * by the rigid motion that maps the first body onto the second, and never
@@ -39,7 +40,12 @@
  * and #always_eq_temporal_temporal, as the tests of #trgeo_generic_test.c
  * check their functions, on translated, turned and distinct bodies, in 2D
  * and in 3D, against the answers the CGAL judge of the meeting states, and
- * that bodies whose vertices fix no rigid motion are refused.
+ * that bodies whose vertices fix no rigid motion are refused. A geometry is
+ * a body held still, so the program checks #teq_trgeometry_geo,
+ * #teq_geo_trgeometry, #tne_trgeometry_geo, #ever_eq_trgeometry_geo and
+ * #always_eq_trgeometry_geo on a body placed on the geometry between its
+ * instants, turned onto it, at rest on it, a geometry no rigid motion maps
+ * the body onto, and one of another type.
  *
  * The program can be built as follows
  * @code
@@ -109,6 +115,39 @@ static const Case CASES[] = {
      "(f@2001-01-01 18:50:58.401318+00, f@2001-01-02 00:00:00+00]}", 1, 0},
 };
 
+/* A temporal rigid geometry, a geometry, the text of their temporal
+ * equality, and their ever and always equality */
+typedef struct
+{
+  const char *a, *g, *teq;
+  int ever, always;
+} GeoCase;
+
+static const GeoCase GEO_CASES[] = {
+  /* The body placed on the geometry between the instants: one at 16:00 */
+  {"Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, "
+     "Pose(Point(4 1), 0)@2001-01-02]", "Polygon((4 2,5 3,6 2,4 2))",
+   "{[f@2001-01-01 00:00:00+00, t@2001-01-01 16:00:00+00], "
+     "(f@2001-01-01 16:00:00+00, f@2001-01-02 00:00:00+00]}", 1, 0},
+  /* The body turned onto the geometry: one at pi/4 of a day */
+  {"Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01, "
+     "Pose(Point(0 0), 2)@2001-01-02]", "Polygon((0 0,0 1,-1 0,0 0))",
+   "{[f@2001-01-01 00:00:00+00, t@2001-01-01 18:50:58.401318+00], "
+     "(f@2001-01-01 18:50:58.401318+00, f@2001-01-02 00:00:00+00]}", 1, 0},
+  /* A geometry no rigid motion maps the body onto */
+  {"Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, "
+     "Pose(Point(4 1), 0)@2001-01-02]", "Polygon((4 2,5 3,7 2,4 2))",
+   "[f@2001-01-01 00:00:00+00, f@2001-01-02 00:00:00+00]", 0, 0},
+  /* A geometry of another type than the body */
+  {"Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, "
+     "Pose(Point(4 1), 0)@2001-01-02]", "Point(4 2)",
+   "[f@2001-01-01 00:00:00+00, f@2001-01-02 00:00:00+00]", 0, 0},
+  /* The body at rest on the geometry */
+  {"Polygon((1 1,2 2,3 1,1 1));[Pose(Point(3 1), 0)@2001-01-01, "
+     "Pose(Point(3 1), 0)@2001-01-02]", "Polygon((4 2,5 3,6 2,4 2))",
+   NULL, 1, 1},
+};
+
 static int failures = 0, checks = 0;
 
 /* A non-exiting error handler, as #trgeo_generic_test.c installs it, so a
@@ -168,6 +207,42 @@ main(void)
     check_int("always_eq", i, always_eq_temporal_temporal(a, b),
       CASES[i].always);
     free(a); free(b); free(eq); free(ne); free(notne); free(s); free(s2);
+  }
+
+  n = (int) (sizeof(GEO_CASES) / sizeof(GEO_CASES[0]));
+  for (int i = 0; i < n; i++)
+  {
+    Temporal *a = trgeometry_in(GEO_CASES[i].a);
+    GSERIALIZED *g = geom_in(GEO_CASES[i].g, -1);
+    Temporal *eq = teq_trgeometry_geo(a, g);
+    Temporal *eq2 = teq_geo_trgeometry(g, a);
+    Temporal *ne = tne_trgeometry_geo(a, g);
+    size_t len;
+    char *s = eq ? temporal_out(eq, 6, &len) : NULL;
+    checks++;
+    bool ok = s && (GEO_CASES[i].teq ? strcmp(s, GEO_CASES[i].teq) == 0 :
+      strncmp(s, "[t@", 3) == 0 && ! strstr(s, "f@"));
+    if (! ok)
+    {
+      printf("FAILED: teq of geometry case %d: %s\n", i, s ? s : "NULL");
+      failures++;
+    }
+    /* The geometry first answers alike, the inequality is the negation */
+    char *s1 = eq2 ? temporal_out(eq2, 6, &len) : NULL;
+    Temporal *notne = ne ? tnot_tbool(ne) : NULL;
+    char *s2 = notne ? temporal_out(notne, 6, &len) : NULL;
+    checks++;
+    if (! s || ! s1 || ! s2 || strcmp(s, s1) != 0 || strcmp(s, s2) != 0)
+    {
+      printf("FAILED: symmetry or tne of geometry case %d\n", i);
+      failures++;
+    }
+    check_int("ever_eq of geometry", i, ever_eq_trgeometry_geo(a, g),
+      GEO_CASES[i].ever);
+    check_int("always_eq of geometry", i, always_eq_trgeometry_geo(a, g),
+      GEO_CASES[i].always);
+    free(a); free(g); free(eq); free(eq2); free(ne); free(notne);
+    free(s); free(s1); free(s2);
   }
 
   /* Bodies whose vertices are one point fix no rigid motion: refused */

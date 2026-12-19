@@ -61,6 +61,18 @@ SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 1 0),1,0,0
 SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 1 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 1 0),0.5816830894638836,0,0,0.8134155047893737)@2001-01-01 01:00]' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]';
 SELECT eEqual(trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]', trgeometry 'Polygon Z((0 0 0,0 1 0,-1 0 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]'), aEqual(trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),0.5403023058681398,0,0,0.8414709848078965)@2001-01-01 01:00]', trgeometry 'Polygon Z((0 0 0,0 1 0,-1 0 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(0 0 0),1,0,0,0)@2001-01-01 01:00]');
 SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));Pose(Point(0 1 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01' #= trgeometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0));Pose(Point(0 0 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01';
+-- A geometry is a body held still: placed on it between the instants, turned onto it, a body it is not, a point, a geometry with M
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+SELECT geometry 'Polygon((4 2,5 3,6 2,4 2))' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #<> geometry 'Polygon((4 2,5 3,6 2,4 2))';
+SELECT eEqual(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]', geometry 'Polygon((4 2,5 3,6 2,4 2))'), aEqual(trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]', geometry 'Polygon((4 2,5 3,6 2,4 2))'), eNotEqual(geometry 'Polygon((4 2,5 3,6 2,4 2))', trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]');
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 2)@2001-01-02]' #= geometry 'Polygon((0 0,0 1,-1 0,0 0))';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,7 2,4 2))';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Point(4 2)';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon M((4 2 0,5 3 0,6 2 0,4 2 0))';
+SELECT trgeometry 'Interp=Step;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02, Pose(Point(4 1), 0)@2001-01-03]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02}' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01 00:00, Pose(Point(2 0 0),1,0,0,0)@2001-01-01 01:00]' #= geometry 'Polygon Z((1 0 0,2 0 0,1 1 0,1 0 0))';
 
 -------------------------------------------------------------------------------
 -- Temporal not equal
