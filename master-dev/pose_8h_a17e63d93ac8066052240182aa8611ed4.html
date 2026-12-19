@@ -104,6 +104,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a5e91c57b088e7d27a286d04bb6ddf404.html#a5e91c57b088e7d27a286d04bb6ddf404">pose3d_quaternion_dot</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a82ddbd09e6b69cf11e1a4c7f5d3add2f.html#a82ddbd09e6b69cf11e1a4c7f5d3add2f">pose3d_relative_halfangle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a6957f4a8524eaccc46f0cd72539aa12c.html#a6957f4a8524eaccc46f0cd72539aa12c">pose3d_segment_translates</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="pose_8h_a118ad31895190c0771027470b7e85292.html#a118ad31895190c0771027470b7e85292">pose3dsegm_meet</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a9e6a2ad6dfef0e0ceb3c97bdcf7817ad.html#a9e6a2ad6dfef0e0ceb3c97bdcf7817ad">pose_collinear</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a5173800fc567e71a6584dce11e05791e.html#a5173800fc567e71a6584dce11e05791e">pose_compose_values</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_aa4ed76429b0163d63451bd86db48ae42.html#aa4ed76429b0163d63451bd86db48ae42">pose_distance</a></td></tr>
@@ -182,7 +183,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the sign of the place of a pose on a pose segment minus the ratio <code>(m + half) / d</code>, decided exactly. </p>
-<p >A ratio of a coordinate or of the angle is compared as a fraction of sums of doubles held exactly (<a class="el" href="geo__dyadic_8h_a24cf0324adf7ac9f0aea2b87c17b9f56.html#a24cf0324adf7ac9f0aea2b87c17b9f56">wide_frac_cmp</a>). A ratio of half-angles is compared by <a class="el" href="meos_2src_2pose_2pose_8c_aa5bbacbfbb2c80959873cc14cff7f1d6.html#aa5bbacbfbb2c80959873cc14cff7f1d6" title="Return the sign of alpha_n - t alpha_d, the half-angles of two rotations about one axis in one direct...">pose3d_halfangle_ratio_cmp</a>; where it does not decide, an error is raised </p><dl class="params"><dt>Parameters</dt><dd>
+<p >A ratio of a coordinate or of the angle is compared as a fraction of sums of doubles held exactly (<a class="el" href="geo__dyadic_8h_a24cf0324adf7ac9f0aea2b87c17b9f56.html#a24cf0324adf7ac9f0aea2b87c17b9f56">wide_frac_cmp</a>). A ratio of half-angles is compared by <a class="el" href="meos_2src_2pose_2pose_8c_a649ba381b6cdb437d0f449e9646e4321.html#a649ba381b6cdb437d0f449e9646e4321">pose3d_turn_ratio_offset_cmp</a>; where it does not decide, an error is raised </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">loc</td><td>The place (<a class="el" href="meos_2src_2pose_2pose_8c_ac85ad4aaad2387a80a89518919ea8e65.html#ac85ad4aaad2387a80a89518919ea8e65" title="Return true where a pose lies strictly inside a pose segment, decided exactly, setting in loc the pla...">posesegm_location</a>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">m,half</td><td>The offset <code>m + half</code>, <code>half</code> 0 or 1/2 </td></tr>

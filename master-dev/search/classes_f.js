@@ -26,7 +26,10 @@ var searchData=
   ['polysignarg_23',['PolySignArg',['../structPolySignArg.html',1,'']]],
   ['polyterm_24',['PolyTerm',['../structPolyTerm.html',1,'']]],
   ['pose_25',['Pose',['../structPose.html',1,'']]],
-  ['posechain_26',['PoseChain',['../structPoseChain.html',1,'']]],
-  ['poselocation_27',['PoseLocation',['../structPoseLocation.html',1,'']]],
-  ['poseratio_28',['PoseRatio',['../structPoseRatio.html',1,'']]]
+  ['pose3dturndating_26',['Pose3dTurnDating',['../structPose3dTurnDating.html',1,'']]],
+  ['pose3dturnratio_27',['Pose3dTurnRatio',['../structPose3dTurnRatio.html',1,'']]],
+  ['pose3dturnratios_28',['Pose3dTurnRatios',['../structPose3dTurnRatios.html',1,'']]],
+  ['posechain_29',['PoseChain',['../structPoseChain.html',1,'']]],
+  ['poselocation_30',['PoseLocation',['../structPoseLocation.html',1,'']]],
+  ['poseratio_31',['PoseRatio',['../structPoseRatio.html',1,'']]]
 ];

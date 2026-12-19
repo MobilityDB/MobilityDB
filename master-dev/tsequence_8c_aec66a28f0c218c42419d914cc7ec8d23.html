@@ -148,7 +148,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__constructor_ga534701d5eac78a2053e6d687114e5071.html#ga534701d5eac78a2053e6d687114e5071">tpointseq_make_coords</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a0c88ad6b1c5fb29432d3ace7e0f7db9b.html#a0c88ad6b1c5fb29432d3ace7e0f7db9b">tsegment_intersection</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_ab3739b88dd9e2963c32f71ba831a17c4.html#ab3739b88dd9e2963c32f71ba831a17c4">tsegment_intersection_value</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tsequence_8c_a0c46db15dfb7638edd1ba15f20f8a8da.html#a0c46db15dfb7638edd1ba15f20f8a8da">tsegment_meet_decided</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tsequence_8c_aec66a28f0c218c42419d914cc7ec8d23.html#aec66a28f0c218c42419d914cc7ec8d23">tsegment_meet_decided</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_abe792dd6bb9265a0d4bf8819d20a4676.html#abe792dd6bb9265a0d4bf8819d20a4676">tsegment_value_at_timestamptz</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a0ad7e91e948341d0998249853632cccb.html#a0ad7e91e948341d0998249853632cccb">tseqarr2_to_tseqarr</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a845a0b50a31297c1e20524cce61c96e6.html#a845a0b50a31297c1e20524cce61c96e6">tsequence_append_slot</a></td></tr>
@@ -204,8 +204,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a0c46db15dfb7638edd1ba15f20f8a8da" name="a0c46db15dfb7638edd1ba15f20f8a8da"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0c46db15dfb7638edd1ba15f20f8a8da">&#9670;&#160;</a></span>tsegment_meet_decided()</h2>
+<a id="aec66a28f0c218c42419d914cc7ec8d23" name="aec66a28f0c218c42419d914cc7ec8d23"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec66a28f0c218c42419d914cc7ec8d23">&#9670;&#160;</a></span>tsegment_meet_decided()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -214,24 +214,14 @@ $(function() {
           <td class="memname">bool tsegment_meet_decided </td>
           <td>(</td>
           <td class="paramtype"><a class="el" href="meos_2include_2temporal_2meos__catalog_8h_a05df1d1fd2c829ee784b125ed34e8401.html#a05df1d1fd2c829ee784b125ed34e8401">MeosType</a>&#160;</td>
-          <td class="paramname"><em>temptype</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
+          <td class="paramname"><em>temptype</em></td><td>)</td>
           <td></td>
-          <td class="paramtype">Datum&#160;</td>
-          <td class="paramname"><em>value</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Return true where <a class="el" href="tsequence_8c_a0c88ad6b1c5fb29432d3ace7e0f7db9b.html#a0c88ad6b1c5fb29432d3ace7e0f7db9b" title="Return 1 or 2 if two temporal segments intersect during the period defined by the output timestamps,...">tsegment_intersection</a> decides that two segments of a temporal type, whose start value is <code>value</code>, take one value at the instant it returns, so that the function reads that one value there. </p>
-<p >Two float segments cross where their values are one (<a class="el" href="tsequence_8c_aa47a26584037da912dbdc2e1837d0ed5.html#aa47a26584037da912dbdc2e1837d0ed5" title="Return true if two float segments cross strictly inside their period, and the microsecond nearest to ...">floatsegm_crossing</a>), two point segments meet where their positions are one (<a class="el" href="tgeo__spatialfuncs_8h_a818b11830d859f8de1bc49182770514c.html#a818b11830d859f8de1bc49182770514c" title="Return true if two temporal geometry point segments over one period meet strictly inside it,...">tgeompointsegm_meet</a>, <a class="el" href="tgeo__spatialfuncs_8h_ac6195c67da17f391e19944425ebfd741.html#ac6195c67da17f391e19944425ebfd741" title="Return 1 if two temporal geography point segments intersect at the instant in the output timestamps,...">tgeogpointsegm_intersection</a>), two circular buffer segments where their centres and radii are one (<a class="el" href="tcbuffer_8h_aa332b037900a799b14a0ceb29149d313.html#aa332b037900a799b14a0ceb29149d313" title="Return true if two temporal circular buffer segments meet strictly inside their period,...">tcbuffersegm_crossing</a>), two network point segments where their routes are one and their positions cross (<a class="el" href="tnpoint_8h_aa6a35d1d0f0af16544ca4e7492acefee.html#aa6a35d1d0f0af16544ca4e7492acefee" title="Return true if two temporal network point segments meet strictly inside their period,...">tnpointsegm_crossing</a>), two point cloud point segments where every dimension of their schema is one (<a class="el" href="pcpoint_8h_a05ab2dca5767dae7aa4f3d0923d2a39b.html#a05ab2dca5767dae7aa4f3d0923d2a39b" title="Return true if two temporal pcpoint segments meet strictly inside their period, dated in the output a...">tpcpointsegm_crossing</a>), and two 2D pose segments where their positions and angles are one (<a class="el" href="pose_8h_a0e94cc1c99acdad0cce2b1d54db3a31a.html#a0e94cc1c99acdad0cce2b1d54db3a31a" title="Return true where two 2D pose segments over one period take one pose strictly inside it,...">pose2dsegm_meet</a>), each decided exactly; the values interpolated at the microsecond dating it differ by their rounding. Two 3D pose segments are compared at that microsecond </p>
+<p>Return true where <a class="el" href="tsequence_8c_a0c88ad6b1c5fb29432d3ace7e0f7db9b.html#a0c88ad6b1c5fb29432d3ace7e0f7db9b" title="Return 1 or 2 if two temporal segments intersect during the period defined by the output timestamps,...">tsegment_intersection</a> decides that two segments of a temporal type take one value at the instant it returns, so that the function reads that one value there. </p>
+<p >Two float segments cross where their values are one (<a class="el" href="tsequence_8c_aa47a26584037da912dbdc2e1837d0ed5.html#aa47a26584037da912dbdc2e1837d0ed5" title="Return true if two float segments cross strictly inside their period, and the microsecond nearest to ...">floatsegm_crossing</a>), two point segments meet where their positions are one (<a class="el" href="tgeo__spatialfuncs_8h_a818b11830d859f8de1bc49182770514c.html#a818b11830d859f8de1bc49182770514c" title="Return true if two temporal geometry point segments over one period meet strictly inside it,...">tgeompointsegm_meet</a>, <a class="el" href="tgeo__spatialfuncs_8h_ac6195c67da17f391e19944425ebfd741.html#ac6195c67da17f391e19944425ebfd741" title="Return 1 if two temporal geography point segments intersect at the instant in the output timestamps,...">tgeogpointsegm_intersection</a>), two circular buffer segments where their centres and radii are one (<a class="el" href="tcbuffer_8h_aa332b037900a799b14a0ceb29149d313.html#aa332b037900a799b14a0ceb29149d313" title="Return true if two temporal circular buffer segments meet strictly inside their period,...">tcbuffersegm_crossing</a>), two network point segments where their routes are one and their positions cross (<a class="el" href="tnpoint_8h_aa6a35d1d0f0af16544ca4e7492acefee.html#aa6a35d1d0f0af16544ca4e7492acefee" title="Return true if two temporal network point segments meet strictly inside their period,...">tnpointsegm_crossing</a>), two point cloud point segments where every dimension of their schema is one (<a class="el" href="pcpoint_8h_a05ab2dca5767dae7aa4f3d0923d2a39b.html#a05ab2dca5767dae7aa4f3d0923d2a39b" title="Return true if two temporal pcpoint segments meet strictly inside their period, dated in the output a...">tpcpointsegm_crossing</a>), and two pose segments where their positions and orientations are one (<a class="el" href="pose_8h_a0e94cc1c99acdad0cce2b1d54db3a31a.html#a0e94cc1c99acdad0cce2b1d54db3a31a" title="Return true where two 2D pose segments over one period take one pose strictly inside it,...">pose2dsegm_meet</a>, <a class="el" href="pose_8h_a118ad31895190c0771027470b7e85292.html#a118ad31895190c0771027470b7e85292" title="Return true where two 3D pose segments over one period take one pose strictly inside it,...">pose3dsegm_meet</a>), each decided exactly; the values interpolated at the microsecond dating it differ by their rounding </p>
 
 </div>
 </div>

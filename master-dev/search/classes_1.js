@@ -35,5 +35,6 @@ var searchData=
   ['arrstretchedges_32',['ArrStretchEdges',['../structArrStretchEdges.html',1,'']]],
   ['arrsweep_33',['ArrSweep',['../structArrSweep.html',1,'']]],
   ['arrtangentbox_34',['ArrTangentBox',['../structArrTangentBox.html',1,'']]],
-  ['atan2ratioargs_35',['Atan2RatioArgs',['../structAtan2RatioArgs.html',1,'']]]
+  ['atan2ratioargs_35',['Atan2RatioArgs',['../structAtan2RatioArgs.html',1,'']]],
+  ['atan2ratiosargs_36',['Atan2RatiosArgs',['../structAtan2RatiosArgs.html',1,'']]]
 ];
