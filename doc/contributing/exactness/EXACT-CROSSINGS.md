@@ -749,6 +749,24 @@ the exact fraction of two integers is the public `wide_frac_of_int64` of `geo_dy
 `pose3d_relative_hemi_wide` and `pose3d_split_run` reads `pose3d_turn_plane`; the oracle agrees on
 6600 of 6600, and the kernel speed is at parity with GEOS on all 26 cells (`distance_geo` 2.007).
 
+**The meetings of temporal pose chains and rigid geometries, MobilityDB #4202 (branch
+`fix/tposechain-meeting-exact`, step 3 for the pose chains).** On master `63424f353b`,
+`posechainsegm_locate` compares the ratios of the 3D links of two chains within `MEOS_EPSILON`,
+the meeting of two chains is read from the composed positions and dated by truncation, and a
+temporal rigid geometry meets a value at the truncated fraction of the period (`datumsegm_locate`).
+`posechainsegm_meet` decides it exactly through `posesegms_meet`: each pair of links states where it
+meets as a place (`PoseMeetPlace`: never, throughout, at an exact fraction, at the ratio of a
+rotation on a turn), the places are intersected, and the one left is dated once at the nearest
+microsecond. A value is a segment standing still at it, so poses, chains and rigid geometries meet
+values through the same kernel; the layer that located a pose on a segment as a ratio
+(`posesegm_locate` and its family) and `tgeompointsegm_intersection` are removed. A CGAL oracle in
+rationals and MPFR at 4096 bits agrees on 3600 of 3600 pairs of chain segments
+(`cpwork/posechain-meet/oracle/chain.manifest`, label `tposechain-meet`), the code it replaces on
+2579; the accept control agrees on 3600 of 3600 and the refuse control, the first link alone,
+answers otherwise on 837, every one refuted. The pose oracles answer as before (6923 2D and 6600 3D
+pairs, 82473 of 82473 dated values, label `tpose-date`), and the kernel speed is at parity with GEOS
+on all 26 cells (`distance_geo` 2.007).
+
 **The cell walks on the H3 release.** The rows of the five H3 unit tests of MEOS
 (`meos/test/unit/h3`: the ring crossings, the cells holding a position, the planar walks and covers,
 the geodetic covers) are the answers of the exact oracles of the cell walks
