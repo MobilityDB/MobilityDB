@@ -18976,14 +18976,140 @@ edges_turn_cmp_meet(const Edge *e1, bool ccw1, bool out1, const Edge *e2,
   return dyadic_pred_run(edges_turn_cmp_meet_pred, &arg);
 }
 
+/* The two ends of the common tangent of a pair of circles of one radius are
+ * its centres plus the one offset f rot(d), f = side r / |d|
+ * (#tangent_point_bounds), read once: the doubles and the boxes
+ * #tangent_point_bounds gives each end (#tangent_ends_place) */
+static pg_attribute_always_inline bool
+tangent_ends_read(const TangentPoint *from, const TangentPoint *to,
+  double pf[6], double pt[6])
+{
+  if (from->along || to->along || from->r1 != from->r2 ||
+      to->r1 != to->r2 || from->r1 != to->r1 ||
+      from->side != to->side || from->k == to->k ||
+      from->c1x != to->c1x || from->c1y != to->c1y ||
+      from->c2x != to->c2x || from->c2y != to->c2y)
+    return false;
+  double dx = from->c2x - from->c1x, dy = from->c2y - from->c1y;
+  double d2 = dx * dx + dy * dy;
+  if (! (d2 > 0x1p-900 && d2 < 0x1p900))
+    return false;
+  double f = from->side * from->r1 / sqrt(d2);
+  double ox = - f * dy, oy = f * dx;
+  double eo = 48.0 * DBL_EPSILON;
+  double fx = from->k ? from->c2x : from->c1x;
+  double fy = from->k ? from->c2y : from->c1y;
+  double tx = to->k ? to->c2x : to->c1x, ty = to->k ? to->c2y : to->c1y;
+  double x1 = fx + ox, y1 = fy + oy, x2 = tx + ox, y2 = ty + oy;
+  double eox = eo * fabs(ox), eoy = eo * fabs(oy);
+  double ex1 = eox + 2.0 * DBL_EPSILON * fabs(x1) + 4.0 * DBL_MIN;
+  double ey1 = eoy + 2.0 * DBL_EPSILON * fabs(y1) + 4.0 * DBL_MIN;
+  double ex2 = eox + 2.0 * DBL_EPSILON * fabs(x2) + 4.0 * DBL_MIN;
+  double ey2 = eoy + 2.0 * DBL_EPSILON * fabs(y2) + 4.0 * DBL_MIN;
+  if (! (isfinite(x1) && isfinite(y1) && isfinite(x2) && isfinite(y2) &&
+      isfinite(ex1) && isfinite(ey1) && isfinite(ex2) && isfinite(ey2)))
+    return false;
+  pf[0] = x1; pf[1] = y1;
+  pf[2] = x1 - ex1; pf[3] = x1 + ex1; pf[4] = y1 - ey1; pf[5] = y1 + ey1;
+  pt[0] = x2; pt[1] = y2;
+  pt[2] = x2 - ex2; pt[3] = x2 + ex2; pt[4] = y2 - ey2; pt[5] = y2 + ey2;
+  return true;
+}
+
+/**
+ * @brief Set the two ends of the common tangent of a pair of circles of one
+ * radius, each rounded once, and a box holding each exactly
+ * @details The two ends are its centres plus the one offset f rot(d), f =
+ * side r / |d| (#tangent_point_bounds), read once: the doubles and the boxes
+ * #tangent_point_bounds gives each end
+ * @param[in] from,to The ends, two points where one tangent touches its two
+ * circles
+ * @param[out] pf,pt Each end as x, y and its box (xmin, xmax, ymin, ymax)
+ * @return False where the two are not such ends, or where the squares leave
+ * the range the bound holds in
+ */
+bool
+tangent_ends_place(const TangentPoint *from, const TangentPoint *to,
+  double pf[6], double pt[6])
+{
+  assert(from); assert(to); assert(pf); assert(pt);
+  return tangent_ends_read(from, to, pf, pt);
+}
+
+/**
+ * @brief Set a point where a tangent touches a circle, rounded once, and a
+ * box holding it exactly: bounded where the doubles bound it
+ * (#meet_point_bounds), else rounded alone and its box that point
+ * @param[in] tp The point
+ * @param[out] p The point as x, y and its box (xmin, xmax, ymin, ymax)
+ */
+void
+tangent_point_place(const TangentPoint *tp, double p[6])
+{
+  assert(tp); assert(p);
+  MeetPoint m;
+  memset(&m, 0, sizeof(MeetPoint));
+  m.kind = MEET_TANGENT;
+  m.tp = tp;
+  double box[4];
+  if (meet_point_bounds(&m, &p[0], &p[1], box))
+  {
+    p[2] = box[0]; p[3] = box[1]; p[4] = box[2]; p[5] = box[3];
+    return;
+  }
+  tangent_point_round(tp, &p[0], &p[1]);
+  p[2] = p[3] = p[0];
+  p[4] = p[5] = p[1];
+  return;
+}
+
+/* The segment between two placed ends written in its place in the array
+ * (#edges_add_placed_segment) */
+static pg_attribute_always_inline void
+placed_segment_write(MeosArray *edges, const TangentPoint *from,
+  const TangentPoint *to, const double pf[6], const double pt[6])
+{
+  if (edges->count >= edges->capacity)
+    edge_array_reserve(edges, 1);
+  Edge *e = &((Edge *) edges->elems)[edges->count];
+  memset(e, 0, sizeof(Edge));
+  e->etype = EDGE_POLYSEG;
+  e->from = from; e->to = to;
+  e->x1 = pf[0]; e->y1 = pf[1]; e->x2 = pt[0]; e->y2 = pt[1];
+  e->xmin = Min(pf[2], pt[2]); e->xmax = Max(pf[3], pt[3]);
+  e->ymin = Min(pf[4], pt[4]); e->ymax = Max(pf[5], pt[5]);
+  e->dx = e->x2 - e->x1; e->dy = e->y2 - e->y1;
+  e->length = e->dx * e->dx + e->dy * e->dy;
+  edges->count++;
+  return;
+}
+
+/**
+ * @brief Add to an edge array the segment between two points where tangents
+ * touch circles, given each end placed (#tangent_ends_place,
+ * #tangent_point_place), as #edges_add_tangent_segment adds it
+ * @param[in,out] edges Edge array
+ * @param[in] from,to The ends; they outlive the edge array
+ * @param[in] pf,pt Each end as x, y and its box (xmin, xmax, ymin, ymax)
+ */
+void
+edges_add_placed_segment(MeosArray *edges, const TangentPoint *from,
+  const TangentPoint *to, const double pf[6], const double pt[6])
+{
+  assert(edges); assert(from); assert(to); assert(pf); assert(pt);
+  placed_segment_write(edges, from, to, pf, pt);
+  return;
+}
+
 /**
  * @brief Add to an edge array the segment between two points where tangents
  * touch circles, which no double holds (#TangentPoint): the edge of the
  * convex hull of two discs along their common tangent, or the chord between
  * the points where the two tangents touch one circle
- * @details Its ends are those points rounded once, and its box holds the
- * exact segment, so that a box filter only admits candidates; every exact
- * question about it reads the points (#towerseg_meet)
+ * @details Its ends are those points rounded once (#tangent_ends_place,
+ * #tangent_point_place), and its box holds the exact segment, so that a box
+ * filter only admits candidates; every exact question about it reads the
+ * points (#towerseg_meet)
  * @param[in,out] edges Edge array
  * @param[in] from,to The ends, of one root sqrt(E) (#tower_point_tangent);
  * they outlive the edge array
@@ -18993,77 +19119,13 @@ edges_add_tangent_segment(MeosArray *edges, const TangentPoint *from,
   const TangentPoint *to)
 {
   assert(edges); assert(from); assert(to);
-  /* The two ends of a tangent of one pair of circles of one radius are
-   * its centres plus the one offset f rot(d), f = side r / |d|
-   * (#tangent_point_bounds): read once, the same doubles, the edge written
-   * in its place in the array */
-  if (! from->along && ! to->along && from->r1 == from->r2 &&
-      to->r1 == to->r2 && from->r1 == to->r1 &&
-      from->side == to->side && from->k != to->k &&
-      from->c1x == to->c1x && from->c1y == to->c1y &&
-      from->c2x == to->c2x && from->c2y == to->c2y)
+  double pf[6], pt[6];
+  if (! tangent_ends_read(from, to, pf, pt))
   {
-    double dx = from->c2x - from->c1x, dy = from->c2y - from->c1y;
-    double d2 = dx * dx + dy * dy;
-    if (d2 > 0x1p-900 && d2 < 0x1p900)
-    {
-      double f = from->side * from->r1 / sqrt(d2);
-      double ox = - f * dy, oy = f * dx;
-      double eo = 48.0 * DBL_EPSILON;
-      double fx = from->k ? from->c2x : from->c1x;
-      double fy = from->k ? from->c2y : from->c1y;
-      double tx = to->k ? to->c2x : to->c1x, ty = to->k ? to->c2y : to->c1y;
-      double x1 = fx + ox, y1 = fy + oy, x2 = tx + ox, y2 = ty + oy;
-      double eox = eo * fabs(ox), eoy = eo * fabs(oy);
-      double ex1 = eox + 2.0 * DBL_EPSILON * fabs(x1) + 4.0 * DBL_MIN;
-      double ey1 = eoy + 2.0 * DBL_EPSILON * fabs(y1) + 4.0 * DBL_MIN;
-      double ex2 = eox + 2.0 * DBL_EPSILON * fabs(x2) + 4.0 * DBL_MIN;
-      double ey2 = eoy + 2.0 * DBL_EPSILON * fabs(y2) + 4.0 * DBL_MIN;
-      if (isfinite(x1) && isfinite(y1) && isfinite(x2) && isfinite(y2) &&
-          isfinite(ex1) && isfinite(ey1) && isfinite(ex2) && isfinite(ey2))
-      {
-        if (edges->count >= edges->capacity)
-          edge_array_reserve(edges, 1);
-        Edge *e = &((Edge *) edges->elems)[edges->count];
-        memset(e, 0, sizeof(Edge));
-        e->etype = EDGE_POLYSEG;
-        e->from = from; e->to = to;
-        e->x1 = x1; e->y1 = y1; e->x2 = x2; e->y2 = y2;
-        e->xmin = Min(x1 - ex1, x2 - ex2); e->xmax = Max(x1 + ex1, x2 + ex2);
-        e->ymin = Min(y1 - ey1, y2 - ey2); e->ymax = Max(y1 + ey1, y2 + ey2);
-        e->dx = x2 - x1; e->dy = y2 - y1;
-        e->length = e->dx * e->dx + e->dy * e->dy;
-        edges->count++;
-        return;
-      }
-    }
+    tangent_point_place(from, pf);
+    tangent_point_place(to, pt);
   }
-  Edge e;
-  memset(&e, 0, sizeof(Edge));
-  e.etype = EDGE_POLYSEG;
-  e.from = from; e.to = to;
-  double box0[4], box1[4];
-  MeetPoint m0, m1;
-  memset(&m0, 0, sizeof(MeetPoint));
-  memset(&m1, 0, sizeof(MeetPoint));
-  m0.kind = m1.kind = MEET_TANGENT;
-  m0.tp = from; m1.tp = to;
-  /* Each end bounded where the doubles bound it, else rounded alone */
-  if (! meet_point_bounds(&m0, &e.x1, &e.y1, box0))
-  {
-    tangent_point_round(from, &e.x1, &e.y1);
-    box0[0] = box0[1] = e.x1; box0[2] = box0[3] = e.y1;
-  }
-  if (! meet_point_bounds(&m1, &e.x2, &e.y2, box1))
-  {
-    tangent_point_round(to, &e.x2, &e.y2);
-    box1[0] = box1[1] = e.x2; box1[2] = box1[3] = e.y2;
-  }
-  e.xmin = Min(box0[0], box1[0]); e.xmax = Max(box0[1], box1[1]);
-  e.ymin = Min(box0[2], box1[2]); e.ymax = Max(box0[3], box1[3]);
-  e.dx = e.x2 - e.x1; e.dy = e.y2 - e.y1;
-  e.length = e.dx * e.dx + e.dy * e.dy;
-  edge_array_add(edges, &e);
+  placed_segment_write(edges, from, to, pf, pt);
   return;
 }
 

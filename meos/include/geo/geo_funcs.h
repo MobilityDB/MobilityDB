@@ -1305,6 +1305,12 @@ towerseg_vertex_spoke(const Edge *e, int end, int *at, double *vx,
     (o->k ? o->c2x : o->c1x) == *vx && (o->k ? o->c2y : o->c1y) == *vy;
 }
 
+extern bool tangent_ends_place(const TangentPoint *from,
+  const TangentPoint *to, double pf[6], double pt[6]);
+extern void tangent_point_place(const TangentPoint *tp, double p[6]);
+extern void edges_add_placed_segment(MeosArray *edges,
+  const TangentPoint *from, const TangentPoint *to, const double pf[6],
+  const double pt[6]);
 extern void edges_add_tangent_segment(MeosArray *edges,
   const TangentPoint *from, const TangentPoint *to);
 extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,
