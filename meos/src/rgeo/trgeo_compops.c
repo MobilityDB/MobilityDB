@@ -1008,36 +1008,52 @@ tcomp_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
  *****************************************************************************/
 
 /**
- * @brief Return the comparison of the posed reference polygon of a temporal
- * rigid geometry at a timestamp with a geometry
- * @param[in] temp Temporal value
- * @param[in] t Timestamp
- * @param[in] gs Geometry
- * @param[in] func Comparison function
+ * @brief Return true if a geometry that is not empty is one a body placed by
+ * a pose can be, of the type of the body of a temporal rigid geometry and
+ * with no M
  */
 static bool
-eacomp_trgeometry_geo_inst(const Temporal *temp, TimestampTz t,
-  const GSERIALIZED *gs, Datum (*func)(Datum, Datum, MeosType))
+trgeometry_geo_placeable(const Temporal *temp, const GSERIALIZED *gs)
 {
-  Datum mat;
-  if (! trgeometry_value_at_timestamptz_intl(temp, t, false, &mat))
-    return false;
-  bool result = DatumGetBool(func(mat, PointerGetDatum(gs), T_GEOMETRY));
-  pfree(DatumGetPointer(mat));
+  return ! FLAGS_GET_M(gs->gflags) && gserialized_get_type(gs) ==
+      gserialized_get_type(trgeometry_geom_p(temp));
+}
+
+/**
+ * @brief Return a geometry held still: a temporal rigid geometry whose body
+ * is @p gs and whose pose is the identity over the time of @p temp
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry, placeable by the poses of @p temp
+ */
+static Temporal *
+trgeometry_geo_still(const Temporal *temp, const GSERIALIZED *gs)
+{
+  bool geodetic = MEOS_FLAGS_GET_GEODETIC(temp->flags);
+  int32_t srid = tspatial_srid(temp);
+  Pose *id = MEOS_FLAGS_GET_Z(temp->flags) ?
+    pose_make_3d(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, geodetic, srid) :
+    pose_make_2d(0.0, 0.0, 0.0, geodetic, srid);
+  Temporal *tpose = temporal_from_base_temp(PosePGetDatum(id), T_TPOSE,
+    temp);
+  Temporal *result = geometry_tpose_to_trgeometry_intl(gs, tpose);
+  pfree(id);
+  pfree(tpose);
   return result;
 }
 
 /**
- * @brief Return true if a temporal rigid geometry and a geometry satisfy the
- * ever/always comparison
+ * @brief Return 1 if a temporal rigid geometry and a geometry ever (or
+ * always) satisfy the equality, or the inequality where @p func is
+ * #datum2_ne, of the placed body and the geometry, 0 if not, and -1 with an
+ * error
+ * @details The placed body is the geometry where the pose places the body on
+ * it, the geometry held still by the identity pose
+ * (#eacomp_trgeometry_trgeometry), and never where the geometry is of
+ * another type than the body, is empty or has M
  * @param[in] temp Temporal value
  * @param[in] gs Geometry
+ * @param[in] func #datum2_eq or #datum2_ne
  * @param[in] ever True for the ever semantics, false for the always semantics
- * @param[in] func Comparison function
- * @note The generic lifting infrastructure cannot be used here because the
- * base type of a temporal rigid geometry is a pose, not a geometry. The posed
- * reference polygon is materialised at every instant and compared to the
- * static geometry.
  */
 static int
 eacomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
@@ -1049,36 +1065,13 @@ eacomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* An empty geometry has no point, so it equals no value at any instant */
   if (gserialized_is_empty(gs))
     return (func == &datum2_ne) ? 1 : 0;
-  assert(func);
-
-  if (temp->subtype == TINSTANT)
-    return (int) eacomp_trgeometry_geo_inst(temp, ((TInstant *) temp)->t, gs, func);
-  if (temp->subtype == TSEQUENCE)
-  {
-    const TSequence *seq = (const TSequence *) temp;
-    for (int i = 0; i < seq->count; i++)
-    {
-      bool val = eacomp_trgeometry_geo_inst(temp,
-        TSEQUENCE_INST_N(seq, i)->t, gs, func);
-      if (ever && val) return 1;
-      if (! ever && ! val) return 0;
-    }
-    return ever ? 0 : 1;
-  }
-  /* TSEQUENCESET */
-  const TSequenceSet *ss = (const TSequenceSet *) temp;
-  for (int i = 0; i < ss->count; i++)
-  {
-    const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-    for (int j = 0; j < seq->count; j++)
-    {
-      bool val = eacomp_trgeometry_geo_inst(temp,
-        TSEQUENCE_INST_N(seq, j)->t, gs, func);
-      if (ever && val) return 1;
-      if (! ever && ! val) return 0;
-    }
-  }
-  return ever ? 0 : 1;
+  assert(func == &datum2_eq || func == &datum2_ne);
+  if (! trgeometry_geo_placeable(temp, gs))
+    return (func == &datum2_ne) ? 1 : 0;
+  Temporal *still = trgeometry_geo_still(temp, gs);
+  int result = eacomp_trgeometry_trgeometry(temp, still, func, ever);
+  pfree(still);
+  return result;
 }
 
 /**
@@ -1395,11 +1388,16 @@ always_overlaps_stbox_trgeometry(const STBox *bbox, const Temporal *temp)
  *****************************************************************************/
 
 /**
- * @brief Return the temporal comparison of a temporal rigid geometry and a
- * geometry
+ * @brief Return the temporal equality, or inequality where @p func is
+ * #datum2_ne, of a temporal rigid geometry and a geometry, compared on the
+ * placed body and decided exactly, NULL with an error
+ * @details The placed body is the geometry where the pose places the body on
+ * it, the geometry held still by the identity pose
+ * (#tcomp_trgeometry_trgeometry), and never where the geometry is of another
+ * type than the body, is empty or has M
  * @param[in] temp Temporal value
  * @param[in] gs Geometry
- * @param[in] func Comparison function
+ * @param[in] func #datum2_eq or #datum2_ne
  */
 static Temporal *
 tcomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
@@ -1412,82 +1410,14 @@ tcomp_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(func == &datum2_ne),
       T_TBOOL, temp);
-  assert(func);
-
-  /* The generic lifting infrastructure cannot be used here because the base
-   * type of a temporal rigid geometry is a pose, not a geometry. Materialise
-   * the posed reference polygon at every instant and compare it to the static
-   * geometry, building a step-interpolated temporal boolean. */
-  Datum gsdat = PointerGetDatum(gs);
-
-  if (temp->subtype == TINSTANT)
-  {
-    const TInstant *inst = (const TInstant *) temp;
-    Datum mat;
-    if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
-      return NULL;
-    bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
-    pfree(DatumGetPointer(mat));
-    return (Temporal *) tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);
-  }
-
-  if (temp->subtype == TSEQUENCE)
-  {
-    const TSequence *seq = (const TSequence *) temp;
-    interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-    TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
-    for (int i = 0; i < seq->count; i++)
-    {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      Datum mat;
-      if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
-      {
-        pfree_array((void **) instants, i);
-        return NULL;
-      }
-      bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
-      pfree(DatumGetPointer(mat));
-      instants[i] = tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);
-    }
-    if (interp == DISCRETE)
-      return (Temporal *) tsequence_make_free(instants, seq->count,
-        seq->period.lower_inc, seq->period.upper_inc, DISCRETE, NORMALIZE);
-    if (interp == STEP)
-      return (Temporal *) tsequence_make_free(instants, seq->count,
-        seq->period.lower_inc, seq->period.upper_inc, STEP, NORMALIZE);
-    /* Linear: wrap in a sequence set to match the generic result shape */
-    TSequence *seq_bool = tsequence_make_free(instants, seq->count,
-      seq->period.lower_inc, seq->period.upper_inc, STEP, NORMALIZE);
-    TSequence **seqs = palloc(sizeof(TSequence *));
-    seqs[0] = seq_bool;
-    return (Temporal *) tsequenceset_make_free(seqs, 1, NORMALIZE);
-  }
-
-  /* TSEQUENCESET: each inner sequence becomes a step temporal boolean */
-  const TSequenceSet *ss = (const TSequenceSet *) temp;
-  TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
-  for (int i = 0; i < ss->count; i++)
-  {
-    const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-    TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
-    for (int j = 0; j < seq->count; j++)
-    {
-      const TInstant *inst = TSEQUENCE_INST_N(seq, j);
-      Datum mat;
-      if (! trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &mat))
-      {
-        pfree_array((void **) instants, j);
-        pfree_array((void **) sequences, i);
-        return NULL;
-      }
-      bool val = DatumGetBool(func(mat, gsdat, T_GEOMETRY));
-      pfree(DatumGetPointer(mat));
-      instants[j] = tinstant_make(BoolGetDatum(val), T_TBOOL, inst->t);
-    }
-    sequences[i] = tsequence_make_free(instants, seq->count,
-      seq->period.lower_inc, seq->period.upper_inc, STEP, NORMALIZE);
-  }
-  return (Temporal *) tsequenceset_make_free(sequences, ss->count, NORMALIZE);
+  assert(func == &datum2_eq || func == &datum2_ne);
+  if (! trgeometry_geo_placeable(temp, gs))
+    return temporal_from_base_temp(BoolGetDatum(func == &datum2_ne),
+      T_TBOOL, temp);
+  Temporal *still = trgeometry_geo_still(temp, gs);
+  Temporal *result = tcomp_trgeometry_trgeometry(temp, still, func);
+  pfree(still);
+  return result;
 }
 
 /**
@@ -1501,8 +1431,7 @@ static Temporal *
 tcomp_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
   Datum (*func)(Datum, Datum, MeosType))
 {
-  /* datum2_eq / datum2_ne are commutative, so the geometry-first comparison
-   * reuses the trgeometry-first materialise-and-compare path. */
+  /* The equality and the inequality are symmetric */
   return tcomp_trgeometry_geo(temp, gs, func);
 }
 
