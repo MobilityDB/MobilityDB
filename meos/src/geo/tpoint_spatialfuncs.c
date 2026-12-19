@@ -704,27 +704,6 @@ tgeompointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
 }
 
 /**
- * @brief Return 1 or 2 if two temporal geometry point segments intersect
- * during the period defined by the output timestamps, return 0 otherwise
- * @param[in] start1,end1 Values defining the first segment
- * @param[in] start2,end2 Values defining the second segment
- * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- */
-int
-tgeompointsegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
-{
-  assert(t1); assert(t2);
-  TimestampTz tps[2];
-  int result = tgeompointsegm_distance_turnpt(start1, end1, start2, end2,
-    (Datum) 0.0, lower, upper, tps, NULL, 2);
-  if (result)
-    *t1 = *t2 = tps[0];
-  return result;
-}
-
-/**
  * @brief Set in the output arrays the coordinates of two geography point
  * segments that move linearly in time, where their positions lie on the
  * equator or on one meridian, and return their number, or 0 otherwise

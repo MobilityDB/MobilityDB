@@ -32,6 +32,10 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]';
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}';
 
+-- A segment meets one standing still at 2/3 of a second at the microsecond nearest to that instant, and one 2^-30 off its line at none
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01 00:00:00, Pose(Point(4 1), 0)@2001-01-01 00:00:01]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(3 1), 0)@2001-01-01 00:00:00, Pose(Point(3 1), 0)@2001-01-01 00:00:01]';
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01 00:00:00, Pose(Point(4 1), 0)@2001-01-01 00:00:01]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(3 1.0000000009313226), 0)@2001-01-01 00:00:00, Pose(Point(3 1.0000000009313226), 0)@2001-01-01 00:00:01]';
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------

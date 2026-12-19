@@ -1634,13 +1634,13 @@ nearest_offset_root_side(DyadicWideArena *ar, const DyadicWide *mid,
   return (sb > 0) ? diff->sign : - diff->sign;
 }
 
-/* The double nearest `n / d`, d > 0 */
+/* The double nearest `n / d`, d > 0, searched from the estimate of
+ * #wide_frac_approx */
 double
 dyadic_wide_nearest_quotient(const DyadicWide *n, const DyadicWide *d)
 {
-  int en, ed;
-  double mn = dyadic_wide_frexp(n, &en), md = dyadic_wide_frexp(d, &ed);
-  double c = ldexp(mn / md, en - ed);
+  WideFrac f = {n, d};
+  double c = wide_frac_approx(&f);
   NearestQuotient q = {n, d};
   return nearest_double_exact(c, &nearest_quotient_side, &q);
 }
@@ -2595,6 +2595,20 @@ wide_frac_offset(DyadicWideArena *ar, int64 m, double half, int64 d)
 {
   return (WideFrac) {dyadic_wide_add_double(ar, dyadic_wide_of_int64(ar, m),
     half, 1), dyadic_wide_of_int64(ar, d)};
+}
+
+/**
+ * @brief Return a rational as a double, read from the fraction and the
+ * exponent of each of its terms so that neither overflows where their
+ * quotient does not
+ * @param[in] x The rational, its denominator positive
+ */
+double
+wide_frac_approx(const WideFrac *x)
+{
+  int ep, eq;
+  double mp = dyadic_wide_frexp(x->p, &ep), mq = dyadic_wide_frexp(x->q, &eq);
+  return x->p->sign * ldexp(mp / mq, ep - eq);
 }
 
 /**

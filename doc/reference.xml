@@ -2834,7 +2834,7 @@
 					<para><link linkend="trgeometry_ever_always_overlaps"><varname>?&amp;&amp;</varname>, <varname>%&amp;&amp;</varname></link>: Ever and always overlaps</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_tcomp"><varname>%=</varname>, <varname>%&lt;&gt;</varname></link>: Temporal comparisons</para>
+					<para><link linkend="trgeometry_tcomp"><varname>#=</varname>, <varname>#&lt;&gt;</varname></link>: Temporal comparisons</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>

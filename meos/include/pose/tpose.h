@@ -51,8 +51,6 @@ extern bool ensure_valid_tpose_tpose(const Temporal *temp1,
 
 /* Interpolation functions */
 
-extern bool tposesegm_crossing(const Pose *start, const Pose *end,
-  const Pose *value, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 extern int tposesegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2);
 extern int tposesegm_intersection(Datum start1, Datum end1, Datum start2,
