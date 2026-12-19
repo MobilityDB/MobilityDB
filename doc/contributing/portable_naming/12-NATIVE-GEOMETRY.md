@@ -278,6 +278,8 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 
 `perf/incircle-range-once` (MobilityDB #4053) rewrites `e77dca8cb2` and `adbb2ebad1` (the owner, 2026-12-04: "go"); its state is #3287's.
 
+`fix/tpose3d-meeting-exact` (MobilityDB #4199) rewrites `6e73328c18` and rewrites `c0771bf826`, whose static `wide_frac_grid` of `geo_funcs.c` it reads as the public `wide_frac_of_int64` of `geo_dyadic.c` shared with `geo_trig.c` and `pose.c`, and whose root of a linear factor it builds through `wide_frac_make` (the owner, 2026-12-19: "rewrite"); its state is #3287's.
+
 `fix/geodetic-covers` (MobilityDB #4012) rewrites `653df62f5b` and `ff2b8ac9c3`, and #4024 is replayed on it (the owner, 2026-12-03: "please fix this in your best possible way"); its state is #3287's.
 
 `clean/nai-value-at-callers` rewrites `1fa64600db`, `tposechain_inst_at` giving way to `nai_value_of` (the owner, 2026-12-04: "remove redundancies as much as possible"); its state is #3287's.
