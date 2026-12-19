@@ -2395,6 +2395,33 @@ arr_bevel_trim(const Edge *p, const Edge *q)
   double pr;
   if (! arr_right_turn_of(p, q, &u, &v, &w, &pr))
     return false;
+  /* First in doubles. Each difference is off by half a unit of the machine
+   * epsilon d of its size, each squared length by 2.5 d, each length by
+   * 1.5 d, d1 . d2 and the cross product by 2 d l1 l2, so L^2 |d| - need is
+   * off by less than 5 d L^2 l + 6 d r l1 l2 for L either length and l the
+   * other; far more than that tells the sign, and the intervals decide what
+   * it leaves */
+  {
+    double e1x = v.x - u.x, e1y = v.y - u.y, e2x = w.x - v.x, e2y = w.y - v.y;
+    double s1 = e1x * e1x + e1y * e1y, s2 = e2x * e2x + e2y * e2y;
+    double m1 = sqrt(s1), m2 = sqrt(s2);
+    if (m1 > 0x1p-300 && m1 < 0x1p300 && m2 > 0x1p-300 && m2 < 0x1p300 &&
+        pr > 0x1p-300 && pr < 0x1p300)
+    {
+      double mm = m1 * m2;
+      double dt = e1x * e2x + e1y * e2y;
+      if (dt < - 16.0 * DBL_EPSILON * mm)
+        return false;
+      double rc = - 2.0 * pr * (e1x * e2y - e1y * e2x);
+      double t1 = s1 * m2 - rc, t2 = s2 * m1 - rc;
+      double b1 = 32.0 * DBL_EPSILON * (s1 * m2 + pr * mm);
+      double b2 = 32.0 * DBL_EPSILON * (s2 * m1 + pr * mm);
+      if (t1 < - b1 || t2 < - b2)
+        return false;
+      if (dt > 16.0 * DBL_EPSILON * mm && t1 > b1 && t2 > b2)
+        return true;
+    }
+  }
   ArrTurn t;
   arr_turn_ivals(&u, &v, &w, -1, &t);
   if (ival_sign(t.dot) != 1)
