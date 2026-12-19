@@ -4415,7 +4415,7 @@ static const DyadicWide *
 ring_shoelace_wide(DyadicWideArena *ar, const POINTARRAY *pa)
 {
   const DyadicWide *acc = dyadic_wide_zero(ar), *u, *v;
-  DyadicWide *p;
+  const DyadicWide *p;
   for (uint32_t i = 0; i + 1 < pa->npoints; i++)
   {
     const POINT2D *a = getPoint2d_cp(pa, i);
@@ -4427,8 +4427,7 @@ ring_shoelace_wide(DyadicWideArena *ar, const POINTARRAY *pa)
     u = dyadic_wide_of_double(ar, b->x);
     v = dyadic_wide_of_double(ar, a->y);
     p = dyadic_wide_mul(ar, u, v);
-    p->sign = - p->sign;
-    acc = dyadic_wide_add(ar, acc, p);
+    acc = dyadic_wide_sub(ar, acc, p);
   }
   return acc;
 }
@@ -5089,7 +5088,8 @@ point_motion_dwithin_coeffs(const double *a0, const double *a1,
 {
   assert(ndims == 2 || ndims == 3);
   const DyadicWide *l0, *dl;
-  DyadicWide *sq, *wa0[3] = {NULL}, *wb0[3] = {NULL}, *w0[3] = {NULL},
+  const DyadicWide *sq;
+  DyadicWide *wa0[3] = {NULL}, *wb0[3] = {NULL}, *w0[3] = {NULL},
     *w1[3] = {NULL}, *ua[3] = {NULL}, *ub[3] = {NULL};
   /* w0 = a0 - b0, w1 = (a1 - a0) - (b1 - b0) */
   wide_vec_of_double(ar, a0, wa0, ndims);
@@ -5112,14 +5112,11 @@ point_motion_dwithin_coeffs(const double *a0, const double *a1,
   dl = dyadic_wide_add_double(ar, dl, ra0, -1);
   dl = dyadic_wide_add_double(ar, dl, rb0, -1);
   sq = dyadic_wide_mul(ar, dl, dl);
-  sq->sign = - sq->sign;
-  *A = dyadic_wide_add(ar, *A, sq);
+  *A = dyadic_wide_sub(ar, *A, sq);
   sq = dyadic_wide_mul(ar, l0, dl);
-  sq->sign = - sq->sign;
-  *B = dyadic_wide_add(ar, *B, sq);
+  *B = dyadic_wide_sub(ar, *B, sq);
   sq = dyadic_wide_mul(ar, l0, l0);
-  sq->sign = - sq->sign;
-  *C = dyadic_wide_add(ar, *C, sq);
+  *C = dyadic_wide_sub(ar, *C, sq);
   if (L0)
     *L0 = l0;
   if (dL)
@@ -5311,6 +5308,79 @@ grid_sign_first(const void *ctx, GridSignFn fn, int64 lo, int64 hi,
   int64 n = hi;
   (void) grid_sign_within(ctx, fn, lo, hi, est, true, &n);
   return n;
+}
+
+/**
+ * @brief Add the crossing of a distance between the microseconds @p a and
+ * @p b, where the two are within it or not as @p wa and @p wb state and at
+ * most one crossing lies, dated as every within form dates one
+ * (#grid_sign_within) by the within sign of the walk from the estimate
+ * @p est
+ * @return False where a sign is not decided or @p maxcross crossings are
+ * already held
+ */
+static bool
+dwithin_cross_add(const DWithinWalker *w, int64 a, int64 b, bool wa,
+  bool wb, double est, int64 *dated, bool *after, int *count, int maxcross)
+{
+  if (wa == wb)
+    return true;
+  if (*count == maxcross)
+    return false;
+  if (! grid_sign_within(w->ctx, w->sign, a, b, est, ! wa, &dated[*count]))
+    return false;
+  after[(*count)++] = wb;
+  return true;
+}
+
+/**
+ * @brief Add the crossings of a distance between the microseconds @p a and
+ * @p b of a segment, at which the two are within it or not as @p wa and
+ * @p wb state, in increasing order: the one walk of every within form whose
+ * distance is not convex in time
+ * @details The node of the walk reads the interval at its middle m
+ * (#DWithinNodeFn): no crossing in it, at most one, dated by a search on the
+ * exact signs of the microseconds from the node's estimate
+ * (#grid_sign_within), or the side of the middle, the two halves walked in
+ * turn. An interval of one microsecond holds at most one crossing, which the
+ * signs of its ends date. Where the walk holds a budget, every node it reads
+ * spends one, and the walk fails once it is spent
+ * @return False where a sign is not decided, more than @p maxcross crossings
+ * are found or the budget is spent
+ */
+bool
+dwithin_walk(const DWithinWalker *w, int64 a, int64 b, bool wa, bool wb,
+  int64 *dated, bool *after, int *count, int maxcross)
+{
+  /* The second half of a split is walked in this frame */
+  while (true)
+  {
+    if (b - a <= 1)
+      return dwithin_cross_add(w, a, b, wa, wb, (double) a, dated, after,
+        count, maxcross);
+    if (w->budget && --(*w->budget) < 0)
+      return false;
+    int64 m = a + (b - a) / 2;
+    double est = (double) m;
+    int side = -1;
+    switch (w->node(w->ctx, a, m, b, wa != wb, &est, &side))
+    {
+      case DWITHIN_NODE_NONE:
+        return true;
+      case DWITHIN_NODE_ONE:
+        return dwithin_cross_add(w, a, b, wa, wb, est, dated, after, count,
+          maxcross);
+      case DWITHIN_NODE_SPLIT:
+        if (! dwithin_walk(w, a, m, wa, side == 1, dated, after, count,
+            maxcross))
+          return false;
+        a = m;
+        wa = (side == 1);
+        break;
+      default:
+        return false;
+    }
+  }
 }
 
 /* The sign of `D^2 q(n / D)` (#dwithin_grid_sign) */
@@ -6478,17 +6548,16 @@ segm_line_terms(DyadicWideArena *ar, const double *c0, const double *c1,
   const DyadicWide **l2)
 {
   const DyadicWide *p;
-  DyadicWide *u[2], *w0[2], *dc[2], *q;
+  DyadicWide *u[2], *w0[2], *dc[2];
+  const DyadicWide *q;
   point_segment_wide_dot(ar, c0, a, b, 2, NULL, u, w0, s0, l2);
   wide_diff(ar, c1, c0, dc, 2);
   p = dyadic_wide_mul(ar, u[0], w0[1]);
   q = dyadic_wide_mul(ar, u[1], w0[0]);
-  q->sign = - q->sign;
-  *k0 = dyadic_wide_add(ar, p, q);
+  *k0 = dyadic_wide_sub(ar, p, q);
   p = dyadic_wide_mul(ar, u[0], dc[1]);
   q = dyadic_wide_mul(ar, u[1], dc[0]);
-  q->sign = - q->sign;
-  *k1 = dyadic_wide_add(ar, p, q);
+  *k1 = dyadic_wide_sub(ar, p, q);
   *s1 = wide_dot(ar, dc, u, 2);
   return;
 }
@@ -6518,7 +6587,7 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
 {
   /* k0 = u x w0, k1 = u x dc, s0 = w0 . u, s1 = dc . u, l2 = u . u */
   const DyadicWide *k0, *k1, *L0, *dL, *sq;
-  DyadicWide *l2L;
+  const DyadicWide *l2L;
   segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
@@ -6531,18 +6600,15 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   *A = dyadic_wide_mul(ar, k1, k1);
   sq = dyadic_wide_mul(ar, dL, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
-  l2L->sign = - l2L->sign;
-  *A = dyadic_wide_add(ar, *A, l2L);
+  *A = dyadic_wide_sub(ar, *A, l2L);
   *B = dyadic_wide_mul(ar, k0, k1);
   sq = dyadic_wide_mul(ar, L0, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
-  l2L->sign = - l2L->sign;
-  *B = dyadic_wide_add(ar, *B, l2L);
+  *B = dyadic_wide_sub(ar, *B, l2L);
   *C = dyadic_wide_mul(ar, k0, k0);
   sq = dyadic_wide_mul(ar, L0, L0);
   l2L = dyadic_wide_mul(ar, *l2, sq);
-  l2L->sign = - l2L->sign;
-  *C = dyadic_wide_add(ar, *C, l2L);
+  *C = dyadic_wide_sub(ar, *C, l2L);
   return;
 }
 
@@ -6723,7 +6789,8 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
 {
   /* The signs of D a_y - P_y and D b_y - P_y */
   const DyadicWide *qx, *qy, *p, *s;
-  DyadicWide *q, *u[2], *wa[2], *wb[2];
+  const DyadicWide *q;
+  DyadicWide *u[2], *wa[2], *wb[2];
   DyadicWide *ay = dyadic_wide_of_double(ar, y1),
     *by = dyadic_wide_of_double(ar, y2);
   q = dyadic_wide_mul(ar, ay, wD);
@@ -6743,15 +6810,12 @@ motion_segm_ray_crosses(DyadicWideArena *ar, const DyadicWide *wD,
   wb[1] = by;
   wide_sub(ar, wb, wa, u, 2);
   q = dyadic_wide_mul(ar, wa[0], wD);
-  q->sign = - q->sign;
-  qx = dyadic_wide_add(ar, P[0], q);
+  qx = dyadic_wide_sub(ar, P[0], q);
   q = dyadic_wide_mul(ar, ay, wD);
-  q->sign = - q->sign;
-  qy = dyadic_wide_add(ar, P[1], q);
+  qy = dyadic_wide_sub(ar, P[1], q);
   p = dyadic_wide_mul(ar, u[0], qy);
   q = dyadic_wide_mul(ar, u[1], qx);
-  q->sign = - q->sign;
-  s = dyadic_wide_add(ar, p, q);
+  s = dyadic_wide_sub(ar, p, q);
   return (up && s->sign > 0) || (down && s->sign < 0);
 }
 
@@ -7385,8 +7449,8 @@ point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo,
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
   DyadicWide *L = dyadic_wide_add_double(ar, dyadic_wide_of_double(ar, d),
     dlo, 1);
-  if (k && L->sign != 0)
-    L->exp -= 1;
+  if (k)
+    dyadic_wide_ldexp(L, -1);
   const DyadicWide *two = dyadic_wide_of_int64(ar, 2);
   const DyadicWide *B = dyadic_wide_sub(ar, g->B0,
     dyadic_wide_mul(ar, L, g->DR));
@@ -8231,7 +8295,7 @@ point_segment_distance_offset_exact(const double *p, const double *a,
      * clear of the midpoints of its rounding (#ddb_nearest_root) */
     if (r == 0.0)
     {
-      DDBound fw[3], fu[3], fdot, fl, fq = {0.0, 0.0, 0.0};
+      DDBound fw[3], fu[3], fdot, fl, fq = ddb_of_double(0.0);
       point_segment_dd_dot(p, a, b, ndims, fu, fw, &fdot, &fl);
       int sdot = ddb_is_zero(fdot) ? 0 : ddb_sign(fdot);
       if (ddb_is_zero(fdot) || sdot < 0)
@@ -8343,7 +8407,7 @@ point_segment_distance_offset_exact(const double *p, const double *a,
    * with a bound (#DDBound), each scaled sum two doubles and so held exactly,
    * which tell every midpoint the search asks but those nearest the answer
    * (#pair_mid_sign) */
-  DDBound W[3], U[3], Q = {0.0, 0.0, 0.0}, L = {0.0, 0.0, 0.0};
+  DDBound W[3], U[3], Q = ddb_of_double(0.0), L = ddb_of_double(0.0);
   for (int i = 0; i < ndims; i++)
   {
     const ExactSum *sumw = &sums[i], *sumu = &sums[ndims + i];
@@ -9952,7 +10016,7 @@ segment_interior_pairs_from(double U[3][2], double V[3][2], double Ev[3][2],
   int nd = signs ? 4 : 2;
   for (int d = 0; d < nd; d++)
   {
-    DDBound acc = {0.0, 0.0, 0.0};
+    DDBound acc = ddb_of_double(0.0);
     for (int k = 0; k < 3; k++)
     {
       DDBound ek = {Ev[k][0], Ev[k][1], 0.0};
@@ -12267,11 +12331,7 @@ tower_dd_sqrt(DDBound h)
   double v = h.hi + h.lo;
   /* As #tower_f_sqrt */
   if (! isfinite(v) || ! isfinite(h.e))
-  {
-    r.hi = r.lo = 0.0;
-    r.e = INFINITY;
-    return r;
-  }
+    return ddb_unbounded();
   if (! (h.hi > 0.0))
   {
     r.hi = r.lo = 0.0;
@@ -15099,8 +15159,7 @@ wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
   r.q = one;
   if (dyadic_wide_cmp(a->q, one) == 0 && dyadic_wide_cmp(b->q, one) == 0)
   {
-    r.p = dyadic_wide_mul(ar, dyadic_wide_add(ar, a->p, b->p),
-      dyadic_wide_of_double(ar, 0.5));
+    r.p = dyadic_wide_mid(ar, a->p, b->p);
     return r;
   }
   double m = (wide_frac_approx(a) + wide_frac_approx(b)) / 2.0;
@@ -15280,11 +15339,10 @@ wide_root_between(DyadicCtx *ctx, const WideRoot *a, const WideRoot *b)
   WideRoot rx = wide_root_quot(ctx, x, one);
   if (wide_root_cmp(ctx, &rx, a) > 0 && wide_root_cmp(ctx, &rx, b) < 0)
     return x;
-  const DyadicWide *l = dyadic_wide_zero(ar), *h = one,
-    *half = dyadic_wide_of_double(ar, 0.5);
+  const DyadicWide *l = dyadic_wide_zero(ar), *h = one;
   for (;;)
   {
-    x = dyadic_wide_mul(ar, dyadic_wide_add(ar, l, h), half);
+    x = dyadic_wide_mid(ar, l, h);
     rx = wide_root_quot(ctx, x, one);
     if (wide_root_cmp(ctx, &rx, a) <= 0)
       l = x;
@@ -17750,17 +17808,17 @@ tower_f_div(ArcsegFilter a, ArcsegFilter b, double *v, double *e)
 static bool
 tower_dd_quotient(DDBound n, DDBound d, double *v, double *e)
 {
-  double dlo = fabs(d.hi) - fabs(d.lo) - d.e;
+  double dlo = ddb_low(ddb_abs(d));
   if (! (dlo > 0.0) || ! isfinite(n.hi) || ! isfinite(d.hi))
     return false;
   double q = (n.hi + n.lo) / (d.hi + d.lo);
   if (! isfinite(q))
     return false;
-  DDBound qd = {q, 0.0, 0.0};
+  DDBound qd = ddb_of_double(q);
   DDBound r = ddb_sub(n, ddb_mul(qd, d));
   /* |r| bounds |n - q d| up to the errors of n and of the product, which
    * r.e carries, and |q| d.e the error of d */
-  double rr = (fabs(r.hi) + fabs(r.lo) + r.e + fabs(q) * d.e) *
+  double rr = (ddb_mag_up(r) + fabs(q) * d.e) *
     (1.0 + 4.0 * DBL_EPSILON);
   *v = q;
   *e = (rr / dlo) * (1.0 + 4.0 * DBL_EPSILON) + DBL_MIN;

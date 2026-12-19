@@ -1857,9 +1857,9 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
   pose3d_relative_hemi(ar, qs, poses[1]->data + 3, r1);
   pose3d_relative_wide(ar, qs, qe, pe);
   DyadicWide *const *v1 = r1 + 1;
-  DyadicWide *S = wide_dot(ar, v1, v1, 3);
-  DyadicWide *Y = wide_dot(ar, pe + 1, v1, 3);
-  DyadicWide *X = pe[0];
+  const DyadicWide *S = wide_dot(ar, v1, v1, 3);
+  const DyadicWide *Y = wide_dot(ar, pe + 1, v1, 3);
+  const DyadicWide *X = pe[0];
   int n = 0;
   for (int k = 0; k < count - 1; k++)
     values[k] = NULL;
@@ -1888,7 +1888,7 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
   if (! ddb_of_wide(S, &Sd) || ! ddb_sqrt(Sd, &sqS))
     goto done;
   if (gexact != -1000)
-    gamma = (DDBound) {(double) gexact, 0.0, 0.0};
+    gamma = ddb_of_double((double) gexact);
   else
   {
     /* The bound of the sign of Y and of the magnitude
@@ -1896,33 +1896,33 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
     atan2_degrees_bound(dyadic_wide_mul(ar, S, dyadic_wide_mul(ar, Y, Y)),
       dyadic_wide_mul(ar, S, X), &gamma);
     if (ys < 0)
-      gamma = (DDBound) {- gamma.hi, - gamma.lo, gamma.e};
+      gamma = ddb_neg(gamma);
   }
   /* K, the one whole number for which the sum A of the half-angles of the
    * segments, A = gamma + 180 K exactly, lies within 90 degrees of
    * gamma + 180 K: each half-angle atan2(|v|, w) of the relative rotation of
    * a segment in its hemisphere (#pose3d_relative_hemi), bounded
    * (#atan2_degrees_bound), the sum and the test on their bounds */
-  DDBound sum = {0.0, 0.0, 0.0};
+  DDBound sum = ddb_of_double(0.0);
   for (int m = 0; m < count - 1; m++)
   {
     DyadicWide *rm[4];
     pose3d_relative_hemi(ar, poses[m]->data + 3, poses[m + 1]->data + 3, rm);
-    DyadicWide *vv = wide_dot(ar, rm + 1, rm + 1, 3);
+    const DyadicWide *vv = wide_dot(ar, rm + 1, rm + 1, 3);
     DDBound half;
     /* A half turn, a quarter turn and no turn take 90, 45 and 0 degrees
      * exactly, |v| = w being decided on v . v = w^2 */
     if (rm[0]->sign == 0 || vv->sign == 0)
-      half = (DDBound) {(rm[0]->sign == 0) ? 90.0 : 0.0, 0.0, 0.0};
+      half = ddb_of_double((rm[0]->sign == 0) ? 90.0 : 0.0);
     else if (dyadic_wide_cmp(vv, dyadic_wide_mul(ar, rm[0], rm[0])) == 0)
-      half = (DDBound) {45.0, 0.0, 0.0};
+      half = ddb_of_double(45.0);
     else
       atan2_degrees_bound(vv, rm[0], &half);
     sum = ddb_add(sum, half);
   }
   int64 K = llround((sum.hi - gamma.hi) / 180.0);
-  DDBound off = ddb_add(ddb_add(sum, (DDBound) {- gamma.hi, - gamma.lo,
-    gamma.e}), (DDBound) {-180.0 * (double) K, 0.0, 0.0});
+  DDBound off = ddb_add(ddb_sub(sum, gamma),
+    ddb_of_double(-180.0 * (double) K));
   if (! (ddb_mag_up(off) < 90.0))
     goto done;
   /* The quarter of gamma, floor(gamma / 90), from the exact signs */
@@ -1948,7 +1948,7 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
   bool ok = ddb_of_wide(n2, &nq) && ddb_sqrt(nq, &nqs);
   for (int i = 0; i < 4 && ok; i++)
     ok = ddb_of_wide(rv[i], &rd[i]);
-  DDBound A = ddb_add(gamma, (DDBound) {180.0 * (double) K, 0.0, 0.0});
+  DDBound A = ddb_add(gamma, ddb_of_double(180.0 * (double) K));
   for (int k = 1; k < n && ok; k++)
   {
     DDBound s, c;
@@ -1967,7 +1967,7 @@ pose3d_split_run(const Pose **poses, int count, Pose **values)
         q[i] = 0.0;
         continue;
       }
-      DDBound t1 = ddb_mul(c, (DDBound) {qs[i], 0.0, 0.0}), t2, val;
+      DDBound t1 = ddb_mul(c, ddb_of_double(qs[i])), t2, val;
       ok = ddb_div(ddb_mul(s, rd[i]), sqS, &t2) &&
         ddb_div(ddb_add(t1, t2), nqs, &val);
       /* A value its bounds place about 0 is stated where it is 0 exactly */

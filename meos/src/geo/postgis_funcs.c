@@ -10427,8 +10427,7 @@ geog_ptarray_no_antipodal_edge(const POINTARRAY *pa)
   {
     const POINT2D *a = (const POINT2D *) (base + i * stride),
       *b = (const POINT2D *) (base + (i + 1) * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (a->y == - b->y && lonlat_same_position(a, b, true))
+    if (lonlat_same_position(a, b, true))
     {
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "An edge between two antipodal positions has no one great circle");
@@ -10793,19 +10792,15 @@ geog_meridian_vertex(const POINT2D *pt, const GeogReading *st, int at,
  * @brief Return -1 where a position lies south of the point at which an edge
  * meets its meridian, 1 where it lies north of it, and 0 where neither is
  * decided without the unit vectors of the ends of the edge
- * @details A point X of the edge from A to B of angle t is
- * X = a A + b B for a, b >= 0, a + b = cos((1 - 2s) t / 2) / cos(t / 2) for
- * some s in [0, 1], between 1 and 1 / cos(t / 2), so that its z, the sine of
- * its latitude, lies between those of A and B, each taken times 1 or
- * 1 / cos(t / 2), the farther from 0: where both ends lie north of the
- * equator X lies north of the lower one, decided on the degrees, and south
- * of the higher one where both lie south. The angle t is at most the length
- * of the path along the parallel of the end farther from the equator and
- * then along a meridian, the difference of the longitudes taken the shorter
- * way (#lon_meridian_side) times the cosine of that latitude, at most 1,
- * and the difference of the latitudes, and
- * cos(t / 2) >= 1 - t^2 / 8, each bound enlarged by a margin far above the
- * rounding of the doubles
+ * @details The z of a point of the edge, the sine of its latitude, lies in
+ * the range #geog_arc_z_range states from those of its ends and its angle t:
+ * where both ends lie north of the equator it lies north of the lower one,
+ * decided on the degrees, and south of the higher one where both lie south.
+ * The angle t is at most the length of the path along the parallel of the
+ * end farther from the equator and then along a meridian, the difference of
+ * the longitudes taken the shorter way (#lon_meridian_side) times the cosine
+ * of that latitude, at most 1, and the difference of the latitudes, enlarged
+ * by a margin far above the rounding of the doubles
  * @param[in,out] a,b Ends of the edge, one on each side of the meridian of
  * the position or one on it
  * @param[in] q Position, whose sine of its latitude this reads
@@ -10824,15 +10819,12 @@ geog_meridian_far(GeogMeridianVertex *a, GeogMeridianVertex *b,
    * longitudes, a cosine being at most 1 */
   double t = ((hi - lo) + fabs((a->pt->x + a->shift) - (b->pt->x + b->shift))) *
     (M_PI / 180.0) * (1.0 + 0x1p-40) + 0x1p-40;
-  if (t >= 2.0)
-    return 0;
-  double k = (1.0 + 0x1p-40) / (1.0 - t * t / 8.0);
   const double *za = geog_reading_lat(geog_meridian_reading(a), a->pt),
     *zb = geog_reading_lat(geog_meridian_reading(b), b->pt);
-  double zlo = fmin(za[0] - za[1], zb[0] - zb[1]),
-    zhi = fmax(za[0] + za[1], zb[0] + zb[1]);
-  zlo = (zlo >= 0.0) ? zlo : zlo * k;
-  zhi = (zhi >= 0.0) ? zhi * k : zhi;
+  double zlo, zhi;
+  if (! geog_arc_z_range(fmin(za[0] - za[1], zb[0] - zb[1]),
+      fmax(za[0] + za[1], zb[0] + zb[1]), t, &zlo, &zhi))
+    return 0;
   if (q->z[0] + q->z[1] + 0x1p-45 < zlo)
     return -1;
   if (q->z[0] - q->z[1] - 0x1p-45 > zhi)
@@ -10986,8 +10978,7 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     }
     const POINT2D *pa = (const POINT2D *) (base + i * stride);
     const POINT2D *pb = (const POINT2D *) (base + j * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (antipodal && pa->y == - pb->y && lonlat_same_position(pa, pb, true))
+    if (antipodal && lonlat_same_position(pa, pb, true))
       return -1;
     /* Where no spans are kept, an edge whose two ends the doubles place
      * strictly on one side of the meridian, as #lon_meridian_side places

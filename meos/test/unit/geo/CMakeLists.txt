@@ -91,6 +91,11 @@ add_executable(within_time_unit within_time_unit.c)
 target_link_libraries(within_time_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME within_time_unit COMMAND within_time_unit)
 
+add_executable(spheroid_within_unit spheroid_within_unit.c)
+target_include_directories(spheroid_within_unit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(spheroid_within_unit ${MEOS_LIB_NAME} postgis pgtypes m)
+add_test(NAME spheroid_within_unit COMMAND spheroid_within_unit)
+
 add_executable(simple_traj_unit simple_traj_unit.c)
 target_link_libraries(simple_traj_unit ${MEOS_LIB_NAME} postgis pgtypes m)
 add_test(NAME simple_traj_unit COMMAND simple_traj_unit)

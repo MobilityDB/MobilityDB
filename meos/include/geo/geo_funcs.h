@@ -1059,6 +1059,30 @@ typedef int (*GridSignFn)(const void *ctx, int64 n);
 #define GRID_SIGN_UNDECIDED (-2)
 extern bool grid_sign_within(const void *ctx, GridSignFn fn, int64 lo,
   int64 hi, double est, bool entering, int64 *n);
+/* What the node of a within walk reads of its interval (#dwithin_walk) */
+typedef enum
+{
+  DWITHIN_NODE_FAIL,    /**< Not decided */
+  DWITHIN_NODE_NONE,    /**< No crossing in the interval */
+  DWITHIN_NODE_ONE,     /**< At most one, dated from the estimate */
+  DWITHIN_NODE_SPLIT,   /**< Split at the middle, of the side set */
+} DWithinNode;
+/* The node of a within walk over [a, b], read at its middle m: where
+ * @p cross, the ends disagree and an estimate of the one crossing may be set
+ * in @p est; for a split, the side of the middle, 1 within, in @p side */
+typedef DWithinNode (*DWithinNodeFn)(const void *ctx, int64 a, int64 m,
+  int64 b, bool cross, double *est, int *side);
+/* A within walk: its operands, its node, its within sign (#grid_sign_within)
+ * and the nodes it may still read, NULL for no budget */
+typedef struct
+{
+  const void *ctx;
+  DWithinNodeFn node;
+  GridSignFn sign;
+  int64 *budget;
+} DWithinWalker;
+extern bool dwithin_walk(const DWithinWalker *w, int64 a, int64 b, bool wa,
+  bool wb, int64 *dated, bool *after, int *count, int maxcross);
 extern int point_motion_dwithin_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
@@ -1085,19 +1109,43 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
   int64 n);
-/* Their geodetic twins, two geography point segments on the sphere
- * (tpoint_spatialfuncs.c) */
+/* Their geodetic twins, two geography point segments on the sphere or on the
+ * spheroid of semi-axes a and b (tpoint_spatialfuncs.c) */
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
-  int64 n, bool *result);
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
+  int64 D, int64 n, bool *result);
+extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double radius, int64 D, bool *in0, int64 *dated, bool *after,
+  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
   int maxcross);
 /* Their precise tier (geo_trig.c) */
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
+/* Their precise tiers on the spheroid of semi-axes a and b
+ * (tpoint_spatialfuncs.c, geo_trig.c) */
+extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
+extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
+  double *hi);
+extern int64 spheroid_sqrt_coef(int j);
+extern void spheroid_series_tails(double x, double w, int J, double *t1,
+  double *t3);
+extern double spheroid_search_start(double start, double sb1, double cb1,
+  double sb2, double cb2, double lam);
+extern int geog_spheroid_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, double start);
+extern int geog_sphere_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double radius, int64 D, int64 n);
+/* The fractions of a geography segment at which a sinusoid of the fraction
+ * takes a value (tspatial_tempspatialrels.c) */
+extern void geogsegm_sinusoid_roots(double a, double b, double c, double om,
+  double *frac, int *nfrac);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
 extern int angle_step_turns(double a0, double a1);
 extern int rigid_convex_apart(const double *axy, int na,
