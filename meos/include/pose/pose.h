@@ -42,6 +42,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_pose.h>
+#include "geo/geo_dyadic.h"
 
 /*****************************************************************************
  * Struct definitions
@@ -52,7 +53,7 @@
  * @details
  * flags (8 bits, x = unused): xxZXxxxx
  * data: 2D: [x, y, theta]
- *       3D: [x, y, z, W, X, Z, Y]
+ *       3D: [x, y, z, W, X, Y, Z]
  *
  */
 struct Pose
@@ -62,6 +63,56 @@ struct Pose
   uint8_t       srid[3];       /**< srid */
   double        data[];        /**< position and orientation values */
 };
+
+/**
+ * @brief The place of a rotation on the turn of a 3D pose segment: the
+ * ratio of the half-angle `atan2(sqrt(Sn), wn)` of the rotation @p pn to the
+ * half-angle `atan2(sqrt(S), wd)` of the turn @p pd, both about one axis in
+ * one direction, or, where @p halfturn holds, to a half turn of 180 degrees
+ * about the axis of @p pd
+ */
+typedef struct
+{
+  DyadicWide *pn[4];  /**< The rotation placed (W, X, Y, Z), exact */
+  DyadicWide *pd[4];  /**< The turn (W, X, Y, Z), exact */
+  const DyadicWide *Sn; /**< The square of the norm of the vector of pn */
+  const DyadicWide *S;  /**< The square of the norm of the vector of pd */
+  bool halfturn;      /**< The turn is a half turn */
+} Pose3dTurnRatio;
+
+/**
+ * @brief Where two pose segments over one period meet strictly inside it
+ * (#pose2dsegm_meet_place, #pose3dsegm_meet_place)
+ */
+typedef enum
+{
+  POSE_MEET_NONE,   /**< They never meet strictly inside the period */
+  POSE_MEET_ALL,    /**< They are one throughout */
+  POSE_MEET_FRAC,   /**< They meet at an exact fraction */
+  POSE_MEET_TURN,   /**< They meet at the ratio of a place on a turn */
+  POSE_MEET_ANGLE,  /**< They meet at the fraction of an angle, in 2D */
+} PoseMeetKind;
+
+/**
+ * @brief The fraction `(atan2(s, c) + coefpi pi + coef0) / G`, `G` not 0, at
+ * which an angle turning at a rational rate reaches a target angle
+ */
+typedef struct
+{
+  const DyadicWide *s, *c, *coefpi, *coef0, *G;
+} PoseAngleRoot;
+
+/**
+ * @brief The place where two pose segments over one period meet strictly
+ * inside it, its terms held in the arena of a wide context
+ */
+typedef struct
+{
+  PoseMeetKind kind;  /**< Where they meet */
+  WideFrac f;         /**< The fraction, for #POSE_MEET_FRAC */
+  Pose3dTurnRatio r;  /**< The place on a turn, for #POSE_MEET_TURN */
+  PoseAngleRoot a;    /**< The fraction of an angle, for #POSE_MEET_ANGLE */
+} PoseMeetPlace;
 
 /*****************************************************************************
  * fmgr macros
@@ -76,9 +127,9 @@ struct Pose
 
 /* Validity functions */
 
-extern bool ensure_valid_pose_geo(const Pose *pose, const GSERIALIZED *gs);
-extern bool ensure_valid_pose_stbox(const Pose *pose, const STBox *box);
-extern bool ensure_valid_pose_pose(const Pose *pose1, const Pose *pose2);
+pg_nodiscard extern bool ensure_valid_pose_geo(const Pose *pose, const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_valid_pose_stbox(const Pose *pose, const STBox *box);
+pg_nodiscard extern bool ensure_valid_pose_pose(const Pose *pose1, const Pose *pose2);
 extern double pose3d_quaternion_dot(const double *q1, const double *q2,
   double *sign);
 extern double pose3d_relative_halfangle(const double *q1, const double *q2,
@@ -86,7 +137,7 @@ extern double pose3d_relative_halfangle(const double *q1, const double *q2,
 extern bool pose3d_segment_translates(const Pose *pose1, const Pose *pose2);
 extern size_t pose_sortkey_size(const Pose *pose);
 extern uint8_t *pose_sortkey_put(const Pose *pose, uint8_t *out);
-extern bool ensure_valid_poseset_pose(const Set *s, const Pose *pose);
+pg_nodiscard extern bool ensure_valid_poseset_pose(const Set *s, const Pose *pose);
 
 /* Composition functions */
 
@@ -111,6 +162,20 @@ extern int pose_split_run(const Pose **poses, int count, Pose **values);
 extern bool posesegms_meet(const Pose **start1, const Pose **end1,
   const Pose **start2, const Pose **end2, int count, TimestampTz lower,
   TimestampTz upper, TimestampTz *t);
+extern const DyadicWide *pose2d_step_wide(DyadicWideArena *ar, double a0,
+  double a1, int64 turns);
+extern void pose3d_rotation_relative(DyadicWideArena *ar,
+  DyadicWide *const *a, DyadicWide *const *b, bool hemi, DyadicWide **r);
+extern void pose3d_turn_ratio_norms(DyadicWideArena *ar, Pose3dTurnRatio *r);
+extern void pose3d_turn_meet_place(DyadicCtx *ctx, const Pose3dTurnRatio *r,
+  bool still, const WideFrac *F, PoseMeetPlace *pl);
+extern bool pose3d_rotations_meet_place(DyadicCtx *ctx, DyadicWide *const *q1,
+  DyadicWide *const *q2, DyadicWide *const *q3, DyadicWide *const *q4,
+  bool still, const WideFrac *F, PoseMeetPlace *pl);
+extern bool pose_meet_place_and(DyadicCtx *ctx, PoseMeetPlace *place,
+  const PoseMeetPlace *pl);
+extern bool pose_meet_place_date(DyadicCtx *ctx, const PoseMeetPlace *pl,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t);
 
 /* Input/output functions */
 

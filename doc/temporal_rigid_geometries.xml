@@ -1181,6 +1181,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
 				<para>Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
+				<para>The value of a temporal rigid geometry at an instant is its body placed by its pose, so two values with different bodies are equal where the placed bodies are equal: where the poses differ by the rigid motion that maps the first body onto the second. Bodies that no rigid motion maps onto each other are never equal. The motion is read from the vertices of the bodies, which therefore need two distinct vertices in 2D and three not on a line in 3D; other bodies raise an error. A geometry is a body held still, so a temporal rigid geometry and a geometry are equal where the pose places the body on the geometry; a geometry of another type than the body, or with M, is never equal to it. The ever and always comparisons read the values in the same way.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {geometry,trgeometry} {#=, #&lt;&gt;} {geometry,trgeometry} &#8594; tbool
 </programlisting>
@@ -1188,6 +1189,17 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
   Pose(Point(4 1), 0)@2001-01-02]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   [Pose(Point(3 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-02]}
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(2 0), 0)@2001-01-02]' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 12:00:00], (f@2001-01-01 12:00:00, f@2001-01-02]}
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(0 0), 2)@2001-01-02]' #= trgeometry 'Polygon((0 0,0 1,-1 0,0 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 18:50:58.401318], (f@2001-01-01 18:50:58.401318, f@2001-01-02]}
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
+  Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
 -- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-02]}
 </programlisting>
 			</listitem>

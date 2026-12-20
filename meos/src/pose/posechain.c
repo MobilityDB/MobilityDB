@@ -140,7 +140,7 @@ posechain_alloc(int count, bool hasz, bool geodetic, int32_t srid)
  * rigid transform read in the axes of its parent, and it must be neither
  * geodetic nor bound to an SRID that disagrees with the chain's.
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_chain_link(const Pose *outer, const Pose *pose, int n)
 {
   if (MEOS_FLAGS_GET_Z(pose->flags) != MEOS_FLAGS_GET_Z(outer->flags))

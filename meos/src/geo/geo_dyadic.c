@@ -1390,6 +1390,43 @@ dyadic_wide_of_fixed(DyadicWideArena *ar, int sign, const uint64 *mag,
 }
 
 /**
+ * @brief Return true where a wide dyadic number is the square of a rational
+ * one, setting its square root, at least 0, in @p r
+ * @details A dyadic `m 2^e` is the square of a rational exactly where it is
+ * not negative and `m 2^(e mod 2)` is the square of an integer
+ * (#wide_limbs_isqrt), the root being that integer times `2^(e div 2)`
+ * @param[in] ar Arena of the root
+ * @param[in] a The number
+ * @param[out] r The root
+ */
+bool
+dyadic_wide_sqrt_exact(DyadicWideArena *ar, const DyadicWide *a,
+  DyadicWide **r)
+{
+  if (a->sign < 0)
+    return false;
+  if (a->sign == 0)
+  {
+    *r = dyadic_wide_of_int64(ar, 0);
+    return true;
+  }
+  /* An odd exponent moves one bit to the magnitude */
+  int odd = a->exp & 1, n = a->len + 1;
+  uint64 *m = palloc(sizeof(uint64) * (size_t) (2 * n + 2));
+  uint64 *x = m + n;
+  for (int i = 0; i < a->len; i++)
+    m[i] = odd ? (a->limb[i] << 1) | (i ? a->limb[i - 1] >> 63 : 0) :
+      a->limb[i];
+  m[a->len] = odd ? a->limb[a->len - 1] >> 63 : 0;
+  bool exact;
+  int nx = wide_limbs_isqrt(m, n, x, &exact);
+  if (exact)
+    *r = dyadic_wide_of_fixed(ar, 1, x, nx, (a->exp - odd) / 2);
+  pfree(m);
+  return exact;
+}
+
+/**
  * @brief Return in @p ar a sum of products of doubles, each times a power of
  * two from 1/4 to 2 or its negation, computed exactly
  * @details A finite double is an integer mantissa of at most 53 bits times a

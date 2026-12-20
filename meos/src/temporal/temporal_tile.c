@@ -1663,7 +1663,7 @@ tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration,
  * @param[in] duration Interval defining the size of the bins @nullable
  * @param[in] spantype Span type of the value dimension
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_tbox_tiles(const TBox *box, double vsize,
   const Interval *duration, MeosType spantype)
 {

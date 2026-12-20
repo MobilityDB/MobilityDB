@@ -51,9 +51,9 @@ extern MeosType oid_meostype(Oid typid);
 extern MeosOper oid_meosoper(Oid operOid, MeosType *l, MeosType *r);
 
 extern bool range_basetype(MeosType type);
-extern bool ensure_range_basetype(MeosType type);
-extern MeosType basetype_rangetype(MeosType type);
-extern MeosType basetype_multirangetype(MeosType type);
+pg_nodiscard extern bool ensure_range_basetype(MeosType type);
+extern Oid basetype_rangetype(MeosType type);
+extern Oid basetype_multirangetype(MeosType type);
 
 /*****************************************************************************/
 

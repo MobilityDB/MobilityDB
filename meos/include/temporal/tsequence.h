@@ -212,7 +212,7 @@ extern int tdiscseq_find_timestamptz(const TSequence *seq, TimestampTz t);
 extern TSequence **tseqarr2_to_tseqarr(TSequence ***sequences, int *countseqs,
   int count, int totalseqs);
 
-extern bool ensure_valid_tinstarr_common(TInstant **instants, int count,
+pg_nodiscard extern bool ensure_valid_tinstarr_common(TInstant **instants, int count,
   bool lower_inc, bool upper_inc, interpType interp);
 extern TSequence *tsequence_make_exp1(TInstant **instants, int count,
   int maxcount, bool lower_inc, bool upper_inc, interpType interp,
@@ -258,10 +258,10 @@ extern char *tsequence_to_string(const TSequence *seq, int maxdd,
 
 /* Constructor functions */
 
-extern bool ensure_increasing_timestamps(const TInstant *inst1,
+pg_nodiscard extern bool ensure_increasing_timestamps(const TInstant *inst1,
   const TInstant *inst2, bool strict);
 extern void bbox_expand(const void *box1, void *box2, MeosType temptype);
-extern bool ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
+pg_nodiscard extern bool ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
   interpType interp);
 extern bool tsequence_make_valid(TInstant **instants, int count,
   bool lower_inc, bool upper_inc, interpType interp);

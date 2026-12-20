@@ -118,7 +118,7 @@ raster_series_order(const Span *spans, int count)
  * @param[in] spans Array of the validity periods of the rasters, one per raster
  * @param[in] count Number of elements in the array
  */
-static bool
+pg_nodiscard static bool
 ensure_raster_series(const Span *spans, int count)
 {
   int *order = raster_series_order(spans, count);
@@ -138,7 +138,7 @@ ensure_raster_series(const Span *spans, int count)
  * values merged with different values at one timestamp
  * @param[in] v1,v2 Values the two rasters read, or @p NULL when one reads none
  */
-static bool
+pg_nodiscard static bool
 ensure_raster_series_agree(const Temporal *v1, const Temporal *v2)
 {
   if (! v1 || ! v2)

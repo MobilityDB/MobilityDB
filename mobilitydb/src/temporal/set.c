@@ -268,7 +268,8 @@ Set_constructor(PG_FUNCTION_ARGS)
   MeosType basetype = settype_basetype(settype);
   int count;
   Datum *values = datumarr_extract(array, &count);
-  ensure_not_empty_array(count);
+  if (! ensure_not_empty_array(count))
+    PG_RETURN_NULL();
   Set *result = set_make_free(values, count, basetype, ORDER);
   PG_FREE_IF_COPY(array, 0);
   PG_RETURN_SET_P(result);

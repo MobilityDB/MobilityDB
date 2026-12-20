@@ -100,7 +100,7 @@ tpcbox_pcid_is_same(const TPCBox *box1, const TPCBox *box2)
  * #ensure_valid_tpcbox_tpcbox is what lets a box holding no coordinates meet a
  * box of any schema.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);
@@ -117,7 +117,7 @@ ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @note The reference systems are compared as they are stated, which is the
  * same strict equality #ensure_same_srid applies to the spatiotemporal box.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_srid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);

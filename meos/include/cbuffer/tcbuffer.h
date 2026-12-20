@@ -45,13 +45,13 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
   const Cbuffer *cb);
-extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Interpolation functions */

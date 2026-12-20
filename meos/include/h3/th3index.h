@@ -57,7 +57,7 @@
  * @brief Ensure a (th3index, th3index) operand pair is safe to combine —
  * both are the right temptype and are synchronisable.
  */
-extern bool ensure_valid_th3index_th3index(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_th3index_th3index(const Temporal *temp1,
   const Temporal *temp2);
 
 /**
@@ -65,13 +65,13 @@ extern bool ensure_valid_th3index_th3index(const Temporal *temp1,
  * only for non-zero (h3 cells are non-zero by construction; zero is the
  * canonical invalid sentinel).
  */
-extern bool ensure_valid_th3index_h3index(const Temporal *temp, H3Index cell);
+pg_nodiscard extern bool ensure_valid_th3index_h3index(const Temporal *temp, H3Index cell);
 
 /**
  * @brief Ensure a (th3index, tgeogpoint) pair — used by
  * `tgeogpoint_great_circle_distance` and future geodetic bridges.
  */
-extern bool ensure_valid_th3index_tgeogpoint(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_th3index_tgeogpoint(const Temporal *temp1,
   const Temporal *temp2);
 
 #endif /* __TH3INDEX_H__ */

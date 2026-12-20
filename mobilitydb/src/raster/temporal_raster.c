@@ -235,7 +235,7 @@ Araster_value(PG_FUNCTION_ARGS)
  * before it opens it.
  * @param[in] path Path of the raster file
  */
-static bool
+pg_nodiscard static bool
 ensure_raster_file_readable(const char *path)
 {
   /* Looking up the input function of the raster type loads the PostGIS

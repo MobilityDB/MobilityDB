@@ -925,7 +925,7 @@ tspatial_transf_pj(const Temporal *temp, int32_t srid_to, const LWPROJ *pj)
  * poses, which a geographic system does not have
  * @param[in] srid Target SRID, may be @p SRID_UNKNOWN
  */
-static bool
+pg_nodiscard static bool
 ensure_trgeometry_srid_planar(int32_t srid)
 {
   if (srid != SRID_UNKNOWN && srid_is_latlong(srid))

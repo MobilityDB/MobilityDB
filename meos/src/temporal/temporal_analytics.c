@@ -463,7 +463,7 @@ struct ReachabilityState
  * @details The types are those of #temporal_extended_kalman_filter and the
  * temporal geography point
  */
-static bool
+pg_nodiscard static bool
 ensure_reachability_type(MeosType temptype)
 {
   if (temptype == T_TFLOAT || temptype == T_TGEOMPOINT ||
@@ -747,7 +747,7 @@ temporal_reachability_filter_transfn(ReachabilityState *state,
  * return the kept reports not yet handed back by #reachabilitystate_instants
  * @details The reports are dropped whole when more than half of them are
  * unreachable from the report before. The state is released.
- * @param[in] state State
+ * @param[in] state State @freed
  * @return A temporal sequence with the default interpolation of the type,
  * NULL when no report is left or the reports are dropped whole
  * @csqlfn #Temporal_reachability_filter_finalfn()
@@ -1444,7 +1444,7 @@ pose_tprecision_value(const Temporal *temp)
  * polygon -- so the temporal geometry and geography types state that rather
  * than reaching a point kernel that cannot read them.
  */
-static bool
+pg_nodiscard static bool
 ensure_has_twavg_temptype(MeosType temptype)
 {
   if (tnumber_type(temptype) || tpoint_type(temptype)
@@ -2900,7 +2900,7 @@ temporal_simplify_restore(const Temporal *temp, const Temporal *simp)
  * simplified through its point projection, or a temporal point cloud point,
  * whose step or discrete interpolation is returned as a copy
  */
-static bool
+pg_nodiscard static bool
 ensure_tsimplify_type(MeosType type)
 {
   if (tnumber_type(type) || tgeo_type_all(type))

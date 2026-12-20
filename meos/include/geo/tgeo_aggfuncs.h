@@ -56,8 +56,8 @@ struct GeoAggregateState
 
 /*****************************************************************************/
 
-extern bool ensure_geoaggstate(const SkipList *state, int32_t srid, bool hasz);
-extern bool ensure_geoaggstate_state(const SkipList *state1,
+pg_nodiscard extern bool ensure_geoaggstate(const SkipList *state, int32_t srid, bool hasz);
+pg_nodiscard extern bool ensure_geoaggstate_state(const SkipList *state1,
   const SkipList *state2);
 
 extern Temporal **tpoint_transform_tcentroid(const Temporal *temp, int *count);

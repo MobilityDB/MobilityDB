@@ -1747,7 +1747,7 @@ rtree_first_box(const RTree *rtree)
  * @param[in] op Search operation
  * @param[in] query Query box, or a box stored in another RTree index
  */
-static bool
+pg_nodiscard static bool
 ensure_rtree_op_box(const RTree *rtree, IndexSearchOp op, const void *query)
 {
   if (! ensure_index_op(rtree->bboxtype, op))
