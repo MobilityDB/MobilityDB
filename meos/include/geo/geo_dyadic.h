@@ -876,6 +876,8 @@ typedef struct
   const DyadicWide *c[5];
 } WidePoly;
 
+extern const DyadicWide *wide_poly_value_at(DyadicWideArena *ar,
+  const WidePoly *p, const WideFrac *x);
 extern int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
   const WideFrac *x);
 
@@ -897,14 +899,14 @@ typedef struct
   const DyadicWide *k;      /**< 1 - e^2 */
   const DyadicWide *a2e4;   /**< a^2 e^4 */
   WidePoly quartic;         /**< The quartic, expanded */
-  const DyadicWide *one;    /**< 1, the denominator of a dyadic point */
   const DyadicWide *lo, *hi; /**< The bracket of the root */
+  bool newton;              /**< Whether the next narrowing steps by Newton */
 } EcefFoot;
 
 extern void ecef_foot_init(DyadicWideArena *ar, double x, double y,
   double z, double a, double e2, EcefFoot *f);
 extern int ecef_foot_sign(EcefFoot *f, const DyadicWide *w);
-extern void ecef_foot_halve(EcefFoot *f);
+extern void ecef_foot_narrow(EcefFoot *f);
 extern bool ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z,
   double a, double e2, double *result);
 extern bool ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
