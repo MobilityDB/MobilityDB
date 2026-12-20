@@ -47,6 +47,8 @@
  * temporal distance of a value in three dimensions, a case the type does not
  * yet answer, returns NULL with #meos_errno set to
  * MEOS_ERR_FEATURE_NOT_SUPPORTED, while a value in two dimensions answers.
+ * Finally it verifies that #trgeometryinst_make and #trgeometry_in refuse an
+ * empty body and a body with M by returning NULL with #meos_errno set.
  *
  * The program can be build as follows
  * @code
@@ -60,6 +62,7 @@
 #include <stdlib.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_pose.h>
 #include <meos_rgeo.h>
 
 /* Main program */
@@ -224,6 +227,35 @@ int main(void)
   free(point);
   free(point3d);
   free(trgeo3d);
+
+  /* An empty body and a body with M are refused by the constructor of an
+   * instant and by the parser, rather than read as a body */
+  Pose *pose = pose_make_2d(0.0, 0.0, 0.0, false, 0);
+  TimestampTz t = timestamptz_in("2001-01-01", -1);
+  const char *bodies[] = {"Polygon EMPTY",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0))"};
+  const char *values[] = {"Polygon EMPTY;Pose(Point(0 0), 0)@2001-01-01",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0));Pose(Point(0 0), 0)@2001-01-01"};
+  for (int i = 0; i < 2; i++)
+  {
+    GSERIALIZED *body = geom_in(bodies[i], -1);
+    assert(body);
+    meos_errno_reset();
+    TInstant *inst = trgeometryinst_make(body, pose, t);
+    printf("trgeometryinst_make(%s, ...): %s, errno %d\n", bodies[i],
+      inst ? "a value" : "NULL", meos_errno());
+    assert(inst == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    Temporal *val = trgeometry_in(values[i]);
+    printf("trgeometry_in(%s): %s, errno %d\n", values[i],
+      val ? "a value" : "NULL", meos_errno());
+    assert(val == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    free(body);
+  }
+  free(pose);
 
   free(trgeo);
   free(tint);

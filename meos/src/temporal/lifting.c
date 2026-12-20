@@ -1135,10 +1135,13 @@ tfunc_tpointseq(const TSequence *seq, LiftedFunctionInfo *lfinfo,
     MEOS_FLAGS_SET_X(flags, true); MEOS_FLAGS_SET_T(flags, true);
     MEOS_FLAGS_SET_X(flags_mis, true); MEOS_FLAGS_SET_T(flags_mis, true);
     MEOS_FLAGS_SET_Z(flags, hasz); MEOS_FLAGS_SET_Z(flags_mis, hasz_mis);
-    if (ensure_same_srid(srid, srid_mis))
-      ensure_same_dimensionality(flags, flags_mis);
+    bool raised = ! ensure_same_srid(srid, srid_mis) ||
+      ! ensure_same_dimensionality(flags, flags_mis);
     pfree(block); pfree(instants);
     *done = true;
+    if (! raised)
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "Two instants found apart differ in neither SRID nor dimensionality");
     return NULL;
   }
   TSequence *result = tsequence_make_exp1(instants, count, count,

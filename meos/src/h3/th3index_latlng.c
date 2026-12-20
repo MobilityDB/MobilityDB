@@ -100,6 +100,8 @@ geo_to_h3index_cell(const GSERIALIZED *point, int32 resolution)
 GSERIALIZED *
 h3index_cell_to_point(H3Index cell)
 {
+  /* Ensure the validity of the arguments, as #h3index_to_stbox does */
+  VALIDATE_H3INDEX_CELL(cell, NULL);
   double lon, lat;
   if (! h3_cell_center_lonlat(cell, &lon, &lat))
     return NULL;
@@ -146,6 +148,8 @@ cell_boundary_to_gs(const double *lon, const double *lat, int n,
 GSERIALIZED *
 h3index_cell_to_boundary(H3Index cell)
 {
+  /* Ensure the validity of the arguments, as #h3index_to_stbox does */
+  VALIDATE_H3INDEX_CELL(cell, NULL);
   double lon[H3_BOUNDARY_MAX], lat[H3_BOUNDARY_MAX];
   int n = h3_cell_boundary_lonlat(cell, lon, lat);
   if (n < 0)

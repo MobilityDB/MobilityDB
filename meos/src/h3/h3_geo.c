@@ -411,7 +411,10 @@ h3_vertex_point_lonlat(H3Index vertex, double *lon, double *lat)
     return true;
   /* The error the library gives an index that is not a vertex */
   LatLng ll;
-  ensure_h3_success(vertexToLatLng(vertex, &ll));
+  if (ensure_h3_success(vertexToLatLng(vertex, &ll)))
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The library reads the vertex %llx that decision D8 refuses",
+      (unsigned long long) vertex);
   return false;
 }
 
@@ -430,7 +433,10 @@ h3_cell_boundary_lonlat(H3Index cell, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a cell */
     CellBoundary bnd;
-    ensure_h3_success(cellToBoundary(cell, &bnd));
+    if (ensure_h3_success(cellToBoundary(cell, &bnd)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the cell %llx that decision D8 refuses",
+        (unsigned long long) cell);
     return -1;
   }
   for (int i = 0; i < n; i++)
@@ -453,7 +459,10 @@ h3_edge_boundary_lonlat(H3Index edge, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a directed edge */
     CellBoundary bnd;
-    ensure_h3_success(directedEdgeToBoundary(edge, &bnd));
+    if (ensure_h3_success(directedEdgeToBoundary(edge, &bnd)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the directed edge %llx that decision D8 refuses",
+        (unsigned long long) edge);
     return -1;
   }
   for (int i = 0; i < n; i++)
@@ -478,7 +487,10 @@ h3_cell_center_lonlat(H3Index cell, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a cell */
     LatLng ll;
-    ensure_h3_success(cellToLatLng(cell, &ll));
+    if (ensure_h3_success(cellToLatLng(cell, &ll)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the cell %llx that decision D8 refuses",
+        (unsigned long long) cell);
     return false;
   }
   h3_recipe_lonlat(&r, lon, lat);

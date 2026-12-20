@@ -104,39 +104,39 @@ extern int16 spatial_flags(Datum d, MeosType basetype);
 
 /* Validity functions */
 
-extern bool ensure_spatial_validity(const Temporal *temp1,
+pg_nodiscard extern bool ensure_spatial_validity(const Temporal *temp1,
   const Temporal *temp2);
 extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
-extern bool ensure_same_geodetic_tspatial_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_same_geodetic_tspatial_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_same_geodetic_set_geo(const Set *s,
+pg_nodiscard extern bool ensure_same_geodetic_set_geo(const Set *s,
   const GSERIALIZED *gs);
-extern bool ensure_valid_geoset_geo(const Set *s, const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_valid_geoset_geo(const Set *s, const GSERIALIZED *gs);
 extern bool same_dimensionality_tspatial_geo(const Temporal *temp,
   const GSERIALIZED *gs);
 extern Temporal *tgeo_force2d_intl(const Temporal *temp);
 extern Temporal *tgeo_tgeo_common_dims(const Temporal *temp1, const Temporal *temp2, const Temporal **out1, const Temporal **out2);
 extern void *tgeo_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs, const Temporal **outt, const GSERIALIZED **outg);
 extern Temporal **tgeoarr_tgeoarr_common_dims(const Temporal **arr1, int count1, const Temporal **arr2, int count2, const Temporal ***out1, const Temporal ***out2);
-extern bool ensure_same_dimensionality_tspatial_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_same_dimensionality_tspatial_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_same_spatial_dimensionality_stbox_geo(const STBox *box,
+pg_nodiscard extern bool ensure_same_spatial_dimensionality_stbox_geo(const STBox *box,
   const GSERIALIZED *gs);
-extern bool ensure_same_geodetic_stbox_geo(const STBox *box,
+pg_nodiscard extern bool ensure_same_geodetic_stbox_geo(const STBox *box,
   const GSERIALIZED *gs);
-extern bool ensure_valid_stbox_geo(const STBox *box, const GSERIALIZED *gs);
-extern bool ensure_valid_tspatial_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_stbox_geo(const STBox *box, const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_valid_tspatial_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tspatial_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tspatial_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_tspatial_tspatial(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tspatial_tspatial(const Temporal *temp1,
   const Temporal *temp2);
-extern bool ensure_valid_tgeo_stbox(const Temporal *temp, const STBox *box);
-extern bool ensure_valid_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
-extern bool ensure_valid_tgeo_tgeo(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tgeo_stbox(const Temporal *temp, const STBox *box);
+pg_nodiscard extern bool ensure_valid_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_valid_tgeo_tgeo(const Temporal *temp1,
   const Temporal *temp2);
-extern bool ensure_valid_tpoint_geo(const Temporal *temp, const GSERIALIZED *gs);
-extern bool ensure_valid_tpoint_tpoint(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tpoint_geo(const Temporal *temp, const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_valid_tpoint_tpoint(const Temporal *temp1,
   const Temporal *temp2);
 
 

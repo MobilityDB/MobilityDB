@@ -1048,7 +1048,7 @@ cbuffer_set_srid(const Cbuffer *cb, int32 srid)
  * @param[in] srid_to Target SRID, may be `SRID_UNKNOWN` for a pipeline
  * @param[in] pj Information about the transformation
  */
-static bool
+pg_nodiscard static bool
 ensure_cbuffer_transf_planar(int32_t srid_to, const LWPROJ *pj)
 {
   bool latlong;

@@ -39,6 +39,7 @@
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <utils/float.h>
 #include <utils/timestamp.h>
 #include "utils/varlena.h"
 /* MEOS */
@@ -169,14 +170,12 @@ datum_sum_int64(Datum l, Datum r)
 /**
  * @brief Return the sum of the two arguments
  * @details The sum of two finite floats can exceed the largest one, which
- * raises an error (#ensure_finite_result)
+ * raises an error (#float8_pl, as #datum_add adds them)
  */
 Datum
 datum_sum_float8(Datum l, Datum r)
 {
-  double result = DatumGetFloat8(l) + DatumGetFloat8(r);
-  ensure_finite_result(result);
-  return Float8GetDatum(result);
+  return Float8GetDatum(float8_pl(DatumGetFloat8(l), DatumGetFloat8(r)));
 }
 
 /**

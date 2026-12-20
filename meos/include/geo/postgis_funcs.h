@@ -66,7 +66,7 @@
 
 extern GSERIALIZED* geom_serialize(LWGEOM *lwgeom);
 extern GSERIALIZED* geog_serialize(LWGEOM *lwgeom);
-extern bool ensure_valid_geography(const LWGEOM *geom);
+pg_nodiscard extern bool ensure_valid_geography(const LWGEOM *geom);
 extern bool geom_lwgeom_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   LWGEOM **geom1, LWGEOM **geom2);
 

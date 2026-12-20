@@ -74,7 +74,8 @@ typedef struct
 
 extern TrgeoBodies trgeo_bodies_motion(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, DyadicWideArena *ar, TrgeoMotion *m);
-extern bool ensure_same_geom(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
+pg_nodiscard extern bool ensure_same_geom(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2);
 extern double geom_radius(const GSERIALIZED *gs);
 
 /*****************************************************************************/

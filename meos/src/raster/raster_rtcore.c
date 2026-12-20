@@ -2503,7 +2503,7 @@ raster_pixels_swap(uint8_t *data, size_t count, int size)
  * @param[in] height Height in pixels
  * @param[in] min Least value of each dimension
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_raster_dims(int width, int height, int min)
 {
   if (width < min || height < min || width > UINT16_MAX ||

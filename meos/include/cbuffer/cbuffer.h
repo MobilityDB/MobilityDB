@@ -60,12 +60,12 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_cbuffer_cbuffer(const Cbuffer *cb1,
+pg_nodiscard extern bool ensure_valid_cbuffer_cbuffer(const Cbuffer *cb1,
   const Cbuffer *cb2);
-extern bool ensure_valid_cbuffer_geo(const Cbuffer *cb,
+pg_nodiscard extern bool ensure_valid_cbuffer_geo(const Cbuffer *cb,
   const GSERIALIZED *gs);
-extern bool ensure_valid_cbuffer_stbox(const Cbuffer *cb, const STBox *box);
-extern bool ensure_valid_cbufferset_cbuffer(const Set *s, const Cbuffer *cb);
+pg_nodiscard extern bool ensure_valid_cbuffer_stbox(const Cbuffer *cb, const STBox *box);
+pg_nodiscard extern bool ensure_valid_cbufferset_cbuffer(const Set *s, const Cbuffer *cb);
 
 /* Collinear and interpolation functions */
 

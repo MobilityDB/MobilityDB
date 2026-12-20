@@ -58,7 +58,7 @@
 extern bool stbox_stbox_is_valid(const STBox *box1, const STBox *box2);
 extern double geodstbox_area(double xmin, double xmax, double ymin,
   double ymax, const SPHEROID *s, bool spheroid);
-extern bool ensure_valid_stbox_stbox(const STBox *box1, const STBox *box2);
+pg_nodiscard extern bool ensure_valid_stbox_stbox(const STBox *box1, const STBox *box2);
 extern size_t stbox_sortkey_size(const STBox *box);
 extern uint8_t *stbox_sortkey_put(const STBox *box, uint8_t *out);
 

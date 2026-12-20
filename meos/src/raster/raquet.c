@@ -166,7 +166,7 @@ pixtype_names(char *buf, size_t size)
 /**
  * @brief Ensure that a pixel type code is one of the supported values
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_pixtype(uint8 pixtype)
 {
   if (! pixtype_known(pixtype))

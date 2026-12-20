@@ -11862,7 +11862,7 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
  * @param[out] empty True where one of the geographies is empty
  */
-static bool
+pg_nodiscard static bool
 ensure_geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel, bool *empty)
 {
