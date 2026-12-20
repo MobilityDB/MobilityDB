@@ -287,3 +287,5 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 `fix/disc-circle-distance` (MobilityDB #4144) rewrites `687f768c8d`, whose monotone search in `geo_funcs.c` its distance of a disc to an arc replaces (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
 
 `fix/arc-edge-underflow` (MobilityDB #4163, MERGED as `e37f4d941c`) rewrites no line of `687f768c8d` of its own (the owner, 2026-12-12: "approve rewrites"); its state is #3287's.
+
+`fix/check-every-ensure-result` rewrites `41c1dc91fc`, rewrites `c38a96a456`, rewrites `0e7284e395`, rewrites `5777307bcc`, rewrites `c123cb1e00` and rewrites `d6164e6a6f`: the internal `ensure_*` functions they declare are declared `pg_nodiscard` on the same line, `datum_sum_float8` adds through `float8_pl` where it discarded `ensure_finite_result`, `tnumberseq_delta_value` subtracts through `datum_sub` in place of `delta_value`, and the two checks of `lifting.c` it discarded are read (the owner, 2026-12-20: "rewrites as you recommend"); its state is #3441's.
