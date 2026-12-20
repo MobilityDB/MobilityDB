@@ -548,12 +548,13 @@ ensure_range_basetype(MeosType type)
 }
 
 /**
- * @brief Return the range type of a base type
+ * @brief Return the Oid of the range type of a base type
  */
-MeosType
+Oid
 basetype_rangetype(MeosType type)
 {
-  ensure_range_basetype(type);
+  if (! ensure_range_basetype(type))
+    return InvalidOid;
   if (type == T_INT4)
     return meostype_oid(T_INT4RANGE);
   if (type == T_INT8)
@@ -566,16 +567,17 @@ basetype_rangetype(MeosType type)
   /* We only arrive here on error */
   meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
     "Type %s is not a base type of a range type", meostype_name(type));
-  return T_UNKNOWN;
+  return InvalidOid;
 }
 
 /**
- * @brief Return the range type of a base type
+ * @brief Return the Oid of the multirange type of a base type
  */
-MeosType
+Oid
 basetype_multirangetype(MeosType type)
 {
-  ensure_range_basetype(type);
+  if (! ensure_range_basetype(type))
+    return InvalidOid;
   if (type == T_INT4)
     return meostype_oid(T_INT4MULTIRANGE);
   if (type == T_INT8)
@@ -588,7 +590,7 @@ basetype_multirangetype(MeosType type)
   /* We only arrive here on error */
   meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
     "type %s is not a base type of a multirange type", meostype_name(type));
-  return T_UNKNOWN;
+  return InvalidOid;
 }
 
 /*****************************************************************************/

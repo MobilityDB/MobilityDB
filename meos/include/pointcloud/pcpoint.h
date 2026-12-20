@@ -76,8 +76,8 @@ struct Pcpoint
  * Validity helpers
  *****************************************************************************/
 
-extern bool ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2);
-extern bool ensure_valid_pcpointset_pcpoint(const Set *s, const Pcpoint *pt);
+pg_nodiscard extern bool ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2);
+pg_nodiscard extern bool ensure_valid_pcpointset_pcpoint(const Set *s, const Pcpoint *pt);
 
 /*****************************************************************************
  * Internal byte-level helpers
@@ -107,7 +107,7 @@ extern size_t pcpoint_sortkey_size(const Pcpoint *pt);
 extern uint8_t *pcpoint_sortkey_put(const Pcpoint *pt, uint8_t *out);
 extern double *pcpoint_dims(const Pcpoint *pt, int *count);
 extern PCSCHEMA *pcpoint_schema(const Pcpoint *pt);
-extern bool ensure_finite_pcpoint(const Pcpoint *pt);
+pg_nodiscard extern bool ensure_finite_pcpoint(const Pcpoint *pt);
 
 /*****************************************************************************
  * Accessors and conversion reading a point in a given schema

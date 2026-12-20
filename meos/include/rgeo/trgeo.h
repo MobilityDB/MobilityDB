@@ -48,21 +48,21 @@
  * Miscellaneous functions defined in trgeo.c
  *****************************************************************************/
 
-extern bool ensure_has_geom(int16 flags);
-extern bool ensure_valid_trgeometry_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_has_geom(int16 flags);
+pg_nodiscard extern bool ensure_valid_trgeometry_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_trgeometry_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_trgeometry_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_trgeometry_trgeometry(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_trgeometry_trgeometry(const Temporal *temp1,
   const Temporal *temp2);
-extern bool ensure_valid_trgeometry_tpoint(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_trgeometry_tpoint(const Temporal *temp1,
   const Temporal *temp2);
 extern int trgeometry_geo_common_dims(const Temporal *temp,
   const GSERIALIZED *gs, const Temporal **outt, const GSERIALIZED **outg);
 extern int trgeometry_temporal_common_dims(const Temporal *temp1,
   const Temporal *temp2, const Temporal **out1, const Temporal **out2);
 extern void trgeometry_operand_free(const void *arg, const void *operand);
-extern bool ensure_trgeometry_not_linear_3d(const Temporal *temp);
+pg_nodiscard extern bool ensure_trgeometry_not_linear_3d(const Temporal *temp);
 extern Temporal *tcomp_trgeometry_trgeometry(const Temporal *temp1,
   const Temporal *temp2, Datum (*func)(Datum, Datum, MeosType));
 extern int eacomp_trgeometry_trgeometry(const Temporal *temp1,

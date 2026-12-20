@@ -46,15 +46,15 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_tposechain_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tposechain_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tposechain_posechain(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tposechain_posechain(const Temporal *temp,
   const PoseChain *pc);
-extern bool ensure_valid_tposechain_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tposechain_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_tposechain_tposechain(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tposechain_tposechain(const Temporal *temp1,
   const Temporal *temp2);
-extern bool ensure_same_count_tposechaininst(const TInstant *inst1,
+pg_nodiscard extern bool ensure_same_count_tposechaininst(const TInstant *inst1,
   const TInstant *inst2);
 
 /* Restriction functions */

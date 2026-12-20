@@ -140,7 +140,7 @@ extern bool tcellindex_type(MeosType type);
  * @brief Ensure that @p type is a temporal DGGS cell-index type, or raise an
  * error.
  */
-extern bool ensure_tcellindex_type(MeosType type);
+pg_nodiscard extern bool ensure_tcellindex_type(MeosType type);
 
 /**
  * @brief Return the operations descriptor for a temporal cell-index type, or
@@ -159,19 +159,19 @@ extern Temporal *tcellindex_restrict_stbox(const Temporal *temp,
  * @brief Ensure that a resolution lies in the range of the grid of a temporal
  * cell-index type, or raise an error.
  */
-extern bool ensure_valid_cell_resolution(MeosType temptype, int32 resolution);
+pg_nodiscard extern bool ensure_valid_cell_resolution(MeosType temptype, int32 resolution);
 
 /**
  * @brief Ensure that a 64-bit integer encodes a cell of the grid of a temporal
  * cell-index type, or raise an error.
  */
-extern bool ensure_valid_cell(Datum value, MeosType temptype);
+pg_nodiscard extern bool ensure_valid_cell(Datum value, MeosType temptype);
 
 /**
  * @brief Ensure that every value of a temporal 64-bit integer encodes a cell
  * of the grid of a temporal cell-index type, or raise an error.
  */
-extern bool ensure_valid_tcell(const Temporal *temp, MeosType temptype);
+pg_nodiscard extern bool ensure_valid_tcell(const Temporal *temp, MeosType temptype);
 
 /**
  * @brief Return the cover of a trajectory without the cell it enters at its

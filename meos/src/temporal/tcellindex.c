@@ -343,7 +343,7 @@ tcellindex_is_valid_cell(const Temporal *temp)
  * @param[in] ops Operations descriptor of its grid
  * @param[in] resolution Resolution of the parent
  */
-static bool
+pg_nodiscard static bool
 ensure_parent_resolution(const Temporal *temp, const DggsCellOps *ops,
   int32 resolution)
 {
@@ -442,7 +442,7 @@ tcellindex_cell_area(const Temporal *temp)
  * model, planar or geodetic, of the value, and the family offers the test of
  * a cell against a box
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_tcellindex_stbox(const Temporal *temp, const STBox *box)
 {
   VALIDATE_TCELLINDEX(temp, false); VALIDATE_NOT_NULL(box, false);

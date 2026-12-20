@@ -290,8 +290,11 @@ trgeometry_parse_geom(const char **str, int32_t temp_srid)
   *str += pos + 1;
 
   GSERIALIZED *result = DatumGetGserializedP(geom);
-  ensure_not_empty(result);
-  ensure_has_not_M_geo(result);
+  if (! ensure_not_empty(result) || ! ensure_has_not_M_geo(result))
+  {
+    pfree(result);
+    return NULL;
+  }
   /* Reconcile the SRID of the geometry and the temporal rigid geometry: copy
    * the known SRID onto the one that is unknown, and error if both are known and
    * differ */

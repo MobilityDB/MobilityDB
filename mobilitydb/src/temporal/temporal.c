@@ -940,7 +940,8 @@ Tinstant_value(PG_FUNCTION_ARGS)
 {
   TInstant *inst = PG_GETARG_TINSTANT_P(0);
   /* Ensure the validity of the arguments */
-  ensure_temporal_isof_subtype((Temporal *) inst, TINSTANT);
+  if (! ensure_temporal_isof_subtype((Temporal *) inst, TINSTANT))
+    PG_RETURN_NULL();
 
   Datum result = tinstant_value(inst);
   PG_FREE_IF_COPY(inst, 0);
@@ -1897,7 +1898,11 @@ Temporal_unnest_ext(FunctionCallInfo fcinfo, temporal_unnest_fn unnest)
       MemoryContextSwitchTo(funcctx->multi_call_memory_ctx);
     /* Get input parameters */
     Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-    ensure_nonlinear_interp(temp->flags);
+    if (! ensure_nonlinear_interp(temp->flags))
+    {
+      MemoryContextSwitchTo(oldcontext);
+      SRF_RETURN_DONE(funcctx);
+    }
     /* Create function state */
     TempUnnestState *state = palloc0(sizeof(TempUnnestState));
     state->spansets = unnest(temp, &state->values, &state->count);
