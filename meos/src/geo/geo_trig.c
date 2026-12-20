@@ -3732,8 +3732,8 @@ fix_mercator_enclose(double r, uint32_t *lo, uint32_t *hi, int L, int K)
 /**
  * @brief Enclose atan2(p, w) at the scale 2^-K in [lo, hi], w the root of
  * the foot @p f, p^2 its exact x^2 + y^2, the twin of #fix_mercator_enclose
- * @details The bracket [w_lo, w_hi] of the root is halved
- * (#ecef_foot_halve) until its width is at most w_lo 2^-(K+4): the angle
+ * @details The bracket [w_lo, w_hi] of the root is narrowed
+ * (#ecef_foot_narrow) until its width is at most w_lo 2^-(K+4): the angle
  * moves by p / (p^2 + w^2) <= 1 / (2 w) per unit of w, so by at most
  * 2^-(K+5) across it. The angle decreases in w, so its lower bound is that
  * of w_hi and its upper bound that of w_lo (#fix_atan2_enclose_root).
@@ -3752,7 +3752,7 @@ fix_ecef_enclose(EcefFoot *f, uint32_t *lo, uint32_t *hi, int L, int K)
     dyadic_wide_arena_release(ar, mark);
     if (narrow)
       break;
-    ecef_foot_halve(f);
+    ecef_foot_narrow(f);
   }
   uint32_t *other = palloc(L * sizeof(uint32_t));
   fix_atan2_enclose_root(f->p2, false, f->hi, lo, other, L, K);
@@ -4173,8 +4173,8 @@ ecef_h_corner_side(DyadicWideArena *ar, const DyadicWide *d,
 /* The sign of h - mid, h = (|z| - k w) sqrt(p^2 + w^2) / (e^2 w) the height
  * of the foot (#ddb_ecef_h_nearest): over the bracket |z| - k w falls,
  * p^2 + w^2 rises and 1 / w falls, so the height lies between its values at
- * two corners of the bracket, which is halved until both lie on one side of
- * mid, its exact root a bracket of no width */
+ * two corners of the bracket, which is narrowed (#ecef_foot_narrow) until
+ * both lie on one side of mid, its exact root a bracket of no width */
 static int
 ecef_h_side(DyadicWideArena *ar, const DyadicWide *mid, const void *arg)
 {
@@ -4214,7 +4214,7 @@ ecef_h_side(DyadicWideArena *ar, const DyadicWide *mid, const void *arg)
     }
     else
       dyadic_wide_arena_release(ar, mark);
-    ecef_foot_halve(f);
+    ecef_foot_narrow(f);
   }
   *q->undecided = true;
   return 1;
