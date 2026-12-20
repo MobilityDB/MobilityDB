@@ -741,8 +741,9 @@ posechain_prefix_pose(const PoseChain *pc, int n)
   memcpy(acc, POSECHAIN_LINK_PTR(pc, 0), (size_t) nvalues * sizeof(double));
   for (int i = 1; i < n; i++)
   {
-    pose_compose_values(acc, POSECHAIN_LINK_PTR(pc, i), hasz, geodetic,
-      next);
+    if (! pose_compose_values(acc, POSECHAIN_LINK_PTR(pc, i), hasz,
+        geodetic, next))
+      return NULL;
     memcpy(acc, next, (size_t) nvalues * sizeof(double));
   }
   int32_t srid = posechain_srid(pc);
@@ -1254,6 +1255,8 @@ distance_posechain_geo(const PoseChain *pc, const GSERIALIZED *gs)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+    return -1.0;
   double result = distance_pose_geo(pose, gs);
   pfree(pose);
   return result;
@@ -1277,7 +1280,14 @@ distance_posechain_posechain(const PoseChain *pc1, const PoseChain *pc2)
   if (! ensure_same_srid(posechain_srid(pc1), posechain_srid(pc2)))
     return -1.0;
   Pose *pose1 = posechain_to_pose(pc1);
+  if (! pose1)
+    return -1.0;
   Pose *pose2 = posechain_to_pose(pc2);
+  if (! pose2)
+  {
+    pfree(pose1);
+    return -1.0;
+  }
   double result = distance_pose_pose(pose1, pose2);
   pfree(pose1); pfree(pose2);
   return result;
@@ -1299,6 +1309,8 @@ distance_posechain_stbox(const PoseChain *pc, const STBox *bbox)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(bbox, -1.0);
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+    return -1.0;
   double result = distance_pose_stbox(pose, bbox);
   pfree(pose);
   return result;

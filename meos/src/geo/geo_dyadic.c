@@ -2778,6 +2778,26 @@ ddb_vector_lon_nearest(const int64 *v, double *result)
 }
 
 /**
+ * @brief Set @p result to the double nearest the longitude in degrees of the
+ * point of doubles (@p x, @p y), atan2(y, x), x and y not 0, where bounded
+ * pairs of doubles decide it, and return false where they cannot
+ * @details The double sibling of #ddb_vector_lon_nearest: a double is a
+ * bounded pair holding itself exactly, kept inside the range where bounded
+ * pairs hold their bounds, as #ddb_of_wide keeps a wide value
+ * (#ddb_atan2_degrees_nearest)
+ */
+bool
+ddb_point_lon_nearest(double x, double y, double *result)
+{
+  double ax = fabs(x), ay = fabs(y);
+  if (! (ax >= 0x1p-900 && ax <= 0x1p900 && ay >= 0x1p-900 &&
+      ay <= 0x1p900))
+    return false;
+  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+  return ddb_atan2_degrees_nearest(Y, X, result);
+}
+
+/**
  * @brief Set @p result to the double nearest the latitude in degrees of the
  * vector of integers @p v, atan2(z, sqrt(x^2 + y^2)), z and x^2 + y^2 not 0,
  * where bounded pairs of doubles decide it, and return false where they
@@ -2840,6 +2860,311 @@ ddb_mercator_lat_nearest(double r, double *result)
     m = ddb_mul(m, ddb_add(two, m));
   return ddb_atan_ratio_nearest(m, ddb_add(m, two), 2.0, 0.0,
     r > 0 ? 1.0 : -1.0, result);
+}
+
+/**
+ * @brief Return the sign of the polynomial @p p at @p x = P / Q, Q > 0:
+ * that of Q^deg p(P / Q), read by Horner's rule on the homogeneous form
+ * @details The quadratic of #dwithin_grid_set read to the fourth degree is
+ * read at a fraction of a segment, and the quartic of #EcefFoot at a dyadic
+ */
+int
+wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p, const WideFrac *x)
+{
+  if (p->deg < 0)
+    return 0;
+  DyadicWideMark m = dyadic_wide_arena_mark(ar);
+  const DyadicWide *v = p->c[p->deg], *qk = x->q;
+  for (int i = p->deg - 1; i >= 0; i--)
+  {
+    v = dyadic_wide_add(ar, dyadic_wide_mul(ar, v, x->p),
+      dyadic_wide_mul(ar, p->c[i], qk));
+    if (i > 0)
+      qk = dyadic_wide_mul(ar, qk, x->q);
+  }
+  int sign = v->sign;
+  dyadic_wide_arena_release(ar, m);
+  return sign;
+}
+
+/**
+ * @brief Set @p f to the quartic of the foot of the normal from the point
+ * (@p x, @p y, @p z) to the ellipsoid of semi-major axis @p a and squared
+ * eccentricity @p e2, 0 <= e2 < 1/2, its bracket [|z|, |z| + a]
+ * @details f(|z|) = -a^2 e^4 z^2 <= 0, and at w = |z| + a,
+ * f(w) >= a^2 w^2 (1 - e^2 - e^4) > 0 for e^2 < 1/2; on a sphere the root is
+ * |z| itself, the bracket [|z|, |z|]
+ */
+void
+ecef_foot_init(DyadicWideArena *ar, double x, double y, double z, double a,
+  double e2, EcefFoot *f)
+{
+  assert(e2 >= 0.0 && e2 < 0.5);
+  f->ar = ar;
+  const DyadicWide *X = dyadic_wide_of_double(ar, x);
+  const DyadicWide *Y = dyadic_wide_of_double(ar, y);
+  f->p2 = dyadic_wide_add_signed(ar, dyadic_wide_mul(ar, X, X), 1,
+    dyadic_wide_mul(ar, Y, Y), 1);
+  f->z = dyadic_wide_of_double(ar, fabs(z));
+  const DyadicWide *E = dyadic_wide_of_double(ar, e2);
+  f->k = dyadic_wide_add_signed(ar, dyadic_wide_of_double(ar, 1.0), 1, E, -1);
+  const DyadicWide *ae = dyadic_wide_mul(ar, dyadic_wide_of_double(ar, a), E);
+  f->a2e4 = dyadic_wide_mul(ar, ae, ae);
+  /* (w - |z|)^2 (p^2 + k w^2) - a^2 e^4 w^2 = k w^4 - 2 |z| k w^3 +
+   * (p^2 + k z^2 - a^2 e^4) w^2 - 2 |z| p^2 w + z^2 p^2 */
+  const DyadicWide *z2 = dyadic_wide_mul(ar, f->z, f->z);
+  const DyadicWide *two = dyadic_wide_of_double(ar, 2.0);
+  f->quartic.deg = 4;
+  f->quartic.c[0] = dyadic_wide_mul(ar, z2, f->p2);
+  f->quartic.c[1] = dyadic_wide_signed(ar, dyadic_wide_mul(ar, two,
+    dyadic_wide_mul(ar, f->z, f->p2)), -1);
+  f->quartic.c[2] = dyadic_wide_add_signed(ar, dyadic_wide_add_signed(ar,
+    f->p2, 1, dyadic_wide_mul(ar, f->k, z2), 1), 1, f->a2e4, -1);
+  f->quartic.c[3] = dyadic_wide_signed(ar, dyadic_wide_mul(ar, two,
+    dyadic_wide_mul(ar, f->z, f->k)), -1);
+  f->quartic.c[4] = f->k;
+  f->one = dyadic_wide_of_double(ar, 1.0);
+  f->lo = f->z;
+  f->hi = e2 == 0.0 ? f->z :
+    dyadic_wide_add_signed(ar, f->z, 1, dyadic_wide_of_double(ar, a), 1);
+}
+
+/**
+ * @brief Return the sign of the quartic of the foot @p f at @p w, read
+ * exactly (#wide_poly_sign_at)
+ */
+int
+ecef_foot_sign(EcefFoot *f, const DyadicWide *w)
+{
+  WideFrac x = {w, f->one};
+  return wide_poly_sign_at(f->ar, &f->quartic, &x);
+}
+
+/**
+ * @brief Halve the bracket of the root of the foot @p f, keeping the half
+ * the sign of the quartic at its midpoint places the root in
+ */
+void
+ecef_foot_halve(EcefFoot *f)
+{
+  DyadicWide *mid = dyadic_wide_add_signed(f->ar, f->lo, 1, f->hi, 1);
+  if (mid->sign != 0)
+    mid->exp -= 1;
+  int s = ecef_foot_sign(f, mid);
+  if (s <= 0)
+    f->lo = mid;
+  if (s >= 0)
+    f->hi = mid;
+}
+
+/**
+ * @brief Set @p result to the double nearest the geodetic latitude in degrees
+ * of the point (@p x, @p y, @p z) on the ellipsoid of the foot @p f, where
+ * bounded pairs of doubles decide it, and return false where they cannot
+ * @details The root w of the quartic of @p f is found by Newton's method,
+ * in long doubles from |z| / (1 - e^2), the root of a point on the
+ * ellipsoid, then in pairs of doubles, and the bracket
+ * [w - |w| 2^-90, w + |w| 2^-90] is proved to lie past |z| and to hold a
+ * rising root of the quartic, by its exact sign at both ends, so the one
+ * root of #EcefFoot, which the bracket of @p f then holds; a Newton step
+ * that lands on another root of the quartic fails that proof. The latitude is
+ * atan2(w, p), w signed as z, rounded as the latitude of a vector
+ * (#ddb_lat_degrees_nearest, the rounder of #ddb_vector_lat_nearest).
+ * z is not 0, nor are both x and y.
+ */
+bool
+ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
+  double e2, double *result)
+{
+  double ax = fabs(x), ay = fabs(y), az = fabs(z);
+  /* Each coordinate 0 or inside the range where pairs hold their bounds */
+  if (! ((ax == 0.0 || (ax >= 0x1p-400 && ax <= 0x1p400)) &&
+      (ay == 0.0 || (ay >= 0x1p-400 && ay <= 0x1p400)) &&
+      az >= 0x1p-400 && az <= 0x1p400))
+    return false;
+  DDBound W;
+  if (e2 == 0.0)
+  {
+    W.hi = az;
+    W.lo = W.e = 0.0;
+  }
+  else
+  {
+    long double p2 = (long double) x * x + (long double) y * y;
+    long double k = 1.0L - (long double) e2;
+    long double ae = (long double) a * e2, c = ae * ae;
+    long double w = az / k;
+    for (int i = 0; i < 8; i++)
+    {
+      long double d = w - az, t = p2 + k * w * w;
+      long double fw = d * d * t - c * w * w;
+      long double fp = 2.0L * d * t + 2.0L * d * d * k * w - 2.0L * c * w;
+      if (fp == 0.0L)
+        return false;
+      w -= fw / fp;
+    }
+    DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0}, Z = {az, 0.0, 0.0};
+    DDBound one = {1.0, 0.0, 0.0}, E = {e2, 0.0, 0.0}, A = {a, 0.0, 0.0};
+    DDBound P2 = ddb_add(ddb_mul(X, X), ddb_mul(Y, Y));
+    DDBound K = ddb_sub(one, E);
+    DDBound AE = ddb_mul(A, E), C = ddb_mul(AE, AE);
+    DDBound two = {2.0, 0.0, 0.0};
+    W.hi = (double) w;
+    W.lo = (double) (w - (long double) W.hi);
+    W.e = 0.0;
+    for (int i = 0; i < 2; i++)
+    {
+      DDBound D = ddb_sub(W, Z), W2 = ddb_mul(W, W);
+      DDBound T = ddb_add(P2, ddb_mul(K, W2));
+      DDBound FW = ddb_sub(ddb_mul(ddb_mul(D, D), T), ddb_mul(C, W2));
+      DDBound FP = ddb_mul(two, ddb_sub(ddb_add(ddb_mul(D, T),
+        ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)));
+      DDBound step;
+      if (! ddb_div(FW, FP, &step))
+        return false;
+      W = ddb_sub(W, step);
+      W.e = 0.0;
+    }
+    /* The bracket, proved by the exact sign of the quartic at both ends */
+    double delta = ldexp(fabs(W.hi), -90);
+    DyadicWideArena *ar = f->ar;
+    const DyadicWide *mid = dyadic_wide_add_signed(ar,
+      dyadic_wide_of_double(ar, W.hi), 1, dyadic_wide_of_double(ar, W.lo), 1);
+    const DyadicWide *dw = dyadic_wide_of_double(ar, delta);
+    const DyadicWide *lo = dyadic_wide_add_signed(ar, mid, 1, dw, -1);
+    const DyadicWide *hi = dyadic_wide_add_signed(ar, mid, 1, dw, 1);
+    /* Past |z|, where the root is unique, and rising through it */
+    if (dyadic_wide_cmp(lo, f->z) <= 0 || ecef_foot_sign(f, lo) >= 0 ||
+        ecef_foot_sign(f, hi) <= 0)
+      return false;
+    f->lo = lo;
+    f->hi = hi;
+    W.e = delta;
+  }
+  if (z < 0.0)
+  {
+    W.hi = - W.hi;
+    W.lo = - W.lo;
+  }
+  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+  return ddb_lat_degrees_nearest(X, Y, W, result);
+}
+
+/**
+ * @brief Set @p r to a bounded value holding every value of the dyadic range
+ * [@p lo, @p hi], its middle with half its width added to its bound, and
+ * return true, or false outside the range of #ddb_of_wide
+ */
+static bool
+ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi, DDBound *r)
+{
+  DDBound l, h;
+  if (! ddb_of_wide(lo, &l) || ! ddb_of_wide(hi, &h))
+    return false;
+  DDBound m = ddb_add(l, h);
+  m.hi *= 0.5;
+  m.lo *= 0.5;
+  m.e = (m.e * 0.5 + 0.5 * ddb_mag_up(ddb_sub(h, l))) * DDB_UP;
+  *r = m;
+  return true;
+}
+
+/**
+ * @brief Set @p result to the double nearest the height in metres of the
+ * point of height coordinate @p z above the ellipsoid of the foot @p f, of
+ * semi-major axis @p a and squared eccentricity @p e2 > 0, and return true,
+ * or false where the bounds left at the finest bracket cannot tell
+ * @details With w the root of the quartic of @p f and k = 1 - e^2, the foot
+ * lies at the latitude atan2(w, p), where the prime vertical radius is
+ * N = (w - |z|) sqrt(p^2 + w^2) / (e^2 w) (w - |z| = e^2 N sin(lat)), so
+ * h = sqrt(p^2 + w^2) - N = (|z| - k w) sqrt(p^2 + w^2) / (e^2 w). The
+ * difference |z| - k w, where the cancellation lies, is read exactly at both
+ * ends of the bracket, halved (#ecef_foot_halve) until it lies clear of 0
+ * and within 2^-64 of itself; the rest is bounded in pairs of doubles
+ * (#ddb_nearest_double). The height is 0 exactly where the point lies on
+ * the ellipsoid, p^2 k + z^2 = a^2 k, read exactly. z is not 0.
+ */
+bool
+ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
+  double *result)
+{
+  assert(e2 > 0.0 && z != 0.0);
+  DyadicWideArena *ar = f->ar;
+  /* On the ellipsoid: p^2 k + z^2 = a^2 k */
+  const DyadicWide *Z = dyadic_wide_of_double(ar, z);
+  const DyadicWide *A = dyadic_wide_of_double(ar, a);
+  const DyadicWide *lhs = dyadic_wide_add_signed(ar, dyadic_wide_mul(ar, f->p2,
+    f->k), 1, dyadic_wide_mul(ar, Z, Z), 1);
+  const DyadicWide *rhs = dyadic_wide_mul(ar, dyadic_wide_mul(ar, A, A), f->k);
+  if (dyadic_wide_cmp(lhs, rhs) == 0)
+  {
+    *result = 0.0;
+    return true;
+  }
+  /* The bracket halved until |z| - k w lies clear of 0 and within 2^-64 of
+   * itself, which ends as the difference at the root is not 0 */
+  const DyadicWide *dlo, *dhi;
+  for (int i = 0; ; i++)
+  {
+    if (i > 4000)
+      return false;
+    dlo = dyadic_wide_add_signed(ar, f->z, 1, dyadic_wide_mul(ar, f->k,
+      f->hi), -1);
+    dhi = dyadic_wide_add_signed(ar, f->z, 1, dyadic_wide_mul(ar, f->k,
+      f->lo), -1);
+    if (dlo->sign != 0 && dlo->sign == dhi->sign)
+    {
+      DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+      const DyadicWide *width = dyadic_wide_add_signed(ar, dhi, 1, dlo, -1);
+      DyadicWide *t = dyadic_wide_signed(ar, dlo->sign > 0 ? dlo : dhi,
+        dlo->sign);
+      t->exp -= 64;
+      bool narrow = dyadic_wide_cmp(width, t) <= 0;
+      dyadic_wide_arena_release(ar, mark);
+      if (narrow)
+        break;
+    }
+    ecef_foot_halve(f);
+  }
+  /* p^2 + w^2 read exactly at both ends of the bracket, w^2 holding it in
+   * the range of bounded pairs however small p is */
+  const DyadicWide *slo = dyadic_wide_add_signed(ar, f->p2, 1,
+    dyadic_wide_mul(ar, f->lo, f->lo), 1);
+  const DyadicWide *shi = dyadic_wide_add_signed(ar, f->p2, 1,
+    dyadic_wide_mul(ar, f->hi, f->hi), 1);
+  DDBound D, W, E = {e2, 0.0, 0.0}, S2, S, Q;
+  if (! ddb_of_wide_range(dlo, dhi, &D) ||
+      ! ddb_of_wide_range(f->lo, f->hi, &W) ||
+      ! ddb_of_wide_range(slo, shi, &S2) || ! ddb_sqrt(S2, &S) ||
+      ! ddb_div(S, ddb_mul(E, W), &Q))
+    return false;
+  return ddb_nearest_double(ddb_mul(D, Q), result);
+}
+
+/**
+ * @brief Set @p result to the double nearest p - a, p = sqrt(@p p2), the
+ * height of a point of the equatorial plane, or of any point over a sphere
+ * of radius @p a with @p p2 its squared distance to the centre, and return
+ * true, or false where bounded pairs cannot tell
+ * @details p - a = (p^2 - a^2) / (p + a), the numerator exact
+ */
+bool
+ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2, double a,
+  double *result)
+{
+  const DyadicWide *A = dyadic_wide_of_double(ar, a);
+  const DyadicWide *num = dyadic_wide_add_signed(ar, p2, 1,
+    dyadic_wide_mul(ar, A, A), -1);
+  if (num->sign == 0)
+  {
+    *result = 0.0;
+    return true;
+  }
+  DDBound N, P2, P, Ad = {a, 0.0, 0.0}, H;
+  if (! ddb_of_wide(num, &N) || ! ddb_of_wide(p2, &P2) ||
+      ! ddb_sqrt(P2, &P) || ! ddb_div(N, ddb_add(P, Ad), &H))
+    return false;
+  return ddb_nearest_double(H, result);
 }
 
 /**
