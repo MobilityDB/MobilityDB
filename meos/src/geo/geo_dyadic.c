@@ -2863,8 +2863,30 @@ ddb_mercator_lat_nearest(double r, double *result)
 }
 
 /**
+ * @brief Return the value Q^deg p(P / Q) of the polynomial @p p at
+ * @p x = P / Q, Q > 0, read by Horner's rule on the homogeneous form, Q
+ * being 1 where @p x holds no denominator
+ * @details The value lies in @p ar, which the caller releases
+ */
+const DyadicWide *
+wide_poly_value_at(DyadicWideArena *ar, const WidePoly *p, const WideFrac *x)
+{
+  if (p->deg < 0)
+    return dyadic_wide_of_double(ar, 0.0);
+  const DyadicWide *v = p->c[p->deg], *qk = x->q;
+  for (int i = p->deg - 1; i >= 0; i--)
+  {
+    v = dyadic_wide_add(ar, dyadic_wide_mul(ar, v, x->p),
+      qk ? dyadic_wide_mul(ar, p->c[i], qk) : p->c[i]);
+    if (qk && i > 0)
+      qk = dyadic_wide_mul(ar, qk, x->q);
+  }
+  return v;
+}
+
+/**
  * @brief Return the sign of the polynomial @p p at @p x = P / Q, Q > 0:
- * that of Q^deg p(P / Q), read by Horner's rule on the homogeneous form
+ * that of Q^deg p(P / Q) (#wide_poly_value_at)
  * @details The quadratic of #dwithin_grid_set read to the fourth degree is
  * read at a fraction of a segment, and the quartic of #EcefFoot at a dyadic
  */
@@ -2874,15 +2896,7 @@ wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p, const WideFrac *x)
   if (p->deg < 0)
     return 0;
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  const DyadicWide *v = p->c[p->deg], *qk = x->q;
-  for (int i = p->deg - 1; i >= 0; i--)
-  {
-    v = dyadic_wide_add(ar, dyadic_wide_mul(ar, v, x->p),
-      dyadic_wide_mul(ar, p->c[i], qk));
-    if (i > 0)
-      qk = dyadic_wide_mul(ar, qk, x->q);
-  }
-  int sign = v->sign;
+  int sign = wide_poly_value_at(ar, p, x)->sign;
   dyadic_wide_arena_release(ar, m);
   return sign;
 }
@@ -2923,7 +2937,7 @@ ecef_foot_init(DyadicWideArena *ar, double x, double y, double z, double a,
   f->quartic.c[3] = dyadic_wide_signed(ar, dyadic_wide_mul(ar, two,
     dyadic_wide_mul(ar, f->z, f->k)), -1);
   f->quartic.c[4] = f->k;
-  f->one = dyadic_wide_of_double(ar, 1.0);
+  f->newton = true;
   f->lo = f->z;
   f->hi = e2 == 0.0 ? f->z :
     dyadic_wide_add_signed(ar, f->z, 1, dyadic_wide_of_double(ar, a), 1);
@@ -2936,25 +2950,137 @@ ecef_foot_init(DyadicWideArena *ar, double x, double y, double z, double a,
 int
 ecef_foot_sign(EcefFoot *f, const DyadicWide *w)
 {
-  WideFrac x = {w, f->one};
+  WideFrac x = {w, NULL};
   return wide_poly_sign_at(f->ar, &f->quartic, &x);
 }
 
 /**
- * @brief Halve the bracket of the root of the foot @p f, keeping the half
- * the sign of the quartic at its midpoint places the root in
+ * @brief Return the quartic of the foot (w - |z|)^2 (p^2 + k w^2) -
+ * a^2 e^4 w^2 at @p W in bounded pairs of doubles, @p P2 being p^2, @p K
+ * being k = 1 - e^2, @p C being a^2 e^4 and @p Z being |z|
+ */
+static DDBound
+ecef_foot_ddb_value(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
+{
+  DDBound D = ddb_sub(W, Z), W2 = ddb_mul(W, W);
+  DDBound T = ddb_add(P2, ddb_mul(K, W2));
+  return ddb_sub(ddb_mul(ddb_mul(D, D), T), ddb_mul(C, W2));
+}
+
+/**
+ * @brief Return the derivative of the quartic of the foot,
+ * 2 ((w - |z|) (p^2 + k w^2) + k w (w - |z|)^2 - a^2 e^4 w), at @p W in
+ * bounded pairs of doubles, its arguments those of #ecef_foot_ddb_value
+ */
+static DDBound
+ecef_foot_ddb_slope(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
+{
+  DDBound two = {2.0, 0.0, 0.0};
+  DDBound D = ddb_sub(W, Z);
+  DDBound T = ddb_add(P2, ddb_mul(K, ddb_mul(W, W)));
+  return ddb_mul(two, ddb_sub(ddb_add(ddb_mul(D, T),
+    ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)));
+}
+
+/**
+ * @brief Return the sign of the quartic of the foot at @p W, a pair of
+ * doubles held exactly, where its evaluation in bounded pairs of doubles
+ * decides it, 0 for an exact zero, and 2 where the bound cannot tell
+ * @details The quartic is read in its factored form
+ * (w - |z|)^2 (p^2 + k w^2) - a^2 e^4 w^2, whose two terms are equal at the
+ * root, so a point of the bracket of #ddb_ecef_lat_nearest, 2^-90 |w| from
+ * it, leaves the value far above the bound of the pairs; #ecef_foot_sign
+ * reads it exactly where it cannot tell
+ * (#ecef_foot_ddb_value), its arguments those of it
+ */
+static int
+ecef_foot_sign_filter(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
+{
+  return ddb_sign_known(ecef_foot_ddb_value(P2, K, C, Z, W));
+}
+
+/**
+ * @brief Narrow the bracket of the root of the foot @p f: halve it, then
+ * narrow it by a Newton step from its midpoint
+ * @details The value of the quartic at the midpoint m is read exactly: its
+ * sign halves the bracket, and the step s = f(m) / f'(m) is read in doubles
+ * from it. The root lies within about s^2 f'' / (2 f') of m - s, so the
+ * bracket about m - s of half-width twice that, and 2^-40 of the step for
+ * the rounding of the doubles, holds it where the quartic is negative at
+ * its lower end and positive at its upper end, read exactly, as the quartic
+ * rises through its unique root past |z|. An end read on the wrong side of
+ * the root still bounds it, and the next narrowing then only halves, so each
+ * narrowing at least halves the bracket.
  */
 void
-ecef_foot_halve(EcefFoot *f)
+ecef_foot_narrow(EcefFoot *f)
 {
-  DyadicWide *mid = dyadic_wide_add_signed(f->ar, f->lo, 1, f->hi, 1);
+  DyadicWideArena *ar = f->ar;
+  DyadicWide *mid = dyadic_wide_add_signed(ar, f->lo, 1, f->hi, 1);
   if (mid->sign != 0)
     mid->exp -= 1;
-  int s = ecef_foot_sign(f, mid);
-  if (s <= 0)
+  DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+  WideFrac x = {mid, NULL};
+  const DyadicWide *v = wide_poly_value_at(ar, &f->quartic, &x);
+  int vs = v->sign;
+  double fv = dyadic_wide_approx(v);
+  /* The midpoint as a pair of doubles, and |z|, a double, held exactly */
+  double m = dyadic_wide_approx(mid);
+  double ml = dyadic_wide_approx(dyadic_wide_add_signed(ar, mid, 1,
+    dyadic_wide_of_double(ar, m), -1));
+  double z = dyadic_wide_approx(f->z);
+  double d = dyadic_wide_approx(dyadic_wide_add_signed(ar, mid, 1, f->z, -1));
+  double p2 = dyadic_wide_approx(f->p2), k = dyadic_wide_approx(f->k);
+  double c = dyadic_wide_approx(f->a2e4);
+  dyadic_wide_arena_release(ar, mark);
+  if (vs <= 0)
     f->lo = mid;
-  if (s >= 0)
+  if (vs >= 0)
     f->hi = mid;
+  if (vs == 0)
+    return;
+  if (! f->newton)
+  {
+    f->newton = true;
+    return;
+  }
+  DDBound P2 = {p2, 0.0, 0.0}, K = {k, 0.0, 0.0}, C = {c, 0.0, 0.0};
+  DDBound M = {m, ml, 0.0}, Z = {z, 0.0, 0.0};
+  double fp = ecef_foot_ddb_slope(P2, K, C, Z, M).hi;
+  double fpp = 2.0 * (p2 + k * m * m) + 8.0 * k * m * d + 2.0 * k * d * d -
+    2.0 * c;
+  double step = fv / fp;
+  double eps = fabs(step) * 0x1p-40 + step * step * fabs(fpp / fp);
+  if (! (fp > 0.0) || ! isfinite(step) || ! (eps > 0.0))
+    return;
+  const DyadicWide *n = dyadic_wide_add_signed(ar, mid, 1,
+    dyadic_wide_of_double(ar, step), -1);
+  const DyadicWide *e = dyadic_wide_of_double(ar, eps);
+  const DyadicWide *lo = dyadic_wide_add_signed(ar, n, 1, e, -1);
+  const DyadicWide *hi = dyadic_wide_add_signed(ar, n, 1, e, 1);
+  if (dyadic_wide_cmp(lo, f->lo) > 0 && dyadic_wide_cmp(lo, f->hi) < 0)
+  {
+    int s = ecef_foot_sign(f, lo);
+    if (s <= 0)
+      f->lo = lo;
+    if (s >= 0)
+    {
+      f->hi = lo;
+      f->newton = s == 0;
+      return;
+    }
+  }
+  if (dyadic_wide_cmp(hi, f->lo) > 0 && dyadic_wide_cmp(hi, f->hi) < 0)
+  {
+    int s = ecef_foot_sign(f, hi);
+    if (s >= 0)
+      f->hi = hi;
+    if (s <= 0)
+    {
+      f->lo = hi;
+      f->newton = s == 0;
+    }
+  }
 }
 
 /**
@@ -2964,11 +3090,13 @@ ecef_foot_halve(EcefFoot *f)
  * @details The root w of the quartic of @p f is found by Newton's method,
  * in long doubles from |z| / (1 - e^2), the root of a point on the
  * ellipsoid, then in pairs of doubles, and the bracket
- * [w - |w| 2^-90, w + |w| 2^-90] is proved to lie past |z| and to hold a
- * rising root of the quartic, by its exact sign at both ends, so the one
- * root of #EcefFoot, which the bracket of @p f then holds; a Newton step
- * that lands on another root of the quartic fails that proof. The latitude is
- * atan2(w, p), w signed as z, rounded as the latitude of a vector
+ * [w - |w| 2^-90, w + |w| 2^-90], its ends rounded to pairs of doubles, is
+ * proved to lie past |z| and to hold a rising root of the quartic by its
+ * sign at both ends, read in bounded pairs (#ecef_foot_sign_filter) or
+ * exactly where they cannot tell, so the one root of #EcefFoot, which the
+ * bracket of @p f then holds; a Newton step that lands on another root of
+ * the quartic fails that proof. The latitude is atan2(w, p), w signed as z,
+ * rounded as the latitude of a vector
  * (#ddb_lat_degrees_nearest, the rounder of #ddb_vector_lat_nearest).
  * z is not 0, nor are both x and y.
  */
@@ -3008,35 +3136,47 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
     DDBound P2 = ddb_add(ddb_mul(X, X), ddb_mul(Y, Y));
     DDBound K = ddb_sub(one, E);
     DDBound AE = ddb_mul(A, E), C = ddb_mul(AE, AE);
-    DDBound two = {2.0, 0.0, 0.0};
     W.hi = (double) w;
     W.lo = (double) (w - (long double) W.hi);
     W.e = 0.0;
     for (int i = 0; i < 2; i++)
     {
-      DDBound D = ddb_sub(W, Z), W2 = ddb_mul(W, W);
-      DDBound T = ddb_add(P2, ddb_mul(K, W2));
-      DDBound FW = ddb_sub(ddb_mul(ddb_mul(D, D), T), ddb_mul(C, W2));
-      DDBound FP = ddb_mul(two, ddb_sub(ddb_add(ddb_mul(D, T),
-        ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)));
+      DDBound FW = ecef_foot_ddb_value(P2, K, C, Z, W);
+      DDBound FP = ecef_foot_ddb_slope(P2, K, C, Z, W);
       DDBound step;
       if (! ddb_div(FW, FP, &step))
         return false;
       W = ddb_sub(W, step);
       W.e = 0.0;
     }
-    /* The bracket, proved by the exact sign of the quartic at both ends */
+    /* The bracket, its ends each a pair of doubles held exactly, proved by
+     * the sign of the quartic at both ends */
     double delta = ldexp(fabs(W.hi), -90);
+    DDBound L, H;
+    two_sum(W.hi, W.lo - delta, &L.hi, &L.lo);
+    two_sum(W.hi, W.lo + delta, &H.hi, &H.lo);
+    L.e = H.e = 0.0;
     DyadicWideArena *ar = f->ar;
-    const DyadicWide *mid = dyadic_wide_add_signed(ar,
-      dyadic_wide_of_double(ar, W.hi), 1, dyadic_wide_of_double(ar, W.lo), 1);
-    const DyadicWide *dw = dyadic_wide_of_double(ar, delta);
-    const DyadicWide *lo = dyadic_wide_add_signed(ar, mid, 1, dw, -1);
-    const DyadicWide *hi = dyadic_wide_add_signed(ar, mid, 1, dw, 1);
+    const DyadicWide *lo = dyadic_wide_add_signed(ar,
+      dyadic_wide_of_double(ar, L.hi), 1, dyadic_wide_of_double(ar, L.lo), 1);
+    const DyadicWide *hi = dyadic_wide_add_signed(ar,
+      dyadic_wide_of_double(ar, H.hi), 1, dyadic_wide_of_double(ar, H.lo), 1);
     /* Past |z|, where the root is unique, and rising through it */
-    if (dyadic_wide_cmp(lo, f->z) <= 0 || ecef_foot_sign(f, lo) >= 0 ||
-        ecef_foot_sign(f, hi) <= 0)
+    if (dyadic_wide_cmp(lo, f->z) <= 0)
       return false;
+    int slo = ecef_foot_sign_filter(P2, K, C, Z, L);
+    if (slo == 2)
+      slo = ecef_foot_sign(f, lo);
+    if (slo >= 0)
+      return false;
+    int shi = ecef_foot_sign_filter(P2, K, C, Z, H);
+    if (shi == 2)
+      shi = ecef_foot_sign(f, hi);
+    if (shi <= 0)
+      return false;
+    /* W.lo -+ delta is rounded once, so each end lies within
+     * 2^-53 (|W.lo| + delta) of W -+ delta */
+    delta = delta * (1.0 + 0x1p-50) + fabs(W.lo) * 0x1p-50;
     f->lo = lo;
     f->hi = hi;
     W.e = delta;
@@ -3079,7 +3219,7 @@ ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi, DDBound *r)
  * N = (w - |z|) sqrt(p^2 + w^2) / (e^2 w) (w - |z| = e^2 N sin(lat)), so
  * h = sqrt(p^2 + w^2) - N = (|z| - k w) sqrt(p^2 + w^2) / (e^2 w). The
  * difference |z| - k w, where the cancellation lies, is read exactly at both
- * ends of the bracket, halved (#ecef_foot_halve) until it lies clear of 0
+ * ends of the bracket, narrowed (#ecef_foot_narrow) until it lies clear of 0
  * and within 2^-64 of itself; the rest is bounded in pairs of doubles
  * (#ddb_nearest_double). The height is 0 exactly where the point lies on
  * the ellipsoid, p^2 k + z^2 = a^2 k, read exactly. z is not 0.
@@ -3124,7 +3264,7 @@ ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
       if (narrow)
         break;
     }
-    ecef_foot_halve(f);
+    ecef_foot_narrow(f);
   }
   /* p^2 + w^2 read exactly at both ends of the bracket, w^2 holding it in
    * the range of bounded pairs however small p is */
