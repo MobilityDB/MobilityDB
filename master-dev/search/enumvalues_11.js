@@ -105,7 +105,11 @@ var searchData=
   ['tinstant_102',['TINSTANT',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6ac5b8528885e706d7f3d75e2618a1cebe',1,'meos.h']]],
   ['tnumbertype_103',['TNUMBERTYPE',['../meos_2include_2temporal_2temporal_8h_ac8403a67349a4b7270327a29cf9c250b.html#ac8403a67349a4b7270327a29cf9c250baa8d3d7630e95b70b64efada552e6800c',1,'temporal.h']]],
   ['touches_104',['TOUCHES',['../meos__internal__geo_8h_a24b4bb83270bd2149778ccb5712f264c.html#a24b4bb83270bd2149778ccb5712f264ca630af0842498f31e9688a9e2308ba459',1,'meos_internal_geo.h']]],
-  ['tsequence_105',['TSEQUENCE',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6a7894bcf0641b04fbf63f9a20ae353380',1,'meos.h']]],
-  ['tsequenceset_106',['TSEQUENCESET',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6ab2d79497ceb3f1491d299f44c389031c',1,'meos.h']]],
-  ['tspatialtype_107',['TSPATIALTYPE',['../meos_2include_2temporal_2temporal_8h_ac8403a67349a4b7270327a29cf9c250b.html#ac8403a67349a4b7270327a29cf9c250ba4a3b32092d936f6b8d555ea2b7efec23',1,'temporal.h']]]
+  ['trgeo_5fbodies_5fapart_105',['TRGEO_BODIES_APART',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2a6997913110b78a75d2ec90e05d6563b9',1,'trgeo_utils.h']]],
+  ['trgeo_5fbodies_5fcongruent_106',['TRGEO_BODIES_CONGRUENT',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2a1632d3e842b75488f12ba3cf271e06f7',1,'trgeo_utils.h']]],
+  ['trgeo_5fbodies_5fdegenerate_107',['TRGEO_BODIES_DEGENERATE',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2ae5901d0123f55632d6bae797db60c35c',1,'trgeo_utils.h']]],
+  ['trgeo_5fbodies_5fsame_108',['TRGEO_BODIES_SAME',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2a944d5a4d76a1dada14db4211fd6e1c03',1,'trgeo_utils.h']]],
+  ['tsequence_109',['TSEQUENCE',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6a7894bcf0641b04fbf63f9a20ae353380',1,'meos.h']]],
+  ['tsequenceset_110',['TSEQUENCESET',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6ab2d79497ceb3f1491d299f44c389031c',1,'meos.h']]],
+  ['tspatialtype_111',['TSPATIALTYPE',['../meos_2include_2temporal_2temporal_8h_ac8403a67349a4b7270327a29cf9c250b.html#ac8403a67349a4b7270327a29cf9c250ba4a3b32092d936f6b8d555ea2b7efec23',1,'temporal.h']]]
 ];

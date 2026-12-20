@@ -29,6 +29,7 @@ var searchData=
   ['pose3dturndating_26',['Pose3dTurnDating',['../structPose3dTurnDating.html',1,'']]],
   ['pose3dturnratio_27',['Pose3dTurnRatio',['../structPose3dTurnRatio.html',1,'']]],
   ['pose3dturnratios_28',['Pose3dTurnRatios',['../structPose3dTurnRatios.html',1,'']]],
-  ['posechain_29',['PoseChain',['../structPoseChain.html',1,'']]],
-  ['posemeetplace_30',['PoseMeetPlace',['../structPoseMeetPlace.html',1,'']]]
+  ['poseangleroot_29',['PoseAngleRoot',['../structPoseAngleRoot.html',1,'']]],
+  ['posechain_30',['PoseChain',['../structPoseChain.html',1,'']]],
+  ['posemeetplace_31',['PoseMeetPlace',['../structPoseMeetPlace.html',1,'']]]
 ];
