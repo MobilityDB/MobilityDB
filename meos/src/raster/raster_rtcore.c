@@ -6181,7 +6181,7 @@ raster_union_combinefn(RasterUnionState *state1,
  * parts as PostGIS's `RASTER_union_finalfn` computes them. The state is
  * freed, as #raster_same_alignment_finalfn frees its own. A NULL state, an
  * aggregate over no raster, answers NULL
- * @param[in] state Aggregate state @nullable
+ * @param[in] state Aggregate state @nullable @freed
  * @errval NULL
  * @csqlfn #Raster_union_finalfn()
  */
