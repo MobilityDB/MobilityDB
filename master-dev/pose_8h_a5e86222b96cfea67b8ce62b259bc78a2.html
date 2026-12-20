@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: ecef_to_geodetic</title>
+<title>MobilityDB: pose_compose_values</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -90,7 +90,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a38778bf0b89768508802e72e938992b1.html#a38778bf0b89768508802e72e938992b1">datum_pose_round</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_afdba1299a0759707e856f27db9a05755.html#afdba1299a0759707e856f27db9a05755">datum_pose_yaw</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a2c1fdb9ba7f48d9850b7825010cf8e53.html#a2c1fdb9ba7f48d9850b7825010cf8e53">DatumGetPoseP</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="pose_8h_ab2fc658b1a98c49c0ce53044196450fc.html#ab2fc658b1a98c49c0ce53044196450fc">ecef_to_geodetic</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="pose_8h_a4a5a1f71b7c7717cb9daeedfbd5a3296.html#a4a5a1f71b7c7717cb9daeedfbd5a3296">ecef_to_geodetic</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a37021c63fcd4a3fc6b5ed25474c10a5e.html#a37021c63fcd4a3fc6b5ed25474c10a5e">ensure_valid_pose_geo</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_aff587c1c5a49009a64d6daf4ccb813b1.html#aff587c1c5a49009a64d6daf4ccb813b1">ensure_valid_pose_pose</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a289930eb39d17501c84e8cb03a75a7e2.html#a289930eb39d17501c84e8cb03a75a7e2">ensure_valid_pose_stbox</a></td></tr>
@@ -108,7 +108,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pose_8h_ac34cc3e1ed16ed491235d9e6c8c9b955.html#ac34cc3e1ed16ed491235d9e6c8c9b955">pose3d_turn_meet_place</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a741cd115b7182a53cbce5aadf1f7d439.html#a741cd115b7182a53cbce5aadf1f7d439">pose3d_turn_ratio_norms</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a9e6a2ad6dfef0e0ceb3c97bdcf7817ad.html#a9e6a2ad6dfef0e0ceb3c97bdcf7817ad">pose_collinear</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="pose_8h_a5173800fc567e71a6584dce11e05791e.html#a5173800fc567e71a6584dce11e05791e">pose_compose_values</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="pose_8h_a5e86222b96cfea67b8ce62b259bc78a2.html#a5e86222b96cfea67b8ce62b259bc78a2">pose_compose_values</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_aa4ed76429b0163d63451bd86db48ae42.html#aa4ed76429b0163d63451bd86db48ae42">pose_distance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_aa361700c4f1ab0436a74163261496a5e.html#aa361700c4f1ab0436a74163261496a5e">pose_enu_to_ecef_quaternion</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose_8h_a00e4a35ef320d31c5fdcf0b278eb061d.html#a00e4a35ef320d31c5fdcf0b278eb061d">pose_geo_distance</a></td></tr>
@@ -144,53 +144,41 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ab2fc658b1a98c49c0ce53044196450fc" name="ab2fc658b1a98c49c0ce53044196450fc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab2fc658b1a98c49c0ce53044196450fc">&#9670;&#160;</a></span>ecef_to_geodetic()</h2>
+<a id="a5e86222b96cfea67b8ce62b259bc78a2" name="a5e86222b96cfea67b8ce62b259bc78a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5e86222b96cfea67b8ce62b259bc78a2">&#9670;&#160;</a></span>pose_compose_values()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void ecef_to_geodetic </td>
+          <td class="memname">bool pose_compose_values </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structSPHEROID.html">SPHEROID</a> *&#160;</td>
-          <td class="paramname"><em>s</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>parent</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>X</em>, </td>
+          <td class="paramtype">const double *&#160;</td>
+          <td class="paramname"><em>child</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>Y</em>, </td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>hasz</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>Z</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>lon</em>, </td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>geodetic</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>lat</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>h</em>&#160;</td>
+          <td class="paramname"><em>result</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -200,16 +188,19 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Convert geocentric Cartesian coordinates into a geographic position. </p>
-<p >Uses Bowring's formula, whose one pass is exact to well below a micrometre for any point at terrestrial altitude. The ellipsoid is an argument; <a class="el" href="pose__geopose_8c_a8a2e20c17acc8740c72b2eda8ca3a4ff.html#a8a2e20c17acc8740c72b2eda8ca3a4ff" title="Convert Earth-Centred Earth-Fixed Cartesian coordinates to WGS-84 geographic coordinates.">geopose_ecef_to_geodetic</a> is the WGS-84 form that the GeoPose reader keeps </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Compose a parent pose with a child pose expressed in the parent's frame, writing the result in the frame of the parent. </p>
+<p >This is the rigid composition every frame relationship rests on: a chain folds it from the outside in, and <a class="el" href="group__meos__pose__base__transf_gaca1489c7e93da24689d1374f268aca02.html#gaca1489c7e93da24689d1374f268aca02" title="Return the composition of two poses.">pose_compose()</a> answers it for two poses. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">s</td><td>Ellipsoid </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">X,Y,Z</td><td>Geocentric coordinates in metres </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">lon,lat</td><td>Longitude and latitude in degrees </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">h</td><td>Height above the ellipsoid in metres </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">parent</td><td>Values of the parent link, already composed </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">child</td><td>Values of the child link </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">hasz</td><td>True when the chain is three-dimensional </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">geodetic</td><td>True when the outer frame of the chain is geographic </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">result</td><td>Values of the composed link </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>False where the composed position is refused (<a class="el" href="meos_2src_2pose_2pose_8c_a4a5a1f71b7c7717cb9daeedfbd5a3296.html#a4a5a1f71b7c7717cb9daeedfbd5a3296" title="Convert geocentric Cartesian coordinates into a geographic position and return true,...">ecef_to_geodetic</a>), true otherwise</dd></dl>
+<p>In a projected frame the composition is the ordinary rigid one, the child's translation rotated by the parent's orientation and added to the parent's position. In a geographic frame the parent's position is in degrees while the child's translation is in metres along the local East-North-Up axes, so the sum is taken in geocentric coordinates, which is exact and needs no projection. </p>
 
 </div>
 </div>

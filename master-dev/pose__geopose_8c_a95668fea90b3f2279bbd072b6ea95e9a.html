@@ -81,15 +81,13 @@ $(function() {
         <table>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_ac09675e386b7fdb20bdc8d55f30cf6d0.html#ac09675e386b7fdb20bdc8d55f30cf6d0">geopose_anchor_from_instant</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a50a70974a0b17debd2c92a1ea130e4b3.html#a50a70974a0b17debd2c92a1ea130e4b3">geopose_anchor_from_json</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="pose__geopose_8c_a07b46b4aca0c962ee19989c8c8a3150f.html#a07b46b4aca0c962ee19989c8c8a3150f">geopose_anchor_position</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="pose__geopose_8c_a95668fea90b3f2279bbd072b6ea95e9a.html#a95668fea90b3f2279bbd072b6ea95e9a">geopose_anchor_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a2e0ff3893134f01e54b1004bccc60bf7.html#a2e0ff3893134f01e54b1004bccc60bf7">geopose_anchor_rotation</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_ab6bc31dbf13e57f5bd8505a940eeaaa2.html#ab6bc31dbf13e57f5bd8505a940eeaaa2">geopose_anchor_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a8ec599cd19b3628880626dd727ee509f.html#a8ec599cd19b3628880626dd727ee509f">geopose_anchor_translation</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_aa784c2bec35eff6ca564a6835b76f793.html#aa784c2bec35eff6ca564a6835b76f793">GEOPOSE_AUTHORITY</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_aeffccc768e27e39201eeecb29731df51.html#aeffccc768e27e39201eeecb29731df51">geopose_crs_is_geographic</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a2e2a45e6a35b10562668f2aecd50b270.html#a2e2a45e6a35b10562668f2aecd50b270">GEOPOSE_DEG2RAD</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a4ea8b393488e31645f0a0cc10a22fe29.html#a4ea8b393488e31645f0a0cc10a22fe29">geopose_ecef_height</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a8a2e20c17acc8740c72b2eda8ca3a4ff.html#a8a2e20c17acc8740c72b2eda8ca3a4ff">geopose_ecef_to_geodetic</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pose__geopose_8c_a8412aeaff87a87150f20eea6a5dfa7da.html#a8412aeaff87a87150f20eea6a5dfa7da">geopose_find_member</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__geopose_ga96dc498b3f2491ad2d010c1be7857f01.html#ga96dc498b3f2491ad2d010c1be7857f01">geopose_frame</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pose__base__geopose_ga32a768a0dc9664462444f4eeb4dcbc76.html#ga32a768a0dc9664462444f4eeb4dcbc76">geopose_frame_is_geographic</a></td></tr>
@@ -159,8 +157,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a07b46b4aca0c962ee19989c8c8a3150f" name="a07b46b4aca0c962ee19989c8c8a3150f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a07b46b4aca0c962ee19989c8c8a3150f">&#9670;&#160;</a></span>geopose_anchor_position()</h2>
+<a id="a95668fea90b3f2279bbd072b6ea95e9a" name="a95668fea90b3f2279bbd072b6ea95e9a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a95668fea90b3f2279bbd072b6ea95e9a">&#9670;&#160;</a></span>geopose_anchor_position()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -169,7 +167,7 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void geopose_anchor_position </td>
+          <td class="memname">static bool geopose_anchor_position </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structGeoPoseAnchor.html">GeoPoseAnchor</a> *&#160;</td>
           <td class="paramname"><em>anchor</em>, </td>
@@ -196,13 +194,13 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>lat_rad</em>, </td>
+          <td class="paramname"><em>lon</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>lon_rad</em>, </td>
+          <td class="paramname"><em>lat</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -223,8 +221,8 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Return the geographic coordinates of a translation expressed in the anchor's LTP-ENU frame. </p>
-<p >Inverse of <code>geopose_anchor_translation</code>. </p>
+<p>Return in <code>lon</code>, <code>lat</code> and <code>h</code> the geographic coordinates in degrees and metres of a translation expressed in the anchor's LTP-ENU frame and true, or false where the position is refused, raising the error. </p>
+<p >Inverse of <code>geopose_anchor_translation:</code> the geocentric position is read back on the ellipsoid <a class="el" href="pose__geopose_8c_ae1b2f84c60db04be35da7e7df552f528.html#ae1b2f84c60db04be35da7e7df552f528" title="Convert WGS-84 geographic coordinates to Earth-Centred Earth-Fixed Cartesian coordinates.">geopose_geodetic_to_ecef</a> maps with, each coordinate the double nearest its exact value (<a class="el" href="geo__funcs_8h_a3e9bc1884e2e57d8b1f8a03636a998dc.html#a3e9bc1884e2e57d8b1f8a03636a998dc" title="Set lon, lat and h to the doubles nearest the geodetic longitude and latitude in degrees and the heig...">ecef_geodetic_nearest</a>) </p>
 
 </div>
 </div>
