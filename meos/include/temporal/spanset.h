@@ -45,11 +45,11 @@
 
 /* General functions */
 
-extern bool ensure_spanset_isof_type(const SpanSet *ss, MeosType spansettype);
-extern bool ensure_same_spanset_type(const SpanSet *ss1, const SpanSet *ss2);
-extern bool ensure_same_spanset_span_type(const SpanSet *ss, const Span *s);
-extern bool ensure_valid_spanset_span(const SpanSet *ss, const Span *s);
-extern bool ensure_valid_spanset_spanset(const SpanSet *ss1,
+pg_nodiscard extern bool ensure_spanset_isof_type(const SpanSet *ss, MeosType spansettype);
+pg_nodiscard extern bool ensure_same_spanset_type(const SpanSet *ss1, const SpanSet *ss2);
+pg_nodiscard extern bool ensure_same_spanset_span_type(const SpanSet *ss, const Span *s);
+pg_nodiscard extern bool ensure_valid_spanset_span(const SpanSet *ss, const Span *s);
+pg_nodiscard extern bool ensure_valid_spanset_spanset(const SpanSet *ss1,
   const SpanSet *ss2);
 
 extern bool spanset_find_value(const SpanSet *ss, Datum v, int *loc);

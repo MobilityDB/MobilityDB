@@ -79,9 +79,9 @@ struct Pcpatch
  * Validity helpers
  *****************************************************************************/
 
-extern bool ensure_finite_pcpatch(const Pcpatch *pa);
-extern bool ensure_same_pcid_pcpatch(const Pcpatch *pa1, const Pcpatch *pa2);
-extern bool ensure_valid_pcpatchset_pcpatch(const Set *s, const Pcpatch *pa);
+pg_nodiscard extern bool ensure_finite_pcpatch(const Pcpatch *pa);
+pg_nodiscard extern bool ensure_same_pcid_pcpatch(const Pcpatch *pa1, const Pcpatch *pa2);
+pg_nodiscard extern bool ensure_valid_pcpatchset_pcpatch(const Set *s, const Pcpatch *pa);
 
 /*****************************************************************************
  * Internal byte-level helpers

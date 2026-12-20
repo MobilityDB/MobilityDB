@@ -79,9 +79,9 @@ typedef struct
 
 /* General functions */
 
-extern bool ensure_span_isof_type(const Span *s, MeosType spantype);
-extern bool ensure_span_isof_basetype(const Span *s, MeosType basetype);
-extern bool ensure_finite_span_bounds(const Span *s);
+pg_nodiscard extern bool ensure_span_isof_type(const Span *s, MeosType spantype);
+pg_nodiscard extern bool ensure_span_isof_basetype(const Span *s, MeosType basetype);
+pg_nodiscard extern bool ensure_finite_span_bounds(const Span *s);
 /**
  * @brief Return true if two spans have the same type
  */
@@ -94,7 +94,7 @@ span_type_is_same(const Span *s1, const Span *s2)
 /**
  * @brief Ensure that two spans have the same type
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_same_span_type(const Span *s1, const Span *s2)
 {
   if (span_type_is_same(s1, s2))
@@ -108,7 +108,7 @@ ensure_same_span_type(const Span *s1, const Span *s2)
 /**
  * @brief Ensure that two spans are valid
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_valid_span_span(const Span *s1, const Span *s2)
 {
   VALIDATE_NOT_NULL(s1, false); VALIDATE_NOT_NULL(s2, false);
@@ -123,8 +123,8 @@ extern uint8_t *span_sortkey_body(const Span *s, uint8_t *out);
 extern int span_bound_qsort_cmp(const void *s1, const void *s2);
 extern int span_lower_cmp(const Span *s1, const Span *s2);
 extern int span_upper_cmp(const Span *s1, const Span *s2);
-extern bool ensure_span_bound_has_next(Datum value, MeosType basetype);
-extern bool ensure_finite_span_value(Datum value, MeosType basetype);
+pg_nodiscard extern bool ensure_span_bound_has_next(Datum value, MeosType basetype);
+pg_nodiscard extern bool ensure_finite_span_value(Datum value, MeosType basetype);
 extern Datum span_decr_bound(Datum upper, MeosType basetype);
 extern Datum span_incr_bound(Datum upper, MeosType basetype);
 extern Span *spanarr_normalize(Span *spans, int count, bool sort,

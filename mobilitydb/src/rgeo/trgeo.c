@@ -267,8 +267,6 @@ Trgeometry_inst_constructor(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   Pose *pose = PG_GETARG_POSE_P(1);
-  ensure_not_empty(gs);
-  ensure_has_not_M_geo(gs);
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(2);
   TInstant *result = trgeometryinst_make(gs, pose, t);
   PG_FREE_IF_COPY(gs, 0);

@@ -1705,7 +1705,7 @@ tsequenceset_from_mfjson(json_object *mfjson, bool spatial, int32 srid,
  * @param[in] typestr MFJSON type string
  */
 
-static bool
+pg_nodiscard static bool
 ensure_temptype_mfjson(const char *typestr)
 {
   if (strcmp(typestr, "MovingBoolean") != 0 &&
@@ -2151,8 +2151,9 @@ double_from_wkb_state(meos_wkb_parse_state *s)
   double d = 0;
   read_wkb_value(s, &d, MEOS_WKB_DOUBLE_SIZE);
   /* A number that is not finite is refused as #wkb_parse_state_check
-   * refuses a short buffer: the error is raised and the reader goes on */
-  ensure_finite(d);
+   * refuses a short buffer: the error is raised and the state is marked */
+  if (! ensure_finite(d))
+    s->error = true;
   return d;
 }
 

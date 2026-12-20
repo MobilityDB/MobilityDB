@@ -75,12 +75,12 @@ rewrites:
   - pattern: '^\s*PG_FREE_IF_COPY\([^)]*\)\s*;\s*$'
     replace: ""
 
-  # `h3_assert(expr);` → `ensure_h3_success(expr);`, which raises the
-  # error h3-pg's h3_assert raises: the code libh3 returns and its
-  # description. The destination of the call keeps its zero initializer
-  # when the error handler returns.
+  # `h3_assert(expr);` → `if (! ensure_h3_success(expr)) return 0;`, which
+  # raises the error h3-pg's h3_assert raises, the code libh3 returns and
+  # its description, and returns zero, the error value of every scalar
+  # result (false, H3_NULL, a count), when the error handler returns.
   - pattern: '^(\s*)h3_assert\(([^;]+)\)\s*;\s*$'
-    replace: "ensure_h3_success(\\2);"
+    replace: "if (! ensure_h3_success(\\2))\n  return 0;"
 
 # A function whose body uses a token no rule here handles is listed in
 # opt-out.yaml, skipped by the extractor and written by hand in

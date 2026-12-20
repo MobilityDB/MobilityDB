@@ -1413,11 +1413,11 @@ extern int relate_arc_arc_points(const Edge *a, const Edge *b, double x[2],
   double y[2], bool *overlap);
 
 extern int32_t srid_geodetic_default(int32_t srid, bool geodetic);
-extern bool ensure_srid_is_latlong(int32_t srid);
-extern bool ensure_geodetic_geo(const GSERIALIZED *gs);
-extern bool ensure_not_geodetic_geo(const GSERIALIZED *gs);
-extern bool ensure_geodetic(int16 flags);
-extern bool ensure_not_geodetic(int16 flags);
+pg_nodiscard extern bool ensure_srid_is_latlong(int32_t srid);
+pg_nodiscard extern bool ensure_geodetic_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_not_geodetic_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_geodetic(int16 flags);
+pg_nodiscard extern bool ensure_not_geodetic(int16 flags);
 /**
  * @brief Return true if two temporal values have the same geodetic flag
  * @details A value without X dimension states no geodetic flag
@@ -1432,7 +1432,7 @@ geodetic_is_same(int16 flags1, int16 flags2)
 /**
  * @brief Ensure that two temporal values have the same geodetic flag
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_same_geodetic(int16 flags1, int16 flags2)
 {
   if (geodetic_is_same(flags1, flags2))
@@ -1441,10 +1441,10 @@ ensure_same_geodetic(int16 flags1, int16 flags2)
     "Operation on mixed planar and geodetic coordinates");
   return false;
 }
-extern bool ensure_same_geodetic_geo(const GSERIALIZED *gs1,
+pg_nodiscard extern bool ensure_same_geodetic_geo(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2);
-extern bool ensure_srid_known(int32_t srid);
-extern bool ensure_srid_valid(int32_t srid);
+pg_nodiscard extern bool ensure_srid_known(int32_t srid);
+pg_nodiscard extern bool ensure_srid_valid(int32_t srid);
 /**
  * @brief Return true if two values have the same SRID
  */
@@ -1457,7 +1457,7 @@ srid_is_same(int32_t srid1, int32_t srid2)
 /**
  * @brief Ensure that two values have the same SRID
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_same_srid(int32_t srid1, int32_t srid2)
 {
   if (srid_is_same(srid1, srid2))
@@ -1466,19 +1466,19 @@ ensure_same_srid(int32_t srid1, int32_t srid2)
     "Operation on mixed SRID");
   return false;
 }
-extern bool ensure_same_srid_geoarr(const GSERIALIZED **geoms, int count);
-extern bool ensure_srid_reconcile(int32_t srid1, int32_t srid2, int32_t *result);
-extern bool ensure_same_dimensionality(int16 flags1, int16 flags2);
-extern bool ensure_same_spatial_dimensionality(int16 flags1, int16 flags2);
-extern bool ensure_has_Z_geo(const GSERIALIZED *gs);
-extern bool ensure_has_not_Z_geo(const GSERIALIZED *gs);
-extern bool ensure_has_M_geo(const GSERIALIZED *gs);
-extern bool ensure_has_not_M_geo(const GSERIALIZED *gs);
-extern bool ensure_point_type(const GSERIALIZED *gs);
-extern bool ensure_line_type(const GSERIALIZED *gs);
-extern bool ensure_mline_type(const GSERIALIZED *gs);
-extern bool ensure_not_empty(const GSERIALIZED *gs);
-extern bool ensure_finite_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_same_srid_geoarr(const GSERIALIZED **geoms, int count);
+pg_nodiscard extern bool ensure_srid_reconcile(int32_t srid1, int32_t srid2, int32_t *result);
+pg_nodiscard extern bool ensure_same_dimensionality(int16 flags1, int16 flags2);
+pg_nodiscard extern bool ensure_same_spatial_dimensionality(int16 flags1, int16 flags2);
+pg_nodiscard extern bool ensure_has_Z_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_has_not_Z_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_has_M_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_has_not_M_geo(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_point_type(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_line_type(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_mline_type(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_not_empty(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_finite_geo(const GSERIALIZED *gs);
 /** @brief Magnitude of a coordinate from which a difference of two can
  * leave the safe range of the distance kernels (#geom_distance2d) */
 #define GEO_FAR_MAGNITUDE 0x1p1019
@@ -1491,7 +1491,7 @@ extern LWGEOM **lwpointarr_remove_duplicates(LWGEOM **points, int count,
   int *newcount);
 extern LWGEOM *lwpointarr_make_trajectory(LWGEOM **points, int count,
   interpType interp);
-extern bool ensure_valid_geo_geo(const GSERIALIZED *gs1,
+pg_nodiscard extern bool ensure_valid_geo_geo(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2);
 extern int geopoint_cmp(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern size_t geo_sortkey_size(const GSERIALIZED *gs);
@@ -1512,7 +1512,7 @@ extern GSERIALIZED *geo_serialize(const LWGEOM *geom);
 extern GSERIALIZED *geo_force2d_intl(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_force3d_intl(const GSERIALIZED *gs, double zvalue);
 extern bool circle_type(const GSERIALIZED *gs);
-extern bool ensure_circle_type(const GSERIALIZED *gs);
+pg_nodiscard extern bool ensure_circle_type(const GSERIALIZED *gs);
 extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
 extern GSERIALIZED *geocircle_make(double x, double y, double radius,

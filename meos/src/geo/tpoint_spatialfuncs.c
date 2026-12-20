@@ -2966,7 +2966,7 @@ geomeas_tpointinst(const LWGEOM *geom)
  * function lwgeom_is_trajectory causes discrepancies with regression tests
  * due to the error message that varies across PostGIS versions.
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_trajectory(const LWGEOM *geom, bool hasz, bool discrete)
 {
   assert(geom->type != MULTIPOINTTYPE || geom->type != MULTILINETYPE);

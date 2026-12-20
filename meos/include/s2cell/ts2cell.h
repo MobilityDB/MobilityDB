@@ -60,20 +60,20 @@
  * @brief Ensure a (ts2cell, ts2cell) operand pair is safe to combine — both
  * are the right temptype and are synchronisable.
  */
-extern bool ensure_valid_ts2cell_ts2cell(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_ts2cell_ts2cell(const Temporal *temp1,
   const Temporal *temp2);
 
 /**
  * @brief Ensure a (ts2cell, s2cell) pair — the bare `S2CellId` is validated
  * for encoding a cell, zero being the canonical invalid sentinel.
  */
-extern bool ensure_valid_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
+pg_nodiscard extern bool ensure_valid_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
 
 /**
  * @brief Ensure a (ts2cell, tgeogpoint) pair — used by the geodetic point
  * bridges.
  */
-extern bool ensure_valid_ts2cell_tgeogpoint(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_ts2cell_tgeogpoint(const Temporal *temp1,
   const Temporal *temp2);
 
 /*****************************************************************************

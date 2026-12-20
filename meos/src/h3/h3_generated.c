@@ -55,7 +55,8 @@ bool
 h3_are_neighbor_cells_meos(H3Index origin, H3Index destination)
 {
   int neighboring = {0};
-  ensure_h3_success(areNeighborCells(origin, destination, &neighboring));
+  if (! ensure_h3_success(areNeighborCells(origin, destination, &neighboring)))
+    return 0;
   return neighboring;
 }
 
@@ -68,7 +69,8 @@ H3Index
 h3_cells_to_directed_edge_meos(H3Index origin, H3Index destination)
 {
   H3Index edge = {0};
-  ensure_h3_success(cellsToDirectedEdge(origin, destination, &edge));
+  if (! ensure_h3_success(cellsToDirectedEdge(origin, destination, &edge)))
+    return 0;
   return edge;
 }
 
@@ -91,7 +93,8 @@ H3Index
 h3_get_directed_edge_origin_meos(H3Index edge)
 {
   H3Index origin = {0};
-  ensure_h3_success(getDirectedEdgeOrigin(edge, &origin));
+  if (! ensure_h3_success(getDirectedEdgeOrigin(edge, &origin)))
+    return 0;
   return origin;
 }
 
@@ -103,7 +106,8 @@ H3Index
 h3_get_directed_edge_destination_meos(H3Index edge)
 {
   H3Index destination = {0};
-  ensure_h3_success(getDirectedEdgeDestination(edge, &destination));
+  if (! ensure_h3_success(getDirectedEdgeDestination(edge, &destination)))
+    return 0;
   return destination;
 }
 
@@ -115,7 +119,8 @@ H3Index
 h3_cell_to_parent_meos(H3Index origin, int32 resolution)
 {
   H3Index parent = {0};
-  ensure_h3_success(cellToParent(origin, resolution, &parent));
+  if (! ensure_h3_success(cellToParent(origin, resolution, &parent)))
+    return 0;
   return parent;
 }
 
@@ -128,7 +133,8 @@ H3Index
 h3_cell_to_center_child_meos(H3Index origin, int32 resolution)
 {
   H3Index child = {0};
-  ensure_h3_success(cellToCenterChild(origin, resolution, &child));
+  if (! ensure_h3_success(cellToCenterChild(origin, resolution, &child)))
+    return 0;
   return child;
 }
 
@@ -140,7 +146,8 @@ int64
 h3_cell_to_child_pos_meos(H3Index child, int32 parentRes)
 {
   int64_t childPos = {0};
-  ensure_h3_success(cellToChildPos(child, parentRes, &childPos));
+  if (! ensure_h3_success(cellToChildPos(child, parentRes, &childPos)))
+    return 0;
   return childPos;
 }
 
@@ -152,7 +159,8 @@ H3Index
 h3_child_pos_to_cell_meos(int64 childPos, H3Index parent, int32 childRes)
 {
   H3Index child = {0};
-  ensure_h3_success(childPosToCell(childPos, parent, childRes, &child));
+  if (! ensure_h3_success(childPosToCell(childPos, parent, childRes, &child)))
+    return 0;
   return child;
 }
 
@@ -214,7 +222,8 @@ int64
 h3_get_num_cells_meos(int32 resolution)
 {
   int64_t cells = {0};
-  ensure_h3_success(getNumCells(resolution, &cells));
+  if (! ensure_h3_success(getNumCells(resolution, &cells)))
+    return 0;
   return cells;
 }
 
@@ -230,7 +239,8 @@ int64
 h3_grid_distance_meos(H3Index originIndex, H3Index h3Index)
 {
   int64_t distance = {0};
-  ensure_h3_success(gridDistance(originIndex, h3Index, &distance));
+  if (! ensure_h3_success(gridDistance(originIndex, h3Index, &distance)))
+    return 0;
   return distance;
 }
 
@@ -242,7 +252,8 @@ H3Index
 h3_cell_to_vertex_meos(H3Index cell, int32 vertexNum)
 {
   H3Index vertex = {0};
-  ensure_h3_success(cellToVertex(cell, vertexNum, &vertex));
+  if (! ensure_h3_success(cellToVertex(cell, vertexNum, &vertex)))
+    return 0;
   return vertex;
 }
 

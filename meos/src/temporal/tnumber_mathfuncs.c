@@ -995,28 +995,6 @@ tnumber_abs(const Temporal *temp)
  *****************************************************************************/
 
 /**
- * @brief Return the delta value of two numbers
- * @details The difference of two numbers can exceed the largest one, which
- * raises an error, as PostgreSQL does and as #datum_sub does
- */
-static Datum
-delta_value(Datum value1, Datum value2, MeosType basetype)
-{
-  assert(basetype == T_INT4 || basetype == T_INT8 || basetype == T_FLOAT8);
-  if (basetype == T_INT4)
-    return Int32GetDatum(minus_int32_int32(DatumGetInt32(value2),
-      DatumGetInt32(value1)));
-  else if (basetype == T_INT8)
-    return Int64GetDatum(minus_int64_int64(DatumGetInt64(value2),
-      DatumGetInt64(value1)));
-  /* basetype == T_FLOAT8: the difference of two finite floats can exceed the
-   * largest one */
-  double result = DatumGetFloat8(value2) - DatumGetFloat8(value1);
-  ensure_finite_result(result);
-  return Float8GetDatum(result);
-}
-
-/**
  * @ingroup meos_internal_temporal_math
  * @brief Return the delta value of a temporal number sequence
  */
@@ -1039,7 +1017,9 @@ tnumberseq_delta_value(const TSequence *seq)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     Datum value2 = tinstant_value_p(inst2);
-    delta = delta_value(value1, value2, basetype);
+    /* The difference can exceed the largest number, which raises an error,
+     * as PostgreSQL does (#datum_sub) */
+    delta = datum_sub(value2, value1, basetype);
     instants[i - 1] = tinstant_make(delta, seq->temptype, inst1->t);
     inst1 = inst2;
     value1 = value2;

@@ -114,8 +114,8 @@ trgeoinst_tposeinst(const TInstant *inst)
 static bool
 trgeoinst_make_valid(const GSERIALIZED *gs, const Pose *pose)
 {
-  ensure_not_empty(gs);
-  ensure_has_not_M_geo(gs);
+  if (! ensure_not_empty(gs) || ! ensure_has_not_M_geo(gs))
+    return false;
   int geomtype = gserialized_get_type(gs);
   bool hasZ = MEOS_FLAGS_GET_Z(pose->flags);
   int32_t srid_geom = gserialized_get_srid(gs);

@@ -424,7 +424,7 @@ typedef bool (*tpfunc_temp_inside)(Datum, Datum, Datum, Datum, Datum, bool);
 /**
  * @brief Ensure that a MEOS type has X dimension
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_has_X(MeosType type, int16 flags)
 {
   if (MEOS_FLAGS_GET_X(flags))
@@ -437,7 +437,7 @@ ensure_has_X(MeosType type, int16 flags)
 /**
  * @brief Ensure that a MEOS type has Z dimension
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_has_Z(MeosType type, int16 flags)
 {
   if (MEOS_FLAGS_GET_Z(flags))
@@ -450,7 +450,7 @@ ensure_has_Z(MeosType type, int16 flags)
 /**
  * @brief Ensure that a MEOS type has T dimension
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_has_T(MeosType type, int16 flags)
 {
   if (MEOS_FLAGS_GET_T(flags))
@@ -459,16 +459,16 @@ ensure_has_T(MeosType type, int16 flags)
     "The %s must have T dimension", meostype_name(type));
   return false;
 }
-extern bool ensure_has_not_Z(MeosType type, int16 flags);
-extern bool ensure_not_null(const void *ptr);
-extern bool ensure_one_not_null(const void *ptr1, const void *ptr2);
-extern bool ensure_one_true(bool hasshift, bool haswidth);
-extern bool ensure_valid_interp(MeosType temptype, interpType interp);
-extern bool ensure_continuous_interp(const Temporal *temp);
-extern bool ensure_same_interp(const Temporal *temp1, const Temporal *temp2);
-extern bool ensure_same_continuous_interp(int16 flags1, int16 flags2);
-extern bool ensure_linear_interp(int16 flags);
-extern bool ensure_nonlinear_interp(int16 flags);
+pg_nodiscard extern bool ensure_has_not_Z(MeosType type, int16 flags);
+pg_nodiscard extern bool ensure_not_null(const void *ptr);
+pg_nodiscard extern bool ensure_one_not_null(const void *ptr1, const void *ptr2);
+pg_nodiscard extern bool ensure_one_true(bool hasshift, bool haswidth);
+pg_nodiscard extern bool ensure_valid_interp(MeosType temptype, interpType interp);
+pg_nodiscard extern bool ensure_continuous_interp(const Temporal *temp);
+pg_nodiscard extern bool ensure_same_interp(const Temporal *temp1, const Temporal *temp2);
+pg_nodiscard extern bool ensure_same_continuous_interp(int16 flags1, int16 flags2);
+pg_nodiscard extern bool ensure_linear_interp(int16 flags);
+pg_nodiscard extern bool ensure_nonlinear_interp(int16 flags);
 /**
  * @brief Return true if two temporal values have at least one common
  * dimension
@@ -483,7 +483,7 @@ dimension_is_common(int16 flags1, int16 flags2)
 /**
  * @brief Ensure that two temporal values have at least one common dimension
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_common_dimension(int16 flags1, int16 flags2)
 {
   if (dimension_is_common(flags1, flags2))
@@ -492,24 +492,24 @@ ensure_common_dimension(int16 flags1, int16 flags2)
     "The temporal values must have at least one common dimension");
   return false;
 }
-extern bool ensure_temporal_isof_type(const Temporal *temp, MeosType type);
-extern bool ensure_temporal_isof_basetype(const Temporal *temp,
+pg_nodiscard extern bool ensure_temporal_isof_type(const Temporal *temp, MeosType type);
+pg_nodiscard extern bool ensure_temporal_isof_basetype(const Temporal *temp,
   MeosType basetype);
-extern bool ensure_temporal_isof_subtype(const Temporal *temp,
+pg_nodiscard extern bool ensure_temporal_isof_subtype(const Temporal *temp,
   tempSubtype type);
-extern bool ensure_same_temporal_type(const Temporal *temp1,
+pg_nodiscard extern bool ensure_same_temporal_type(const Temporal *temp1,
   const Temporal *temp2);
 
-extern bool ensure_valid_tnumber_numspan(const Temporal *temp, const Span *s);
-extern bool ensure_valid_tnumber_numspanset(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tnumber_numspan(const Temporal *temp, const Span *s);
+pg_nodiscard extern bool ensure_valid_tnumber_numspanset(const Temporal *temp,
   const SpanSet *ss);
-extern bool ensure_valid_tnumber_tbox(const Temporal *temp, const TBox *box);
-extern bool ensure_valid_temporal_set(const Temporal *temp, const Set *s);
-extern bool ensure_valid_temporal_temporal(const Temporal *temp1, const Temporal *temp2);
-extern bool ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);
-extern bool ensure_not_negative(int i);
-extern bool ensure_positive(int i);
-extern bool ensure_not_empty_array(int count);
+pg_nodiscard extern bool ensure_valid_tnumber_tbox(const Temporal *temp, const TBox *box);
+pg_nodiscard extern bool ensure_valid_temporal_set(const Temporal *temp, const Set *s);
+pg_nodiscard extern bool ensure_valid_temporal_temporal(const Temporal *temp1, const Temporal *temp2);
+pg_nodiscard extern bool ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);
+pg_nodiscard extern bool ensure_not_negative(int i);
+pg_nodiscard extern bool ensure_positive(int i);
+pg_nodiscard extern bool ensure_not_empty_array(int count);
 /**
  * @brief Ensure that a number is finite
  * @details A NaN has no position among the numbers, and an infinity no
@@ -519,7 +519,7 @@ extern bool ensure_not_empty_array(int count);
  * temporal float instant is tested, so the test is expanded where it is
  * called
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_finite(double d)
 {
   if (isfinite(d))
@@ -534,7 +534,7 @@ ensure_finite(double d)
  * refuses them where a timestamp enters a value, as #ensure_finite refuses a
  * number
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_finite_timestamptz(TimestampTz t)
 {
   if (! TIMESTAMP_NOT_FINITE(t))
@@ -547,7 +547,7 @@ ensure_finite_timestamptz(TimestampTz t)
  * @details A date span, a date set and a date bound hold finite dates only,
  * as #ensure_finite_timestamptz states for a timestamp
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_finite_date(DateADT d)
 {
   if (! DATE_NOT_FINITE(d))
@@ -562,7 +562,7 @@ ensure_finite_date(DateADT d)
  * DBL_MAX, so the operation raises an error, as PostgreSQL does for a result
  * out of the range of its type
  */
-static inline bool
+pg_nodiscard static inline bool
 ensure_finite_result(double d)
 {
   if (isfinite(d))
@@ -571,14 +571,14 @@ ensure_finite_result(double d)
   return false;
 }
 extern bool not_negative_datum(Datum size, MeosType basetype);
-extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
+pg_nodiscard extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
 extern bool positive_datum(Datum size, MeosType basetype);
-extern bool ensure_positive_datum(Datum size, MeosType basetype);
-extern bool ensure_valid_day_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_positive_datum(Datum size, MeosType basetype);
+pg_nodiscard extern bool ensure_valid_day_duration(const Interval *duration);
 extern bool positive_duration(const Interval *duration);
-extern bool ensure_positive_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_positive_duration(const Interval *duration);
 extern bool positive_window(const Interval *interv);
-extern bool ensure_positive_window(const Interval *interv);
+pg_nodiscard extern bool ensure_positive_window(const Interval *interv);
 
 /* General functions */
 
