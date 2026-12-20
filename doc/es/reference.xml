@@ -2825,7 +2825,7 @@
 					<para><link linkend="trgeometry_ever_always_overlaps"><varname>?&amp;&amp;</varname>, <varname>%&amp;&amp;</varname></link>: Superposición alguna vez y siempre</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_tcomp"><varname>%=</varname>, <varname>%&lt;&gt;</varname></link>: Comparaciones temporales</para>
+					<para><link linkend="trgeometry_tcomp"><varname>#=</varname>, <varname>#&lt;&gt;</varname></link>: Comparaciones temporales</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>

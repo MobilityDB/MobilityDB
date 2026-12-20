@@ -673,11 +673,6 @@ trig_product_nearest(const double *deg, const bool *is_sin, int n)
  * The angle between two exact vectors
  *****************************************************************************/
 
-/* The precision, in bits of an angle, the comparison of a crossing fraction
- * starts from, a multiple of 32, as #fix_mul shifts by whole limbs; the one
- * beyond which it answers undecided is #ANGLE_LAST_BITS */
-#define ANGLE_FIRST_BITS 128
-
 /* -1, 0 or 1 as a < b, a = b or a > b */
 static int
 fix_cmp(const uint32_t *a, const uint32_t *b, int L)
@@ -1154,7 +1149,7 @@ sphere_dir_parallel(const SphereDir *a, const SphereDir *b)
   dyadic_wide_arena_init(&ar);
   DyadicWide *n[3];
   wide_cross3(&ar, a->c, b->c, n);
-  bool result = wide_vec_is_zero(n);
+  bool result = wide_vec_is_zero(n, 3);
   dyadic_wide_arena_free(&ar);
   return result;
 }
@@ -1327,6 +1322,74 @@ atan2_ratio_cmp(const DyadicWide *s1, const DyadicWide *c1,
   return result;
 }
 
+/* The values #atan2_ratios_cmp compares at each precision */
+typedef struct
+{
+  const DyadicWide *s[4], *c[4];
+} Atan2RatiosArgs;
+
+/* The comparison of #atan2_ratios_cmp at the scale 2^-K: theta2 theta3
+ * against theta4 theta1, each product of nonnegative enclosures enclosed by
+ * the products of their ends */
+static int
+atan2_ratios_cmp_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  (void) ar;
+  const Atan2RatiosArgs *x = arg;
+  size_t sz = L * sizeof(uint32_t);
+  uint32_t *lo[4], *hi[4];
+  for (int i = 0; i < 4; i++)
+  {
+    lo[i] = palloc(sz);
+    hi[i] = palloc(sz);
+    fix_atan2_enclose(x->s[i], x->c[i], lo[i], hi[i], L, K);
+  }
+  uint32_t *al = palloc(sz), *ah = palloc(sz), *bl = palloc(sz),
+    *bh = palloc(sz);
+  fix_mul(lo[1], lo[2], al, L, K, false);
+  fix_mul(hi[1], hi[2], ah, L, K, true);
+  fix_mul(lo[3], lo[0], bl, L, K, false);
+  fix_mul(hi[3], hi[0], bh, L, K, true);
+  int result = (fix_cmp(al, bh, L) > 0) ? 1 :
+    (fix_cmp(ah, bl, L) < 0) ? -1 : 2;
+  for (int i = 0; i < 4; i++)
+  {
+    pfree(lo[i]);
+    pfree(hi[i]);
+  }
+  pfree(al); pfree(ah); pfree(bl); pfree(bh);
+  return result;
+}
+
+/**
+ * @brief Return the sign of theta2 / theta1 - theta4 / theta3, the angles
+ * `theta_i = atan2(sqrt(s_i), c_i)` of exact values, -1, 0 never, or 1, and 2
+ * where enclosures up to @p kmax bits cannot separate the two ratios
+ * @details The twin of #atan2_ratio_cmp for a ratio against a ratio: each
+ * angle is enclosed at the scale 2^-K (#fix_atan2_enclose), and
+ * `theta2 theta3 > theta4 theta1` at every point of the enclosures states the
+ * first ratio above the second, `<` below; K is raised from
+ * #ANGLE_FIRST_BITS until one holds or K passes @p kmax. An equality is never
+ * stated: the caller decides it on its own algebra
+ * @param[in] s1,c1 The denominator of the first ratio, atan2 > 0
+ * @param[in] s2,c2 The numerator of the first ratio
+ * @param[in] s3,c3 The denominator of the second ratio, atan2 > 0
+ * @param[in] s4,c4 The numerator of the second ratio
+ * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS
+ */
+int
+atan2_ratios_cmp(const DyadicWide *s1, const DyadicWide *c1,
+  const DyadicWide *s2, const DyadicWide *c2, const DyadicWide *s3,
+  const DyadicWide *c3, const DyadicWide *s4, const DyadicWide *c4, int kmax)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  Atan2RatiosArgs x = {{s1, s2, s3, s4}, {c1, c2, c3, c4}};
+  int result = wide_sign_raised(ar, atan2_ratios_cmp_at, &x, kmax, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
 /**
  * @brief Return twice the angle `alpha = atan2(sqrt(s), c)` in whole degrees,
  * 0, 60, 90, 120 or 180, where `e^(2 i alpha)` is a root of unity, and -1
@@ -1359,6 +1422,24 @@ atan2_niven_class(DyadicWideArena *ar, const DyadicWide *c2,
 }
 
 /**
+ * @brief Return twice the angle `alpha = atan2(sqrt(s), c)`, in [0, 180), in
+ * whole degrees where `e^(2 i alpha)` is a root of unity, and -1 elsewhere,
+ * decided exactly
+ * @details The class of |c| (#atan2_niven_class): twice an angle of a
+ * negative cosine is 360 degrees less that of its absolute value
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] c The value c
+ * @param[in] s The value s, at least 0, not 0 where @p c is
+ */
+int
+atan2_niven_class_signed(DyadicWideArena *ar, const DyadicWide *c,
+  const DyadicWide *s)
+{
+  int k = atan2_niven_class(ar, dyadic_wide_mul(ar, c, c), s);
+  return (k >= 0 && c->sign < 0) ? 360 - k : k;
+}
+
+/**
  * @brief Set @p out to `a^p b^q`, with @p a and @p b numbers `x + y sqrt(-d)`
  * of the field of the root sqrt(-d), each given by its two coefficients,
  * computed exactly in a tower of that one root (#tower_pow_k)
@@ -1385,7 +1466,7 @@ tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d, const DyadicX *a,
 
 /**
  * @brief Return true where the angles `alpha_n = atan2(sqrt(sn), cn)` and
- * `alpha_d = atan2(sqrt(sd), cd)`, both in [0, 90] degrees, are in the ratio
+ * `alpha_d = atan2(sqrt(sd), cd)`, both in [0, 180) degrees, are in the ratio
  * @p t, `alpha_n = t alpha_d`, decided exactly
  * @details With `m >= 0` and `m^2 = sd sn`, the numbers `zd = cd + sqrt(-sd)`
  * and `zn = sd cn + m sqrt(-sd)` of the imaginary quadratic field
@@ -1400,13 +1481,14 @@ tower_root_pow_product(DyadicCtx *ctx, const DyadicWide *d, const DyadicX *a,
  * `log(2) / 2`: `q` is at most the number of bits of the leading coefficient
  * of the primitive polynomial of ed, `a x^2 - b x + a` with `a = cd^2 + sd`
  * and `b = 2 (cd^2 - sd)`, and `p` that of en. The roots of unity of F, of
- * order 1, 2, 3, 4 or 6, are recognized exactly (#atan2_niven_class) and
- * compare in integers. The arithmetic of F is the tower of square roots
- * (#Tower) at depth 1, and the ratio is recognized as p / q by
+ * order 1, 2, 3, 4 or 6, are recognized exactly (#atan2_niven_class), twice
+ * an angle of a negative cosine being 360 degrees less that of its absolute
+ * value, and compare in integers. The arithmetic of F is the tower of square
+ * roots (#Tower) at depth 1, and the ratio is recognized as p / q by
  * #wide_frac_small_denominator
  * @param[in] ctx The wide context of the exact numbers
- * @param[in] sd,cd The angle of the denominator, `sd > 0`, `cd >= 0`
- * @param[in] sn,cn The angle of the numerator, `sn >= 0`, `cn >= 0`
+ * @param[in] sd,cd The angle of the denominator, `sd > 0`
+ * @param[in] sn,cn The angle of the numerator, `sn >= 0`
  * @param[in] m The square root of `sd sn`, exact, at least 0
  * @param[in] t The ratio, in [0, 1], its denominator positive
  * @param[in] tval That ratio, as a long double
@@ -1425,14 +1507,14 @@ atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
     return false;
   const DyadicWide *cd2 = dyadic_wide_mul(ar, cd, cd);
   const DyadicWide *cn2 = dyadic_wide_mul(ar, cn, cn);
-  int kd = atan2_niven_class(ar, cd2, sd);
-  int kn = atan2_niven_class(ar, cn2, sn);
+  int kd = atan2_niven_class_signed(ar, cd, sd);
+  int kn = atan2_niven_class_signed(ar, cn, sn);
   if ((kd < 0) != (kn < 0))
     return false;
   if (kd >= 0)
   {
     /* Both angles are whole degrees: 2 alpha_n / 2 alpha_d = t */
-    WideFrac r = {dyadic_wide_of_int64(ar, kn), dyadic_wide_of_int64(ar, kd)};
+    WideFrac r = wide_frac_of_int64(ar, kn, kd);
     return wide_frac_cmp(ar, t, &r) == 0;
   }
   /* The bounds on the exponents, from the leading coefficients of the
@@ -1469,6 +1551,25 @@ atan2_ratio_eq_exact(DyadicCtx *ctx, const DyadicWide *sd,
   DDBound right = {90.0, 0.0, 0.0};
   return ddb_sign(ddb_sub(right, diff)) > 0 &&
     ddb_sign(ddb_add(right, diff)) > 0;
+}
+
+/**
+ * @brief Return true where the angles `atan2(sqrt(S1), w1)` and
+ * `atan2(sqrt(S2), w2)` are one, decided exactly
+ * @details With `S1, S2 >= 0` both angles lie in [0, 180] degrees, and they
+ * are one where their cosines `w / sqrt(w^2 + S)` are one: `w1` and `w2` of
+ * one sign and `w1^2 S2 = w2^2 S1` (#dyadic_wide_product_cmp), the twin of
+ * #atan2_ratio_eq_exact for a ratio of 1
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] S1,w1 The terms of the first angle, `S1 >= 0`
+ * @param[in] S2,w2 The terms of the second angle, `S2 >= 0`
+ */
+bool
+atan2_sqrt_eq(DyadicWideArena *ar, const DyadicWide *S1, const DyadicWide *w1,
+  const DyadicWide *S2, const DyadicWide *w2)
+{
+  return w1->sign == w2->sign && dyadic_wide_product_cmp(ar,
+    dyadic_wide_mul(ar, w1, w1), S2, dyadic_wide_mul(ar, w2, w2), S1) == 0;
 }
 
 /**
@@ -1510,13 +1611,13 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
   int result = 2;
   /* The exact fractions */
   wide_cross3(ar, X, P0, Y);
-  bool at0 = wide_vec_is_zero(Y);
+  bool at0 = wide_vec_is_zero(Y, 3);
   wide_cross3(ar, X, P1, Y);
-  bool at1 = wide_vec_is_zero(Y);
+  bool at1 = wide_vec_is_zero(Y, 3);
   for (int i = 0; i < 3; i++)
     S[i] = dyadic_wide_add(ar, P0[i], P1[i]);
   wide_cross3(ar, X, S, Y);
-  bool athalf = wide_vec_is_zero(Y) &&
+  bool athalf = wide_vec_is_zero(Y, 3) &&
     dyadic_wide_cmp(wide_dot(ar, P0, P0, 3), wide_dot(ar, P1, P1, 3)) == 0;
   if (at0)
     result = fraction_cmp_rational(0, 1, num, den);
@@ -1530,7 +1631,7 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
     const DyadicWide *s1 = wide_dot(ar, M, M, 3), *c1 = wide_dot(ar, P0, P1, 3);
     wide_cross3(ar, P0, X, C);
     const DyadicWide *s2 = wide_dot(ar, C, C, 3), *c2 = wide_dot(ar, P0, X, 3);
-    WideFrac r = {dyadic_wide_of_int64(ar, num), dyadic_wide_of_int64(ar, den)};
+    WideFrac r = wide_frac_of_int64(ar, num, den);
     result = atan2_ratio_cmp(s1, c1, s2, c2, &r, ANGLE_LAST_BITS);
   }
   dyadic_wide_arena_free(ar);
@@ -2388,6 +2489,79 @@ wide_interval_neg(DyadicWideArena *ar, WideInterval a)
 {
   WideInterval r = { dyadic_wide_neg(ar, a.hi), dyadic_wide_neg(ar, a.lo) };
   return r;
+}
+
+/* The values #atan2_linear_form_sign reads at each precision */
+typedef struct
+{
+  int n;
+  const DyadicWide *const *s, *const *c, *const *coef;
+  const DyadicWide *coefpi, *coef0;
+} Atan2FormArgs;
+
+/* The sign of #atan2_linear_form_sign at the scale 2^-K: each angle and pi
+ * enclosed (#fix_atan2_enclose_root, #fix_pi) and the form summed in exact
+ * intervals (#wide_interval_mul, #wide_interval_add, #wide_interval_sign) */
+static int
+atan2_linear_form_sign_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const Atan2FormArgs *x = arg;
+  size_t sz = L * sizeof(uint32_t);
+  uint32_t *fl = palloc(sz), *fh = palloc(sz);
+  WideInterval sum = wide_interval_point((DyadicWide *) x->coef0);
+  for (int i = 0; i <= x->n; i++)
+  {
+    const DyadicWide *coef = (i < x->n) ? x->coef[i] : x->coefpi;
+    if (coef->sign == 0)
+      continue;
+    bool neg = false;
+    if (i < x->n)
+    {
+      /* atan2(-y, x) = -atan2(y, x) */
+      neg = x->s[i]->sign < 0;
+      fix_atan2_enclose_root(neg ? dyadic_wide_neg(ar, x->s[i]) : x->s[i],
+        true, x->c[i], fl, fh, L, K);
+    }
+    else
+      fix_pi(fl, fh, L, K);
+    WideInterval v = { wide_interval_of_fixed(ar, fl, L, K, 1),
+      wide_interval_of_fixed(ar, fh, L, K, 1) };
+    if (neg)
+      v = wide_interval_neg(ar, v);
+    sum = wide_interval_add(ar, sum, wide_interval_mul(ar,
+      wide_interval_point((DyadicWide *) coef), v));
+  }
+  pfree(fl); pfree(fh);
+  return wide_interval_sign(sum);
+}
+
+/**
+ * @brief Return the sign of the linear form
+ * `sum coef[i] atan2(s[i], c[i]) + coefpi pi + coef0` of angles of exact
+ * values, -1 or 1, and 2 where enclosures up to @p kmax bits cannot
+ * separate it from 0
+ * @details Each angle, in (-pi, pi], and pi are enclosed at the scale 2^-K
+ * (#fix_atan2_enclose_root, #fix_pi) and the form is bounded exactly by the
+ * ends of the enclosures its coefficients need; K is raised from
+ * #ANGLE_FIRST_BITS until the bounds have one sign or K passes @p kmax. A
+ * zero is never stated: the caller decides it on its own algebra
+ * @param[in] n Number of angles
+ * @param[in] s,c The angles, `s[i]` and `c[i]` not both 0
+ * @param[in] coef Their coefficients
+ * @param[in] coefpi,coef0 The coefficient of pi and the constant term
+ * @param[in] kmax The largest precision, in bits, at most #ANGLE_LAST_BITS
+ */
+int
+atan2_linear_form_sign(int n, const DyadicWide *const *s,
+  const DyadicWide *const *c, const DyadicWide *const *coef,
+  const DyadicWide *coefpi, const DyadicWide *coef0, int kmax)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  Atan2FormArgs x = {n, s, c, coef, coefpi, coef0};
+  int result = wide_sign_raised(ar, atan2_linear_form_sign_at, &x, kmax, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**

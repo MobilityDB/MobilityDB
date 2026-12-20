@@ -115,8 +115,9 @@ extern bool ensure_same_count_posechain(const PoseChain *pc1,
   const PoseChain *pc2);
 extern PoseChain *posechainsegm_interpolate(const PoseChain *start,
   const PoseChain *end, double ratio);
-extern long double posechainsegm_locate(const PoseChain *start,
-  const PoseChain *end, const PoseChain *value);
+extern bool posechainsegm_meet(const PoseChain *start1,
+  const PoseChain *end1, const PoseChain *start2, const PoseChain *end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t);
 extern bool posechain_collinear(const PoseChain *pc1, const PoseChain *pc2,
   const PoseChain *pc3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 

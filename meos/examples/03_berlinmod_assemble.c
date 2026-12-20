@@ -161,12 +161,12 @@ int main(void)
 
     /* Transform the string representing the date into a date value */
     day = date_in(date_buffer);
-    /* Transform the string representing the trip into a temporal value */
+    /* Transform the string representing the point into a geometry */
     point = geom_in(point_buffer, -1);
     /* Transform the string representing the timestamp, with its time zone
      * offset, into a timestamp value */
     t = timestamptz_in(timestamp_buffer, -1);
-    /* Transform the string representing the trip into a temporal value */
+    /* Build the temporal instant from the point and the timestamp */
     TInstant *inst = tpointinst_make(point, t);
     /* Free the point as it is not needed anymore */
     free(point);

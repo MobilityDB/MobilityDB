@@ -115,6 +115,8 @@ extern bool datum_ge(Datum l, Datum r, MeosType type);
 
 extern Datum datum2_eq(Datum l, Datum r, MeosType type);
 extern Datum datum2_ne(Datum l, Datum r, MeosType type);
+extern Datum datum2_true(Datum l, Datum r, MeosType type);
+extern Datum datum2_false(Datum l, Datum r, MeosType type);
 extern Datum datum2_lt(Datum l, Datum r, MeosType type);
 extern Datum datum2_le(Datum l, Datum r, MeosType type);
 extern Datum datum2_gt(Datum l, Datum r, MeosType type);

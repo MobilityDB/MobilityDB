@@ -5792,7 +5792,6 @@ typedef struct
 static int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
   const WideFrac *x);
 static WideSpan wide_span_nonneg(DyadicWideArena *ar, const WidePoly *l);
-static WideFrac wide_frac_grid(DyadicWideArena *ar, int64 n, int64 D);
 
 /**
  * @brief Return true if a convex quadratic has its vertex inside an interval
@@ -7271,7 +7270,7 @@ point_motion_gap_zero_wide(DyadicWideArena *ar, const double *a0,
     return 0;
   /* Positive at both ends: a root inside where the parabola is convex, its
    * vertex lies inside and its value there is not positive */
-  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  WideSpan J = {false, wide_frac_of_int64(ar, 0, 1), wide_frac_of_int64(ar, 1, 1)};
   return (quadratic_vertex_inside(ar, A, B, &J) &&
     quadratic_vertex_sign(ar, A, B, C) <= 0) ? 1 : 0;
 }
@@ -7393,7 +7392,7 @@ point_motion_gap_sign_at(const PointMotionGap *g, double d, double dlo,
     dyadic_wide_mul(ar, L, g->DR));
   const DyadicWide *C = dyadic_wide_sub(ar, g->C0, dyadic_wide_mul(ar, L,
     dyadic_wide_add(ar, dyadic_wide_mul(ar, g->R1, two), L)));
-  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  WideSpan J = {false, wide_frac_of_int64(ar, 0, 1), wide_frac_of_int64(ar, 1, 1)};
   int s0, s1, sv;
   int sign = quadratic_least_sign(ar, g->A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_release(ar, m);
@@ -7409,7 +7408,7 @@ point_motion_gap_sign(const double *c1, const double *c2, const double *p,
   DyadicWide *A, *B, *C;
   point_motion_dwithin_coeffs(c1, c2, p, p, ndims, r1, r2, 0.0, 0.0, d, dlo,
     ar, &A, &B, &C, NULL, NULL);
-  WideSpan J = {false, wide_frac_grid(ar, 0, 1), wide_frac_grid(ar, 1, 1)};
+  WideSpan J = {false, wide_frac_of_int64(ar, 0, 1), wide_frac_of_int64(ar, 1, 1)};
   int s0, s1, sv;
   int sign = quadratic_least_sign(ar, A, B, C, &J, &s0, &s1, &sv);
   dyadic_wide_arena_free(ar);
@@ -14141,14 +14140,6 @@ wide_sturm_var(DyadicWideArena *ar, const WideSturm *st, const WideFrac *x)
   return var;
 }
 
-/* The microsecond n of a segment of D microseconds, as the fraction n / D */
-static WideFrac
-wide_frac_grid(DyadicWideArena *ar, int64 n, int64 D)
-{
-  WideFrac x = {dyadic_wide_of_int64(ar, n), dyadic_wide_of_int64(ar, D)};
-  return x;
-}
-
 /* The operands of #wide_frac_grid_sign */
 typedef struct
 {
@@ -14162,18 +14153,8 @@ static int
 wide_frac_grid_sign(const void *ctx, int64 n)
 {
   const WideFracGrid *g = (const WideFracGrid *) ctx;
-  WideFrac v = wide_frac_grid(g->ar, n, g->D);
+  WideFrac v = wide_frac_of_int64(g->ar, n, g->D);
   return wide_frac_cmp(g->ar, &v, g->x);
-}
-
-/* A fraction as a double, read from the fraction and the exponent of each of
- * its terms so that neither overflows where their quotient does not */
-static double
-wide_frac_approx(const WideFrac *x)
-{
-  int ep, eq;
-  double mp = dyadic_wide_frexp(x->p, &ep), mq = dyadic_wide_frexp(x->q, &eq);
-  return x->p->sign * ldexp(mp / mq, ep - eq);
 }
 
 /* The truncation of D x, for x in [0, 1]: the last n with n / D <= x, found
@@ -14196,8 +14177,7 @@ wide_frac_half_sign(const void *ctx, int64 m, double half)
   const WideFracGrid *g = (const WideFracGrid *) ctx;
   DyadicWideArena *ar = g->ar;
   DyadicWideMark mk = dyadic_wide_arena_mark(ar);
-  WideFrac v = {dyadic_wide_add(ar, dyadic_wide_of_int64(ar, m),
-    dyadic_wide_of_double(ar, half)), dyadic_wide_of_int64(ar, g->D)};
+  WideFrac v = wide_frac_offset(ar, m, half, g->D);
   int result = wide_frac_cmp(ar, &v, g->x);
   dyadic_wide_arena_release(ar, mk);
   return result;
@@ -14263,13 +14243,7 @@ motion_edge_event_frac(DyadicWideArena *ar, const double *p0,
   }
   if (q->sign == 0)
     return false;
-  if (q->sign < 0)
-  {
-    p = dyadic_wide_neg(ar, p);
-    q = dyadic_wide_neg(ar, q);
-  }
-  f->p = p;
-  f->q = q;
+  *f = wide_frac_make(ar, p, q);
   return true;
 }
 
@@ -14361,7 +14335,7 @@ point_motion_at(DyadicWideArena *ar, const double *p0, const double *p1,
 {
   WideFrac f;
   if (! at->e)
-    f = wide_frac_grid(ar, at->t - at->s0, at->s1 - at->s0);
+    f = wide_frac_of_int64(ar, at->t - at->s0, at->s1 - at->s0);
   else
   {
     bool found = motion_edge_event_frac(ar, p0, p1, at->e, at->which, &f);
@@ -14563,25 +14537,19 @@ static WideSpan
 wide_span_nonneg(DyadicWideArena *ar, const WidePoly *l)
 {
   WideSpan s;
-  s.lo = wide_frac_grid(ar, 0, 1);
-  s.hi = wide_frac_grid(ar, 1, 1);
+  s.lo = wide_frac_of_int64(ar, 0, 1);
+  s.hi = wide_frac_of_int64(ar, 1, 1);
   if (l->deg <= 0)
   {
     s.empty = l->deg == 0 && l->c[0]->sign < 0;
     return s;
   }
   /* The root - c0 / c1 */
-  WideFrac r;
+  WideFrac r = wide_frac_make(ar, dyadic_wide_neg(ar, l->c[0]), l->c[1]);
   if (l->c[1]->sign > 0)
-  {
-    r.p = dyadic_wide_neg(ar, l->c[0]);
-    r.q = l->c[1];
     s.lo = *wide_frac_max(ar, &s.lo, &r, true);
-  }
   else
   {
-    r.p = l->c[0];
-    r.q = dyadic_wide_neg(ar, l->c[1]);
     s.hi = *wide_frac_max(ar, &s.hi, &r, false);
   }
   s.empty = wide_frac_cmp(ar, &s.lo, &s.hi) > 0;
@@ -14637,7 +14605,7 @@ arc_band_cells(DyadicWideArena *ar, const WidePoly *G, int64 D,
     int64 next = kb + 1;
     if (r < nroots)
       next = (roots[r] == k) ? k + 1 : Min(roots[r], kb + 1);
-    WideFrac x = wide_frac_grid(ar, k, D);
+    WideFrac x = wide_frac_of_int64(ar, k, D);
     bool in = wide_poly_sign_at(ar, G, &x) <= 0;
     if (in && start < 0)
       start = k;
@@ -14667,7 +14635,7 @@ arc_band_roots(DyadicWideArena *ar, const WideSturm *st, const WideFrac *a,
   if (n <= 0)
     return;
   int64 ka = wide_frac_floor(ar, a, D), kb = wide_frac_floor(ar, b, D);
-  WideFrac gb = wide_frac_grid(ar, kb, D);
+  WideFrac gb = wide_frac_of_int64(ar, kb, D);
   bool bgrid = wide_frac_cmp(ar, &gb, b) == 0;
   if (ka == kb || (kb == ka + 1 && bgrid))
   {
@@ -14680,7 +14648,7 @@ arc_band_roots(DyadicWideArena *ar, const WideSturm *st, const WideFrac *a,
     return;
   }
   int64 km = ka + (kb - ka + 1) / 2;
-  WideFrac m = wide_frac_grid(ar, km, D);
+  WideFrac m = wide_frac_of_int64(ar, km, D);
   int vm = wide_sturm_var(ar, st, &m);
   arc_band_roots(ar, st, a, va, &m, vm, D, roots, nroots);
   arc_band_roots(ar, st, &m, vm, b, vb, D, roots, nroots);
@@ -14720,8 +14688,8 @@ arc_band_roots_from(DyadicWideArena *ar, const WideSturm *st,
   for (int j = 0; j < ncells; j++)
   {
     /* The cell (x, y] of [lo, hi] */
-    WideFrac gx = wide_frac_grid(ar, cells[j], D),
-      gy = wide_frac_grid(ar, cells[j] + 1, D);
+    WideFrac gx = wide_frac_of_int64(ar, cells[j], D),
+      gy = wide_frac_of_int64(ar, cells[j] + 1, D);
     const WideFrac *x = wide_frac_max(ar, &gx, lo, true);
     const WideFrac *y = wide_frac_max(ar, &gy, hi, false);
     if (wide_frac_cmp(ar, x, y) >= 0)
@@ -14976,7 +14944,7 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
       continue;
     /* The microseconds of [lo, hi]: from the first at or after lo */
     int64 ka = wide_frac_floor(ar, &w->lo, D);
-    WideFrac gka = wide_frac_grid(ar, ka, D);
+    WideFrac gka = wide_frac_of_int64(ar, ka, D);
     if (wide_frac_cmp(ar, &gka, &w->lo) < 0)
       ka++;
     int64 kb = wide_frac_floor(ar, &w->hi, D);
@@ -15632,9 +15600,8 @@ wide_root_offset_sign(const void *arg, int64 m, double half)
   const WideRootOffset *o = (const WideRootOffset *) arg;
   DyadicCtx *ctx = o->ctx;
   DyadicWideArena *ar = &ctx->warena;
-  WideRoot w = wide_root_quot(ctx, dyadic_wide_add(ar,
-    dyadic_wide_of_int64(ar, m), dyadic_wide_of_double(ar, half)),
-    dyadic_wide_of_int64(ar, o->D));
+  WideFrac x = wide_frac_offset(ar, m, half, o->D);
+  WideRoot w = wide_root_quot(ctx, x.p, x.q);
   return - wide_root_cmp(ctx, o->r, &w);
 }
 
