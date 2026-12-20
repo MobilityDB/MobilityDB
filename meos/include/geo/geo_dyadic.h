@@ -504,6 +504,7 @@ extern double nearest_double_exact(double c, NearestSide side,
   const void *arg);
 
 extern bool ddb_vector_lon_nearest(const int64 *v, double *result);
+extern bool ddb_point_lon_nearest(double x, double y, double *result);
 
 extern bool ddb_vector_lat_nearest(const int64 *v, double *result);
 
@@ -864,6 +865,52 @@ typedef struct
 {
   const DyadicWide *p, *q;
 } WideFrac;
+
+/**
+ * @brief A polynomial of degree at most 4, its coefficients exact, the
+ * lowest first, @p deg -1 for the zero polynomial
+ */
+typedef struct
+{
+  int deg;
+  const DyadicWide *c[5];
+} WidePoly;
+
+extern int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
+  const WideFrac *x);
+
+/**
+ * @brief The foot of the normal from a point (x, y, z) to an ellipsoid of
+ * semi-major axis a and squared eccentricity e^2, read in w = p tan(lat),
+ * p = sqrt(x^2 + y^2): the root w >= |z| of the quartic
+ * f(w) = (w - |z|)^2 (p^2 + (1 - e^2) w^2) - a^2 e^4 w^2, every coefficient
+ * exact, and a bracket of that root, f(lo) <= 0 <= f(hi)
+ * @details For w > |z| > 0, f(w) / w^2 = (1 - |z| / w)^2 (p^2 + (1 - e^2) w^2)
+ * - a^2 e^4 rises strictly from -a^2 e^4, so the root is unique there,
+ * inside the evolute too, and it is the foot in the quadrant of the point
+ */
+typedef struct
+{
+  DyadicWideArena *ar;      /**< The memory of the values below */
+  const DyadicWide *p2;     /**< x^2 + y^2 */
+  const DyadicWide *z;      /**< |z| */
+  const DyadicWide *k;      /**< 1 - e^2 */
+  const DyadicWide *a2e4;   /**< a^2 e^4 */
+  WidePoly quartic;         /**< The quartic, expanded */
+  const DyadicWide *one;    /**< 1, the denominator of a dyadic point */
+  const DyadicWide *lo, *hi; /**< The bracket of the root */
+} EcefFoot;
+
+extern void ecef_foot_init(DyadicWideArena *ar, double x, double y,
+  double z, double a, double e2, EcefFoot *f);
+extern int ecef_foot_sign(EcefFoot *f, const DyadicWide *w);
+extern void ecef_foot_halve(EcefFoot *f);
+extern bool ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z,
+  double a, double e2, double *result);
+extern bool ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
+  double *result);
+extern bool ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2,
+  double a, double *result);
 
 /* -1, 0 or 1 where a < b, a = b or a > b */
 static inline int
