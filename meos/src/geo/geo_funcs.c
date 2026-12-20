@@ -5771,17 +5771,6 @@ point_motion_contains_period_wide(const double *a0, const double *a1,
   return result;
 }
 
-/**
- * @brief A polynomial of degree at most 4 in the fraction of a segment, its
- * coefficients exact, the lowest first, @p deg -1 for the zero polynomial,
- * the quadratic of #dwithin_grid_set read to the fourth degree
- */
-typedef struct
-{
-  int deg;
-  const DyadicWide *c[5];
-} WidePoly;
-
 /** @brief An interval of the fractions of a segment, @p empty or [lo, hi] */
 typedef struct
 {
@@ -5789,8 +5778,6 @@ typedef struct
   WideFrac lo, hi;
 } WideSpan;
 
-static int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
-  const WideFrac *x);
 static WideSpan wide_span_nonneg(DyadicWideArena *ar, const WidePoly *l);
 
 /**
@@ -13992,28 +13979,6 @@ wide_poly_deriv(DyadicWideArena *ar, const WidePoly *p)
     r.c[i - 1] = dyadic_wide_mul(ar, p->c[i], dyadic_wide_of_int64(ar, i));
   wide_poly_trim(&r);
   return r;
-}
-
-/* The sign of a polynomial at `P / Q`, `Q > 0`: that of `Q^deg p(P / Q)`,
- * read by Horner's rule on the homogeneous form, as #dwithin_grid_sign reads
- * its quadratic at `n / D` */
-static int
-wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p, const WideFrac *x)
-{
-  if (p->deg < 0)
-    return 0;
-  DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  const DyadicWide *v = p->c[p->deg], *qk = x->q;
-  for (int i = p->deg - 1; i >= 0; i--)
-  {
-    v = dyadic_wide_add(ar, dyadic_wide_mul(ar, v, x->p),
-      dyadic_wide_mul(ar, p->c[i], qk));
-    if (i > 0)
-      qk = dyadic_wide_mul(ar, qk, x->q);
-  }
-  int sign = v->sign;
-  dyadic_wide_arena_release(ar, m);
-  return sign;
 }
 
 /* The pseudo-remainder of A by B, `lc(B)^(deg A - deg B + 1) A` less a

@@ -145,9 +145,9 @@ extern void quaternion_rotate_vector(double W, double X, double Y, double Z,
   double vx, double vy, double vz, double *rx, double *ry, double *rz);
 extern void geodetic_to_ecef(const SPHEROID *s, double lon, double lat,
   double h, double *X, double *Y, double *Z);
-extern void ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
+extern bool ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
   double *lon, double *lat, double *h);
-extern void pose_compose_values(const double *parent, const double *child,
+extern bool pose_compose_values(const double *parent, const double *child,
   bool hasz, bool geodetic, double *result);
 
 /* Collinear and interpolation functions */
