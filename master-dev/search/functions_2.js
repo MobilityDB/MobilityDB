@@ -313,7 +313,7 @@ var searchData=
   ['box3d_5fto_5fstbox_310',['Box3d_to_stbox',['../group__mobilitydb__geo__box__conversion_ga559000c43558af8c9ae86c6ae7e21f86.html#ga559000c43558af8c9ae86c6ae7e21f86',1,'stbox.c']]],
   ['box3d_5fto_5fstbox_311',['box3d_to_stbox',['../group__meos__geo__box__conversion_gacc4cad69b05c1a0263169bf798509b9e.html#gacc4cad69b05c1a0263169bf798509b9e',1,'stbox.c']]],
   ['box_5farea_312',['box_area',['../temporal__rtree_8c_a030f2b98d5573f821d4d5d9836860371.html#a030f2b98d5573f821d4d5d9836860371',1,'temporal_rtree.c']]],
-  ['box_5fconstructor_313',['box_constructor',['../geo__constructors_8c_a949afb531f76e42ae6cccc80b61d7580.html#a949afb531f76e42ae6cccc80b61d7580',1,'geo_constructors.c']]],
+  ['box_5fconstructor_313',['Box_constructor',['../geo__constructors_8c_af7d0484a8659d94474f5649481283647.html#af7d0484a8659d94474f5649481283647',1,'geo_constructors.c']]],
   ['box_5fdist_314',['box_dist',['../index__structure__test_8c_a0f0a98716925670dd37e703e775bb188.html#a0f0a98716925670dd37e703e775bb188',1,'index_structure_test.c']]],
   ['box_5fexpand_5ffar_315',['box_expand_far',['../nan__refusal__test_8c_a929fd1e834ca268e82a690add2bcea77.html#a929fd1e834ca268e82a690add2bcea77',1,'nan_refusal_test.c']]],
   ['box_5fin_316',['box_in',['../index__structure__test_8c_aa48d6af5e24fc17b5505f1346710aa6f.html#aa48d6af5e24fc17b5505f1346710aa6f',1,'index_structure_test.c']]],
