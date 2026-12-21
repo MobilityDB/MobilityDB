@@ -457,11 +457,11 @@ static void arc_circle_nearest(const Edge *e, double *cx, double *cy,
   double *radius);
 static inline bool filter_div(ArcsegFilter a, ArcsegFilter b,
   ArcsegFilter *r);
-static bool filter_point_bounds(double ox, double oy, ArcsegFilter fx,
-  ArcsegFilter fy, double *x, double *y, double box[4]);
 static bool filter_coord_bounds(double o, ArcsegFilter f, double *val,
   double *lo, double *hi);
-static ArcsegFilter tower_f_sqrt(ArcsegFilter h);
+static inline int point2d_cmp(const POINT2D *pa, const POINT2D *pb);
+static bool filter_coord(double o, ArcsegFilter f, double *c, double *ce);
+static bool arc_circle_doubles(const Edge *e, double c[3], double ce[3]);
 
 /**
  * @brief Add to the dynamic array in the last argument the edge obtained from
@@ -482,17 +482,15 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
    * hold exactly. This is the shape #lwcircle_make gives a circle */
   if (pa->x == pc->x && pa->y == pc->y && (pa->x != pb->x || pa->y != pb->y))
   {
-    /* The middle of the circle, relative to the middle point, so that its
-     * coordinates are the size of the circle rather than of the input */
-    double ox = pb->x, oy = pb->y;
-    double ax = pa->x - ox, ay = pa->y - oy;
-    double bx = 0.0, by = 0.0;
-    double mx = (ax + bx) / 2, my = (ay + by) / 2;
-    double radius = hypot(ax - mx, ay - my);
-    double theta_a = angles ? atan2(ay - my, ax - mx) : 0.0;
-    double theta_b = angles ? atan2(by - my, bx - mx) : 0.0;
-    /* Carried back to where the points came from */
-    mx += ox; my += oy;
+    /* The circle on the diameter between the two points
+     * (#arc_circle_nearest) */
+    Edge t = {0};
+    t.sx = pa->x; t.sy = pa->y; t.ex = pb->x; t.ey = pb->y;
+    t.diameter = true;
+    double mx, my, radius;
+    arc_circle_nearest(&t, &mx, &my, &radius);
+    double theta_a = angles ? atan2(pa->y - my, pa->x - mx) : 0.0;
+    double theta_b = angles ? atan2(pb->y - my, pb->x - mx) : 0.0;
     /* The points given, as the ends of an arc are */
     const double sx[2] = {pa->x, pb->x}, sy[2] = {pa->y, pb->y};
     const double ex[2] = {pb->x, pa->x}, ey[2] = {pb->y, pa->y};
@@ -11430,7 +11428,7 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
  * radius times D^2, every term formed exactly in the arithmetic of @p arena:
  * for an arc of three points M is its middle and, with A = S - M and
  * B = E - M, N = (|A|^2 By - |B|^2 Ay, |B|^2 Ax - |A|^2 Bx) and D = 2 A x B,
- * the circumcentre #emit_arc_edge forms from the same points; for a half
+ * the circumcentre of the three points; for a half
  * circle on a diameter M is its start, N = E - S and D = 2; for a centred
  * arc M is its centre, N = 0 and D = 1. The circle is the one
  * #tower_edge_circle forms, taken from M as its origin, the sign of D, which
@@ -11471,34 +11469,33 @@ arcarc_centre_exact(ArcsegArena *arena, const Edge *e, ArcsegExact *mx,
 
 /**
  * @brief Set the centre and the radius of the circle of an arc of three
- * points, each within a few units in its last place
+ * points or of a half circle, each within a few units in its last place
  * @details The centre M + N / D and the square of the radius times D^2 are
  * formed first in doubles carrying a bound on their error
  * (#arc_circle_filter), the quotients bounded as #filter_div bounds them and
- * the root as #tower_f_sqrt does, and each is written where its bound holds
- * it to a few units in its last place (#filter_point_bounds,
- * #filter_coord_bounds). Where a bound does not hold it, the centre and the
+ * the root as #tower_f_sqrt does (#arc_circle_doubles), and each is written
+ * where its bound holds it to a few units in its last place
+ * (#coord_few_ulps). Where a bound does not hold it, the centre and the
  * square of the radius times D^2 are formed in #DyadicWide on the input
  * coordinates (#arcarc_centre_exact), exact for any finite ones, and each
  * is read as the double nearest it: the centre a quotient
  * (#dyadic_wide_nearest_quotient) and the radius a root
  * (#dyadic_wide_nearest_root), an infinity past the largest double
  * @param[in] e Arc of three points that do not lie on one line, its start,
- * middle and end set
+ * middle and end set, or half circle, its start and end the ends of its
+ * diameter
  * @param[out] cx,cy,radius The centre and the radius
  */
 static void
 arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
 {
-  double ox, oy, box[4], rlo, rhi;
-  ArcsegFilter nx, ny, d, nr2, fx, fy, fr2;
-  arc_circle_filter(e, &ox, &oy, &nx, &ny, &d, &nr2);
-  bool told = filter_div(nx, d, &fx) && filter_div(ny, d, &fy) &&
-    filter_div(nr2, arcseg_f_mul(d, d), &fr2) &&
-    filter_point_bounds(ox, oy, fx, fy, cx, cy, box) &&
-    filter_coord_bounds(0.0, tower_f_sqrt(fr2), radius, &rlo, &rhi);
-  if (told)
+  double f[3], fe[3];
+  if (arc_circle_doubles(e, f, fe) && coord_few_ulps(f[0], fe[0]) &&
+      coord_few_ulps(f[1], fe[1]) && coord_few_ulps(f[2], fe[2]))
+  {
+    *cx = f[0]; *cy = f[1]; *radius = f[2];
     return;
+  }
 
   ArcsegArena arena;
   ArcsegExact mx, my, wnx, wny, wd, r2;
@@ -12643,6 +12640,38 @@ arc_centre_y_side(const Edge *e, double y)
     return 2;
   ArcCentreYArg arg = {e, y};
   return dyadic_pred_run(arc_centre_y_side_pred, &arg);
+}
+
+/**
+ * @brief Set the circle of an arc edge in doubles, its centre and its
+ * radius, with a bound on the error of each
+ * @details The circle is the one #arc_circle_filter forms in doubles
+ * carrying a bound on their error: each coordinate of the centre the origin
+ * plus a quotient over w, the radius the root of r2 / w^2 (#tower_f_sqrt),
+ * each rounded once and its bound grown by that rounding (#filter_coord)
+ * @param[in] e Arc edge
+ * @param[out] c The x and y of the centre and the radius
+ * @param[out] ce The bound on the error of each
+ * @return False where no bound holds them: a w whose bound holds zero, as
+ * for three points on one line, or a value past the doubles
+ */
+static bool
+arc_circle_doubles(const Edge *e, double c[3], double ce[3])
+{
+  double ox, oy;
+  ArcsegFilter nx, ny, d, nr2, q[3];
+  arc_circle_filter(e, &ox, &oy, &nx, &ny, &d, &nr2);
+  if (! filter_div(nx, d, &q[0]) || ! filter_div(ny, d, &q[1]) ||
+      ! filter_div(nr2, arcseg_f_mul(d, d), &q[2]))
+    return false;
+  q[2] = tower_f_sqrt(q[2]);
+  const double o[3] = {ox, oy, 0.0};
+  for (int k = 0; k < 3; k++)
+  {
+    if (! filter_coord(o[k], q[k], &c[k], &ce[k]))
+      return false;
+  }
+  return true;
 }
 
 /* A point given by doubles */
@@ -13821,24 +13850,17 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
   return point_arc_within_ask(ctx, varg, &s);
 }
 
-/* The least square of a chord from the middle point of an arc that its circle
- * is read on in doubles: a product of the centre that underflows then moves
- * the centre by less than the error the circle is read with */
-#define ARC_CHORD2_MIN 0x1p-600
-
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
- * @details Measured from the middle point, as #emit_arc_edge forms it, the centre
- * is N / D. With the two chords a and b from the middle, each term of N and D
- * rounds by a few epsilon of its size, so that D holds to 8 epsilon of |a| |b| and
- * N / D to 16 epsilon of |a| times |a| |b| / |D|. Where |a| |b| / |D| is at most
- * 2^20 the centre so lies within 2^-27 of the radius, with what the sums add;
- * otherwise, as outside #ARC_FILTER_MAX or where the square of a chord lies
- * below #ARC_CHORD2_MIN, nothing is read in doubles. The squares and the cross
- * product of the chords are read with their bounds (#dbl_dot2, #dbl_cross2),
- * which carry DBL_MIN, so a square that underflows to 0 declines, and the side
- * of the chord the arc lies on is the sign of `a x b`, which `D` holds. The box
+ * @details The circle is the one #tower_arc_circle forms, read in doubles with
+ * a bound on the error of each coordinate of its centre and of its radius
+ * (#arc_circle_doubles); each point of the circle lies within the sum of
+ * the bounds of the two coordinates of the centre and of the radius of the
+ * exact one. Where no bound holds
+ * it, as for three points on one line or outside #ARC_FILTER_MAX, nothing is
+ * read in doubles. The side of the chord the arc lies on is the sign of the
+ * turn of its points, decided exactly (#cross_product_sign). The box
  * holds the three points, and each extreme of the circle along an axis that
  * lies, or may lie, on the side of the chord the arc lies on
  * @param[in,out] arc Arc, its points set
@@ -13855,31 +13877,40 @@ exact_arc_bound(ExactArc *arc, double box[4])
     fmax(fabs(arc->e[0]), fabs(arc->e[1])));
   double err = -1.0, side = -1.0;
   arc->cx = arc->cy = arc->r = 0.0;
-  if (arc->half)
-  {
-    diameter_circle(arc->s, arc->e, &arc->cx, &arc->cy, &arc->r);
-    err = 0x1p-50 * (big + arc->r);
-  }
-  else
+  /* The side of the chord the arc lies on: the sign of D = 2 (S - M) x
+   * (E - M), decided exactly (#tower_arc_circle); a half circle runs
+   * counterclockwise from its start to its end */
+  bool turns = true;
+  if (! arc->half)
   {
     geom_box_extend(box, box + 2, arc->m, 2);
     big = fmax(big, fmax(fabs(arc->m[0]), fabs(arc->m[1])));
-    double ax = arc->s[0] - arc->m[0], ay = arc->s[1] - arc->m[1];
-    double bx = arc->e[0] - arc->m[0], by = arc->e[1] - arc->m[1];
-    double ma, mb, md;
-    double a2 = dbl_dot2(ax, ay, ax, ay, &ma);
-    double b2 = dbl_dot2(bx, by, bx, by, &mb);
-    double d = 2.0 * dbl_cross2(ax, ay, bx, by, &md);
-    if (big <= ARC_FILTER_MAX && a2 >= ARC_CHORD2_MIN &&
-        b2 >= ARC_CHORD2_MIN && fabs(d) * 0x1p20 >= sqrt(ma) * sqrt(mb))
-    {
-      arc->cx = arc->m[0] + (a2 * by - b2 * ay) / d;
-      arc->cy = arc->m[1] + (b2 * ax - a2 * bx) / d;
-      arc->r = sqrt((arc->s[0] - arc->cx) * (arc->s[0] - arc->cx) +
-        (arc->s[1] - arc->cy) * (arc->s[1] - arc->cy));
-      err = 0x1p-27 * arc->r + 0x1p-50 * (big + arc->r);
-      side = (d > 0.0) ? 1.0 : -1.0;
-    }
+    int t = cross_product_sign(arc->s[0], arc->s[1], arc->m[0], arc->m[1],
+      arc->s[0], arc->s[1], arc->e[0], arc->e[1]);
+    turns = (t != 0);
+    side = (t < 0) ? 1.0 : -1.0;
+  }
+  Edge ed = {0};
+  ed.sx = arc->s[0]; ed.sy = arc->s[1];
+  ed.mx = arc->m[0]; ed.my = arc->m[1];
+  ed.ex = arc->e[0]; ed.ey = arc->e[1];
+  ed.diameter = arc->half;
+  /* The circle on a diameter is that of its two ends in either order: they
+   * are taken in one order, so that the two halves of a circle read the same
+   * doubles */
+  const POINT2D ps = {arc->s[0], arc->s[1]}, pe = {arc->e[0], arc->e[1]};
+  if (arc->half && point2d_cmp(&pe, &ps) < 0)
+  {
+    ed.sx = arc->e[0]; ed.sy = arc->e[1];
+    ed.ex = arc->s[0]; ed.ey = arc->s[1];
+  }
+  double c[3], ce[3];
+  if (turns && big <= ARC_FILTER_MAX && arc_circle_doubles(&ed, c, ce))
+  {
+    arc->cx = c[0]; arc->cy = c[1]; arc->r = c[2];
+    /* The centre moves the circle by at most the sum of the bounds of its
+     * coordinates, and the radius by its own bound */
+    err = (ce[0] + ce[1] + ce[2]) * (1.0 + 0x1p-50);
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
          arc->r <= ARC_FILTER_MAX && err >= 0.0))
@@ -18097,16 +18128,26 @@ towerseg_offset(const Edge *e, int *s)
 }
 
 /* A value taken from an origin, an offset read with a bound on its error,
- * the sum rounded once: the interval holding it is written wherever it is
+ * the sum rounded once, and the bound on the error of that sum; false where
+ * either is not finite */
+static bool
+filter_coord(double o, ArcsegFilter f, double *c, double *ce)
+{
+  *c = o + f.v;
+  *ce = f.e + DBL_EPSILON * fabs(*c) + DBL_MIN;
+  return isfinite(*c) && isfinite(*ce);
+}
+
+/* A value taken from an origin, an offset read with a bound on its error
+ * (#filter_coord): the interval holding it is written wherever it is
  * finite, and the value where the bound holds it to a few units in its last
  * place, the only case answering true */
 static bool
 filter_coord_bounds(double o, ArcsegFilter f, double *val, double *lo,
   double *hi)
 {
-  double c = o + f.v;
-  double ce = f.e + DBL_EPSILON * fabs(c) + DBL_MIN;
-  if (! isfinite(c) || ! isfinite(ce))
+  double c, ce;
+  if (! filter_coord(o, f, &c, &ce))
     return false;
   *lo = c - ce; *hi = c + ce;
   if (! coord_few_ulps(c, ce))
@@ -34208,9 +34249,11 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   assert(p0); assert(p1); assert(p2); assert(z); assert(m);
   POINT2D a = { p0->x, p0->y }, b = { p1->x, p1->y }, c = { p2->x, p2->y };
   bool whole = (a.x == c.x && a.y == c.y);
-  /* Three collinear points draw a segment, which the caller reads as one */
-  if (! whole && cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y) ==
-      0)
+  /* The turn of the three points, decided exactly: three collinear points
+   * draw a segment, which the caller reads as one */
+  int turn = whole ? 0 :
+    cross_product_sign(a.x, a.y, b.x, b.y, a.x, a.y, c.x, c.y);
+  if (! whole && turn == 0)
     return false;
   if (whole && a.x == b.x && a.y == b.y)
     return false;
@@ -34242,12 +34285,22 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   if (! on)
     return false;
 
-  /* Where it reads the ordinates along the arc: by angle about the centre,
-   * or along the chord of an arc too flat for the centre to be formed */
+  /* Where it reads the ordinates along the arc: by angle about the centre
+   * of its circle (#arc_circle_nearest), that of the diameter from its start
+   * to its middle point for a whole circle, or along the chord of an arc so
+   * flat that its centre lies past the largest double */
   double f, fmid;
   POINT2D centre;
-  double radius = lw_arc_center(&a, &b, &c, &centre);
-  if (radius < 0)
+  double radius;
+  Edge t = {0};
+  t.sx = a.x; t.sy = a.y; t.mx = b.x; t.my = b.y; t.ex = c.x; t.ey = c.y;
+  if (whole)
+  {
+    t.ex = b.x; t.ey = b.y; t.mx = t.my = 0.0;
+    t.diameter = true;
+  }
+  arc_circle_nearest(&t, &centre.x, &centre.y, &radius);
+  if (! isfinite(centre.x) || ! isfinite(centre.y) || ! isfinite(radius))
   {
     const double ca[2] = { a.x, a.y }, cb[2] = { b.x, b.y },
       cc[2] = { c.x, c.y };
@@ -34258,7 +34311,7 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
   {
     /* The sweep runs from the first control point through the second, which
      * is the direction the three of them turn in */
-    bool ccw = cross_product(&a, &b, &c) > 0;
+    bool ccw = (turn > 0);
     double t0 = atan2(a.y - centre.y, a.x - centre.x);
     double total = arc_angle_swept(t0,
       atan2(c.y - centre.y, c.x - centre.x), ccw);
@@ -35110,10 +35163,10 @@ centroid_mean(const CentroidAcc *acc, POINT4D *result)
 
 /**
  * @brief Return the centre and the angles an arc through three points spans
- * @details The circumcentre is measured FROM THE MIDDLE POINT for the reason
- * #emit_arc_edge states: reading it from the squares of projected coordinates
- * loses the arc in the cancellation. Answers false when the three points are
- * collinear, which is a straight segment rather than an arc.
+ * @details The circle is the one #arc_circle_nearest reads, each of its centre
+ * and its radius within a few units in its last place. Answers false when the three points are
+ * collinear, which is a straight segment rather than an arc, and where the
+ * circle lies past the largest double.
  */
 static bool
 arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
@@ -35122,13 +35175,18 @@ arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
   /* Ends at one point: the whole circle through the middle, whose diameter
    * joins the two, as PostGIS reads such an arc; a full turn has no sense
    * of its own, and a hole is told by its place in the surface */
+  Edge t = {0};
+  t.sx = p1->x; t.sy = p1->y;
   if (p1->x == p3->x && p1->y == p3->y)
   {
-    *cx = 0.5 * (p1->x + p2->x);
-    *cy = 0.5 * (p1->y + p2->y);
-    *radius = 0.5 * hypot(p2->x - p1->x, p2->y - p1->y);
+    if (p1->x == p2->x && p1->y == p2->y)
+      return false;
+    t.ex = p2->x; t.ey = p2->y;
+    t.diameter = true;
+    arc_circle_nearest(&t, cx, cy, radius);
     *sweep = 2 * M_PI;
-    return *radius > 0.0;
+    return isfinite(*cx) && isfinite(*cy) && isfinite(*radius) &&
+      *radius > 0.0;
   }
   /* The arc turns counterclockwise where the three points turn left, and
    * three points on one line, both decided exactly, are a straight segment */
@@ -35136,22 +35194,13 @@ arc_geometry(const POINT4D *p1, const POINT4D *p2, const POINT4D *p3,
     p3->x, p3->y);
   if (turn == 0)
     return false;
-  double ox = p2->x, oy = p2->y;
-  double ax = p1->x - ox, ay = p1->y - oy;
-  double bx = p3->x - ox, by = p3->y - oy;
-  double d = 2 * (ax * (0 - by) + 0 * (by - ay) + bx * (ay - 0));
-  /* Points so nearly on one line that the doubles place no centre draw a
-   * circle wider than they can state, its segment no area they can either */
-  if (d == 0.0)
-    return false;
-
-  double asq = ax * ax + ay * ay, bsq = bx * bx + by * by;
-  double ux = (ay * bsq - by * asq) / d;
-  double uy = (bx * asq - ax * bsq) / d;
-  *cx = ux + ox;
-  *cy = uy + oy;
-  *radius = hypot(ux, uy);
-  if (! isfinite(*radius) || *radius == 0.0)
+  t.mx = p2->x; t.my = p2->y; t.ex = p3->x; t.ey = p3->y;
+  arc_circle_nearest(&t, cx, cy, radius);
+  /* Points so nearly on one line that their centre lies past the largest
+   * double draw a circle wider than the doubles can state, its segment no
+   * area they can either */
+  if (! isfinite(*cx) || ! isfinite(*cy) || ! isfinite(*radius) ||
+      *radius == 0.0)
     return false;
 
   /* The angle from the radius to p1 to the one to p3, read off their cross
@@ -35570,11 +35619,12 @@ centroid_add_geo(const LWGEOM *geom, CentroidAcc *areal, CentroidAcc *lineal,
 /**
  * @brief Return true when a curve ring encloses an area, decided exactly
  * @details A ring of segments encloses an area exactly where its shoelace sum
- * is not zero (#ring_encloses_no_area). A ring carrying a circular arc whose
- * three points do not lie on one line (#cross_product_sign) encloses the
- * circular segment standing on its chord; a ring whose every arc is straight
- * is read through its vertices, joined in order across the members of a
- * compound curve as one ring, never member by member
+ * is not zero (#ring_encloses_no_area). A ring carrying a circular arc that
+ * #arc_geometry reads as one encloses the circular segment standing on its
+ * chord, or the whole circle for an arc closing on itself through a distinct
+ * middle point, as #centroid_add_ring weighs it; a ring whose every arc is
+ * straight is read through its vertices, joined in order across the members
+ * of a compound curve as one ring, never member by member
  */
 static bool
 centroid_ring_holds_area(const LWGEOM *ring)
@@ -35602,11 +35652,14 @@ centroid_ring_holds_area(const LWGEOM *ring)
     if (members[i]->type == CIRCSTRINGTYPE)
       for (uint32_t j = 0; j + 2 < mp->npoints && ! arc; j += 2)
       {
-        const POINT2D *p1 = getPoint2d_cp(mp, j);
-        const POINT2D *p2 = getPoint2d_cp(mp, j + 1);
-        const POINT2D *p3 = getPoint2d_cp(mp, j + 2);
-        arc = cross_product_sign(p1->x, p1->y, p3->x, p3->y, p1->x, p1->y,
-          p2->x, p2->y) != 0;
+        /* The arc is read as #centroid_add_ring reads it (#arc_geometry), so
+         * that a ring holds an area exactly where an arc of it adds one */
+        POINT4D p1, p2, p3;
+        getPoint4d_p(mp, j, &p1);
+        getPoint4d_p(mp, j + 1, &p2);
+        getPoint4d_p(mp, j + 2, &p3);
+        double cx, cy, radius, sweep;
+        arc = arc_geometry(&p1, &p2, &p3, &cx, &cy, &radius, &sweep);
       }
     for (uint32_t j = 0; j < mp->npoints; j++)
     {
