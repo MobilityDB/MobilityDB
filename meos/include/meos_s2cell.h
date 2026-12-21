@@ -333,12 +333,8 @@ extern int always_ne_ts2cell_ts2cell(const Temporal *temp1,
   const Temporal *temp2);
 extern Temporal *teq_s2cell_ts2cell(S2CellId cell, const Temporal *temp);
 extern Temporal *teq_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
-extern Temporal *teq_ts2cell_ts2cell(const Temporal *temp1,
-  const Temporal *temp2);
 extern Temporal *tne_s2cell_ts2cell(S2CellId cell, const Temporal *temp);
 extern Temporal *tne_ts2cell_s2cell(const Temporal *temp, S2CellId cell);
-extern Temporal *tne_ts2cell_ts2cell(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Token conversion, which no other DGGS carries */
 

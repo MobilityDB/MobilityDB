@@ -327,34 +327,4 @@ tne_h3index_th3index(H3Index cell, const Temporal *temp)
   return tcomp_h3index_th3index(cell, temp, &datum2_ne);
 }
 
-/**
- * @ingroup meos_h3_comp_temp
- * @brief Return the temporal equality of two temporal H3 cells across their
- * shared time axis
- * @csqlfn #Teq_temporal_temporal()
- */
-Temporal *
-teq_th3index_th3index(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_th3index_th3index(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
-}
-
-/**
- * @ingroup meos_h3_comp_temp
- * @brief Return the temporal inequality of two temporal H3 cells across their
- * shared time axis
- * @csqlfn #Tne_temporal_temporal()
- */
-Temporal *
-tne_th3index_th3index(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_th3index_th3index(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_ne);
-}
-
 /*****************************************************************************/
