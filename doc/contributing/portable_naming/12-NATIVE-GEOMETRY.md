@@ -291,3 +291,5 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 `fix/check-every-ensure-result` rewrites `41c1dc91fc`, rewrites `c38a96a456`, rewrites `0e7284e395`, rewrites `5777307bcc`, rewrites `c123cb1e00` and rewrites `d6164e6a6f`: the internal `ensure_*` functions they declare are declared `pg_nodiscard` on the same line, `datum_sum_float8` adds through `float8_pl` where it discarded `ensure_finite_result`, `tnumberseq_delta_value` subtracts through `datum_sub` in place of `delta_value`, and the two checks of `lifting.c` it discarded are read (the owner, 2026-12-20: "rewrites as you recommend"); its state is #3441's.
 
 `fix/ecef-geodetic-exact` rewrites `6e73328c18` (the owner, 2026-12-20: "rewrite"); its state is #3287's.
+
+`refactor/arc-circle-one-form` rewrites `e37f4d941c`, whose `arc_circle_nearest` takes the square of the radius from `arcarc_centre_exact` where it called `arcarc_radius2_exact`, which #3287's AM1 replaces by the circle of `tower_arc_circle` (the owner, 2026-12-21: "ok for shared arc model"); its state is #3287's.
