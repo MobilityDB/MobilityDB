@@ -11046,7 +11046,9 @@ arcseg_line_disc_sign(double ax, double ay, double bx, double by,
  */
 static void arcarc_centre_exact(ArcsegArena *arena, const Edge *e,
   ArcsegExact *mx, ArcsegExact *my, ArcsegExact *nx, ArcsegExact *ny,
-  ArcsegExact *d);
+  ArcsegExact *d, ArcsegExact *r2);
+static int tower_edge_circle(DyadicCtx *ctx, const Edge *e, double ox,
+  double oy, DyadicX *cx, DyadicX *cy, DyadicX *w, DyadicX *r2);
 
 #define ARCSEG_SHARED_SIGNS(T, SIGN, ADD, SUB, MUL, SCALE)                    \
 {                                                                            \
@@ -11099,7 +11101,7 @@ arcseg_shared_signs_ctx(ArcsegArena *arena, double ax, double ay, double bx,
     k = *sside;
   }
   ArcsegExact mx, my, nx, ny, d;
-  arcarc_centre_exact(arena, arc, &mx, &my, &nx, &ny, &d);
+  arcarc_centre_exact(arena, arc, &mx, &my, &nx, &ny, &d, NULL);
   int sd = arcseg_x_sign_checked(arena, d);
   /* ((V - M) D - N).R for V = A and V = B */
   ArcsegExact va[2];
@@ -11423,85 +11425,60 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
 }
 
 /*
- * The centre of the circle of an arc as M + N / D, every term formed exactly:
+ * The centre of the circle of an arc as M + N / D and the square of its
+ * radius times D^2, every term formed exactly in the arithmetic of @p arena:
  * for an arc of three points M is its middle and, with A = S - M and
  * B = E - M, N = (|A|^2 By - |B|^2 Ay, |B|^2 Ax - |A|^2 Bx) and D = 2 A x B,
  * the circumcentre #emit_arc_edge forms from the same points; for a half
  * circle on a diameter M is its start, N = E - S and D = 2; for a centred
- * arc M is its centre, N = 0 and D = 1.
+ * arc M is its centre, N = 0 and D = 1. The circle is the one
+ * #tower_edge_circle forms, taken from M as its origin, the sign of D, which
+ * it carries through N to keep its w not negative, given back to N and D
+ * @param[out] r2 The square of the radius times D^2, from the start S,
+ * or r^2 for a centred arc; not formed where NULL @nullable
  */
 static void
 arcarc_centre_exact(ArcsegArena *arena, const Edge *e, ArcsegExact *mx,
-  ArcsegExact *my, ArcsegExact *nx, ArcsegExact *ny, ArcsegExact *d)
+  ArcsegExact *my, ArcsegExact *nx, ArcsegExact *ny, ArcsegExact *d,
+  ArcsegExact *r2)
 {
-  if (e->centred)
+  double ox = e->centred ? e->cx : (e->diameter ? e->sx : e->mx),
+    oy = e->centred ? e->cy : (e->diameter ? e->sy : e->my);
+  DyadicCtx ctx;
+  dyadic_ctx_of_arena(&ctx, arena);
+  DyadicX cx, cy, w, rr;
+  int sd = tower_edge_circle(&ctx, e, ox, oy, &cx, &cy, &w,
+    r2 ? &rr : NULL);
+  *mx = arcseg_x_diff(arena, ox, 0.0);
+  *my = arcseg_x_diff(arena, oy, 0.0);
+  if (sd < 0)
   {
-    *mx = arcseg_x_diff(arena, e->cx, 0.0);
-    *my = arcseg_x_diff(arena, e->cy, 0.0);
-    *nx = arcseg_x_diff(arena, 0.0, 0.0);
-    *ny = arcseg_x_diff(arena, 0.0, 0.0);
-    *d = arcseg_x_diff(arena, 1.0, 0.0);
-    return;
+    *nx = arcseg_x_scale(arena, cx.x, -1.0);
+    *ny = arcseg_x_scale(arena, cy.x, -1.0);
+    *d = arcseg_x_scale(arena, w.x, -1.0);
   }
-  if (e->diameter)
+  else
   {
-    *mx = arcseg_x_diff(arena, e->sx, 0.0);
-    *my = arcseg_x_diff(arena, e->sy, 0.0);
-    *nx = arcseg_x_diff(arena, e->ex, e->sx);
-    *ny = arcseg_x_diff(arena, e->ey, e->sy);
-    *d = arcseg_x_diff(arena, 2.0, 0.0);
-    return;
+    *nx = cx.x;
+    *ny = cy.x;
+    *d = w.x;
   }
-  *mx = arcseg_x_diff(arena, e->mx, 0.0);
-  *my = arcseg_x_diff(arena, e->my, 0.0);
-  ArcsegExact ax = arcseg_x_diff(arena, e->sx, e->mx);
-  ArcsegExact ay = arcseg_x_diff(arena, e->sy, e->my);
-  ArcsegExact bx = arcseg_x_diff(arena, e->ex, e->mx);
-  ArcsegExact by = arcseg_x_diff(arena, e->ey, e->my);
-  ArcsegExact a2 = arcseg_x_add(arena, arcseg_x_mul(arena, ax, ax),
-    arcseg_x_mul(arena, ay, ay));
-  ArcsegExact b2 = arcseg_x_add(arena, arcseg_x_mul(arena, bx, bx),
-    arcseg_x_mul(arena, by, by));
-  *nx = arcseg_x_sub(arena, arcseg_x_mul(arena, a2, by),
-    arcseg_x_mul(arena, b2, ay));
-  *ny = arcseg_x_sub(arena, arcseg_x_mul(arena, b2, ax),
-    arcseg_x_mul(arena, a2, bx));
-  *d = arcseg_x_scale(arena, arcseg_x_sub(arena, arcseg_x_mul(arena, ax, by),
-    arcseg_x_mul(arena, ay, bx)), 2.0);
+  if (r2)
+    *r2 = rr.x;
   return;
-}
-
-/* The square of the radius of the circle of an arc times D^2, exactly, with
- * the centre M + N / D of #arcarc_centre_exact: |D (S - M) - N|^2 from its
- * start S, or r^2 for a centred arc, whose D is 1 */
-static ArcsegExact
-arcarc_radius2_exact(ArcsegArena *arena, const Edge *e, ArcsegExact mx,
-  ArcsegExact my, ArcsegExact nx, ArcsegExact ny, ArcsegExact d)
-{
-  if (e->centred)
-  {
-    ArcsegExact r = arcseg_x_diff(arena, e->radius, 0.0);
-    return arcseg_x_mul(arena, r, r);
-  }
-  ArcsegExact sx = arcseg_x_sub(arena, arcseg_x_mul(arena, d,
-    arcseg_x_sub(arena, arcseg_x_diff(arena, e->sx, 0.0), mx)), nx);
-  ArcsegExact sy = arcseg_x_sub(arena, arcseg_x_mul(arena, d,
-    arcseg_x_sub(arena, arcseg_x_diff(arena, e->sy, 0.0), my)), ny);
-  return arcseg_x_add(arena, arcseg_x_mul(arena, sx, sx),
-    arcseg_x_mul(arena, sy, sy));
 }
 
 /**
  * @brief Set the centre and the radius of the circle of an arc of three
  * points, each within a few units in its last place
- * @details The centre M + N / D (#arcarc_centre_exact) and the square of the
- * radius times D^2 (#arcarc_radius2_exact) are formed first in doubles
+ * @details The centre M + N / D and the square of the radius times D^2
+ * (#arcarc_centre_exact) are formed first in doubles
  * carrying a bound on their error (#arcseg_arena_init_filter), the
  * quotients bounded as #filter_div bounds them and the root as
  * #tower_f_sqrt does, and each is written where its bound holds it to a few
  * units in its last place (#filter_point_bounds, #filter_coord_bounds).
  * Where a bound does not hold it, the centre and the
- * square of the radius times D^2 (#arcarc_radius2_exact) are formed in
+ * square of the radius times D^2 are formed in
  * #DyadicWide on the input coordinates, exact for any finite ones, and each
  * is read as the double nearest it: the centre a quotient
  * (#dyadic_wide_nearest_quotient) and the radius a root
@@ -11516,8 +11493,8 @@ arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
   ArcsegArena arena;
   ArcsegExact mx, my, nx, ny, d;
   arcseg_arena_init_filter(&arena);
-  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d);
-  ArcsegExact r2 = arcarc_radius2_exact(&arena, e, mx, my, nx, ny, d);
+  ArcsegExact r2;
+  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d, &r2);
   ArcsegFilter fd = arcseg_x_as_filter(d), fx, fy, fr2;
   double box[4], rlo, rhi;
   bool told = ! arena.unsafe &&
@@ -11532,8 +11509,7 @@ arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
 
   arcseg_arena_init(&arena, true);
   DyadicWideArena *ar = arena.warena;
-  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d);
-  r2 = arcarc_radius2_exact(&arena, e, mx, my, nx, ny, d);
+  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d, &r2);
   /* A coordinate that is not finite has no exact value, and the circle no
    * centre: answered as not finite, which #emit_arc_edge writes as the
    * straight edges of the points */
@@ -11567,8 +11543,8 @@ arcarc_shared_point_signs_ctx(ArcsegArena *arena, const Edge *p,
 {
   assert(p); assert(q); assert(s1); assert(sp); assert(sq);
   ArcsegExact m1x, m1y, n1x, n1y, d1, m2x, m2y, n2x, n2y, d2;
-  arcarc_centre_exact(arena, p, &m1x, &m1y, &n1x, &n1y, &d1);
-  arcarc_centre_exact(arena, q, &m2x, &m2y, &n2x, &n2y, &d2);
+  arcarc_centre_exact(arena, p, &m1x, &m1y, &n1x, &n1y, &d1, NULL);
+  arcarc_centre_exact(arena, q, &m2x, &m2y, &n2x, &n2y, &d2, NULL);
   /* D1 D2 d = D1 D2 (M2 - M1) + D1 N2 - D2 N1 */
   ArcsegExact d12 = arcseg_x_mul(arena, d1, d2);
   ArcsegExact dx = arcseg_x_add(arena,
@@ -11656,9 +11632,9 @@ static void
 arcarc_circles_exact(ArcsegArena *arena, const Edge *p, const Edge *q,
   ArcarcCircles *c)
 {
-  ArcsegExact m1x, m1y, n1x, n1y, d1, m2x, m2y, n2x, n2y, d2;
-  arcarc_centre_exact(arena, p, &m1x, &m1y, &n1x, &n1y, &d1);
-  arcarc_centre_exact(arena, q, &m2x, &m2y, &n2x, &n2y, &d2);
+  ArcsegExact m1x, m1y, n1x, n1y, d1, m2x, m2y, n2x, n2y, d2, rr1, rr2;
+  arcarc_centre_exact(arena, p, &m1x, &m1y, &n1x, &n1y, &d1, &rr1);
+  arcarc_centre_exact(arena, q, &m2x, &m2y, &n2x, &n2y, &d2, &rr2);
   ArcsegExact l = arcseg_x_mul(arena, d1, d2);
   ArcsegExact dx = arcseg_x_add(arena,
     arcseg_x_mul(arena, l, arcseg_x_sub(arena, m2x, m1x)),
@@ -11671,10 +11647,8 @@ arcarc_circles_exact(ArcsegArena *arena, const Edge *p, const Edge *q,
   ArcsegExact qq = arcseg_x_add(arena, arcseg_x_mul(arena, dx, dx),
     arcseg_x_mul(arena, dy, dy));
   /* The squared radii, times L^2 */
-  ArcsegExact r1 = arcseg_x_mul(arena, arcarc_radius2_exact(arena, p, m1x,
-    m1y, n1x, n1y, d1), arcseg_x_mul(arena, d2, d2));
-  ArcsegExact r2 = arcseg_x_mul(arena, arcarc_radius2_exact(arena, q, m2x,
-    m2y, n2x, n2y, d2), arcseg_x_mul(arena, d1, d1));
+  ArcsegExact r1 = arcseg_x_mul(arena, rr1, arcseg_x_mul(arena, d2, d2));
+  ArcsegExact r2 = arcseg_x_mul(arena, rr2, arcseg_x_mul(arena, d1, d1));
   ArcsegExact g = arcseg_x_sub(arena, arcseg_x_add(arena, qq, r1), r2);
   c->m1x = m1x; c->m1y = m1y; c->n1x = n1x; c->n1y = n1y;
   c->d1 = d1; c->d2 = d2; c->l = l; c->dx = dx; c->dy = dy; c->qq = qq;
@@ -11874,7 +11848,7 @@ edge_direction_exact(ArcsegArena *arena, const Edge *e, bool ccw, bool out,
   else
   {
     ArcsegExact mx, my, nx, ny, d;
-    arcarc_centre_exact(arena, e, &mx, &my, &nx, &ny, &d);
+    arcarc_centre_exact(arena, e, &mx, &my, &nx, &ny, &d, NULL);
     ArcsegExact wx = arcseg_x_sub(arena, arcseg_x_mul(arena,
       arcseg_x_sub(arena, arcseg_x_diff(arena, vx, 0.0), mx), d), nx);
     ArcsegExact wy = arcseg_x_sub(arena, arcseg_x_mul(arena,
@@ -12335,7 +12309,7 @@ tower_sign_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
   int sh = tower_sign_k(ctx, t, t->h[k - 1].c, k - 1);
   /* A root of a negative number is no real number */
   if (sh < 0)
-    ctx->arena.unsafe = true;
+    ctx->arena->unsafe = true;
   if (sb == 0 || sh <= 0)
     return sa;
   if (sa == 0 || sa == sb)
@@ -12460,10 +12434,11 @@ typedef struct
  * is (cx / w, cy / w) taken from an origin, w not negative, and r2 is the
  * square of its radius times w^2. With a = S - M, b = E - M and D = 2 a x b,
  * the centre is M + N / D, N = (|a|^2 b_y - |b|^2 a_y, |b|^2 a_x - |a|^2 b_x),
- * as #arcarc_centre_exact forms it in the arithmetic of an arena: here
+ * the circle #arcarc_centre_exact reads in the arithmetic of an arena: here
  * w = |D|, the sign of D carried through N, and r2 = |w a - N|^2, the radius
  * to S. The half circle has w 2, the centre S + E and r2 |S - E|^2, and its
- * turn is 0. Three points on one line have w 0, which no circle has
+ * turn is 0. Three points on one line have w 0, which no circle has. The
+ * square of the radius is not formed where @p r2 is NULL
  */
 static int
 tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
@@ -12475,6 +12450,8 @@ tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
     *w = dx_val(ctx, 2.0);
     *cx = dx_add(ctx, dx_diff(ctx, s[0], ox), dx_diff(ctx, e[0], ox));
     *cy = dx_add(ctx, dx_diff(ctx, s[1], oy), dx_diff(ctx, e[1], oy));
+    if (! r2)
+      return 0;
     DyadicX dx = dx_diff(ctx, s[0], e[0]), dy = dx_diff(ctx, s[1], e[1]);
     *r2 = dx_add(ctx, dx_mul(ctx, dx, dx), dx_mul(ctx, dy, dy));
     return 0;
@@ -12497,10 +12474,42 @@ tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
   *w = dx_scale(ctx, d, k);
   *cx = dx_add(ctx, dx_mul(ctx, *w, dx_diff(ctx, m[0], ox)), nx);
   *cy = dx_add(ctx, dx_mul(ctx, *w, dx_diff(ctx, m[1], oy)), ny);
+  if (! r2)
+    return sd;
   DyadicX rx = dx_sub(ctx, dx_mul(ctx, *w, ax), nx);
   DyadicX ry = dx_sub(ctx, dx_mul(ctx, *w, ay), ny);
   *r2 = dx_add(ctx, dx_mul(ctx, rx, rx), dx_mul(ctx, ry, ry));
   return sd;
+}
+
+/**
+ * @brief Set the circle of an arc edge exactly and return the sign of its
+ * turn
+ * @details The circle of an arc of three points or of a half circle is the
+ * one #tower_arc_circle forms; a centred arc is the circle of its doubles,
+ * its centre taken from the origin over w 1, r2 the square of its radius
+ * and its turn 1. The square of the radius is not formed where @p r2 is NULL
+ */
+static int
+tower_edge_circle(DyadicCtx *ctx, const Edge *e, double ox, double oy,
+  DyadicX *cx, DyadicX *cy, DyadicX *w, DyadicX *r2)
+{
+  if (e->centred)
+  {
+    *cx = dx_diff(ctx, e->cx, ox);
+    *cy = dx_diff(ctx, e->cy, oy);
+    *w = dx_val(ctx, 1.0);
+    if (r2)
+    {
+      DyadicX r = dx_val(ctx, e->radius);
+      *r2 = dx_mul(ctx, r, r);
+    }
+    return 1;
+  }
+  const double sp[2] = {e->sx, e->sy}, mp[2] = {e->mx, e->my},
+    ep[2] = {e->ex, e->ey};
+  return tower_arc_circle(ctx, sp, mp, ep, e->diameter, ox, oy, cx, cy, w,
+    r2);
 }
 
 /* A point given by doubles */
@@ -12539,7 +12548,7 @@ tower_point_radial(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   DyadicX cx, cy, w, r2;
   if (tower_arc_circle(ctx, arc->s, arc->m, arc->e, arc->half, ox, oy, &cx,
       &cy, &w, &r2) == 0 && ! arc->half)
-    ctx->arena.unsafe = true;
+    ctx->arena->unsafe = true;
   if (tp->k == 2)
   {
     /* The centre c / w, in the root of the circle with no part on it */
@@ -12656,11 +12665,8 @@ tower_circle_of(DyadicCtx *ctx, const Edge *e, double ox, double oy,
   {
     assert(e->centred);
     out->t.depth = 0;
-    out->x = dx_diff(ctx, e->cx, ox);
-    out->y = dx_diff(ctx, e->cy, oy);
-    out->w = dx_val(ctx, 1.0);
-    DyadicX r = dx_val(ctx, e->radius);
-    out->rr.c[0] = dx_mul(ctx, r, r);
+    tower_edge_circle(ctx, e, ox, oy, &out->x, &out->y, &out->w,
+      &out->rr.c[0]);
     out->unit = true;
     return;
   }
@@ -12669,7 +12675,7 @@ tower_circle_of(DyadicCtx *ctx, const Edge *e, double ox, double oy,
   DyadicX r2;
   if (tower_arc_circle(ctx, s, m, en, e->diameter, ox, oy, &out->x, &out->y,
       &out->w, &r2) == 0 && ! e->diameter)
-    ctx->arena.unsafe = true;
+    ctx->arena->unsafe = true;
   DyadicX rw = dx_mul(ctx, dx_val(ctx, e->radius), out->w);
   out->t.depth = 1;
   out->t.key[0] = NULL;
@@ -12863,7 +12869,7 @@ walk_direction(DyadicCtx *ctx, const double *const *pt, int arc, bool atend,
   if (half)
     sd = (arc > 0) ? -1 : 1;
   else if (sd == 0)
-    ctx->arena.unsafe = true;
+    ctx->arena->unsafe = true;
   const double *p = atend ? pt[2] : pt[0];
   DyadicX nx = dx_sub(ctx, dx_mul(ctx, w, dx_diff(ctx, p[0], ox)), cx);
   DyadicX ny = dx_sub(ctx, dx_mul(ctx, w, dx_diff(ctx, p[1], oy)), cy);
@@ -18890,9 +18896,12 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
     }
     default:
     {
-      ArcsegExact m1x, m1y, n1x, n1y, d1, m2x, m2y, n2x, n2y, d2;
-      arcarc_centre_exact(arena, m->p, &m1x, &m1y, &n1x, &n1y, &d1);
-      arcarc_centre_exact(arena, m->q, &m2x, &m2y, &n2x, &n2y, &d2);
+      ArcsegExact m1x, m1y, n1x, n1y, d1, m2x, m2y, n2x, n2y, d2, rr1, rr2;
+      bool radii = (m->kind != MEET_ARCARC_REFLECT);
+      arcarc_centre_exact(arena, m->p, &m1x, &m1y, &n1x, &n1y, &d1,
+        radii ? &rr1 : NULL);
+      arcarc_centre_exact(arena, m->q, &m2x, &m2y, &n2x, &n2y, &d2,
+        radii ? &rr2 : NULL);
       ArcsegExact l = arcseg_x_mul(arena, d1, d2);
       ArcsegExact dx = arcseg_x_add(arena,
         arcseg_x_mul(arena, l, arcseg_x_sub(arena, m2x, m1x)),
@@ -18923,10 +18932,8 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
           arcseg_x_mul(arena, k, dx));
         return;
       }
-      ArcsegExact r1 = arcseg_x_mul(arena, arcarc_radius2_exact(arena, m->p,
-        m1x, m1y, n1x, n1y, d1), arcseg_x_mul(arena, d2, d2));
-      ArcsegExact r2 = arcseg_x_mul(arena, arcarc_radius2_exact(arena, m->q,
-        m2x, m2y, n2x, n2y, d2), arcseg_x_mul(arena, d1, d1));
+      ArcsegExact r1 = arcseg_x_mul(arena, rr1, arcseg_x_mul(arena, d2, d2));
+      ArcsegExact r2 = arcseg_x_mul(arena, rr2, arcseg_x_mul(arena, d1, d1));
       ArcsegExact g = arcseg_x_sub(arena, arcseg_x_add(arena, qq, r1), r2);
       r->h = arcseg_x_sub(arena,
         arcseg_x_scale(arena, arcseg_x_mul(arena, r1, qq), 4.0),
@@ -19118,7 +19125,7 @@ meets_order_scaled(const Edge *e, bool ccw, const MeetPoint *a,
   else
   {
     ArcsegExact mx, my, nx, ny, d;
-    arcarc_centre_exact(arena, e, &mx, &my, &nx, &ny, &d);
+    arcarc_centre_exact(arena, e, &mx, &my, &nx, &ny, &d, NULL);
     /* (P - C) W D = D (X0 + X1 sqrt(H)) - W (M D + N), and (S - C) D, all
      * from the origin */
     ArcsegExact cx = arcseg_x_add(arena, arcseg_x_mul(arena,
@@ -20091,9 +20098,7 @@ typedef struct
 
 /**
  * @brief Set the centre and the square of the radius of a feature, exactly
- * @details The circle through S, M and E, or on the diameter from S to E,
- * is the one #tower_arc_circle forms, and a whole circle the centre and the
- * radius it is given
+ * @details The circle of an arc is the one #tower_edge_circle forms
  */
 static void
 hull_exact(DyadicCtx *ctx, const HullAt *f, double ox, double oy,
@@ -20108,20 +20113,7 @@ hull_exact(DyadicCtx *ctx, const HullAt *f, double ox, double oy,
     out->rw = dx_val(ctx, 0.0);
     return;
   }
-  if (e->centred)
-  {
-    DyadicX r = dx_val(ctx, e->radius);
-    out->px = dx_diff(ctx, e->cx, ox);
-    out->py = dx_diff(ctx, e->cy, oy);
-    out->w = dx_val(ctx, 1.0);
-    out->rw = dx_mul(ctx, r, r);
-    return;
-  }
-  /* The circle through the three points, or on the diameter */
-  const double sp[2] = {e->sx, e->sy}, mp[2] = {e->mx, e->my},
-    ep[2] = {e->ex, e->ey};
-  tower_arc_circle(ctx, sp, mp, ep, e->diameter, ox, oy, &out->px, &out->py,
-    &out->w, &out->rw);
+  tower_edge_circle(ctx, e, ox, oy, &out->px, &out->py, &out->w, &out->rw);
   return;
 }
 
