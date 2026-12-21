@@ -2097,13 +2097,18 @@ arcseg_f_mul(ArcsegFilter a, ArcsegFilter b)
   return r;
 }
 
-/* Multiplied by a power of two, which scales the error without a rounding */
+/* Multiplied by a power of two, which scales the value and the error without
+ * a rounding but below the range of normal doubles, where a power below one
+ * loses less than DBL_MIN to each, which the bound then carries, unless the
+ * value is exactly zero, as #arcseg_f_mul reads it */
 static inline ArcsegFilter
 arcseg_f_scale(ArcsegFilter a, double k)
 {
   ArcsegFilter r;
   r.v = a.v * k;
   r.e = a.e * fabs(k);
+  if (fabs(k) < 1.0 && ! (a.v == 0.0 && a.e == 0.0))
+    r.e += 4.0 * DBL_MIN;
   return r;
 }
 
@@ -2222,6 +2227,11 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
     r.d.hi = a.d.hi * k;
     r.d.lo = a.d.lo * k;
     r.d.e = a.d.e * fabs(k);
+    /* A power below one may round below the range of normal doubles, an
+     * absolute loss the bound carries as #ddb_mul carries its own, an exact
+     * zero excepted */
+    if (fabs(k) < 1.0 && ! ddb_is_zero(a.d))
+      r.d.e += DDB_TINY;
     return r;
   }
   if (! ctx->wide)
