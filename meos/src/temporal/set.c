@@ -901,6 +901,52 @@ dateset_to_tstzset(const Set *s)
 }
 
 /**
+ * @brief Return the origins of the days of a date set in a time zone, read
+ * at a local time or at the origin of the General Transit Feed Specification
+ * @param[in] s Set
+ * @param[in] zone Time zone
+ * @param[in] local Local time as an interval from the local midnight, or
+ * @p NULL for the local noon minus twelve hours
+ * @note The arguments are tested by #dateset_origins and
+ * #dateset_origins_interval
+ */
+static Set *
+dateset_origins_intl(const Set *s, const text *zone, const Interval *local)
+{
+  assert(s); assert(s->settype == T_DATESET); assert(zone);
+  int last_errno = meos_errno_reset();
+  Datum *values = palloc(sizeof(Datum) * s->count);
+  for (int i = 0; i < s->count; i++)
+  {
+    /* The dates of a set are finite */
+    Timestamp midnight = date_to_timestamp(DatumGetDateADT(SET_VAL_N(s, i)));
+    /* A day beyond the timestamps raises an error */
+    if (meos_errno())
+      break;
+    Timestamp clock = local ? add_timestamp_interval(midnight, local) :
+      midnight + USECS_PER_DAY / 2;
+    if (meos_errno())
+      break;
+    /* A time zone that is not known raises an error */
+    TimestampTz instant = pg_timestamp_zone(clock, zone);
+    if (meos_errno() || TIMESTAMP_NOT_FINITE(instant))
+      break;
+    values[i] = TimestampTzGetDatum(local ? instant :
+      instant - USECS_PER_DAY / 2);
+  }
+  if (meos_errno())
+  {
+    pfree(values);
+    return NULL;
+  }
+  meos_errno_restore(last_errno);
+  /* The origins of distinct days at noon are distinct and keep the order of
+   * the days; a local time of months may read two days as one instant */
+  return set_make_free(values, s->count, T_TIMESTAMPTZ,
+    local ? ORDER : ORDER_NO);
+}
+
+/**
  * @ingroup meos_setspan_conversion
  * @brief Return the origins of the days of a date set in a time zone
  * @details The origin of a day is the instant at which the clock of the time
@@ -925,32 +971,40 @@ dateset_origins(const Set *s, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_DATESET(s, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  return dateset_origins_intl(s, zone, NULL);
+}
 
-  int last_errno = meos_errno_reset();
-  Datum *values = palloc(sizeof(Datum) * s->count);
-  for (int i = 0; i < s->count; i++)
-  {
-    /* The dates of a set are finite */
-    Timestamp noon = date_to_timestamp(DatumGetDateADT(SET_VAL_N(s, i))) +
-      USECS_PER_DAY / 2;
-    /* A day beyond the timestamps, or a time zone that is not known, raises
-     * an error */
-    if (meos_errno())
-      break;
-    TimestampTz origin = pg_timestamp_zone(noon, zone);
-    if (meos_errno() || TIMESTAMP_NOT_FINITE(origin))
-      break;
-    values[i] = TimestampTzGetDatum(origin - USECS_PER_DAY / 2);
-  }
-  if (meos_errno())
-  {
-    pfree(values);
-    return NULL;
-  }
-  meos_errno_restore(last_errno);
-  /* The origins of distinct days are distinct and keep the order of the
-   * days */
-  return set_make_free(values, s->count, T_TIMESTAMPTZ, ORDER_NO);
+/**
+ * @ingroup meos_setspan_conversion
+ * @brief Return the instants at which the clock of a time zone reads a local
+ * time on the days of a date set
+ * @details The local time is an interval from the local midnight, as the
+ * schedules stated in clock times (NeTEx, TransXChange, iCalendar) state the
+ * start of a run, a time past 24:00 falling on the next day. The instant of a
+ * day is that of PostgreSQL's `(date + interval) AT TIME ZONE zone`: a local
+ * time that the clock skips or reads twice on the day of a change of the
+ * offset of the zone is read as PostgreSQL reads it. A temporal value
+ * describing a run from its start on one day is moved to another day by the
+ * difference of the two instants, and keeps its clock times there when the
+ * offset of the zone does not change during the run.
+ * @param[in] s Set
+ * @param[in] zone Time zone, read as PostgreSQL reads the zone of
+ * `AT TIME ZONE`
+ * @param[in] local Local time, an interval from the local midnight
+ * @return A set of the instants in order; two days that an interval of months
+ * reads as the same local time give one instant
+ * @errval NULL
+ * @note Built as #dateset_origins, the local time of each date added by
+ * #add_timestamp_interval
+ */
+Set *
+dateset_origins_interval(const Set *s, const text *zone,
+  const Interval *local)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_DATESET(s, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  VALIDATE_NOT_NULL(local, NULL);
+  return dateset_origins_intl(s, zone, local);
 }
 
 /**
