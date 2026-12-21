@@ -262,6 +262,13 @@ typedef struct
   double crosser[2][4];          /**< The input segment crossing a segment
                                       @p cut at an end @p crossed, as x1, y1,
                                       x2, y2 */
+  bool hulled;                   /**< @p hull holds every point of the arc
+                                      (#arc_hull_box), set where the arc is
+                                      built from its input points
+                                      (#emit_arc_edge) */
+  double hull[4];                /**< Where @p hulled, a box holding every
+                                      point of the arc, its bounds rounded
+                                      outwards: xmin, ymin, xmax, ymax */
   EdgeType etype;                /**< Edge type */
 } Edge;
 
@@ -1161,6 +1168,8 @@ typedef struct
 
 extern int arcsegm_meet_exact(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegMeet out[2]);
+extern bool arcsegm_meet_point(double ax, double ay, double bx, double by,
+  const Edge *arc, const ArcsegMeet *m, double *x, double *y);
 extern bool arcarc_shared_point_signs(const Edge *p, const Edge *q,
   double jx, double jy, int *s1, int *sp, int *sq);
 extern bool arcarc_meet_exact(const Edge *p, const Edge *q, int *meet,

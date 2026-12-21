@@ -463,6 +463,10 @@ static inline int point2d_cmp(const POINT2D *pa, const POINT2D *pb);
 static bool filter_coord(double o, ArcsegFilter f, double *c, double *ce);
 static bool arc_circle_doubles(const Edge *e, double c[3], double ce[3]);
 
+static bool arc_hull_box(const Edge *arc, double hull[4]);
+static void exact_arc_edge_box(const Edge *e, ExactArc *arc,
+  double box[4]);
+
 /**
  * @brief Add to the dynamic array in the last argument the edge obtained from
  * three consecutive points of a circular string
@@ -514,6 +518,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
       e.etype = arc_etype;
       arc_set_bbox(&e);
       edge_set_tolerance(&e);
+      e.hulled = arc_hull_box(&e, e.hull);
       edge_array_add(edges, &e);
     }
     return;
@@ -580,6 +585,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   e.etype = arc_etype;
   arc_set_bbox(&e);
   edge_set_tolerance(&e);
+  e.hulled = arc_hull_box(&e, e.hull);
   edge_array_add(edges, &e);
   return;
 }
@@ -10777,6 +10783,36 @@ arcseg_polynomials_filter(double ax, double ay, double bx, double by,
     arcseg_f_mul, arcseg_f_scale, zero)
 }
 
+/* A difference of two doubles, exact as two doubles */
+static inline DDBound
+arcseg_d_diff(double a, double b)
+{
+  DDBound r;
+  two_diff(a, b, &r.hi, &r.lo);
+  r.e = 0.0;
+  return r;
+}
+
+/* A value times 2, -1 or -2, which scale it without a rounding */
+static inline DDBound
+arcseg_d_scale(DDBound a, double k)
+{
+  DDBound r = {a.hi * k, a.lo * k, a.e * fabs(k)};
+  return r;
+}
+
+/* The polynomials of #ARCSEG_POLYNOMIALS on two doubles carrying a bound on
+ * their error (#ddb_mul, #ddb_add, #ddb_sub) */
+static void
+arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
+  const Edge *arc, DDBound *qa, DDBound *qb, DDBound *qc, DDBound *h1,
+  DDBound *h0, DDBound *side)
+{
+  const DDBound zero = {0.0, 0.0, 0.0};
+  ARCSEG_POLYNOMIALS(DDBound, arcseg_d_diff, ddb_add, ddb_sub, ddb_mul,
+    arcseg_d_scale, zero)
+}
+
 static void
 arcseg_polynomials_exact(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, ArcsegExact *qa, ArcsegExact *qb,
@@ -11292,16 +11328,186 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   return n;
 }
 
+/* The quadratic of a segment meeting an arc and the root it is asked about,
+ * #arcseg_root_side reads them */
+typedef struct
+{
+  const DyadicWide *qa;
+  const DyadicWide *qb;
+  const DyadicWide *qc;
+  int sigma;
+} ArcsegRoot;
+
+/* The sign of `(-qb + sigma sqrt(D)) / (2 qa) - mid`, D the discriminant,
+ * that of `qa (U + sigma sqrt(D))` with `U = -(qb + 2 qa mid)`, whose square
+ * less D is `4 qa Q(mid)` (#arcseg_root_sign), as #nearest_offset_root_side
+ * reads its root */
+static int
+arcseg_root_side(DyadicWideArena *ar, const DyadicWide *mid, const void *arg)
+{
+  const ArcsegRoot *r = (const ArcsegRoot *) arg;
+  const DyadicWide *am = dyadic_wide_mul(ar, r->qa, mid);
+  const DyadicWide *q = dyadic_wide_add(ar, dyadic_wide_mul(ar,
+    dyadic_wide_add(ar, am, r->qb), mid), r->qc);
+  const DyadicWide *u = dyadic_wide_add(ar, r->qb, dyadic_wide_add(ar, am, am));
+  int sa = r->qa->sign;
+  return sa * arcseg_root_sign(- u->sign, r->sigma, sa * q->sign);
+}
+
+/* The quadratic of a segment meeting an arc and the root it is asked about,
+ * on two doubles carrying a bound, #arcseg_root_side_ddb reads them */
+typedef struct
+{
+  DDBound qa;
+  DDBound qb;
+  DDBound qc;
+  int sigma;
+} ArcsegRootDdb;
+
+/* The side of the root @p sigma against the upper midpoint of the double of
+ * bit pattern @p bits, the sign #arcseg_root_side reads, on two doubles: the
+ * midpoint `c + gu / 2`, gu the gap to the next double, is held exactly by
+ * two doubles (#double_upper_midpoint); 2 where a sign is not told. @p arg is
+ * not const, as #NearestBitsSide declares it */
+static int
+/* cppcheck-suppress constParameterCallback */
+arcseg_root_side_ddb(uint64 bits, void *arg)
+{
+  const ArcsegRootDdb *r = (const ArcsegRootDdb *) arg;
+  double gu, m[2];
+  double c = double_bits_upper_gap(bits, &gu);
+  /* The least gap is read at twice its midpoint, which this side leaves to
+   * the exact one */
+  if (! isfinite(c) || double_upper_midpoint(c, gu, m) != 0)
+    return 2;
+  const DDBound mid = {m[0], m[1], 0.0};
+  DDBound am = ddb_mul(r->qa, mid);
+  DDBound q = ddb_add(ddb_mul(ddb_add(am, r->qb), mid), r->qc);
+  DDBound u = ddb_add(r->qb, ddb_add(am, am));
+  /* ddb_sign reads 0 where its bound cannot tell */
+  int sa = ddb_sign(r->qa), su = ddb_sign(u), sq = ddb_sign(q);
+  if (sa == 0 || su == 0 || sq == 0)
+    return 2;
+  return sa * arcseg_root_sign(- su, r->sigma, sa * sq);
+}
+
+/* The double nearest the root @p sigma of the quadratic of a segment meeting
+ * an arc (#arcsegm_meet_exact), searched from @p guess on two doubles
+ * (#arcseg_root_side_ddb), else exactly; false where the arithmetic of
+ * #DyadicWide cannot hold its polynomials */
+static bool
+arcseg_root_nearest(double ax, double ay, double bx, double by,
+  const Edge *arc, int sigma, double guess, double *result)
+{
+  /* The search on two doubles first, a few sides from the guess; the
+   * expansions where a side it asks is not told */
+  if (isfinite(guess) && guess >= 0.0)
+  {
+    ArcsegRootDdb rd;
+    DDBound h1, h0, side;
+    arcseg_polynomials_ddb(ax, ay, bx, by, arc, &rd.qa, &rd.qb, &rd.qc, &h1,
+      &h0, &side);
+    rd.sigma = sigma;
+    /* One Newton step on two doubles brings the guess within a few doubles
+     * of the root, which the search then places */
+    const DDBound g = {guess, 0.0, 0.0};
+    DDBound ag = ddb_mul(rd.qa, g);
+    DDBound qg = ddb_add(ddb_mul(ddb_add(ag, rd.qb), g), rd.qc);
+    DDBound ug = ddb_add(rd.qb, ddb_add(ag, ag));
+    double step = (qg.hi + qg.lo) / (ug.hi + ug.lo);
+    if (isfinite(step) && guess - step >= 0.0)
+      guess -= step;
+    if (nearest_double_search_from(guess, &arcseg_root_side_ddb, &rd,
+          NEAREST_FILTER_BUDGET, result))
+      return true;
+  }
+  ArcsegArena arena;
+  arcseg_arena_init(&arena, true);
+  ArcsegExact qa, qb, qc, h1, h0, side;
+  arcseg_polynomials_exact(&arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
+    &h0, &side);
+  bool ok = ! arena.unsafe;
+  if (ok)
+  {
+    ArcsegRoot r = {qa.w, qb.w, qc.w, sigma};
+    *result = nearest_double_exact(isfinite(guess) ? guess : 0.5,
+      &arcseg_root_side, &r);
+  }
+  arcseg_arena_free(&arena);
+  return ok;
+}
+
+/* The arc #arcsegm_meet_exact answers for @p arc: the second half of a
+ * whole circle runs from its end back to its start (#emit_arc_edge), and is
+ * the half circle on that diameter read from its other end, turning the same
+ * way, written in @p half */
+static const Edge *
+arcseg_answered_arc(const Edge *arc, Edge *half)
+{
+  if (arc->diameter && arc->x1 == arc->ex && arc->y1 == arc->ey &&
+      arc->x2 == arc->sx && arc->y2 == arc->sy)
+  {
+    *half = *arc;
+    half->sx = arc->x1; half->sy = arc->y1;
+    half->ex = arc->x2; half->ey = arc->y2;
+    return half;
+  }
+  return arc;
+}
+
+/**
+ * @brief Set in @p hull, as xmin, ymin, xmax, ymax, a box holding every point
+ * of an arc, read on doubles, and return true; false for an offset, whose
+ * circle its input points do not fix
+ * @details For a centred arc, the box of its circle, whose centre and radius
+ * are its doubles, rounded outwards (#ival_out); for any other, the box
+ * #exact_arc_bound sets from the points that define it
+ * (#exact_arc_edge_box). #emit_arc_edge keeps it in the edge it builds
+ */
+static bool
+arc_hull_box(const Edge *arc, double hull[4])
+{
+  if (arc->offset)
+    return false;
+  if (arc->centred)
+  {
+    Ival r = ival(arc->radius);
+    hull[0] = ival_sub(ival(arc->cx), r).lo;
+    hull[1] = ival_sub(ival(arc->cy), r).lo;
+    hull[2] = ival_add(ival(arc->cx), r).hi;
+    hull[3] = ival_add(ival(arc->cy), r).hi;
+    return true;
+  }
+  ExactArc ea;
+  exact_arc_edge_box(arc, &ea, hull);
+  return true;
+}
+
+/* Whether a segment misses a box holding an arc #arcsegm_meet_exact answers,
+ * the one its edge keeps or else the one #arc_hull_box sets */
+static bool
+arcseg_arc_apart(double ax, double ay, double bx, double by, const Edge *arc)
+{
+  double box[4];
+  const double *hull = arc->hulled ? arc->hull : box;
+  if (! arc->hulled && ! arc_hull_box(arc, box))
+    return false;
+  return Max(ax, bx) < hull[0] || Min(ax, bx) > hull[2] ||
+    Max(ay, by) < hull[1] || Min(ay, by) > hull[3];
+}
+
 /**
  * @brief Return where a straight segment meets a circular arc, decided
  * exactly
  * @details Every meeting is classified exactly (see the comment above
  * #ArcsegFilter): at the start or the end of the segment, at an end of the
- * arc, or interior to both, where only its position along the segment is
- * computed, rounded once. The arc is one #geom_extract_edges emits, whose
- * ends are its first and last defining points or, for the second half of a
- * whole circle, those points the other way round, or a centred one, the whole
- * circle (#edges_add_circle); any other is not answered
+ * arc, or interior to both, where its position along the segment is
+ * approximated in doubles, which may merge two roots near a touch, and
+ * placed by #arcsegm_meet_point where a point is asked for. The arc is one
+ * #geom_extract_edges emits, whose ends are its first and last defining
+ * points or, for the second half of a whole circle, those points the other
+ * way round, or a centred one, the whole circle (#edges_add_circle); any
+ * other is not answered
  * @param[in] ax,ay,bx,by Start and end of the segment, distinct
  * @param[in] arc Arc edge
  * @param[out] out The meetings, in increasing position along the segment
@@ -11312,21 +11518,15 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegMeet out[2])
 {
   assert(arc); assert(out);
-  /* The two halves of a whole circle lie on one diameter, and the second
-   * runs from its end back to its start (#emit_arc_edge): it is the half
-   * circle on that diameter read from its other end, turning the same way */
   Edge half;
-  if (arc->diameter && arc->x1 == arc->ex && arc->y1 == arc->ey &&
-      arc->x2 == arc->sx && arc->y2 == arc->sy)
-  {
-    half = *arc;
-    half.sx = arc->x1; half.sy = arc->y1;
-    half.ex = arc->x2; half.ey = arc->y2;
-    arc = &half;
-  }
+  arc = arcseg_answered_arc(arc, &half);
   if ((ax == bx && ay == by) || (! arc->centred && (arc->x1 != arc->sx ||
       arc->y1 != arc->sy || arc->x2 != arc->ex || arc->y2 != arc->ey)))
     return -1;
+  /* A segment missing a box that holds the arc meets no point of it
+   * (#arcseg_arc_apart) */
+  if (arcseg_arc_apart(ax, ay, bx, by, arc))
+    return 0;
   /* A segment sharing an end with the arc: that end is one root exactly. A
    * centred arc has no end on its circle */
   int nshared = arc->centred ? -1 :
@@ -11400,8 +11600,8 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
     else
     {
       m.kind = ARCSEG_INTERIOR;
-      /* Interior to the segment exactly; its position is rounded once, and
-       * a rounding that leaves the segment stands at its end */
+      /* Interior to the segment exactly; its position is approximated, and
+       * an approximation that leaves the segment stands at its end */
       m.t = Min(Max(m.t, 0.0), 1.0);
     }
     /* A meeting at an end of either carries no root sign */
@@ -11421,6 +11621,54 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
     out[1] = tmp;
   }
   return n;
+}
+
+/**
+ * @brief Return the point where a straight segment meets a circular arc
+ * @details A meeting at an end of either is that end, exactly; one interior
+ * to both is at the double nearest its root along the segment
+ * (#arcseg_root_nearest), so two meetings a double holds apart are held
+ * apart however near a touch they lie, carried along the segment, which is
+ * rounded once more. The root is read where the arithmetic of #DyadicWide
+ * holds the quadratic, which it does for every finite input
+ * #arcsegm_meet_exact answers; elsewhere the approximation it carries
+ * @param[in] ax,ay,bx,by Start and end of the segment
+ * @param[in] arc Arc edge
+ * @param[in] m A meeting #arcsegm_meet_exact returns for them
+ * @param[out] x,y The point
+ * @return True where the meeting is at an end of the segment or of the arc
+ */
+bool
+arcsegm_meet_point(double ax, double ay, double bx, double by,
+  const Edge *arc, const ArcsegMeet *m, double *x, double *y)
+{
+  assert(arc); assert(m); assert(x); assert(y);
+  switch (m->kind)
+  {
+    case ARCSEG_AT_SEGMENT_START:
+      *x = ax; *y = ay;
+      return true;
+    case ARCSEG_AT_SEGMENT_END:
+      *x = bx; *y = by;
+      return true;
+    case ARCSEG_AT_ARC_START:
+      *x = arc->x1; *y = arc->y1;
+      return true;
+    case ARCSEG_AT_ARC_END:
+      *x = arc->x2; *y = arc->y2;
+      return true;
+    default:
+    {
+      Edge half;
+      double t;
+      if (! arcseg_root_nearest(ax, ay, bx, by,
+            arcseg_answered_arc(arc, &half), m->sigma, m->t, &t))
+        t = m->t;
+      *x = ax + t * (bx - ax);
+      *y = ay + t * (by - ay);
+      return false;
+    }
+  }
 }
 
 /*
@@ -11792,20 +12040,8 @@ arcarc_meet_exact(const Edge *p, const Edge *q, int *meet, int within[2][2])
    * circle on that diameter read from its other end, turning the same way,
    * as #arcsegm_meet_exact reads it */
   Edge halves[2];
-  const Edge *arcs[2] = {p, q};
-  for (int k = 0; k < 2; k++)
-  {
-    const Edge *e = arcs[k];
-    if (e->diameter && e->x1 == e->ex && e->y1 == e->ey &&
-        e->x2 == e->sx && e->y2 == e->sy)
-    {
-      halves[k] = *e;
-      halves[k].sx = e->x1; halves[k].sy = e->y1;
-      halves[k].ex = e->x2; halves[k].ey = e->y2;
-      arcs[k] = &halves[k];
-    }
-  }
-  p = arcs[0]; q = arcs[1];
+  p = arcseg_answered_arc(p, &halves[0]);
+  q = arcseg_answered_arc(q, &halves[1]);
   /* In doubles carrying a bound on their error, which tell most signs,
    * then in expansions, and once more in #DyadicWide where those cannot
    * tell a sign or leave their exact range, as #dyadic_pred_run asks a
@@ -13954,8 +14190,16 @@ exact_arc_bound(ExactArc *arc, double box[4])
 void
 exact_arc_from_edge(const Edge *e, ExactArc *arc)
 {
-  assert(! e->centred);
   double box[4];
+  exact_arc_edge_box(e, arc, box);
+  return;
+}
+
+/* #exact_arc_from_edge, the box holding the arc set in @p box */
+static void
+exact_arc_edge_box(const Edge *e, ExactArc *arc, double box[4])
+{
+  assert(! e->centred);
   if (e->diameter)
   {
     const double s[2] = {e->x1, e->y1}, end[2] = {e->x2, e->y2};
@@ -19155,6 +19399,8 @@ edge_scale(const Edge *e, double f1, double f2, double g1, double g2,
   Edge *out)
 {
   *out = *e;
+  /* The box held is of the coordinates before they are scaled */
+  out->hulled = false;
   double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->sx, &out->sy,
     &out->mx, &out->my, &out->ex, &out->ey};
   /* A segment carries only its ends */
@@ -25487,6 +25733,9 @@ static double relate_area_edge_parameter(const Edge *e, double x, double y);
 static void relate_area_add_parameter(double t, double *params, int *nparams,
   int maxparams);
 static int relate_area_parameter_cmp(const void *a, const void *b);
+static int relate_segarc_points(const Edge *seg, const Edge *arc,
+  double ix[2], double iy[2]);
+static double relate_any_edge_parameter(const Edge *e, double x, double y);
 static int relate_area_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2], bool *overlap);
 static bool relate_point_on_edge(double x, double y, const Edge *e,
@@ -27080,14 +27329,12 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
   /* Line / PolyArc */
   if (line->etype == EDGE_LINESEG && boundary->etype == EDGE_POLYARC)
   {
-    double roots[2];
-    int n = arcsegm_intersect(line->x1, line->y1, line->dx, line->dy,
-      boundary, roots);
+    double ix[2], iy[2];
+    int n = relate_segarc_points(line, boundary, ix, iy);
     for (int i = 0; i < n; i++)
     {
-      double t = roots[i];
-      double x = line->x1 + t * line->dx;
-      double y = line->y1 + t * line->dy;
+      double x = ix[i], y = iy[i];
+      double t = relate_any_edge_parameter(line, x, y);
       int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
@@ -27098,21 +27345,15 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     return;
   }
 
-  /*
-   * Arc / Poly
-   * arcsegm_intersect() parametrizes the straight segment, therefore
-   * we call it with the polygon edge as the trajectory and convert
-   * the resulting point to the parameter of the linear arc.
-   */
+  /* Arc / Poly: the meetings are read along the polygon edge and each point
+   * is converted to the parameter of the linear arc */
   if (line->etype == EDGE_LINEARC && boundary->etype == EDGE_POLYSEG)
   {
-    double roots[2];
-    int n = arcsegm_intersect(boundary->x1, boundary->y1,
-      boundary->dx, boundary->dy, line, roots);
+    double ix[2], iy[2];
+    int n = relate_segarc_points(boundary, line, ix, iy);
     for (int i = 0; i < n; i++)
     {
-      double x = boundary->x1 + roots[i] * boundary->dx;
-      double y = boundary->y1 + roots[i] * boundary->dy;
+      double x = ix[i], y = iy[i];
       double t = relate_arc_parameter(line, x, y);
       int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
       if (lloc == 0)
@@ -27171,21 +27412,21 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
 
 /**
  * @brief Return true if a piece of a straight linear edge lies on the
- * boundary of an area, for an area whose boundary edges are all straight
+ * boundary of an area
  * @details A straight boundary edge holds a stretch of positive length of the
  * linear edge exactly where the two lie on one line, a sign of cross products
  * of input coordinates (#cross_product_sign), and the piece lies between its
  * ends, read along the linear edge as #relate_boundary_piece_covered reads a
- * piece of a boundary edge
+ * piece of a boundary edge. A circular edge holds no stretch of a straight
+ * one: an arc of three points on one line is a straight edge
+ * (#emit_arc_edge)
  * @param[in] line Straight linear edge
  * @param[in] tm Parameter of the middle of the piece along @p line
  * @param[in] ra Edges of the area
- * @param[out] arcs True where the area has a circular edge, whose answer this
- * function does not give
  */
 static bool
 relate_line_piece_on_boundary(const Edge *line, double tm,
-  const RelateEdges *ra, bool *arcs)
+  const RelateEdges *ra)
 {
   double lx1 = line->cut ? line->sx : line->x1;
   double ly1 = line->cut ? line->sy : line->y1;
@@ -27193,15 +27434,9 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
   double ly2 = line->cut ? line->ey : line->y2;
   double dx = line->x2 - line->x1, dy = line->y2 - line->y1;
   bool alongx = fabs(dx) >= fabs(dy);
-  *arcs = false;
   for (int i = 0; i < ra->nedges; i++)
   {
     const Edge *b = ra->edges[i];
-    if (b->etype == EDGE_POLYARC)
-    {
-      *arcs = true;
-      continue;
-    }
     if (b->etype != EDGE_POLYSEG || ! relate_edge_nonempty(b))
       continue;
     if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x1, b->y1) != 0 ||
@@ -27222,8 +27457,8 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
  * boundary, one representative point is sufficient to determine whether the
  * complete open portion belongs to the polygon interior or exterior. The
  * point is constructed and read within the band of the boundary, so a
- * straight portion read on a boundary of straight edges lies on it exactly
- * where a boundary edge lies on its line and holds it
+ * straight portion read on the boundary lies on it exactly where a straight
+ * boundary edge lies on its line and holds it
  * (#relate_line_piece_on_boundary); otherwise it lies inside or outside, read
  * by parity alone (#relate_point_in_area_parity)
  */
@@ -27239,21 +27474,26 @@ relate_linear_area_interval(const Edge *line, double t0, double t1,
   int loc = relate_point_in_area_index(x, y, ra, false);
   if (loc == 1 && line->etype == EDGE_LINESEG && relate_edge_nonempty(line))
   {
-    bool arcs;
-    if (! relate_line_piece_on_boundary(line, tm, ra, &arcs) && ! arcs)
+    if (! relate_line_piece_on_boundary(line, tm, ra))
     {
       /* A whole edge, cut nowhere, that meets no boundary edge, which the
-       * exact segment kernel decides on the input vertices
-       * (#linesegm_intersect), lies with both its ends strictly on one side
+       * exact kernels decide on the input vertices (#linesegm_intersect,
+       * #arcsegm_meet_exact), lies with both its ends strictly on one side
        * of the boundary, the side its first vertex is located on exactly; a
        * piece between two cuts is read at its constructed middle by parity */
       bool apart = (t0 == 0.0 && t1 == 1.0 && ! line->cut);
       for (int i = 0; apart && i < ra->nedges; i++)
       {
         const Edge *b = ra->edges[i];
-        if (b->etype != EDGE_POLYSEG)
-          continue;
-        if (linesegm_intersect(line->x1, line->y1, line->x2, line->y2, b->x1,
+        if (b->etype == EDGE_POLYARC)
+        {
+          ArcsegMeet mm[2];
+          if (arcsegm_meet_exact(line->x1, line->y1, line->x2, line->y2, b,
+                mm) != 0)
+            apart = false;
+        }
+        else if (b->etype == EDGE_POLYSEG &&
+            linesegm_intersect(line->x1, line->y1, line->x2, line->y2, b->x1,
               b->y1, b->x2, b->y2).type != INTERSECT_NONE)
           apart = false;
       }
@@ -27494,23 +27734,16 @@ relate_linear_edge_points(const Edge *a, const Edge *b, POINT2D *out)
       count++;
     }
   }
-  else if (a->etype == EDGE_LINESEG && b->etype == EDGE_LINEARC)
+  else if ((a->etype == EDGE_LINESEG && b->etype == EDGE_LINEARC) ||
+      (a->etype == EDGE_LINEARC && b->etype == EDGE_LINESEG))
   {
-    double roots[2];
-    int n = arcsegm_intersect(a->x1, a->y1, a->dx, a->dy, b, roots);
+    double x[2], y[2];
+    int n = (a->etype == EDGE_LINESEG) ? relate_segarc_points(a, b, x, y) :
+      relate_segarc_points(b, a, x, y);
     for (int k = 0; k < n; k++)
     {
-      relate_edge_point(a, roots[k], &out[count].x, &out[count].y);
-      count++;
-    }
-  }
-  else if (a->etype == EDGE_LINEARC && b->etype == EDGE_LINESEG)
-  {
-    double roots[2];
-    int n = arcsegm_intersect(b->x1, b->y1, b->dx, b->dy, a, roots);
-    for (int k = 0; k < n; k++)
-    {
-      relate_edge_point(b, roots[k], &out[count].x, &out[count].y);
+      out[count].x = x[k];
+      out[count].y = y[k];
       count++;
     }
   }
@@ -28365,6 +28598,39 @@ relate_area_parameter_cmp(const void *a, const void *b)
 }
 
 /**
+ * @brief Return the points where a straight edge meets an arc edge, of an
+ * area or of a line, the meetings decided exactly
+ * @details Whether the segment meets the arc, and once or twice, is decided
+ * exactly (#arcsegm_meet_exact), as #relate_edges_meet decides it, so a
+ * line crossing an arc twice within the rounding of a touch splits the arc
+ * at both crossings and the piece between them is read, each at the point
+ * #arcsegm_meet_point reads. An arc the exact meeting does not answer is met
+ * in doubles (#arcsegm_intersect)
+ */
+static int
+relate_segarc_points(const Edge *seg, const Edge *arc, double ix[2],
+  double iy[2])
+{
+  ArcsegMeet m[2];
+  int n = arcsegm_meet_exact(seg->x1, seg->y1, seg->x2, seg->y2, arc, m);
+  if (n < 0)
+  {
+    double t[2];
+    n = arcsegm_intersect(seg->x1, seg->y1, seg->dx, seg->dy, arc, t);
+    for (int i = 0; i < n; i++)
+    {
+      ix[i] = seg->x1 + t[i] * seg->dx;
+      iy[i] = seg->y1 + t[i] * seg->dy;
+    }
+    return n > 0 ? n : 0;
+  }
+  for (int i = 0; i < n; i++)
+    arcsegm_meet_point(seg->x1, seg->y1, seg->x2, seg->y2, arc, &m[i],
+      &ix[i], &iy[i]);
+  return n;
+}
+
+/**
  * @brief Determine intersections between two polygon boundary edges
  * @details Return the number of point intersections, written in x/y, and set
  * @p overlap when the two edges share a one-dimensional portion. The two
@@ -28400,37 +28666,11 @@ relate_area_edge_intersection(const Edge *a, const Edge *b, double ix[2],
 
   /* Line / Arc */
   if (a->etype == EDGE_POLYSEG && b->etype == EDGE_POLYARC)
-  {
-    double roots[2];
-    int n = arcsegm_intersect(a->x1, a->y1, a->dx, a->dy, b, roots);
-    if (n <= 0)
-      return 0;
-    int count = 0;
-    for (int i = 0; i < n && count < 2; i++)
-    {
-      ix[count] = a->x1 + roots[i] * a->dx;
-      iy[count] = a->y1 + roots[i] * a->dy;
-      count++;
-    }
-    return count;
-  }
+    return relate_segarc_points(a, b, ix, iy);
 
   /* Arc / Line */
   if (a->etype == EDGE_POLYARC && b->etype == EDGE_POLYSEG)
-  {
-    double roots[2];
-    int n = arcsegm_intersect(b->x1, b->y1, b->dx, b->dy, a, roots);
-    if (n <= 0)
-      return 0;
-    int count = 0;
-    for (int i = 0; i < n && count < 2; i++)
-    {
-      ix[count] = b->x1 + roots[i] * b->dx;
-      iy[count] = b->y1 + roots[i] * b->dy;
-      count++;
-    }
-    return count;
-  }
+    return relate_segarc_points(b, a, ix, iy);
 
   /* Arc / Arc */
   if (a->etype == EDGE_POLYARC && b->etype == EDGE_POLYARC)
@@ -31024,7 +31264,10 @@ relate_stratum_iter(const LWGEOM *geom, int dim, LWGEOM **comps, int *ncomp)
 /**
  * @brief Return the parameter at which a point lies on an edge of any type
  * @details The area helpers read every edge that is not a straight boundary
- * as an arc, so a linear edge reaches them with no arc to read
+ * as an arc, so a linear edge reaches them with no arc to read. A straight
+ * edge is read as #relate_area_edge_parameter reads one: it has no direction
+ * exactly where its ends are equal, and any other, however short, gives each
+ * point along it a parameter of its own
  */
 static double
 relate_any_edge_parameter(const Edge *e, double x, double y)
@@ -31033,8 +31276,8 @@ relate_any_edge_parameter(const Edge *e, double x, double y)
     return relate_arc_parameter(e, x, y);
   double dx = e->x2 - e->x1, dy = e->y2 - e->y1;
   if (fabs(dx) >= fabs(dy))
-    return fabs(dx) <= MEOS_GEOM_TOLERANCE ? 0.0 : (x - e->x1) / dx;
-  return fabs(dy) <= MEOS_GEOM_TOLERANCE ? 0.0 : (y - e->y1) / dy;
+    return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
+  return (y - e->y1) / dy;
 }
 
 /**

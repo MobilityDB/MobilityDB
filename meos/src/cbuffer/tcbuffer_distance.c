@@ -133,6 +133,8 @@ tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
   if (k == 0)
     return e;
   *out = *e;
+  /* The box held is of the coordinates before they are scaled */
+  out->hulled = false;
   double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
     &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
   for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)

@@ -9758,17 +9758,11 @@ cert_neighbours_meet(const ArrangePiece *p, const ArrangePiece *q, double wx,
           res = -1;
         for (int k = 0; k < nm && res == 0; k++)
         {
-          double px, py;
-          if (out[k].kind == ARCSEG_AT_SEGMENT_START)
-          { px = sg->x1; py = sg->y1; }
-          else if (out[k].kind == ARCSEG_AT_SEGMENT_END)
-          { px = sg->x2; py = sg->y2; }
-          else if (out[k].kind == ARCSEG_AT_ARC_START)
-          { px = ar->x1; py = ar->y1; }
-          else if (out[k].kind == ARCSEG_AT_ARC_END)
-          { px = ar->x2; py = ar->y2; }
-          else
+          if (out[k].kind == ARCSEG_INTERIOR)
           { res = 1; break; }
+          double px, py;
+          arcsegm_meet_point(sg->x1, sg->y1, sg->x2, sg->y2, ar, &out[k],
+            &px, &py);
           if (px != wx || py != wy)
             res = 1;
         }
