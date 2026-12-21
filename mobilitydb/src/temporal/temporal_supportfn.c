@@ -954,7 +954,7 @@ Tspatial_supportfn(PG_FUNCTION_ARGS)
 /**
  * @brief Return the mean of the histogram of the lengths of the time spans of
  * an expression, in seconds, or -1 when its statistics hold none
- * @details The lengths are those #span_sel_hist reads for @> and <@: the
+ * @details The lengths are those #span_sel_hist reads for `@>` and `<@`: the
  * histogram the analysis of a span, set or temporal column stores
  */
 static double
