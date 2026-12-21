@@ -11049,6 +11049,7 @@ static void arcarc_centre_exact(ArcsegArena *arena, const Edge *e,
   ArcsegExact *d, ArcsegExact *r2);
 static int tower_edge_circle(DyadicCtx *ctx, const Edge *e, double ox,
   double oy, DyadicX *cx, DyadicX *cy, DyadicX *w, DyadicX *r2);
+static void edge_circle_origin(const Edge *e, double *ox, double *oy);
 
 #define ARCSEG_SHARED_SIGNS(T, SIGN, ADD, SUB, MUL, SCALE)                    \
 {                                                                            \
@@ -11442,8 +11443,8 @@ arcarc_centre_exact(ArcsegArena *arena, const Edge *e, ArcsegExact *mx,
   ArcsegExact *my, ArcsegExact *nx, ArcsegExact *ny, ArcsegExact *d,
   ArcsegExact *r2)
 {
-  double ox = e->centred ? e->cx : (e->diameter ? e->sx : e->mx),
-    oy = e->centred ? e->cy : (e->diameter ? e->sy : e->my);
+  double ox, oy;
+  edge_circle_origin(e, &ox, &oy);
   DyadicCtx ctx;
   dyadic_ctx_of_arena(&ctx, arena);
   DyadicX cx, cy, w, rr;
@@ -11471,15 +11472,14 @@ arcarc_centre_exact(ArcsegArena *arena, const Edge *e, ArcsegExact *mx,
 /**
  * @brief Set the centre and the radius of the circle of an arc of three
  * points, each within a few units in its last place
- * @details The centre M + N / D and the square of the radius times D^2
- * (#arcarc_centre_exact) are formed first in doubles
- * carrying a bound on their error (#arcseg_arena_init_filter), the
- * quotients bounded as #filter_div bounds them and the root as
- * #tower_f_sqrt does, and each is written where its bound holds it to a few
- * units in its last place (#filter_point_bounds, #filter_coord_bounds).
- * Where a bound does not hold it, the centre and the
- * square of the radius times D^2 are formed in
- * #DyadicWide on the input coordinates, exact for any finite ones, and each
+ * @details The centre M + N / D and the square of the radius times D^2 are
+ * formed first in doubles carrying a bound on their error
+ * (#arc_circle_filter), the quotients bounded as #filter_div bounds them and
+ * the root as #tower_f_sqrt does, and each is written where its bound holds
+ * it to a few units in its last place (#filter_point_bounds,
+ * #filter_coord_bounds). Where a bound does not hold it, the centre and the
+ * square of the radius times D^2 are formed in #DyadicWide on the input
+ * coordinates (#arcarc_centre_exact), exact for any finite ones, and each
  * is read as the double nearest it: the centre a quotient
  * (#dyadic_wide_nearest_quotient) and the radius a root
  * (#dyadic_wide_nearest_root), an infinity past the largest double
@@ -11490,26 +11490,21 @@ arcarc_centre_exact(ArcsegArena *arena, const Edge *e, ArcsegExact *mx,
 static void
 arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
 {
-  ArcsegArena arena;
-  ArcsegExact mx, my, nx, ny, d;
-  arcseg_arena_init_filter(&arena);
-  ArcsegExact r2;
-  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d, &r2);
-  ArcsegFilter fd = arcseg_x_as_filter(d), fx, fy, fr2;
-  double box[4], rlo, rhi;
-  bool told = ! arena.unsafe &&
-    filter_div(arcseg_x_as_filter(nx), fd, &fx) &&
-    filter_div(arcseg_x_as_filter(ny), fd, &fy) &&
-    filter_div(arcseg_x_as_filter(r2), arcseg_f_mul(fd, fd), &fr2) &&
-    filter_point_bounds(e->mx, e->my, fx, fy, cx, cy, box) &&
+  double ox, oy, box[4], rlo, rhi;
+  ArcsegFilter nx, ny, d, nr2, fx, fy, fr2;
+  arc_circle_filter(e, &ox, &oy, &nx, &ny, &d, &nr2);
+  bool told = filter_div(nx, d, &fx) && filter_div(ny, d, &fy) &&
+    filter_div(nr2, arcseg_f_mul(d, d), &fr2) &&
+    filter_point_bounds(ox, oy, fx, fy, cx, cy, box) &&
     filter_coord_bounds(0.0, tower_f_sqrt(fr2), radius, &rlo, &rhi);
-  arcseg_arena_free(&arena);
   if (told)
     return;
 
+  ArcsegArena arena;
+  ArcsegExact mx, my, wnx, wny, wd, r2;
   arcseg_arena_init(&arena, true);
   DyadicWideArena *ar = arena.warena;
-  arcarc_centre_exact(&arena, e, &mx, &my, &nx, &ny, &d, &r2);
+  arcarc_centre_exact(&arena, e, &mx, &my, &wnx, &wny, &wd, &r2);
   /* A coordinate that is not finite has no exact value, and the circle no
    * centre: answered as not finite, which #emit_arc_edge writes as the
    * straight edges of the points */
@@ -11520,8 +11515,8 @@ arc_circle_nearest(const Edge *e, double *cx, double *cy, double *radius)
     return;
   }
   /* The quotients are read over a positive denominator */
-  const DyadicWide *den = d.w;
-  DyadicWide *u[2] = {nx.w, ny.w}, *m[2] = {mx.w, my.w};
+  const DyadicWide *den = wd.w;
+  DyadicWide *u[2] = {wnx.w, wny.w}, *m[2] = {mx.w, my.w};
   if (den->sign < 0)
   {
     den = dyadic_wide_neg(ar, den);
@@ -12538,6 +12533,116 @@ tower_edge_circle(DyadicCtx *ctx, const Edge *e, double ox, double oy,
     ep[2] = {e->ex, e->ey};
   return tower_arc_circle(ctx, sp, mp, ep, e->diameter, ox, oy, cx, cy, w,
     r2);
+}
+
+/* The origin the circle the input points of an arc fix is taken from: the
+ * start of a half circle, the middle point of an arc of three points, so
+ * that every square is the size of the arc */
+static void
+arc_input_origin(const Edge *e, double *ox, double *oy)
+{
+  *ox = e->diameter ? e->sx : e->mx;
+  *oy = e->diameter ? e->sy : e->my;
+  return;
+}
+
+/* The origin the circle of an arc edge is taken from: the centre of a
+ * centred arc, otherwise the origin of its input points
+ * (#arc_input_origin) */
+static void
+edge_circle_origin(const Edge *e, double *ox, double *oy)
+{
+  if (e->centred)
+  {
+    *ox = e->cx; *oy = e->cy;
+    return;
+  }
+  arc_input_origin(e, ox, oy);
+  return;
+}
+
+/**
+ * @brief Set the circle of an arc edge, or of the input arc of an offset, in
+ * doubles carrying a bound on their error, and the origin its centre is
+ * taken from
+ * @details The circle is the one #tower_edge_circle forms, its centre
+ * (cx / w, cy / w) taken from the origin (#edge_circle_origin), w not
+ * negative, and r2 the square of the radius times w^2. Every bound holds
+ * whatever the turn of the points, whose sign #tower_arc_circle reads on the
+ * doubles exactly; a value that leaves the doubles is given as it is, a
+ * bound that is not finite. An offset is read as the input arc it is the offset
+ * of, the circle its radius is measured from (#tower_circle_of), through
+ * #tower_arc_circle, from that arc's origin (#arc_input_origin)
+ * @param[in] e Arc edge
+ * @param[out] ox,oy Origin
+ * @param[out] cx,cy,w,r2 Circle
+ */
+void
+arc_circle_filter(const Edge *e, double *ox, double *oy, ArcsegFilter *cx,
+  ArcsegFilter *cy, ArcsegFilter *w, ArcsegFilter *r2)
+{
+  DyadicCtx ctx;
+  dyadic_ctx_init(&ctx, false);
+  ctx.filter = true;
+  DyadicX x, y, ww, rr;
+  if (e->offset)
+  {
+    arc_input_origin(e, ox, oy);
+    const double s[2] = {e->sx, e->sy}, m[2] = {e->mx, e->my},
+      en[2] = {e->ex, e->ey};
+    (void) tower_arc_circle(&ctx, s, m, en, e->diameter, *ox, *oy, &x, &y,
+      &ww, &rr);
+  }
+  else
+  {
+    edge_circle_origin(e, ox, oy);
+    (void) tower_edge_circle(&ctx, e, *ox, *oy, &x, &y, &ww, &rr);
+  }
+  *cx = x.f; *cy = y.f; *w = ww.f; *r2 = rr.f;
+  dyadic_ctx_free(&ctx);
+  return;
+}
+
+/* The question of #arc_centre_y_side */
+typedef struct
+{
+  const Edge *e;
+  double y;
+} ArcCentreYArg;
+
+static int
+arc_centre_y_side_pred(DyadicCtx *ctx, const void *arg)
+{
+  const ArcCentreYArg *o = arg;
+  double ox, oy;
+  edge_circle_origin(o->e, &ox, &oy);
+  DyadicX cx, cy, w;
+  (void) tower_edge_circle(ctx, o->e, ox, oy, &cx, &cy, &w, NULL);
+  /* C.y - y = (cy + w (oy - y)) / w, w = |D| positive where the points turn
+   * (#arc_centre_y_side) */
+  int s = dx_sign(ctx, dx_add(ctx, cy, dx_mul(ctx, w, dx_diff(ctx, oy,
+    o->y))));
+  return dyadic_ctx_unsafe(ctx) ? 2 : s;
+}
+
+/**
+ * @brief Return the side of the centre of the circle of an arc a height
+ * lies on, sign(C.y - y), decided exactly on the circle #tower_edge_circle
+ * forms, or 2 where three points on one line fix no circle
+ * @details Their turn, decided exactly on the doubles (#cross_product_sign),
+ * tells the points that fix no circle before the tiers run. Not for an
+ * offset, whose circle its doubles do not hold (#meet_point_circle_side)
+ */
+int
+arc_centre_y_side(const Edge *e, double y)
+{
+  assert(e); assert(! e->offset);
+  if (! e->centred && ! e->diameter &&
+      cross_product_sign(e->sx, e->sy, e->mx, e->my, e->sx, e->sy, e->ex,
+        e->ey) == 0)
+    return 2;
+  ArcCentreYArg arg = {e, y};
+  return dyadic_pred_run(arc_centre_y_side_pred, &arg);
 }
 
 /* A point given by doubles */

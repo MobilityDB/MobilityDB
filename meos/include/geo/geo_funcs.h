@@ -1133,6 +1133,9 @@ extern int point_motion_gap_zero_exact(const double *a0, const double *a1,
 extern bool point_on_arc_circle(const Edge *e, double qx, double qy);
 extern int arc_circle_side(const Edge *e, double qx, double qy);
 extern bool arc_same_circle(const Edge *a, const Edge *b);
+extern void arc_circle_filter(const Edge *e, double *ox, double *oy,
+  ArcsegFilter *cx, ArcsegFilter *cy, ArcsegFilter *w, ArcsegFilter *r2);
+extern int arc_centre_y_side(const Edge *e, double y);
 
 /* Where a straight segment meets a circular arc: at the start or the end of
  * the segment, at the start or the end of the arc, or interior to both */

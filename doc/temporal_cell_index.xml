@@ -567,7 +567,7 @@ SELECT raquetRead(file_bytes) AS tile FROM elevation_files;
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
-{tbigint,tcell}::{tcell,tbigint}
+{tbigint,ttype}::{ttype,tbigint}
 </programlisting>
 				<para>The cast out of a cell type is a binary coercion, since every cell is an integer. The cast into a cell type checks every value as the text input of the type does and raises an error otherwise, as the MF-JSON and WKB input of the type do: an S2 value must be a cell of its grid, a QUADBIN value a well-formed index of any mode, as the <varname>quadbin</varname> type holds, and an H3 value a cell, a directed edge or a vertex, since an H3 index names all three. The <varname>h3index</varname> type and its casts to and from <varname>bigint</varname> are those of the H3 extension. The cast round trips: casting a cell to an integer and back answers the cell it started from.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1629,7 +1629,7 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Topological operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,stbox,tcell} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tcell} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Bounding-box overlap, contains, contained-by, same, and adjacent</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1686,9 +1686,9 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<indexterm significance="normal"><primary><varname>#&amp;&gt;</varname></primary></indexterm>
 				<para>Position operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{stbox,tcell} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tcell} → boolean
-{stbox,tcell} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tcell} → boolean
-{tstzspan,stbox,tcell} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tcell} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after)</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1970,7 +1970,7 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 			<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 			<para>Ever and always comparisons</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {cell,tcell} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </programlisting>
 				<para>The probe operand may be a bare <varname>cell</varname> identifier or another <varname>tcell</varname> trajectory, in either operand position. The <varname>e</varname>-prefixed forms hold when the relationship holds at at least one instant, the <varname>a</varname>-prefixed forms when it holds across the entire time span.</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1991,7 +1991,7 @@ SELECT ts2cell '[47c3c@2001-01-01,
 			<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 			<para>Temporal comparisons</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {#=, #&lt;&gt;} {cell,tcell} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 				<para>Return a temporal boolean giving the per-instant equality, or inequality, between a temporal cell and a probe</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2032,8 +2032,8 @@ SELECT DISTINCT tile FROM elevation_tiles;
 				<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 				<para>Hash values</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-hash({cell,cellset,tcell,raquet}) → integer
-hashExtended({cell,cellset,tcell,raquet},seed bigint) → bigint
+hash({base,cellset,ttype,raquet}) → integer
+hashExtended({base,cellset,ttype,raquet},seed bigint) → bigint
 </programlisting>
 				<para>Function <varname>hash</varname> returns a 32-bit hash value and function <varname>hashExtended</varname> a 64-bit hash value computed with the given seed, equal values having equal hash values. Over <varname>h3index</varname> they answer as the functions <varname>h3index_hash</varname> and <varname>h3index_hash_extended</varname> of the <varname>h3</varname> extension, which provides the type.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">

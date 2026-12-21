@@ -158,8 +158,8 @@ boxtypes:
           geo:      {c: GSERIALIZED, var: gs, getarg: PG_GETARG_GSERIALIZED_P, desc: geometry, free: true}
           tcbuffer: {c: Temporal, var: temp, getarg: PG_GETARG_TEMPORAL_P, desc: temporal circular buffer, descpl: temporal circular buffers, free: true}
         nadpairs:
-          - [cbuffer, stbox, nad_cbuffer_stbox]
-          - [stbox, cbuffer, nad_cbuffer_stbox]
+          - [cbuffer, stbox, distance_cbuffer_stbox]
+          - [stbox, cbuffer, distance_cbuffer_stbox]
           - sep
           - [tcbuffer, stbox, nad_tcbuffer_stbox]
           - [stbox, tcbuffer, nad_tcbuffer_stbox]
