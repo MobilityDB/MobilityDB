@@ -352,6 +352,12 @@ SELECT relate(geometry 'Point(1 1)', geometry 'Point(2 2)', 't*fff*ff*');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FF*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FFX');
+-- The boundary of a surface lies off a line crossing one of its arcs at the
+-- middle point the arc is drawn through, beside a square the line crosses
+SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))',
+    geometry 'Linestring(2 -3,2 3)'),
+  relate(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Linestring(2 -3,2 3)');
 
 -------------------------------------------------------------------------------
 
