@@ -3252,7 +3252,7 @@ pg_DecodeTimezoneName(const char *tzname, int *offset, pg_tz **tz)
     *tz = pg_tzset(tzname);
     if (*tz == NULL)
     {
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "time zone \"%s\" not recognized", tzname);
       return -1;
     }
@@ -4148,7 +4148,7 @@ pg_DateTimeParseError(int dterr, DateTimeErrorExtra *extra, const char *str,
       "time zone displacement out of range: \"%s\"", str);
       break;
     case DTERR_BAD_TIMEZONE:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "time zone \"%s\" not recognized", extra->dtee_timezone);
       break;
     case DTERR_BAD_ZONE_ABBREV:
