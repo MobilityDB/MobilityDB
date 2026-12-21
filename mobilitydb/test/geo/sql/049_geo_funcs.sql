@@ -326,6 +326,16 @@ SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Polygon((0 0,
 SELECT relate(geometry 'Multipolygon(((0 0,0 1,1 1,0 0)),((0 0,1 1,1 0,0 0)))',
   geometry 'Linestring(0 0,2 2)');
 SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Linestring(0 0,2 2)');
+-- A line of straight edges holds no stretch of a circle, however small
+SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
+    geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
+  relate(geometry 'Linestring(0 -1,4 -1)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- and a piece of a circle holds no stretch of a straight side, the square
+-- of the extent of a circle pulled in at its bottom by one unit in the last
+-- place cutting the circle drawn as a closed curve
+SELECT relate(geometry 'Polygon((1021 -514.9999999999999,1027 -514.9999999999999,1027 -509,1021 -509,1021 -514.9999999999999))',
+  geometry 'Circularstring(1021 -512,1024 -509,1027 -512,1024 -515,1021 -512)');
 
 -- A TIN covers what its triangles cover written any other way
 SELECT relate(geometry 'Tin Z (((0 0 0,0 1 0,1 1 0,0 0 0)),((0 0 0,1 1 0,1 0 0,0 0 0)))',

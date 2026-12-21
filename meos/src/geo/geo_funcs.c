@@ -27472,7 +27472,21 @@ relate_linear_area_interval(const Edge *line, double t0, double t1,
   double x, y;
   relate_edge_point(line, tm, &x, &y);
   int loc = relate_point_in_area_index(x, y, ra, false);
-  if (loc == 1 && line->etype == EDGE_LINESEG && relate_edge_nonempty(line))
+  if (loc == 1 && line->etype == EDGE_LINEARC)
+  {
+    /* A piece of an arc lies on the boundary only where an arc of it lies on
+     * the same circle (#arc_same_circle), a straight edge holding no stretch
+     * of an arc, so off every such arc it lies inside or outside, read by
+     * parity, however near to straight edges it runs */
+    bool cocircular = false;
+    for (int i = 0; i < ra->nedges && ! cocircular; i++)
+      cocircular = ra->edges[i]->etype == EDGE_POLYARC &&
+        arc_same_circle(line, ra->edges[i]);
+    if (! cocircular)
+      loc = relate_point_in_area_parity(x, y, ra);
+  }
+  else if (loc == 1 && line->etype == EDGE_LINESEG &&
+      relate_edge_nonempty(line))
   {
     if (! relate_line_piece_on_boundary(line, tm, ra))
     {
@@ -28171,9 +28185,17 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           }
           continue;
         }
+        /* A piece of an arc is held by the linear geometry only where an arc
+         * of it lies on the same circle (#arc_same_circle), a straight edge
+         * holding no stretch of an arc, so off every such arc it lies outside
+         * however near to straight edges it runs */
+        bool cocircular = false;
+        for (int i = 0; i < nl && ! cocircular; i++)
+          cocircular = lines[i]->etype == EDGE_LINEARC &&
+            arc_same_circle(boundary, lines[i]);
         double x, y;
         relate_area_edge_point(boundary, tm, &x, &y);
-        if (relate_point_in_linear(x, y, lines, nl, false) == 2)
+        if (! cocircular || relate_point_in_linear(x, y, lines, nl, false) == 2)
         {
           m->eb = 1;
           break;
