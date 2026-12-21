@@ -6675,6 +6675,33 @@ relate_ctx_borrow_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return true unless a serialized geometry is of a type that carries no
+ * arc, read on its type alone
+ * @details The types carrying no arc are those #lwgeom_has_arc answers false
+ * for without reading a member; a collection may hold an arc, so it is not
+ * one of them
+ */
+bool
+gserialized_may_have_arc(const GSERIALIZED *gs)
+{
+  switch (gserialized_get_type(gs))
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case POLYGONTYPE:
+    case TRIANGLETYPE:
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
  * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a given spatial relationship,
  * where the function called depend on the third argument
@@ -6725,8 +6752,13 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * A box read from the serialized value is rounded outward to float and a
      * box peeked from a point is not, so both are rounded the same way first:
      * rounding keeps the order of the bounds, so a cover of the exact extents
-     * is a cover of the rounded ones and no true answer is lost */
-    if (rel == CONTAINS || rel == COVERS)
+     * is a cover of the rounded ones and no true answer is lost. The box of
+     * the first geometry only has to hold its extent, which any box does; the
+     * box of the second has to be its extent, which it is where its vertices
+     * are the whole of it, and is not for an arc, whose box reaches past it
+     * by a margin (#lw_arc_calculate_gbox_cartesian_2d), so the test is not
+     * taken where the second geometry may carry one */
+    if ((rel == CONTAINS || rel == COVERS) && ! gserialized_may_have_arc(gs2))
     {
       gbox_float_round(&box1);
       gbox_float_round(&box2);
