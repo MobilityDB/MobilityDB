@@ -321,7 +321,7 @@ the CGAL corpora make to both forms, replay both, count the disagreements; then 
 
 | Row | The merge | What it reads | Its differential |
 |---|---|---|---|
-| AM1 | The arena's circle (`arcarc_centre_exact`, `arcarc_radius2_exact`) read from `tower_arc_circle` in the expansion tier | the arc meetings, `edge_direction_exact`, `meet_point_exact`, `meets_order_scaled` | the arc-arc and arc-segment corpora of relate and of the buffer, and their speed cells |
+| AM1 | TAKEN by the session of the arc model on DESKTOP-B8RRPID, branch `refactor/arc-circle-one-form`, with AM2 to AM4 after it. The arena's circle (`arcarc_centre_exact`, `arcarc_radius2_exact`) read from `tower_arc_circle` in the expansion tier | the arc meetings, `edge_direction_exact`, `meet_point_exact`, `meets_order_scaled` | the arc-arc and arc-segment corpora of relate and of the buffer, and their speed cells |
 | AM2 | `mec_exact_set` and the arrangement's `arr_circle` as tiers of the same circle: the polynomial terms and the intervals as its filters | the smallest enclosing circle, the arrangement | the MEC corpus with CGAL's `Min_circle_2`, the buffer corpora |
 | AM3 | One arc for every exact question: `ExactArc` extended to the centred and offset arcs, so that `TowerCircle` reads it and `exact_arc_from_edge` refuses none | the buffer's whole circles and offset arcs | the buffer corpora |
 | AM4 | `HullFeature`'s tolerance answered by the exact hull, the minimum rotated rectangle reading `HullExact`, and one angular origin | `mrr_arc_rectangle` | a CGAL judge of the minimum rotated rectangle of curves (none yet) |
