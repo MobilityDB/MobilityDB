@@ -1,4 +1,4 @@
--- Static-geometry → H3 cell / cell set: latLngToCell, geoToH3IndexSet,
+-- Static-geometry → H3 cell / cell set: latLngToCell, geoToH3Set,
 -- and the eEqual cell-set prefilter.  Covers every WKT/GSERIALIZED
 -- geometry type the kernel supports.
 
@@ -13,7 +13,7 @@ SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 7);
 SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 0);
 
 -- A geometry other than a point, an empty point and a resolution outside 0 to
--- 15 are refused (geoToH3IndexSet covers any geometry)
+-- 15 are refused (geoToH3Set covers any geometry)
 /* Errors */
 SELECT latLngToCell(geometry 'SRID=4326;LINESTRING(4.35 50.85, 4.36 50.86)', 7);
 SELECT latLngToCell(geometry 'SRID=4326;POINT EMPTY', 7);
@@ -21,14 +21,14 @@ SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 16);
 SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', -1);
 
 -------------------------------------------------------------------------------
--- POINT → single-element set  (geoToH3IndexSet)
+-- POINT → single-element set  (geoToH3Set)
 -------------------------------------------------------------------------------
 
 -- Singleton set
-SELECT geoToH3IndexSet(geometry 'SRID=4326;POINT(4.35 50.85)', 7);
+SELECT geoToH3Set(geometry 'SRID=4326;POINT(4.35 50.85)', 7);
 
 -- Cardinality 1 verification
-SELECT numvalues(geoToH3IndexSet(geometry 'SRID=4326;POINT(4.35 50.85)', 7));
+SELECT numvalues(geoToH3Set(geometry 'SRID=4326;POINT(4.35 50.85)', 7));
 
 -------------------------------------------------------------------------------
 -- LINESTRING → cells along the path
@@ -37,12 +37,12 @@ SELECT numvalues(geoToH3IndexSet(geometry 'SRID=4326;POINT(4.35 50.85)', 7));
 -- ~10 km segment across Brussels at resolution 7 (cell edge ~ 1.2 km).
 -- Expect roughly 8-12 cells covering the line.
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;LINESTRING(4.30 50.80, 4.45 50.90)', 7)) > 1;
 
 -- Same line at resolution 5 (cell edge ~ 9 km) — single cell expected
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;LINESTRING(4.30 50.80, 4.45 50.90)', 5)) >= 1;
 
 -- THE COVER HOLDS THE CELL OF EVERY POINT ON THE LINE, the cell latLngToCell
@@ -52,7 +52,7 @@ WITH line(g) AS (
   VALUES (geometry 'SRID=4326;LINESTRING(4.30 50.80, 4.45 50.90)')),
 samples AS (
   SELECT latLngToCell(ST_LineInterpolatePoint(g, i / 500.0), 11) AS cell,
-    geoToH3IndexSet(g, 11) AS cover
+    geoToH3Set(g, 11) AS cover
   FROM line, generate_series(0, 500) AS i)
 SELECT bool_and(cell <@ cover) FROM samples;
 
@@ -63,14 +63,14 @@ SELECT bool_and(cell <@ cover) FROM samples;
 -- Small Brussels-area square (~1 km × 1 km) at resolution 8 (cell edge ~ 460 m).
 -- Expect a handful of cells covering the polygon.
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;POLYGON((4.34 50.84, 4.36 50.84,
                                   4.36 50.86, 4.34 50.86, 4.34 50.84))',
     8)) > 0;
 
 -- POLYGON with a hole — outer ring covers area, inner ring excluded.
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;POLYGON((4.30 50.80, 4.40 50.80,
                                   4.40 50.90, 4.30 50.90, 4.30 50.80),
                                  (4.34 50.84, 4.36 50.84,
@@ -127,7 +127,7 @@ shared AS (
   FROM cand k JOIN cases USING (name, res)
   WHERE ST_Intersects(cellToBoundary(k.c), cases.g)),
 cover AS (
-  SELECT name, res, unnest(geoToH3IndexSet(g, res)) AS c FROM cases)
+  SELECT name, res, unnest(geoToH3Set(g, res)) AS c FROM cases)
 SELECT name, res, count(*) FILTER (WHERE o.interior) AS interior,
   count(v.c) AS cover,
   count(*) FILTER (WHERE o.interior AND v.c IS NULL) AS missed,
@@ -172,7 +172,7 @@ reached AS (
     (ST_DumpPoints(ST_Boundary(cellToBoundary(c.cell)))).geom, c.res)
   FROM c),
 cover AS (
-  SELECT cell, res, unnest(geoToH3IndexSet(cellToBoundary(cell), res)) AS x
+  SELECT cell, res, unnest(geoToH3Set(cellToBoundary(cell), res)) AS x
   FROM c)
 SELECT c.cell, c.res,
   (SELECT count(*) FROM reached k WHERE (k.cell, k.res) = (c.cell, c.res)
@@ -192,12 +192,12 @@ FROM c ORDER BY c.res;
 -------------------------------------------------------------------------------
 
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;MULTIPOINT((4.35 50.85), (4.40 50.90))', 7));
 
 -- Same point twice — dedup to 1
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;MULTIPOINT((4.35 50.85), (4.35 50.85))', 7));
 
 -------------------------------------------------------------------------------
@@ -205,7 +205,7 @@ SELECT numvalues(
 -------------------------------------------------------------------------------
 
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;MULTILINESTRING((4.30 50.80, 4.32 50.82),
                                          (4.40 50.88, 4.42 50.90))', 7)) > 1;
 
@@ -214,7 +214,7 @@ SELECT numvalues(
 -------------------------------------------------------------------------------
 
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;MULTIPOLYGON(((4.30 50.80, 4.32 50.80,
                                         4.32 50.82, 4.30 50.82, 4.30 50.80)),
                                       ((4.40 50.88, 4.42 50.88,
@@ -226,7 +226,7 @@ SELECT numvalues(
 -------------------------------------------------------------------------------
 
 SELECT numvalues(
-  geoToH3IndexSet(
+  geoToH3Set(
     geometry 'SRID=4326;GEOMETRYCOLLECTION(
                           POINT(4.35 50.85),
                           LINESTRING(4.40 50.88, 4.42 50.90),
@@ -239,21 +239,21 @@ SELECT numvalues(
 -------------------------------------------------------------------------------
 
 -- Empty geometry → NULL
-SELECT geoToH3IndexSet(geometry 'SRID=4326;POINT EMPTY', 7);
+SELECT geoToH3Set(geometry 'SRID=4326;POINT EMPTY', 7);
 
 -- Resolution out of range → ERROR
-SELECT geoToH3IndexSet(geometry 'SRID=4326;POINT(4.35 50.85)', -1);
-SELECT geoToH3IndexSet(geometry 'SRID=4326;POINT(4.35 50.85)', 16);
+SELECT geoToH3Set(geometry 'SRID=4326;POINT(4.35 50.85)', -1);
+SELECT geoToH3Set(geometry 'SRID=4326;POINT(4.35 50.85)', 16);
 
 -- A CURVE IS REFUSED, alone or inside a collection, rather than read as meeting
 -- no cell: the cells of its linearization are what the cover would have to
 -- hold, and a cover without them drops every trajectory crossing the curve
-SELECT numValues(geoToH3IndexSet(ST_CurveToLine(geometry 'SRID=4326;
+SELECT numValues(geoToH3Set(ST_CurveToLine(geometry 'SRID=4326;
   CURVEPOLYGON(CIRCULARSTRING(4.30 50.80, 4.40 50.90, 4.30 50.80))'), 7)) > 0;
 /* Errors */
-SELECT geoToH3IndexSet(geometry 'SRID=4326;CURVEPOLYGON(CIRCULARSTRING(
+SELECT geoToH3Set(geometry 'SRID=4326;CURVEPOLYGON(CIRCULARSTRING(
   4.30 50.80, 4.40 50.90, 4.30 50.80))', 7);
-SELECT geoToH3IndexSet(geometry 'SRID=4326;GEOMETRYCOLLECTION(
+SELECT geoToH3Set(geometry 'SRID=4326;GEOMETRYCOLLECTION(
   POINT(4.35 50.85), CIRCULARSTRING(4.30 50.80, 4.50 51.00, 4.70 50.80))', 7);
 
 -------------------------------------------------------------------------------
@@ -267,7 +267,7 @@ WITH t AS (
                  POINT(4.40 50.90)@2024-01-02]', 7) AS th3idx
 )
 -- Set covering a polygon that contains both endpoints → prefilter true
-SELECT geoToH3IndexSet(geometry 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
+SELECT geoToH3Set(geometry 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
                                                    4.45 50.95, 4.30 50.95,
                                                    4.30 50.80))', 7) ?= t.th3idx
   FROM t;
@@ -279,7 +279,7 @@ WITH t AS (
                  POINT(4.40 50.90)@2024-01-02]', 7) AS th3idx
 )
 SELECT eEqual(
-         geoToH3IndexSet(geometry 'SRID=4326;POLYGON((10.0 50.0, 10.5 50.0,
+         geoToH3Set(geometry 'SRID=4326;POLYGON((10.0 50.0, 10.5 50.0,
                                                      10.5 50.5, 10.0 50.5,
                                                      10.0 50.0))', 7),
          t.th3idx) FROM t;
