@@ -104,6 +104,7 @@ Functions</h2></td></tr>
 <li>a triangle of base 10 and height h holds an area for every h &gt; 0, so its centroid is (5, h / 3), at heights far below any band on the area;</li>
 <li>a ring whose points lie on one line holds no area, so its centroid is that of its outline;</li>
 <li>a hole wound the same way as its shell is subtracted, being the second ring, never added for its winding: (16 * 2 - 1 * 1.5) / 15;</li>
+<li>a circle written as one arc closing on itself encloses its disc, so a disc with a disc hole holds an area: (4 pi * 2 - pi / 4 * 1.5) / (4 pi - pi / 4) = 61 / 30;</li>
 <li>a square, whose centroid is its centre.</li>
 </ul>
 <p >To compile and run: </p><div class="fragment"><div class="line">gcc -Wall -g -<a class="code hl_variable" href="meos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c.html#a4c9521189df41a29b4ae85fcd605d30c">I</a>/usr/local/<a class="code hl_function" href="mobilitydb_2datagen_2CMakeLists_8txt_a6e1b934a889b7b6fe98de44d12f49c56.html#a6e1b934a889b7b6fe98de44d12f49c56">include</a> -o centroid_test centroid_test.c \</div>
