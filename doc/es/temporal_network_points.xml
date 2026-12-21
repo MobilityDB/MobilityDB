@@ -575,7 +575,7 @@ SELECT tnpointSeqSetGaps(ARRAY[tnpoint 'NPoint(1,0.1)@2001-01-01',
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convierte entre un punto de red temporal y un punto de geometría temporal</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tnpoint,tgeompoint}::{tgeompoint,tnpoint}
+{ttype,tgeompoint}::{tgeompoint,ttype}
 tnpoint::tgeogpoint
 </programlisting>
 				<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
@@ -876,7 +876,7 @@ SELECT ST_AsText(twCentroid(tnpoint '{[NPoint(1, 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>@=</varname></primary></indexterm>
 				<para>Operadores de rutas, que comparan los identificadores de ruta que visita un punto de red temporal: contenido en, contiene, se superpone e igual</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{bigint,bigintset,npoint,tnpoint} {?@, @?, @@, @=} {bigint,bigintset,npoint,
+{bigint,bigintset,base,ttype} {?@, @?, @@, @=} {bigint,bigintset,npoint,
   tnpoint} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -904,7 +904,7 @@ SELECT tnpoint '{NPoint(1, 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Operadores topológicos</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,stbox,tnpoint} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tnpoint} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tnpoint '[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@2001-01-02]' &amp;&amp;
@@ -924,9 +924,9 @@ SELECT tnpoint '[NPoint(1, 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Operadores de posición</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{stbox,tnpoint} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tnpoint} → boolean
-{stbox,tnpoint} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tnpoint} → boolean
-{tstzspan,stbox,tnpoint} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tnpoint} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tnpoint '[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@2001-01-02]' &lt;&lt;
@@ -954,7 +954,7 @@ SELECT tnpoint '[NPoint(1, 0.3)@2001-01-03, NPoint(1, 0.3)@2001-01-05]' #&gt;&gt
 				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 				<para>Devuelve la distancia más cercana</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{geo,npoint,tnpoint,stbox} |=| {geo,npoint,tnpoint,stbox} → float
+{geo,base,ttype,stbox} |=| {geo,base,ttype,stbox} → float
 </programlisting>
 				<para>El operador <varname>|=|</varname> se puede utilizar para realizar búsquedas más cercanas utilizando un índice GiST o SP-GIST (ver <xref linkend="ttype_indexing" />).</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -974,7 +974,7 @@ SELECT tnpoint '[NPoint(2, 0.3)@2001-01-01, NPoint(2, 0.7)@2001-01-02]' |=|
 				<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 				<para>Devuelve el instante del primer punto de red temporal en el que los dos argumentos están a la distancia más cercana</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-nearestApproachInstant({geo,npoint,tnpoint},{geo,npoint,tnpoint}) → tnpoint
+nearestApproachInstant({geo,base,ttype},{geo,base,ttype}) → tnpoint
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT nearestApproachInstant(tnpoint '[NPoint(2, 0.3)@2001-01-01,
@@ -990,7 +990,7 @@ SELECT nearestApproachInstant(tnpoint '[NPoint(2, 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 				<para>Devuelve la línea que conecta el punto de aproximación más cercano entre los dos argumentos</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-shortestLine({geo,npoint,tpoint},{geo,npoint,tpoint}) → geometry
+shortestLine({geo,base,tpoint},{geo,base,tpoint}) → geometry
 </programlisting>
 				<para>La función devuelve la primera línea que encuentre si hay más de una.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1044,16 +1044,16 @@ SELECT tnpoint '[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;-&gt
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 eContains(geometry,tnpoint) &#8594; boolean
 eCovers(geometry,tnpoint) &#8594; boolean
-eDisjoint({geometry,tnpoint},{geometry,tnpoint}) &#8594; boolean
-eDwithin({geometry,tnpoint},{geometry,tnpoint},float) &#8594; boolean
-eIntersects({geometry,tnpoint},{geometry,tnpoint}) &#8594; boolean
+eDisjoint({geometry,ttype},{geometry,ttype}) &#8594; boolean
+eDwithin({geometry,ttype},{geometry,ttype},float) &#8594; boolean
+eIntersects({geometry,ttype},{geometry,ttype}) &#8594; boolean
 eTouches(geometry,tnpoint) &#8594; boolean
 eTouches(tnpoint,geometry) &#8594; boolean
 aContains(geometry,tnpoint) &#8594; boolean
 aCovers(geometry,tnpoint) &#8594; boolean
-aDisjoint({geometry,tnpoint},{geometry,tnpoint}) &#8594; boolean
-aDwithin({geometry,tnpoint},{geometry,tnpoint},float) &#8594; boolean
-aIntersects({geometry,tnpoint},{geometry,tnpoint}) &#8594; boolean
+aDisjoint({geometry,ttype},{geometry,ttype}) &#8594; boolean
+aDwithin({geometry,ttype},{geometry,ttype},float) &#8594; boolean
+aIntersects({geometry,ttype},{geometry,ttype}) &#8594; boolean
 aTouches(geometry,tnpoint) &#8594; boolean
 aTouches(tnpoint,geometry) &#8594; boolean
 </programlisting>
@@ -1096,9 +1096,9 @@ SELECT aDwithin(tnpoint '[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-03]'
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tContains(geometry,tnpoint) &#8594; tbool
 tCovers(geometry,tnpoint) &#8594; tbool
-tDisjoint({geometry,tnpoint},{geometry,tnpoint}) &#8594; tbool
-tDwithin({geometry,tnpoint},{geometry,tnpoint},float) &#8594; tbool
-tIntersects({geometry,tnpoint},{geometry,tnpoint}) &#8594; tbool
+tDisjoint({geometry,ttype},{geometry,ttype}) &#8594; tbool
+tDwithin({geometry,ttype},{geometry,ttype},float) &#8594; tbool
+tIntersects({geometry,ttype},{geometry,ttype}) &#8594; tbool
 tTouches(geometry,tnpoint) &#8594; tbool
 tTouches(tnpoint,geometry) &#8594; tbool
 </programlisting>
@@ -1163,7 +1163,7 @@ SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
 				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 				<para>Comparaciones alguna vez y siempre</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{npoint,tnpoint} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {npoint,tnpoint} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-04)' ?= Npoint(1, 0.3);
@@ -1205,7 +1205,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&a
 				<para>Comparaciones temporales</para>
 				<para>Dos puntos de red temporales son iguales en un instante en que sus rutas y sus posiciones son iguales. Donde dos segmentos de una misma ruta se encuentran entre sus instantes, el encuentro se decide exactamente sobre sus posiciones y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos segmentos de dos rutas nunca se encuentran.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{npoint,tnpoint} {#=, #&lt;&gt;} {npoint,tnpoint} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01,
