@@ -12483,6 +12483,34 @@ tower_arc_circle(DyadicCtx *ctx, const double *s, const double *m,
 }
 
 /**
+ * @brief Set the circle of the support of a smallest enclosing circle
+ * exactly, from its first point
+ * @details One point is the circle of radius zero about it, two points the
+ * circle on their diameter and three points that turn the circle through
+ * them, the circle #tower_arc_circle forms; its centre is (cx / w, cy / w)
+ * from the first point, w positive, and r2 the square of its radius times
+ * w^2. The square of the radius is not formed where @p r2 is NULL
+ */
+void
+tower_support_circle(DyadicCtx *ctx, const POINT2D *p, int n, DyadicX *cx,
+  DyadicX *cy, DyadicX *w, DyadicX *r2)
+{
+  assert(n >= 1 && n <= 3);
+  if (n == 1)
+  {
+    *cx = *cy = dx_val(ctx, 0.0);
+    *w = dx_val(ctx, 1.0);
+    if (r2)
+      *r2 = dx_val(ctx, 0.0);
+    return;
+  }
+  const double a[2] = {p[0].x, p[0].y}, b[2] = {p[1].x, p[1].y};
+  const double c[2] = {p[n - 1].x, p[n - 1].y};
+  (void) tower_arc_circle(ctx, a, b, c, n == 2, a[0], a[1], cx, cy, w, r2);
+  return;
+}
+
+/**
  * @brief Set the circle of an arc edge exactly and return the sign of its
  * turn
  * @details The circle of an arc of three points or of a half circle is the
@@ -13484,20 +13512,8 @@ tower_arc_within_disc_pred(DyadicCtx *ctx, const void *varg)
   /* The centre c / cw of the disc, the circle on its support as the circle
    * of an arc on those points: a point, a diameter, or three points that
    * turn */
-  DyadicX cx, cy, cw, cr2;
-  if (o->nsupport == 1)
-  {
-    cx = cy = dx_val(ctx, 0.0);
-    cw = dx_val(ctx, 1.0);
-  }
-  else
-  {
-    const POINT2D *q = o->support;
-    const double a[2] = {q[0].x, q[0].y}, b[2] = {q[1].x, q[1].y};
-    const double c[2] = {q[o->nsupport - 1].x, q[o->nsupport - 1].y};
-    tower_arc_circle(ctx, a, b, c, o->nsupport == 2, ox, oy, &cx, &cy, &cw,
-      &cr2);
-  }
+  DyadicX cx, cy, cw;
+  tower_support_circle(ctx, o->support, o->nsupport, &cx, &cy, &cw, NULL);
   TowerArc arc;
   tower_arc_read(ctx, o->arc, ox, oy, &arc);
   if (dx_sign(ctx, arc.w) <= 0 || dx_sign(ctx, cw) <= 0)
