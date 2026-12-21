@@ -111,7 +111,7 @@ Variables</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >A program that tests every function taking the name of a time zone with a zone it knows and with a zone it does not know. </p>
-<p >Under an error handler that returns, as the handlers of the bindings do, a function given a time zone it does not know raises one error and returns its error value: an infinite timestamp, <code>NULL</code> for a time with time zone. Given a time zone it knows, it raises no error and returns the value PostgreSQL returns. The known zone is Europe/Zurich in summer, two hours ahead of UTC. </p>
+<p >Under an error handler that returns, as the handlers of the bindings do, a function given a time zone it does not know raises one error of code MEOS_ERR_INVALID_ARG_VALUE, the class of the SQLSTATE 22023 PostgreSQL raises, and returns its error value: an infinite timestamp, <code>NULL</code> for a time with time zone. Given a time zone it knows, it raises no error and returns the value PostgreSQL returns. The known zone is Europe/Zurich in summer, two hours ahead of UTC. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
