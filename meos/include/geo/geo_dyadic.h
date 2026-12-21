@@ -769,10 +769,14 @@ coord_few_ulps(double c, double half)
  * @p arena, or #DyadicWide in @p warena where @p wide is set: the numbers of
  * a tower spread over a number of bits that grows with the squarings of its
  * recursion, which no capacity fixed beforehand bounds for any finite
- * coordinates, so each takes the limbs it holds */
+ * coordinates, so each takes the limbs it holds. The arena is its own
+ * (#dyadic_ctx_init) or the arena of a caller, whose arithmetic the
+ * expansions then follow, as a filter, expansions or #DyadicWide
+ * (#dyadic_ctx_of_arena) */
 typedef struct
 {
-  ArcsegArena arena;
+  ArcsegArena own;     /**< The arena #dyadic_ctx_init sets */
+  ArcsegArena *arena;  /**< The arena the expansions are taken from */
   bool wide;
   bool filter;         /**< Doubles carrying a bound on their error, a sign
                             the bound cannot tell marking the arena unsafe */
@@ -1105,6 +1109,8 @@ extern void
 dyadic_ctx_init(DyadicCtx *ctx, bool wide);
 extern void
 dyadic_ctx_free(DyadicCtx *ctx);
+extern void
+dyadic_ctx_of_arena(DyadicCtx *ctx, ArcsegArena *arena);
 extern int
 dx_sign(DyadicCtx *ctx, DyadicX a);
 extern ArcsegFilter
@@ -2117,7 +2123,7 @@ arcseg_f_sign(ArcsegFilter a)
 static inline bool
 dyadic_ctx_unsafe(const DyadicCtx *ctx)
 {
-  return ! ctx->wide && ctx->arena.unsafe;
+  return ! ctx->wide && ctx->arena->unsafe;
 }
 
 /* The difference of two doubles, exactly */
@@ -2141,7 +2147,7 @@ dx_diff(DyadicCtx *ctx, double a, double b)
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_diff(&ctx->arena, a, b);
+    r.x = arcseg_x_diff(ctx->arena, a, b);
     return r;
   }
   r.w = dyadic_wide_sub(&ctx->warena, dyadic_wide_of_double(&ctx->warena, a),
@@ -2194,7 +2200,7 @@ dx_add(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_add(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_add(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_add(&ctx->warena, a.w, b.w);
@@ -2220,7 +2226,7 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_scale(&ctx->arena, a.x, k);
+    r.x = arcseg_x_scale(ctx->arena, a.x, k);
     return r;
   }
   int e;
@@ -2265,7 +2271,7 @@ dx_mul(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_mul(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_mul(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_mul(&ctx->warena, a.w, b.w);
