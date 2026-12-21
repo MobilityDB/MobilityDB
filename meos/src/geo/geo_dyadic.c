@@ -1592,14 +1592,8 @@ nearest_double_in(DyadicWideArena *ar, double c, NearestSide side,
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
   int s0 = side(ar, dyadic_wide_zero(ar), arg);
   dyadic_wide_arena_release(ar, m);
-  if (s0 == 0)
-    return 0.0;
   NearestExactSide e = {ar, side, arg, s0 < 0};
-  c = fabs(c);
-  if (isnan(c))
-    c = DBL_MAX;
-  double result = nearest_double_search_exact(c, &nearest_exact_side, &e);
-  return e.neg ? - result : result;
+  return nearest_double_signed_exact(s0, c, &nearest_exact_side, &e);
 }
 
 double

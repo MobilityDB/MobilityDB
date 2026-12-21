@@ -669,9 +669,9 @@ geom_to_cbuffer(const GSERIALIZED *gs)
   if (type == POINTTYPE)
     return cbuffer_make(gs, 0.0);
 
-  /* A curve polygon that is a circle carries its centre and its radius
-   * exactly; one that bounds any other shape is read like any other geometry,
-   * by the circle that encloses it */
+  /* A curve polygon that is a circle carries the ends of a diameter, whose
+   * circle it is; one that bounds any other shape is read like any other
+   * geometry, by the circle that encloses it */
   GSERIALIZED *gscenter;
   double radius;
   if (circle_type(gs))
@@ -681,16 +681,12 @@ geom_to_cbuffer(const GSERIALIZED *gs)
     LWLINE *ring = (LWLINE *) poly->rings[0];
     const POINT2D *p1 = getPoint2d_cp(ring->points, 0);
     const POINT2D *p2 = getPoint2d_cp(ring->points, 1);
-    /* The two points are the ends of a diameter, so the centre is halfway
-     * between them and the radius is half of what separates them. Both are
-     * computed from the halves of the coordinates, which are exact: the
-     * centre is the sum of two halves, rounded once, and neither the centre
-     * nor the radius overflows where the diameter exceeds the largest
-     * double */
-    double x = p1->x * 0.5 + p2->x * 0.5;
-    double y = p1->y * 0.5 + p2->y * 0.5;
-    radius = hypot(p2->x * 0.5 - p1->x * 0.5, p2->y * 0.5 - p1->y * 0.5);
-    LWGEOM *center = (LWGEOM *) lwpoint_make2d(srid, x, y);
+    /* The two points are the ends of a diameter: the centre and the radius
+     * are those of the circle on it, each the double nearest its exact
+     * value (#mec_diameter) */
+    POINT2D c;
+    mec_diameter(p1, p2, &c, &radius);
+    LWGEOM *center = (LWGEOM *) lwpoint_make2d(srid, c.x, c.y);
     gscenter = geom_serialize(center);
     lwgeom_free((LWGEOM *) poly); lwgeom_free(center); 
   }
