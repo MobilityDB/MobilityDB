@@ -33,8 +33,9 @@
  * @details Each function and aggregate below keeps a name or a signature of
  * MobilityDB 1.3 that version 1.4 renames or re-signs, so that queries and
  * restored dumps written for 1.3 keep working during version 1.4. Each calls
- * its 1.4 replacement, which its comment names. The file is removed in
- * MobilityDB 1.5.
+ * its 1.4 replacement, which its comment names; a function whose argument is
+ * internal, which LANGUAGE SQL refuses, binds the C function of its
+ * replacement. The file is removed in MobilityDB 1.5.
  */
 
 /*****************************************************************************/
@@ -207,6 +208,20 @@ CREATE FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper)
 COMMENT ON FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper) IS
   'Deprecated, removed in MobilityDB 1.5: use spanJoinSel(regclass, text, regclass, text, regoper)';
 
+CREATE FUNCTION taggstate_serialize(internal)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Taggstate_serialize'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+COMMENT ON FUNCTION taggstate_serialize(internal) IS
+  'Deprecated, removed in MobilityDB 1.5: use temporalAggSerialize(internal)';
+
+CREATE FUNCTION taggstate_deserialize(bytea, internal)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Taggstate_deserialize'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+COMMENT ON FUNCTION taggstate_deserialize(bytea, internal) IS
+  'Deprecated, removed in MobilityDB 1.5: use temporalAggDeserialize(bytea, internal)';
+
 CREATE AGGREGATE spanUnion(intspanset) (
   SFUNC = spansetUnionTransition,
   STYPE = internal,
@@ -214,8 +229,8 @@ CREATE AGGREGATE spanUnion(intspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(intspanset) IS
@@ -228,8 +243,8 @@ CREATE AGGREGATE spanUnion(bigintspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(bigintspanset) IS
@@ -242,8 +257,8 @@ CREATE AGGREGATE spanUnion(floatspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(floatspanset) IS
@@ -256,8 +271,8 @@ CREATE AGGREGATE spanUnion(datespanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(datespanset) IS
@@ -270,8 +285,8 @@ CREATE AGGREGATE spanUnion(tstzspanset) (
   FINALFUNC = spansetUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = spansetstate_serialize,
-  DESERIALFUNC = spansetstate_deserialize,
+  SERIALFUNC = spansetUnionSerialize,
+  DESERIALFUNC = spansetUnionDeserialize,
   PARALLEL = safe
 );
 COMMENT ON AGGREGATE spanUnion(tstzspanset) IS

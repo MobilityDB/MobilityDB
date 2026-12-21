@@ -255,8 +255,8 @@ CREATE AGGREGATE setUnion(cbuffer) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 CREATE AGGREGATE setUnion(cbufferset) (
@@ -266,8 +266,8 @@ CREATE AGGREGATE setUnion(cbufferset) (
   FINALFUNC = setUnionFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = setstate_serialize,
-  DESERIALFUNC = setstate_deserialize,
+  SERIALFUNC = setUnionSerialize,
+  DESERIALFUNC = setUnionDeserialize,
   PARALLEL = safe
 );
 

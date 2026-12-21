@@ -62,8 +62,8 @@ CREATE AGGREGATE tCount(tjsonb) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -83,8 +83,8 @@ CREATE AGGREGATE wCount(tjsonb, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -105,8 +105,8 @@ CREATE AGGREGATE merge(tjsonb) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 

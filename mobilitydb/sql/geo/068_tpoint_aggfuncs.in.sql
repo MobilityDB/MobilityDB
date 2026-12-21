@@ -78,8 +78,8 @@ CREATE AGGREGATE tCount(tgeompoint) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -93,8 +93,8 @@ CREATE AGGREGATE tCount(tgeogpoint) (
   COMBINEFUNC = tCountCombine,
   FINALFUNC = tCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -118,8 +118,8 @@ CREATE AGGREGATE wCount(tgeompoint, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wCountFinal(internal, tgeogpoint, interval)
@@ -132,8 +132,8 @@ CREATE AGGREGATE wCount(tgeogpoint, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -157,8 +157,8 @@ CREATE AGGREGATE tCentroid(tgeompoint) (
   COMBINEFUNC = tCentroidCombine,
   FINALFUNC = tCentroidFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -186,8 +186,8 @@ CREATE AGGREGATE merge(tgeompoint) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 CREATE FUNCTION mergeFinal(internal, tgeogpoint)
@@ -201,8 +201,8 @@ CREATE AGGREGATE merge(tgeogpoint) (
   FINALFUNC = mergeFinal,
   FINALFUNC_EXTRA,
   FINALFUNC_MODIFY = READ_WRITE,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = safe
 );
 
