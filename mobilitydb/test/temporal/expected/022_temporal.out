@@ -8364,6 +8364,33 @@ SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich');
  {"Fri Oct 23 15:00:00 2026 PDT", "Sat Oct 24 16:00:00 2026 PDT", "Sun Oct 25 16:00:00 2026 PDT"}
 (1 row)
 
+-- The instants at which the clock of Europe/Zurich reads 02:30 around its
+-- daylight-saving changes, a time skipped and a time read twice, a time past
+-- 24:00, and an interval of months reading two days as one instant
+SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich', '02:30');
+                                             origins                                              
+--------------------------------------------------------------------------------------------------
+ {"Fri Mar 27 18:30:00 2026 PDT", "Sat Mar 28 18:30:00 2026 PDT", "Sun Mar 29 17:30:00 2026 PDT"}
+(1 row)
+
+SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich', '02:30');
+                                             origins                                              
+--------------------------------------------------------------------------------------------------
+ {"Fri Oct 23 17:30:00 2026 PDT", "Sat Oct 24 18:30:00 2026 PDT", "Sun Oct 25 18:30:00 2026 PDT"}
+(1 row)
+
+SELECT origins(dateset '{2026-07-15}', 'Europe/Zurich', '25:10');
+             origins              
+----------------------------------
+ {"Wed Jul 15 16:10:00 2026 PDT"}
+(1 row)
+
+SELECT origins(dateset '{2026-01-30, 2026-01-31}', 'UTC', '1 month');
+             origins              
+----------------------------------
+ {"Fri Feb 27 16:00:00 2026 PST"}
+(1 row)
+
 SELECT occurrence(tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
   '2026-01-14 23:00:00+00', '2026-03-28 22:00:00+00');
                             occurrence                            
