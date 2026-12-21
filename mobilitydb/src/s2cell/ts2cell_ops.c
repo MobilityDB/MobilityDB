@@ -207,7 +207,7 @@ PG_FUNCTION_INFO_V1(Ts2cell_grid_distance);
  * @brief Return the temporal grid distance of two temporal S2 cells
  * @details As #Th3index_grid_distance is for H3 cells
  * @sqlfn ts2GridDistance()
- * @sqlop @p \<->
+ * @sqlop @p <->
  */
 Datum
 Ts2cell_grid_distance(PG_FUNCTION_ARGS)
