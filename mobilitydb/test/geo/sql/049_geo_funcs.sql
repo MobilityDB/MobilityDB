@@ -1076,6 +1076,15 @@ SELECT relate(geometry 'Linestring(0 -1.9999999999999998,4 -1.9999999999999998)'
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
   relate(geometry 'Linestring(0 -2,4 -2)',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The square of the extent of a circle covers it and contains it, though the
+-- box of an arc reaches past its extent, beside the square pulled in at its
+-- bottom by one unit in the last place, which does neither
+SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  contains(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  covers(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array
