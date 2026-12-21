@@ -1059,6 +1059,13 @@ SELECT ST_NDims(geoUnion(ARRAY[geometry 'Linestring(0 0 0,3.8898278115988856e-16
     'Linestring(0 0 0,0 1 0)'])),
   ST_NDims(geoUnion(ARRAY[geometry 'Linestring(-1 -1 -1,1 1 1)', 'Linestring(-1 1 -2,1 -1 4)',
     'Linestring(0 0 0,0 1 0)']));
+-- A side of a rectangle crossing a circle twice within the rounding of a
+-- touch, its half length 1e5 times the radius, and the corner of a square
+-- just inside a circle: part of the boundary of each polygon lies in the disc
+SELECT relate(geometry 'Polygon((-199998 -1.9999999999999998,200002 -1.9999999999999998,200002 2,-199998 2,-199998 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((2.999999999999943 3.999999999999943,4 3.999999999999943,4 5,2.999999999999943 5,2.999999999999943 3.999999999999943))',
+    geometry 'Curvepolygon(Circularstring(5 0,0 5,-5 0,0 -5,5 0))');
 -- The orientation of a thin shell whose products round below the doubles is
 -- read on the bound of every product, as the members of a collection sharing
 -- a vertex are read about it: a line leaving that vertex where neither member
