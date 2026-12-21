@@ -220,13 +220,13 @@ SELECT ts2cell(tgeompoint
 -- reaches, in both argument orders
 WITH t(trip) AS (VALUES (ts2cell(tgeogpoint
   '[Point(4.35 50.85)@2001-01-01, Point(4.40 50.90)@2001-01-02]', 12)))
-SELECT geoToS2CellSet(geography 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
+SELECT geoToS2Set(geography 'SRID=4326;POLYGON((4.30 50.80, 4.45 50.80,
     4.45 50.95, 4.30 50.95, 4.30 50.80))', 12) ?= trip,
-  trip ?= geoToS2CellSet(geography 'SRID=4326;POLYGON((4.30 50.80,
+  trip ?= geoToS2Set(geography 'SRID=4326;POLYGON((4.30 50.80,
     4.45 50.80, 4.45 50.95, 4.30 50.95, 4.30 50.80))', 12),
-  eEqual(geoToS2CellSet(geography 'SRID=4326;POLYGON((10.0 50.0, 10.5 50.0,
+  eEqual(geoToS2Set(geography 'SRID=4326;POLYGON((10.0 50.0, 10.5 50.0,
     10.5 50.5, 10.0 50.5, 10.0 50.0))', 12), trip),
-  eEqual(trip, geoToS2CellSet(geography 'SRID=4326;POLYGON((10.0 50.0,
+  eEqual(trip, geoToS2Set(geography 'SRID=4326;POLYGON((10.0 50.0,
     10.5 50.0, 10.5 50.5, 10.0 50.5, 10.0 50.0))', 12))
 FROM t;
 
