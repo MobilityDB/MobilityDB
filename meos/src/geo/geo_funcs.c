@@ -35570,11 +35570,12 @@ centroid_add_geo(const LWGEOM *geom, CentroidAcc *areal, CentroidAcc *lineal,
 /**
  * @brief Return true when a curve ring encloses an area, decided exactly
  * @details A ring of segments encloses an area exactly where its shoelace sum
- * is not zero (#ring_encloses_no_area). A ring carrying a circular arc whose
- * three points do not lie on one line (#cross_product_sign) encloses the
- * circular segment standing on its chord; a ring whose every arc is straight
- * is read through its vertices, joined in order across the members of a
- * compound curve as one ring, never member by member
+ * is not zero (#ring_encloses_no_area). A ring carrying a circular arc that
+ * #arc_geometry reads as one encloses the circular segment standing on its
+ * chord, or the whole circle for an arc closing on itself through a distinct
+ * middle point, as #centroid_add_ring weighs it; a ring whose every arc is
+ * straight is read through its vertices, joined in order across the members
+ * of a compound curve as one ring, never member by member
  */
 static bool
 centroid_ring_holds_area(const LWGEOM *ring)
@@ -35602,11 +35603,14 @@ centroid_ring_holds_area(const LWGEOM *ring)
     if (members[i]->type == CIRCSTRINGTYPE)
       for (uint32_t j = 0; j + 2 < mp->npoints && ! arc; j += 2)
       {
-        const POINT2D *p1 = getPoint2d_cp(mp, j);
-        const POINT2D *p2 = getPoint2d_cp(mp, j + 1);
-        const POINT2D *p3 = getPoint2d_cp(mp, j + 2);
-        arc = cross_product_sign(p1->x, p1->y, p3->x, p3->y, p1->x, p1->y,
-          p2->x, p2->y) != 0;
+        /* The arc is read as #centroid_add_ring reads it (#arc_geometry), so
+         * that a ring holds an area exactly where an arc of it adds one */
+        POINT4D p1, p2, p3;
+        getPoint4d_p(mp, j, &p1);
+        getPoint4d_p(mp, j + 1, &p2);
+        getPoint4d_p(mp, j + 2, &p3);
+        double cx, cy, radius, sweep;
+        arc = arc_geometry(&p1, &p2, &p3, &cx, &cy, &radius, &sweep);
       }
     for (uint32_t j = 0; j < mp->npoints; j++)
     {
