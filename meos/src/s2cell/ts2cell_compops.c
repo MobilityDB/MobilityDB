@@ -269,20 +269,6 @@ teq_s2cell_ts2cell(S2CellId cell, const Temporal *temp)
 
 /**
  * @ingroup meos_s2cell_comp_temp
- * @brief Return the temporal equality of two temporal S2 cells across the time
- * they share
- * @csqlfn #Teq_temporal_temporal()
- */
-Temporal *
-teq_ts2cell_ts2cell(const Temporal *temp1, const Temporal *temp2)
-{
-  if (! ensure_valid_ts2cell_ts2cell(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
-}
-
-/**
- * @ingroup meos_s2cell_comp_temp
  * @brief Return the temporal inequality of a temporal S2 cell and a bare S2 cell
  * @csqlfn #Tne_ts2cell_s2cell()
  */
@@ -301,20 +287,6 @@ Temporal *
 tne_s2cell_ts2cell(S2CellId cell, const Temporal *temp)
 {
   return tcomp_ts2cell_s2cell(temp, cell, &datum2_ne);
-}
-
-/**
- * @ingroup meos_s2cell_comp_temp
- * @brief Return the temporal inequality of two temporal S2 cells across the time
- * they share
- * @csqlfn #Tne_temporal_temporal()
- */
-Temporal *
-tne_ts2cell_ts2cell(const Temporal *temp1, const Temporal *temp2)
-{
-  if (! ensure_valid_ts2cell_ts2cell(temp1, temp2))
-    return NULL;
-  return tcomp_temporal_temporal(temp1, temp2, &datum2_ne);
 }
 
 /*****************************************************************************/
