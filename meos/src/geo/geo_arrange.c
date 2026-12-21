@@ -1641,17 +1641,18 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
     switch (m[k].kind)
     {
       case ARCSEG_AT_SEGMENT_START:
-        arr_cut_vertex(a, j, s->x1, s->y1);
-        break;
       case ARCSEG_AT_SEGMENT_END:
-        arr_cut_vertex(a, j, s->x2, s->y2);
-        break;
       case ARCSEG_AT_ARC_START:
-        arr_cut_vertex(a, i, arc->x1, arc->y1);
-        break;
       case ARCSEG_AT_ARC_END:
-        arr_cut_vertex(a, i, arc->x2, arc->y2);
+      {
+        /* An end of either, cut on the other edge (#arcsegm_meet_point) */
+        double vx, vy;
+        arcsegm_meet_point(s->x1, s->y1, s->x2, s->y2, arc, &m[k], &vx,
+          &vy);
+        arr_cut_vertex(a, (m[k].kind == ARCSEG_AT_SEGMENT_START ||
+          m[k].kind == ARCSEG_AT_SEGMENT_END) ? j : i, vx, vy);
         break;
+      }
       default:
       {
         /* A touch without a crossing is a tangency */
