@@ -680,8 +680,7 @@ geom_distance_filter(double big, double *margin)
  * @brief Set the circle on the diameter from @p a to @p b in doubles: its
  * centre the middle of the two points and its radius half their distance
  * @details Each rounds by a few epsilon of the magnitude of the points where
- * they lie in the range of #geom_distance_filter (#exact_arc_bound,
- * #exact_arc_chord_box)
+ * they lie in the range of #geom_distance_filter (#exact_arc_chord_box)
  */
 static inline void
 diameter_circle(const double *a, const double *b, double *cx, double *cy,
