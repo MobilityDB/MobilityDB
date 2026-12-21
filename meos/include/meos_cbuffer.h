@@ -181,7 +181,6 @@ extern STBox *cbuffer_timestamptz_to_stbox(const Cbuffer *cb, TimestampTz t);
 extern double distance_cbuffer_cbuffer(const Cbuffer *cb1, const Cbuffer *cb2);
 extern double distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs);
 extern double distance_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
-extern double nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox);
 
 /* Comparison functions */
 

@@ -1752,31 +1752,6 @@ tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
  *****************************************************************************/
 
 /**
- * @ingroup meos_cbuffer_base_dist
- * @brief Return the nearest approach distance between a circular buffer
- * and a spatiotemporal box
- * @param[in] cb Circular buffer
- * @param[in] bbox Spatiotemporal box
- * @csqlfn #NAD_cbuffer_stbox() #NAD_stbox_cbuffer()
- * @errval -1.0
- */
-double
-nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_cbuffer_stbox(cb, bbox))
-    return -1.0;
-
-  Datum geocbuf = PointerGetDatum(cbuffer_to_geom(cb));
-  Datum geobox = PointerGetDatum(stbox_geo(bbox));
-  double result = DatumGetFloat8(datum_geom_distance2d(geocbuf, geobox));
-  pfree(DatumGetPointer(geocbuf)); pfree(DatumGetPointer(geobox)); 
-  return result;
-}
-
-/*****************************************************************************/
-
-/**
  * @ingroup meos_cbuffer_dist
  * @brief Return the nearest approach distance of a temporal circular buffer
  * and a geometry
