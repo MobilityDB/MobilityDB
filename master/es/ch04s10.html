@@ -113,7 +113,23 @@ SELECT * FROM occurrences(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
   2026-01-16 23:00:00}', tstzspan '[2026-01-15 00:00:00, 2026-01-16 00:00:00]');
 /* 2026-01-14 23:00:00+00 | [1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]
    2026-01-15 23:00:00+00 | [1@2026-01-15 23:30:00+00, 2@2026-01-16 00:30:00+00] */
-</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4081"></a><p>Transforma un valor temporal no lineal en un conjunto de filas, cada una es una pareja compuesta de un valor de base y un conjunto de períodos durante el cual el valor temporal tiene el valor de base <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
+</pre><p>La plantilla y sus orígenes se miden como un horario mide sus viajes. La General Transit Feed Specification expresa los tiempos de un viaje como duraciones transcurridas desde el origen de su día de servicio, de modo que la plantilla construida para un día de servicio, desplazada al origen de otro, es la realización programada de ese día, incluido el día de un cambio de horario de verano. En el segundo ejemplo, un viaje del 2026-03-27 se realiza de 00:30 a 01:30 en Zúrich y ocurre el 2026-03-29, el día en que los relojes se adelantan a las 02:00, de nuevo de 00:30 a 01:30: los dos orígenes distan 47 horas, y un desplazamiento por días enteros de 24 horas situaría esa ocurrencia con una hora de error. Los orígenes no tienen que ser comienzos de días: los viajes que comparten sus paradas y los tiempos transcurridos entre ellas comparten una plantilla, cuyos orígenes son los comienzos de los viajes. La regla semanal de un calendario, sus fechas añadidas y sus fechas suprimidas dan las fechas de servicio como una expresión sobre conjuntos de fechas, como en el primer ejemplo, donde los domingos de dos semanas ganan el 1 de abril y pierden el 5 de abril, y <code class="varname">origins</code> los convierte en orígenes una sola vez, de modo que ninguna regla de calendario se evalúa al consultar las ocurrencias. Cuando sus argumentos son constantes, el planificador estima las filas de <code class="varname">occurrences</code> como el número de sus ocurrencias, al menos una, y cuando los orígenes se leen de una columna, a partir de las estadísticas de esa columna. Una máscara de días fuera de 0 a 127 es un valor de parámetro no válido, SQLSTATE 22023, y una zona horaria desconocida es un error.</p><pre class="programlisting">
+SET timezone TO 'UTC';
+SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
+  dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
+-- {"2026-03-28 22:00:00+00", "2026-03-31 22:00:00+00"}
+SELECT * FROM occurrences(
+  tfloat '[1@2026-03-26 23:30:00, 2@2026-03-27 00:30:00]',
+  startValue(origins(dateset '{2026-03-27}', 'Europe/Zurich')),
+  origins(dateset '{2026-03-27, 2026-03-29}', 'Europe/Zurich'),
+  tstzspan '[2026-03-01 00:00:00, 2026-04-01 00:00:00]');
+/* 2026-03-26 23:00:00+00 | [1@2026-03-26 23:30:00+00, 2@2026-03-27 00:30:00+00]
+   2026-03-28 22:00:00+00 | [1@2026-03-28 22:30:00+00, 2@2026-03-28 23:30:00+00] */
+SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
+-- ERROR:  The days of the week must be a mask from 0 to 127: 128
+SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
+-- ERROR:  time zone "Not/AZone" not recognized
+</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4085"></a><p>Transforma un valor temporal no lineal en un conjunto de filas, cada una es una pareja compuesta de un valor de base y un conjunto de períodos durante el cual el valor temporal tiene el valor de base <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p><pre class="programlisting">
 unnest(ttype) → {(value,time)}
 </pre><pre class="programlisting">

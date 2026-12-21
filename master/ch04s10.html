@@ -113,7 +113,23 @@ SELECT * FROM occurrences(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
   2026-01-16 23:00:00}', tstzspan '[2026-01-15 00:00:00, 2026-01-16 00:00:00]');
 /* 2026-01-14 23:00:00+00 | [1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]
    2026-01-15 23:00:00+00 | [1@2026-01-15 23:30:00+00, 2@2026-01-16 00:30:00+00] */
-</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4647"></a><p>Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
+</pre><p>The template and its origins are measured as a schedule measures its trips. The General Transit Feed Specification states the times of a trip as elapsed durations from the origin of its service day, so that the template built for one service day, shifted to the origin of another, is the scheduled run of that day, the day of a daylight-saving change included. In the second example below, a trip of 2026-03-27 runs from 00:30 to 01:30 in Zurich and occurs on 2026-03-29, the day on which the clocks advance at 02:00, again from 00:30 to 01:30: the two origins are 47 hours apart, and a shift by whole days of 24 hours would place that occurrence one hour off. The origins need not be the starts of days: the trips that share their stops and the elapsed times between them share one template, whose origins are the starts of the trips. The weekly rule of a calendar, its added dates and its removed dates give the service dates as one expression over date sets, as in the first example, where the Sundays of two weeks gain 1 April and lose 5 April, and <code class="varname">origins</code> turns them into origins once, so that no calendar rule is evaluated when the occurrences are queried. When its arguments are constants, the planner estimates the rows of <code class="varname">occurrences</code> as the number of its occurrences, at least one, and when the origins are read from a column, from the statistics of that column. A mask of days outside 0 to 127 is an invalid parameter value, SQLSTATE 22023, and a time zone that is not known is an error.</p><pre class="programlisting">
+SET timezone TO 'UTC';
+SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
+  dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
+-- {"2026-03-28 22:00:00+00", "2026-03-31 22:00:00+00"}
+SELECT * FROM occurrences(
+  tfloat '[1@2026-03-26 23:30:00, 2@2026-03-27 00:30:00]',
+  startValue(origins(dateset '{2026-03-27}', 'Europe/Zurich')),
+  origins(dateset '{2026-03-27, 2026-03-29}', 'Europe/Zurich'),
+  tstzspan '[2026-03-01 00:00:00, 2026-04-01 00:00:00]');
+/* 2026-03-26 23:00:00+00 | [1@2026-03-26 23:30:00+00, 2@2026-03-27 00:30:00+00]
+   2026-03-28 22:00:00+00 | [1@2026-03-28 22:30:00+00, 2@2026-03-28 23:30:00+00] */
+SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
+-- ERROR:  The days of the week must be a mask from 0 to 127: 128
+SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
+-- ERROR:  time zone "Not/AZone" not recognized
+</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4651"></a><p>Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p><pre class="programlisting">
 unnest(ttype) → {(value,time)}
 </pre><pre class="programlisting">
