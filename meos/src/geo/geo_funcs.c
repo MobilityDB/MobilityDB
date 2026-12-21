@@ -28122,9 +28122,16 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *line = lines[i];
         if (line->etype != EDGE_LINESEG && line->etype != EDGE_LINEARC)
           continue;
+        /* Where the linear edge crosses the boundary edge, read as the
+         * segment or the arc it is (#relate_any_edge_intersection): a
+         * portion of an arc is classified by its middle, which may be the
+         * very point a line crosses it at */
+        Edge le = *line;
+        le.etype = (line->etype == EDGE_LINEARC) ? EDGE_POLYARC :
+          EDGE_POLYSEG;
         double ix[2], iy[2];
         bool overlap;
-        int n = relate_area_edge_intersection(boundary, line, ix, iy,
+        int n = relate_area_edge_intersection(boundary, &le, ix, iy,
           &overlap);
         for (int k = 0; k < n; k++)
           relate_area_add_parameter(relate_area_edge_parameter(boundary,
