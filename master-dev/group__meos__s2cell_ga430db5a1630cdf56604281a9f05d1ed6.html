@@ -142,10 +142,11 @@ $(function() {
 <p >Returns 1 if any cell of <code>cells</code> appears among the values of <code>temp</code>, 0 if none does, and -1 on error. Read with <a class="el" href="group__meos__s2cell_ga758ab3caf0207663fc2277e94b70961d.html#ga758ab3caf0207663fc2277e94b70961d" title="Return the set of S2 cells covering a geography at the given level.">geo_to_s2cell_set</a> it is the spatial prefilter of the exact <code>eIntersects</code>: the cover holds every cell the geography meets, so a trajectory the test drops meets no cell of it </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">cells</td><td><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> of S2 cells </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> S2 cell @csqlfn <a class="el" href="group__mobilitydb__s2cell__comp__ever_ga8e8a67b7ec0e163e9718157ca151fb3b.html#ga8e8a67b7ec0e163e9718157ca151fb3b" title="Return true if a temporal S2 cell ever takes a cell of an S2 cell set @sqlfn eEqual()">Ever_eq_s2cellset_ts2cell()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> S2 cell </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__s2cell__comp__ever_ga8e8a67b7ec0e163e9718157ca151fb3b.html#ga8e8a67b7ec0e163e9718157ca151fb3b" title="Return true if a temporal S2 cell ever takes a cell of an S2 cell set.">Ever_eq_s2cellset_ts2cell()</a> </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return -1 </dd></dl>
 
 </div>

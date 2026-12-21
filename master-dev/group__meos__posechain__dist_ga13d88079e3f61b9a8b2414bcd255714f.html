@@ -126,10 +126,11 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> pose chain </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">bbox</td><td>Spatiotemporal box @csqlfn <a class="el" href="group__mobilitydb__posechain__dist_ga468eb5be8f8dd151109d1f64ae398ba7.html#ga468eb5be8f8dd151109d1f64ae398ba7" title="Return the nearest approach distance between a temporal pose chain and a spatiotemporal box @sqlfn ne...">NAD_tposechain_stbox()</a> <a class="el" href="group__mobilitydb__posechain__dist_gaf7292dc39c4437746894121232d701dd.html#gaf7292dc39c4437746894121232d701dd" title="Return the nearest approach distance between a spatiotemporal box and a temporal pose chain @sqlfn ne...">NAD_stbox_tposechain()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">bbox</td><td>Spatiotemporal box </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__posechain__dist_ga468eb5be8f8dd151109d1f64ae398ba7.html#ga468eb5be8f8dd151109d1f64ae398ba7" title="Return the nearest approach distance between a temporal pose chain and a spatiotemporal box.">NAD_tposechain_stbox()</a> <a class="el" href="group__mobilitydb__posechain__dist_gaf7292dc39c4437746894121232d701dd.html#gaf7292dc39c4437746894121232d701dd" title="Return the nearest approach distance between a spatiotemporal box and a temporal pose chain.">NAD_stbox_tposechain()</a> </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>A nearest approach is measured over the time the operands share, so operands whose time frames do not intersect have none </dd>
 <dd>
 Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>

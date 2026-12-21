@@ -125,10 +125,11 @@ $(function() {
 <p>Return the nearest approach distance of two temporal pose chains, as <a class="el" href="group__meos__pose__dist_ga61528db75be46c042302b74aedcd3bb4.html#ga61528db75be46c042302b74aedcd3bb4" title="Return the nearest approach distance of two temporal poses.">nad_tpose_tpose</a> answers it for their composed poses. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">temp1,temp2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> pose chains @csqlfn <a class="el" href="group__mobilitydb__posechain__dist_ga3be4d37a39148074598dc0a68f3850bf.html#ga3be4d37a39148074598dc0a68f3850bf" title="Return the nearest approach distance between two temporal pose chains @sqlfn nearestApproachDistance(...">NAD_tposechain_tposechain()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">temp1,temp2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> pose chains </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__posechain__dist_ga3be4d37a39148074598dc0a68f3850bf.html#ga3be4d37a39148074598dc0a68f3850bf" title="Return the nearest approach distance between two temporal pose chains.">NAD_tposechain_tposechain()</a> </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>A nearest approach is measured over the time the operands share, so operands whose time frames do not intersect have none </dd>
 <dd>
 Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>

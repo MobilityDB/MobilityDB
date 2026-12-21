@@ -113,7 +113,9 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the cached SRID for a pcid, a miss being an error. </p>
-<p >The SRID is extracted from the PCSCHEMA at registration time so callers (e.g. spatial_srid in <a class="el" href="tspatial__srid_8c.html" title="SRID functions for spatial types.">tspatial_srid.c</a>) do not need the full PCSCHEMA struct definition. @sqlfn pointCloudSchemaSRID() </p><dl class="section return"><dt>Returns</dt><dd>On error return SRID_INVALID @csqlfn <a class="el" href="group__mobilitydb__pointcloud__base__accessor_ga857b2c66ca4b40edf259ff68fb6e73ff.html#ga857b2c66ca4b40edf259ff68fb6e73ff" title="Return the spatial reference system every value of the schema a point cloud identifier names is expre...">Pointcloud_schema_srid()</a> </dd></dl>
+<p >The SRID is extracted from the PCSCHEMA at registration time so callers (e.g. spatial_srid in <a class="el" href="tspatial__srid_8c.html" title="SRID functions for spatial types.">tspatial_srid.c</a>) do not need the full PCSCHEMA struct definition. </p><dl class="section user"><dt>SQL Function:</dt><dd>pointCloudSchemaSRID() </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return SRID_INVALID </dd></dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pointcloud__base__accessor_ga857b2c66ca4b40edf259ff68fb6e73ff.html#ga857b2c66ca4b40edf259ff68fb6e73ff" title="Return the spatial reference system every value of the schema a point cloud identifier names is expre...">Pointcloud_schema_srid()</a> </dd></dl>
 
 </div>
 </div>

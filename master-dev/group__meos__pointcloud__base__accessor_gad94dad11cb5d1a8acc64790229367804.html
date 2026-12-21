@@ -124,10 +124,11 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pa</td><td>Point cloud patch </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Number of the point, one-based: 1 is the first point and the number of points of the patch the last one. A negative <code>n</code> counts from the end, so that -1 is the last point and minus the number of points the first @csqlfn <a class="el" href="group__mobilitydb__pointcloud__base__accessor_gaff569cf3ce65647e1cbf22f77300b91f.html#gaff569cf3ce65647e1cbf22f77300b91f" title="Return the n-th point of a pcpatch, counting from the end when n is negative, NULL when n addresses n...">Pcpatch_point_n()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Number of the point, one-based: 1 is the first point and the number of points of the patch the last one. A negative <code>n</code> counts from the end, so that -1 is the last point and minus the number of points the first </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pointcloud__base__accessor_gaff569cf3ce65647e1cbf22f77300b91f.html#gaff569cf3ce65647e1cbf22f77300b91f" title="Return the n-th point of a pcpatch, counting from the end when n is negative, NULL when n addresses n...">Pcpatch_point_n()</a> </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>A <code>n</code> that addresses no point of the patch has no point to copy, so the answer is NULL </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return NULL</dd></dl>
 <p>The indexing is the one pgPointCloud defines for <code>PC_PointN</code>, which owns the type </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="group__meos__pointcloud__base__accessor_ga99a06a5f7fd52f28d43c150c675a6cab.html#ga99a06a5f7fd52f28d43c150c675a6cab" title="Return the array of points of a pcpatch.">pcpatch_points()</a> <a class="el" href="trgeo__distance_8txt_a935fe4a8913cc7c10dae744f8f0f357a.html#a935fe4a8913cc7c10dae744f8f0f357a">to</a> obtain every <a class="el" href="trgeo__distance_8txt_a83f00646584a67db89973063aad225ca.html#a83f00646584a67db89973063aad225ca">point</a> in <a class="el" href="geo__sortkey__test_8c_a4cd038d7f17e31f35a991f6456fbc34d.html#a4cd038d7f17e31f35a991f6456fbc34d">a</a> single <a class="el" href="tnumber__tbox__validity__test_8c_a912edd3389f444b1d4f5c8c3462a5d0c.html#a912edd3389f444b1d4f5c8c3462a5d0c">call</a> </dd></dl>

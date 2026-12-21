@@ -126,10 +126,11 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> pose chain </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry @csqlfn <a class="el" href="group__mobilitydb__posechain__dist_ga94a2596b9c4bf6503edced1b27a80bc7.html#ga94a2596b9c4bf6503edced1b27a80bc7" title="Return the nearest approach distance between a temporal pose chain and a geometry @sqlfn nearestAppro...">NAD_tposechain_geo()</a> <a class="el" href="group__mobilitydb__posechain__dist_ga1d95f0e2a793103e67bd7602bfdf2f09.html#ga1d95f0e2a793103e67bd7602bfdf2f09" title="Return the nearest approach distance between a geometry and a temporal pose chain @sqlfn nearestAppro...">NAD_geo_tposechain()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__posechain__dist_ga94a2596b9c4bf6503edced1b27a80bc7.html#ga94a2596b9c4bf6503edced1b27a80bc7" title="Return the nearest approach distance between a temporal pose chain and a geometry.">NAD_tposechain_geo()</a> <a class="el" href="group__mobilitydb__posechain__dist_ga1d95f0e2a793103e67bd7602bfdf2f09.html#ga1d95f0e2a793103e67bd7602bfdf2f09" title="Return the nearest approach distance between a geometry and a temporal pose chain.">NAD_geo_tposechain()</a> </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>An empty geometry has no point to measure from, so the operands have no distance </dd>
 <dd>
 Where the operands have no answer the function answers -1.0 and leaves <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> unset, while an error sets it </dd></dl>

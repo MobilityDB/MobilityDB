@@ -118,10 +118,11 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance @csqlfn <a class="el" href="group__mobilitydb__cbuffer__transf_gaec65ed79b95c9d24defc7f7775af87dd.html#gaec65ed79b95c9d24defc7f7775af87dd" title="Return a temporal circular buffer with the radius expanded by a distance @sqlfn expand()">Tcbuffer_expand()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">dist</td><td>Distance </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__cbuffer__transf_gaec65ed79b95c9d24defc7f7775af87dd.html#gaec65ed79b95c9d24defc7f7775af87dd" title="Return a temporal circular buffer with the radius expanded by a distance.">Tcbuffer_expand()</a> </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>The radius of each instant is expanded in a single pass, sourcing the point and radius directly from each circular buffer, which is equivalent to decomposing the value into its temporal point and temporal float radius, adding the distance to the radius, and recomposing the circular buffer </dd></dl>
 
 </div>

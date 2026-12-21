@@ -138,10 +138,11 @@ $(function() {
 <p >Returns 1 if any cell of <code>cells</code> appears among the values of <code>tqb</code>, 0 if none does, and -1 on error. Read with <a class="el" href="group__meos__quadbin_ga7ba2f86868d31d1b27f0639b4a00571a.html#ga7ba2f86868d31d1b27f0639b4a00571a" title="Return the set of QUADBIN cells covering a static geometry at the given resolution.">geo_to_quadbin_set</a> it is the spatial prefilter of the exact <code>eIntersects</code>: the cover holds every cell the geometry meets, so a trajectory the test drops meets no cell of it </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">tqb</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> QUADBIN cell </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">cells</td><td><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> of QUADBIN cells @csqlfn <a class="el" href="group__mobilitydb__quadbin__comp__ever_ga286be2cc2f23f5008027c0cc2d03cb17.html#ga286be2cc2f23f5008027c0cc2d03cb17" title="Return true if a temporal quadbin cell ever takes a cell of a quadbin cell set @sqlfn eEqual()">Ever_eq_tquadbin_quadbinset()</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">cells</td><td><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> of QUADBIN cells </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__quadbin__comp__ever_ga286be2cc2f23f5008027c0cc2d03cb17.html#ga286be2cc2f23f5008027c0cc2d03cb17" title="Return true if a temporal quadbin cell ever takes a cell of a quadbin cell set.">Ever_eq_tquadbin_quadbinset()</a> </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return -1 </dd></dl>
 
 </div>
