@@ -13,15 +13,18 @@
 Each task is one pull request. The rows continue rows RC3c, RC6c and RC9b of the plan of the
 periodic temporal values, MobilityDB #3933, which its campaign leaves open.
 
-**THE NAMES.** The function takes its three names as its sibling `dateset_origins` does: the MEOS
-function on the date set, its MobilityDB wrapper with the leading capital, and one SQL name in
-camel case. The name is proposed in the pull request of CO1 for the owner's ruling.
+**THE NAMES.** The function is an overload of its sibling `origins(dateset, zone text)`, which
+`dateset_origins` serves: one bare SQL name over every form, `origins(dateset, zone text, interval)`,
+its MEOS function on the date set taking the type token of its added argument, and its MobilityDB
+wrapper with the leading capital; `canon-verify.py` confirms the three before the pull request.
+The local time is an `interval` from local midnight, as GTFS states its offsets, so that a time past
+24:00 (a NeTEx day offset) needs no other form; MEOS has no time-of-day type in its public headers.
 
 ## Part I — MEOS and MobilityDB
 
 | Task | Change | State |
 |---|---|---|
-| CO1 | The origins of runs stated in clock times (NeTEx, TransXChange, HRDF, iCalendar): a MEOS function returning, for each date of a `dateset`, the instant at which the clock of a zone reads a given local time, so that the start of a run read on each of its dates is computed in MEOS as the origin of the elapsed times of GTFS is by `dateset_origins`. The occurrence of a template shifted by the difference of two such origins keeps its clock times on every date where the offset of the zone is constant over the run; a run during which the clock changes is a template of its own. The answer for a local time that the clock skips or reads twice on the date of a change is proposed in the same pull request for the owner's ruling (RC3c of #3933) | open |
+| CO1 | The origins of runs stated in clock times (NeTEx, TransXChange, HRDF, iCalendar): a MEOS function returning, for each date of a `dateset`, the instant at which the clock of a zone reads a given local time, so that the start of a run read on each of its dates is computed in MEOS as the origin of the elapsed times of GTFS is by `dateset_origins`. The occurrence of a template shifted by the difference of two such origins keeps its clock times on every date where the offset of the zone is constant over the run; a run during which the clock changes is a template of its own. A local time that the clock skips or reads twice on the date of a change is converted by `pg_timestamp_zone`, as `dateset_origins` converts its noon, so it answers as PostgreSQL's `timestamp AT TIME ZONE` does (RC3c of #3933) | open |
 | CO2 | The SQL function of CO1 over every date set, from the catalog, with its documentation in English and Spanish and its regression test, and the function in the bindings by their regeneration (RC6c of #3933) | open |
 
 ## Part II — the NeTEx adapter
