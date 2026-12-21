@@ -20075,54 +20075,47 @@ typedef struct
 {
   double x, y;           /**< The point, or the centre of the circle */
   double radius;         /**< Zero for a point */
-  double theta0, theta1; /**< Angular span of the arc */
-  bool ccw;              /**< The way the arc is traversed */
-  bool is_arc;           /**< Whether the feature is an arc */
+  const Edge *arc;       /**< The arc, NULL for a point, whose angular span
+                              gives the directions the support may change
+                              in @nullable */
 } HullFeature;
 
 /**
- * @brief Return true if an angle lies within the angular span of an arc
- * feature
+ * @brief Return true if the point of the circle of an arc feature furthest in
+ * a direction lies on the arc, read in doubles (#arc_contains_angle;
+ * #mrr_side_pred reads it exactly)
  */
 static bool
-hull_arc_holds(const HullFeature *f, double phi)
+hull_arc_holds(const HullFeature *f, double ux, double uy)
 {
-  double sweep = f->ccw ?
-    angle_normalize(f->theta1 - f->theta0) :
-    angle_normalize(f->theta0 - f->theta1);
-  double off = f->ccw ?
-    angle_normalize(phi - f->theta0) :
-    angle_normalize(f->theta0 - phi);
-  return off <= sweep + MEOS_GEOM_TOLERANCE;
+  return arc_contains_angle(f->arc, atan2(uy, ux));
 }
 
 /**
- * @brief Return how far a geometry reaches in a direction, and the point of
- * it that reaches that far
+ * @brief Return how far a geometry reaches in a direction, read in doubles
  * @details The support of a point is its projection on the direction; that of
  * an arc, in a direction its span holds, is the projection of its centre plus
  * its radius, reached at the point of the circle that way. A direction the
  * span does not hold is answered by the ends of the arc, which are features of
- * their own
+ * their own (#mrr_side_pred asks exactly whether a side holds it)
  * @param[in] feats,nfeats Features supporting the hull
- * @param[in] phi Direction
+ * @param[in] ux,uy Direction, of length one up to its rounding
  * @param[out] px,py Point reaching that far, ignored when null @nullable
  * @param[out] which Feature reaching that far, ignored when null @nullable
  */
 static double
-hull_support(const HullFeature *feats, int nfeats, double phi, double *px,
-  double *py, int *which)
+hull_support(const HullFeature *feats, int nfeats, double ux, double uy,
+  double *px, double *py, int *which)
 {
-  double ux = cos(phi), uy = sin(phi);
   double result = -DBL_MAX;
   for (int i = 0; i < nfeats; i++)
   {
     const HullFeature *f = &feats[i];
     double s = f->x * ux + f->y * uy;
     double cx = f->x, cy = f->y;
-    if (f->is_arc)
+    if (f->arc)
     {
-      if (! hull_arc_holds(f, phi))
+      if (! hull_arc_holds(f, ux, uy))
         continue;
       s += f->radius;
       cx = f->x + f->radius * ux;
@@ -20176,17 +20169,16 @@ hull_directions(const HullFeature *feats, int nfeats, double **result)
   int ndirs = 0;
   for (int i = 0; i < nfeats; i++)
   {
-    if (feats[i].is_arc)
+    if (feats[i].arc)
     {
-      hull_add_direction(feats[i].theta0, dirs, &ndirs);
-      hull_add_direction(feats[i].theta1, dirs, &ndirs);
+      hull_add_direction(feats[i].arc->theta0, dirs, &ndirs);
+      hull_add_direction(feats[i].arc->theta1, dirs, &ndirs);
     }
     for (int j = i + 1; j < nfeats; j++)
     {
       double a = feats[i].x - feats[j].x;
       double b = feats[i].y - feats[j].y;
-      double c = (feats[j].is_arc ? feats[j].radius : 0.0) -
-        (feats[i].is_arc ? feats[i].radius : 0.0);
+      double c = feats[j].radius - feats[i].radius;
       double h = hypot(a, b);
       if (h <= MEOS_GEOM_TOLERANCE || fabs(c) > h)
         continue;
@@ -20521,16 +20513,15 @@ hull_features(const MeosArray *edges, const POINT2D *hull, uint32_t nhull,
   for (uint32_t i = 0; i < nhull; i++)
   {
     result[n].x = hull[i].x; result[n].y = hull[i].y;
-    result[n].radius = 0; result[n].theta0 = result[n].theta1 = 0;
-    result[n].ccw = true; result[n].is_arc = false;
+    result[n].radius = 0;
+    result[n].arc = NULL;
     n++;
   }
   for (int i = 0; i < narcs; i++)
   {
     const Edge *e = arcs[i];
     result[n].x = e->cx; result[n].y = e->cy; result[n].radius = e->radius;
-    result[n].theta0 = e->theta0; result[n].theta1 = e->theta1;
-    result[n].ccw = e->ccw; result[n].is_arc = true;
+    result[n].arc = e;
     n++;
   }
   pfree(arcs);
@@ -22023,34 +22014,143 @@ hull_boundary_geometry(int32_t srid, const HullBoundary *pieces, int npieces)
 
 /**
  * @brief Return the area of the rectangle of a given direction enclosing a
- * geometry, and its corners
+ * geometry, read in doubles to search the direction of least area
  * @details The rectangle holds every point reaching no further than the
- * geometry does in each of the four directions, so its sides are the four
- * supports and its corners the points where they meet
+ * geometry does in each of the four directions u = (cos phi, sin phi), its
+ * quarter turn v and their opposites, each read from u exactly, so its sides
+ * are the four supports (#mrr_arc_enclose places them)
  */
 static double
-mrr_arc_rectangle(const HullFeature *feats, int nfeats, double phi,
+mrr_arc_rectangle(const HullFeature *feats, int nfeats, double phi)
+{
+  double ux = cos(phi), uy = sin(phi);
+  double h0 = hull_support(feats, nfeats, ux, uy, NULL, NULL, NULL);
+  double h1 = hull_support(feats, nfeats, -uy, ux, NULL, NULL, NULL);
+  double h2 = hull_support(feats, nfeats, -ux, -uy, NULL, NULL, NULL);
+  double h3 = hull_support(feats, nfeats, uy, -ux, NULL, NULL, NULL);
+  return (h0 + h2) * (h1 + h3);
+}
+
+/**
+ * @brief Return 1 where a feature lies in the closed half plane behind the
+ * edge from A to B of a counterclockwise ring, 0 where it does not, 2 where
+ * the arithmetic does not tell it
+ * @details The feature reaches past the line of the edge along its outward
+ * normal where #hull_reach_sign of the feature against the point A is
+ * positive. A point is then outside; an arc only where the point of its
+ * circle furthest along the normal lies on it, the normal falling within its
+ * sweep (#tower_arc_holds_xy, its circle read as #tower_arc_within_disc_pred
+ * reads it), since otherwise it reaches furthest at an end, a point of the
+ * hull of the ends the features carry
+ */
+static int
+mrr_side_pred(DyadicCtx *ctx, const void *arg)
+{
+  const HullReachArg *a = arg;
+  int s = hull_reach_sign(ctx, a->x, a->f, a->d);
+  if (s == 2)
+    return 2;
+  if (s <= 0 || ! a->f->arc)
+    return s <= 0;
+  ExactArc ea;
+  exact_arc_from_edge(a->f->arc, &ea);
+  TowerArc arc;
+  tower_arc_read(ctx, &ea, a->d->a.x, a->d->a.y, &arc);
+  if (dx_sign(ctx, arc.w) <= 0)
+    return 2;
+  DyadicX nx, ny;
+  hull_dir_vector(ctx, a->d, &nx, &ny);
+  bool on = tower_arc_holds_xy(ctx, &arc, nx, ny);
+  return dyadic_ctx_unsafe(ctx) ? 2 : ! on;
+}
+
+/**
+ * @brief Return in @p rect the corners of the rectangle of direction @p phi
+ * enclosing a geometry carrying arcs
+ * @details The sides are placed at the supports read in doubles
+ * (#mrr_arc_rectangle) and the corners where they meet, rounded once each.
+ * Every feature is then asked exactly whether it lies within each side
+ * (#mrr_side_pred), and a side some feature passes moves out by a step that
+ * doubles at each move, from one unit in the last place of the largest
+ * support, until none passes it: the corners are the rectangle of the
+ * supports wherever it encloses the geometry, and otherwise the nearest one
+ * of those steps that does. A side whose two corners round to one point has
+ * no normal to test it by, so the support at its end moves out first. The
+ * arcs are those of an input geometry (#geom_extract_edges), none centred
+ * (#exact_arc_from_edge)
+ * @return False where the exact test does not decide a side, with an error
+ * raised
+ */
+static bool
+mrr_arc_enclose(const HullFeature *feats, int nfeats, double phi,
   POINT2D *rect)
 {
-  double h0 = hull_support(feats, nfeats, phi, NULL, NULL, NULL);
-  double h1 = hull_support(feats, nfeats, phi + M_PI_2, NULL, NULL, NULL);
-  double h2 = hull_support(feats, nfeats, phi + M_PI, NULL, NULL, NULL);
-  double h3 = hull_support(feats, nfeats, phi + 3 * M_PI_2, NULL, NULL, NULL);
-  double width = h0 + h2, height = h1 + h3;
-  if (rect)
+  double ux = cos(phi), uy = sin(phi);
+  double vx = -uy, vy = ux;
+  /* The supports towards u, v, -u and -v, and the corners counterclockwise
+   * from (u, v), the side from corner i to corner i + 1 facing support
+   * (i + 1) % 4 */
+  double h[4] = {hull_support(feats, nfeats, ux, uy, NULL, NULL, NULL),
+    hull_support(feats, nfeats, vx, vy, NULL, NULL, NULL),
+    hull_support(feats, nfeats, -ux, -uy, NULL, NULL, NULL),
+    hull_support(feats, nfeats, -vx, -vy, NULL, NULL, NULL)};
+  double hmax = 0.0;
+  for (int k = 0; k < 4; k++)
+    hmax = Max(hmax, fabs(h[k]));
+  double step[4];
+  for (int k = 0; k < 4; k++)
+    step[k] = DBL_EPSILON * hmax + DBL_MIN;
+  bool moved = true;
+  while (moved)
   {
-    double ux = cos(phi), uy = sin(phi);
-    double vx = -uy, vy = ux;
-    const double a[4] = {h0, -h2, -h2, h0};
-    const double b[4] = {h1, h1, -h3, -h3};
+    const double a[4] = {h[0], -h[2], -h[2], h[0]};
+    const double b[4] = {h[1], h[1], -h[3], -h[3]};
     for (int i = 0; i < 4; i++)
     {
-      rect[i].x = a[i] * ux + b[i] * vx;
-      rect[i].y = a[i] * uy + b[i] * vy;
+      /* Adding zero writes a corner at zero as zero, never as -0 */
+      rect[i].x = a[i] * ux + b[i] * vx + 0.0;
+      rect[i].y = a[i] * uy + b[i] * vy + 0.0;
     }
-    rect[4] = rect[0];
+    moved = false;
+    for (int i = 0; i < 4 && ! moved; i++)
+    {
+      /* The side from corner i to corner i + 1 spans the supports i and
+       * i + 2, the latter at its end */
+      if (rect[i].x == rect[(i + 1) % 4].x && rect[i].y == rect[(i + 1) % 4].y)
+      {
+        int k = (i + 2) % 4;
+        h[k] += step[k];
+        step[k] *= 2.0;
+        moved = true;
+        break;
+      }
+      const HullAt corner = {NULL, rect[i].x, rect[i].y};
+      const HullDir side = {HULL_DIR_EDGE, corner,
+        {NULL, rect[(i + 1) % 4].x, rect[(i + 1) % 4].y}};
+      for (int j = 0; j < nfeats; j++)
+      {
+        const HullAt feat = {feats[j].arc, feats[j].x, feats[j].y};
+        const HullReachArg arg = {&corner, &feat, &side};
+        int within = dyadic_pred_run(mrr_side_pred, &arg);
+        if (within != 0 && within != 1)
+        {
+          meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+            "The side of the oriented envelope of a geometry is not decided");
+          return false;
+        }
+        if (! within)
+        {
+          int k = (i + 1) % 4;
+          h[k] += step[k];
+          step[k] *= 2.0;
+          moved = true;
+          break;
+        }
+      }
+    }
   }
-  return width * height;
+  rect[4] = rect[0];
+  return true;
 }
 
 /**
@@ -22088,7 +22188,7 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
   double best_area = DBL_MAX, best_phi = 0.0;
   for (int i = 0; i < ncand; i++)
   {
-    double area = mrr_arc_rectangle(feats, nfeats, cand[i], NULL);
+    double area = mrr_arc_rectangle(feats, nfeats, cand[i]);
     if (area < best_area)
     {
       best_area = area;
@@ -22102,25 +22202,25 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
     double lo = cand[i], hi = cand[i + 1];
     const double invphi = 0.6180339887498949;
     double c = hi - (hi - lo) * invphi, d = lo + (hi - lo) * invphi;
-    double fc = mrr_arc_rectangle(feats, nfeats, c, NULL);
-    double fd = mrr_arc_rectangle(feats, nfeats, d, NULL);
+    double fc = mrr_arc_rectangle(feats, nfeats, c);
+    double fd = mrr_arc_rectangle(feats, nfeats, d);
     for (int k = 0; k < 80 && hi - lo > 1e-15; k++)
     {
       if (fc < fd)
       {
         hi = d; d = c; fd = fc;
         c = hi - (hi - lo) * invphi;
-        fc = mrr_arc_rectangle(feats, nfeats, c, NULL);
+        fc = mrr_arc_rectangle(feats, nfeats, c);
       }
       else
       {
         lo = c; c = d; fc = fd;
         d = lo + (hi - lo) * invphi;
-        fd = mrr_arc_rectangle(feats, nfeats, d, NULL);
+        fd = mrr_arc_rectangle(feats, nfeats, d);
       }
     }
     double phi = (lo + hi) / 2;
-    area = mrr_arc_rectangle(feats, nfeats, phi, NULL);
+    area = mrr_arc_rectangle(feats, nfeats, phi);
     /* The minimum is attained over a whole stretch of directions whenever the
      * hull is as wide every way, a circle being the plainest case, so a
      * direction the support changes in is kept over one the search lands on
@@ -22133,9 +22233,9 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
   }
 
   POINT2D rect[5];
-  (void) mrr_arc_rectangle(feats, nfeats, best_phi, rect);
+  bool enclosed = mrr_arc_enclose(feats, nfeats, best_phi, rect);
   pfree(cand); pfree(feats);
-  return make_geometry_points(geom->srid, rect, 4);
+  return enclosed ? make_geometry_points(geom->srid, rect, 4) : NULL;
 }
 
 /**
@@ -22143,6 +22243,8 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
  * of a geometry
  * @details Works directly on the exact circular arcs represented by the Edge
  * structure.
+ * @return NULL where the rectangle of a geometry carrying arcs is not decided
+ * (#mrr_arc_enclose), with an error raised
  */
 LWGEOM *
 meos_oriented_envelope(const LWGEOM *geom)
@@ -22324,6 +22426,11 @@ geom_oriented_envelope(const GSERIALIZED *gs)
   if (! lwgeom)
     return NULL;
   LWGEOM *res = meos_oriented_envelope(lwgeom);
+  if (! res)
+  {
+    lwgeom_free(lwgeom);
+    return NULL;
+  }
   GSERIALIZED *result = geo_serialize(res);
   lwgeom_free(lwgeom); lwgeom_free(res);
   return result;
