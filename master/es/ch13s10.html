@@ -18,8 +18,8 @@ SELECT asText(setInterp(tpose '{[Pose(Point Z(1 1 1),1,0,0,0)@2001-01-01],
   [Pose(Point Z(2 2 2),0,0,0,1)@2001-01-02]}', 'discrete'));
 -- {Pose(POINT Z (1 1 1),1,0,0,0)@2001-01-01, Pose(POINT Z (2 2 2),0,0,0,1)@2001-01-02}
 </pre></li><li class="listitem"><a name="tpose_round"></a><a class="indexterm" name="id10850"></a><p>Redondea los puntos y las orientaciones de la pose temporal al número de posiciones decimales</p><pre class="programlisting">
-round({tpose,tposechain},integer=0) → {tpose,tposechain}
-shiftTime({tpose,tposechain},interval) → {tpose,tposechain}
+round(ttype,integer=0) → ttype
+shiftTime(ttype,interval) → ttype
 </pre><pre class="programlisting">
 SELECT asText(round(tpose '{[Pose(Point(1 1.123456789),0.123456789)@2001-01-01,
   Pose(Point(1 1),0.5)@2001-01-02)}', 3));
@@ -38,8 +38,8 @@ SELECT asText(stops(tpose '[Pose(Point(1 1),0)@2001-01-01,
 -- {[Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-02]}
 </pre></li><li class="listitem"><a name="tpose_translate"></a><a class="indexterm" name="id10867"></a><p>Devuelve un valor temporal trasladado por los desplazamientos dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p><pre class="programlisting">
-translate({tpose,tposechain},deltax float,deltay float,deltaz float=0)
-  → {tpose,tposechain}
+translate(ttype,deltax float,deltay float,deltaz float=0)
+  → ttype
 </pre><p>Un desplazamiento vertical saca un valor bidimensional de su plano, por lo que el resultado es tridimensional.</p><p>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</p><p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p><pre class="programlisting">
 SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 1, 2), 6);
@@ -50,8 +50,8 @@ SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
    Pose(POINT Z (4 4 3),0.852525,0,0,0.522687)@2001-01-02] */
 </pre></li><li class="listitem"><a name="tpose_rotate"></a><a class="indexterm" name="id10884"></a><p>Devuelve un valor temporal rotado en sentido antihorario alrededor del origen o de un punto <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p><pre class="programlisting">
-rotate({tpose,tposechain},angle float) → {tpose,tposechain}
-rotate({tpose,tposechain},angle float,x0 float,y0 float) → {tpose,tposechain}
+rotate(ttype,angle float) → ttype
+rotate(ttype,angle float,x0 float,y0 float) → ttype
 </pre><p>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</p><p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p><pre class="programlisting">
 SELECT asText(rotate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7, 1, 1), 6);
@@ -62,7 +62,7 @@ SELECT asText(rotate(tposechain '[PoseChain(Pose(Point(1 1),0.3),Pose(Point(2 0)
    PoseChain(Pose(POINT(1.885467 3.053278),1.8),Pose(POINT(2 0),0.5))@2001-01-02] */
 </pre></li><li class="listitem"><a name="tpose_rotateX"></a><a class="indexterm" name="id10900"></a><p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje x <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p><pre class="programlisting">
-rotateX({tpose,tposechain},angle float) → {tpose,tposechain}
+rotateX(ttype,angle float) → ttype
 </pre><p>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</p><p>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</p><p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p><pre class="programlisting">
 SELECT asText(rotateX(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
@@ -70,7 +70,7 @@ SELECT asText(rotateX(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
    Pose(POINT Z (3 1.529684 1.288435),0.800838,0.292329,-0.179228,0.490998)@2001-01-02] */
 </pre></li><li class="listitem"><a name="tpose_rotateY"></a><a class="indexterm" name="id10917"></a><p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje y <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p><pre class="programlisting">
-rotateY({tpose,tposechain},angle float) → {tpose,tposechain}
+rotateY(ttype,angle float) → ttype
 </pre><p>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</p><p>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</p><p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p><pre class="programlisting">
 SELECT asText(rotateY(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
@@ -78,7 +78,7 @@ SELECT asText(rotateY(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
    Pose(POINT Z (2.294527 2 -1.932653),0.800838,0.179228,0.292329,0.490998)@2001-01-02] */
 </pre></li><li class="listitem"><a name="tpose_rotateZ"></a><a class="indexterm" name="id10934"></a><p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje z <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p><pre class="programlisting">
-rotateZ({tpose,tposechain},angle float) → {tpose,tposechain}
+rotateZ(ttype,angle float) → ttype
 </pre><p>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</p><p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p><pre class="programlisting">
 SELECT asText(rotateZ(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);

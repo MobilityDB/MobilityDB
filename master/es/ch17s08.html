@@ -1,12 +1,12 @@
 <html><head><meta charset="UTF-8"><title>Agregaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s07.html" title="Indexación"><link rel="next" href="apa.html" title="Apéndice A. MobilityDB Reference"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Agregaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="apa.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpointcloud_aggregations"></a>Agregaciones</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_extent"></a><a class="indexterm" name="id18433"></a><p>Agregado de caja delimitadora sobre una columna de valores tpcpoint, tpcpatch o tpcbox</p><pre class="programlisting">
-extent({tpcpoint,tpcpatch,tpcbox}) → tpcbox
+extent({ttype,tpcpatch,tpcbox}) → tpcbox
 </pre><p>Devuelve el tpcbox más pequeño que contiene todas las entradas. Agregar a través de pcid distintos genera un error, la caja delimitadora sería ininterpretable ya que las dimensiones son relativas al pcid.</p><pre class="programlisting">
 SELECT extent(v) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz)),
   (tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz))) t(v);
 -- TPCBOX(ZT(((1,1,1),(2,2,2)),[2001-01-01, 2001-01-02]), 1)
 </pre></li><li class="listitem"><a name="tpcpoint_tCount"></a><a class="indexterm" name="id18441"></a><a class="indexterm" name="id18444"></a><p>Conteo temporal y conteo por ventana de filas superpuestas en cada marca de tiempo</p><pre class="programlisting">
-tCount({tpcpoint,tpcpatch}) → tint
-wCount({tpcpoint,tpcpatch},interval) → tint
+tCount({ttype,tpcpatch}) → tint
+wCount({ttype,tpcpatch},interval) → tint
 </pre><p>El resultado es un tint. Todas las filas de entrada deben compartir el mismo subtipo temporal (instante / secuencia / conjunto de secuencias).</p><pre class="programlisting">
 SELECT tCount(v) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz)),
   (tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz))) t(v);
@@ -41,7 +41,7 @@ SELECT numInstants(merge(v)) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1),
   (tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz))) t(v);
 -- 2
 </pre></li><li class="listitem"><a name="tpcpoint_appendInstantAgg"></a><a class="indexterm" name="id18481"></a><a class="indexterm" name="id18484"></a><p>Agregados de construcción en flujo: <code class="varname">appendInstant</code> ensambla instantes en una secuencia; <code class="varname">appendSequence</code> ensambla secuencias en un conjunto de secuencias</p><pre class="programlisting">
-appendInstant({tpcpoint,tpcpatch}[,interp text[,maxt interval]]) → {tpcpoint,tpcpatch}
+appendInstant({ttype,tpcpatch}[,interp text[,maxt interval]]) → {ttype,tpcpatch}
 appendSequence(tpcpoint) → tpcpoint
 appendSequence(tpcpatch) → tpcpatch
 </pre><p>Útil para cargadores de trayectorias que consumen filas en orden temporal.</p><pre class="programlisting">

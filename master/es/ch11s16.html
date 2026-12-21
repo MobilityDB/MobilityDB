@@ -12,7 +12,7 @@ SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.6)@2001-01-03]';
 -- true
 </pre></li><li class="listitem"><a name="tnpoint_ever_always"></a><a class="indexterm" name="id9024"></a><a class="indexterm" name="id9027"></a><a class="indexterm" name="id9030"></a><a class="indexterm" name="id9033"></a><p>Comparaciones alguna vez y siempre</p><pre class="programlisting">
-{npoint,tnpoint} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {npoint,tnpoint} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-04)' ?= Npoint(1, 0.3);
 -- true
@@ -36,7 +36,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&a
   tnpoint '[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.7)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tnpoint_tcomp"></a><a class="indexterm" name="id9056"></a><a class="indexterm" name="id9059"></a><p>Comparaciones temporales</p><p>Dos puntos de red temporales son iguales en un instante en que sus rutas y sus posiciones son iguales. Donde dos segmentos de una misma ruta se encuentran entre sus instantes, el encuentro se decide exactamente sobre sus posiciones y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos segmentos de dos rutas nunca se encuentran.</p><pre class="programlisting">
-{npoint,tnpoint} {#=, #&lt;&gt;} {npoint,tnpoint} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre><pre class="programlisting">
 SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01,
   NPoint(1, 0.4)@2001-01-03)' #= npoint 'NPoint(1, 0.3)';

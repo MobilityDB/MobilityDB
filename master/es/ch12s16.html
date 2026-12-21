@@ -15,7 +15,7 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.6)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tcbuffer_ever_always"></a><a class="indexterm" name="id9965"></a><a class="indexterm" name="id9968"></a><a class="indexterm" name="id9971"></a><a class="indexterm" name="id9974"></a><p>Comparaciones alguna vez y siempre</p><pre class="programlisting">
-{tcbuffer,cbuffer} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {tcbuffer,cbuffer} → boolean
+{ttype,base} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {ttype,base} → boolean
 </pre><pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' ?= cbuffer 'Cbuffer(Point(1 1), 0.3)';
@@ -59,7 +59,7 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
   Cbuffer(Point(2 0), 1)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tcbuffer_tcomp"></a><a class="indexterm" name="id9995"></a><a class="indexterm" name="id9998"></a><p>Comparaciones temporales</p><p>Dos búferes circulares temporales son iguales en un instante en que sus centros son iguales y sus radios son iguales. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p><pre class="programlisting">
-{tcbuffer,cbuffer} {#=, #&lt;&gt;} {tcbuffer,cbuffer} → tbool
+{ttype,base} {#=, #&lt;&gt;} {ttype,base} → tbool
 </pre><pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' #= cbuffer 'Cbuffer(Point(1 1), 0.3)';

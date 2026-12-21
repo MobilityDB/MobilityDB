@@ -31,10 +31,10 @@ SELECT asEWKT(pose 'SRID=4326;Pose(Point(0 0),1)');
 SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1 1),2)']);
 -- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
 </pre></li><li class="listitem"><a name="pose_asBinary"></a><a class="indexterm" name="id10853"></a><a class="indexterm" name="id10856"></a><a class="indexterm" name="id10859"></a><a class="indexterm" name="id10862"></a><p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p><pre class="programlisting">
-asBinary({pose,posechain},endian text='') → bytea
-asEWKB({pose,posechain},endian text='') → bytea
-asHexWKB({pose,posechain},endian text='') → text
-asHexEWKB({pose,posechain},endian text='') → text
+asBinary(base,endian text='') → bytea
+asEWKB(base,endian text='') → bytea
+asHexWKB(base,endian text='') → text
+asHexEWKB(base,endian text='') → text
 </pre><p>The chain writes its flags and its one SRID once, then the number of links, then the values of every link in order. The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p><p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p><pre class="programlisting">
 SELECT asBinary(pose 'Pose(Point(1 2),1)');
 -- \x01360001000000000000f03f0000000000000040000000000000f03f
@@ -106,9 +106,9 @@ SELECT asText(pose(ST_PointZ(1,1,1), 1, 0, 0, 0));
 SELECT asText(pose(ST_PointZ(1,1,1), radians(90), 0, 0), 6);
 -- Pose(POINT Z (1 1 1),0.707107,0,0,0.707107)
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_conversions"></a>Conversions</h3></div></div></div><p>Values of the <code class="varname">pose</code> type can be converted to the <code class="varname">geometry</code> point type using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation as shown below.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_stbox"></a><a class="indexterm" name="id10933"></a><a class="indexterm" name="id10936"></a><p>Convert a pose and, optionally, a timestamp or a period, into a spatiotemporal box</p><pre class="programlisting">
-{pose,posechain}::stbox
-stbox({pose,posechain}) → stbox
-stbox({pose,posechain},{timestamptz,tstzspan}) → stbox
+base::stbox
+stbox(base) → stbox
+stbox(base,{timestamptz,tstzspan}) → stbox
 </pre><p>The box covers the composed position of every prefix of the chain, not only of the whole of it: every joint is a place, and a query window that meets the elbow but not the hand still meets the chain.</p><pre class="programlisting">
 SELECT stbox(pose 'SRID=5676;Pose(Point(1 1),0.3)');
 -- SRID=5676;STBOX X((1,1),(1,1))
@@ -117,7 +117,7 @@ SELECT stbox(pose 'Pose(Point(1 1),0.3)', timestamptz '2001-01-01');
 SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
 -- STBOX XT(((1,1),(1.3,1.3)),[2001-01-01, 2001-01-02])
 </pre></li><li class="listitem"><a name="pose_geography"></a><a class="indexterm" name="id10944"></a><p>Convert a pose, planar or geodetic, into a geography point</p><p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p><pre class="programlisting">
-{pose,posechain}::geogpoint
+base::geogpoint
 </pre><pre class="programlisting">
 SELECT ST_AsEWKT(pose 'GeodPose(Point(1 2), 0.5)'::geography);
 -- SRID=4326;POINT(1 2)
@@ -126,14 +126,14 @@ SELECT ST_AsEWKT(pose 'Pose(Point(1 2), 0.5)'::geography);
 SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
 -- ERROR:  Only lon/lat coordinate systems are supported in geography.
 </pre></li><li class="listitem"><a name="pose_geometry"></a><a class="indexterm" name="id10954"></a><p>Convert a pose, planar or geodetic, into a geometry point</p><pre class="programlisting">
-{pose,posechain}::geompoint
+base::geompoint
 </pre><pre class="programlisting">
 SELECT ST_AsText(pose(ST_Point(1, 1), 1)::geometry);
 -- POINT(1 1)
 SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
 -- SRID=5676;POINT(1 1 1)
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_accessors"></a>Accessors</h3></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_point"></a><a class="indexterm" name="id10964"></a><p>Return the point, which for a pose chain is the point of its innermost frame</p><pre class="programlisting">
-point({pose,posechain}) → geometry
+point(base) → geometry
 </pre><pre class="programlisting">
 SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 -- POINT(1 1)
@@ -153,17 +153,17 @@ SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
   pose(ST_Point(2.987654321,2.987654321), 0.987654321)], 6));
 -- {"Pose(POINT(1.123457 1.123457),0.123457)","Pose(POINT(2.987654 2.987654),0.987654)"}
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_srid"></a>Spatial Reference System</h3></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_SRID"></a><a class="indexterm" name="id11003"></a><a class="indexterm" name="id11006"></a><p>Return or set the spatial reference identifier, which for a pose chain is the identifier of its outer frame</p><pre class="programlisting">
-SRID({pose,posechain}) → integer
-setSRID({pose,posechain},integer) → {pose,posechain}
+SRID(base) → integer
+setSRID(base,integer) → base
 </pre><p>The SRID is set as <a class="link" href="ch07.html#geo_srid"><code class="varname">setSRID</code></a> sets it on a geometry: a negative SRID is set as the unknown SRID 0 and an SRID beyond the reserved range is folded into it. The invalid SRID is refused.</p><pre class="programlisting">
 SELECT SRID(pose 'Pose(SRID=5676;Point(1 1), 0.3)');
 -- 5676
 SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
 -- SRID=4326;Pose(POINT(0 0),1)
 </pre></li><li class="listitem"><a name="pose_transform"></a><a class="indexterm" name="id11016"></a><a class="indexterm" name="id11019"></a><p>Transform to a spatial reference identifier</p><pre class="programlisting">
-transform({pose,posechain},integer) → {pose,posechain}
-transformPipeline({pose,posechain},pipeline text,srid integer,
-  is_forward boolean=true) → {pose,posechain}
+transform(base,integer) → base
+transformPipeline(base,pipeline text,srid integer,
+  is_forward boolean=true) → base
 </pre><p>The <code class="varname">transform</code> function specifies the transformation with a target SRID. An error is raised when the input has an unknown SRID (represented by 0). The position is transformed as a point is, and the orientation is written in the axes of the target frame at the transformed position, for any pair of reference systems. A geographic system writes an orientation in the East-North-Up frame at the position, and any other system in its coordinate axes. The orientation turns by the angle between the two frames at the position, which for a projection is its meridian convergence, so that the body faces the same direction on the ground before and after the transformation. A projection that does not preserve angles carries that direction exactly, and the other axes of a 3D pose are the nearest ones orthogonal to it. In a chain only the outer link names a frame and only it is transformed, every other link being a rigid transform read in the axes of its parent, which a change of the outer frame leaves as they were. The <code class="varname">transformPipeline</code> function specifies the transformation with a defined coordinate transformation pipeline represented with the following string format:</p><p><code class="varname">urn:ogc:def:coordinateOperation:AUTHORITY::CODE</code></p><p>The pipeline transforms the position whatever the SRID of the input pose, and the SRID of the output pose will be set to zero unless a value is provided via the optional <code class="varname">srid</code> parameter. The orientation is written in the target frame as for <code class="varname">transform</code>, the frames being the ones that the SRID of the input pose and the <code class="varname">srid</code> parameter name; it is kept as it is when either of them is unknown. As stated by the last parameter, the pipeline is executed by default in a forward direction; by setting the parameter to false, the pipeline is executed in the inverse direction.</p><pre class="programlisting">
 -- The Belgian Lambert projection turns the North by -0.007111 degrees at this position
 SELECT asEWKT(transform(pose 'SRID=4326;Pose(Point(4.35 50.85),1)', 3812), 6);
@@ -221,7 +221,7 @@ SELECT round(nearestApproachDistance(stbox 'STBOX X((1,-1),(3,1))', pose 'Pose(P
 SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 -- 1
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_comparison"></a>Comparisons</h3></div></div></div><p>The comparison operators (=, &lt;, and so on) are available for poses. Excepted the equality and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on poses.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_comp"></a><a class="indexterm" name="id11063"></a><a class="indexterm" name="id11066"></a><a class="indexterm" name="id11069"></a><a class="indexterm" name="id11072"></a><a class="indexterm" name="id11075"></a><a class="indexterm" name="id11078"></a><p>Traditional comparisons</p><pre class="programlisting">
-{pose,posechain} {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} {pose,posechain} → boolean
+base {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} base → boolean
 </pre><p>The ordering compares the dimension, then the SRID, then the links in order, and last the number of links, so a chain precedes every chain that extends it.</p><pre class="programlisting">
 SELECT pose 'Pose(Point(3 3), 0.5)' = pose 'Pose(Point(3 3), 0.5)';
 -- true

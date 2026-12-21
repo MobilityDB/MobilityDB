@@ -1,16 +1,16 @@
 <html><head><meta charset="UTF-8"><title>Ever and Always Relationships</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch11.html" title="Chapter 11. Temporal Network Points"><link rel="prev" href="ch11s13.html" title="Distance Operations"><link rel="next" href="ch11s15.html" title="Spatiotemporal Relationships"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Ever and Always Relationships</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s13.html">Prev</a> </td><th width="60%" align="center">Chapter 11. Temporal Network Points</th><td width="20%" align="right"> <a accesskey="n" href="ch11s15.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_everalways_rels"></a>Ever and Always Relationships</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_eContains"></a><a class="indexterm" name="id9494"></a><a class="indexterm" name="id9497"></a><a class="indexterm" name="id9500"></a><a class="indexterm" name="id9503"></a><a class="indexterm" name="id9506"></a><a class="indexterm" name="id9509"></a><a class="indexterm" name="id9512"></a><a class="indexterm" name="id9515"></a><a class="indexterm" name="id9518"></a><a class="indexterm" name="id9521"></a><a class="indexterm" name="id9524"></a><a class="indexterm" name="id9527"></a><p>Ever and always relationships</p><pre class="programlisting">
 eContains(geometry,tnpoint) → boolean
 eCovers(geometry,tnpoint) → boolean
-eDisjoint({geometry,tnpoint},{geometry,tnpoint}) → boolean
-eDwithin({geometry,tnpoint},{geometry,tnpoint},float) → boolean
-eIntersects({geometry,tnpoint},{geometry,tnpoint}) → boolean
+eDisjoint({geometry,ttype},{geometry,ttype}) → boolean
+eDwithin({geometry,ttype},{geometry,ttype},float) → boolean
+eIntersects({geometry,ttype},{geometry,ttype}) → boolean
 eTouches(geometry,tnpoint) → boolean
 eTouches(tnpoint,geometry) → boolean
 aContains(geometry,tnpoint) → boolean
 aCovers(geometry,tnpoint) → boolean
-aDisjoint({geometry,tnpoint},{geometry,tnpoint}) → boolean
-aDwithin({geometry,tnpoint},{geometry,tnpoint},float) → boolean
-aIntersects({geometry,tnpoint},{geometry,tnpoint}) → boolean
+aDisjoint({geometry,ttype},{geometry,ttype}) → boolean
+aDwithin({geometry,ttype},{geometry,ttype},float) → boolean
+aIntersects({geometry,ttype},{geometry,ttype}) → boolean
 aTouches(geometry,tnpoint) → boolean
 aTouches(tnpoint,geometry) → boolean
 </pre><p>The <span class="emphasis"><em>ever</em></span> and <span class="emphasis"><em>always</em></span> relationships determine whether the topological or distance relationship is ever or always satisfied and result in a <code class="varname">boolean</code>. A temporal network point answers them at the position its route and fraction resolve to, so a sequence with linear interpolation is answered along its route rather than at its instants alone. The temporal network point declares the relationships a moving point answers: <code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code> and <code class="varname">aCovers</code> take the geometry first only, and <code class="varname">eTouches</code> and <code class="varname">aTouches</code> have no direction between two temporal network points, since a moving point neither contains nor covers a geometry and two moving points do not touch.</p><pre class="programlisting">

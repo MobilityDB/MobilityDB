@@ -96,7 +96,7 @@ pcid(tpcpoint) → integer
 SELECT pcid(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 -- 1
 </pre></li><li class="listitem"><a name="tpcpoint_SRID"></a><a class="indexterm" name="id17893"></a><p>Return the SRID inherited from the schema</p><pre class="programlisting">
-SRID({tpcpoint,tpcpatch}) → integer
+SRID({ttype,tpcpatch}) → integer
 </pre><pre class="programlisting">
 -- The SRID is that of the schema registered for the pcid.
 SELECT SRID(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
@@ -104,7 +104,7 @@ SELECT SRID(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 SELECT SRID(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)), '2001-01-01'::timestamptz));
 -- 0
 </pre></li><li class="listitem"><a name="tpcpoint_transform"></a><a class="indexterm" name="id17900"></a><p>Transform to the schema of another pcid</p><pre class="programlisting">
-transform({tpcpoint,tpcpatch},pcid integer) → {tpcpoint,tpcpatch}
+transform({ttype,tpcpatch},pcid integer) → {ttype,tpcpatch}
 </pre><p>The value of each instant is transformed into the schema of the target pcid as the <code class="varname">transform</code> function of <code class="varname">pcpoint</code> and <code class="varname">pcpatch</code> transforms it, so the errors are the same.</p><pre class="programlisting">
 -- pcid 101 names a schema in SRID 4326 and pcid 102 a schema in SRID 3857
 WITH t AS (SELECT transform(tpcpoint(pcpoint(101, 4.35, 50.85, 10),
@@ -335,7 +335,7 @@ SELECT mergeQuerySpans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
   tpcpoint(pcpoint(1, 3, 3, 3), '2024-01-03'::timestamptz)]), tstzspan '[2024-01-01, 2024-01-08]');
 -- {"[2024-01-01, 2024-01-03]"}
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_bbox_ops"></a>Bounding Box Operations</h3></div></div></div><p>The bbox operators evaluate against the value's <code class="varname">tpcbox</code>; see <a class="xref" href="ch17s04.html#tpcbox_topo" title="Topological Operations">the section called “Topological Operations”</a> and <a class="xref" href="ch17s04.html#tpcbox_pos" title="Position Operations">the section called “Position Operations”</a> for the per-operator geometry. Each operator below is wired against <code class="varname">tpcbox</code>, <code class="varname">tstzspan</code>, and <code class="varname">tpcpoint</code> itself.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_topo"></a><a class="indexterm" name="id18138"></a><a class="indexterm" name="id18141"></a><a class="indexterm" name="id18144"></a><a class="indexterm" name="id18147"></a><a class="indexterm" name="id18150"></a><p>Topological operators</p><pre class="programlisting">
-{tstzspan,tpcbox,tpcpoint} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,tpcpoint} → boolean
+{tstzspan,tpcbox,ttype} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
@@ -348,8 +348,8 @@ SELECT tpcpointSeq(ARRAY[
   tpcboxZ(1, 1, 1, 2, 2, 2, 1);
 -- true
 </pre></li><li class="listitem"><a name="tpcpoint_pos"></a><a class="indexterm" name="id18157"></a><a class="indexterm" name="id18160"></a><a class="indexterm" name="id18163"></a><a class="indexterm" name="id18166"></a><a class="indexterm" name="id18169"></a><a class="indexterm" name="id18172"></a><a class="indexterm" name="id18175"></a><a class="indexterm" name="id18178"></a><p>Position operators</p><pre class="programlisting">
-{tpcbox,tpcpoint} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,tpcpoint} → boolean
-{tstzspan,tpcbox,tpcpoint} {&lt;&lt;#, #&gt;&gt;} {tstzspan,tpcbox,tpcpoint} → boolean
+{tpcbox,ttype} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,ttype} → boolean
+{tstzspan,tpcbox,ttype} {&lt;&lt;#, #&gt;&gt;} {tstzspan,tpcbox,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
@@ -362,7 +362,7 @@ SELECT tpcpointSeq(ARRAY[
   tstzspan '[2001-01-05, 2001-01-06]';
 -- true
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_distance_ops"></a>Distance Operations</h3></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_nearestApproachDistance"></a><a class="indexterm" name="id18188"></a><p>Return the smallest distance ever</p><pre class="programlisting">
-nearestApproachDistance(tpcpoint,{tpcbox,tpcpoint}) → float
+nearestApproachDistance(tpcpoint,{tpcbox,ttype}) → float
 </pre><p>Two values whose schemas differ are not comparable, so a pcid mismatch raises <code class="varname">Operation on pcpoint values with different schemas</code>, naming both, rather than answering.</p><pre class="programlisting">
 SELECT round(nearestApproachDistance( tpcpoint(pcpoint(1, 1, 1, 1),
   '2001-01-01'::timestamptz),
@@ -378,21 +378,21 @@ SELECT round((tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) |=|
   tpcpoint(pcpoint(1, 10, 10, 10), '2001-01-01'::timestamptz))::numeric, 4);
 -- 15.5885
 </pre></li><li class="listitem"><a name="tpcpoint_nearestApproachInstant"></a><a class="indexterm" name="id18197"></a><p>Return the instant of the tpcpoint at which the two arguments are at the nearest distance</p><pre class="programlisting">
-nearestApproachInstant({geometry,tpcpoint},{geometry,tpcpoint}) → tpcpoint
+nearestApproachInstant({geometry,ttype},{geometry,ttype}) → tpcpoint
 </pre><pre class="programlisting">
 SELECT asText(nearestApproachInstant(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]), geometry 'Point Z(5 5 5)'));
 -- 0101000000900100009001000090010000@2001-01-02
 </pre></li><li class="listitem"><a name="tpcpoint_shortestLine"></a><a class="indexterm" name="id18204"></a><p>Return the line connecting the nearest approach point between the two arguments</p><pre class="programlisting">
-shortestLine({geometry,tpcpoint},{geometry,tpcpoint}) → geometry
+shortestLine({geometry,ttype},{geometry,ttype}) → geometry
 </pre><pre class="programlisting">
 SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]), geometry 'Point Z(5 5 5)'));
 -- LINESTRING Z (4 4 4,5 5 5)
 </pre></li><li class="listitem"><a name="tpcpoint_tDistance"></a><a class="indexterm" name="id18211"></a><p>Return the temporal distance</p><pre class="programlisting">
-{geometry,tpcpoint} &lt;-&gt; {geometry,tpcpoint} → tfloat
+{geometry,ttype} &lt;-&gt; {geometry,ttype} → tfloat
 </pre><pre class="programlisting">
 SELECT round(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 4, 4, 4), '2001-01-02'::timestamptz)]) &lt;-&gt;
@@ -403,12 +403,12 @@ eContains(geometry,tpcpoint) → boolean
 aContains(geometry,tpcpoint) → boolean
 eCovers(geometry,tpcpoint) → boolean
 aCovers(geometry,tpcpoint) → boolean
-eDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) → boolean
-aDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) → boolean
-eDwithin({geometry,tpcpoint},{geometry,tpcpoint},dist float) → boolean
-aDwithin({geometry,tpcpoint},{geometry,tpcpoint},dist float) → boolean
-eIntersects({geometry,tpcpoint},{geometry,tpcpoint}) → boolean
-aIntersects({geometry,tpcpoint},{geometry,tpcpoint}) → boolean
+eDisjoint({geometry,ttype},{geometry,ttype}) → boolean
+aDisjoint({geometry,ttype},{geometry,ttype}) → boolean
+eDwithin({geometry,ttype},{geometry,ttype},dist float) → boolean
+aDwithin({geometry,ttype},{geometry,ttype},dist float) → boolean
+eIntersects({geometry,ttype},{geometry,ttype}) → boolean
+aIntersects({geometry,ttype},{geometry,ttype}) → boolean
 eTouches(geometry,tpcpoint) → boolean
 aTouches(geometry,tpcpoint) → boolean
 eTouches(tpcpoint,geometry) → boolean
@@ -451,9 +451,9 @@ SELECT aDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
   4);
 -- f
 </pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_spatiotemp_rels"></a>Spatiotemporal Relationships</h3></div></div></div><p>The spatiotemporal relationships compute the topological or distance relationship at each instant and result in a <code class="varname">tbool</code>. They read the same <code class="varname">tgeompoint</code> projection the ever/always relationships read, and are wired in the same three argument orders. A tpcpoint carries the Z its schema declares, if any: <code class="varname">tContains</code>, <code class="varname">tCovers</code> and <code class="varname">tTouches</code> are planar relationships, so a schema whose dimensions do not include Z answers them and one carrying Z is refused. That projection carries the interpolation of its source, so a tpcpoint sequence is answered along its trajectory rather than at its instants alone.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_tDisjoint"></a><a class="indexterm" name="id18279"></a><a class="indexterm" name="id18282"></a><a class="indexterm" name="id18285"></a><a class="indexterm" name="id18288"></a><a class="indexterm" name="id18291"></a><a class="indexterm" name="id18294"></a><p>Temporal spatial relationships</p><pre class="programlisting">
-tDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) → tbool
-tDwithin({geometry,tpcpoint},{geometry,tpcpoint},float) → tbool
-tIntersects({geometry,tpcpoint},{geometry,tpcpoint}) → tbool
+tDisjoint({geometry,ttype},{geometry,ttype}) → tbool
+tDwithin({geometry,ttype},{geometry,ttype},float) → tbool
+tIntersects({geometry,ttype},{geometry,ttype}) → tbool
 tContains(geometry,tpcpoint) → tbool
 tCovers(geometry,tpcpoint) → tbool
 tTouches(geometry,tpcpoint) → tbool
@@ -490,7 +490,7 @@ SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) &lt; tpcpoint(pc
   2, 2), '2001-01-02'::timestamptz);
 -- t
 </pre></li><li class="listitem"><a name="tpcpoint_ever_eq"></a><a class="indexterm" name="id18332"></a><a class="indexterm" name="id18335"></a><p>Ever and always comparisons</p><pre class="programlisting">
-{pcpoint,tpcpoint} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {pcpoint,tpcpoint} → boolean
+{base,ttype} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {base,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT pcpoint(1, 1, 1, 1) ?= tpcpointSeq(ARRAY[
   tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
@@ -526,7 +526,7 @@ SELECT tpcpointSeq(ARRAY[
   tpcbox 'TPCBOX(X((0,0),(9,9)), 1)';
 -- f
 </pre></li><li class="listitem"><a name="tpcpoint_temporal_eq"></a><a class="indexterm" name="id18358"></a><p>Temporal comparisons</p><p>Two temporal point cloud points are equal at an instant where every dimension of their schema is equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</p><pre class="programlisting">
-{pcpoint,tpcpoint} {#=, #&lt;&gt;} {pcpoint,tpcpoint} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre><pre class="programlisting">
 SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
   tpcpoint(pcpoint(1, 2, 2, 2), '2001-01-02'::timestamptz),

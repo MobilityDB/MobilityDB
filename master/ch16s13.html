@@ -21,7 +21,7 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
 /* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
    [2001-01-01, 2001-01-01]) */
 </pre></li><li class="listitem"><a name="tcell_overlaps"></a><a class="indexterm" name="id15512"></a><a class="indexterm" name="id15515"></a><a class="indexterm" name="id15518"></a><a class="indexterm" name="id15521"></a><a class="indexterm" name="id15524"></a><p>Topological operators</p><pre class="programlisting">
-{tstzspan,stbox,tcell} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tcell} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </pre><p>Bounding-box overlap, contains, contained-by, same, and adjacent</p><pre class="programlisting">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &amp;&amp; tstzspan '[2001-01-01, 2001-01-02]';
 -- t
@@ -50,9 +50,9 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
   stbox 'SRID=4326;STBOX X((10,10),(20,20))';
 -- f
 </pre></li><li class="listitem"><a name="tcell_position"></a><a class="indexterm" name="id15548"></a><a class="indexterm" name="id15551"></a><a class="indexterm" name="id15554"></a><a class="indexterm" name="id15557"></a><a class="indexterm" name="id15560"></a><a class="indexterm" name="id15563"></a><a class="indexterm" name="id15566"></a><a class="indexterm" name="id15569"></a><a class="indexterm" name="id15572"></a><a class="indexterm" name="id15575"></a><a class="indexterm" name="id15578"></a><a class="indexterm" name="id15581"></a><p>Position operators</p><pre class="programlisting">
-{stbox,tcell} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tcell} → boolean
-{stbox,tcell} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tcell} → boolean
-{tstzspan,stbox,tcell} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tcell} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </pre><p>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after)</p><pre class="programlisting">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;
   th3index '871fa44aeffffff@2001-01-01';

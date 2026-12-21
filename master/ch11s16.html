@@ -12,7 +12,7 @@ SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
   tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.6)@2001-01-03]';
 -- true
 </pre></li><li class="listitem"><a name="tnpoint_ever_always"></a><a class="indexterm" name="id9600"></a><a class="indexterm" name="id9603"></a><a class="indexterm" name="id9606"></a><a class="indexterm" name="id9609"></a><p>Ever and always comparisons</p><pre class="programlisting">
-{npoint,tnpoint} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {npoint,tnpoint} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-04)' ?= Npoint(1, 0.3);
 -- true
@@ -36,7 +36,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&a
   tnpoint '[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.7)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tnpoint_tcomp"></a><a class="indexterm" name="id9632"></a><a class="indexterm" name="id9635"></a><p>Temporal comparisons</p><p>Two temporal network points are equal at an instant where their routes and their positions are equal. Where two segments on one route meet between their instants, the meeting is decided exactly on their positions and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two segments on two routes never meet.</p><pre class="programlisting">
-{npoint,tnpoint} {#=, #&lt;&gt;} {npoint,tnpoint} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre><pre class="programlisting">
 SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01,
   NPoint(1, 0.4)@2001-01-03)' #= npoint 'NPoint(1, 0.3)';

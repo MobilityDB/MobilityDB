@@ -11,7 +11,7 @@ SELECT tquadbin '48a6227affffffff@2001-01-01' = tquadbin '48a6227affffffff@2001-
 SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 -- t
 </pre></li><li class="listitem"><a name="tcell_ever_always"></a><a class="indexterm" name="id15227"></a><a class="indexterm" name="id15230"></a><a class="indexterm" name="id15233"></a><a class="indexterm" name="id15236"></a><p>Comparaciones siempre y alguna vez</p><pre class="programlisting">
-{cell,tcell} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {cell,tcell} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </pre><p>El operando de sondeo puede ser un identificador <code class="varname">cell</code> escueto u otra trayectoria <code class="varname">tcell</code>, en cualquiera de las dos posiciones de operando. Las formas con el prefijo <code class="varname">e</code> se cumplen cuando la relación se cumple en al menos un instante, las formas con el prefijo <code class="varname">a</code> cuando se cumple a lo largo de todo el lapso de tiempo.</p><pre class="programlisting">
 SELECT th3index '[831c02fffffffff@2001-01-01,
   880326b885fffff@2001-01-05]' ?= h3index '880326b885fffff';
@@ -23,7 +23,7 @@ SELECT ts2cell '[47c3c@2001-01-01,
   47c4@2001-01-05]' ?= s2cell '47c4';
 -- t
 </pre></li><li class="listitem"><a name="tcell_tcomp"></a><a class="indexterm" name="id15248"></a><a class="indexterm" name="id15251"></a><p>Comparaciones temporales</p><pre class="programlisting">
-{cell,tcell} {#=, #&lt;&gt;} {cell,tcell} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre><p>Devolver un booleano temporal que da la igualdad, o la desigualdad, por instante entre una celda temporal y un sondeo</p><pre class="programlisting">
 SELECT th3index '831c02fffffffff@2001-01-01' #= h3index '831c02fffffffff';
 -- t@2001-01-01
@@ -41,8 +41,8 @@ SELECT raquet('\x0102'::bytea, 2, 1, quadbin '4817ffffffffffff',
 -- Deduplicate tiles, which the btree and hash operator classes support
 SELECT DISTINCT tile FROM elevation_tiles;
 </pre></li><li class="listitem"><a name="tcell_hash"></a><a class="indexterm" name="id15292"></a><a class="indexterm" name="id15295"></a><p>Valores hash</p><pre class="programlisting">
-hash({cell,cellset,tcell,raquet}) → integer
-hashExtended({cell,cellset,tcell,raquet},seed bigint) → bigint
+hash({base,cellset,ttype,raquet}) → integer
+hashExtended({base,cellset,ttype,raquet},seed bigint) → bigint
 </pre><p>La función <code class="varname">hash</code> devuelve un valor hash de 32 bits y la función <code class="varname">hashExtended</code> un valor hash de 64 bits calculado con la semilla dada, y los valores iguales tienen valores hash iguales. Sobre <code class="varname">h3index</code> responden como las funciones <code class="varname">h3index_hash</code> y <code class="varname">h3index_hash_extended</code> de la extensión <code class="varname">h3</code>, que proporciona el tipo.</p><pre class="programlisting">
 SELECT hash(th3index '831c02fffffffff@2001-01-01') =
   hash(th3index '{831c02fffffffff@2001-01-01}');

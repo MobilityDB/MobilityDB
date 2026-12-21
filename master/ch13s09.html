@@ -1,5 +1,5 @@
 <html><head><meta charset="UTF-8"><title>Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s08.html" title="Conversions"><link rel="next" href="ch13s10.html" title="Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s08.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_accessors"></a>Accessors</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_getValues"></a><a class="indexterm" name="id11339"></a><p>Return the values</p><pre class="programlisting">
-getValues({tpose,tposechain}) → {poseset,posechainset}
+getValues(ttype) → {poseset,posechainset}
 </pre><pre class="programlisting">
 SELECT asText(getValues(tpose '{[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-02)}'));
@@ -46,8 +46,8 @@ SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
 -- Interp=Step;[1.8181e-5@2001-01-01, 1.8181e-5@2001-01-02]
 </pre></li><li class="listitem"><a name="tposechain_getValue"></a><a class="indexterm" name="id11390"></a><a class="indexterm" name="id11393"></a><a class="indexterm" name="id11396"></a><p>Return the value of a temporal instant, the set of values, or the time span</p><pre class="programlisting">
-getValue({tpose,tposechain}) → {pose,posechain}
-timeSpan({tpose,tposechain}) → tstzspan
+getValue(ttype) → base
+timeSpan(ttype) → tstzspan
 </pre><pre class="programlisting">
 SELECT asEWKT(getValue(tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01'));
 -- PoseChain(Pose(POINT(1 1),0.5))

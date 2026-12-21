@@ -15,7 +15,7 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.6)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tcbuffer_ever_always"></a><a class="indexterm" name="id10541"></a><a class="indexterm" name="id10544"></a><a class="indexterm" name="id10547"></a><a class="indexterm" name="id10550"></a><p>Ever and always comparisons</p><pre class="programlisting">
-{tcbuffer,cbuffer} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {tcbuffer,cbuffer} → boolean
+{ttype,base} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {ttype,base} → boolean
 </pre><pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' ?= cbuffer 'Cbuffer(Point(1 1), 0.3)';
@@ -59,7 +59,7 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
   Cbuffer(Point(2 0), 1)@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tcbuffer_tcomp"></a><a class="indexterm" name="id10571"></a><a class="indexterm" name="id10574"></a><p>Temporal comparisons</p><p>Two temporal circular buffers are equal at an instant where their centres are equal and their radii are equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</p><pre class="programlisting">
-{tcbuffer,cbuffer} {#=, #&lt;&gt;} {tcbuffer,cbuffer} → tbool
+{ttype,base} {#=, #&lt;&gt;} {ttype,base} → tbool
 </pre><pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' #= cbuffer 'Cbuffer(Point(1 1), 0.3)';

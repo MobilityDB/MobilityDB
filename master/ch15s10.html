@@ -14,7 +14,7 @@ SELECT tjsonb '{[{"unit": "km", "speed": 10}@2001-01-01,
 </pre><p>
 		which is obtained by applying the PostgreSQL operator <code class="varname">-&gt;</code> at every instant of the temporal JSON or JSONB value.
 		</p><p>When manipulating JSON collections of varying structure, it may be the case that an item is defined in some of the documents but not all. PostgreSQL provides the lax mode for this purpose, where the argument <code class="varname">null_value_treatment</code> determines the behavior in the case a function returns a NULL value. The argument can take one of the following values: <code class="varname">'raise_exception'</code>, <code class="varname">'use_json_null'</code>, <code class="varname">'delete_key'</code>, <code class="varname">'return_target'</code>, where <code class="varname">'use_json_null'</code> is the default value. In PostgreSQL the lax mode is supported only for <span class="emphasis"><em>update</em></span> (not <span class="emphasis"><em>query</em></span>) operations with the function <code class="varname">jsonb_set_lax</code>. In MobilityDB, we kept the same semantics for the corresponding function <code class="varname">tjsonbSetLax</code>, but we enabled similar behavior for <span class="emphasis"><em>all</em></span> temporal JSON operations that may return a null value, except that we replaced the value <code class="varname">'return_target'</code> with <code class="varname">'return_null'</code>, since the former is not meaningful for temporal operations. For operators such as <code class="varname">-&gt;</code>, the default value <code class="varname">'use_json_null'</code> is used and cannot be changed, whereas for the corresponding functions <code class="varname">tjsonObjectField</code> and <code class="varname">tjsonbObjectField</code>, the last argument specifies the behavior in the case the function returns NULL. We illustrate this behavior for function <code class="varname">tjsonObjectField</code> below.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjson_object_field"></a><a class="indexterm" name="id13947"></a><a class="indexterm" name="id13950"></a><a class="indexterm" name="id13953"></a><a class="indexterm" name="id13956"></a><a class="indexterm" name="id13959"></a><p>Extract a temporal JSON object field specified by a key</p><pre class="programlisting">
-{ttext,tjsonb} -&gt; text → {ttext,tjsonb}
+{ttext,ttype} -&gt; text → {ttext,ttype}
 tjsonb -&gt;&gt; text → ttext
 tjsonObjectField(ttext,text,null_handle text='use_json_null') → ttext
 tjsonbObjectField(tjsonb,text,null_handle text='use_json_null') → tjsonb
@@ -47,7 +47,7 @@ SELECT tjsonObjectField(ttext '{[{"unit": "km", "speed": 10}@2001-01-01,
   'return_null');
 -- NULL
 </pre></li><li class="listitem"><a name="tjson_extract_path"></a><a class="indexterm" name="id13970"></a><a class="indexterm" name="id13973"></a><a class="indexterm" name="id13976"></a><a class="indexterm" name="id13979"></a><a class="indexterm" name="id13982"></a><p>Extract a temporal JSON object field specified by a path</p><pre class="programlisting">
-{ttext,tjsonb} #&gt; text[] → {ttext,tjsonb}
+{ttext,ttype} #&gt; text[] → {ttext,ttype}
 tjsonExtractPath(ttext,path text[],null_handle text='use_json_null') → ttext
 tjsonbExtractPath(tjsonb,path text[],null_handle text='use_json_null') → tjsonb
 tjsonbExtractPathText(tjsonb,path text[],null_handle text='use_json_null') → ttext
@@ -110,7 +110,7 @@ SELECT asText(tgeometry(tjsonb '[{"area": "Polygon((0 0,1 0,1 1,0 0))"}@2001-01-
   {"area": "Point(2 2)"}@2001-01-02]', 'area'));
 -- {[POLYGON((0 0,1 0,1 1,0 0))@2001-01-01, POINT(2 2)@2001-01-02]}
 </pre></li><li class="listitem"><a name="tjsonb_concat"></a><a class="indexterm" name="id14047"></a><p>Temporal JSONB concatenation</p><pre class="programlisting">
-tjsonb || {jsonb,tjsonb} → tjsonb
+tjsonb || {base,ttype} → tjsonb
 </pre><pre class="programlisting">
 SELECT tjsonb '{[{"speed":10}@2001-01-01,
   {"speed":20}@2001-01-02]}' || '{"unit":"km"}'::jsonb;
@@ -164,7 +164,7 @@ SELECT tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
   {"speed": 20, "units": "km/h"}@2001-01-02]' ?&amp; ARRAY['speed', 'units'];
 -- [t@2001-01-01, t@2001-01-02]
 </pre></li><li class="listitem"><a name="tjsonb_contains"></a><a class="indexterm" name="id14077"></a><a class="indexterm" name="id14080"></a><p>Temporal JSONB contains/contained</p><pre class="programlisting">
-{tjsonb,jsonb} {@&gt;, &lt;@} {tjsonb,jsonb} → tbool
+{ttype,base} {@&gt;, &lt;@} {ttype,base} → tbool
 </pre><pre class="programlisting">
 SELECT tjsonb '"{\"geom\": \"Point(1 1)\"}"@2001-01-01' @&gt; jsonb '{"geom": "Point(1 1)"}';
 -- t@2001-01-01

@@ -19,7 +19,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
     {"vehicleId": 1, "location": "Point(1 1)"}@2001-01-03]';
 -- false
 </pre></li><li class="listitem"><a name="tjsonb_ever_always"></a><a class="indexterm" name="id14263"></a><a class="indexterm" name="id14266"></a><p>Ever and always comparisons</p><pre class="programlisting">
-{jsonb,tjsonb} {?=, %=} {jsonb,tjsonb} → boolean
+{base,ttype} {?=, %=} {base,ttype} → boolean
 </pre><pre class="programlisting">
 SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(2 2)"}@2001-01-02]' ?= jsonb '{"vehicleId": 1,
@@ -30,7 +30,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   "location": "Point(1 1)"}';
 -- false
 </pre></li><li class="listitem"><a name="tjsonb_tcomp"></a><a class="indexterm" name="id14273"></a><p>Temporal comparisons</p><pre class="programlisting">
-{jsonb,tjsonb} {#=, #&lt;&gt;} {jsonb,tjsonb} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre><pre class="programlisting">
 SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(1 1)"}@2001-01-03)' #= jsonb '{"vehicleId": 1,

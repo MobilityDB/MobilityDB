@@ -5,7 +5,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(2 2)"}@2001-01-02]'::tstzspan;
 -- [2001-01-01, 2001-01-02]
 </pre></li><li class="listitem"><a name="tjsonb_text"></a><a class="indexterm" name="id13859"></a><p>Convert between a temporal JSONB and a text</p><pre class="programlisting">
-{tjsonb,text}::{text,tjsonb}
+{ttype,text}::{text,ttype}
 </pre><pre class="programlisting">
 SELECT (text '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(2 2)"}@2001-01-02]')::tjsonb;
@@ -15,7 +15,7 @@ SELECT pg_typeof(tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(2 2)"}@2001-01-02]'::text);
 -- text
 </pre></li><li class="listitem"><a name="tjsonb_ttext"></a><a class="indexterm" name="id13866"></a><p>Convert between a temporal JSONB and a temporal text</p><pre class="programlisting">
-{tjsonb,ttext}::{ttext,tjsonb}
+{ttype,ttext}::{ttext,ttype}
 </pre><pre class="programlisting">
 SELECT (ttext '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
   {"vehicleId": 1, "location": "Point(2 2)"}@2001-01-02]')::tjsonb;
