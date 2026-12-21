@@ -5099,7 +5099,8 @@ arcseg_x_sign_checked(ArcsegArena *arena, ArcsegExact a)
 void
 dyadic_ctx_init(DyadicCtx *ctx, bool wide)
 {
-  arcseg_arena_init(&ctx->arena, false);
+  ctx->arena = &ctx->own;
+  arcseg_arena_init(ctx->arena, false);
   ctx->wide = wide;
   ctx->filter = false;
   ctx->dd = false;
@@ -5110,8 +5111,27 @@ dyadic_ctx_init(DyadicCtx *ctx, bool wide)
 void
 dyadic_ctx_free(DyadicCtx *ctx)
 {
-  arcseg_arena_free(&ctx->arena);
+  arcseg_arena_free(ctx->arena);
   dyadic_wide_arena_free(&ctx->warena);
+  return;
+}
+
+/**
+ * @brief Set an arithmetic whose expansions are taken from the arena of a
+ * caller, in the arithmetic that arena holds: doubles carrying a bound on
+ * their error, expansions or #DyadicWide (#arcseg_arena_init)
+ * @details The context owns nothing: it is not freed, and its values live
+ * as long as the arena does. Its own #DyadicWideArena is set empty, holding
+ * no block, so that nothing reads it unset
+ */
+void
+dyadic_ctx_of_arena(DyadicCtx *ctx, ArcsegArena *arena)
+{
+  ctx->arena = arena;
+  ctx->wide = false;
+  ctx->filter = false;
+  ctx->dd = false;
+  dyadic_wide_arena_init(&ctx->warena);
   return;
 }
 
@@ -5129,7 +5149,7 @@ dx_sign(DyadicCtx *ctx, DyadicX a)
     int s = arcseg_f_sign(a.f);
     if (s == 2)
     {
-      ctx->arena.unsafe = true;
+      ctx->arena->unsafe = true;
       return 0;
     }
     return s;
@@ -5140,12 +5160,12 @@ dx_sign(DyadicCtx *ctx, DyadicX a)
       return 0;
     int s = ddb_sign(a.d);
     if (s == 0)
-      ctx->arena.unsafe = true;
+      ctx->arena->unsafe = true;
     return s;
   }
   if (ctx->wide)
     return a.w->sign;
-  return arcseg_x_sign_checked(&ctx->arena, a.x);
+  return arcseg_x_sign_checked(ctx->arena, a.x);
 }
 
 /* A value as a double and a bound on its error */
@@ -5219,8 +5239,8 @@ static DyadicCtxMark
 dyadic_ctx_mark(const DyadicCtx *ctx)
 {
   DyadicCtxMark m;
-  m.used = ctx->arena.used;
-  m.nblocks = ctx->arena.n;
+  m.used = ctx->arena->used;
+  m.nblocks = ctx->arena->n;
   m.wmark = dyadic_wide_arena_mark(&ctx->warena);
   return m;
 }
@@ -5230,11 +5250,11 @@ dyadic_ctx_mark(const DyadicCtx *ctx)
 static void
 dyadic_ctx_release(DyadicCtx *ctx, DyadicCtxMark m)
 {
-  for (int j = m.nblocks; j < ctx->arena.n; j++)
-    pfree(ctx->arena.blocks[j]);
-  ctx->arena.n = m.nblocks;
-  ctx->arena.used = m.used;
-  ctx->arena.unsafe = false;
+  for (int j = m.nblocks; j < ctx->arena->n; j++)
+    pfree(ctx->arena->blocks[j]);
+  ctx->arena->n = m.nblocks;
+  ctx->arena->used = m.used;
+  ctx->arena->unsafe = false;
   dyadic_wide_arena_release(&ctx->warena, m.wmark);
   return;
 }
