@@ -175,6 +175,8 @@ typedef struct
 } Tower;
 
 extern bool tower_zero_k(const DyadicCtx *ctx, const DyadicX *x, int k);
+extern void tower_support_circle(DyadicCtx *ctx, const POINT2D *p, int n,
+  DyadicX *cx, DyadicX *cy, DyadicX *w, DyadicX *r2);
 extern void tower_set(DyadicCtx *ctx, DyadicX v, int k, DyadicX *out);
 extern void tower_add_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y,
   int k, DyadicX *out);
@@ -1209,6 +1211,8 @@ extern bool geom_area_exact(const LWGEOM *geom, double *result);
 extern int mec_radius_cmp(POINT2D *pts, int count, double radius);
 extern int mec_radius_cmp_support(POINT2D *pts, int count, double radius,
   POINT2D *support, int *nsupport);
+extern void mec_diameter(const POINT2D *a, const POINT2D *b, POINT2D *center,
+  double *radius);
 
 /* How a meeting of two edges arises, the data that place it exactly */
 typedef enum
