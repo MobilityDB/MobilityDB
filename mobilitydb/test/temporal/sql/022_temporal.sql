@@ -1938,6 +1938,14 @@ SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich');
 
+-- The instants at which the clock of Europe/Zurich reads 02:30 around its
+-- daylight-saving changes, a time skipped and a time read twice, a time past
+-- 24:00, and an interval of months reading two days as one instant
+SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich', '02:30');
+SELECT origins(dateset '{2026-10-24, 2026-10-25, 2026-10-26}', 'Europe/Zurich', '02:30');
+SELECT origins(dateset '{2026-07-15}', 'Europe/Zurich', '25:10');
+SELECT origins(dateset '{2026-01-30, 2026-01-31}', 'UTC', '1 month');
+
 SELECT occurrence(tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
   '2026-01-14 23:00:00+00', '2026-03-28 22:00:00+00');
 SELECT occurrence(ttext '{AAA@2026-01-14 23:30:00+00, BBB@2026-01-15 00:30:00+00}',
