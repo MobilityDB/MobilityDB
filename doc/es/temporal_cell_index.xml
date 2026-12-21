@@ -567,7 +567,7 @@ SELECT raquetRead(file_bytes) AS tile FROM elevation_files;
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
-{tbigint,tcell}::{tcell,tbigint}
+{tbigint,ttype}::{ttype,tbigint}
 </programlisting>
 				<para>La conversión desde un tipo de celda es una coerción binaria, ya que toda celda es un entero. La conversión hacia un tipo de celda comprueba cada valor como lo hace la entrada de texto del tipo y provoca un error en caso contrario, como lo hacen las entradas MF-JSON y WKB del tipo: un valor S2 debe ser una celda de su cuadrícula, un valor QUADBIN un índice bien formado de cualquier modo, como los que contiene el tipo <varname>quadbin</varname>, y un valor H3 una celda, una arista dirigida o un vértice, ya que un índice H3 nombra los tres. El tipo <varname>h3index</varname> y sus conversiones desde y hacia <varname>bigint</varname> son los de la extensión H3. La conversión da la vuelta completa: convertir una celda a un entero y de vuelta devuelve la celda de la que se partió.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1628,7 +1628,7 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Operadores topológicos</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,stbox,tcell} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tcell} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Solapamiento, contiene, está contenido en, igual y adyacente, sobre el cuadro delimitador</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1685,9 +1685,9 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<indexterm significance="normal"><primary><varname>#&amp;&gt;</varname></primary></indexterm>
 				<para>Operadores de posición</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{stbox,tcell} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tcell} → boolean
-{stbox,tcell} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tcell} → boolean
-{tstzspan,stbox,tcell} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tcell} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Posición relativa a lo largo de los ejes espaciales (estrictamente a la izquierda, solapa por la izquierda, solapa por la derecha, estrictamente a la derecha; estrictamente debajo, solapa por debajo, solapa por encima, estrictamente encima) y a lo largo del eje temporal (estrictamente antes, solapa antes, estrictamente después, solapa después)</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1969,7 +1969,7 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 			<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 			<para>Comparaciones siempre y alguna vez</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {cell,tcell} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </programlisting>
 				<para>El operando de sondeo puede ser un identificador <varname>cell</varname> escueto u otra trayectoria <varname>tcell</varname>, en cualquiera de las dos posiciones de operando. Las formas con el prefijo <varname>e</varname> se cumplen cuando la relación se cumple en al menos un instante, las formas con el prefijo <varname>a</varname> cuando se cumple a lo largo de todo el lapso de tiempo.</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1990,7 +1990,7 @@ SELECT ts2cell '[47c3c@2001-01-01,
 			<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 			<para>Comparaciones temporales</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {#=, #&lt;&gt;} {cell,tcell} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 				<para>Devolver un booleano temporal que da la igualdad, o la desigualdad, por instante entre una celda temporal y un sondeo</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2031,8 +2031,8 @@ SELECT DISTINCT tile FROM elevation_tiles;
 				<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 				<para>Valores hash</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-hash({cell,cellset,tcell,raquet}) → integer
-hashExtended({cell,cellset,tcell,raquet},seed bigint) → bigint
+hash({base,cellset,ttype,raquet}) → integer
+hashExtended({base,cellset,ttype,raquet},seed bigint) → bigint
 </programlisting>
 				<para>La función <varname>hash</varname> devuelve un valor hash de 32 bits y la función <varname>hashExtended</varname> un valor hash de 64 bits calculado con la semilla dada, y los valores iguales tienen valores hash iguales. Sobre <varname>h3index</varname> responden como las funciones <varname>h3index_hash</varname> y <varname>h3index_hash_extended</varname> de la extensión <varname>h3</varname>, que proporciona el tipo.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
