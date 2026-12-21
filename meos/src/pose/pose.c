@@ -188,40 +188,22 @@ geodetic_to_ecef(const SPHEROID *s, double lon, double lat, double h,
 
 /**
  * @brief Convert geocentric Cartesian coordinates into a geographic position
- * @details Uses Bowring's formula, whose one pass is exact to well below a
- * micrometre for any point at terrestrial altitude. The ellipsoid is an
- * argument; #geopose_ecef_to_geodetic is the WGS-84 form that the GeoPose
- * reader keeps
+ * and return true, or false where two points of the ellipsoid are nearest
+ * the point, raising the error
+ * @details Each of the longitude, the latitude and the height is the double
+ * nearest its exact value for the coordinates read exactly
+ * (#ecef_geodetic_nearest). The ellipsoid is an argument; the GeoPose reader
+ * reads its own (#geopose_anchor_position)
  * @param[in] s Ellipsoid
  * @param[in] X,Y,Z Geocentric coordinates in metres
  * @param[out] lon,lat Longitude and latitude in degrees
  * @param[out] h Height above the ellipsoid in metres
  */
-void
+bool
 ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
   double *lon, double *lat, double *h)
 {
-  double a = s->a, b = s->b, e2 = s->e_sq;
-  double p = hypot(X, Y);
-  double lam = atan2(Y, X);
-  double phi;
-  if (p < DBL_EPSILON * a)
-    /* On the polar axis, where the parametric latitude is undefined */
-    phi = (Z >= 0.0) ? M_PI_2 : -M_PI_2;
-  else
-  {
-    double theta = atan2(Z * a, p * b);
-    double st = sin(theta), ct = cos(theta);
-    double ep2 = e2 / (1.0 - e2);
-    phi = atan2(Z + ep2 * b * st * st * st, p - e2 * a * ct * ct * ct);
-  }
-  double sphi = sin(phi), cphi = cos(phi);
-  double N = prime_vertical_radius(a, e2, sphi);
-  /* Near the poles the height is read along the axis, since p / cos(phi)
-   * loses all of its precision there */
-  *h = (fabs(cphi) > 0.1) ? p / cphi - N : Z / sphi - N * (1.0 - e2);
-  *lon = lam * (180.0 / M_PI);
-  *lat = phi * (180.0 / M_PI);
+  return ecef_geodetic_nearest(X, Y, Z, s->a, s->e_sq, lon, lat, h);
 }
 
 /**
@@ -235,6 +217,8 @@ ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
  * @param[in] hasz True when the chain is three-dimensional
  * @param[in] geodetic True when the outer frame of the chain is geographic
  * @param[out] result Values of the composed link
+ * @return False where the composed position is refused
+ * (#ecef_to_geodetic), true otherwise
  * @details In a projected frame the composition is the ordinary rigid one,
  * the child's translation rotated by the parent's orientation and added to
  * the parent's position. In a geographic frame the parent's position is in
@@ -242,7 +226,7 @@ ecef_to_geodetic(const SPHEROID *s, double X, double Y, double Z,
  * East-North-Up axes, so the sum is taken in geocentric coordinates, which
  * is exact and needs no projection.
  */
-void
+bool
 pose_compose_values(const double *parent, const double *child, bool hasz,
   bool geodetic, double *result)
 {
@@ -276,11 +260,12 @@ pose_compose_values(const double *parent, const double *child, bool hasz,
       pose_enu_to_ecef_quaternion(parent[1] * (M_PI / 180.0),
         parent[0] * (M_PI / 180.0), &Rw, &Rx, &Ry, &Rz);
       quaternion_rotate_vector(Rw, Rx, Ry, Rz, dx, dy, 0.0, &ex, &ey, &ez);
-      ecef_to_geodetic(&wgs84, px + ex, py + ey, pz + ez, &result[0],
-        &result[1], &dummy);
+      if (! ecef_to_geodetic(&wgs84, px + ex, py + ey, pz + ez, &result[0],
+          &result[1], &dummy))
+        return false;
     }
     result[2] = theta;
-    return;
+    return true;
   }
 
   /* The body-to-parent rotation of the child, seen from the frame of the
@@ -309,8 +294,9 @@ pose_compose_values(const double *parent, const double *child, bool hasz,
     pose_enu_to_ecef_quaternion(parent[1] * (M_PI / 180.0),
       parent[0] * (M_PI / 180.0), &Rw, &Rx, &Ry, &Rz);
     quaternion_rotate_vector(Rw, Rx, Ry, Rz, dx, dy, dz, &ex, &ey, &ez);
-    ecef_to_geodetic(&wgs84, px + ex, py + ey, pz + ez, &result[0],
-      &result[1], &result[2]);
+    if (! ecef_to_geodetic(&wgs84, px + ex, py + ey, pz + ez, &result[0],
+        &result[1], &result[2]))
+      return false;
     /* The ENU basis has turned between the two positions, so the rotation
      * is re-expressed against the basis at the position it now has */
     double Sw, Sx, Sy, Sz, aw, ax, ay, az;
@@ -324,6 +310,7 @@ pose_compose_values(const double *parent, const double *child, bool hasz,
   result[4] = qx;
   result[5] = qy;
   result[6] = qz;
+  return true;
 }
 
 /*****************************************************************************
@@ -3269,7 +3256,8 @@ pose_compose(const Pose *body, const Pose *frame)
   bool hasz = MEOS_FLAGS_GET_Z(frame->flags);
   bool geodetic = MEOS_FLAGS_GET_GEODETIC(frame->flags);
   double result[7];
-  pose_compose_values(frame->data, body->data, hasz, geodetic, result);
+  if (! pose_compose_values(frame->data, body->data, hasz, geodetic, result))
+    return NULL;
   return hasz ?
     pose_make_3d(result[0], result[1], result[2], result[3], result[4],
       result[5], result[6], geodetic, pose_srid(frame)) :
@@ -3366,6 +3354,8 @@ pose_motion(const Pose *pose, const Pose *frame)
   bool posez = MEOS_FLAGS_GET_Z(pose->flags);
   bool framez = MEOS_FLAGS_GET_Z(frame->flags);
   double result[7];
+  /* A planar composition reads no geocentric position, so it is never
+   * refused (#pose_compose_values) */
   if (posez == framez)
     pose_compose_values(frame->data, pose->data, posez, false, result);
   else
@@ -3863,9 +3853,12 @@ pose_orientation_transf_pj(const Pose *pose, Pose *result, const LWPROJ *pj)
       double step = (k == 0) ? POSE_FRAME_STEP : -POSE_FRAME_STEP;
       POINT4D pt;
       if (from_geo)
-        ecef_to_geodetic(&from_s, x0[0] + step * from_enu[j][0],
-          x0[1] + step * from_enu[j][1], x0[2] + step * from_enu[j][2],
-          &pt.x, &pt.y, &pt.z);
+      {
+        if (! ecef_to_geodetic(&from_s, x0[0] + step * from_enu[j][0],
+            x0[1] + step * from_enu[j][1], x0[2] + step * from_enu[j][2],
+            &pt.x, &pt.y, &pt.z))
+          return false;
+      }
       else
       {
         pt.x = pose->data[0];
