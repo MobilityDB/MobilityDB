@@ -91,16 +91,20 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 </p><pre class="programlisting">
 weekdays(datespan,integer) → dateset
 origins(dateset,zone text) → tstzset
+origins(dateset,zone text,interval) → tstzset
 occurrence(ttype,ref timestamptz,origin timestamptz) → ttype
 occurrenceOrigins(ttype,ref timestamptz,origins tstzset,period tstzspan) → tstzset
 occurrences(ttype,ref timestamptz,origins tstzset,period tstzspan) →
   {(timestamptz,ttype)}
-</pre><p>A periodic phenomenon, such as a trip of a timetable run on many days, is a temporal value describing one run from a reference origin, its template, with the set of origins at which it runs again. The function <code class="varname">weekdays</code> returns the dates of a date span that fall on the days of the week given as a mask, bit 0 for Monday to bit 6 for Sunday as ISO 8601 numbers them, so that 31 is Monday to Friday and 96 the weekend, or NULL when no date does: it is the weekly rule of a schedule, to which the dates added and removed apply as the union and difference of date sets. The function <code class="varname">origins</code> returns the origins of a set of service days in a time zone: the origin of a day is its local noon minus twelve hours, as the General Transit Feed Specification measures the times of a service day, which is the local midnight except on the days of a daylight-saving change. The function <code class="varname">occurrence</code> returns the template shifted by the elapsed duration from the reference origin to an origin, so that every instant keeps its distance from the origin. The function <code class="varname">occurrenceOrigins</code> returns the origins whose occurrence has a period overlapping the period given, found by binary search, or NULL when there is none, and the table function <code class="varname">occurrences</code> returns those occurrences with their origins, building no other occurrence.</p><pre class="programlisting">
+</pre><p>A periodic phenomenon, such as a trip of a timetable run on many days, is a temporal value describing one run from a reference origin, its template, with the set of origins at which it runs again. The function <code class="varname">weekdays</code> returns the dates of a date span that fall on the days of the week given as a mask, bit 0 for Monday to bit 6 for Sunday as ISO 8601 numbers them, so that 31 is Monday to Friday and 96 the weekend, or NULL when no date does: it is the weekly rule of a schedule, to which the dates added and removed apply as the union and difference of date sets. The function <code class="varname">origins</code> returns the origins of a set of service days in a time zone: the origin of a day is its local noon minus twelve hours, as the General Transit Feed Specification measures the times of a service day, which is the local midnight except on the days of a daylight-saving change. Given a local time, an interval from the local midnight, it returns instead the instants at which the clock of the zone reads that time on each day, as <code class="varname">(date + interval) AT TIME ZONE zone</code> does, for the schedules that state the starts of their runs in clock times: a time past 24:00 falls on the next day, a time that the clock skips or reads twice on the day of a change is read as PostgreSQL reads it, and two days that an interval of months reads as the same time give one instant. The function <code class="varname">occurrence</code> returns the template shifted by the elapsed duration from the reference origin to an origin, so that every instant keeps its distance from the origin. The function <code class="varname">occurrenceOrigins</code> returns the origins whose occurrence has a period overlapping the period given, found by binary search, or NULL when there is none, and the table function <code class="varname">occurrences</code> returns those occurrences with their origins, building no other occurrence.</p><pre class="programlisting">
 SET timezone TO 'UTC';
 SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
 -- {2026-12-26, 2026-12-27, 2027-01-02, 2027-01-03}
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 -- {"2026-03-27 23:00:00+00", "2026-03-28 22:00:00+00", "2026-03-29 22:00:00+00"}
+SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich',
+  '02:30');
+-- {"2026-03-28 01:30:00+00", "2026-03-29 01:30:00+00", "2026-03-30 00:30:00+00"}
 SELECT occurrence(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
   '2026-01-14 23:00:00', '2026-03-28 22:00:00');
 -- [1@2026-03-28 22:30:00+00, 2@2026-03-28 23:30:00+00]
@@ -129,7 +133,7 @@ SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
 -- ERROR:  The days of the week must be a mask from 0 to 127: 128
 SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
 -- ERROR:  time zone "Not/AZone" not recognized
-</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4651"></a><p>Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="ttype_unnest"></a><a class="indexterm" name="id4652"></a><p>Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p><pre class="programlisting">
 unnest(ttype) → {(value,time)}
 </pre><pre class="programlisting">
