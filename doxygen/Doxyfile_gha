@@ -275,10 +275,12 @@ TAB_SIZE               = 4
 # with the commands \{ and \} for these it is advised to use the version @{ and
 # @} or use a double escape (\\{ and \\})
 
-ALIASES                = "csqlfunc=@par C-SQL Function:^^" \
-                         "sqlfunc=@par SQL Function:^^" \
+ALIASES                = "csqlfn=@par C-SQL Function:^^" \
+                         "csqlaggfn=@par C-SQL Aggregate Role:^^" \
+                         "sqlfn=@par SQL Function:^^" \
+                         "altsqlfn=@par Alternative SQL Function:^^" \
+                         "sqlaggfn=@par SQL Aggregate:^^" \
                          "sqlop=@par SQL Operator:^^" \
-                         "pymeosfunc=@par PyMEOS Function:^^" \
                          "errval=@return On error return" \
                          "nullable=(accepts @p NULL)" \
                          "sqlname=; SQL name" \
