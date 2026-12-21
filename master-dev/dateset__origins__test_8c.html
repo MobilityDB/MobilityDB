@@ -88,11 +88,14 @@ $(function() {
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;pg_text.h&gt;</code><br />
+<code>#include &lt;pg_timestamp.h&gt;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:ae8b7acdc6eeef83355a7c2957298c660"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dateset__origins__test_8c_ae8b7acdc6eeef83355a7c2957298c660.html#ae8b7acdc6eeef83355a7c2957298c660">check</a> (const char *dates, const char *zone, const char *<a class="el" href="delete__timestamptz__test_8c_a6bd2df38d42655885c78a17a25f56d11.html#a6bd2df38d42655885c78a17a25f56d11">expected</a>)</td></tr>
 <tr class="separator:ae8b7acdc6eeef83355a7c2957298c660"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7823de39ae675e13b3f8b832781a5bc3"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dateset__origins__test_8c_a7823de39ae675e13b3f8b832781a5bc3.html#a7823de39ae675e13b3f8b832781a5bc3">check_local</a> (const char *dates, const char *zone, const char *local, const char *<a class="el" href="delete__timestamptz__test_8c_a6bd2df38d42655885c78a17a25f56d11.html#a6bd2df38d42655885c78a17a25f56d11">expected</a>)</td></tr>
+<tr class="separator:a7823de39ae675e13b3f8b832781a5bc3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a94c32844a5b3618c7bb5e60914340447"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dateset__origins__test_8c_a94c32844a5b3618c7bb5e60914340447.html#a94c32844a5b3618c7bb5e60914340447">host_handler</a> (int <a class="el" href="trgeo__distance_8txt_ad5351ad6155aefbf5aeeefde97bf374d.html#ad5351ad6155aefbf5aeeefde97bf374d">level</a>, int code, const char *msg)</td></tr>
 <tr class="separator:a94c32844a5b3618c7bb5e60914340447"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a840291bc02cba5474a4cb46a9b9566fe"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dateset__origins__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a> (void)</td></tr>
@@ -109,7 +112,7 @@ Variables</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >A program that tests the origins of the days of a date set in a time zone. </p>
-<p >The origin of a day is its local noon minus twelve hours. The program reads the origins of days around both daylight-saving changes of a year in Europe/Zurich (+01 in winter, +02 in summer) and in America/New_York (-05 and -04), in UTC, and at a fixed offset, where the origin of a change day is not the local midnight; it checks that a day beyond the timestamps and a time zone that is not known answer NULL with one error under a handler that returns. </p>
+<p >The origin of a day is its local noon minus twelve hours. The program reads the origins of days around both daylight-saving changes of a year in Europe/Zurich (+01 in winter, +02 in summer) and in America/New_York (-05 and -04), in UTC, and at a fixed offset, where the origin of a change day is not the local midnight; it checks that a day beyond the timestamps and a time zone that is not known answer NULL with one error under a handler that returns. It then reads the instants at which the clock reads a local time on the same days, each the answer of PostgreSQL 18 to <code>(date + interval) AT TIME ZONE zone</code>. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
