@@ -1592,14 +1592,8 @@ nearest_double_in(DyadicWideArena *ar, double c, NearestSide side,
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
   int s0 = side(ar, dyadic_wide_zero(ar), arg);
   dyadic_wide_arena_release(ar, m);
-  if (s0 == 0)
-    return 0.0;
   NearestExactSide e = {ar, side, arg, s0 < 0};
-  c = fabs(c);
-  if (isnan(c))
-    c = DBL_MAX;
-  double result = nearest_double_search_exact(c, &nearest_exact_side, &e);
-  return e.neg ? - result : result;
+  return nearest_double_signed_exact(s0, c, &nearest_exact_side, &e);
 }
 
 double
@@ -4926,6 +4920,14 @@ arcseg_x_add(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
       arcseg_x_as_filter(b)));
   if (arena->wide)
     return arcseg_w_value(dyadic_wide_add(arena->warena, a.w, b.w));
+  /* The last component of an expansion is its largest: past 2^1022 a sum
+   * may pass the largest double, which no expansion holds */
+  if ((a.n > 0 && ! (fabs(a.e[a.n - 1]) <= 0x1p+1022)) ||
+      (b.n > 0 && ! (fabs(b.e[b.n - 1]) <= 0x1p+1022)))
+  {
+    arena->unsafe = true;
+    return arcseg_x_spent(arena);
+  }
   int cap = a.n + b.n;
   ArcsegExact r;
   r.w = NULL;
@@ -4962,14 +4964,27 @@ arcseg_x_scale(ArcsegArena *arena, ArcsegExact a, double k)
   if (arena->wide)
     return arcseg_w_value(dyadic_wide_mul(arena->warena, a.w,
       dyadic_wide_of_double(arena->warena, k)));
-  /* A power of two scales every component exactly */
+  /* A power of two scales every component exactly while each stays within
+   * the normal range: for a power above one the last, the largest, at most
+   * 2^1022, and for a power below one the first, the least, at least
+   * 2^-1022. A negation is exact */
+  if (a.n > 0 && ((fabs(k) > 1.0 && ! (fabs(a.e[a.n - 1] * k) <= 0x1p+1022)) ||
+      (fabs(k) < 1.0 && a.e[0] != 0.0 && fabs(a.e[0] * k) < 0x1p-1022)))
+  {
+    arena->unsafe = true;
+    return arcseg_x_spent(arena);
+  }
   ArcsegExact r;
   r.w = NULL;
   r.e = arcseg_arena_alloc(arena, a.n);
   for (int i = 0; i < a.n; i++)
     r.e[i] = a.e[i] * k;
   r.n = a.n;
+  /* The bound scaled by a power below one may round below the least
+   * subnormal, which the bound then carries */
   r.err = a.err * fabs(k);
+  if (fabs(k) < 1.0 && a.err > 0.0)
+    r.err += 0x1p-1074;
   return r;
 }
 

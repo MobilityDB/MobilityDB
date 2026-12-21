@@ -1834,6 +1834,30 @@ nearest_double_search_exact(double c, NearestBitsSide side, void *arg)
   return result;
 }
 
+/**
+ * @brief Return the double nearest a value of sign @p sign whose magnitude
+ * @p side reads exactly, a tie going to the even double
+ * @details A sign 0 is the positive zero. Otherwise the magnitude is searched
+ * from that of the candidate (#nearest_double_search_exact), a candidate that
+ * is not a number read as the largest double, and given the sign; a
+ * magnitude that rounds to zero is the positive zero
+ * @param[in] sign Sign of the value
+ * @param[in] c Candidate
+ * @param[in] side,arg The side of the magnitude and its argument
+ */
+static inline double
+nearest_double_signed_exact(int sign, double c, NearestBitsSide side,
+  void *arg)
+{
+  if (sign == 0)
+    return 0.0;
+  c = isnan(c) ? DBL_MAX : fabs(c);
+  double result = nearest_double_search_exact(c, side, arg);
+  if (result == 0.0)
+    return 0.0;
+  return (sign < 0) ? - result : result;
+}
+
 /* A value 0 of an arena with room for @p n limbs */
 static inline DyadicWide *
 dyadic_wide_alloc(DyadicWideArena *ar, int n)
@@ -2097,13 +2121,18 @@ arcseg_f_mul(ArcsegFilter a, ArcsegFilter b)
   return r;
 }
 
-/* Multiplied by a power of two, which scales the error without a rounding */
+/* Multiplied by a power of two, which scales the value and the error without
+ * a rounding but below the range of normal doubles, where a power below one
+ * loses less than DBL_MIN to each, which the bound then carries, unless the
+ * value is exactly zero, as #arcseg_f_mul reads it */
 static inline ArcsegFilter
 arcseg_f_scale(ArcsegFilter a, double k)
 {
   ArcsegFilter r;
   r.v = a.v * k;
   r.e = a.e * fabs(k);
+  if (fabs(k) < 1.0 && ! (a.v == 0.0 && a.e == 0.0))
+    r.e += 4.0 * DBL_MIN;
   return r;
 }
 
@@ -2222,6 +2251,11 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
     r.d.hi = a.d.hi * k;
     r.d.lo = a.d.lo * k;
     r.d.e = a.d.e * fabs(k);
+    /* A power below one may round below the range of normal doubles, an
+     * absolute loss the bound carries as #ddb_mul carries its own, an exact
+     * zero excepted */
+    if (fabs(k) < 1.0 && ! ddb_is_zero(a.d))
+      r.d.e += DDB_TINY;
     return r;
   }
   if (! ctx->wide)
