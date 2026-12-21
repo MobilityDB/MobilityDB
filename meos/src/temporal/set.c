@@ -996,6 +996,7 @@ dateset_origins(const Set *s, const text *zone)
  * @errval NULL
  * @note Built as #dateset_origins, the local time of each date added by
  * #add_timestamp_interval
+ * @csqlfn #Dateset_origins_interval()
  */
 Set *
 dateset_origins_interval(const Set *s, const text *zone,

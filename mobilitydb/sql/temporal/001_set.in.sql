@@ -457,6 +457,10 @@ CREATE FUNCTION origins(dateset, zone text)
   RETURNS tstzset
   AS 'MODULE_PATHNAME', 'Dateset_origins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION origins(dateset, zone text, interval)
+  RETURNS tstzset
+  AS 'MODULE_PATHNAME', 'Dateset_origins_interval'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE CAST (dateset AS tstzset) WITH FUNCTION tstzset(dateset);
 CREATE CAST (tstzset AS dateset) WITH FUNCTION dateset(tstzset);
