@@ -79,11 +79,11 @@ FROM t;
 -- A geodetic cell is the region H3 assigns its points to, which eIntersects
 -- of a geography reads; the cell of a geometry point is the planar cell, the
 -- polygon joining its vertices with straight lines in longitude and latitude,
--- which latLngToCell of a geometry reads. The first point lies in the
+-- which geoToH3Cell of a geometry reads. The first point lies in the
 -- resolution-0 cell of the queries below and 91 km outside that polygon; the
 -- second lies 53 km inside the polygon and outside the cell.
 -------------------------------------------------------------------------------
-SELECT latLngToCell(geometry 'SRID=4326;POINT(16.6328 71.9281)', 0) = h3index '8009fffffffffff',
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(16.6328 71.9281)', 0) = h3index '8009fffffffffff',
   eIntersects(th3index '8009fffffffffff@2001-01-01', geography 'POINT(16.6328 71.9281)'),
   eDisjoint(th3index '8009fffffffffff@2001-01-01', geography 'POINT(16.6328 71.9281)');
  ?column? | eintersects | edisjoint 
@@ -91,7 +91,7 @@ SELECT latLngToCell(geometry 'SRID=4326;POINT(16.6328 71.9281)', 0) = h3index '8
  f        | t           | f
 (1 row)
 
-SELECT latLngToCell(geometry 'SRID=4326;POINT(-0.8367 59.2711)', 0) = h3index '8009fffffffffff',
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(-0.8367 59.2711)', 0) = h3index '8009fffffffffff',
   eIntersects(th3index '8009fffffffffff@2001-01-01', geography 'POINT(-0.8367 59.2711)'),
   eDisjoint(th3index '8009fffffffffff@2001-01-01', geography 'POINT(-0.8367 59.2711)');
  ?column? | eintersects | edisjoint 

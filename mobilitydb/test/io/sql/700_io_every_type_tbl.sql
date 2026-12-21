@@ -4175,7 +4175,7 @@ SELECT th3indexFromMFJSON(regexp_replace(asMFJSON(
 
 WITH ais(mmsi, temp) AS (
   SELECT mmsi,
-    th3indexSeq(array_agg(th3index(latLngToCell(geom, 10), t) ORDER BY t))
+    th3indexSeq(array_agg(th3index(geoToH3Cell(geom, 10), t) ORDER BY t))
   FROM tbl_ais_instant GROUP BY mmsi )
 SELECT count(*) FROM ais WHERE asMFJSON(temp)::jsonb IS NULL;
 -------------------------------------------------------------------------------
