@@ -218,7 +218,7 @@ PG_FUNCTION_INFO_V1(Tquadbin_grid_distance);
  * @brief Return the temporal grid distance of two temporal quadbin cells
  * @details As #Th3index_grid_distance is for H3 cells
  * @sqlfn tquadbinGridDistance()
- * @sqlop @p \<->
+ * @sqlop @p <->
  */
 Datum
 Tquadbin_grid_distance(PG_FUNCTION_ARGS)
