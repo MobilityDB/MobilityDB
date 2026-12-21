@@ -292,4 +292,6 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 
 `fix/ecef-geodetic-exact` rewrites `6e73328c18` (the owner, 2026-12-20: "rewrite"); its state is #3287's.
 
-`refactor/arc-circle-one-form` rewrites `e37f4d941c`, whose `arc_circle_nearest` takes the square of the radius from `arcarc_centre_exact` where it called `arcarc_radius2_exact`, which #3287's AM1 replaces by the circle of `tower_arc_circle` (the owner, 2026-12-21: "ok for shared arc model"); its state is #3287's.
+`refactor/arc-circle-one-form` (MobilityDB #4211) rewrites `e37f4d941c`, whose `arc_circle_nearest` takes the square of the radius from `arcarc_centre_exact` where it called `arcarc_radius2_exact`, which #3287's AM1 replaces by the circle of `tower_arc_circle` (the owner, 2026-12-21: "ok for shared arc model"); its state is #3287's.
+
+`refactor/arc-circle-tiers` rewrites `adbb2ebad1`, whose `ExactSum` circle of `mec_exact_set` and its nearest-double search it reads as the tiers of `tower_support_circle`; rewrites `687f768c8d`, whose side function of that search it reads through `nearest_double_signed_exact`; rewrites `41c1dc91fc`, whose halved diameter in `geom_to_cbuffer` it answers by `mec_diameter`; rewrites `e77dca8cb2`, whose expansion sum and scale hand a value past the range of the expansions to the wide tier; and rewrites `e37f4d941c` through #4211, which it stacks on (the owner, 2026-12-21: "ok for shared arc model"); its state is #3287's.
