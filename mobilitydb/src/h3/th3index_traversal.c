@@ -43,7 +43,7 @@
 #include "pg_temporal/temporal.h"
 
 /*****************************************************************************
- * th3GridDistance — also the procedure behind the `<->` operator.
+ * tGridDistance — also the procedure behind the `<->` operator.
  *****************************************************************************/
 
 PGDLLEXPORT Datum Th3index_grid_distance(PG_FUNCTION_ARGS);
@@ -51,7 +51,7 @@ PG_FUNCTION_INFO_V1(Th3index_grid_distance);
 /**
  * @ingroup mobilitydb_h3_traversal
  * @brief Return the temporal grid-hop distance between two temporal H3 cells
- * @sqlfn th3GridDistance()
+ * @sqlfn tGridDistance()
  * @sqlop @p <->
  */
 Datum

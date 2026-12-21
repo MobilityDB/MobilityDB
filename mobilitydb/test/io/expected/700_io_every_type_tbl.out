@@ -25769,7 +25769,7 @@ FROM (SELECT p, z, tquadbin(p, z) AS c FROM (VALUES
      5760 |          0 |                 4
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
              astext             
@@ -25777,7 +25777,7 @@ SELECT asText(tquadbinGridDistance(
  7@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
              astext             
@@ -25785,7 +25785,7 @@ SELECT asText(tquadbinGridDistance(
  7@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
                               astext                              
@@ -30714,7 +30714,7 @@ FROM (VALUES (true), (false)) t(b);
  f | {[9dc@Mon Jan 01 00:00:00 2001 PST, 9dc@Mon Jan 01 04:25:15.722512 2001 PST], (9d4@Mon Jan 01 04:25:15.722512 2001 PST, 9d4@Mon Jan 01 05:38:43.329076 2001 PST], (9cc@Mon Jan 01 05:38:43.329076 2001 PST, 9cc@Mon Jan 01 12:06:40.186462 2001 PST], (9b4@Mon Jan 01 12:06:40.186462 2001 PST, 9b4@Mon Jan 01 18:41:46.827663 2001 PST], (9ac@Mon Jan 01 18:41:46.827663 2001 PST, 9ac@Tue Jan 02 00:00:00 2001 PST]}
 (2 rows)
 
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(geoToS2Cell(geography 'Point(0 0)', 30), timestamptz '2001-01-01'),
   ts2cell(geoToS2Cell(geography 'Point(180 0)', 30),
     timestamptz '2001-01-01')));
@@ -30723,7 +30723,7 @@ SELECT asText(ts2GridDistance(
  2147483649@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
                               astext                              
