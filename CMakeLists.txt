@@ -240,7 +240,6 @@ foreach(_family ${ALL_FAMILIES})
   endif()
 endforeach()
 message(STATUS "Optional families: ${FAMILY_DEFINITIONS}")
-add_compile_definitions(${FAMILY_DEFINITIONS})
 
 # Build the 'requires =' clause for the generated mobilitydb.control file
 # from the same flags that gate C compilation and SQL inclusion. PostGIS
@@ -321,10 +320,6 @@ if(H3)
       "to cmake.")
   endif()
   message(STATUS "H3 ${H3_FOUND_VERSION}: ${H3_LIBRARY}")
-  # The installed meos_h3.h includes <h3/h3api.h>, the layout H3 installs, so
-  # the directory holding h3/ is on the include path beside H3_INCLUDE_DIR
-  get_filename_component(H3_INCLUDE_PARENT "${H3_INCLUDE_DIR}" DIRECTORY)
-  include_directories(${H3_INCLUDE_PARENT})
   # A static libh3.a built without -fPIC links fine into an executable but
   # fails the final MobilityDB .so link with a cryptic
   #   relocation R_X86_64_PC32 ... can not be used when making a shared object;
@@ -362,24 +357,14 @@ if(H3)
     set(H3_STATIC_PIC_OK "${H3_LIBRARY}" CACHE INTERNAL
       "libh3 static archive validated as position-independent")
   endif()
-  include_directories(${H3_INCLUDE_DIR})
 endif()
 
 set(MOBILITYDB_VERSION "${PROJECT_VERSION}")
 set(MOBILITYDB_VERSION_STRING "${CMAKE_PROJECT_NAME} ${PROJECT_VERSION}${PROJECT_VERSION_DEV}")
-add_definitions(-DMOBILITYDB_VERSION_STRING="${MOBILITYDB_VERSION_STRING}")
 message(STATUS "MOBILITYDB_VERSION_STRING = '${MOBILITYDB_VERSION_STRING}'")
 # The MEOS library names itself, whichever project builds it
 set(MEOS_VERSION_STRING "MEOS ${PROJECT_VERSION}${PROJECT_VERSION_DEV}")
-add_definitions(-DMEOS_VERSION_STRING="${MEOS_VERSION_STRING}")
 message(STATUS "MEOS_VERSION_STRING = '${MEOS_VERSION_STRING}'")
-
-
-# Comment out code used for debugging purposes so it is not concerned by the coverage
-if(CMAKE_BUILD_TYPE MATCHES Debug)
-  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
-  add_definitions(-DDEBUG_BUILD)
-endif()
 
 #-------------------------------------
 # Set compiler flags
@@ -393,13 +378,6 @@ if(NOT WIN32)
     message(STATUS "Compiling into position-independent code (PIC)")
     add_definitions(-fPIC)
   endif()
-endif()
-
-# FFSL functions for finding the first (least significant) bit
-check_symbol_exists(ffsl "string.h" HAS_FFSL)
-if(NOT HAS_FFSL)
-  message(STATUS "No ffsl functions provided")
-  add_definitions(-DNO_FFSL)
 endif()
 
 # Added to build on Windows to avoid the error 'M_PI': undeclared identifier
@@ -478,11 +456,11 @@ include(TestBigEndian)
 TEST_BIG_ENDIAN(IS_BIG_ENDIAN)
 if(IS_BIG_ENDIAN)
   message(STATUS "BIG_ENDIAN")
-  add_definitions(-DMEOS_IS_BIG_ENDIAN=1)
+  set(MEOS_IS_BIG_ENDIAN 1)
   set(WORDS_BIGENDIAN 1)
 else()
   message(STATUS "LITTLE_ENDIAN")
-  add_definitions(-DMEOS_IS_BIG_ENDIAN=0)
+  set(MEOS_IS_BIG_ENDIAN 0)
 endif()
 
 #--------------------------------
@@ -492,11 +470,6 @@ endif()
 # The vendored PostGIS reads the GEOS version to decide which GEOS entry points
 # it may call, and at 0 calls none of those a version gates
 set(POSTGIS_GEOS_VERSION 0)
-# The vendored PostGIS reads geos_c.h for the types of the entry points that
-# convert between the two geometry models. This directory stands in for it,
-# holding those types and nothing else, so no vendored source is edited and a
-# build needs no GEOS headers installed
-include_directories(BEFORE SYSTEM ${CMAKE_SOURCE_DIR}/meos/include/geos-none)
 
 # Proj reprojection library
 # The version is required as a plain check rather than as an argument to
@@ -504,7 +477,6 @@ include_directories(BEFORE SYSTEM ${CMAKE_SOURCE_DIR}/meos/include/geos-none)
 # only when its major number equals the installed one, so a minimum expressed
 # there would reject every later major release.
 find_package(PROJ REQUIRED)
-include_directories(SYSTEM ${PROJ_INCLUDE_DIRS})
 math(EXPR POSTGIS_PROJ_VERSION "${PROJ_VERSION_MAJOR} * 10 + ${PROJ_VERSION_MINOR}")
 if(POSTGIS_PROJ_VERSION LESS 71)
   message(FATAL_ERROR "PROJ 7.1 or later is required, ${PROJ_VERSION} found. The "
@@ -517,7 +489,6 @@ message(STATUS "POSTGIS_PROJ_VERSION: ${POSTGIS_PROJ_VERSION}")
 
 # JSON-C library (used for MF-JSON input/output)
 find_package(JSON-C REQUIRED)
-include_directories(SYSTEM ${JSON-C_INCLUDE_DIRS})
 message(STATUS "JSON-C_INCLUDE_DIRS: ${JSON-C_INCLUDE_DIRS}")
 message(STATUS "JSON-C_LIBRARIES: ${JSON-C_LIBRARIES}")
 
@@ -530,6 +501,29 @@ endif()
 #-------------------------------------
 # Build either MobilityDB or MEOS
 #-------------------------------------
+
+# A target named <part>_headers builds nothing. It holds the include directories
+# of a part of the code, and the macros its headers read. Every library links to
+# the ones it needs in its own CMakeLists.txt:
+#   server_headers      the PostgreSQL server, empty in the MEOS library
+#   pgtypes_headers     pgtypes/
+#   postgis_headers     postgis/, with PROJ and JSON-C
+#   meos_headers        meos/include, with the three above
+#   mobilitydb_headers  mobilitydb/pg_include, with meos_headers
+add_library(server_headers INTERFACE)
+if(NOT MEOS)
+  target_include_directories(server_headers SYSTEM INTERFACE
+    ${POSTGRESQL_INCLUDE_DIR})
+  if(WIN32)
+    # PostgreSQL keeps there the headers that Windows lacks
+    target_include_directories(server_headers SYSTEM INTERFACE
+      ${POSTGRESQL_INCLUDE_DIR}/port/win32)
+    if(MSVC)
+      target_include_directories(server_headers SYSTEM INTERFACE
+        ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc)
+    endif()
+  endif()
+endif()
 
 # The vendored libraries
 add_subdirectory(core-math)

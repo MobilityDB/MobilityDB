@@ -44,3 +44,4 @@ set(RGEO_SOURCES
   )
 
 add_library(rgeo OBJECT ${RGEO_SOURCES})
+target_link_libraries(rgeo PRIVATE meos_headers)

@@ -72,3 +72,19 @@ set(TEMPORAL_SOURCES
 )
 
 add_library(temporal OBJECT ${TEMPORAL_SOURCES})
+target_link_libraries(temporal PRIVATE meos_headers)
+# The versions that meos_version() and meos_full_version() return
+target_compile_definitions(temporal PRIVATE
+  "MEOS_VERSION_STRING=\"${MEOS_VERSION_STRING}\""
+  "POSTGRESQL_VERSION_STRING=\"${POSTGRESQL_VERSION_STRING}\""
+  "POSTGIS_VERSION_STRING=\"${POSTGIS_VERSION_STR}\"")
+if(DEBUG_EXPAND)
+  target_compile_definitions(temporal PRIVATE DEBUG_EXPAND=1)
+endif()
+# skiplist.c defines ffsl(), which finds the lowest bit set, where the C library
+# has none
+check_symbol_exists(ffsl "string.h" HAS_FFSL)
+if(NOT HAS_FFSL)
+  message(STATUS "No ffsl functions provided")
+  target_compile_definitions(temporal PRIVATE NO_FFSL)
+endif()

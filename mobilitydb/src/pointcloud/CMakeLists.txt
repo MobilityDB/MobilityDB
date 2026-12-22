@@ -78,4 +78,5 @@ set(POINTCLOUD_PG_SRCS
 )
 
 add_library(pg_pointcloud OBJECT ${POINTCLOUD_PG_SRCS})
-target_link_libraries(pg_pointcloud PRIVATE pointcloud_libpc)
+target_link_libraries(pg_pointcloud PRIVATE
+  mobilitydb_headers pointcloud_libpc)

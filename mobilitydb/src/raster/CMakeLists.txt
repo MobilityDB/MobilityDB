@@ -26,3 +26,4 @@
 #
 
 add_library(pg_raster OBJECT temporal_raster.c)
+target_link_libraries(pg_raster PRIVATE mobilitydb_headers)

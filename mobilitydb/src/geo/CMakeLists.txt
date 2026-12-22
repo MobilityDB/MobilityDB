@@ -48,6 +48,7 @@ add_library(pg_geo OBJECT
   tspatial_spgist.c
   tspatial_tempspatialrels.c
   )
+target_link_libraries(pg_geo PRIVATE mobilitydb_headers)
 
 # tgeo.c calls pc_set_handlers() of libpc
 if(POINTCLOUD)

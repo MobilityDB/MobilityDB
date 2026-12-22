@@ -74,6 +74,7 @@ set(H3_SRCS
 )
 
 add_library(h3 OBJECT ${H3_SRCS})
+target_link_libraries(h3 PRIVATE meos_headers)
 # h3_geo.c includes h3lib_literals.h, which h3lib/CMakeLists.txt generates
 target_include_directories(h3 PRIVATE
   $<TARGET_PROPERTY:h3core,INTERFACE_INCLUDE_DIRECTORIES>)
