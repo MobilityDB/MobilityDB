@@ -48,6 +48,9 @@
 #include <utils/date.h>
 #include <utils/timestamp.h>
 #endif
+/* MEOS */
+#include "meos_error.h"
+#include "meos_tls.h"
 
 /*****************************************************************************
  * Locale contract
@@ -111,21 +114,6 @@
  */
 #define strdup _strdup
 #endif
-
-/*
- * Thread-local storage qualifier (MEOS_TLS) used internally by MEOS to make
- * per-thread state (last-error number, PROJ context, SRS cache, ways cache,
- * RNG, session timezone) safe under multithreading. Defined in a stand-alone
- * header so that vendored PostgreSQL files can pick it up without pulling in
- * the full meos.h.
- */
-#include "meos_tls.h"
-
-/*****************************************************************************
- * Error codes
- *****************************************************************************/
-
-#include "meos_error.h"
 
 /* The functions declared below are the MEOS API, which the MobilityDB
  * extension exports as libmeos does, so that another extension loaded in the
