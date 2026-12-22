@@ -63,22 +63,10 @@ if(MEOS)
 endif()
 
 #-----------------------------------------
-# Set default PostgreSQL Version for MEOS
+# PostgreSQL and PostGIS
 #-----------------------------------------
 
-set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
-set(POSTGRESQL_VERSION_NUMBER "180000")
-set(POSTGRESQL_VERSION_MAJOR "18")
-set(POSTGRESQL_VERSION_MINOR "0")
-
-if (NOT MEOS)
-  set(PG_MIN_MAJOR_VERSION "14")
-  set(PG_MAX_MAJOR_VERSION "18")
-  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-  if(NOT POSTGRES_VERSION VERSION_LESS PG_MAX_MAJOR_VERSION)
-    message(FATAL_ERROR "Not supporting PostgreSQL ${POSTGRESQL_VERSION}")
-  endif()
-
+if(NOT MEOS)
   include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
   if(WIN32)
     include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
@@ -93,29 +81,7 @@ endif()
 # MobilityDB definitions for PostgreSQL version-dependent code
 add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
 add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#--------------------------------------
-# Set default PostGIS Version for MEOS
-#--------------------------------------
-
-set(POSTGIS_VERSION_STRING "PostGIS 3.6.0")
-set(POSTGIS_VERSION_NUMBER "30600")
-set(POSTGIS_VERSION_MAJOR "3")
-set(POSTGIS_VERSION_MINOR "6")
-set(POSTGIS_VERSION_MICRO "0")
-set(POSTGIS_VERSION "3.6.0")
-
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STRING}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
+add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
 add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 
 #--------------------------------

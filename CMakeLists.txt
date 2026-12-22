@@ -125,7 +125,50 @@ else()
   set(CMAKE_C_VISIBILITY_PRESET hidden)
 endif()
 
-# Options for including the various optional types.
+#-------------------------------------
+# PostgreSQL and PostGIS
+#-------------------------------------
+
+if(MEOS)
+  # The releases vendored under pgtypes/ and postgis/
+  set(POSTGRESQL_VERSION_MAJOR "18")
+  set(POSTGRESQL_VERSION_NUMBER "180000")
+  set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
+  set(POSTGIS_VERSION_MAJOR "3")
+  set(POSTGIS_VERSION_MINOR "6")
+  set(POSTGIS_VERSION_MICRO "0")
+  set(POSTGIS_VERSION "3.6.0")
+  set(POSTGIS_VERSION_STR "PostGIS 3.6.0")
+else()
+  # The server the extension is built for and its PostGIS. PostgreSQL 14 and 15
+  # needed code of their own, and 14 reached its end of life in November 2026.
+  set(PG_MIN_MAJOR_VERSION "16")
+  set(PG_MAX_MAJOR_VERSION "19")
+  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
+  if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
+     POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
+    message(FATAL_ERROR
+      "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
+      "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
+      "${POSTGRESQL_PG_CONFIG}.")
+  endif()
+  find_package(POSTGIS REQUIRED)
+endif()
+
+# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
+# Note that we cannot add the minor version since, e.g., for version 13.13 it
+# will yield 143 which is not intended
+math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
+message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
+
+# The SRID limits of the vendored liblwgeom.h
+set(SRID_MAX "999999")
+set(SRID_USR_MAX "998999")
+
+#-------------------------------------
+# Optional families
+#-------------------------------------
+
 # ALL is a single switch that enables every optional family at once, so present
 # and future families are all built without enumerating each -D<FAMILY>=ON (the
 # same convention as the documentation build's LANG_ALL). Families that need an
@@ -175,15 +218,11 @@ if(ALL)
 endif()
 
 # The JSON types are derived from PostgreSQL 18 and require a PostgreSQL 18
-# server. For the MobilityDB extension, detect the server version and disable
-# JSON on older PostgreSQL. The standalone MEOS library vendors PostgreSQL 18,
-# so JSON stays available there.
-if(NOT MEOS AND JSON)
-  find_package(POSTGRESQL QUIET)
-  if(DEFINED POSTGRESQL_VERSION_MAJOR AND POSTGRESQL_VERSION_MAJOR LESS 18)
-    message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
-    set(JSON OFF)
-  endif()
+# server, so the extension is built without them for an older one. The
+# standalone MEOS library vendors PostgreSQL 18 and keeps them.
+if(JSON AND POSTGRESQL_VERSION_MAJOR LESS 18)
+  message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
+  set(JSON OFF)
 endif()
 
 # Set the compilation flags when including the various optional types
