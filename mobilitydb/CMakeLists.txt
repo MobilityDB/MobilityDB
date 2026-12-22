@@ -76,26 +76,8 @@ if(DEBUG_SELECTIVITY)
 endif()
 
 #-------------------------------------
-# Get PostgreSQL Version
+# PostgreSQL and PostGIS
 #-------------------------------------
-
-# Find PostgreSQL
-# Minimum supported version is 16. Older versions (14, 15) carry an
-# accumulating maintenance burden (per-version conditional code, allocator
-# differences exposed by the PG14/15 backend) that no longer pays off;
-# PostgreSQL 14 reaches end-of-life on 2026-11-12. The build fails clearly
-# here rather than letting the host pretend to be supported and crashing
-# later in fixtures.
-set(PG_MIN_MAJOR_VERSION "16")
-set(PG_MAX_MAJOR_VERSION "19")
-find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
-   POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
-  message(FATAL_ERROR
-    "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
-    "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
-    "${POSTGRESQL_PG_CONFIG}.")
-endif()
 
 include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
 if(WIN32)
@@ -108,23 +90,7 @@ if(WIN32)
 endif()
 
 # MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
 add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#-------------------------------------
-# Get PostGIS Version
-#-------------------------------------
-
-find_package(POSTGIS REQUIRED)
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
 add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 
 #--------------------------------
@@ -134,9 +100,6 @@ add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 # PostgreSQL
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
-
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
 
 # Embed PostGIS
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
