@@ -216,6 +216,24 @@ SELECT tjsonbPathExists(tjsonb '[{"a": 1}@2001-01-01]', 'strict $.b', silent => 
 SELECT jsonb_path_exists(jsonb '{"a": 1}', 'strict $.b', silent => true);
 SELECT tjsonb '[{"a": 1}@2001-01-01, {"b": 1}@2001-01-02]' @? 'strict $.b';
 
+-- The Tz functions read the time zone when a statement runs, not when it is
+-- planned: 20:00 is before midnight UTC in UTC and after it in Los Angeles
+SET timezone = 'UTC';
+PREPARE path_tz AS SELECT
+  tjsonbPathExistsTz(v, p) AS path_exists,
+  tjsonbPathMatchTz(v, m) AS path_match,
+  tjsonbPathQueryArrayTz(v, p) AS query_array,
+  tjsonbPathQueryFirstTz(v, p) AS query_first
+FROM (SELECT tjsonb(jsonb '{"d": "2015-08-01T20:00:00"}',
+    timestamptz '2001-01-01') AS v,
+  jsonpath '$.d.datetime() ? (@ < "2015-08-02T00:00:00+00".datetime())' AS p,
+  jsonpath '$.d.datetime() < "2015-08-02T00:00:00+00".datetime()' AS m) t;
+EXECUTE path_tz;
+SET timezone = 'America/Los_Angeles';
+EXECUTE path_tz;
+RESET timezone;
+DEALLOCATE path_tz;
+
 -- A predicate whose answer is unknown answers no value, as on a jsonb, and a
 -- comparison suppresses the errors of its operands
 SELECT tjsonb '[{"d": "x"}@2001-01-01]' @@ '$.d.datetime() > "2002-06-01".datetime()';
