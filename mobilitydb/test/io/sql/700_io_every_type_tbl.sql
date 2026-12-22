@@ -4229,6 +4229,10 @@ SELECT MIN(length(valueN(s, 1)::text)) FROM tbl_jsonbset;
 -------------------------------------------------------------------------------
 
 SELECT jsonbset '{"{\"speed\": 10}"}' ?| ARRAY[]::text[];
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/452_tjsonb.sql
 -------------------------------------------------------------------------------
@@ -4374,6 +4378,10 @@ SELECT asText(tgeometry(tjsonb '[{"area":"Polygon((0 0,1 0,1 1,0 0))"}@2001-01-0
 SELECT asEWKT(tgeography(tjsonb '[{"area":"Polygon((4 50,5 50,5 51,4 50))"}@2001-01-01, {"area":"Point(4.5 50.5)"}@2001-01-02]', text 'area'));
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/300_npoint.sql

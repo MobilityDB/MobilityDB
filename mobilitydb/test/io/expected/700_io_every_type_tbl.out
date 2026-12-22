@@ -18295,6 +18295,10 @@ SELECT jsonbset '{"{\"speed\": 10}"}' ?| ARRAY[]::text[];
  
 (1 row)
 
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/452_tjsonb.sql
 -------------------------------------------------------------------------------
@@ -19000,6 +19004,10 @@ SELECT asEWKT(tgeography(tjsonb '[{"area":"Polygon((4 50,5 50,5 51,4 50))"}@2001
 
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/300_npoint.sql

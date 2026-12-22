@@ -330,7 +330,7 @@ CREATE FUNCTION tjsonbPathExistsTz(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT false)
 RETURNS tbool
 AS 'MODULE_PATHNAME', 'Tjsonb_path_exists_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tjsonbPathExistsOpr(tjsonb, jsonpath)
   RETURNS tbool
@@ -351,7 +351,7 @@ CREATE FUNCTION tjsonbPathMatchTz(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS tbool
 AS 'MODULE_PATHNAME', 'Tjsonb_path_match_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tjsonbPathMatchOpr(tjsonb, jsonpath)
   RETURNS tbool
@@ -383,7 +383,7 @@ CREATE FUNCTION tjsonbPathQueryArrayTz(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS tjsonb
 AS 'MODULE_PATHNAME', 'Tjsonb_path_query_array_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tjsonbPathQueryFirst(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
@@ -395,7 +395,7 @@ CREATE FUNCTION tjsonbPathQueryFirstTz(tjsonb, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS tjsonb
 AS 'MODULE_PATHNAME', 'Tjsonb_path_query_first_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 
 /*****************************************************************************/
