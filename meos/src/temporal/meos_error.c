@@ -46,8 +46,9 @@
  * the defaults the MF-JSON reader takes do, so it goes to the handler and
  * leaves the error number as it is. This is how PostgreSQL reports them: an
  * error ends the statement, while a warning is sent to the client and the log
- * and the statement goes on. In the extension, #meos_error() hands every
- * message to ereport() at its own level.
+ * and the statement goes on. The handler MobilityDB installs
+ * (mobilitydb/src/temporal/meos_handlers.c) hands every message to ereport()
+ * at its own level.
  *
  * liblwgeom reports through the same two channels, its errors and its notices
  * being routed to #meos_error() by the two handlers #meos_initialize() installs
@@ -79,10 +80,6 @@
 #include <stdarg.h>
 /* Postgres */
 #include <postgres.h>
-#if ! MEOS
-  #include "utils/elog.h"
-  #include <miscadmin.h> /* For CHECK_FOR_INTERRUPTS */
-#endif /* ! MEOS */
 /* MEOS */
 #include <meos.h>
 #include <meos_tls.h>     /* MEOS_TLS — per-thread error number (restore #815) */
@@ -190,7 +187,7 @@ meos_errno_reset(void)
 /**
  * @brief Global variable that keeps the error handler function
  */
-static void (*MEOS_ERROR_HANDLER)(int, int, const char *) = NULL;
+static error_handler_fn MEOS_ERROR_HANDLER = NULL;
 
 /* The levels a handler receives are PostgreSQL's, which #errorLevel publishes
  * under its own names */
@@ -198,7 +195,6 @@ StaticAssertDecl(MEOS_INFO == INFO && MEOS_NOTICE == NOTICE &&
   MEOS_WARNING == WARNING && MEOS_ERROR == ERROR,
   "errorLevel must state the values of the PostgreSQL message levels");
 
-#if MEOS
 /**
  * @brief Default error handler function that prints the message to stderr
  * and, for an error, records its code and exits
@@ -282,7 +278,7 @@ meos_initialize_noexit_error_handler(void)
 /**
  * @brief Global variable that keeps the interrupt handler function
  */
-static void (*MEOS_INTERRUPT_HANDLER)(void) = NULL;
+static interrupt_handler_fn MEOS_INTERRUPT_HANDLER = NULL;
 
 /**
  * @ingroup meos_setup
@@ -300,113 +296,25 @@ meos_initialize_interrupt_handler(interrupt_handler_fn handler)
   __atomic_store_n(&MEOS_INTERRUPT_HANDLER, handler, __ATOMIC_RELEASE);
   return;
 }
-#endif /* MEOS */
 
 /**
  * @brief Give a long computation the chance to be stopped between two of its
  * steps
- * @details MobilityDB answers the cancel request of the backend, and MEOS calls
- * the handler installed by #meos_initialize_interrupt_handler(), if any
+ * @details The function calls the handler installed by
+ * #meos_initialize_interrupt_handler(), if any. That of MobilityDB answers the
+ * request to cancel the query
  */
 void
 meos_check_for_interrupts(void)
 {
-#if MEOS
   interrupt_handler_fn handler =
     __atomic_load_n(&MEOS_INTERRUPT_HANDLER, __ATOMIC_ACQUIRE);
   if (handler)
     handler();
-#else
-  CHECK_FOR_INTERRUPTS();
-#endif /* MEOS */
   return;
 }
 
 /*****************************************************************************/
-
-#if ! MEOS
-/**
- * @brief Return the SQLSTATE PostgreSQL raises for an error of the class of a
- * MEOS error code
- * @details A code with no class of its own, such as
- * @p MEOS_ERR_INTERNAL_ERROR, answers the internal error XX000, the state
- * PostgreSQL gives an error raised without one
- */
-static int
-meos_errcode_sqlstate(int code)
-{
-  switch (code)
-  {
-    case MEOS_ERR_VALUE_OUT_OF_RANGE:
-      return ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE;
-    case MEOS_ERR_DATETIME_OUT_OF_RANGE:
-      return ERRCODE_DATETIME_VALUE_OUT_OF_RANGE;
-    case MEOS_ERR_DIVISION_BY_ZERO:
-      return ERRCODE_DIVISION_BY_ZERO;
-    case MEOS_ERR_INVALID_ARG_VALUE:
-      return ERRCODE_INVALID_PARAMETER_VALUE;
-    case MEOS_ERR_FEATURE_NOT_SUPPORTED:
-      return ERRCODE_FEATURE_NOT_SUPPORTED;
-    case MEOS_ERR_INDETERMINATE_COLLATION:
-      return ERRCODE_INDETERMINATE_COLLATION;
-    case MEOS_ERR_INVALID_REGULAR_EXPRESSION:
-      return ERRCODE_INVALID_REGULAR_EXPRESSION;
-    case MEOS_ERR_SYNTAX_ERROR:
-      return ERRCODE_SYNTAX_ERROR;
-    case MEOS_ERR_TEXT_INPUT:
-    case MEOS_ERR_MFJSON_INPUT:
-    case MEOS_ERR_GEOJSON_INPUT:
-      return ERRCODE_INVALID_TEXT_REPRESENTATION;
-    case MEOS_ERR_WKB_INPUT:
-      return ERRCODE_INVALID_BINARY_REPRESENTATION;
-    case MEOS_ERR_NON_NUMERIC_SQL_JSON_ITEM:
-      return ERRCODE_NON_NUMERIC_SQL_JSON_ITEM;
-    case MEOS_ERR_INVALID_ARGUMENT_FOR_SQL_JSON_DATETIME_FUNCTION:
-      return ERRCODE_INVALID_ARGUMENT_FOR_SQL_JSON_DATETIME_FUNCTION;
-    case MEOS_ERR_MORE_THAN_ONE_SQL_JSON_ITEM:
-      return ERRCODE_MORE_THAN_ONE_SQL_JSON_ITEM;
-    case MEOS_ERR_SINGLETON_SQL_JSON_ITEM_REQUIRED:
-      return ERRCODE_SINGLETON_SQL_JSON_ITEM_REQUIRED;
-    case MEOS_ERR_SQL_JSON_ARRAY_NOT_FOUND:
-      return ERRCODE_SQL_JSON_ARRAY_NOT_FOUND;
-    case MEOS_ERR_INVALID_SQL_JSON_SUBSCRIPT:
-      return ERRCODE_INVALID_SQL_JSON_SUBSCRIPT;
-    case MEOS_ERR_SQL_JSON_OBJECT_NOT_FOUND:
-      return ERRCODE_SQL_JSON_OBJECT_NOT_FOUND;
-    case MEOS_ERR_SQL_JSON_MEMBER_NOT_FOUND:
-      return ERRCODE_SQL_JSON_MEMBER_NOT_FOUND;
-    case MEOS_ERR_SQL_JSON_NUMBER_NOT_FOUND:
-      return ERRCODE_SQL_JSON_NUMBER_NOT_FOUND;
-    case MEOS_ERR_DUPLICATE_JSON_OBJECT_KEY_VALUE:
-      return ERRCODE_DUPLICATE_JSON_OBJECT_KEY_VALUE;
-    case MEOS_ERR_UNDEFINED_OBJECT:
-      return ERRCODE_UNDEFINED_OBJECT;
-    case MEOS_ERR_MEMORY_ALLOC_ERROR:
-    case MEOS_ERR_OUT_OF_MEMORY:
-      return ERRCODE_OUT_OF_MEMORY;
-    default:
-      return ERRCODE_INTERNAL_ERROR;
-  }
-}
-
-/**
- * @brief Output a message in MobilityDB
- * @details An error carries the SQLSTATE of the class of its MEOS code, so
- * that a client tells the error from its state as it does for the errors of
- * PostgreSQL. A message of a lower level accompanies an answer and keeps the
- * state PostgreSQL gives its level.
- */
-static void
-pg_error(int errlevel, int code, const char *errmsg)
-{
-  if (errlevel >= ERROR)
-    ereport(errlevel, (errcode(meos_errcode_sqlstate(code)),
-      errmsg_internal("%s", errmsg)));
-  else
-    ereport(errlevel, (errmsg_internal("%s", errmsg)));
-  return;
-}
-#endif /* ! MEOS */
 
 /**
  * @brief Variable that, while a parse saves its errors, points to the flag
@@ -454,7 +362,7 @@ meos_error_save_end(bool *previous)
 /**
  * @brief Return true when an error of the code is the refusal of a value,
  * which a parse saves
- * @details The codes are those #meos_errcode_sqlstate maps to the states an
+ * @details The codes are those MobilityDB maps to the states an
  * input function of PostgreSQL saves in an ErrorSaveContext
  */
 static bool
@@ -503,20 +411,11 @@ meos_error(int errlevel, int errcode, const char *format, ...)
     meos_errno_set(errcode);
   /* Execute the error handler function (acquire-load, paired with the
    * release-store in meos_initialize_error_handler — restore #815) */
-  void (*handler)(int, int, const char *) =
+  error_handler_fn handler =
     __atomic_load_n(&MEOS_ERROR_HANDLER, __ATOMIC_ACQUIRE);
-  if (handler)
-    handler(errlevel, errcode, buffer);
-  else
-#if MEOS
-  {
-    fprintf (stderr, "%s\n", buffer);
-    if (errlevel == ERROR)
-      exit(EXIT_FAILURE);
-  }
-#else
-    pg_error(errlevel, errcode, buffer);
-#endif /* MEOS */
+  if (! handler)
+    handler = &default_error_handler;
+  handler(errlevel, errcode, buffer);
   return;
 }
 
