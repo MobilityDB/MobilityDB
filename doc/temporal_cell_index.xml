@@ -1227,24 +1227,24 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tcell_geoToH3IndexSet">
+			<listitem xml:id="tcell_geoToH3Set">
 				<indexterm significance="normal"><primary><varname>cellset</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToH3IndexSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToH3Set</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToQuadbinSet</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToS2CellSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToS2Set</varname></primary></indexterm>
 				<para>Return the set of cells of a grid covering a geometry at the given resolution</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-geoToH3IndexSet(geometry,integer) → h3indexset
+geoToH3Set(geometry,integer) → h3indexset
 geoToQuadbinSet(geometry,integer) → quadbinset
-geoToS2CellSet(geography,integer) → s2cellset
+geoToS2Set(geography,integer) → s2cellset
 </programlisting>
 				<para>The set holds the cells that hold a point of the geometry, each point assigned to its cell as <varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname> or <varname>geoToS2Cell</varname> assigns it. It is the set a temporal cell of a trajectory takes its values from, so a cell set test against it never misses a trajectory sharing a point with the geometry. A <varname>POINT</varname> yields a single cell, a <varname>LINESTRING</varname> the cells its segments pass through, a <varname>POLYGON</varname> those of its rings together with those it encloses, and <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> values return the union of their components. A curve, a <varname>TIN</varname> or a <varname>TRIANGLE</varname>, alone or inside a collection, is refused, since a cover omitting its cells would drop a trajectory the prefilter must keep. H3 walks each segment from cell to cell across the edges of the cells, and for a polygon takes the cells holding no point of a ring whose centre the polygon holds, reading them outwards from the cells of the rings. A QUADBIN tile is bounded by two meridians and two parallels, so QUADBIN walks each segment from tile to tile and fills the rows of tiles between the boundary tiles of a polygon. An S2 cell is bounded by four arcs of great circles, the path a geodetic segment follows, so S2 walks each segment of a geography from cell to cell and reads the cube faces down the cell hierarchy for the cells a polygon encloses. This covering is the one a spatial prefilter needs, where the h3-pg function <varname>h3_polygon_to_cells</varname> answers the cells whose centre a polygon holds, which is why the name stays MobilityDB's.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7);
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- {"871fa4418ffffff"}
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"48a6227affffffff"}
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10);
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </programlisting>
 			</listitem>
@@ -1263,19 +1263,19 @@ s2cellset %= ts2cell → boolean
 </programlisting>
 				<para>Combined with the cell set constructor, the ever form answers whether a trip ever passes through a region without materialising the trajectory geometry, a conservative prefilter for the exact <varname>eIntersects</varname>, and the always form whether it stays in the region. Both rest on a kernel every grid shares.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
   th3index '871fa4418ffffff@2001-01-01';
 -- t
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10) ?=
   tquadbin '48a6227affffffff@2001-01-01';
 -- t
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
   ts2cell '47c3c3@2001-01-01';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
 -- f
 </programlisting>
@@ -1381,7 +1381,7 @@ coverCells(h3indexset,integer) → h3indexset
 coverCells(quadbinset,integer) → quadbinset
 coverCells(s2cellset,integer) → s2cellset
 </programlisting>
-				<para>The cover holds the cells that hold a point of the cell, each point assigned to its cell as <varname>latLngToCell</varname> assigns it, which is what <varname>geoToH3IndexSet</varname> states for a geometry. A trajectory passing through the cell therefore takes a cell of the cover there, so reading the values of a temporal cell this way states a cover of its trajectory at a resolution its values are not stored at, without reading the trajectory again. The resolution is the cell's own or a coarser one, and a finer one raises an error. A QUADBIN tile and an S2 cell are each exactly the union of their four children, so their cover at a coarser resolution is their ancestor there (<varname>cellToParent</varname>). The parent of an H3 cell is not its cover: the children of a hexagon do not tile it, so an H3 cell can reach cells other than its parent.</para>
+				<para>The cover holds the cells that hold a point of the cell, each point assigned to its cell as <varname>latLngToCell</varname> assigns it, which is what <varname>geoToH3Set</varname> states for a geometry. A trajectory passing through the cell therefore takes a cell of the cover there, so reading the values of a temporal cell this way states a cover of its trajectory at a resolution its values are not stored at, without reading the trajectory again. The resolution is the cell's own or a coarser one, and a finer one raises an error. A QUADBIN tile and an S2 cell are each exactly the union of their four children, so their cover at a coarser resolution is their ancestor there (<varname>cellToParent</varname>). The parent of an H3 cell is not its cover: the children of a hexagon do not tile it, so an H3 cell can reach cells other than its parent.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
 -- {"8a1f00501877fff"}

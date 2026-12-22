@@ -1225,24 +1225,24 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tcell_geoToH3IndexSet">
+			<listitem xml:id="tcell_geoToH3Set">
 				<indexterm significance="normal"><primary><varname>cellset</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToH3IndexSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToH3Set</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToQuadbinSet</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToS2CellSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToS2Set</varname></primary></indexterm>
 				<para>Devolver el conjunto de celdas de una cuadrícula que cubren una geometría en la resolución dada</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-geoToH3IndexSet(geometry,integer) → h3indexset
+geoToH3Set(geometry,integer) → h3indexset
 geoToQuadbinSet(geometry,integer) → quadbinset
-geoToS2CellSet(geography,integer) → s2cellset
+geoToS2Set(geography,integer) → s2cellset
 </programlisting>
 				<para>El conjunto contiene las celdas que contienen un punto de la geometría, asignado cada punto a su celda como lo asigna <varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname> o <varname>geoToS2Cell</varname>. Es el conjunto del que toma sus valores una celda temporal de una trayectoria, de modo que una prueba de conjunto de celdas sobre él nunca pierde una trayectoria que comparte un punto con la geometría. Un <varname>POINT</varname> produce una única celda, una <varname>LINESTRING</varname> las celdas por las que pasan sus segmentos, un <varname>POLYGON</varname> las de sus anillos junto con las que encierra, y los valores <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> devuelven la unión de sus componentes. Una curva, un <varname>TIN</varname> o un <varname>TRIANGLE</varname>, por sí solos o dentro de una colección, se rechazan, ya que una cobertura que omitiera sus celdas descartaría una trayectoria que el prefiltro debe conservar. H3 recorre cada segmento de celda en celda a través de los bordes de las celdas y, para un polígono, toma las celdas que no contienen ningún punto de un anillo y cuyo centro contiene el polígono, leyéndolas hacia fuera desde las celdas de los anillos. Una tesela QUADBIN está delimitada por dos meridianos y dos paralelos, de modo que QUADBIN recorre cada segmento de tesela en tesela y rellena las filas de teselas entre las teselas del borde de un polígono. Una celda S2 está delimitada por cuatro arcos de círculos máximos, el camino que sigue un segmento geodésico, de modo que S2 recorre cada segmento de una geografía de celda en celda y lee las caras del cubo hacia abajo en la jerarquía de celdas para obtener las celdas que encierra un polígono. Esta cobertura es la que necesita un prefiltro espacial, donde la función <varname>h3_polygon_to_cells</varname> de h3-pg devuelve las celdas cuyo centro contiene un polígono, razón por la que el nombre sigue siendo el de MobilityDB.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7);
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- {"871fa4418ffffff"}
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"48a6227affffffff"}
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10);
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </programlisting>
 			</listitem>
@@ -1261,19 +1261,19 @@ s2cellset %= ts2cell → boolean
 </programlisting>
 				<para>Combinada con el constructor del conjunto de celdas, la forma alguna vez responde si un viaje pasa alguna vez por una región sin materializar la geometría de la trayectoria, un prefiltro conservador para el <varname>eIntersects</varname> exacto, y la forma siempre si permanece en la región. Ambas descansan sobre un núcleo que comparten todas las cuadrículas.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
   th3index '871fa4418ffffff@2001-01-01';
 -- t
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10) ?=
   tquadbin '48a6227affffffff@2001-01-01';
 -- t
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
   ts2cell '47c3c3@2001-01-01';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
 -- f
 </programlisting>
@@ -1379,7 +1379,7 @@ coverCells(h3indexset,integer) → h3indexset
 coverCells(quadbinset,integer) → quadbinset
 coverCells(s2cellset,integer) → s2cellset
 </programlisting>
-				<para>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <varname>latLngToCell</varname>, que es lo que <varname>geoToH3IndexSet</varname> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<varname>cellToParent</varname>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</para>
+				<para>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <varname>latLngToCell</varname>, que es lo que <varname>geoToH3Set</varname> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<varname>cellToParent</varname>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
 -- {"8a1f00501877fff"}
