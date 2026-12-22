@@ -1,7 +1,3 @@
-# if(NOT MEOS)
-  # set(lwgeom_transform.c lwgeom_transform.c)
-# endif()
-
 # The files reaching the GEOS library, lwgeom_geos*.c, are left out of the build;
 # every other file of the geometry library references no GEOS entry point at
 # all. What the files that remain call of them is answered by
@@ -29,7 +25,6 @@ add_library(liblwgeom OBJECT
   lwgeom_api.c
   lwgeom_debug.c
   lwgeom_median.c
-  # lwgeom_topo.c
   lwgeom_transform.c
   lwgeom_wrapx.c
   lwhomogenize.c

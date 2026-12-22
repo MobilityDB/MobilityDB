@@ -178,12 +178,8 @@ add_subdirectory(port)
 if(MEOS)
   add_subdirectory(regex)
 endif()
-# add_subdirectory(storage)
 add_subdirectory(timezone)
 add_subdirectory(utils)
-
-# Uncomment the following line to see all source files included
-# message(STATUS "PGTYPES_SOURCES ${PGTYPES_SOURCES}")
 
 # Compile the source files once, as an object library, so that the archive
 # below and a self-contained static libmeos (meos/CMakeLists.txt) can both
