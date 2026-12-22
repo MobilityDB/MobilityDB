@@ -156,6 +156,7 @@ typedef enum
 /* Initialization function */
 
 extern void _PG_init(void);
+extern void mobilitydb_init_handlers(void);
 
 /* Header size in bytes for time types to read from toast */
 
