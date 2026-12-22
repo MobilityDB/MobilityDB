@@ -29,8 +29,8 @@
 #include "utils/tzparser.h"
 #include "pgtypes.h"  /* meos_strtod */
 
-#include "../../meos/include/meos_error.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_error.h"
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 // #include "access/htup_details.h"
 // #include "access/xact.h"
