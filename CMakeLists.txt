@@ -54,8 +54,6 @@ endif()
 # Specify search path for CMake modules to be loaded
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(CheckSymbolExists)
-include(CheckCXXSymbolExists)
-include(CheckCSourceRuns)
 include(CMakeDependentOption)
 
 # Windows build with MSVC
@@ -508,14 +506,6 @@ endif()
 set(CMAKE_REQUIRED_DEFINITIONS -D_GNU_SOURCE)
 check_symbol_exists(strchrnul "string.h" HAVE_STRCHRNUL)
 unset(CMAKE_REQUIRED_DEFINITIONS)
-check_symbol_exists(__get_cpuid "cpuid.h" HAVE__GET_CPUID)
-check_c_source_runs("
-#include <stdint.h>
-int main() {
-    uint64_t x = 1, r;
-    __asm__ (\"popcntq %1, %0\" : \"=r\"(r) : \"r\"(x));
-    return 0;
-}" HAVE_X86_64_POPCNTQ)
 
 #--------------------------------
 # Other dependencies
@@ -553,56 +543,11 @@ include_directories(SYSTEM ${JSON-C_INCLUDE_DIRS})
 message(STATUS "JSON-C_INCLUDE_DIRS: ${JSON-C_INCLUDE_DIRS}")
 message(STATUS "JSON-C_LIBRARIES: ${JSON-C_LIBRARIES}")
 
-#----------------------------------------------
-# Configure PostGIS with optional dependencies
-#----------------------------------------------
-
+# GDAL library, which the raster family reads and writes rasters with
 if(RASTER)
   find_package(GDAL REQUIRED)
   message(STATUS "GDAL version '${GDAL_VERSION}' found (required by RASTER)")
 endif()
-
-find_package(LibXml2)
-if(LibXml2_FOUND)
-  message(STATUS "LibXml2 version ${LIBXML2_VERSION_STRING} found")
-else()
-  message(STATUS "LibXml2 not found")
-endif()
-
-find_package(Protobuf QUIET)
-if(Protobuf_FOUND)
-  # Note that ${Protobuf_VERSION_STRING} is not set
-  if (Protobuf_INCLUDE_DIR AND EXISTS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h")
-      set(_Protobuf_VERSION_REGEX "^#define[ \t]+GOOGLE_PROTOBUF_VERSION[ \t]+([0-9]+).*$")
-      file(STRINGS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h" Protobuf_VERSION REGEX "${_Protobuf_VERSION_REGEX}")
-      if(Protobuf_VERSION MATCHES ${_Protobuf_VERSION_REGEX})
-          set(Protobuf_VERSION "${CMAKE_MATCH_1}")
-          math(EXPR Protobuf_VERSION_MAJOR "${Protobuf_VERSION} / 1000000")
-          math(EXPR Protobuf_VERSION_MINOR "${Protobuf_VERSION} / 1000 % 1000")
-          math(EXPR Protobuf_VERSION_PATCH "${Protobuf_VERSION} % 1000")
-          set(Protobuf_VERSION_STRING "${Protobuf_VERSION_MAJOR}.${Protobuf_VERSION_MINOR}.${Protobuf_VERSION_PATCH}")
-      endif()
-      message(STATUS "Protobuf version '${Protobuf_VERSION_STRING}' found")
-      unset(_Protobuf_VERSION_REGEX)
-  endif()
-else()
-  message(STATUS "Protobuf not found")
-endif()
-
-find_package(Gettext QUIET)
-if(GETTEXT_FOUND)
-  message(STATUS "GETTEXT version '${GETTEXT_VERSION_STRING}' found")
-else()
-  message(STATUS "GETTEXT not found")
-endif()
-
-find_package(ICU QUIET)
-if(ICU_FOUND)
-  message(STATUS "ICU Version '${ICU_VERSION}' found")
-else()
-  message(STATUS "ICU NOT found")
-endif()
-
 
 #-------------------------------------
 # Build either MobilityDB or MEOS
