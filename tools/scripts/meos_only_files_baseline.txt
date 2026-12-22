@@ -8,7 +8,7 @@ meos/src/pointcloud/schema_hook.c	#include <utils/memutils.h>  /* TopMemoryConte
 meos/src/temporal/doublen.c	double2_make(double a, double b)	file-scope conditional
 meos/src/temporal/doublen.c	double3_make(double a, double b, double c)	file-scope conditional
 meos/src/temporal/doublen.c	double4_make(double a, double b, double c, double d)	file-scope conditional
-meos/src/temporal/meos.c	#define USE_POSTGRES_DATES 0	file-scope conditional
+meos/src/temporal/meos.c	add_stringlist_item(_stringlist **listhead, const char *str)	file-scope conditional
 meos/src/temporal/meos.c	prng_finalize(void)	file-scope conditional
 meos/src/temporal/meos.c	proj_finalize(void)	file-scope conditional
 meos/src/temporal/meos_catalog.c	ensure_numset_type(MeosType type)	file-scope conditional
