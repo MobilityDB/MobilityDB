@@ -49,16 +49,7 @@ add_library(pg_geo OBJECT
   tspatial_tempspatialrels.c
   )
 
-# pg_geo's tgeo.c calls pc_set_handlers() under `#if POINTCLOUD`.
-# Give the target visibility into the pgpointcloud subtree headers.
+# tgeo.c calls pc_set_handlers() of libpc
 if(POINTCLOUD)
-  # tgeo.c includes pc_api.h, which includes the generated pc_config.h, which
-  # meos/src/pointcloud/CMakeLists.txt writes in the build tree, in
-  # ${CMAKE_BINARY_DIR}/pointcloud-pg/lib.
-  target_include_directories(pg_geo PRIVATE
-    ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib
-    ${CMAKE_BINARY_DIR}/pointcloud-pg/lib)
-  # Depend on the pointcloud target so pc_config.h exists before tgeo.c
-  # compiles, instead of racing it under a parallel build.
-  add_dependencies(pg_geo pointcloud)
+  target_link_libraries(pg_geo PRIVATE pointcloud_libpc)
 endif()

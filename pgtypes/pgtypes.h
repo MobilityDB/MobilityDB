@@ -54,7 +54,7 @@
  * table, so a consumer of MEOS reaches the clean names alone; the extension
  * build exports what it always has. Visibility is an ELF and Mach-O notion,
  * so Windows is left as it is, as for the protected libpc objects of
- * meos/src/pointcloud/CMakeLists.txt.
+ * pointcloud-pg/CMakeLists.txt.
  */
 #if MEOS && (defined(__GNUC__) || defined(__clang__)) && ! defined(_WIN32)
   #define PGTYPES_INTERNAL_BEGIN _Pragma("GCC visibility push(hidden)")
