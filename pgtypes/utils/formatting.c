@@ -79,7 +79,7 @@
 #include "utils/pg_locale.h"
 #include "utils/timestamp.h"
 #include "utils/palloc.h"  /* MEOS: MemoryContext + MemoryContextAllocZero (backend build) */
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 // #include "varatt.h"
 
 /* MEOS: the vendored memutils.h omits this backend global; declare it locally,
@@ -107,7 +107,7 @@ extern PGDLLIMPORT MemoryContext TopMemoryContext;
 
 #include "pgtypes.h"
 #include "pg_int.h"
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 #ifdef USE_ICU
 #include <unicode/ustring.h>

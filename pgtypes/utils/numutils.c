@@ -22,7 +22,7 @@
 #include "port/pg_bitutils.h"
 #include "utils/builtins.h"
 
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 /*
  * MEOS: MobilityDB takes the functions of this file from the server

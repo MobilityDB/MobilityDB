@@ -81,7 +81,7 @@
 #include "lwin_wkt.h"
 #include "lwin_wkt_parse.h"
 #include "lwgeom_log.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 /* MEOS: reentrant scanner API provided by the flex-generated lexer. Declared
  * here (rather than via a generated header) to avoid changing the build. */
