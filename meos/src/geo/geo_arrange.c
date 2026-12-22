@@ -73,6 +73,7 @@
 #include "postgres.h"
 /* MEOS */
 #include <meos.h>
+#include "base/meos_error_internal.h"
 #include "geo/geo_arrange.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_ival.h"

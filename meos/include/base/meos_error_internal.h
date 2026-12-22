@@ -29,20 +29,27 @@
 
 /**
  * @file
- * @brief Saving the errors of a parse instead of raising them
- * @details The twin of the ErrorSaveContext of PostgreSQL: a caller that asks
- * whether a string is a value of a type, as the item methods of a jsonpath do,
- * parses it with its errors saved and reads whether one occurred, rather than
- * having the parser raise its own error.
+ * @brief Functions of the error handling that only MEOS and the libraries
+ * vendored in it call. The public ones are in meos_error.h
  */
 
-#ifndef __MEOS_ERROR_SAVE_H__
-#define __MEOS_ERROR_SAVE_H__
+#ifndef __MEOS_ERROR_INTERNAL_H__
+#define __MEOS_ERROR_INTERNAL_H__
 
 /* C */
 #include <stdbool.h>
 
+/*
+ * Saving the errors of a parse instead of raising them, the twin of the
+ * ErrorSaveContext of PostgreSQL: a caller that asks whether a string is a
+ * value of a type, as the item methods of a jsonpath do, parses it with its
+ * errors saved and reads whether one occurred, rather than having the parser
+ * raise its own error.
+ */
 extern bool *meos_error_save_begin(bool *occurred);
 extern void meos_error_save_end(bool *previous);
 
-#endif /* __MEOS_ERROR_SAVE_H__ */
+/* Let a long computation be stopped between two of its steps */
+extern void meos_check_for_interrupts(void);
+
+#endif /* __MEOS_ERROR_INTERNAL_H__ */

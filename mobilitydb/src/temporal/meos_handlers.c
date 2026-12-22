@@ -45,6 +45,13 @@
 /* MobilityDB */
 #include "pg_temporal/temporal.h"
 
+/* The code of MEOS names the level of a message as PostgreSQL does, such as
+ * ERROR, and meos_error() reads it as MEOS_ERROR. Here ERROR is the one of the
+ * server, whose value must be the same. */
+StaticAssertDecl(MEOS_INFO == INFO && MEOS_NOTICE == NOTICE &&
+  MEOS_WARNING == WARNING && MEOS_ERROR == ERROR,
+  "the message levels of MEOS must have the values of those of PostgreSQL");
+
 /**
  * @brief Return the SQLSTATE PostgreSQL raises for an error of the class of a
  * MEOS error code

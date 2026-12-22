@@ -31,7 +31,6 @@ set(TEMPORAL_SOURCES
   meos.c
   meos_array.c
   meos_catalog.c
-  meos_error.c
   skiplist.c
   set.c
   set_aggfuncs.c

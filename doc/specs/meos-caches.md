@@ -155,7 +155,7 @@ as a cache:
 
 - **The error state**: the number of the last error (`MEOS_ERR_NO`) and the
   flag a parse saving its errors sets (`MEOS_ERROR_SAVE`), in
-  `meos/src/temporal/meos_error.c`.
+  `meos/src/base/meos_error.c`.
 - **The result of the WKT parser** (`global_parser_result`,
   `postgis/liblwgeom/lwin_wkt.h`), which one parse fills and reads.
 - **The arrays of one clipping** (`events`, `intervals`, `periods`,
