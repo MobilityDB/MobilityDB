@@ -107,7 +107,6 @@ include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-add_subdirectory("${CMAKE_SOURCE_DIR}/postgis/libpgcommon" "postgis")
 
 # MEOS
 include_directories("${CMAKE_SOURCE_DIR}/meos/include")
@@ -117,10 +116,7 @@ include_directories("pg_include")
 add_subdirectory("src")
 
 # Must be after add_library
-if(CMAKE_GENERATOR STREQUAL "Unix Makefiles" OR CMAKE_GENERATOR STREQUAL "Ninja")
-  # Disable all warnings on embeded code from PostgreSQL and PostGIS
-  target_compile_options(libpgcommon PRIVATE "-w")
-elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
+if(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
   # Enable all warnings on MobilityDB
   target_compile_options(pg_temporal PRIVATE "/W4")
   target_compile_options(pg_geo PRIVATE "/W4")
