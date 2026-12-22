@@ -58,30 +58,6 @@ include(CheckCXXSymbolExists)
 include(CheckCSourceRuns)
 include(CMakeDependentOption)
 
-#-------------------------------------
-# RPATH settings
-# https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-#-------------------------------------
-
-# use, i.e. don't skip the full RPATH for the build tree
-# set(CMAKE_SKIP_BUILD_RPATH FALSE)
-
-# when building, don't use the install RPATH already
-# (but later on when installing)
-# set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
-
-# set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-
-# add the automatically determined parts of the RPATH
-# which point to directories outside the build tree to the install RPATH
-# set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-
-# the RPATH to be used when installing, but only if it's not a system directory
-# list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
-# if("${isSystemDir}" STREQUAL "-1")
-    # set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-# endif("${isSystemDir}" STREQUAL "-1")
-
 # Windows build with MSVC
 
 if(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
@@ -445,13 +421,6 @@ if(NOT HAS_FFSL)
   add_definitions(-DNO_FFSL)
 endif()
 
-# TODO
-# Reentrant (_r) functions for POSIX hash table management (e.g. hsearch)
-# check_symbol_exists("hsearch_r" "search.h" HAS_HSEARCH_R)
-# if(NOT HAS_HSEARCH_R)
-  # add_definitions(-DNO_HSEARCH_R)
-# endif()
-
 # Added to build on Windows to avoid the error 'M_PI': undeclared identifier
 add_compile_definitions(_USE_MATH_DEFINES)
 
@@ -479,9 +448,6 @@ if(CMAKE_COMPILER_IS_GNUCC)
     "$<$<COMPILE_LANGUAGE:C>:-std=gnu1x>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-int>")
-  # -Wno-strict-aliasing was removed to access directly PostGIS points
-  # See file tpoint_spatialfuncs.h
-  # add_definitions(-Wall -Wextra -std=gnu1x -Wno-unused-parameter)
   # Code coverage
   if(WITH_COVERAGE)
     message(STATUS "Generating code coverage")
@@ -603,7 +569,6 @@ else()
   message(STATUS "LibXml2 not found")
 endif()
 
-# find_package(Protobuf REQUIRED)
 find_package(Protobuf QUIET)
 if(Protobuf_FOUND)
   # Note that ${Protobuf_VERSION_STRING} is not set
