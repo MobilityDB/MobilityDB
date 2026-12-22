@@ -118,7 +118,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the handlers for initializing the liblwgeom library (and libpc.a when POINTCLOUD=ON, and the raster core when RASTER=ON) </p>
-<dl class="section note"><dt>Note</dt><dd>libMobilityDB-1.4.so and pointcloud-1.2.so each carry a copy of libpc.a. The calls of this library bind to its own copy, which <a class="el" href="meos_2src_2pointcloud_2CMakeLists_8txt.html">meos/src/pointcloud/CMakeLists.txt</a> gives protected visibility, while the calls of pointcloud-1.2.so bind to this copy when this library is loaded first, its <code>_PG_init</code> included, which then installs the handlers of pgPointCloud in this copy. The handlers installed here report at the levels pgPointCloud's own report, errors at ERROR, warnings at WARNING and information at NOTICE, so that a message of libpc reads the same whichever library is loaded first. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>libMobilityDB-1.4.so and pointcloud-1.2.so each carry a copy of libpc.a. The calls of this library bind to its own copy, which pointcloud-pg/CMakeLists.txt gives protected visibility, while the calls of pointcloud-1.2.so bind to this copy when this library is loaded first, its <code>_PG_init</code> included, which then installs the handlers of pgPointCloud in this copy. The handlers installed here report at the levels pgPointCloud's own report, errors at ERROR, warnings at WARNING and information at NOTICE, so that a message of libpc reads the same whichever library is loaded first. </dd></dl>
 
 </div>
 </div>
