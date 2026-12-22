@@ -229,28 +229,8 @@ if(RASTER)
   target_link_libraries(${MOBILITYDB_LIB_NAME} ${GDAL_LIBRARY})
 endif()
 if(POINTCLOUD)
-  # The pointcloud OBJECT library can't propagate its link requirements
-  # directly through $<TARGET_OBJECTS:…>, so we duplicate the libpc.a
-  # static link (plus its xml2/z deps) here. See
-  # meos/src/pointcloud/CMakeLists.txt for where libpc.a is located.
-  #
-  # libpc.a and PostGIS's liblwgeom both once defined stringbuffer.c's symbols
-  # (shared upstream origin). That duplication needed a GNU-ld-only
-  # --allow-multiple-definition hack that Apple ld64 rejects; it is now resolved
-  # at the source level (meos/src/pointcloud/CMakeLists.txt compiles libpc's
-  # stringbuffer.c reduced to the two symbols PostGIS does not export), so the
-  # link carries one definition of every symbol
-  # and needs no such flag — which is what lets the -DALL build link under Apple
-  # ld64, not just GNU ld.
-  target_link_libraries(${MOBILITYDB_LIB_NAME}
-    pointcloud_libpc)
-  # If the pgPointCloud subtree was built --with-lazperf=DIR, the
-  # shim's pgsql_compat.c references lazperf_(un)compress_from_*compressed.
-  # Pull in liblazperf.a (and stdc++ for its C++ base) when present.
-  if(EXISTS ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a)
-    target_link_libraries(${MOBILITYDB_LIB_NAME}
-      ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a stdc++)
-  endif()
+  # The object library cannot pass on what it links to
+  target_link_libraries(${MOBILITYDB_LIB_NAME} pointcloud_libpc)
 endif()
 if(WIN32)
   message(STATUS "Adding PostGIS as a target link library")
