@@ -18930,6 +18930,10 @@ SELECT asText(jsonpathFromText('lax $.a.**{1 to last}'));
 
 \set VERBOSITY terse
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/454_tjsonb_jsonfuncs.sql

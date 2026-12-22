@@ -26,17 +26,24 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-"""Check that every SQL function of the extensions declares IMMUTABLE.
+"""Check that every SQL function of the extensions declares the volatility it
+needs: STABLE for the few listed here, IMMUTABLE for every other one.
 
 Why
 ---
-A MobilityDB function answers from its arguments and from the reference data
-it reads: the ways of a network point, the schema of a point cloud
-identifier, the raster a tile names, the session timezone. Each is IMMUTABLE,
-as geometry(npoint) is although it reads the ways table. PostgreSQL gives a
-function stating no volatility the class VOLATILE, so a definition that omits
-the clause is VOLATILE without anyone having decided it.
+PostgreSQL evaluates an IMMUTABLE function of constants once, when it plans
+the query, and keeps the result in the plan. It also lets an index store the
+result. Both are wrong for a function whose result changes with the session
+time zone, with a row of a table or with a file: a prepared statement answers
+the old result, and an index misses rows or returns rows that do not match.
+Such a function is STABLE.
 
+A function that reads reference data through a value of its type is IMMUTABLE
+all the same, so that an index can use it: geometry(npoint) reads the ways
+table, for instance.
+
+PostgreSQL gives a function stating no volatility the class VOLATILE, so a
+definition that omits the clause is VOLATILE without anyone having decided it.
 A trigger function is the one exception, and it is read from the definition
 itself: PL/pgSQL refuses an INSERT, UPDATE or DELETE inside a function that is
 not VOLATILE, and a trigger runs on a table, never in a query.
@@ -47,7 +54,7 @@ Every CREATE FUNCTION statement of the scanned files, delimited by the
 semicolon that ends it outside a quoted string, a dollar-quoted body and a
 comment, since a PL/pgSQL body holds semicolons of its own. Its volatility is
 read outside its body, where the clauses are. The statement passes when it
-returns trigger or states IMMUTABLE and no other class.
+returns trigger or states the class it needs and no other.
 
 Scope
 -----
@@ -74,6 +81,26 @@ CREATE = re.compile(r"\A\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([\w.]+)",
                     re.I)
 RETURNS_TRIGGER = re.compile(r"\bRETURNS\s+trigger\b", re.I)
 VOLATILITY = re.compile(r"\b(IMMUTABLE|STABLE|VOLATILE)\b", re.I)
+
+# The functions whose result changes while their arguments do not. A new one is
+# added here with its reason.
+STABLE_FUNCTIONS = frozenset({
+    # They read the session time zone, as jsonb_path_exists_tz and the other
+    # _tz functions of PostgreSQL, which are STABLE too
+    "jsonbPathExistsTz",
+    "jsonbPathMatchTz",
+    "jsonbPathQueryTz",
+    "jsonbPathQueryArrayTz",
+    "jsonbPathQueryFirstTz",
+    # They read the schema a pcid names from the schema tables
+    "pointCloudSchemaSRID",
+    "pointCloudSchemaCompression",
+    "pointCloudSchemaNDims",
+})
+# A function taking the path of a file reads that file. The argument tells it,
+# since its name also names the form that takes a raster.
+READS_FILE = re.compile(r"\bpath\s+text\b(?!\s*\[)", re.I)
+
 DOLLAR = re.compile(r"\$(\w*)\$")
 
 
@@ -143,9 +170,9 @@ def statements(text):
 
 def scan(path: Path):
     """Return the number of functions @p path defines and the (line, name,
-    finding) of each whose volatility is not IMMUTABLE, each statement read
-    as #statements delimits it, as #scan of check_doxygen_groups.py reads the
-    blocks #comment_blocks delimits."""
+    finding) of each whose volatility is not the one it needs, each statement
+    read as #statements delimits it, as #scan of check_doxygen_groups.py reads
+    the blocks #comment_blocks delimits."""
     text = path.read_text(encoding="utf-8", errors="replace")
     count = 0
     findings: list[tuple[int, str, str]] = []
@@ -157,17 +184,20 @@ def scan(path: Path):
         if RETURNS_TRIGGER.search(clauses):
             continue
         stated = {v.upper() for v in VOLATILITY.findall(clauses)}
-        if stated == {"IMMUTABLE"}:
+        needed = ("STABLE" if match.group(1) in STABLE_FUNCTIONS or
+                  READS_FILE.search(clauses) else "IMMUTABLE")
+        if stated == {needed}:
             continue
         what = ("states no volatility, so PostgreSQL makes it VOLATILE"
                 if not stated else "declares " + " and ".join(sorted(stated)))
+        what += f", and needs {needed}"
         findings.append((line, match.group(1), what))
     return count, findings
 
 
 def main() -> int:
-    """Report each function of the scanned files that does not declare
-    IMMUTABLE, with the guard against reading nothing of #main of
+    """Report each function of the scanned files that does not declare the
+    volatility it needs, with the guard against reading nothing of #main of
     check_doxygen_groups.py."""
     functions = 0
     files = 0
@@ -190,13 +220,15 @@ def main() -> int:
         return 1
     if failures:
         print(f"\nERROR: {failures} of {functions} functions over {files} files "
-              "do not declare IMMUTABLE.", file=sys.stderr)
+              "do not declare the volatility they need.",
+              file=sys.stderr)
         print("Declare the function LANGUAGE <C|SQL> IMMUTABLE STRICT PARALLEL "
-              "SAFE, as every function of the extensions is; only a function "
-              "returning trigger is VOLATILE.", file=sys.stderr)
+              "SAFE. If its result changes with the session time zone, a table "
+              "or a file, declare it STABLE and add it to STABLE_FUNCTIONS.",
+              file=sys.stderr)
         return 1
-    print(f"OK: {functions} functions over {files} files declare IMMUTABLE or "
-          "return trigger.")
+    print(f"OK: {functions} functions over {files} files declare the "
+          "volatility they need or return trigger.")
     return 0
 
 
