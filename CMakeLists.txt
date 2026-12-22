@@ -587,8 +587,11 @@ endif()
 # Build either MobilityDB or MEOS
 #-------------------------------------
 
+# The vendored libraries
+add_subdirectory(core-math)
 add_subdirectory(pgtypes)
 add_subdirectory(postgis)
+
 add_subdirectory(meos)
 if(NOT MEOS)
   add_subdirectory(mobilitydb)
