@@ -18,6 +18,16 @@ SELECT ST_AsText(round(orientedEnvelope(geometry 'Polygon((0 0,3 4,-1 7,-4 3,0 0
 SELECT ST_AsText(orientedEnvelope(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'));
 SELECT round(ST_Area(orientedEnvelope(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'))::numeric, 6);
 
+-- Each side of the envelope of a circle whose tangents are not doubles lies
+-- at or past the double nearest its tangent on the outside, so no point of
+-- the circle lies outside it
+SELECT ST_XMin(e) <= 0.0036493406780965685::float8 AND
+  ST_YMin(e) <= 0.003744340678096568::float8 AND
+  ST_XMax(e) >= 0.009836659321903432::float8 AND
+  ST_YMax(e) >= 0.009931659321903432::float8
+FROM (SELECT orientedEnvelope(geometry
+  'Circularstring(0.003765 0.006,0.009721 0.007676,0.003765 0.006)') AS e) t;
+
 -- The hull of a point is that point, and of collinear points their segment
 SELECT ST_AsText(round(convexHull(geometry 'Point(1 2)'), 6));
 SELECT ST_AsText(round(convexHull(geometry 'Multipoint(0 0,1 1,2 2)'), 6));
