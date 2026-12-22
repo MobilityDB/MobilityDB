@@ -21,7 +21,7 @@
 -- of about 400 m at headings every 15 degrees; the region is a square of
 -- 1e-6 degree centred on the vertex, which the segment passes through.
 WITH cell(c) AS (
-  SELECT latLngToCell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
+  SELECT geoToH3Cell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
 vertex(v) AS (
   SELECT (dp).geom FROM cell, ST_DumpPoints(ST_ExteriorRing(cellToBoundary(c))) dp
   WHERE (dp).path[1] > 1),
@@ -48,7 +48,7 @@ FROM cases;
 -- of the edge; the regions are the six neighbours, so a segment on an edge
 -- touches the neighbour across it.
 WITH cell(c) AS (
-  SELECT latLngToCell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
+  SELECT geoToH3Cell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
 ring(g) AS (
   SELECT ST_ExteriorRing(cellToBoundary(c)) FROM cell),
 edge(a, b) AS (
@@ -136,7 +136,7 @@ WITH strip(g, a, b) AS (
   FROM (SELECT geometry 'SRID=4326;POINT(11.00 55.00)' AS a,
     geometry 'SRID=4326;POINT(11.06 55.03)' AS b) ab)
 SELECT count(*) AS samples,
-  bool_and(latLngToCell(ST_LineInterpolatePoint(ST_MakeLine(a, b), i / 1000.0), 10)
+  bool_and(geoToH3Cell(ST_LineInterpolatePoint(ST_MakeLine(a, b), i / 1000.0), 10)
     <@ geoToH3Set(g, 10)) AS axis_covered
 FROM strip, generate_series(1, 999) AS i;
 
@@ -147,12 +147,12 @@ FROM strip, generate_series(1, 999) AS i;
 -- The cell of resolution 9 holding the centre of a base pentagon is a
 -- pentagon, since a pentagon keeps its centre at every finer resolution
 SELECT numValues(h3CellToVertexes(
-  latLngToCell(cellToPoint(h3index '8009fffffffffff'), 9))) AS vertexes;
+  geoToH3Cell(cellToPoint(h3index '8009fffffffffff'), 9))) AS vertexes;
 
 -- Its centre and each of its vertices crossed by segments of about 400 m at
 -- headings every 15 degrees
 WITH cell(c) AS (
-  SELECT latLngToCell(cellToPoint(h3index '8009fffffffffff'), 9)),
+  SELECT geoToH3Cell(cellToPoint(h3index '8009fffffffffff'), 9)),
 anchor(v) AS (
   SELECT cellToPoint(c) FROM cell
   UNION ALL

@@ -4175,7 +4175,7 @@ SELECT th3indexFromMFJSON(regexp_replace(asMFJSON(
 
 WITH ais(mmsi, temp) AS (
   SELECT mmsi,
-    th3indexSeq(array_agg(th3index(latLngToCell(geom, 10), t) ORDER BY t))
+    th3indexSeq(array_agg(th3index(geoToH3Cell(geom, 10), t) ORDER BY t))
   FROM tbl_ais_instant GROUP BY mmsi )
 SELECT count(*) FROM ais WHERE asMFJSON(temp)::jsonb IS NULL;
 -------------------------------------------------------------------------------
@@ -4229,6 +4229,10 @@ SELECT MIN(length(valueN(s, 1)::text)) FROM tbl_jsonbset;
 -------------------------------------------------------------------------------
 
 SELECT jsonbset '{"{\"speed\": 10}"}' ?| ARRAY[]::text[];
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/452_tjsonb.sql
 -------------------------------------------------------------------------------
@@ -4353,6 +4357,10 @@ SELECT asText(jsonpath '$."key with space"') = (jsonpath '$."key with space"')::
 SELECT asText(jsonpathFromText('lax $.a.**{1 to last}'));
 \set VERBOSITY terse
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/454_tjsonb_jsonfuncs.sql
@@ -4370,6 +4378,10 @@ SELECT asText(tgeometry(tjsonb '[{"area":"Polygon((0 0,1 0,1 1,0 0))"}@2001-01-0
 SELECT asEWKT(tgeography(tjsonb '[{"area":"Polygon((4 50,5 50,5 51,4 50))"}@2001-01-01, {"area":"Point(4.5 50.5)"}@2001-01-02]', text 'area'));
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/300_npoint.sql
@@ -6243,13 +6255,13 @@ FROM (SELECT p, z, tquadbin(p, z) AS c FROM (VALUES
   AS v(p, z)) AS q,
   generate_series(timestamptz '2001-01-01 00:00:30',
     timestamptz '2001-01-01 23:59:30', interval '1 minute') AS t;
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asText(atStbox(tquadbin(quadbinTileToCell(0, 0, 1), timestamptz '2001-01-01'),
@@ -8130,11 +8142,11 @@ FROM (VALUES (true), (false)) t(b);
 SELECT b, asText(ts2cell(tgeogpoint
   'SRID=4326;[Point(-135 -10)@2001-01-01, Point(-91 -0.5)@2001-01-02]', 3, b))
 FROM (VALUES (true), (false)) t(b);
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(geoToS2Cell(geography 'Point(0 0)', 30), timestamptz '2001-01-01'),
   ts2cell(geoToS2Cell(geography 'Point(180 0)', 30),
     timestamptz '2001-01-01')));
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeompoint, 6);

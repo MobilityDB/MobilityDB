@@ -259,22 +259,22 @@ ALTER TRIGGER pointcloud_formats_stated ON pointcloud_formats
 
 /* Answer what a pcid names without a value of that schema in hand and without
  * exposing the table layout. The schema is resolved as a value of it is, from
- * these rows and else from pgPointCloud's pointcloud_formats, as the route of
- * a network point is resolved from the ways table. A pcid no schema names
- * answers NULL. */
+ * these rows and else from pgPointCloud's pointcloud_formats, and a statement
+ * reads it as its catalogs state it when it starts, so the functions are
+ * STABLE. A pcid no schema names answers NULL. */
 
 CREATE FUNCTION pointCloudSchemaSRID(pcid integer) RETURNS integer
   AS 'MODULE_PATHNAME', 'Pointcloud_schema_srid'
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION pointCloudSchemaCompression(pcid integer) RETURNS text
   AS 'MODULE_PATHNAME', 'Pointcloud_schema_compression'
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /* A schema every dimension of which is inactive answers 0 */
 CREATE FUNCTION pointCloudSchemaNDims(pcid integer) RETURNS integer
   AS 'MODULE_PATHNAME', 'Pointcloud_schema_ndims'
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /* Mark both catalogs as configuration tables so that pg_dump preserves the
  * schemas a user registers, as the geopose_frames registry does. */

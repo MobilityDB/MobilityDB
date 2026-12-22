@@ -1,19 +1,19 @@
--- Static-geometry → H3 cell / cell set: latLngToCell, geoToH3Set,
+-- Static-geometry → H3 cell / cell set: geoToH3Cell, geoToH3Set,
 -- and the eEqual cell-set prefilter.  Covers every WKT/GSERIALIZED
 -- geometry type the kernel supports.
 -------------------------------------------------------------------------------
--- POINT → single cell  (latLngToCell)
+-- POINT → single cell  (geoToH3Cell)
 -------------------------------------------------------------------------------
 -- Brussels city center (lat 50.85, lng 4.35), resolution 7
-SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 7);
-  latlngtocell   
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(4.35 50.85)', 7);
+   geotoh3cell   
 -----------------
  871fa4418ffffff
 (1 row)
 
 -- Same point at resolution 0 (coarse) gives a base cell
-SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 0);
-  latlngtocell   
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(4.35 50.85)', 0);
+   geotoh3cell   
 -----------------
  801ffffffffffff
 (1 row)
@@ -21,13 +21,13 @@ SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 0);
 -- A geometry other than a point, an empty point and a resolution outside 0 to
 -- 15 are refused (geoToH3Set covers any geometry)
 /* Errors */
-SELECT latLngToCell(geometry 'SRID=4326;LINESTRING(4.35 50.85, 4.36 50.86)', 7);
+SELECT geoToH3Cell(geometry 'SRID=4326;LINESTRING(4.35 50.85, 4.36 50.86)', 7);
 ERROR:  Only point geometries accepted
-SELECT latLngToCell(geometry 'SRID=4326;POINT EMPTY', 7);
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT EMPTY', 7);
 ERROR:  Only non-empty geometries accepted
-SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', 16);
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(4.35 50.85)', 16);
 ERROR:  The resolution must be between 0 and 15
-SELECT latLngToCell(geometry 'SRID=4326;POINT(4.35 50.85)', -1);
+SELECT geoToH3Cell(geometry 'SRID=4326;POINT(4.35 50.85)', -1);
 ERROR:  The resolution must be between 0 and 15
 -------------------------------------------------------------------------------
 -- POINT → single-element set  (geoToH3Set)
@@ -68,13 +68,13 @@ SELECT numvalues(
  t
 (1 row)
 
--- THE COVER HOLDS THE CELL OF EVERY POINT ON THE LINE, the cell latLngToCell
+-- THE COVER HOLDS THE CELL OF EVERY POINT ON THE LINE, the cell geoToH3Cell
 -- assigns it, since the segments are walked from cell to cell. Read at a
 -- resolution fine enough for a cell to be crossed between two samples.
 WITH line(g) AS (
   VALUES (geometry 'SRID=4326;LINESTRING(4.30 50.80, 4.45 50.90)')),
 samples AS (
-  SELECT latLngToCell(ST_LineInterpolatePoint(g, i / 500.0), 11) AS cell,
+  SELECT geoToH3Cell(ST_LineInterpolatePoint(g, i / 500.0), 11) AS cell,
     geoToH3Set(g, 11) AS cover
   FROM line, generate_series(0, 500) AS i)
 SELECT bool_and(cell <@ cover) FROM samples;
@@ -145,13 +145,13 @@ WITH geo(name, g, resmin, resmax) AS (VALUES
 cases AS (
   SELECT name, g, res, ST_XMax(b) - ST_XMin(b) AS dx, ST_YMax(b) - ST_YMin(b) AS dy
   FROM geo, generate_series(resmin, resmax) AS res,
-    LATERAL (SELECT cellToBoundary(latLngToCell(ST_Centroid(g), res)) AS b) AS c),
+    LATERAL (SELECT cellToBoundary(geoToH3Cell(ST_Centroid(g), res)) AS b) AS c),
 cand AS (
   SELECT DISTINCT name, res, n.c
   FROM cases,
     generate_series(0, ceil((ST_XMax(g) - ST_XMin(g) + 2 * dx) / (dx / 4))::int) AS i,
     generate_series(0, ceil((ST_YMax(g) - ST_YMin(g) + 2 * dy) / (dy / 4))::int) AS j,
-    LATERAL unnest(gridDisk(latLngToCell(ST_SetSRID(ST_MakePoint(
+    LATERAL unnest(gridDisk(geoToH3Cell(ST_SetSRID(ST_MakePoint(
       ST_XMin(g) - dx + i * dx / 4, ST_YMin(g) - dy + j * dy / 4), 4326), res), 1))
       AS n(c)),
 shared AS (
@@ -221,11 +221,11 @@ WITH c(cell, res) AS (VALUES
 -- that construction, and the grid answers for where the construction landed
 -- rather than for the boundary.
 reached AS (
-  SELECT DISTINCT c.cell, c.res, latLngToCell(ST_LineInterpolatePoint(
+  SELECT DISTINCT c.cell, c.res, geoToH3Cell(ST_LineInterpolatePoint(
     ST_Boundary(cellToBoundary(c.cell)), s / 10000.0), c.res) AS x
   FROM c, generate_series(0, 10000) AS s
   UNION
-  SELECT DISTINCT c.cell, c.res, latLngToCell(
+  SELECT DISTINCT c.cell, c.res, geoToH3Cell(
     (ST_DumpPoints(ST_Boundary(cellToBoundary(c.cell)))).geom, c.res)
   FROM c),
 cover AS (

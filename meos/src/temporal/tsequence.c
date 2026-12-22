@@ -3592,7 +3592,12 @@ intersection_tcontseq_tdiscseq(const TSequence *seq1, const TSequence *seq2,
     if (DatumGetTimestampTz(seq1->period.upper) < inst->t)
       break;
   }
-  assert(ninsts > 0);
+  /* The periods may overlap while no instant lies in the continuous sequence */
+  if (ninsts == 0)
+  {
+    pfree(instants1); pfree(instants2);
+    return false;
+  }
   *inter1 = tsequence_make_free(instants1, ninsts, true, true, DISCRETE,
     MERGE_NO);
   *inter2 = tsequence_make(instants2, ninsts, true, true, DISCRETE, MERGE_NO);

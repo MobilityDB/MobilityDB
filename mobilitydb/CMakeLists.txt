@@ -76,26 +76,8 @@ if(DEBUG_SELECTIVITY)
 endif()
 
 #-------------------------------------
-# Get PostgreSQL Version
+# PostgreSQL and PostGIS
 #-------------------------------------
-
-# Find PostgreSQL
-# Minimum supported version is 16. Older versions (14, 15) carry an
-# accumulating maintenance burden (per-version conditional code, allocator
-# differences exposed by the PG14/15 backend) that no longer pays off;
-# PostgreSQL 14 reaches end-of-life on 2026-11-12. The build fails clearly
-# here rather than letting the host pretend to be supported and crashing
-# later in fixtures.
-set(PG_MIN_MAJOR_VERSION "16")
-set(PG_MAX_MAJOR_VERSION "19")
-find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
-   POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
-  message(FATAL_ERROR
-    "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
-    "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
-    "${POSTGRESQL_PG_CONFIG}.")
-endif()
 
 include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
 if(WIN32)
@@ -108,23 +90,7 @@ if(WIN32)
 endif()
 
 # MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
 add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#-------------------------------------
-# Get PostGIS Version
-#-------------------------------------
-
-find_package(POSTGIS REQUIRED)
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
 add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 
 #--------------------------------
@@ -135,16 +101,12 @@ add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
 
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
-
 # Embed PostGIS
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
 include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
 include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-# add_subdirectory("${CMAKE_SOURCE_DIR}/postgis" "postgis")
 add_subdirectory("${CMAKE_SOURCE_DIR}/postgis/libpgcommon" "postgis")
 
 # MEOS
@@ -157,37 +119,24 @@ add_subdirectory("src")
 # Must be after add_library
 if(CMAKE_GENERATOR STREQUAL "Unix Makefiles" OR CMAKE_GENERATOR STREQUAL "Ninja")
   # Disable all warnings on embeded code from PostgreSQL and PostGIS
-  # target_compile_options(liblwgeom PRIVATE "-w")
   target_compile_options(libpgcommon PRIVATE "-w")
-  # target_compile_options(ryu PRIVATE "-w")
 elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
-  # Disable all warnings on embeded code from PostgreSQL and PostGIS
-  # target_compile_options(liblwgeom PRIVATE "/W0")
-  # target_compile_options(libpgcommon PRIVATE "/W0")
-  # target_compile_options(ryu PRIVATE "/W0")
-  # Enable all warnings on MEOS and MobilityDB
-  # target_compile_options(temporal PRIVATE "/W4")
-  # target_compile_options(geo PRIVATE "/W4")
+  # Enable all warnings on MobilityDB
   target_compile_options(pg_temporal PRIVATE "/W4")
   target_compile_options(pg_geo PRIVATE "/W4")
   if(CBUFFER)
-    # target_compile_options(cbuffer PRIVATE "/W4")
     target_compile_options(pg_cbuffer PRIVATE "/W4")
   endif()
   if(H3)
-    # target_compile_options(h3 PRIVATE "/W4")
     target_compile_options(pg_h3 PRIVATE "/W4")
   endif()
   if(JSON)
-    # target_compile_options(json PRIVATE "/W4")
     target_compile_options(pg_json PRIVATE "/W4")
   endif()
   if(NPOINT)
-    # target_compile_options(npoint PRIVATE "/W4")
     target_compile_options(pg_npoint PRIVATE "/W4")
   endif()
   if(POSE)
-    # target_compile_options(pose PRIVATE "/W4")
     target_compile_options(pg_pose PRIVATE "/W4")
   endif()
   if(QUADBIN)
@@ -195,7 +144,6 @@ elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
     target_compile_options(pg_quadbin PRIVATE "/W4")
   endif()
   if(RGEO)
-    # target_compile_options(rgeo PRIVATE "/W4")
     target_compile_options(pg_rgeo PRIVATE "/W4")
   endif()
   if(S2CELL)
@@ -207,42 +155,6 @@ endif()
 #--------------------------------
 # Build MobilityDB library
 #--------------------------------
-
-# MEOS
-# set(PROJECT_OBJECTS "$<TARGET_OBJECTS:temporal>")
-# set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:geo>")
-# if(CBUFFER)
-  # message(STATUS "Including circular buffers")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:cbuffer>")
-# endif()
-# if(H3)
-  # message(STATUS "Including temporal H3 index (MEOS objects)")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:h3>")
-# endif()
-# if(JSON)
-  # message(STATUS "Including JSON types")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:json>")
-# endif()
-# if(NPOINT)
-  # message(STATUS "Including network points")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:npoint>")
-# endif()
-# if(POINTCLOUD)
-  # message(STATUS "Including pgpointcloud temporal types")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pointcloud>")
-# endif()
-# if(POSE)
-  # message(STATUS "Including geoposes")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pose>")
-# endif()
-# if(QUADBIN)
-  # message(STATUS "Including temporal CARTO quadbin index (MEOS objects)")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:quadbin>")
-# endif()
-# if(RGEO)
-  # message(STATUS "Including rigid geometries")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:rgeo>")
-# endif()
 
 # MobilityDB
 set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_temporal>")
@@ -368,9 +280,6 @@ if(MEST)
   add_custom_target(mobilitydb_mest_sql ALL DEPENDS ${CMAKE_BINARY_DIR}/${MOBILITYDB_MEST_EXTENSION_FILE})
   add_custom_target(mobilitydb_mest_control ALL DEPENDS ${CMAKE_BINARY_DIR}/mobilitydb_mest.control)
 endif()
-
-# add_custom_target(datagen_sql ALL DEPENDS ${CMAKE_BINARY_DIR}/${MOBILITYDB_DATAGEN_EXTENSION_FILE})
-# add_custom_target(datagen_control ALL DEPENDS ${CMAKE_BINARY_DIR}/datagen/mobilitydb_datagen.control)
 
 install(
   FILES "${CMAKE_BINARY_DIR}/mobilitydb.control" "${CMAKE_BINARY_DIR}/${MOBILITYDB_EXTENSION_FILE}"

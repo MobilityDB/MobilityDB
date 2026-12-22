@@ -165,6 +165,18 @@ SELECT _mobdb_span_joinsel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regcla
  t
 (1 row)
 
+SELECT to_regprocedure('taggstate_serialize(internal)')::text;
+        to_regprocedure        
+-------------------------------
+ taggstate_serialize(internal)
+(1 row)
+
+SELECT to_regprocedure('taggstate_deserialize(bytea, internal)')::text;
+            to_regprocedure            
+---------------------------------------
+ taggstate_deserialize(bytea,internal)
+(1 row)
+
 SELECT COUNT(*) FROM (
   SELECT k % 10, spanUnion(i) AS a, spansetUnion(i) AS b
   FROM tbl_intspanset GROUP BY 1) AS t
@@ -214,7 +226,7 @@ SELECT COUNT(*) FROM (
 SELECT p.oid::regprocedure, obj_description(p.oid, 'pg_proc')
   FROM pg_proc p
   WHERE obj_description(p.oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%'
-    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass)?(,|$)'
+    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass|internal|bytea)?(,|$)'
   ORDER BY p.oid::regprocedure::text;
                            oid                            |                                         obj_description                                         
 ----------------------------------------------------------+-------------------------------------------------------------------------------------------------
@@ -247,5 +259,7 @@ SELECT p.oid::regprocedure, obj_description(p.oid, 'pg_proc')
  spanunion(floatspanset)                                  | Deprecated, removed in MobilityDB 1.5: use spansetUnion(floatspanset)
  spanunion(intspanset)                                    | Deprecated, removed in MobilityDB 1.5: use spansetUnion(intspanset)
  spanunion(tstzspanset)                                   | Deprecated, removed in MobilityDB 1.5: use spansetUnion(tstzspanset)
-(29 rows)
+ taggstate_deserialize(bytea,internal)                    | Deprecated, removed in MobilityDB 1.5: use temporalAggDeserialize(bytea, internal)
+ taggstate_serialize(internal)                            | Deprecated, removed in MobilityDB 1.5: use temporalAggSerialize(internal)
+(31 rows)
 

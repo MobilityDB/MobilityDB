@@ -73,6 +73,10 @@ SELECT _mobdb_span_sel('tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::r
 SELECT _mobdb_span_joinsel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator) =
   spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator);
 
+SELECT to_regprocedure('taggstate_serialize(internal)')::text;
+
+SELECT to_regprocedure('taggstate_deserialize(bytea, internal)')::text;
+
 SELECT COUNT(*) FROM (
   SELECT k % 10, spanUnion(i) AS a, spansetUnion(i) AS b
   FROM tbl_intspanset GROUP BY 1) AS t
@@ -105,5 +109,5 @@ SELECT COUNT(*) FROM (
 SELECT p.oid::regprocedure, obj_description(p.oid, 'pg_proc')
   FROM pg_proc p
   WHERE obj_description(p.oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%'
-    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass)?(,|$)'
+    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass|internal|bytea)?(,|$)'
   ORDER BY p.oid::regprocedure::text;
