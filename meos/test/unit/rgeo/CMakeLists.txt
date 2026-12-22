@@ -60,7 +60,7 @@ endfunction()
 add_executable(trgeo_distsolve_unit trgeo_distsolve_unit.c
   ${CMAKE_SOURCE_DIR}/meos/src/rgeo/trgeo_distsolve.c)
 target_compile_options(trgeo_distsolve_unit PRIVATE -UNDEBUG)
-target_link_libraries(trgeo_distsolve_unit m)
+target_link_libraries(trgeo_distsolve_unit meos_headers m)
 add_test(NAME trgeo_distsolve_unit COMMAND trgeo_distsolve_unit 300)
 
 add_trgeo_dist_test(trgeo_distwalk_unit)

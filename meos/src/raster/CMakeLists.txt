@@ -27,6 +27,7 @@
 
 add_library(raster OBJECT raster_quadbin.c raquet.c raquet_gdal.c raster_rtcore.c
   raster_series.c)
+target_link_libraries(raster PRIVATE meos_headers)
 target_include_directories(raster PRIVATE
   "${CMAKE_SOURCE_DIR}/meos/include/raster"
   "${CMAKE_SOURCE_DIR}/postgis/rt_core"

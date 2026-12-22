@@ -47,7 +47,6 @@ option(DEBUG_EXPAND
 )
 
 if(DEBUG_EXPAND)
-  add_definitions(-DDEBUG_EXPAND=1)
   message(STATUS "Showing debug messages for expandable data structures")
 endif()
 
@@ -57,49 +56,15 @@ endif()
 
 if(MEOS)
   include(GNUInstallDirs)
-  # The directory the data files of MEOS are installed into below, where the
-  # library reads them unless the host names another file
-  add_compile_definitions(MEOS_DATAROOTDIR="${CMAKE_INSTALL_FULL_DATAROOTDIR}")
 endif()
 
 #-----------------------------------------
 # PostgreSQL and PostGIS
 #-----------------------------------------
 
-if(NOT MEOS)
-  include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
-  if(WIN32)
-    include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
-    if(MSVC)
-      include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc/)
-    endif()
-    link_directories(${POSTGRESQL_LIBRARIES})
-    link_libraries(postgres)
-  endif()
-endif()
-
-# MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
-add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
-add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
-
-#--------------------------------
-# MobilityDB directories
-#--------------------------------
-
-# PostgreSQL
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
-
-# PostGIS
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-
-if (NOT MEOS)
-  include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+if(WIN32 AND NOT MEOS)
+  link_directories(${POSTGRESQL_LIBRARIES})
+  link_libraries(postgres)
 endif()
 
 # MEOS computes on 128-bit integers: the exact arithmetic of its geometry
@@ -126,8 +91,40 @@ if(NOT MEOS_HAS_UINT128)
     "MinGW-w64 GCC or clang-cl)")
 endif()
 
-# MEOS
-include_directories("include")
+#--------------------------------
+# Headers and macros of MEOS
+#--------------------------------
+
+add_library(meos_headers INTERFACE)
+target_include_directories(meos_headers INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(meos_headers INTERFACE
+  server_headers pgtypes_headers postgis_headers)
+if(H3)
+  # The installed meos_h3.h includes <h3/h3api.h>, the layout H3 installs, so
+  # the directory holding h3/ is on the include path beside H3_INCLUDE_DIR
+  get_filename_component(H3_INCLUDE_PARENT "${H3_INCLUDE_DIR}" DIRECTORY)
+  target_include_directories(meos_headers INTERFACE
+    ${H3_INCLUDE_PARENT} ${H3_INCLUDE_DIR})
+endif()
+target_compile_definitions(meos_headers INTERFACE
+  ${FAMILY_DEFINITIONS}
+  MEOS_IS_BIG_ENDIAN=${MEOS_IS_BIG_ENDIAN}
+  POSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
+# Code used only to debug, which a build for the coverage leaves out
+if(CMAKE_BUILD_TYPE MATCHES Debug)
+  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
+  target_compile_definitions(meos_headers INTERFACE DEBUG_BUILD=1)
+else()
+  target_compile_definitions(meos_headers INTERFACE DEBUG_BUILD=0)
+endif()
+if(MEOS)
+  # The directory the data files of MEOS are installed into below, where the
+  # library reads them unless the host names another file
+  target_compile_definitions(meos_headers INTERFACE
+    "MEOS_DATAROOTDIR=\"${CMAKE_INSTALL_FULL_DATAROOTDIR}\"")
+endif()
+
 add_subdirectory("src")
 
 # Must be after add_library
@@ -216,8 +213,8 @@ else()
   set_target_properties(${MEOS_LIB_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
-# Make include/*.h in meos (including meos_error.h) available in pgtypes
-target_include_directories(meos PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# What links to MEOS, such as the unit tests, reads its headers
+target_link_libraries(${MEOS_LIB_NAME} meos_headers)
 
 #--------------------------------
 # Specify libraries to link

@@ -56,7 +56,7 @@ foreach(_target pointcloud_libpc_stringbuffer pointcloud_libpc_objects)
   set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_include_directories(${_target} PRIVATE
     ${LIBPC_SOURCE_DIR} ${LIBPC_BINARY_DIR})
-  target_link_libraries(${_target} PRIVATE LibXml2::LibXml2)
+  target_link_libraries(${_target} PRIVATE LibXml2::LibXml2 ZLIB::ZLIB)
   # MobilityDB does not maintain these sources
   if(NOT MSVC)
     target_compile_options(${_target} PRIVATE "-w")

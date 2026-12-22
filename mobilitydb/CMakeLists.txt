@@ -44,14 +44,6 @@ set(MOBILITYDB_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}--${PROJECT_VERSION}.
 set(MOBILITYDB_DATAGEN_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}_datagen--${PROJECT_VERSION}.sql")
 set(MOBILITYDB_MEST_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}_mest--${PROJECT_VERSION}.sql")
 
-# Comment out code used for debugging purposes so it is not concerned by the coverage
-if(CMAKE_BUILD_TYPE MATCHES Debug)
-  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
-  add_definitions(-DDEBUG_BUILD=1)
-else()
-  add_definitions(-DDEBUG_BUILD=0)
-endif()
-
 # Option to build the extension mobilitydb_mest, the multi-entry operator
 # classes of the temporal types, which require the access methods of the mest
 # extension where it is installed
@@ -71,7 +63,6 @@ option(DEBUG_SELECTIVITY
 )
 
 if(DEBUG_SELECTIVITY)
-  add_definitions(-DDEBUG_SELECTIVITY=1)
   message(STATUS "Showing debug messages for selectivity estimation")
 endif()
 
@@ -79,40 +70,23 @@ endif()
 # PostgreSQL and PostGIS
 #-------------------------------------
 
-include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
 if(WIN32)
-  include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
-  if(MSVC)
-    include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc/)
-  endif()
   link_directories(${POSTGRESQL_LIBRARIES})
   link_libraries(postgres)
 endif()
 
-# MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
-
 #--------------------------------
-# MobilityDB directories
+# Headers of MobilityDB
 #--------------------------------
 
-# PostgreSQL
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
+add_library(mobilitydb_headers INTERFACE)
+target_include_directories(mobilitydb_headers INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/pg_include")
+# The headers of the part of PostGIS that runs in the server
+target_include_directories(mobilitydb_headers SYSTEM INTERFACE
+  "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+target_link_libraries(mobilitydb_headers INTERFACE meos_headers)
 
-# Embed PostGIS
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-
-# MEOS
-include_directories("${CMAKE_SOURCE_DIR}/meos/include")
-
-# MobilityDB
-include_directories("pg_include")
 add_subdirectory("src")
 
 # Must be after add_library

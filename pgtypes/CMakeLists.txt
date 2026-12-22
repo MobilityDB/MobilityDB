@@ -129,15 +129,10 @@ else()
 endif()
 
 configure_file(pg_config.h.in pg_config.h @ONLY)
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
-
-# Native Windows MSVC has no <dirent.h>; put the vendored win32_msvc shim header
-# on the include path so the MEOS code that includes <dirent.h> (pgfnames.c,
-# pgtz.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
-if(WIN32 AND MSVC)
-  include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
-endif()
+add_library(pgtypes_headers INTERFACE)
+target_include_directories(pgtypes_headers SYSTEM INTERFACE
+  "${CMAKE_SOURCE_DIR}/pgtypes"
+  "${CMAKE_BINARY_DIR}/pgtypes")
 
 # Some files of PostgreSQL under pgtypes/ define functions and variables that a
 # server exports as well: palloc, the string buffers, pg_strncasecmp,
@@ -157,13 +152,14 @@ endif()
 # build reads the zones of the PostgreSQL server it runs in, from
 # /usr/share/zoneinfo outside Windows.
 if(MEOS_TZDATA_DIR)
-  add_definitions(-DSYSTEMTZDIR="${MEOS_TZDATA_DIR}")
-  message(STATUS "Directory of the time zone database: ${MEOS_TZDATA_DIR}")
+  set(SYSTEMTZDIR "${MEOS_TZDATA_DIR}")
+elseif(NOT MEOS AND NOT WIN32)
+  set(SYSTEMTZDIR "/usr/share/zoneinfo")
+endif()
+if(SYSTEMTZDIR)
+  message(STATUS "Directory of the time zone database: ${SYSTEMTZDIR}")
 elseif(MEOS)
   message(STATUS "Time zone database: compiled into the library")
-elseif(NOT WIN32)
-  add_definitions(-DSYSTEMTZDIR="/usr/share/zoneinfo")
-  message(STATUS "Directory of the time zone database: /usr/share/zoneinfo")
 endif()
 
 # Create an empty list that contains the source files of the pgtypes library.
@@ -219,14 +215,17 @@ set(PGTYPES_OBJECTS "$<TARGET_OBJECTS:pgtypes_objects>")
 # Define a static library for pgtypes
 add_library(pgtypes STATIC ${PGTYPES_OBJECTS})
 
-# The include directories go on both targets: the object library needs them to
-# compile the sources, and the archive needs them to carry the same usage
-# requirements to its consumers as it did when it owned the sources.
-foreach(_pgtypes_target pgtypes_objects pgtypes)
-  target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_SOURCE_DIR}/pgtypes")
-  target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_BINARY_DIR}/pgtypes")
-  # The pgtypes sources include the MEOS public headers (meos.h, meos_error.h,
-  # meos_tls.h)
-  target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_SOURCE_DIR}/meos/include")
-endforeach()
+# The sources also read the public headers of MEOS (meos_error.h, meos_tls.h)
+target_link_libraries(pgtypes_objects PRIVATE pgtypes_headers)
+target_include_directories(pgtypes_objects PRIVATE
+  "${CMAKE_SOURCE_DIR}/meos/include")
+if(SYSTEMTZDIR)
+  target_compile_definitions(pgtypes_objects PRIVATE
+    "SYSTEMTZDIR=\"${SYSTEMTZDIR}\"")
+endif()
+# MSVC has no <dirent.h>, which pgfnames.c and pgtz.c include
+if(MSVC)
+  target_include_directories(pgtypes_objects SYSTEM PRIVATE
+    "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
+endif()
 

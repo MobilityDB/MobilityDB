@@ -69,3 +69,9 @@ add_library(pg_temporal OBJECT
   type_out.c
   type_util.c
 )
+target_link_libraries(pg_temporal PRIVATE mobilitydb_headers)
+target_compile_definitions(pg_temporal PRIVATE
+  "MOBILITYDB_VERSION_STRING=\"${MOBILITYDB_VERSION_STRING}\"")
+if(DEBUG_SELECTIVITY)
+  target_compile_definitions(pg_temporal PRIVATE DEBUG_SELECTIVITY=1)
+endif()
