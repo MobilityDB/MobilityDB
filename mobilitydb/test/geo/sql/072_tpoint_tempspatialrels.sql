@@ -321,6 +321,14 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
 SELECT tDwithin(tgeompoint '[Point(5 1e-7)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 0);
 SELECT tDwithin(tgeompoint '[Point(5 1.0000000000001)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
 SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+-- A point that is constant between its instants reads the distance at each one:
+-- in 3D for two arguments in 3D, and on the arcs of a curve
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02}', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;[Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02, Point(0 0 2)@2001-01-03]', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0,1 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02, Point(0 0)@2001-01-03}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;{[Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02], [Point(0 6)@2001-01-03, Point(0 6)@2001-01-04]}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
 -- A point at rest whose distance to another exceeds the bound by less than half
 -- a unit in the last place of the bound, then moving away: never within, and
 -- within at the next double from the crossing before it comes to rest

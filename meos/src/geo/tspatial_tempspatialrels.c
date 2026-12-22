@@ -3358,27 +3358,17 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       tcomp_temporal_base(temp, PointerGetDatum(gs), &datum2_eq) :
       tdwithin_tgeogpoint_geogpoint(temp, NULL, gs, dist, spheroid);
 
-  /* For a temporal point against a non-point geometry, prefer the native
-   * within engine when the temporal geometry point has linear interpolation,
-   * is planar and 2D, and the geometry is one the clip engine supports
-   * (this includes curved geometries handled by the arc kernel).
-   * The native path solves the per-segment within-distance sub-intervals in
-   * closed form, mirroring the merged temporal circular-buffer engine
-   * specialized to a moving point. Otherwise (temporal geographies, step or
-   * discrete interpolation, 3D, TIN/polyhedral or other unsupported types)
-   * route through tIntersects on a polygonal d-expanded buffer of gs, the
-   * polygonal approximation that the always-quantifier branch of
-   * ea_dwithin_tgeo_geo also uses internally via geom_buffer. */
-  /* A temporal geography point that is constant between its instants takes the
-   * lifting below, as a temporal geography does, which reads the geodetic
-   * distance at each instant */
+  /* A temporal geometry point against a geometry that is not a point */
   if (tpoint_type(temp->temptype) && gserialized_get_type(gs) != POINTTYPE &&
       ! geodetic)
   {
-    if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
-        MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
-        ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-        ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
+    bool linear = temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags);
+    /* A point moving in 2D takes the native within engine for the geometries
+     * the clip engine supports, curves included. It solves the periods within
+     * the distance of each segment in closed form, as the engine of the
+     * temporal circular buffers does for a moving disc. */
+    if (linear && ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
     {
       LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
       if (! lwgeom)
@@ -3394,11 +3384,19 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
      * relationship */
     if (dist == 0.0)
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-
-    GSERIALIZED *buffer = geom_buffer(gs, dist, "");
-    Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
-    pfree(buffer);
-    return result;
+    /* A point moving in 3D or against another geometry is within the distance
+     * where it intersects the buffer of the geometry, which is in 2D */
+    if (linear)
+    {
+      GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+      Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
+      pfree(buffer);
+      return result;
+    }
+    /* A point that is constant between its instants takes the lifting below,
+     * as #ea_dwithin_tgeo_geo_intl does: it reads the distance at each
+     * instant, in 3D for two arguments in 3D, and needs no buffer, whose
+     * exact computation is costly for curves */
   }
 
   /* Determine the distance and the turning point functions to be applied.
