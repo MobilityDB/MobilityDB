@@ -29,7 +29,6 @@ set(TEMPORAL_SOURCES
   doublen.c
   lifting.c
   meos.c
-  meos_array.c
   meos_catalog.c
   skiplist.c
   set.c

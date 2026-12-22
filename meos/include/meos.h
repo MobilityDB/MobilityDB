@@ -50,6 +50,7 @@
 #endif
 /* MEOS */
 #include "meos_alloc.h"
+#include "meos_array.h"
 #include "meos_error.h"
 #include "meos_tls.h"
 
@@ -348,24 +349,6 @@ typedef struct SkipList SkipList;
  * Structure for the state of the reachability filter of a stream of reports
  */
 typedef struct ReachabilityState ReachabilityState;
-
-/*****************************************************************************/
-
-/**
- * Structure for expandable arrays
- */
-typedef struct MeosArray MeosArray;
-
-/* MeosArray functions */
-
-extern MeosArray *meos_array_create(int elem_size);
-extern void meos_array_add(MeosArray *array, void *value);
-extern void *meos_array_get(const MeosArray *array, int n);
-extern int meos_array_count(const MeosArray *array);
-extern void meos_array_reset(MeosArray *array);
-extern void meos_array_reset_free(MeosArray *array);
-extern void meos_array_destroy(MeosArray *array);
-extern void meos_array_destroy_free(MeosArray *array);
 
 /*****************************************************************************/
 

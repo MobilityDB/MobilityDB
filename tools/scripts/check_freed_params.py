@@ -35,8 +35,8 @@ releasing a MEOS value reads the tag from the catalog, so a function freeing an 
 without saying so lets a binding free the same value twice, and a tag on an argument the
 function keeps lets it leak. So:
 
-- an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter of
-  another function that is tagged @freed or that its body frees, a static helper such
+- an argument the body frees (`pfree(arg)`, `meos_free(arg)`, `free(arg)`, or handed to
+  a parameter of another function that is tagged @freed or that its body frees, a static helper such
   as reachabilitystate_finish included) carries @freed or is documented @param[in,out];
 - an argument tagged @freed is freed by the body, directly or through such a hand-over;
 - a tagged argument is a pointer;
@@ -60,7 +60,7 @@ from check_nullable_params import (FUNC_DEF, PUBLIC_DOC, RET_TYPE, bare, call_ar
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TAG = re.compile(r"(?<![\w@])@freed\b")
 BORROWED = re.compile(r"(?<![\w@])@borrowed\b")
-RELEASE = r"\b(?:pfree|free)\s*\(\s*{0}\s*\)"
+RELEASE = r"\b(?:pfree|meos_free|free)\s*\(\s*{0}\s*\)"
 CALL = re.compile(r"\b([a-z_][a-z0-9_]*)\s*\(")
 
 
