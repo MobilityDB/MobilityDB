@@ -168,51 +168,6 @@ endif()
 # MEOS
 set(MEOS_OBJECTS "$<TARGET_OBJECTS:temporal>")
 set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:geo>")
-
-# The correctly rounded trigonometry vendored under core-math/, built as the
-# vendored ryu is (postgis/ryu/CMakeLists.txt): an object library whose
-# symbols stay out of the dynamic table of the shared library
-add_library(coremath OBJECT
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sin/sin.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cos/cos.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sinpi/sinpi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cospi/cospi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/atan2/atan2.c")
-# sin and cos round with __builtin_roundeven, which GCC lowers to a call to
-# the C23 roundeven where the target has no instruction for it; the Windows
-# C runtime lacks roundeven, and meos_roundeven.c supplies it there
-set(CMAKE_REQUIRED_LIBRARIES m)
-check_c_source_compiles("
-#include <math.h>
-int main(void) { volatile double x = 2.5; return (int) __builtin_roundeven(x) - 2; }"
-  MEOS_HAS_ROUNDEVEN)
-unset(CMAKE_REQUIRED_LIBRARIES)
-if(NOT MEOS_HAS_ROUNDEVEN)
-  message(STATUS "Supplying roundeven, which the C library lacks, to core-math/")
-  target_sources(coremath PRIVATE
-    "${CMAKE_SOURCE_DIR}/meos/src/temporal/meos_roundeven.c")
-endif()
-# core-math/ raises and tests the floating-point exceptions it names; <fenv.h>
-# defines the macro of an exception only where the target supports it, and
-# WebAssembly supports none, so Emscripten defines none of them. A macro the
-# target lacks names the empty set of exceptions, which the functions of
-# <fenv.h> raise and report as none, the meaning C gives an unsupported one
-include(CheckSymbolExists)
-foreach(_fe FE_INVALID FE_INEXACT FE_OVERFLOW FE_UNDERFLOW)
-  check_symbol_exists(${_fe} "fenv.h" MEOS_HAS_${_fe})
-  if(NOT MEOS_HAS_${_fe})
-    message(STATUS "Stating ${_fe}, which <fenv.h> lacks, as no exception to core-math/")
-    target_compile_definitions(coremath PRIVATE ${_fe}=0)
-  endif()
-endforeach()
-# For the same reason the STDC FENV_ACCESS pragma of core-math/ has no
-# floating-point environment to enable on WebAssembly, and Emscripten's clang
-# ignores it with a warning; the pragma keeps its meaning on every other target
-if(EMSCRIPTEN)
-  target_compile_options(coremath PRIVATE "-Wno-ignored-pragmas")
-endif()
-set_property(TARGET coremath PROPERTY C_VISIBILITY_PRESET hidden)
-set_property(TARGET coremath PROPERTY POSITION_INDEPENDENT_CODE ON)
 set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:coremath>")
 if(CBUFFER)
   message(STATUS "Including circular buffers")
