@@ -36441,6 +36441,8 @@ geo_walk_magnitude(const GSERIALIZED *gs)
  * hole lying outside it escapes, and a float bound saturates at FLT_MAX and
  * rounds outward to the float range below FLT_MIN, so a geometry that may
  * hold a polygon, or whose bound lies beyond either, is read from its points.
+ * The box of a geometry that may carry an arc is the one computed from its
+ * arcs, which holds every point of each (#gserialized_hold_gbox).
  * No function of the geometry layer answers it; #geom_distance_walk reads the
  * same largest coordinate from the points it walks
  * @param[in] gs Geometry
@@ -36471,7 +36473,7 @@ geo_magnitude(const GSERIALIZED *gs)
   }
   GBOX box;
   memset(&box, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs, &box) != LW_SUCCESS)
+  if (! gserialized_hold_gbox(gs, &box))
     return 0.0;
   double result = Max(Max(fabs(box.xmin), fabs(box.xmax)),
     Max(fabs(box.ymin), fabs(box.ymax)));

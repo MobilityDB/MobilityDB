@@ -1076,7 +1076,7 @@ tcbuffer_geo_ctx_make(const GSERIALIZED *gs, bool boundary)
   ctx->gs = gs;
   g.rtree = dist_geom_build_rtree(g.segs, g.n);
   ctx->g = g;
-  ctx->hasbox = (gserialized_get_gbox_p(gs, &ctx->box) == LW_SUCCESS);
+  ctx->hasbox = gserialized_hold_gbox(gs, &ctx->box);
   ctx->eptrs = NULL;
   ctx->cand = NULL;
   /* Scratch buffer for the R-tree candidate ids, created with the R-tree and
