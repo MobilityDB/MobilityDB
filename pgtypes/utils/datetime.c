@@ -80,6 +80,14 @@ static bool DetermineTimeZoneAbbrevOffsetInternal(pg_time_t t,
 static pg_tz *FetchDynamicTimeZone(TimeZoneAbbrevTable *tbl, const datetkn *tp,
   DateTimeErrorExtra *extra);
 
+#if MEOS
+/* MEOS: the settings a server defines in globals.c, with its defaults. The
+ * functions that set them are in meos/src/temporal/meos.c */
+int DateStyle = USE_ISO_DATES;
+int DateOrder = DATEORDER_MDY;
+int IntervalStyle = INTSTYLE_POSTGRES;
+#endif /* MEOS */
+
 const int  day_tab[2][13] =
 {
   {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 0},
