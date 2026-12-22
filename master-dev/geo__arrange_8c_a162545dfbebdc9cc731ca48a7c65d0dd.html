@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: arr_circle</title>
+<title>MobilityDB: arr_segarc_position</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -98,7 +98,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a706fb0b8cbf2be9d3db0ff7ba4284b3b.html#a706fb0b8cbf2be9d3db0ff7ba4284b3b">arr_cert_place</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a542aa16a08a65cb6a29fd5e3824aef43.html#a542aa16a08a65cb6a29fd5e3824aef43">arr_chain</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a0a24acf9cf29a36176d4d138dd8a0387.html#a0a24acf9cf29a36176d4d138dd8a0387">arr_chain_links</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_a47b4b232efd924485438aa289ce66d01.html#a47b4b232efd924485438aa289ce66d01">arr_circle</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a2337de77284b81c1926c9764739122f5.html#a2337de77284b81c1926c9764739122f5">arr_circle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a3c1eec6e721cf68ce9edf7330ffe0db1.html#a3c1eec6e721cf68ce9edf7330ffe0db1">arr_circle_ivals</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a324fb9ef26741516a5cb4d275bfae0c1.html#a324fb9ef26741516a5cb4d275bfae0c1">arr_circle_radius</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ae1478b6df78374033fbcdaa2f8110c22.html#ae1478b6df78374033fbcdaa2f8110c22">arr_circle_start_side</a></td></tr>
@@ -219,6 +219,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a3e15665091f67a672dad1bb130600c73.html#a3e15665091f67a672dad1bb130600c73">arr_same_half</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a1821e486e9b8d4d348abbac1fce46d9f.html#a1821e486e9b8d4d348abbac1fce46d9f">arr_same_tangents</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_afc765497c85c678ed5c25a626c8e58ea.html#afc765497c85c678ed5c25a626c8e58ea">arr_sector_after</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_a162545dfbebdc9cc731ca48a7c65d0dd.html#a162545dfbebdc9cc731ca48a7c65d0dd">arr_segarc_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a4dbde83a282c6efeb9cd707f66a6b330.html#a4dbde83a282c6efeb9cd707f66a6b330">arr_segment_circle_off</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aa9b859b820003c7a85ac224320dcaac3.html#aa9b859b820003c7a85ac224320dcaac3">arr_segment_misses_circle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ab07da021b85a6d515deaee95ad6f70be.html#ab07da021b85a6d515deaee95ad6f70be">arr_segment_position</a></td></tr>
@@ -324,38 +325,41 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a47b4b232efd924485438aa289ce66d01" name="a47b4b232efd924485438aa289ce66d01"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a47b4b232efd924485438aa289ce66d01">&#9670;&#160;</a></span>arr_circle()</h2>
+<a id="a162545dfbebdc9cc731ca48a7c65d0dd" name="a162545dfbebdc9cc731ca48a7c65d0dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a162545dfbebdc9cc731ca48a7c65d0dd">&#9670;&#160;</a></span>arr_segarc_position()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void arr_circle </td>
+          <td class="memname"><a class="el" href="structIval.html">Ival</a> arr_segarc_position </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structEdge.html">Edge</a> *&#160;</td>
-          <td class="paramname"><em>arc</em>, </td>
+          <td class="paramname"><em>s</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structIval.html">Ival</a> *&#160;</td>
-          <td class="paramname"><em>cx</em>, </td>
+          <td class="paramtype"><a class="el" href="structIval.html">Ival</a>&#160;</td>
+          <td class="paramname"><em>ccx</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structIval.html">Ival</a> *&#160;</td>
-          <td class="paramname"><em>cy</em>, </td>
+          <td class="paramtype"><a class="el" href="structIval.html">Ival</a>&#160;</td>
+          <td class="paramname"><em>ccy</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structIval.html">Ival</a> *&#160;</td>
-          <td class="paramname"><em>r2</em>&#160;</td>
+          <td class="paramtype"><a class="el" href="structIval.html">Ival</a>&#160;</td>
+          <td class="paramname"><em>cr2</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>smaller</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -363,15 +367,17 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the centre and the square of the radius of the circle of an arc, as intervals holding them. </p>
-<p >A centred arc that is no offset carries its circle as its centre and radius. The circle of any other arc is the one its input points fix, through its start, middle and end or on the diameter from its start to its end, in the doubles carrying a bound on their error that <a class="el" href="geo__funcs_8h_a9dab383a1a1389e0b79c1c1bda421d55.html#a9dab383a1a1389e0b79c1c1bda421d55" title="Set the circle of an arc edge, or of the input arc of an offset, in doubles carrying a bound on their...">arc_circle_filter</a> forms, its centre taken from the origin it gives, so that every square is the size of the arc; an offset has that circle's centre and the radius |R + side r| (<a class="el" href="geo__funcs_8h_a025582afa493addd84a00cb734bd3a77.html#a025582afa493addd84a00cb734bd3a77" title="Add to an edge array the offset of an input arc by a distance, between the points where it ends (Tang...">edges_add_offset_arc</a>) </p>
+<p>Return an interval holding the parameter along a segment of a point where it meets a circle held by intervals (<a class="el" href="geo__arrange_8c_a2337de77284b81c1926c9764739122f5.html#a2337de77284b81c1926c9764739122f5" title="Set the centre and the square of the radius of the circle of an arc, as intervals holding them.">arr_circle</a>): the smaller or the larger root t of |S1 + t (S2 - S1) - C|^2 = r^2. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">s</td><td>Segment </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ccx,ccy,cr2</td><td>Centre and square of the radius of the circle </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">smaller</td><td>True for the smaller root </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
