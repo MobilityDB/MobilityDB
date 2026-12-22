@@ -27124,22 +27124,32 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
     return n;
   }
 
-  double dx = b->cx - a->cx;
-  double dy = b->cy - a->cy;
+  /* The centres and radii are read in the unit 2^e of the largest of them,
+   * a scaling by a power of two, which is exact: the squares and the cubic
+   * term of the rounding bound stay within the doubles at every size, where
+   * read as given they leave it past 2^341, the bound turning infinite and
+   * every two secant circles reading as tangent, and the half-chord and its
+   * offset are read back in the units of the input */
+  int e;
+  frexp(fmax(fmax(fmax(fabs(a->cx), fabs(a->cy)),
+    fmax(fabs(b->cx), fabs(b->cy))), fmax(a->radius, b->radius)), &e);
+  double dx = ldexp(b->cx, -e) - ldexp(a->cx, -e);
+  double dy = ldexp(b->cy, -e) - ldexp(a->cy, -e);
   double d = hypot(dx, dy);
   /* Two circles about one centre never meet */
   if (d == 0.0)
     return 0;
-  double aa = (d * d + a->radius * a->radius - b->radius * b->radius) /
-    (2.0 * d);
-  double h2 = a->radius * a->radius - aa * aa;
+  double r1 = ldexp(a->radius, -e), r2 = ldexp(b->radius, -e);
+  double aa = (d * d + r1 * r1 - r2 * r2) / (2.0 * d);
+  double h2 = r1 * r1 - aa * aa;
   /* The square of the half-chord read against the rounding of its own terms:
    * below it the circles are separate or nested, within it tangent */
-  double bound = arc_half_chord_rounding(d, a->radius, b->radius, aa);
+  double bound = arc_half_chord_rounding(d, r1, r2, aa);
   if (h2 < - bound)
     return 0;
   bool tangent = h2 <= bound;
-  double h = tangent ? 0.0 : sqrt(h2);
+  double h = tangent ? 0.0 : ldexp(sqrt(h2), e);
+  aa = ldexp(aa, e);
   double ux = dx / d;
   double uy = dy / d;
   double mx = a->cx + aa * ux;
