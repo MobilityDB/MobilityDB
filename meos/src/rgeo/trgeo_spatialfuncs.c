@@ -878,6 +878,15 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
     return NULL;
   }
 
+  /* Bounding box test, as in #trgeometry_restrict_stbox */
+  STBox box1, box2;
+  tspatial_set_stbox(temp, &box1);
+  if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
+  {
+    lwgeom_free(lwgs);
+    return atfunc ? NULL : temporal_copy(temp);
+  }
+
   bool err;
   /* A geometry is met as a closed region: only a box of a grid leaves its
    * upper borders out */
@@ -973,6 +982,14 @@ trgeometry_restrict_stbox(const Temporal *temp, const STBox *box, bool border_in
       "interpolation by a box with Z is not implemented");
     return NULL;
   }
+  /* Bounding box test. The box of the value encloses its body at every
+   * instant, so when the two boxes do not meet the body never enters the box
+   * and the distance to it need not be computed */
+  STBox tempbox;
+  tspatial_set_stbox(temp, &tempbox);
+  if (! overlaps_stbox_stbox(&tempbox, &box1))
+    return atfunc ? NULL : temporal_copy(temp);
+
   /* The box period already carries its temporal-border inclusivity. On the
    * spatial side the box is closed where the upper border is asked for, and
    * half-open where it is not, so that the tiles either side of a grid line
