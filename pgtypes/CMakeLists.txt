@@ -99,7 +99,7 @@ include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
 
 # Native Windows MSVC has no <dirent.h>; put the vendored win32_msvc shim header
 # on the include path so the MEOS code that includes <dirent.h> (pgfnames.c,
-# pgtz.c, fd.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
+# pgtz.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
 if(WIN32 AND MSVC)
   include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
 endif()
