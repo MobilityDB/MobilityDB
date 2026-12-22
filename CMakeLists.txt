@@ -489,17 +489,17 @@ if(CASSERT)
 endif()
 
 # Check machine architecture: big endian vs. little endian
-# Needed for WKB support in MobilityDB and PostGIS (file postgis_config.h.in)
+# Needed for WKB support in MobilityDB, and by the configuration headers of the
+# vendored PostgreSQL and PostGIS, which read WORDS_BIGENDIAN
 include(TestBigEndian)
 TEST_BIG_ENDIAN(IS_BIG_ENDIAN)
 if(IS_BIG_ENDIAN)
   message(STATUS "BIG_ENDIAN")
   add_definitions(-DMEOS_IS_BIG_ENDIAN=1)
-  set(DEF_WORDS_BIGENDIAN ON)
+  set(WORDS_BIGENDIAN 1)
 else()
   message(STATUS "LITTLE_ENDIAN")
   add_definitions(-DMEOS_IS_BIG_ENDIAN=0)
-  unset(DEF_WORDS_BIGENDIAN)
 endif()
 
 # check for needed Header files and functions
