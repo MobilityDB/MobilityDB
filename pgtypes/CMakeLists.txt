@@ -1,8 +1,10 @@
 # PostgreSQL Types
 
+include(CheckCSourceCompiles)
+include(CheckIncludeFile)
+include(CheckStructHasMember)
 include(CheckSymbolExists)
 include(CheckTypeSize)
-include(CheckCSourceCompiles)
 
 # ---------------------------------------------------------------------------
 # Detect whether the system declares BSD string helpers natively (macOS does,
@@ -71,6 +73,39 @@ if(HAVE_INT128)
   set(PG_INT128_TYPE "__int128")
   set(ALIGNOF_PG_INT128_TYPE 16)
 endif()
+
+# ---------------------------------------------------------------------------
+# Compiler and C library features. Where one is missing, PostgreSQL falls back
+# to portable code, which is slower, and checks less at compile time.
+# WORDS_BIGENDIAN comes from the root CMakeLists.txt.
+# ---------------------------------------------------------------------------
+check_c_source_compiles("int main(void) { return __builtin_bswap16(1); }"
+  HAVE__BUILTIN_BSWAP16)
+check_c_source_compiles("int main(void) { return __builtin_bswap32(1); }"
+  HAVE__BUILTIN_BSWAP32)
+check_c_source_compiles("int main(void) { return (int) __builtin_bswap64(1); }"
+  HAVE__BUILTIN_BSWAP64)
+check_c_source_compiles("int main(void) { return __builtin_clz(1u); }"
+  HAVE__BUILTIN_CLZ)
+check_c_source_compiles("int main(void) { return __builtin_ctz(1u); }"
+  HAVE__BUILTIN_CTZ)
+check_c_source_compiles("int main(void) { return __builtin_popcount(1u); }"
+  HAVE__BUILTIN_POPCOUNT)
+check_c_source_compiles("int main(void) { __builtin_unreachable(); }"
+  HAVE__BUILTIN_UNREACHABLE)
+check_c_source_compiles(
+  "int main(void) { int r; return __builtin_add_overflow(1, 1, &r); }"
+  HAVE__BUILTIN_OP_OVERFLOW)
+check_c_source_compiles(
+  "int main(void) { return __builtin_types_compatible_p(int, long); }"
+  HAVE__BUILTIN_TYPES_COMPATIBLE_P)
+check_c_source_compiles("int main(void) { _Static_assert(1, \"\"); return 0; }"
+  HAVE__STATIC_ASSERT)
+check_include_file(strings.h HAVE_STRINGS_H)
+check_symbol_exists(strtoll "stdlib.h" HAVE_STRTOLL)
+check_struct_has_member("struct tm" tm_zone "time.h" HAVE_STRUCT_TM_TM_ZONE)
+# The spelling GCC, Clang and MSVC all take, in C and in C++
+set(pg_restrict __restrict)
 
 # ---------------------------------------------------------------------------
 # PostgreSQL constants — fixed by the upstream source we've imported here.
