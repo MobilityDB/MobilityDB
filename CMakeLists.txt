@@ -589,6 +589,9 @@ endif()
 
 # The vendored libraries
 add_subdirectory(core-math)
+if(H3)
+  add_subdirectory(h3lib)
+endif()
 add_subdirectory(pgtypes)
 add_subdirectory(postgis)
 
