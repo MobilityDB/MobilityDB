@@ -1108,6 +1108,11 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
   covers(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
+-- touches the arc at that one point, its interior apart from the curve
+-- polygon's
+SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array

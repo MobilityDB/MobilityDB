@@ -2081,6 +2081,16 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
  t      | t        | f
 (1 row)
 
+-- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
+-- touches the arc at that one point, its interior apart from the curve
+-- polygon's
+SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+  relate   
+-----------
+ FF2F01212
+(1 row)
+
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
  orderingequals 
 ----------------
