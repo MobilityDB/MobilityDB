@@ -25,6 +25,7 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
+add_subdirectory(base)
 add_subdirectory(temporal)
 add_subdirectory(geo)
 if(CBUFFER)
