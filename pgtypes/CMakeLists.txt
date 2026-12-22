@@ -139,32 +139,14 @@ if(WIN32 AND MSVC)
   include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
 endif()
 
-# When building the MobilityDB extension (MEOS=OFF) on Windows or macOS, the
-# pgtypes "frontend"-style files duplicate symbols that the postgres backend
-# already provides (palloc, pg_strncasecmp, pg_snprintf, enlargeStringInfo,
-# pg_strtoint32, session_timezone, etc.).
+# Some files of PostgreSQL under pgtypes/ define functions and variables that a
+# server exports as well: palloc, the string buffers, pg_strncasecmp,
+# session_timezone, and so on. Only the MEOS library compiles these files.
+# MobilityDB must use those of the server. A palloc of its own, for example,
+# would take memory from malloc that the server later frees with its own pfree.
 #
-#   * Windows: linking both yields multiple-definition errors. With my fix the
-#     duplicates are dropped and libpostgres' import stubs satisfy the calls.
-#   * macOS: link succeeds (pgtypes' definitions just live in the dylib) but
-#     unlike glibc, dyld does NOT perform symbol interposition by default, so
-#     the dylib's local palloc (which uses malloc) is used, and the backend
-#     later pfree's blocks it didn't allocate -> SIGABRT.
-#   * Linux glibc handles this via symbol interposition (RTLD_GLOBAL extension
-#     loading), so we still ship those files there.
-#
-# The few conflicting functions inside varlena.c / timestamp.c (which also host
-# unique helpers used by MobilityDB) are instead gated with `#if MEOS`: their
-# clean-named bodies are compiled only into standalone libmeos, and the
-# extension build (MEOS=OFF, all platforms) resolves them against the backend's
-# exported symbols. localtime.c's extension-only meos_ensure_timezone() stub is
-# the one body still keyed on PG_EXT_NO_BACKEND_DUPS.
-if((WIN32 OR APPLE) AND NOT MEOS)
-  set(PGTYPES_EXT_NO_BACKEND_DUPS TRUE)
-  add_definitions(-DPG_EXT_NO_BACKEND_DUPS=1)
-else()
-  set(PGTYPES_EXT_NO_BACKEND_DUPS FALSE)
-endif()
+# Where a file also has functions that the server lacks, #if MEOS encloses those
+# that it exports (varlena.c, timestamp.c, numutils.c).
 
 # The time zone database. Standalone MEOS carries its own, compiled from the
 # tzdata.zi of the PostgreSQL release it tracks (timezone/tzdata_embedded.c),
