@@ -323,6 +323,8 @@ if(MEOS)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_internal.h" MEOS_INTERNAL_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_error.h" MEOS_ERROR_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_alloc.h" MEOS_ALLOC_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_array.h" MEOS_ARRAY_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/base/meos_array_internal.h" MEOS_ARRAY_INTERNAL_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_geo.h" MEOS_GEO_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_json.h" MEOS_JSON_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_h3.h" MEOS_H3_H)
@@ -346,10 +348,14 @@ if(MEOS)
   string(REPLACE "#ifndef __MEOS_ERROR_H__\n#define __MEOS_ERROR_H__\n" "" MEOS_EXP_H2 "${MEOS_EXP_H1}")
   string(REPLACE "#include \"meos_error.h\"\n" "${MEOS_ERROR_H}" MEOS_EXP_H "${MEOS_EXP_H2}")
   string(REPLACE "#include \"meos_alloc.h\"\n" "${MEOS_ALLOC_H}" MEOS_EXP_H "${MEOS_EXP_H}")
+  string(REPLACE "#include \"meos_array.h\"\n" "${MEOS_ARRAY_H}" MEOS_EXP_H "${MEOS_EXP_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_export.h" "${MEOS_EXP_H}")
 
   # Generate meos_internal_export.h
   string(REGEX REPLACE "#include \"temporal/meos_catalog.h\"" "#include \"meos_catalog.h\"" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_H}")
+  # meos.h, which it includes, already declares what meos_array.h does
+  string(REPLACE "#include \"meos_array.h\"\n" "" MEOS_ARRAY_INTERNAL_H "${MEOS_ARRAY_INTERNAL_H}")
+  string(REPLACE "#include \"base/meos_array_internal.h\"\n" "${MEOS_ARRAY_INTERNAL_H}" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_EXP_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_internal_export.h" "${MEOS_INTERNAL_EXP_H}")
 
   # Generate meos_geo_export.h
