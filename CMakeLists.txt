@@ -541,11 +541,6 @@ else()
   add_definitions(-DMEOS_IS_BIG_ENDIAN=0)
 endif()
 
-# check for needed Header files and functions
-set(CMAKE_REQUIRED_DEFINITIONS -D_GNU_SOURCE)
-check_symbol_exists(strchrnul "string.h" HAVE_STRCHRNUL)
-unset(CMAKE_REQUIRED_DEFINITIONS)
-
 #--------------------------------
 # Other dependencies
 #--------------------------------
