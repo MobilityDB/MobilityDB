@@ -6675,6 +6675,33 @@ relate_ctx_borrow_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return true unless a serialized geometry is of a type that carries no
+ * arc, read on its type alone
+ * @details The types carrying no arc are those #lwgeom_has_arc answers false
+ * for without reading a member; a collection may hold an arc, so it is not
+ * one of them
+ */
+bool
+gserialized_may_have_arc(const GSERIALIZED *gs)
+{
+  switch (gserialized_get_type(gs))
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case POLYGONTYPE:
+    case TRIANGLETYPE:
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
  * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a given spatial relationship,
  * where the function called depend on the third argument
@@ -6725,8 +6752,13 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * A box read from the serialized value is rounded outward to float and a
      * box peeked from a point is not, so both are rounded the same way first:
      * rounding keeps the order of the bounds, so a cover of the exact extents
-     * is a cover of the rounded ones and no true answer is lost */
-    if (rel == CONTAINS || rel == COVERS)
+     * is a cover of the rounded ones and no true answer is lost. The box of
+     * the first geometry only has to hold its extent, which any box does; the
+     * box of the second has to be its extent, which it is where its vertices
+     * are the whole of it, and is not for an arc, whose box reaches past it
+     * by a margin (#lw_arc_calculate_gbox_cartesian_2d), so the test is not
+     * taken where the second geometry may carry one */
+    if ((rel == CONTAINS || rel == COVERS) && ! gserialized_may_have_arc(gs2))
     {
       gbox_float_round(&box1);
       gbox_float_round(&box2);
@@ -13716,166 +13748,151 @@ mec_support3(POINT2D a, POINT2D b, POINT2D c)
 }
 
 /**
- * @brief Exact sums of the circle through three points A, B and C that turn:
- * the coordinates of u = B - A, v = C - A and w = B - C, and a slot for the
- * midpoint a candidate is compared with
+ * @brief The circle of a support in the arithmetic of a tier: its centre
+ * A + (cx, cy) / w, A its first point and w positive, and r2 the square of
+ * its radius times w^2 (#tower_support_circle)
  */
 typedef struct
 {
-  ExactSum s[7];   /**< ux, uy, vx, vy, wx, wy, then the midpoint */
-  double a[2];     /**< Coordinates of A */
-  int turn;        /**< Sign of the cross product of u and v */
+  DyadicX cx, cy, w, r2;
+} MecTower;
+
+/**
+ * @brief The circle of a support of two or three points, whose questions are
+ * read through the tiers of #dyadic_prepared_run, its circle read once in
+ * each tier one of them reaches
+ */
+typedef struct
+{
+  MecSupport s;                    /**< The support */
+  DyadicPrepared prep;             /**< The question */
+  MecTower t[DYADIC_TIERS];        /**< The circle in each tier read */
 } MecExact;
 
-/* The square of the radius of the circle of #MecExact against that of m, the
- * sum it holds in its slot for the midpoint, both times G^2:
- * |u|^2 |v|^2 |w|^2 - 4 m^2 (ux vy - uy vx)^2 */
-static const PolyTerm MEC_RADIUS_TERMS[11] = {
-  { 1.0, 6, {0, 0, 2, 2, 4, 4}}, { 1.0, 6, {0, 0, 2, 2, 5, 5}},
-  { 1.0, 6, {0, 0, 3, 3, 4, 4}}, { 1.0, 6, {0, 0, 3, 3, 5, 5}},
-  { 1.0, 6, {1, 1, 2, 2, 4, 4}}, { 1.0, 6, {1, 1, 2, 2, 5, 5}},
-  { 1.0, 6, {1, 1, 3, 3, 4, 4}}, { 1.0, 6, {1, 1, 3, 3, 5, 5}},
-  {-4.0, 6, {6, 6, 0, 0, 3, 3}}, { 8.0, 6, {6, 6, 0, 3, 1, 2}},
-  {-4.0, 6, {6, 6, 1, 1, 2, 2}}};
-
-/**
- * @brief Return true where a coordinate of the centre (`which` 0 or 1) or the
- * radius (`which` 2) of the circle of #MecExact lies beyond the midpoint from
- * a double to its upper neighbour
- * @details With G = 2 (u x v), the centre is A + (Nx, Ny) / G, where
- * Nx = vy |u|^2 - uy |v|^2 and Ny = ux |v|^2 - vx |u|^2, so a coordinate of
- * it lies beyond a midpoint m where G (A - m) + N has the sign of G. The
- * radius is |u| |v| |w| / |G|, so it lies beyond a positive m where
- * |u|^2 |v|^2 |w|^2 - m^2 G^2 is positive. Both are polynomials in exact sums
- * of doubles that #polynomial_sign_exact decides. A tie is beyond when the
- * last bit of the double is odd, so the double nearest the value, a tie going
- * to the even one, is the smallest for which this is false. Mirrors
- * #point_segment_beyond
- */
-static bool
-mec_beyond(MecExact *e, int which, double c)
-{
-  double up = nextafter(c, INFINITY);
-  if (isinf(up))
-    return false;
-  double h = (up - c) / 2.0;
-  int sign;
-  if (which < 2)
-  {
-    const double t[3] = {e->a[which], -c, -h};
-    exact_sum_set(&e->s[6], t, 3);
-    /* G (A - m) + N, the factor 2 of G spelled in the coefficients */
-    static const PolyTerm x[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {3, 0, 0}},
-      { 1.0, 3, {3, 1, 1}}, {-1.0, 3, {1, 2, 2}}, {-1.0, 3, {1, 3, 3}}};
-    static const PolyTerm y[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {0, 2, 2}},
-      { 1.0, 3, {0, 3, 3}}, {-1.0, 3, {2, 0, 0}}, {-1.0, 3, {2, 1, 1}}};
-    sign = e->turn * polynomial_sign_exact(e->s, which == 0 ? x : y, 6);
-  }
-  else
-  {
-    if (c < 0.0)
-      return true;
-    const double m[2] = {c, h};
-    exact_sum_set(&e->s[6], m, 2);
-    sign = polynomial_sign_exact(e->s, MEC_RADIUS_TERMS, 11);
-  }
-  uint64 bits;
-  memcpy(&bits, &c, sizeof(bits));
-  return sign > 0 || (sign == 0 && (bits & 1));
-}
-
-/**
- * @brief Return the unsigned key ordering the doubles as their values do
- * @details The bit pattern of a positive double with its sign bit set, and
- * the complement of that of a negative one, so the difference of two keys
- * never overflows
- */
-static uint64
-mec_key(double d)
-{
-  uint64 bits;
-  memcpy(&bits, &d, sizeof(bits));
-  return (bits >> 63) ? ~ bits : bits | ((uint64) 1 << 63);
-}
-
-/**
- * @brief Return the double of a key of #mec_key
- */
-static double
-mec_value(uint64 key)
-{
-  uint64 bits = (key >> 63) ? key & ~ ((uint64) 1 << 63) : ~ key;
-  double d;
-  memcpy(&d, &bits, sizeof(d));
-  return d;
-}
-
-/* The circle and the coordinate a search reads, the keys counted from that
- * of the most negative double, for #mec_nearest_beyond */
+/* One question of #MecExact: f v against the midpoint mid[0] + mid[1],
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2), f = s 2^k with s the sign read, and f2 = 4^k */
 typedef struct
 {
-  MecExact *e;     /**< Exact sums of the circle */
-  int which;       /**< Coordinate of the centre, or the radius */
-  uint64 minkey;   /**< Key of -DBL_MAX */
-} MecSearch;
+  const MecSupport *s;
+  int which;
+  double f, f2;
+  double mid[2];
+} MecAsk;
 
-/**
- * @brief Return 1 where the coordinate lies beyond the upper midpoint of the
- * double of a key, 0 where it does not: the side #mec_nearest gives
- * #monotone_search, the most negative double read as beyond
- * @note @p arg is not const, as #MonotoneSide declares it for the sides that
- * write what they read through it
- */
+/* The circle of the support of a #MecAsk, from its first point
+ * (#tower_support_circle) */
 static int
-/* cppcheck-suppress constParameterCallback */
-mec_nearest_beyond(uint64 key, void *arg)
+mec_tower_prep(DyadicCtx *ctx, const void *arg, void *state)
 {
-  const MecSearch *ms = (const MecSearch *) arg;
-  if (key == 0)
-    return 1;
-  return mec_beyond(ms->e, ms->which, mec_value(ms->minkey + key)) ? 1 : 0;
+  const MecSupport *s = ((const MecAsk *) arg)->s;
+  MecTower *t = (MecTower *) state;
+  tower_support_circle(ctx, s->p, s->n, &t->cx, &t->cy, &t->w, &t->r2);
+  return 0;
+}
+
+/* The sign of f v less the midpoint of a #MecAsk: for a coordinate of the
+ * centre A + c / w, w positive, that of f c + w (f A - mid), and for the
+ * radius, the root of r2 over w, f being 2^k, that of f2 r2 - (w mid)^2 */
+static int
+mec_tower_ask(DyadicCtx *ctx, const void *arg, const void *state)
+{
+  const MecAsk *q = (const MecAsk *) arg;
+  const MecTower *t = (const MecTower *) state;
+  DyadicX mid = dx_add(ctx, dx_val(ctx, q->mid[0]), dx_val(ctx, q->mid[1]));
+  if (q->which < 2)
+  {
+    double a = (q->which == 0) ? q->s->p[0].x : q->s->p[0].y;
+    DyadicX d = dx_sub(ctx, dx_scale(ctx, dx_val(ctx, a), q->f), mid);
+    return dx_sign(ctx, dx_add(ctx, dx_scale(ctx, (q->which == 0) ? t->cx :
+      t->cy, q->f), dx_mul(ctx, t->w, d)));
+  }
+  DyadicX wm = dx_mul(ctx, t->w, mid);
+  return dx_sign(ctx, dx_sub(ctx, dx_scale(ctx, t->r2, q->f2),
+    dx_mul(ctx, wm, wm)));
 }
 
 /**
- * @brief Return the double nearest a coordinate of the centre or the radius
- * of the circle of #MecExact, a tie going to the even one
- * @details The answer is the smallest double that is not beyond (#mec_beyond),
- * found by the one search (#monotone_search) over the keys of the signed
- * doubles (#mec_key). A zero is the positive one
- */
-static double
-mec_nearest(MecExact *e, int which, double cand)
-{
-  const uint64 maxkey = mec_key(DBL_MAX), minkey = mec_key(-DBL_MAX);
-  if (! isfinite(cand))
-    cand = 0.0;
-  MecSearch ms = {e, which, minkey};
-  uint64 key = 0;
-  (void) monotone_search(mec_key(cand) - minkey, maxkey - minkey,
-    &mec_nearest_beyond, &ms, 0, &key);
-  double result = mec_value(minkey + key);
-  return (result == 0.0) ? 0.0 : result;
-}
-
-/**
- * @brief Set the exact sums of the circle through the three points of a
- * support, and the turn they make, which the support keeps
+ * @brief Set the questions of the circle of a support of two or three
+ * points, its circle read in each tier one of them reaches
  */
 static void
 mec_exact_set(MecExact *e, const MecSupport *s)
 {
-  assert(s->n == 3 && (s->turn == 1 || s->turn == -1));
-  const POINT2D *a = &s->p[0], *b = &s->p[1], *c = &s->p[2];
-  const double terms[6][2] = {{b->x, -a->x}, {b->y, -a->y}, {c->x, -a->x},
-    {c->y, -a->y}, {b->x, -c->x}, {b->y, -c->y}};
-  for (int i = 0; i < 6; i++)
-    exact_sum_set(&e->s[i], terms[i], 2);
-  e->a[0] = a->x;
-  e->a[1] = a->y;
-  e->turn = s->turn;
+  assert(s->n == 2 || (s->n == 3 && (s->turn == 1 || s->turn == -1)));
+  e->s = *s;
+  dyadic_prepared_init(&e->prep, &mec_tower_prep, &mec_tower_ask, e->t,
+    sizeof(MecTower));
   return;
+}
+
+/**
+ * @brief Return the sign of f v less the midpoint `mid[0] + mid[1]`, exactly,
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2) of the circle of #MecExact (#mec_tower_ask)
+ */
+static int
+mec_exact_sign(MecExact *e, int which, double f, const double *mid)
+{
+  MecAsk q = {&e->s, which, f, f * f, {mid[0], mid[1]}};
+  return dyadic_prepared_run(&e->prep, &q);
+}
+
+/* The magnitude of a coordinate or of the radius of #MecExact and the sign of
+ * the coordinate, read by #mec_nearest_side */
+typedef struct
+{
+  MecExact *e;
+  int which;
+  double s;
+} MecSide;
+
+/**
+ * @brief The side of the magnitude of a coordinate or of the radius of
+ * #MecExact against the upper midpoint of the double of bit pattern @p bits
+ * (#NearestBitsSide)
+ * @note @p arg is not const, as #NearestBitsSide declares it for the sides
+ * that write what they read through it
+ */
+static int
+/* cppcheck-suppress constParameterCallback */
+mec_nearest_side(uint64 bits, void *arg)
+{
+  const MecSide *ms = (const MecSide *) arg;
+  double g, mid[2];
+  double c = double_bits_upper_gap(bits, &g);
+  int k = double_upper_midpoint(c, g, mid);
+  return mec_exact_sign(ms->e, ms->which, ldexp(ms->s, k), mid);
+}
+
+/**
+ * @brief Return the double nearest a coordinate of the centre (`which` 0 or
+ * 1) or the radius (`which` 2) of the circle of #MecExact, a tie going to the
+ * even one, infinity from `DBL_MAX + 2^970` on
+ * @details The sign of a coordinate is read exactly, the radius being
+ * positive, and the magnitude found by the one search for the nearest double
+ * of a signed value (#nearest_double_signed_exact). A zero is the positive
+ * one
+ */
+static double
+mec_nearest(MecExact *e, int which, double cand)
+{
+  int sign = 1;
+  if (which < 2)
+  {
+    const double zero[2] = {0.0, 0.0};
+    sign = mec_exact_sign(e, which, 1.0, zero);
+  }
+  MecSide ms = {e, which, (sign < 0) ? -1.0 : 1.0};
+  return nearest_double_signed_exact(sign, cand, &mec_nearest_side, &ms);
+}
+
+/* True where half of a double is known exact: zero, or finite and at least
+ * 2^-1021 in magnitude, so that the half is a normal double */
+static inline bool
+mec_half_exact(double x)
+{
+  return x == 0.0 || (isfinite(x) && fabs(x) >= 0x1p-1021);
 }
 
 /**
@@ -13884,11 +13901,9 @@ mec_exact_set(MecExact *e, const MecSupport *s)
  * @details The circle of a support is a rational function of the input
  * coordinates. The midpoint of a diameter is the half of the rounded sum of
  * its ends, and its radius the half of their distance rounded once
- * (#point_distance_exact), both exact halvings. The centre and the radius of
- * the circle of three points are searched from the rounded formulas by
- * #mec_nearest
- * @note Correctly rounded where no product of six coordinate differences
- * overflows or underflows
+ * (#point_distance_exact), where each halving is exact (#mec_half_exact).
+ * Every other value, and the centre and the radius of the circle of three
+ * points, is searched from the rounded formulas by #mec_nearest
  */
 static Circle
 mec_circle(const MecSupport *s)
@@ -13904,9 +13919,21 @@ mec_circle(const MecSupport *s)
   if (s->n == 2)
   {
     const double pa[2] = {a.x, a.y}, pb[2] = {b.x, b.y};
-    circ.center.x = (a.x + b.x) * 0.5;
-    circ.center.y = (a.y + b.y) * 0.5;
-    circ.radius = point_distance_exact(pa, pb, 2) * 0.5;
+    double sx = a.x + b.x, sy = a.y + b.y, d = point_distance_exact(pa, pb, 2);
+    circ.center.x = sx * 0.5;
+    circ.center.y = sy * 0.5;
+    circ.radius = d * 0.5;
+    if (mec_half_exact(sx) && mec_half_exact(sy) && mec_half_exact(d))
+      return circ;
+    MecExact e;
+    mec_exact_set(&e, s);
+    if (! mec_half_exact(sx))
+      circ.center.x = mec_nearest(&e, 0, circ.center.x);
+    if (! mec_half_exact(sy))
+      circ.center.y = mec_nearest(&e, 1, circ.center.y);
+    if (! mec_half_exact(d))
+      circ.radius = mec_nearest(&e, 2, circ.radius);
+    dyadic_prepared_free(&e.prep);
     return circ;
   }
   MecExact e;
@@ -13920,6 +13947,7 @@ mec_circle(const MecSupport *s)
   circ.center.y = mec_nearest(&e, 1, a.y + (ux * vv - vx * uu) / G);
   circ.radius = mec_nearest(&e, 2,
     sqrt(uu) * sqrt(vv) * sqrt(wx * wx + wy * wy) / fabs(G));
+  dyadic_prepared_free(&e.prep);
   return circ;
 }
 
@@ -14076,19 +14104,16 @@ mec_points(POINT2D *pts, int count)
  * where it is smaller, 0 where they are equal, 1 where it is larger, and
  * the points defining that circle
  * @details The circle is held as the points defining it (#mec_welzl_support)
- * and never constructed: a single point has radius zero, the radius of a
- * diameter from A to B is compared through |B - A|^2 - 4 r^2, and that of
- * the circle of three points through the polynomial #mec_beyond reads,
- * |u|^2 |v|^2 |w|^2 - 4 r^2 (u x v)^2, each a sign of exact sums of the
- * input doubles (#polynomial_sign_exact)
+ * and never rounded: a single point has radius zero, and the radius of a
+ * diameter or of the circle of three points is compared through the sign
+ * #mec_exact_sign reads from the circle of the support
+ * (#tower_support_circle)
  * @param[in,out] pts Points, shuffled
  * @param[in] count Number of points, at least one
  * @param[in] radius Distance, not negative
  * @param[out] support The points defining the circle: one point, the two
  * ends of a diameter, or three points that turn
  * @param[out] nsupport Number of those points
- * @note Exact where no product of six coordinate differences overflows or
- * underflows
  */
 int
 mec_radius_cmp_support(POINT2D *pts, int count, double radius,
@@ -14102,22 +14127,27 @@ mec_radius_cmp_support(POINT2D *pts, int count, double radius,
   *nsupport = S.n;
   if (S.n == 1)
     return (radius > 0.0) ? -1 : 0;
-  if (S.n == 2)
-  {
-    const double t[3][2] = {{S.p[1].x, - S.p[0].x}, {S.p[1].y, - S.p[0].y},
-      {radius, 0.0}};
-    ExactSum sums[3];
-    for (int i = 0; i < 3; i++)
-      exact_sum_set(&sums[i], t[i], 2);
-    const PolyTerm terms[3] = {{1.0, 2, {0, 0}}, {1.0, 2, {1, 1}},
-      {-4.0, 2, {2, 2}}};
-    return polynomial_sign_exact(sums, terms, 3);
-  }
   MecExact e;
   mec_exact_set(&e, &S);
-  const double m[1] = {radius};
-  exact_sum_set(&e.s[6], m, 1);
-  return polynomial_sign_exact(e.s, MEC_RADIUS_TERMS, 11);
+  const double mid[2] = {radius, 0.0};
+  int result = mec_exact_sign(&e, 2, 1.0, mid);
+  dyadic_prepared_free(&e.prep);
+  return result;
+}
+
+/**
+ * @brief Set the centre and the radius of the circle on the diameter from
+ * @p a to @p b, each the double nearest its exact value (#mec_circle)
+ */
+void
+mec_diameter(const POINT2D *a, const POINT2D *b, POINT2D *center,
+  double *radius)
+{
+  MecSupport s = {{*a, *b}, 2, 0};
+  Circle c = mec_circle(&s);
+  *center = c.center;
+  *radius = c.radius;
+  return;
 }
 
 /**

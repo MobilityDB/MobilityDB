@@ -388,6 +388,59 @@ SELECT asText(round(cbuffer(geometry 'GeometryCollection(Point(0 0),Linestring(5
  Cbuffer(POINT(5 0),5)
 (1 row)
 
+-- The centre and the radius are the doubles nearest their exact values over
+-- the whole finite range: the triangle (-M -M, M -M, 0 M) has the centre
+-- (0, -M/4) and the radius 5M/4, at M = 2^1022 and at M = 8 times 2^-1074,
+-- each compared with the double that holds it
+SELECT ST_X(point(c)) = 0, ST_Y(point(c)) = -1.1235582092889474e+307,
+  radius(c) = 5.617791046444737e+307 FROM (SELECT cbuffer(geometry
+  'Multipoint(-4.49423283715579e+307 -4.49423283715579e+307, 4.49423283715579e+307 -4.49423283715579e+307, 0 4.49423283715579e+307)') AS c) t;
+ ?column? | ?column? | ?column? 
+----------+----------+----------
+ t        | t        | t
+(1 row)
+
+SELECT ST_X(point(c)) = 0, ST_Y(point(c)) = -1e-323, radius(c) = 5e-323
+  FROM (SELECT cbuffer(geometry
+  'Multipoint(-4e-323 -4e-323, 4e-323 -4e-323, 0 4e-323)') AS c) t;
+ ?column? | ?column? | ?column? 
+----------+----------+----------
+ t        | t        | t
+(1 row)
+
+-- A diameter whose sum, or whose length, passes the largest double
+SELECT ST_X(point(c)), ST_Y(point(c)), radius(c) FROM (SELECT cbuffer(geometry
+  'Multipoint(1.7976931348623157e+308 0, 1.7976931348623157e+308 2)') AS c) t;
+          st_x           | st_y | radius 
+-------------------------+------+--------
+ 1.7976931348623157e+308 |    1 |      1
+(1 row)
+
+SELECT ST_X(point(c)), ST_Y(point(c)), radius(c) FROM (SELECT cbuffer(geometry
+  'Multipoint(-1.7976931348623157e+308 0, 1.7976931348623157e+308 0)') AS c) t;
+ st_x | st_y |         radius          
+------+------+-------------------------
+    0 |    0 | 1.7976931348623157e+308
+(1 row)
+
+-- A circle given by the ends of a diameter: the radius of the one from
+-- (0 0) to 3 times (2^-1074 2^-1074) is 2^-1074 times 1.5 sqrt(2), whose
+-- nearest double is 2 times 2^-1074
+SELECT ST_X(point(c)) = 1e-323, ST_Y(point(c)) = 1e-323, radius(c) = 1e-323
+  FROM (SELECT cbuffer(geometry
+  'CurvePolygon(CircularString(0 0, 1.5e-323 1.5e-323, 0 0))') AS c) t;
+ ?column? | ?column? | ?column? 
+----------+----------+----------
+ t        | t        | t
+(1 row)
+
+SELECT ST_X(point(c)), ST_Y(point(c)), radius(c) FROM (SELECT cbuffer(geometry
+  'CurvePolygon(CircularString(1.7976931348623157e+308 0, 1.7976931348623157e+308 2, 1.7976931348623157e+308 0))') AS c) t;
+          st_x           | st_y | radius 
+-------------------------+------+--------
+ 1.7976931348623157e+308 |    1 |      1
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Comparisons
 -------------------------------------------------------------------------------

@@ -178,6 +178,22 @@ SELECT jsonbsetPathQueryFirst(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}',
 /* A timestamp with a time zone compares with a date only in the Tz form */
 SELECT jsonbsetPathQueryArrayTz(jsonbset '{"[\"2015-08-01 12:00:00-05\"]", "[\"2015-08-03 12:00:00-05\"]"}', '$[*] ? (@.datetime() < "2015-08-02".datetime())');
 SELECT jsonbsetPathQueryFirstTz(jsonbset '{"[\"2015-08-01 12:00:00-05\"]", "[\"2015-08-03 12:00:00-05\"]"}', '$[*] ? (@.datetime() < "2015-08-02".datetime())');
+/* The Tz functions read the time zone when a statement runs, not when it is
+   planned: 20:00 is before midnight UTC in UTC and after it in Los Angeles */
+SET timezone = 'UTC';
+PREPARE path_tz AS SELECT
+  jsonbsetPathExistsTz(v, p) AS path_exists,
+  jsonbsetPathMatchTz(v, m) AS path_match,
+  jsonbsetPathQueryArrayTz(v, p) AS query_array,
+  jsonbsetPathQueryFirstTz(v, p) AS query_first
+FROM (SELECT jsonbset '{"{\"d\": \"2015-08-01T20:00:00\"}"}' AS v,
+  jsonpath '$.d.datetime() ? (@ < "2015-08-02T00:00:00+00".datetime())' AS p,
+  jsonpath '$.d.datetime() < "2015-08-02T00:00:00+00".datetime()' AS m) t;
+EXECUTE path_tz;
+SET timezone = 'America/Los_Angeles';
+EXECUTE path_tz;
+RESET timezone;
+DEALLOCATE path_tz;
 /* Errors */
 SELECT jsonbsetPathQueryFirst(jsonbset '{"{\"d\": \"2003-01-01\"}"}', '$.d.datetime("HH24:MI:SS")');
 SELECT jsonbsetPathQueryArray(jsonbset '{"[\"2015-08-01 12:00:00-05\"]"}', '$[*] ? (@.datetime() < "2015-08-02".datetime())');

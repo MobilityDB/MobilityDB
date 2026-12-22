@@ -175,6 +175,8 @@ typedef struct
 } Tower;
 
 extern bool tower_zero_k(const DyadicCtx *ctx, const DyadicX *x, int k);
+extern void tower_support_circle(DyadicCtx *ctx, const POINT2D *p, int n,
+  DyadicX *cx, DyadicX *cy, DyadicX *w, DyadicX *r2);
 extern void tower_set(DyadicCtx *ctx, DyadicX v, int k, DyadicX *out);
 extern void tower_add_k(DyadicCtx *ctx, const DyadicX *x, const DyadicX *y,
   int k, DyadicX *out);
@@ -260,6 +262,13 @@ typedef struct
   double crosser[2][4];          /**< The input segment crossing a segment
                                       @p cut at an end @p crossed, as x1, y1,
                                       x2, y2 */
+  bool hulled;                   /**< @p hull holds every point of the arc
+                                      (#arc_hull_box), set where the arc is
+                                      built from its input points
+                                      (#emit_arc_edge) */
+  double hull[4];                /**< Where @p hulled, a box holding every
+                                      point of the arc, its bounds rounded
+                                      outwards: xmin, ymin, xmax, ymax */
   EdgeType etype;                /**< Edge type */
 } Edge;
 
@@ -678,8 +687,7 @@ geom_distance_filter(double big, double *margin)
  * @brief Set the circle on the diameter from @p a to @p b in doubles: its
  * centre the middle of the two points and its radius half their distance
  * @details Each rounds by a few epsilon of the magnitude of the points where
- * they lie in the range of #geom_distance_filter (#exact_arc_bound,
- * #exact_arc_chord_box)
+ * they lie in the range of #geom_distance_filter (#exact_arc_chord_box)
  */
 static inline void
 diameter_circle(const double *a, const double *b, double *cx, double *cy,
@@ -1131,6 +1139,9 @@ extern int point_motion_gap_zero_exact(const double *a0, const double *a1,
 extern bool point_on_arc_circle(const Edge *e, double qx, double qy);
 extern int arc_circle_side(const Edge *e, double qx, double qy);
 extern bool arc_same_circle(const Edge *a, const Edge *b);
+extern void arc_circle_filter(const Edge *e, double *ox, double *oy,
+  ArcsegFilter *cx, ArcsegFilter *cy, ArcsegFilter *w, ArcsegFilter *r2);
+extern int arc_centre_y_side(const Edge *e, double y);
 
 /* Where a straight segment meets a circular arc: at the start or the end of
  * the segment, at the start or the end of the arc, or interior to both */
@@ -1157,6 +1168,8 @@ typedef struct
 
 extern int arcsegm_meet_exact(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegMeet out[2]);
+extern bool arcsegm_meet_point(double ax, double ay, double bx, double by,
+  const Edge *arc, const ArcsegMeet *m, double *x, double *y);
 extern bool arcarc_shared_point_signs(const Edge *p, const Edge *q,
   double jx, double jy, int *s1, int *sp, int *sq);
 extern bool arcarc_meet_exact(const Edge *p, const Edge *q, int *meet,
@@ -1209,6 +1222,8 @@ extern bool geom_area_exact(const LWGEOM *geom, double *result);
 extern int mec_radius_cmp(POINT2D *pts, int count, double radius);
 extern int mec_radius_cmp_support(POINT2D *pts, int count, double radius,
   POINT2D *support, int *nsupport);
+extern void mec_diameter(const POINT2D *a, const POINT2D *b, POINT2D *center,
+  double *radius);
 
 /* How a meeting of two edges arises, the data that place it exactly */
 typedef enum

@@ -1,8 +1,10 @@
 # PostgreSQL Types
 
+include(CheckCSourceCompiles)
+include(CheckIncludeFile)
+include(CheckStructHasMember)
 include(CheckSymbolExists)
 include(CheckTypeSize)
-include(CheckCSourceCompiles)
 
 # ---------------------------------------------------------------------------
 # Detect whether the system declares BSD string helpers natively (macOS does,
@@ -73,6 +75,39 @@ if(HAVE_INT128)
 endif()
 
 # ---------------------------------------------------------------------------
+# Compiler and C library features. Where one is missing, PostgreSQL falls back
+# to portable code, which is slower, and checks less at compile time.
+# WORDS_BIGENDIAN comes from the root CMakeLists.txt.
+# ---------------------------------------------------------------------------
+check_c_source_compiles("int main(void) { return __builtin_bswap16(1); }"
+  HAVE__BUILTIN_BSWAP16)
+check_c_source_compiles("int main(void) { return __builtin_bswap32(1); }"
+  HAVE__BUILTIN_BSWAP32)
+check_c_source_compiles("int main(void) { return (int) __builtin_bswap64(1); }"
+  HAVE__BUILTIN_BSWAP64)
+check_c_source_compiles("int main(void) { return __builtin_clz(1u); }"
+  HAVE__BUILTIN_CLZ)
+check_c_source_compiles("int main(void) { return __builtin_ctz(1u); }"
+  HAVE__BUILTIN_CTZ)
+check_c_source_compiles("int main(void) { return __builtin_popcount(1u); }"
+  HAVE__BUILTIN_POPCOUNT)
+check_c_source_compiles("int main(void) { __builtin_unreachable(); }"
+  HAVE__BUILTIN_UNREACHABLE)
+check_c_source_compiles(
+  "int main(void) { int r; return __builtin_add_overflow(1, 1, &r); }"
+  HAVE__BUILTIN_OP_OVERFLOW)
+check_c_source_compiles(
+  "int main(void) { return __builtin_types_compatible_p(int, long); }"
+  HAVE__BUILTIN_TYPES_COMPATIBLE_P)
+check_c_source_compiles("int main(void) { _Static_assert(1, \"\"); return 0; }"
+  HAVE__STATIC_ASSERT)
+check_include_file(strings.h HAVE_STRINGS_H)
+check_symbol_exists(strtoll "stdlib.h" HAVE_STRTOLL)
+check_struct_has_member("struct tm" tm_zone "time.h" HAVE_STRUCT_TM_TM_ZONE)
+# The spelling GCC, Clang and MSVC all take, in C and in C++
+set(pg_restrict __restrict)
+
+# ---------------------------------------------------------------------------
 # PostgreSQL constants — fixed by the upstream source we've imported here.
 # Values mirror PG 18's defaults.
 # ---------------------------------------------------------------------------
@@ -99,7 +134,7 @@ include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
 
 # Native Windows MSVC has no <dirent.h>; put the vendored win32_msvc shim header
 # on the include path so the MEOS code that includes <dirent.h> (pgfnames.c,
-# pgtz.c, fd.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
+# pgtz.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
 if(WIN32 AND MSVC)
   include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
 endif()
@@ -178,12 +213,8 @@ add_subdirectory(port)
 if(MEOS)
   add_subdirectory(regex)
 endif()
-# add_subdirectory(storage)
 add_subdirectory(timezone)
 add_subdirectory(utils)
-
-# Uncomment the following line to see all source files included
-# message(STATUS "PGTYPES_SOURCES ${PGTYPES_SOURCES}")
 
 # Compile the source files once, as an object library, so that the archive
 # below and a self-contained static libmeos (meos/CMakeLists.txt) can both

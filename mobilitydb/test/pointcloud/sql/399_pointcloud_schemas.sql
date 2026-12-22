@@ -114,10 +114,15 @@ INSERT INTO pointcloud_dimensions (pcid, dim_no, dim_name, interpretation) VALUE
 SELECT pointCloudSchemaSRID(90), pointCloudSchemaCompression(90),
   pointCloudSchemaNDims(90);
 
--- The lookups answer what the rows state, so an edit is seen
+-- The lookups answer what the rows state, so an edit is seen, also by a
+-- statement prepared before it
+PREPARE schema_compression AS SELECT pointCloudSchemaCompression(90);
+EXECUTE schema_compression;
 UPDATE pointcloud_schemas SET compression = 'dimensional' WHERE pcid = 90;
 SELECT pointCloudSchemaCompression(90);
+EXECUTE schema_compression;
 UPDATE pointcloud_schemas SET compression = 'none' WHERE pcid = 90;
+DEALLOCATE schema_compression;
 
 -- A dimension that holds no value is not counted
 UPDATE pointcloud_dimensions SET active = false WHERE pcid = 90 AND dim_no = 3;

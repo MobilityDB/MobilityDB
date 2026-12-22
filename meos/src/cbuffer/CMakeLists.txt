@@ -29,7 +29,6 @@ set(CBUFFER_SOURCES
   cbuffer.c
   cbufferset.c
   tcbuffer.c
-  # tcbuffer_aggfuncs.c
   tcbuffer_boxops.c
   tcbuffer_compops.c
   tcbuffer_distance.c

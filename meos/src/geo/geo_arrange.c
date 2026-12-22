@@ -82,16 +82,33 @@
  * The circle of an arc, read in intervals
  *****************************************************************************/
 
+/* The interval a value in doubles with a bound on its error lies in, each
+ * end moved outward past the rounding of v - e and v + e (#ival_out) */
+static inline Ival
+arr_filter_ival(ArcsegFilter f)
+{
+  /* A value that left the doubles bounds nothing, as #tower_f_sqrt reads
+   * it: the whole line, never the bounds inf - inf leaves */
+  if (! isfinite(f.v) || ! isfinite(f.e))
+  {
+    Ival r = {-INFINITY, INFINITY};
+    return r;
+  }
+  return ival_out(f.v - f.e, f.v + f.e);
+}
+
 /**
  * @brief Set the centre and the square of the radius of the circle of an
  * arc, as intervals holding them
- * @details The circle is the one the arc's input points fix: through its
- * start, middle and end, or on the diameter from its start to its end. The
- * circumcentre is read from the middle point, so that every square is the
- * size of the arc, as #emit_arc_edge forms the centre it carries. A centred
- * arc carries its circle as its centre and radius
+ * @details A centred arc that is no offset carries its circle as its centre
+ * and radius. The circle of any other arc is the one its input points fix,
+ * through its start, middle and end or on the diameter from its start to
+ * its end, in the doubles carrying a bound on their error that
+ * #arc_circle_filter forms, its centre taken from the origin it gives, so
+ * that every square is the size of the arc; an offset has that circle's
+ * centre and the radius |R + side r| (#edges_add_offset_arc)
  */
-static void
+void
 arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
 {
   if (arc->centred && ! arc->offset)
@@ -101,28 +118,13 @@ arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
     *r2 = ival_mul(ival(arc->radius), ival(arc->radius));
     return;
   }
-  if (arc->diameter)
-  {
-    *cx = ival_mul(ival_add(ival(arc->sx), ival(arc->ex)), ival(0.5));
-    *cy = ival_mul(ival_add(ival(arc->sy), ival(arc->ey)), ival(0.5));
-  }
-  else
-  {
-    Ival ax = ival_sub(ival(arc->sx), ival(arc->mx));
-    Ival ay = ival_sub(ival(arc->sy), ival(arc->my));
-    Ival bx = ival_sub(ival(arc->ex), ival(arc->mx));
-    Ival by = ival_sub(ival(arc->ey), ival(arc->my));
-    /* With the middle at the origin, the centre is equidistant from A, B and
-     * the origin: C = (|A|^2 B' - |B|^2 A') / (2 A x B), X' = (y, -x) */
-    Ival a2 = ival_dot(ax, ay, ax, ay), b2 = ival_dot(bx, by, bx, by);
-    Ival d = ival_mul(ival(2.0), ival_cross(ax, ay, bx, by));
-    Ival nx = ival_sub(ival_mul(a2, by), ival_mul(b2, ay));
-    Ival ny = ival_sub(ival_mul(b2, ax), ival_mul(a2, bx));
-    *cx = ival_add(ival(arc->mx), ival_div(nx, d));
-    *cy = ival_add(ival(arc->my), ival_div(ny, d));
-  }
-  Ival dx = ival_sub(ival(arc->sx), *cx), dy = ival_sub(ival(arc->sy), *cy);
-  *r2 = ival_dot(dx, dy, dx, dy);
+  double ox, oy;
+  ArcsegFilter fx, fy, fw, fr2;
+  arc_circle_filter(arc, &ox, &oy, &fx, &fy, &fw, &fr2);
+  Ival w = arr_filter_ival(fw);
+  *cx = ival_add(ival(ox), ival_div(arr_filter_ival(fx), w));
+  *cy = ival_add(ival(oy), ival_div(arr_filter_ival(fy), w));
+  *r2 = ival_div(arr_filter_ival(fr2), ival_mul(w, w));
   if (arc->offset)
   {
     /* The offset of the input arc by the distance, of radius
@@ -1087,6 +1089,31 @@ arr_offsets_cross_order(const Arr *a, uint32_t i, const ArrMeet *x,
 
 static int arr_meet_circle_start(const Edge *e, const ArrMeet *m);
 
+/**
+ * @brief Return an interval holding the parameter along a segment of a point
+ * where it meets a circle held by intervals (#arr_circle): the smaller or
+ * the larger root t of |S1 + t (S2 - S1) - C|^2 = r^2
+ * @param[in] s Segment
+ * @param[in] ccx,ccy,cr2 Centre and square of the radius of the circle
+ * @param[in] smaller True for the smaller root
+ */
+Ival
+arr_segarc_position(const Edge *s, Ival ccx, Ival ccy, Ival cr2,
+  bool smaller)
+{
+  Ival ax = ival(s->x1), ay = ival(s->y1);
+  Ival rx = ival_sub(ival(s->x2), ax), ry = ival_sub(ival(s->y2), ay);
+  Ival wx = ival_sub(ax, ccx), wy = ival_sub(ay, ccy);
+  Ival qa = ival_dot(rx, ry, rx, ry);
+  Ival qb = ival_mul(ival(2.0), ival_dot(wx, wy, rx, ry));
+  Ival qc = ival_sub(ival_dot(wx, wy, wx, wy), cr2);
+  Ival disc = ival_sub(ival_mul(qb, qb), ival_mul(ival(4.0),
+    ival_mul(qa, qc)));
+  Ival sq = ival_sqrt(disc);
+  return ival_div(smaller ? ival_sub(ival_neg(qb), sq) :
+    ival_add(ival_neg(qb), sq), ival_mul(ival(2.0), qa));
+}
+
 /* Return how two points of the line of an edge are ordered along it, by
  * their positions and, where the intervals overlap, by
  * #arr_offsets_cross_order or #meets_order_exact: -1, 1, 0 for one point, 2
@@ -1639,17 +1666,18 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
     switch (m[k].kind)
     {
       case ARCSEG_AT_SEGMENT_START:
-        arr_cut_vertex(a, j, s->x1, s->y1);
-        break;
       case ARCSEG_AT_SEGMENT_END:
-        arr_cut_vertex(a, j, s->x2, s->y2);
-        break;
       case ARCSEG_AT_ARC_START:
-        arr_cut_vertex(a, i, arc->x1, arc->y1);
-        break;
       case ARCSEG_AT_ARC_END:
-        arr_cut_vertex(a, i, arc->x2, arc->y2);
+      {
+        /* An end of either, cut on the other edge (#arcsegm_meet_point) */
+        double vx, vy;
+        arcsegm_meet_point(s->x1, s->y1, s->x2, s->y2, arc, &m[k], &vx,
+          &vy);
+        arr_cut_vertex(a, (m[k].kind == ARCSEG_AT_SEGMENT_START ||
+          m[k].kind == ARCSEG_AT_SEGMENT_END) ? j : i, vx, vy);
         break;
+      }
       default:
       {
         /* A touch without a crossing is a tangency */
@@ -1659,15 +1687,8 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
          * the meeting is, the smaller or the larger */
         Ival ax = ival(s->x1), ay = ival(s->y1);
         Ival rx = ival_sub(ival(s->x2), ax), ry = ival_sub(ival(s->y2), ay);
-        Ival wx = ival_sub(ax, a->ccx[j]), wy = ival_sub(ay, a->ccy[j]);
-        Ival qa = ival_dot(rx, ry, rx, ry);
-        Ival qb = ival_mul(ival(2.0), ival_dot(wx, wy, rx, ry));
-        Ival qc = ival_sub(ival_dot(wx, wy, wx, wy), a->cr2[j]);
-        Ival disc = ival_sub(ival_mul(qb, qb), ival_mul(ival(4.0),
-          ival_mul(qa, qc)));
-        Ival sq = ival_sqrt(disc);
-        Ival t = ival_div(m[k].smaller ? ival_sub(ival_neg(qb), sq) :
-          ival_add(ival_neg(qb), sq), ival_mul(ival(2.0), qa));
+        Ival t = arr_segarc_position(s, a->ccx[j], a->ccy[j], a->cr2[j],
+          m[k].smaller);
         double x = s->x1 + m[k].t * (s->x2 - s->x1);
         double y = s->y1 + m[k].t * (s->y2 - s->y1);
         /* The tangent of the arc crossed with the direction of the segment
@@ -3950,14 +3971,10 @@ arr_centred_right_cmp(const Edge *p, const Edge *q)
 }
 
 /* Return the side of the centre C of the circle of an arc a height y lies
- * on, sign(C.y - y), decided exactly: the centre given for a centred arc,
- * the middle of the diameter for a half of a full circle, and for an arc of
- * three points S, M, E the circumcentre C = S + U with
- * U.y = (a.x |b|^2 - b.x |a|^2) / D, a = M - S, b = E - S,
- * D = 2 (a.x b.y - a.y b.x), so that C.y - y = N / D with
- * N = (S.y - y) D + a.x |b|^2 - b.x |a|^2, a polynomial in the differences
- * of the input doubles (#polynomial_sign_exact, as #arc_same_circle reads
- * them); 2 where three collinear points fix no circle */
+ * on, sign(C.y - y), decided exactly: on the centre given for a centred
+ * arc, by #arc_centre_y_side on the circle the points of any other fix, and
+ * for an offset as the side of its circle's horizontal line a point at
+ * height y lies on, negated; 2 where three collinear points fix no circle */
 static int
 arr_arc_centre_y_side(const Edge *e, double y)
 {
@@ -3969,28 +3986,7 @@ arr_arc_centre_y_side(const Edge *e, double y)
   }
   if (e->centred)
     return (e->cy > y) - (e->cy < y);
-  if (e->diameter)
-  {
-    const double t[3] = {e->sy, e->ey, -2.0 * y};
-    ExactSum sum;
-    exact_sum_set(&sum, t, 3);
-    PolyTerm term = {1.0, 1, {0}};
-    return polynomial_sign_exact(&sum, &term, 1);
-  }
-  const double t[5][2] = {{e->mx, - e->sx}, {e->my, - e->sy},
-    {e->ex, - e->sx}, {e->ey, - e->sy}, {e->sy, - y}};
-  ExactSum sums[5];
-  for (int k = 0; k < 5; k++)
-    exact_sum_set(&sums[k], t[k], 2);
-  /* ax 0, ay 1, bx 2, by 3, S.y - y 4 */
-  const PolyTerm dterms[2] = {{2.0, 2, {0, 3}}, {-2.0, 2, {1, 2}}};
-  const PolyTerm nterms[6] = {{2.0, 3, {4, 0, 3}}, {-2.0, 3, {4, 1, 2}},
-    {1.0, 3, {0, 2, 2}}, {1.0, 3, {0, 3, 3}}, {-1.0, 3, {2, 0, 0}},
-    {-1.0, 3, {2, 1, 1}}};
-  int sd = polynomial_sign_exact(sums, dterms, 2);
-  if (sd == 0)
-    return 2;
-  return polynomial_sign_exact(sums, nterms, 6) * sd;
+  return arc_centre_y_side(e, y);
 }
 
 /* Return 1 where the piece of an arc holds the point of its circle furthest
@@ -6566,23 +6562,23 @@ cert_arc_h(const Arr *a, const ArrPiece *p, double dl)
     double sex = q / (r + sqrt(r * r - q) * (1.0 - 4.0 * DBL_EPSILON));
     return (dl + sex) * (1.0 + 1e-10) + 4.0 * DBL_MIN;
   }
-  Ival bx = ival_sub(ival(w.x2), ival(w.x1)),
-    by = ival_sub(ival(w.y2), ival(w.y1));
-  Ival mx = ival_sub(ival(w.mx), ival(w.x1)),
-    my = ival_sub(ival(w.my), ival(w.y1));
-  Ival d = ival_mul(ival(2.0), ival_cross(bx, by, mx, my));
-  Ival b2 = ival_dot(bx, by, bx, by), m2 = ival_dot(mx, my, mx, my);
-  Ival ux = ival_div(ival_sub(ival_mul(my, b2), ival_mul(by, m2)), d);
-  Ival uy = ival_div(ival_sub(ival_mul(bx, m2), ival_mul(mx, b2)), d);
+  /* The circle through the three written points, its centre taken from
+   * the middle one (#arc_circle_filter) */
+  Edge we = {0};
+  we.sx = w.x1; we.sy = w.y1; we.mx = w.mx; we.my = w.my;
+  we.ex = w.x2; we.ey = w.y2;
+  double wox, woy;
+  ArcsegFilter fx, fy, fw, fr2;
+  arc_circle_filter(&we, &wox, &woy, &fx, &fy, &fw, &fr2);
+  Ival iw = arr_filter_ival(fw);
+  Ival ux = ival_div(arr_filter_ival(fx), iw);
+  Ival uy = ival_div(arr_filter_ival(fy), iw);
   bool circle_ok = isfinite(ux.lo) && isfinite(ux.hi) && isfinite(uy.lo) &&
     isfinite(uy.hi);
-  if (! circle_ok)
-  {
-    ux = ival(0.0); uy = ival(0.0);
-  }
-  Ival dcx = ival_sub(ival_add(ival(w.x1), ux), ival(e->cx));
-  Ival dcy = ival_sub(ival_add(ival(w.y1), uy), ival(e->cy));
-  Ival dc2 = ival_dot(dcx, dcy, dcx, dcy), r2 = ival_dot(ux, uy, ux, uy);
+  Ival dcx = ival_sub(ival_add(ival(wox), ux), ival(e->cx));
+  Ival dcy = ival_sub(ival_add(ival(woy), uy), ival(e->cy));
+  Ival dc2 = ival_dot(dcx, dcy, dcx, dcy),
+    r2 = ival_div(arr_filter_ival(fr2), ival_mul(iw, iw));
   /* Each square root, correctly rounded, moved outward a step (#ival_out) */
   double dc = ival_out(0.0, sqrt(ival_fmax(dc2.hi, 0.0))).hi;
   Ival rs = ival_out(sqrt(ival_fmax(r2.lo, 0.0)), sqrt(ival_fmax(r2.hi, 0.0)));
@@ -6829,11 +6825,11 @@ cert_circles_off_arcs(const Edge *e1, bool ccw1, const ArrNode *s1,
   const ArrNode *t1, const Edge *e2, bool ccw2, const ArrNode *s2,
   const ArrNode *t2)
 {
-  Ival dx = ival_sub(ival(e2->cx), ival(e1->cx));
-  Ival dy = ival_sub(ival(e2->cy), ival(e1->cy));
+  Ival c1x, c1y, r1, c2x, c2y, r2;
+  arr_circle(e1, &c1x, &c1y, &r1);
+  arr_circle(e2, &c2x, &c2y, &r2);
+  Ival dx = ival_sub(c2x, c1x), dy = ival_sub(c2y, c1y);
   Ival d2 = ival_dot(dx, dy, dx, dy);
-  Ival r1 = ival_mul(ival(e1->radius), ival(e1->radius));
-  Ival r2 = ival_mul(ival(e2->radius), ival(e2->radius));
   Ival al = ival_div(ival_add(ival_sub(r1, r2), d2), ival_mul(ival(2.0), d2));
   Ival h2 = ival_sub(ival_div(r1, d2), ival_mul(al, al));
   if (! isfinite(al.lo) || ! isfinite(h2.hi))
@@ -6842,9 +6838,9 @@ cert_circles_off_arcs(const Edge *e1, bool ccw1, const ArrNode *s1,
   for (int sg = -1; sg <= 1; sg += 2)
   {
     Ival hh = (sg < 0) ? ival_neg(h) : h;
-    Ival x = ival_add(ival_add(ival(e1->cx), ival_mul(al, dx)),
+    Ival x = ival_add(ival_add(c1x, ival_mul(al, dx)),
       ival_mul(hh, ival_neg(dy)));
-    Ival y = ival_add(ival_add(ival(e1->cy), ival_mul(al, dy)),
+    Ival y = ival_add(ival_add(c1y, ival_mul(al, dy)),
       ival_mul(hh, dx));
     if (! cert_ipoint_outside_span(e1, ccw1, s1, t1, x, y) &&
         ! cert_ipoint_outside_span(e2, ccw2, s2, t2, x, y))
@@ -9326,8 +9322,7 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
       {
         /* A whole circle starts at its point furthest along -x, rounded
          * once, as #edges_add_circle places it */
-        double rho = fabs(hypot(s->sx - s->cx, s->sy - s->cy) +
-          s->side * s->radius);
+        double rho = arr_circle_radius(s);
         circ[ncirc].x1 = circ[ncirc].x2 = s->cx - rho;
         circ[ncirc].y1 = circ[ncirc].y2 = s->cy;
         circ[ncirc].theta0 = circ[ncirc].theta1 = M_PI;

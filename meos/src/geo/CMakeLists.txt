@@ -64,7 +64,6 @@ set(GEO_SOURCES
 if(MEOS)
   list(APPEND GEO_SOURCES
   tspatial_transform_meos.c
-  # tspatial_rtree.c
 )
 else()
   list(APPEND GEO_SOURCES

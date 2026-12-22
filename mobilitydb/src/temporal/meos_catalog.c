@@ -315,7 +315,7 @@ mobilitydb_initialize_cache(void)
 
 /**
  * @brief Discard the run-time constants cache so it is rebuilt on next use
- * @details Needed after #fill_oid_cache populates the `mobilitydb_opcache`
+ * @details Needed after #Fill_oid_cache populates the `mobilitydb_opcache`
  * table: that function reads types with #oid_meostype, which builds the cache
  * while the table is still empty, leaving a backend that runs `CREATE
  * EXTENSION` with an empty operator array for the rest of its session. A fresh
@@ -423,14 +423,14 @@ oid_meosoper(Oid oproid, MeosType *ltype, MeosType *rtype)
 
 /*****************************************************************************/
 
-PGDLLEXPORT Datum fill_oid_cache(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(fill_oid_cache);
+PGDLLEXPORT Datum Fill_oid_cache(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Fill_oid_cache);
 /**
  * @brief Function executed during the `CREATE EXTENSION` to precompute the
  * operator cache and store it in table `mobilitydb_opcache`
  */
 Datum
-fill_oid_cache(PG_FUNCTION_ARGS)
+Fill_oid_cache(PG_FUNCTION_ARGS)
 {
   /* Get the Oid of the mobilitydb_opcache table */
   Oid cat_mob = RelnameGetRelid("mobilitydb_opcache");

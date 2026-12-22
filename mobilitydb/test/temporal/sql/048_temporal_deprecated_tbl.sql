@@ -55,6 +55,28 @@ SELECT mobilitydb_version() = mobilitydbVersion();
 
 SELECT mobilitydb_full_version() = mobilitydbFullVersion();
 
+SELECT _mobdb_span_sel('tbl_intspan'::regclass, 'i', '&&(intspan,intspan)'::regoperator, intspan '[50, 55]') =
+  spanSel('tbl_intspan'::regclass, 'i', '&&(intspan,intspan)'::regoperator, intspan '[50, 55]');
+
+SELECT _mobdb_span_sel('tbl_bigintspan'::regclass, 'b', '&&(bigintspan,bigintspan)'::regoperator, bigintspan '[50, 55]') =
+  spanSel('tbl_bigintspan'::regclass, 'b', '&&(bigintspan,bigintspan)'::regoperator, bigintspan '[50, 55]');
+
+SELECT _mobdb_span_sel('tbl_floatspan'::regclass, 'f', '&&(floatspan,floatspan)'::regoperator, floatspan '[50, 55]') =
+  spanSel('tbl_floatspan'::regclass, 'f', '&&(floatspan,floatspan)'::regoperator, floatspan '[50, 55]');
+
+SELECT _mobdb_span_sel('tbl_datespan'::regclass, 'd', '&&(datespan,datespan)'::regoperator, datespan '[2001-06-01, 2001-07-01]') =
+  spanSel('tbl_datespan'::regclass, 'd', '&&(datespan,datespan)'::regoperator, datespan '[2001-06-01, 2001-07-01]');
+
+SELECT _mobdb_span_sel('tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator, tstzspan '[2001-06-01, 2001-07-01]') =
+  spanSel('tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator, tstzspan '[2001-06-01, 2001-07-01]');
+
+SELECT _mobdb_span_joinsel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator) =
+  spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator);
+
+SELECT to_regprocedure('taggstate_serialize(internal)')::text;
+
+SELECT to_regprocedure('taggstate_deserialize(bytea, internal)')::text;
+
 SELECT COUNT(*) FROM (
   SELECT k % 10, spanUnion(i) AS a, spansetUnion(i) AS b
   FROM tbl_intspanset GROUP BY 1) AS t
@@ -87,5 +109,5 @@ SELECT COUNT(*) FROM (
 SELECT p.oid::regprocedure, obj_description(p.oid, 'pg_proc')
   FROM pg_proc p
   WHERE obj_description(p.oid, 'pg_proc') LIKE 'Deprecated, removed in MobilityDB 1.5%'
-    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset)?(,|$)'
+    AND pg_get_function_identity_arguments(p.oid) ~ '^(tbool|tint|tfloat|ttext|intspanset|bigintspanset|floatspanset|datespanset|tstzspanset|regclass|internal|bytea)?(,|$)'
   ORDER BY p.oid::regprocedure::text;

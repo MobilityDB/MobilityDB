@@ -1174,8 +1174,15 @@ SELECT raquetRead('raquet_file_form.tif'::text, quadbin '4817ffffffffffff')::tex
        AS file_form_equals_constructor;
 
 -- The setting PostGIS states for a band stored outside the database decides
--- a file read, and so do the GDAL drivers it enables.
+-- a file read, also of a statement prepared before it, and so do the GDAL
+-- drivers it enables.
+PREPARE raster_file AS SELECT rasterValue(
+  tgeompoint 'SRID=4326;{POINT(1.5 1.5)@2001-01-01}',
+  'raster_file_forms.tif'::text);
+EXECUTE raster_file;
 SET postgis.enable_outdb_rasters = false;
+EXECUTE raster_file;
+DEALLOCATE raster_file;
 SELECT rasterValue(tgeompoint 'SRID=4326;{POINT(1.5 1.5)@2001-01-01}',
   'raster_file_forms.tif'::text);
 SELECT raquetRead('raquet_file_form.tif'::text, quadbin '4817ffffffffffff');
