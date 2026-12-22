@@ -142,7 +142,7 @@ SELECT SRID(stbox(h3index '8001fffffffffff', tstzspan '[2001-01-01, 2001-01-02]'
 -- or crossing the antimeridian take, holds every longitude.
 -------------------------------------------------------------------------------
 WITH cells AS (
-  SELECT DISTINCT latLngToCell(ST_SetSRID(ST_Point(x, y), 4326), r) AS c
+  SELECT DISTINCT geoToH3Cell(ST_SetSRID(ST_Point(x, y), 4326), r) AS c
   FROM generate_series(-178.5, 178.5, 9.5) x,
     generate_series(-84.5, 84.5, 6.5) y, generate_series(0, 15) r ),
 bounds AS (

@@ -54,33 +54,7 @@ endif()
 # Specify search path for CMake modules to be loaded
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(CheckSymbolExists)
-include(CheckCXXSymbolExists)
-include(CheckCSourceRuns)
 include(CMakeDependentOption)
-
-#-------------------------------------
-# RPATH settings
-# https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-#-------------------------------------
-
-# use, i.e. don't skip the full RPATH for the build tree
-# set(CMAKE_SKIP_BUILD_RPATH FALSE)
-
-# when building, don't use the install RPATH already
-# (but later on when installing)
-# set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
-
-# set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-
-# add the automatically determined parts of the RPATH
-# which point to directories outside the build tree to the install RPATH
-# set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-
-# the RPATH to be used when installing, but only if it's not a system directory
-# list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
-# if("${isSystemDir}" STREQUAL "-1")
-    # set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-# endif("${isSystemDir}" STREQUAL "-1")
 
 # Windows build with MSVC
 
@@ -151,7 +125,50 @@ else()
   set(CMAKE_C_VISIBILITY_PRESET hidden)
 endif()
 
-# Options for including the various optional types.
+#-------------------------------------
+# PostgreSQL and PostGIS
+#-------------------------------------
+
+if(MEOS)
+  # The releases vendored under pgtypes/ and postgis/
+  set(POSTGRESQL_VERSION_MAJOR "18")
+  set(POSTGRESQL_VERSION_NUMBER "180000")
+  set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
+  set(POSTGIS_VERSION_MAJOR "3")
+  set(POSTGIS_VERSION_MINOR "6")
+  set(POSTGIS_VERSION_MICRO "0")
+  set(POSTGIS_VERSION "3.6.0")
+  set(POSTGIS_VERSION_STR "PostGIS 3.6.0")
+else()
+  # The server the extension is built for and its PostGIS. PostgreSQL 14 and 15
+  # needed code of their own, and 14 reached its end of life in November 2026.
+  set(PG_MIN_MAJOR_VERSION "16")
+  set(PG_MAX_MAJOR_VERSION "19")
+  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
+  if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
+     POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
+    message(FATAL_ERROR
+      "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
+      "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
+      "${POSTGRESQL_PG_CONFIG}.")
+  endif()
+  find_package(POSTGIS REQUIRED)
+endif()
+
+# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
+# Note that we cannot add the minor version since, e.g., for version 13.13 it
+# will yield 143 which is not intended
+math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
+message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
+
+# The SRID limits of the vendored liblwgeom.h
+set(SRID_MAX "999999")
+set(SRID_USR_MAX "998999")
+
+#-------------------------------------
+# Optional families
+#-------------------------------------
+
 # ALL is a single switch that enables every optional family at once, so present
 # and future families are all built without enumerating each -D<FAMILY>=ON (the
 # same convention as the documentation build's LANG_ALL). Families that need an
@@ -201,15 +218,11 @@ if(ALL)
 endif()
 
 # The JSON types are derived from PostgreSQL 18 and require a PostgreSQL 18
-# server. For the MobilityDB extension, detect the server version and disable
-# JSON on older PostgreSQL. The standalone MEOS library vendors PostgreSQL 18,
-# so JSON stays available there.
-if(NOT MEOS AND JSON)
-  find_package(POSTGRESQL QUIET)
-  if(DEFINED POSTGRESQL_VERSION_MAJOR AND POSTGRESQL_VERSION_MAJOR LESS 18)
-    message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
-    set(JSON OFF)
-  endif()
+# server, so the extension is built without them for an older one. The
+# standalone MEOS library vendors PostgreSQL 18 and keeps them.
+if(JSON AND POSTGRESQL_VERSION_MAJOR LESS 18)
+  message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
+  set(JSON OFF)
 endif()
 
 # Set the compilation flags when including the various optional types
@@ -445,13 +458,6 @@ if(NOT HAS_FFSL)
   add_definitions(-DNO_FFSL)
 endif()
 
-# TODO
-# Reentrant (_r) functions for POSIX hash table management (e.g. hsearch)
-# check_symbol_exists("hsearch_r" "search.h" HAS_HSEARCH_R)
-# if(NOT HAS_HSEARCH_R)
-  # add_definitions(-DNO_HSEARCH_R)
-# endif()
-
 # Added to build on Windows to avoid the error 'M_PI': undeclared identifier
 add_compile_definitions(_USE_MATH_DEFINES)
 
@@ -479,9 +485,6 @@ if(CMAKE_COMPILER_IS_GNUCC)
     "$<$<COMPILE_LANGUAGE:C>:-std=gnu1x>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-int>")
-  # -Wno-strict-aliasing was removed to access directly PostGIS points
-  # See file tpoint_spatialfuncs.h
-  # add_definitions(-Wall -Wextra -std=gnu1x -Wno-unused-parameter)
   # Code coverage
   if(WITH_COVERAGE)
     message(STATUS "Generating code coverage")
@@ -525,31 +528,18 @@ if(CASSERT)
 endif()
 
 # Check machine architecture: big endian vs. little endian
-# Needed for WKB support in MobilityDB and PostGIS (file postgis_config.h.in)
+# Needed for WKB support in MobilityDB, and by the configuration headers of the
+# vendored PostgreSQL and PostGIS, which read WORDS_BIGENDIAN
 include(TestBigEndian)
 TEST_BIG_ENDIAN(IS_BIG_ENDIAN)
 if(IS_BIG_ENDIAN)
   message(STATUS "BIG_ENDIAN")
   add_definitions(-DMEOS_IS_BIG_ENDIAN=1)
-  set(DEF_WORDS_BIGENDIAN ON)
+  set(WORDS_BIGENDIAN 1)
 else()
   message(STATUS "LITTLE_ENDIAN")
   add_definitions(-DMEOS_IS_BIG_ENDIAN=0)
-  unset(DEF_WORDS_BIGENDIAN)
 endif()
-
-# check for needed Header files and functions
-set(CMAKE_REQUIRED_DEFINITIONS -D_GNU_SOURCE)
-check_symbol_exists(strchrnul "string.h" HAVE_STRCHRNUL)
-unset(CMAKE_REQUIRED_DEFINITIONS)
-check_symbol_exists(__get_cpuid "cpuid.h" HAVE__GET_CPUID)
-check_c_source_runs("
-#include <stdint.h>
-int main() {
-    uint64_t x = 1, r;
-    __asm__ (\"popcntq %1, %0\" : \"=r\"(r) : \"r\"(x));
-    return 0;
-}" HAVE_X86_64_POPCNTQ)
 
 #--------------------------------
 # Other dependencies
@@ -587,57 +577,11 @@ include_directories(SYSTEM ${JSON-C_INCLUDE_DIRS})
 message(STATUS "JSON-C_INCLUDE_DIRS: ${JSON-C_INCLUDE_DIRS}")
 message(STATUS "JSON-C_LIBRARIES: ${JSON-C_LIBRARIES}")
 
-#----------------------------------------------
-# Configure PostGIS with optional dependencies
-#----------------------------------------------
-
+# GDAL library, which the raster family reads and writes rasters with
 if(RASTER)
   find_package(GDAL REQUIRED)
   message(STATUS "GDAL version '${GDAL_VERSION}' found (required by RASTER)")
 endif()
-
-find_package(LibXml2)
-if(LibXml2_FOUND)
-  message(STATUS "LibXml2 version ${LIBXML2_VERSION_STRING} found")
-else()
-  message(STATUS "LibXml2 not found")
-endif()
-
-# find_package(Protobuf REQUIRED)
-find_package(Protobuf QUIET)
-if(Protobuf_FOUND)
-  # Note that ${Protobuf_VERSION_STRING} is not set
-  if (Protobuf_INCLUDE_DIR AND EXISTS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h")
-      set(_Protobuf_VERSION_REGEX "^#define[ \t]+GOOGLE_PROTOBUF_VERSION[ \t]+([0-9]+).*$")
-      file(STRINGS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h" Protobuf_VERSION REGEX "${_Protobuf_VERSION_REGEX}")
-      if(Protobuf_VERSION MATCHES ${_Protobuf_VERSION_REGEX})
-          set(Protobuf_VERSION "${CMAKE_MATCH_1}")
-          math(EXPR Protobuf_VERSION_MAJOR "${Protobuf_VERSION} / 1000000")
-          math(EXPR Protobuf_VERSION_MINOR "${Protobuf_VERSION} / 1000 % 1000")
-          math(EXPR Protobuf_VERSION_PATCH "${Protobuf_VERSION} % 1000")
-          set(Protobuf_VERSION_STRING "${Protobuf_VERSION_MAJOR}.${Protobuf_VERSION_MINOR}.${Protobuf_VERSION_PATCH}")
-      endif()
-      message(STATUS "Protobuf version '${Protobuf_VERSION_STRING}' found")
-      unset(_Protobuf_VERSION_REGEX)
-  endif()
-else()
-  message(STATUS "Protobuf not found")
-endif()
-
-find_package(Gettext QUIET)
-if(GETTEXT_FOUND)
-  message(STATUS "GETTEXT version '${GETTEXT_VERSION_STRING}' found")
-else()
-  message(STATUS "GETTEXT not found")
-endif()
-
-find_package(ICU QUIET)
-if(ICU_FOUND)
-  message(STATUS "ICU Version '${ICU_VERSION}' found")
-else()
-  message(STATUS "ICU NOT found")
-endif()
-
 
 #-------------------------------------
 # Build either MobilityDB or MEOS

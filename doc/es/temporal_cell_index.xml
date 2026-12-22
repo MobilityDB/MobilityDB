@@ -1204,19 +1204,19 @@ SELECT asText(atStbox(ts2cell '47c3c@2001-01-01',
 		<para>Estas funciones convierten una geometría ordinaria (no temporal) en la celda o el conjunto de celdas que la cubre en una resolución dada, y comprueban si una trayectoria de celdas temporales entra alguna vez en ese conjunto de celdas. La salida del conjunto de celdas junto con el predicado de intersección alguna vez forman el prefiltro espacial multiplataforma que usan las consultas portables de BerlinMOD.</para>
 
 		<itemizedlist>
-			<listitem xml:id="tcell_latLngToCell">
-				<indexterm significance="normal"><primary><varname>latLngToCell</varname></primary></indexterm>
+			<listitem xml:id="tcell_geoToH3Cell">
+				<indexterm significance="normal"><primary><varname>geoToH3Cell</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToQuadbinCell</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToS2Cell</varname></primary></indexterm>
 				<para>Devolver la celda de una cuadrícula que contiene una geometría de punto en la resolución dada</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-latLngToCell(geometry,resolution integer) → h3index
+geoToH3Cell(geometry,resolution integer) → h3index
 geoToQuadbinCell(geometry,integer) → quadbin
 geoToS2Cell(geography,integer) → s2cell
 </programlisting>
-				<para>La geometría debe ser un <varname>POINT</varname> no vacío, su longitud y su latitud se interpretan en el SRID 4326, y la resolución está entre 0 y 15 para H3, entre 0 y 26 para QUADBIN y entre 0 y 30 para S2; cualquier otro argumento provoca un error. La forma H3 toma el nombre de la función <varname>h3_latlng_to_cell</varname> de h3-pg; QUADBIN y S2 no tienen extensión anfitriona, y sus formas conservan los nombres que les da MobilityDB.</para>
+				<para>La geometría debe ser un <varname>POINT</varname> no vacío, su longitud y su latitud se interpretan en el SRID 4326, y la resolución está entre 0 y 15 para H3, entre 0 y 26 para QUADBIN y entre 0 y 30 para S2; cualquier otro argumento provoca un error. Cada forma se llama <varname>geoTo</varname> seguido de su cuadrícula y de <varname>Cell</varname>; la homóloga de h3-pg de la forma H3 es <varname>h3_latlng_to_cell</varname>, y QUADBIN y S2 no tienen extensión anfitriona.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT latLngToCell(geometry 'SRID=4326;Point(4.35 50.85)', 7);
+SELECT geoToH3Cell(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- 871fa4418ffffff
 SELECT geoToQuadbinCell(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- 48a6227affffffff
@@ -1236,7 +1236,7 @@ geoToH3Set(geometry,integer) → h3indexset
 geoToQuadbinSet(geometry,integer) → quadbinset
 geoToS2Set(geography,integer) → s2cellset
 </programlisting>
-				<para>El conjunto contiene las celdas que contienen un punto de la geometría, asignado cada punto a su celda como lo asigna <varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname> o <varname>geoToS2Cell</varname>. Es el conjunto del que toma sus valores una celda temporal de una trayectoria, de modo que una prueba de conjunto de celdas sobre él nunca pierde una trayectoria que comparte un punto con la geometría. Un <varname>POINT</varname> produce una única celda, una <varname>LINESTRING</varname> las celdas por las que pasan sus segmentos, un <varname>POLYGON</varname> las de sus anillos junto con las que encierra, y los valores <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> devuelven la unión de sus componentes. Una curva, un <varname>TIN</varname> o un <varname>TRIANGLE</varname>, por sí solos o dentro de una colección, se rechazan, ya que una cobertura que omitiera sus celdas descartaría una trayectoria que el prefiltro debe conservar. H3 recorre cada segmento de celda en celda a través de los bordes de las celdas y, para un polígono, toma las celdas que no contienen ningún punto de un anillo y cuyo centro contiene el polígono, leyéndolas hacia fuera desde las celdas de los anillos. Una tesela QUADBIN está delimitada por dos meridianos y dos paralelos, de modo que QUADBIN recorre cada segmento de tesela en tesela y rellena las filas de teselas entre las teselas del borde de un polígono. Una celda S2 está delimitada por cuatro arcos de círculos máximos, el camino que sigue un segmento geodésico, de modo que S2 recorre cada segmento de una geografía de celda en celda y lee las caras del cubo hacia abajo en la jerarquía de celdas para obtener las celdas que encierra un polígono. Esta cobertura es la que necesita un prefiltro espacial, donde la función <varname>h3_polygon_to_cells</varname> de h3-pg devuelve las celdas cuyo centro contiene un polígono, razón por la que el nombre sigue siendo el de MobilityDB.</para>
+				<para>El conjunto contiene las celdas que contienen un punto de la geometría, asignado cada punto a su celda como lo asigna <varname>geoToH3Cell</varname>, <varname>geoToQuadbinCell</varname> o <varname>geoToS2Cell</varname>. Es el conjunto del que toma sus valores una celda temporal de una trayectoria, de modo que una prueba de conjunto de celdas sobre él nunca pierde una trayectoria que comparte un punto con la geometría. Un <varname>POINT</varname> produce una única celda, una <varname>LINESTRING</varname> las celdas por las que pasan sus segmentos, un <varname>POLYGON</varname> las de sus anillos junto con las que encierra, y los valores <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> devuelven la unión de sus componentes. Una curva, un <varname>TIN</varname> o un <varname>TRIANGLE</varname>, por sí solos o dentro de una colección, se rechazan, ya que una cobertura que omitiera sus celdas descartaría una trayectoria que el prefiltro debe conservar. H3 recorre cada segmento de celda en celda a través de los bordes de las celdas y, para un polígono, toma las celdas que no contienen ningún punto de un anillo y cuyo centro contiene el polígono, leyéndolas hacia fuera desde las celdas de los anillos. Una tesela QUADBIN está delimitada por dos meridianos y dos paralelos, de modo que QUADBIN recorre cada segmento de tesela en tesela y rellena las filas de teselas entre las teselas del borde de un polígono. Una celda S2 está delimitada por cuatro arcos de círculos máximos, el camino que sigue un segmento geodésico, de modo que S2 recorre cada segmento de una geografía de celda en celda y lee las caras del cubo hacia abajo en la jerarquía de celdas para obtener las celdas que encierra un polígono. Esta cobertura es la que necesita un prefiltro espacial, donde la función <varname>h3_polygon_to_cells</varname> de h3-pg devuelve las celdas cuyo centro contiene un polígono, razón por la que el nombre sigue siendo el de MobilityDB.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- {"871fa4418ffffff"}
@@ -1379,7 +1379,7 @@ coverCells(h3indexset,integer) → h3indexset
 coverCells(quadbinset,integer) → quadbinset
 coverCells(s2cellset,integer) → s2cellset
 </programlisting>
-				<para>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <varname>latLngToCell</varname>, que es lo que <varname>geoToH3Set</varname> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<varname>cellToParent</varname>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</para>
+				<para>La cobertura contiene las celdas que contienen un punto de la celda, cada punto asignado a su celda como lo asigna <varname>geoToH3Cell</varname>, que es lo que <varname>geoToH3Set</varname> establece para una geometría. Una trayectoria que pasa por la celda toma por tanto allí una celda de la cobertura, de modo que leer así los valores de una celda temporal establece una cobertura de su trayectoria en una resolución en la que sus valores no están almacenados, sin volver a leer la trayectoria. La resolución es la propia de la celda o una más gruesa, y una más fina produce un error. Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que su cobertura en una resolución más gruesa es su ancestro en ella (<varname>cellToParent</varname>). El padre de una celda H3 no es su cobertura: los hijos de un hexágono no lo teselan, de modo que una celda H3 puede alcanzar celdas distintas de su padre.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
 -- {"8a1f00501877fff"}
@@ -2136,7 +2136,7 @@ CREATE INDEX Trips_Cells_SPGist_Idx ON Trips USING SPGist(Cells);
 	<sect1 xml:id="tcell_h3_specific">
 		<title>Operaciones específicas de H3</title>
 		<para>Una celda H3 es un hexágono sobre un icosaedro, de modo que tiene vecinos a través de seis aristas, vértices compartidos con ellos y una celda base entre las 122 que lleva el icosaedro. Doce celdas de cada resolución son pentágonos. Nada de eso tiene contrapartida en una cuadrícula de cuadrados o de cuadriláteros esféricos.</para>
-		<para>MobilityDB se apoya en la extensión h3 (h3-pg) y lee su tipo <varname>h3index</varname>, de modo que toda función de h3-pg sigue disponible junto a las siguientes. Una función de MobilityDB sobre una celda H3 toma el nombre de su homóloga de h3-pg sin el prefijo <varname>h3_</varname>, una operación que comparten las tres cuadrículas toma el nombre que comparten, y una sola signatura responde a cada operación.</para>
+		<para>MobilityDB se apoya en la extensión h3 (h3-pg) y lee su tipo <varname>h3index</varname>, de modo que toda función de h3-pg sigue disponible junto a las siguientes. Una función de MobilityDB sobre una celda H3 toma el nombre de su homóloga de h3-pg sin el prefijo <varname>h3_</varname>, una operación que comparten las tres cuadrículas toma el nombre que comparten, la celda de un punto toma el nombre <varname>geoTo</varname> seguido de su cuadrícula y de <varname>Cell</varname>, ya que sus formas H3 y QUADBIN toman los mismos argumentos, y una sola signatura responde a cada operación.</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
 			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
@@ -2149,7 +2149,7 @@ CREATE INDEX Trips_Cells_SPGist_Idx ON Trips USING SPGist(Cells);
 				<tbody>
 					<row>
 						<entry><varname>h3_latlng_to_cell</varname></entry>
-						<entry><varname>latLngToCell</varname></entry>
+						<entry><varname>geoToH3Cell</varname></entry>
 					</row>
 					<row>
 						<entry><varname>h3_cell_to_geometry</varname>, <varname>h3_cell_to_latlng</varname></entry>
@@ -2445,14 +2445,18 @@ SELECT isValidVertex(th3CellToVertex(th3index '871fa44a8ffffff@2001-01-01', 0));
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_h3_grid_distance">
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Devolver la distancia temporal en saltos de cuadrícula (número de pasos de una sola celda) entre dos celdas temporales</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-th3GridDistance(th3index,th3index) → tbigint
-tcell &lt;-&gt; tcell → tbigint
+tGridDistance(th3index,th3index) → tbigint
+th3index &lt;-&gt; th3index → tbigint
 </programlisting>
 				<para>De forma equivalente, el operador <varname>&lt;-&gt;</varname> devuelve la misma distancia.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT asText(tGridDistance(th3index '880326b885fffff@2001-01-01',
+  th3index '880326b88dfffff@2001-01-01'));
+-- 1@2001-01-01
 SELECT th3index '880326b885fffff@2001-01-01' &lt;-&gt; th3index '880326b88dfffff@2001-01-01';
 -- 1@2001-01-01
 </programlisting>
@@ -2529,16 +2533,16 @@ SELECT quadbinCellToQuadkey(quadbin '48a6227affffffff');
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_quadbin_grid_distance">
-				<indexterm significance="normal"><primary><varname>tquadbinGridDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Devolver la distancia temporal en la cuadrícula entre dos celdas QUADBIN temporales</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tquadbinGridDistance(tquadbin,tquadbin) → tbigint
+tGridDistance(tquadbin,tquadbin) → tbigint
 tquadbin &lt;-&gt; tquadbin → tbigint
 </programlisting>
 				<para>La distancia en la cuadrícula entre dos celdas del mismo zoom es el menor radio cuyo <varname>gridDisk</varname> alrededor de una contiene a la otra, la mayor de las diferencias entre sus columnas y sus filas de tesela. La cuadrícula no tiene celdas más allá de sus bordes, de modo que las celdas de los dos extremos de una fila están a una fila entera de distancia. De forma equivalente, el operador <varname>&lt;-&gt;</varname> devuelve la misma distancia.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 -- [3@2001-01-02, 3@2001-01-03]
@@ -2617,16 +2621,16 @@ SELECT asText(ts2CellToToken(ts2cell '47c3c3@2001-01-01'));
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_s2_grid_distance">
-				<indexterm significance="normal"><primary><varname>ts2GridDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Devolver la distancia temporal en la cuadrícula entre dos celdas S2 temporales</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-ts2GridDistance(ts2cell,ts2cell) → tbigint
+tGridDistance(ts2cell,ts2cell) → tbigint
 ts2cell &lt;-&gt; ts2cell → tbigint
 </programlisting>
 				<para>La distancia en la cuadrícula entre dos celdas del mismo nivel es el número de pasos entre vecinas por una arista, las que devuelve <varname>s2EdgeNeighbors</varname>, de una a la otra, a través de las aristas de las caras del cubo como dentro de una cara. Dos celdas en caras opuestas están a un camino alrededor del cubo de distancia. De forma equivalente, el operador <varname>&lt;-&gt;</varname> devuelve la misma distancia.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 -- [1@2001-01-02, 1@2001-01-03]

@@ -11,35 +11,35 @@
 --   612544986761658367 = res 8 hexagon (neighbour — distance 1)
 
 -------------------------------------------------------------------------------
--- th3GridDistance — binary_synced
+-- tGridDistance — binary_synced
 -------------------------------------------------------------------------------
 
 -- A cell is at distance 0 from itself
-SELECT th3GridDistance(
+SELECT tGridDistance(
   th3index '880326b885fffff@2001-01-01',
   th3index '880326b885fffff@2001-01-01');
 
 -- A neighbour pair is at distance 1
-SELECT th3GridDistance(
+SELECT tGridDistance(
   th3index '880326b885fffff@2001-01-01',
   th3index '880326b88dfffff@2001-01-01');
 
 -- Distance is symmetric
-SELECT th3GridDistance(
+SELECT tGridDistance(
     th3index '880326b885fffff@2001-01-01',
     th3index '880326b88dfffff@2001-01-01')
-  = th3GridDistance(
+  = tGridDistance(
     th3index '880326b88dfffff@2001-01-01',
     th3index '880326b885fffff@2001-01-01');
 
 -- Sequence form
-SELECT th3GridDistance(
+SELECT tGridDistance(
   th3index '[880326b885fffff@2001-01-01, 880326b88dfffff@2001-01-02]',
   th3index '[880326b88dfffff@2001-01-01, 880326b885fffff@2001-01-02]')
   IS NOT NULL;
 
 -------------------------------------------------------------------------------
--- The `<->` operator (synonym for th3GridDistance per §6.1)
+-- The `<->` operator (synonym for tGridDistance per §6.1)
 -------------------------------------------------------------------------------
 
 SELECT (th3index '880326b885fffff@2001-01-01')
@@ -48,7 +48,7 @@ SELECT (th3index '880326b885fffff@2001-01-01')
 -- Operator and function form must agree
 SELECT (th3index '880326b885fffff@2001-01-01'
         <-> th3index '880326b88dfffff@2001-01-01')
-  = th3GridDistance(
+  = tGridDistance(
       th3index '880326b885fffff@2001-01-01',
       th3index '880326b88dfffff@2001-01-01');
 

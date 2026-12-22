@@ -206,7 +206,7 @@ PG_FUNCTION_INFO_V1(Ts2cell_grid_distance);
  * @ingroup mobilitydb_s2cell_traversal
  * @brief Return the temporal grid distance of two temporal S2 cells
  * @details As #Th3index_grid_distance is for H3 cells
- * @sqlfn ts2GridDistance()
+ * @sqlfn tGridDistance()
  * @sqlop @p <->
  */
 Datum

@@ -278,7 +278,7 @@ CREATE FUNCTION jsonbsetPathExistsTz(jsonbset, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT false)
 RETURNS boolean[]
 AS 'MODULE_PATHNAME', 'Jsonbset_path_exists_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION jsonbsetPathExistsOpr(jsonbset, jsonpath)
   RETURNS boolean[]
@@ -299,7 +299,7 @@ CREATE FUNCTION jsonbsetPathMatchTz(jsonbset, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS boolean[]
 AS 'MODULE_PATHNAME', 'Jsonbset_path_match_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION jsonbsetPathMatchOpr(jsonbset, jsonpath)
   RETURNS boolean[]
@@ -320,7 +320,7 @@ CREATE FUNCTION jsonbsetPathQueryArrayTz(jsonbset, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS jsonbset
 AS 'MODULE_PATHNAME', 'Jsonbset_path_query_array_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION jsonbsetPathQueryFirst(jsonbset, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
@@ -332,7 +332,7 @@ CREATE FUNCTION jsonbsetPathQueryFirstTz(jsonbset, jsonpath,
   vars jsonb DEFAULT '{}', silent boolean DEFAULT FALSE)
 RETURNS jsonbset
 AS 'MODULE_PATHNAME', 'Jsonbset_path_query_first_tz'
-LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 
 /*****************************************************************************/

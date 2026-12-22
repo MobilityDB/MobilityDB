@@ -1060,6 +1060,22 @@ SELECT relate(geometry 'Polygon((3.054936363499605e-151 0,0.0 2.1939743627215183
     geometry 'Polygon((9.322925913957863e-156 2.1939074079375e-169,9.031584479145355e-156 -2.913414348125081e-157,9.61426734877037e-156 -2.913414348125081e-157,9.322925913957863e-156 2.1939074079375e-169))'),
   relate(geometry 'Polygon((4 0,0 1,0 4,4 0))', geometry 'Polygon((2 0.4,1 -1,3 -1,2 0.4))'),
   relate(geometry 'Polygon((4 0,0 1,0 4,4 0))', geometry 'Polygon((2 0.6,1 -1,3 -1,2 0.6))');
+-- A side crossing an arc twice within the rounding of a touch splits the arc
+-- at both crossings: the square pulled in at its bottom by one unit in the
+-- last place leaves the bottom of the circle outside, and so does a long
+-- side, whose two crossings lie within the rounding of one point of the
+-- quadratic in doubles, beside the square the circle touches
+SELECT relate(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((-1998 -1.9999999999999998,2002 -1.9999999999999998,2002 2,-1998 2,-1998 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- and a line at that height cuts through the disc, beside the line it touches
+SELECT relate(geometry 'Linestring(0 -1.9999999999999998,4 -1.9999999999999998)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Linestring(0 -2,4 -2)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array
