@@ -203,20 +203,21 @@ CMAKE_DEPENDENT_OPTION(RASTER "Set ON|OFF (default=OFF) to include PostGIS raste
 # which a build-wide -DS2=0|1 rewrites into a numeric constant.
 option(S2CELL "Set ON|OFF (default=OFF) to include the temporal Google S2 index type (ts2cell)" OFF)
 
-# SIBLING-FROM doc/CMakeLists.txt (LANG_ALL): enable every optional family when
-# ALL is set. A new family must be added to this list, the same maintenance model
-# as adding a language to the documentation build's PROJECT_SUPPORTED_LANGUAGES.
-# POSE precedes RGEO because it depends on it.
+# The one list of the optional families. A new family needs an option above and
+# its name here. A family that needs another one comes after it.
 #
-# The literal names stay on the `foreach` line: this block is what the ecosystem
-# reads for the family set — MEOS-API's parser/families.py, from which every
-# binding projects, and the strict build's own family flags — so a variable in
-# their place answers them with its own name instead of the families.
+# MEOS-API reads the families from this file (parser/families.py): it takes the
+# names of the first foreach(_family ...) that follows an if(ALL), so they must
+# stay on that line.
 if(ALL)
-  foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE RGEO QUADBIN RASTER S2CELL)
-    set(${_family} ON CACHE BOOL "Enabled by ALL=ON" FORCE)
-  endforeach()
+  message(STATUS "Including all the optional families")
 endif()
+foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE QUADBIN RASTER RGEO S2CELL)
+  list(APPEND ALL_FAMILIES ${_family})
+  if(ALL)
+    set(${_family} ON CACHE BOOL "Enabled by ALL=ON" FORCE)
+  endif()
+endforeach()
 
 # The JSON types are derived from PostgreSQL 18 and require a PostgreSQL 18
 # server, so the extension is built without them for an older one. The
@@ -226,78 +227,20 @@ if(JSON AND POSTGRESQL_VERSION_MAJOR LESS 18)
   set(JSON OFF)
 endif()
 
-# Set the compilation flags when including the various optional types
-if(CBUFFER)
-  message(STATUS "Including circular buffers")
-  add_definitions(-DCBUFFER=1)
-else()
-  message(STATUS "Excluding circular buffers")
-  add_definitions(-DCBUFFER=0)
-endif()
-if(H3)
-  message(STATUS "Including temporal H3 index (th3index)")
-  add_definitions(-DH3=1)
-else()
-  message(STATUS "Excluding temporal H3 index")
-  add_definitions(-DH3=0)
-endif()
-
-if(JSON)
-  message(STATUS "Including JSON types")
-  add_definitions(-DJSON=1)
-else()
-  message(STATUS "Excluding JSON types")
-  add_definitions(-DJSON=0)
-endif()
-if(NPOINT)
-  message(STATUS "Including network points")
-  add_definitions(-DNPOINT=1)
-else()
-  message(STATUS "Excluding network points")
-  add_definitions(-DNPOINT=0)
-endif()
-if(POINTCLOUD)
-  message(STATUS "Including pgpointcloud types")
-  add_definitions(-DPOINTCLOUD=1)
-else()
-  message(STATUS "Excluding pgpointcloud types")
-  add_definitions(-DPOINTCLOUD=0)
-endif()
-if(POSE)
-  message(STATUS "Including geoposes")
-  add_definitions(-DPOSE=1)
-else()
-  message(STATUS "Excluding geoposes")
-  add_definitions(-DPOSE=0)
-endif()
-if(QUADBIN)
-  message(STATUS "Including temporal QUADBIN index (tquadbin)")
-  add_definitions(-DQUADBIN=1)
-else()
-  message(STATUS "Excluding temporal QUADBIN index")
-  add_definitions(-DQUADBIN=0)
-endif()
-if(RASTER)
-  message(STATUS "Including PostGIS raster sampling operators")
-  add_definitions(-DRASTER=1)
-else()
-  message(STATUS "Excluding PostGIS raster sampling operators")
-  add_definitions(-DRASTER=0)
-endif()
-if(RGEO)
-  message(STATUS "Including rigid geometries")
-  add_definitions(-DRGEO=1)
-else()
-  message(STATUS "Excluding rigid geometries")
-  add_definitions(-DRGEO=0)
-endif()
-if(S2CELL)
-  message(STATUS "Including temporal Google S2 index (ts2cell)")
-  add_definitions(-DS2CELL=1)
-else()
-  message(STATUS "Excluding temporal Google S2 index")
-  add_definitions(-DS2CELL=0)
-endif()
+# FAMILIES holds the families to build, in lowercase: the name of their
+# directories and of their target in MEOS. FAMILY_DEFINITIONS holds the macro of
+# every family, 1 or 0, which the code tests with #if.
+foreach(_family ${ALL_FAMILIES})
+  if(${_family})
+    string(TOLOWER ${_family} _name)
+    list(APPEND FAMILIES ${_name})
+    list(APPEND FAMILY_DEFINITIONS ${_family}=1)
+  else()
+    list(APPEND FAMILY_DEFINITIONS ${_family}=0)
+  endif()
+endforeach()
+message(STATUS "Optional families: ${FAMILY_DEFINITIONS}")
+add_compile_definitions(${FAMILY_DEFINITIONS})
 
 # Build the 'requires =' clause for the generated mobilitydb.control file
 # from the same flags that gate C compilation and SQL inclusion. PostGIS
