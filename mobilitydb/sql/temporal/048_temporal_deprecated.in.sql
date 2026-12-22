@@ -165,6 +165,48 @@ CREATE FUNCTION mobilitydb_full_version()
 COMMENT ON FUNCTION mobilitydb_full_version() IS
   'Deprecated, removed in MobilityDB 1.5: use mobilitydbFullVersion()';
 
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, intspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, intspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, intspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, bigintspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, bigintspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, bigintspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, floatspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, floatspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, floatspan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, datespan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, datespan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, datespan)';
+
+CREATE FUNCTION _mobdb_span_sel(regclass, text, regoper, tstzspan)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanSel($1, $2, $3, $4) $$;
+COMMENT ON FUNCTION _mobdb_span_sel(regclass, text, regoper, tstzspan) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanSel(regclass, text, regoper, tstzspan)';
+
+CREATE FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper)
+  RETURNS float
+  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE
+  AS $$ SELECT @extschema@.spanJoinSel($1, $2, $3, $4, $5) $$;
+COMMENT ON FUNCTION _mobdb_span_joinsel(regclass, text, regclass, text, regoper) IS
+  'Deprecated, removed in MobilityDB 1.5: use spanJoinSel(regclass, text, regclass, text, regoper)';
+
 CREATE AGGREGATE spanUnion(intspanset) (
   SFUNC = spansetUnionTransition,
   STYPE = internal,
