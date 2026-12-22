@@ -467,6 +467,43 @@ static bool arc_hull_box(const Edge *arc, double hull[4]);
 static void exact_arc_edge_box(const Edge *e, ExactArc *arc,
   double box[4]);
 
+/* Set the box of an arc read from its defining points, after #arc_set_bbox
+ * and #arc_hull_box, to one holding every point of the arc. #arc_set_bbox
+ * reads the extremes of the circle on its centre and radius in doubles, each
+ * a few units in its last place from the exact one (#arc_circle_nearest),
+ * which on a circle of a large radius is more than the height of the arc over
+ * its chord. The box grows by the one #arc_hull_box sets, which bounds that
+ * error; where that one is not finite, past #ARC_FILTER_MAX or below
+ * #ARC_FILTER_MIN, by the box of the whole circle moved out by the bound of
+ * the error of its centre and its radius (#coord_few_ulps) and of the
+ * rounding of their sums */
+static void
+arc_edge_hold(Edge *e)
+{
+  double box[4];
+  if (e->hulled && isfinite(e->hull[0]) && isfinite(e->hull[1]) &&
+      isfinite(e->hull[2]) && isfinite(e->hull[3]))
+    memcpy(box, e->hull, sizeof(box));
+  else
+  {
+    double px = 16.0 * DBL_EPSILON * (fabs(e->cx) + e->radius) +
+      4.0 * DBL_MIN;
+    double py = 16.0 * DBL_EPSILON * (fabs(e->cy) + e->radius) +
+      4.0 * DBL_MIN;
+    /* A side past the largest double is held by it, as no point of a finite
+     * plane lies further */
+    box[0] = fmax(e->cx - e->radius - px, -DBL_MAX);
+    box[1] = fmax(e->cy - e->radius - py, -DBL_MAX);
+    box[2] = fmin(e->cx + e->radius + px, DBL_MAX);
+    box[3] = fmin(e->cy + e->radius + py, DBL_MAX);
+  }
+  e->xmin = Min(e->xmin, box[0]);
+  e->ymin = Min(e->ymin, box[1]);
+  e->xmax = Max(e->xmax, box[2]);
+  e->ymax = Max(e->ymax, box[3]);
+  return;
+}
+
 /**
  * @brief Add to the dynamic array in the last argument the edge obtained from
  * three consecutive points of a circular string
@@ -519,6 +556,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
       arc_set_bbox(&e);
       edge_set_tolerance(&e);
       e.hulled = arc_hull_box(&e, e.hull);
+      arc_edge_hold(&e);
       edge_array_add(edges, &e);
     }
     return;
@@ -586,6 +624,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   arc_set_bbox(&e);
   edge_set_tolerance(&e);
   e.hulled = arc_hull_box(&e, e.hull);
+  arc_edge_hold(&e);
   edge_array_add(edges, &e);
   return;
 }
@@ -28775,6 +28814,17 @@ relate_area_edge_intersection(const Edge *a, const Edge *b, double ix[2],
   return 0;
 }
 
+/* The middle of `a` and `b` where a double holds it exactly: their sum
+ * rounded with no error (#two_sum), and halved with none */
+static bool
+relate_middle_exact(double a, double b, double *m)
+{
+  double s, err;
+  two_sum(a, b, &s, &err);
+  *m = s * 0.5;
+  return err == 0.0 && isfinite(s) && *m * 2.0 == s;
+}
+
 /**
  * @brief Test whether an open portion of one area boundary lies in the interior
  * of another area
@@ -28782,23 +28832,37 @@ relate_area_edge_intersection(const Edge *a, const Edge *b, double ix[2],
  *   BI = boundary(A) / interior(B)
  *   IB = interior(A) / boundary(B)
  * as one-dimensional intersections.
+ * One point of the edge strictly inside the area proves it, and the point
+ * read is one located exactly, as an input vertex is
+ * (#relate_point_in_area_index): the middle of a segment where a double holds
+ * it, and the point between its ends an arc is defined by. Any other point of
+ * the edge is constructed, and a point of an arc constructed on its rounded
+ * circle stands off the arc by the rounding of its centre, which outgrows the
+ * band of the boundary as the arc flattens: the top of an arc rising 1e-6 over
+ * a chord of 2 stands 7.6e-12 above it, inside a rectangle the arc only
+ * touches. Such an edge is not read here, and the routes after this one
+ * answer the interiors
  */
 static bool
 relate_area_edge_inside_area(const Edge *edge, const RelateEdges *area)
 {
   double x, y;
-  /* Midpoint of a straight boundary edge */
   if (edge->etype == EDGE_POLYSEG)
   {
-    x = (edge->x1 + edge->x2) * 0.5;
-    y = (edge->y1 + edge->y2) * 0.5;
+    if (edge->cut || edge->from ||
+        ! relate_middle_exact(edge->x1, edge->x2, &x) ||
+        ! relate_middle_exact(edge->y1, edge->y2, &y))
+      return false;
   }
   else
   {
-    /* Midpoint of the circular arc */
-    relate_area_edge_point(edge, 0.5, &x, &y);
+    if (edge->centred || edge->diameter || edge->offset || edge->cut ||
+        edge->from || ! relate_arc_ends_defined(edge))
+      return false;
+    x = edge->mx;
+    y = edge->my;
   }
-  return relate_point_in_area_index(x, y, area, false) == 0;
+  return relate_point_in_area_index(x, y, area, true) == 0;
 }
 
 /* Where the start of a boundary edge that was not cut stands in the exterior
@@ -31223,7 +31287,9 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
       {
         piece.theta0 = atan2(piece.y1 - piece.cy, piece.x1 - piece.cx);
         piece.theta1 = atan2(piece.y2 - piece.cy, piece.x2 - piece.cx);
+        /* The hull of the arc holds the piece, which its box grows by */
         arc_set_bbox(&piece);
+        arc_edge_hold(&piece);
       }
       else
       {
@@ -32142,19 +32208,28 @@ relate_edge_inside_area(const Edge *e, const RelateEdges *other)
    * extent of the other geometry lies inside none of its surfaces */
   if (relate_edges_apart(other, e->xmin, e->xmax, e->ymin, e->ymax, 0.0))
     return false;
+  /* The edges read are a geometry's own, which end at its input vertices
+   * (#relate_edges_share_point), and no curve of the other geometry meets
+   * them, so the start of an edge answers for it as any point of it does. An
+   * input vertex lies in a surface exactly where its coordinates say so
+   * (#point_in_polygon_vertex), where a constructed point, the middle of a
+   * segment or of an arc read on its centre and radius in doubles, may lie
+   * within the tolerance of a curve it is apart from, or off the arc by more
+   * than the height of the arc over its chord. The start of a centred arc,
+   * the circle of a buffer, and of an arc whose ends are not the points it
+   * is defined by (#relate_arc_ends_defined) is constructed, and its middle
+   * is read */
   double x, y;
-  if (e->etype == EDGE_POINT)
+  bool arc = (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC);
+  bool vertex = relate_edge_is_point(e) || ! arc ||
+    (! e->centred && relate_arc_ends_defined(e));
+  if (vertex)
   {
     x = e->x1;
     y = e->y1;
   }
   else
     relate_edge_point(e, 0.5, &x, &y);
-  /* A point edge, and a segment of no length, whose middle is its vertex, is
-   * an input vertex, which lies in a surface exactly where its coordinates
-   * say so (#point_in_polygon_vertex); the middle of any other edge is a
-   * constructed point */
-  bool vertex = relate_edge_is_point(e);
   if (! other->index)
     return (vertex ?
       point_in_polygon_vertex(x, y, other->edges, other->nedges) :
