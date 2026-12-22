@@ -78,13 +78,14 @@
 /* C */
 #include <errno.h>
 #include <stdarg.h>
-/* Postgres */
-#include <postgres.h>
-/* MEOS */
-#include <meos.h>
-#include <meos_tls.h>     /* MEOS_TLS — per-thread error number (restore #815) */
-#include "temporal/temporal.h"
-#include "temporal/meos_error_save.h"
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+/* MEOS. The code of PostgreSQL and PostGIS vendored in MEOS reports its errors
+ * here, so this file is below them and includes none of their headers. */
+#include "meos_error.h"
+#include "meos_tls.h"     /* MEOS_TLS — per-thread error number (restore #815) */
+#include "base/meos_error_internal.h"
 
 /*****************************************************************************
  * Global variables
@@ -189,12 +190,6 @@ meos_errno_reset(void)
  */
 static error_handler_fn MEOS_ERROR_HANDLER = NULL;
 
-/* The levels a handler receives are PostgreSQL's, which #errorLevel publishes
- * under its own names */
-StaticAssertDecl(MEOS_INFO == INFO && MEOS_NOTICE == NOTICE &&
-  MEOS_WARNING == WARNING && MEOS_ERROR == ERROR,
-  "errorLevel must state the values of the PostgreSQL message levels");
-
 /**
  * @brief Default error handler function that prints the message to stderr
  * and, for an error, records its code and exits
@@ -205,7 +200,7 @@ void
 default_error_handler(int errlevel, int errcode, const char *errmsg)
 {
   fprintf(stderr, "%s\n", errmsg);
-  if (errlevel == ERROR)
+  if (errlevel == MEOS_ERROR)
   {
     meos_errno_set(errcode);
     exit(EXIT_FAILURE);
@@ -221,7 +216,7 @@ void
 error_handler_errno(int errlevel, int errcode, const char *errmsg)
 {
   perror(errmsg);
-  if (errlevel == ERROR)
+  if (errlevel == MEOS_ERROR)
     meos_errno_set(errcode);
   return;
 }
@@ -257,7 +252,7 @@ static void
 noexit_error_handler(int errlevel, int errcode,
   const char *errmsg __attribute__((__unused__)))
 {
-  if (errlevel == ERROR)
+  if (errlevel == MEOS_ERROR)
     meos_errno_set(errcode);
   return;
 }
@@ -393,7 +388,7 @@ meos_error(int errlevel, int errcode, const char *format, ...)
 {
   /* A parse that saves its errors, see #meos_error_save_begin, reads that one
    * occurred */
-  if (errlevel >= ERROR && MEOS_ERROR_SAVE && meos_error_is_saved(errcode))
+  if (errlevel >= MEOS_ERROR && MEOS_ERROR_SAVE && meos_error_is_saved(errcode))
   {
     *MEOS_ERROR_SAVE = true;
     return;
@@ -407,7 +402,7 @@ meos_error(int errlevel, int errcode, const char *format, ...)
   /* Record the number of an error whatever handler reports it, since a parse
    * reads that one occurred through #meos_errno and a host's handler need not
    * record it */
-  if (errlevel >= ERROR)
+  if (errlevel >= MEOS_ERROR)
     meos_errno_set(errcode);
   /* Execute the error handler function (acquire-load, paired with the
    * release-store in meos_initialize_error_handler — restore #815) */
