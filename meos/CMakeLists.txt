@@ -141,76 +141,24 @@ elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
   # Enable all warnings on MEOS and MobilityDB
   target_compile_options(temporal PRIVATE "/W4")
   target_compile_options(geo PRIVATE "/W4")
-  if(CBUFFER)
-    target_compile_options(cbuffer PRIVATE "/W4")
-  endif()
-  if(H3)
-    target_compile_options(h3 PRIVATE "/W4")
-  endif()
-  if(JSON)
-    target_compile_options(json PRIVATE "/W4")
-  endif()
-  if(NPOINT)
-    target_compile_options(npoint PRIVATE "/W4")
-  endif()
-  if(POSE)
-    target_compile_options(pose PRIVATE "/W4")
-  endif()
-  if(RGEO)
-    target_compile_options(rgeo PRIVATE "/W4")
-  endif()
+  foreach(_family ${FAMILIES})
+    target_compile_options(${_family} PRIVATE "/W4")
+  endforeach()
 endif()
 
 #--------------------------------
 # Build MEOS library
 #--------------------------------
 
-# MEOS
-set(MEOS_OBJECTS "$<TARGET_OBJECTS:meos_base>")
-set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:temporal>")
-set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:geo>")
-set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:coremath>")
-if(CBUFFER)
-  message(STATUS "Including circular buffers")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:cbuffer>")
-endif()
-if(JSON)
-  message(STATUS "Including JSON types")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:json>")
-endif()
+foreach(_target meos_base temporal geo coremath ${FAMILIES})
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:${_target}>")
+endforeach()
+# The vendored code that only one family uses
 if(H3)
-  message(STATUS "Including temporal H3 index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3>")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3core>")
-endif()
-if(NPOINT)
-  message(STATUS "Including network points")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:npoint>")
-endif()
-if(POINTCLOUD)
-  message(STATUS "Including pgpointcloud temporal types")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:pointcloud>")
-endif()
-if(POSE)
-  message(STATUS "Including geoposes")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:pose>")
-endif()
-if(QUADBIN)
-  message(STATUS "Including temporal QUADBIN index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:quadbin>")
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:h3core>")
 endif()
 if(RASTER)
-  message(STATUS "Including raster chip sampling objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:raster>")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:librtcore>")
-endif()
-if(RGEO)
-  message(STATUS "Including rigid geometries")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:rgeo>")
-endif()
-if(S2CELL)
-  message(STATUS "Including temporal Google S2 index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:s2cell>")
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:librtcore>")
 endif()
 
 if(MEOS AND BUILD_SHARED_LIBS)
@@ -430,27 +378,19 @@ if(MEOS)
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
   endif()
 
-  if(CBUFFER)
+  # The public header of every family. Those of h3 and json are generated above
+  foreach(_family ${FAMILIES})
+    if(_family MATCHES "^(h3|json)$")
+      set(_header "${CMAKE_BINARY_DIR}/meos_${_family}_export.h")
+    else()
+      set(_header "${CMAKE_SOURCE_DIR}/meos/include/meos_${_family}.h")
+    endif()
     install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_cbuffer.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(H3)
-    install(
-      FILES "${CMAKE_BINARY_DIR}/meos_h3_export.h"
+      FILES "${_header}"
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-      RENAME "meos_h3.h")
-  endif()
-  if(JSON)
-    install(
-      FILES "${CMAKE_BINARY_DIR}/meos_json_export.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-      RENAME "meos_json.h")
-  endif()
+      RENAME "meos_${_family}.h")
+  endforeach()
   if(NPOINT)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_npoint.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     install(
       FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways.csv"
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
@@ -458,30 +398,7 @@ if(MEOS)
       FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways1000.csv"
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
   endif()
-  if(POSE)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_pose.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(RGEO)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_rgeo.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(S2CELL)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_s2cell.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(QUADBIN)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_quadbin.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
   if(POINTCLOUD)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_pointcloud.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     # The pgPointCloud serialization shim header is part of the public
     # point-cloud surface a standalone consumer needs to build a patch
     # value (meos_pc_patch_serialize, SERIALIZED_PATCH); install it under
@@ -499,11 +416,6 @@ if(MEOS)
             "${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/hashtable.h"
             "${CMAKE_BINARY_DIR}/pointcloud-pg/lib/pc_config.h"
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/pointcloud")
-  endif()
-  if(RASTER)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_raster.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
   endif()
 
   install(
@@ -571,16 +483,11 @@ if(MEOS)
   # These are the RESOLVED per-family values, not the ALL alias: ALL selects the
   # families at configure time and is never passed to a compiler, so a consumer
   # given -DALL=1 still evaluates #if POINTCLOUD as false and silently loses the
-  # family. Each family is emitted with its value, 1 and 0 alike, mirroring the
-  # add_definitions() pairs in the top-level CMakeLists, so that the installed
-  # library describes its own feature set.
+  # family. Each family is emitted with the value the library was compiled with,
+  # 1 and 0 alike, so that the installed library describes its own feature set.
   set(_meos_pc_cflags -DMEOS=1)
-  foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE QUADBIN RASTER RGEO S2CELL)
-    if(${_family})
-      list(APPEND _meos_pc_cflags -D${_family}=1)
-    else()
-      list(APPEND _meos_pc_cflags -D${_family}=0)
-    endif()
+  foreach(_definition ${FAMILY_DEFINITIONS})
+    list(APPEND _meos_pc_cflags -D${_definition})
   endforeach()
   string(REPLACE ";" " " MEOS_PC_CFLAGS "${_meos_pc_cflags}")
 
