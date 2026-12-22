@@ -29,5 +29,6 @@
 # only the C library.
 add_library(meos_base OBJECT
   meos_alloc.c
+  meos_ensure.c
   meos_error.c
   )

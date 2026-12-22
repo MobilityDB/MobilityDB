@@ -46,6 +46,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_geo.h>
+#include "base/meos_ensure.h"
 #include "temporal/doublen.h"
 #include <meos_error.h>
 #include "temporal/meos_catalog.h"
@@ -460,8 +461,6 @@ ensure_has_T(MeosType type, int16 flags)
   return false;
 }
 pg_nodiscard extern bool ensure_has_not_Z(MeosType type, int16 flags);
-pg_nodiscard extern bool ensure_not_null(const void *ptr);
-pg_nodiscard extern bool ensure_one_not_null(const void *ptr1, const void *ptr2);
 pg_nodiscard extern bool ensure_one_true(bool hasshift, bool haswidth);
 pg_nodiscard extern bool ensure_valid_interp(MeosType temptype, interpType interp);
 pg_nodiscard extern bool ensure_continuous_interp(const Temporal *temp);
@@ -507,26 +506,6 @@ pg_nodiscard extern bool ensure_valid_tnumber_tbox(const Temporal *temp, const T
 pg_nodiscard extern bool ensure_valid_temporal_set(const Temporal *temp, const Set *s);
 pg_nodiscard extern bool ensure_valid_temporal_temporal(const Temporal *temp1, const Temporal *temp2);
 pg_nodiscard extern bool ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);
-pg_nodiscard extern bool ensure_not_negative(int i);
-pg_nodiscard extern bool ensure_positive(int i);
-pg_nodiscard extern bool ensure_not_empty_array(int count);
-/**
- * @brief Ensure that a number is finite
- * @details A NaN has no position among the numbers, and an infinity no
- * position a coordinate, a bound or a value of MEOS can hold: neither is the
- * rational every finite double is, so neither can be compared exactly,
- * bounded or indexed, and MEOS refuses both where a number enters it. Every
- * temporal float instant is tested, so the test is expanded where it is
- * called
- */
-pg_nodiscard static inline bool
-ensure_finite(double d)
-{
-  if (isfinite(d))
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The value must be finite");
-  return false;
-}
 /**
  * @brief Ensure that a timestamp is finite
  * @details `infinity` and `-infinity` have no position on the time line a
@@ -553,21 +532,6 @@ ensure_finite_date(DateADT d)
   if (! DATE_NOT_FINITE(d))
     return true;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The date must be finite");
-  return false;
-}
-/**
- * @brief Ensure that the result of an operation is finite
- * @details Every MEOS value is finite (#ensure_finite), and an operation on
- * finite operands can leave the doubles, as a sum or a product beyond
- * DBL_MAX, so the operation raises an error, as PostgreSQL does for a result
- * out of the range of its type
- */
-pg_nodiscard static inline bool
-ensure_finite_result(double d)
-{
-  if (isfinite(d))
-    return true;
-  meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "value out of range: overflow");
   return false;
 }
 extern bool not_negative_datum(Datum size, MeosType basetype);
