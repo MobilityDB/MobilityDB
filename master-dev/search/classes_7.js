@@ -37,5 +37,6 @@ var searchData=
   ['grid_34',['Grid',['../structGrid.html',1,'']]],
   ['gridsearch_35',['GridSearch',['../structGridSearch.html',1,'']]],
   ['gserialized_36',['GSERIALIZED',['../structGSERIALIZED.html',1,'']]],
-  ['gsmagnitude_37',['GsMagnitude',['../structGsMagnitude.html',1,'']]]
+  ['gsmagnitude_37',['GsMagnitude',['../structGsMagnitude.html',1,'']]],
+  ['gsvertexbox_38',['GsVertexBox',['../structGsVertexBox.html',1,'']]]
 ];
