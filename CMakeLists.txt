@@ -29,8 +29,9 @@
 # MobilityDB/MEOS Main CMake file
 #-------------------------------------
 
-# Minimum Cmake version supporting fixtures
-cmake_minimum_required(VERSION 3.12)
+# From this version on, list(REMOVE_DUPLICATES) accepts a list that does not
+# exist, and FindGDAL gives the version of GDAL
+cmake_minimum_required(VERSION 3.14)
 
 # Disallow in-source builds
 if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
