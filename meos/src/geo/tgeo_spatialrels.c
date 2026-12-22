@@ -477,9 +477,10 @@ spatialrel_datum_geo_geo(Datum d1, Datum d2, SpatialRelOp op, double dist,
  * the test answers for the geometry the relationship reads without building
  * it. The ever form of a containment of the traversed area, which asks it of
  * one element of a collection, only needs the boxes to overlap, as does any
- * containment where a box may not be exact: a box read off a circular arc is
- * computed from its centre, so only the box of a temporal point and that of a
- * geometry that cannot carry an arc are compared for containment. The boxes
+ * containment where a box may not be exact: the box of a circular arc is
+ * padded past its extent (#lw_arc_calculate_gbox_cartesian_2d), so only the
+ * box of a temporal point and that of a geometry that cannot carry an arc
+ * (#gserialized_may_have_arc) are compared for containment. The boxes
  * are compared on the dimensions the relationship reads: the intersection and
  * the distance read Z where both operands carry it, and the containments and
  * the meeting of the interiors are read in the plane, so a separation in Z
@@ -513,11 +514,8 @@ spatialrel_tgeo_geo_box(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (op == SREL_COVERS)
   {
-    uint32_t type = gserialized_get_type(gs);
-    bool exact = tpoint_type(temp->temptype) && type != CIRCSTRINGTYPE &&
-      type != COMPOUNDTYPE && type != CURVEPOLYTYPE &&
-      type != MULTICURVETYPE && type != MULTISURFACETYPE &&
-      type != COLLECTIONTYPE;
+    bool exact = tpoint_type(temp->temptype) &&
+      ! gserialized_may_have_arc(gs);
     if (exact && ! (invert && ever))
       return invert ? contains_stbox_stbox(&box2, &box1) :
         contains_stbox_stbox(&box1, &box2);
