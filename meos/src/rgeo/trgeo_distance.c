@@ -2857,6 +2857,11 @@ nad_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (gserialized_is_empty(gs))
     return -1.0;
 
+  /* As in #nad_trgeometry_trgeometry, the answer is 0 where they meet */
+  if (! MEOS_FLAGS_GET_Z(temp->flags) &&
+      edwithin_trgeometry_geo_intl(temp, gs, 0.0) == 1)
+    return 0.0;
+
   /* A geometry is defined at every instant of the temporal value, so the
    * temporal distance is NULL only where it raises an error */
   Temporal *dist = tdistance_trgeometry_geo_intl(temp, gs, -1.0);
@@ -3014,6 +3019,13 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
       ! ensure_trgeometry_not_linear_3d(temp1) ||
       ! ensure_trgeometry_not_linear_3d(temp2))
     return -1.0;
+
+  /* The distance is never below 0, so the answer is 0 where the bodies meet
+   * and the rest of the distance is not computed. It is costly for bodies that
+   * stay in contact, as a value and itself. */
+  if (! MEOS_FLAGS_GET_Z(temp1->flags) &&
+      edwithin_trgeometry_trgeometry_intl(temp1, temp2, 0.0) == 1)
+    return 0.0;
 
   int last_errno = meos_errno_reset();
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
