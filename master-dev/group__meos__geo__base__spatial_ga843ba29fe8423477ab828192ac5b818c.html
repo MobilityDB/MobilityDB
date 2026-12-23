@@ -144,7 +144,7 @@ $(function() {
   </dd>
 </dl>
 <dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__geo__base__spatial_gae35295c45445c0d0c1fcf2d430bf6ae4.html#gae35295c45445c0d0c1fcf2d430bf6ae4" title="Return the region two geometries share.">Geom_intersection()</a> </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>PostGIS function: <code><a class="el" href="postgis_8h_a107574ddb1eece9a8470ae7b793d6742.html#a107574ddb1eece9a8470ae7b793d6742">ST_Intersection(PG_FUNCTION_ARGS)</a></code>. With respect to the original function we do not use the <code>prec</code> argument.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>PostGIS function: <code>ST_Intersection(PG_FUNCTION_ARGS)</code>. With respect to the original function we do not use the <code>prec</code> argument.</dd></dl>
 <p>Surfaces are answered by the native areal overlay, which computes the vertices it builds from the doubles the operands hold, without rounding them onto a grid; two polygons sharing a region and touching along a stretch outside it are answered with both. A type combination the native routes do not answer is refused. </p>
 
 </div>

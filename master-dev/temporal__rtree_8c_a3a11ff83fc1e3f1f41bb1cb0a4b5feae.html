@@ -212,7 +212,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return <code>true</code> if a temporal box is positioned with respect to another one as <code>op</code> asks, <code>false</code> otherwise. </p>
-<p >A temporal box orders a value dimension and a time dimension </p><dl class="params"><dt>Parameters</dt><dd>
+<p >A temporal box orders a value dimension and a time dimension. The search tests the structures of the boxes once per tree, see <a class="el" href="meos__internal_8h_a36a5e7a7aef759efb19b057162230963.html#a36a5e7a7aef759efb19b057162230963" title="Return true if a search operation applied to a stored box and a query raises no error.">index_op_is_valid</a>, so each entry is compared by the internal function of the operation </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">box1,box2</td><td><a class="el" href="structTBox.html" title="Structure to represent temporal boxes.">TBox</a> values </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">op</td><td>Position operation </td></tr>

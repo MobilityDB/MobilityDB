@@ -157,7 +157,7 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Join two RTrees, collecting the ids of every qualifying pair into a <a class="el" href="structMeosArray.html" title="Structure of an expandable arrays used in particular to avoid parsing twice a MEOS value input in tex...">MeosArray</a>. </p>
+<p>Join two RTrees, collecting the ids of every qualifying pair into a <a class="el" href="structMeosArray.html" title="Structure of an expandable array.">MeosArray</a>. </p>
 <p >Descends both trees at once, skipping the entries of a subtree pair whose boxes are disjoint, so a join reads far fewer pairs than querying one tree once per entry of the other.</p>
 <p >The result array is reset before the join. It receives two ids per pair, the entry of <code>rtree1</code> followed by the entry of <code>rtree2</code>, so pair <code>k</code> is read with <a class="el" href="group__meos__temporal__box__index_ga430263730c186bb6d9a9f3b601e3a774.html#ga430263730c186bb6d9a9f3b601e3a774" title="Return in the last argument the n-th id, 0-based, an in-memory index answers.">index_result_id</a> at positions <code>2 * k</code> and <code>2 * k + 1</code>. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">

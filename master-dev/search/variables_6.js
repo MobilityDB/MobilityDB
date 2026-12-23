@@ -17,7 +17,7 @@ var searchData=
   ['ei_14',['ei',['../structMeosDE9IM_a5d7abfda44e512b643caa27cd19e3bdf.html#a5d7abfda44e512b643caa27cd19e3bdf',1,'MeosDE9IM']]],
   ['ekept_15',['ekept',['../structArr_a7946a3d2b708d93751d03ee467ae4b2a.html#a7946a3d2b708d93751d03ee467ae4b2a',1,'Arr']]],
   ['elem_5fsize_16',['elem_size',['../structMeosArray_a67927efdb9241fa114ac0572d753ed06.html#a67927efdb9241fa114ac0572d753ed06',1,'MeosArray']]],
-  ['elems_17',['elems',['../structMeosArray_a195c60abaca0f18638d3deb88d19ab38.html#a195c60abaca0f18638d3deb88d19ab38',1,'MeosArray::elems()'],['../structSkipList_a24a8fa2faf2c840073582801c3cc9eee.html#a24a8fa2faf2c840073582801c3cc9eee',1,'SkipList::elems()'],['../structSpanSet_a0d045c4a4e812e0fe731c04825b0b8ce.html#a0d045c4a4e812e0fe731c04825b0b8ce',1,'SpanSet::elems()']]],
+  ['elems_17',['elems',['../structSpanSet_a0d045c4a4e812e0fe731c04825b0b8ce.html#a0d045c4a4e812e0fe731c04825b0b8ce',1,'SpanSet::elems()'],['../structSkipList_a24a8fa2faf2c840073582801c3cc9eee.html#a24a8fa2faf2c840073582801c3cc9eee',1,'SkipList::elems()'],['../structMeosArray_a195c60abaca0f18638d3deb88d19ab38.html#a195c60abaca0f18638d3deb88d19ab38',1,'MeosArray::elems()']]],
   ['else_18',['Else',['../trgeo__distance_8txt_acd3fd3982afa10a69240c0ae718cc044.html#acd3fd3982afa10a69240c0ae718cc044',1,'trgeo_distance.txt']]],
   ['embedded_19',['embedded',['../structschema__entry_a4d87d2bb57750e3d4fef30b637ff177f.html#a4d87d2bb57750e3d4fef30b637ff177f',1,'schema_entry']]],
   ['empty_20',['empty',['../structWideSpan_a29cb2ea6e3d56e1c0f9f2a88a1585f6c.html#a29cb2ea6e3d56e1c0f9f2a88a1585f6c',1,'WideSpan::empty()'],['../structBufferExtent_a715438974dad3cdfa030e0953b6e9c54.html#a715438974dad3cdfa030e0953b6e9c54',1,'BufferExtent::empty()']]],

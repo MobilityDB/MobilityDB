@@ -120,9 +120,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a04527486496c6e6a7ac440dd770d054b.html#a04527486496c6e6a7ac440dd770d054b">point_geom_dist</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a510f8313bd5310b2fdacef6db43e7ebe.html#a510f8313bd5310b2fdacef6db43e7ebe">point_in_polygon</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_af150f5c125258a7d8901a5aa0fe66ca1.html#af150f5c125258a7d8901a5aa0fe66ca1">point_in_polygon_impl</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_ab327b40c26d14d11965dcc9f409cce80.html#ab327b40c26d14d11965dcc9f409cce80">point_in_polygon_index</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a06aca1beddc0a8c1f092fbd1c8180d09.html#a06aca1beddc0a8c1f092fbd1c8180d09">point_in_polygon_index_into</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a8742b88b1b621335b33e37389deea9b5.html#a8742b88b1b621335b33e37389deea9b5">point_in_polygon_index_vertex</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a57fdfe5ada50d7d5ba5b1585540ca98d.html#a57fdfe5ada50d7d5ba5b1585540ca98d">point_in_polygon_vertex</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a2ff43940422a934e45e40eb3a8c13806.html#a2ff43940422a934e45e40eb3a8c13806">point_inter_points_lines</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a81fecab8510a75f4ddf23c95f5c98eea.html#a81fecab8510a75f4ddf23c95f5c98eea">point_on_poly_boundary</a></td></tr>
@@ -180,7 +178,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the SRID an index answers for, which is the one its own entries carry. </p>
-<p >A query box is admitted by <a class="el" href="group__meos__temporal__box__index_ga5aa659c83ca888f10910a85254c67b85.html#ga5aa659c83ca888f10910a85254c67b85" title="Search an RTree with a bounding box, collecting matching IDs into a MeosArray.">rtree_search</a> only where its SRID matches the tree's, so reading the SRID off the TREE is what keeps a query from disagreeing with the index it reads. A caller cannot always know the value &ndash; <a class="el" href="tpoint__geom__clip_8c_ab327b40c26d14d11965dcc9f409cce80.html#ab327b40c26d14d11965dcc9f409cce80" title="Return true if a point is located in a polygon, reading the edges the ray from it can meet out of an ...">point_in_polygon_index</a> is handed a tree it did not build &ndash; and a caller that guesses wrong gets INT_MAX back rather than a count. An empty tree admits any query, so its SRID is immaterial </p>
+<p >A query box is admitted by <a class="el" href="group__meos__temporal__box__index_ga5aa659c83ca888f10910a85254c67b85.html#ga5aa659c83ca888f10910a85254c67b85" title="Search an RTree with a bounding box, collecting matching IDs into a MeosArray.">rtree_search</a> only where its SRID matches the tree's, so reading the SRID off the TREE is what keeps a query from disagreeing with the index it reads. A caller that is handed a tree it did not build cannot always know the value, and one that guesses wrong gets INT_MAX back rather than a count. An empty tree admits any query, so its SRID is immaterial </p>
 
 </div>
 </div>

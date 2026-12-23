@@ -126,7 +126,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return <code>true</code> if box1 is strictly left of box2 (X-axis) </p>
-<p >Returns <code>false</code> if either box lacks the X dimension. </p><dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pointcloud__box__pos_gae818cd6c11a4bd8f25208b95f7502fb3.html#gae818cd6c11a4bd8f25208b95f7502fb3" title="Return true if the first tpcbox is to the left of the second one.">Left_tpcbox_tpcbox()</a> </dd></dl>
+<p >Longitudes wrap at the antimeridian, so no box of geodetic coordinates lies to the left or the right of another: the function raises an error on a geodetic box </p><dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pointcloud__box__pos_gae818cd6c11a4bd8f25208b95f7502fb3.html#gae818cd6c11a4bd8f25208b95f7502fb3" title="Return true if the first tpcbox is to the left of the second one.">Left_tpcbox_tpcbox()</a> </dd></dl>
 
 </div>
 </div>

@@ -431,7 +431,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a92facb394f948b753c4f709e8cc02b2d.html#a92facb394f948b753c4f709e8cc02b2d">lwmsurface_boundary</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a7bde190dbfc177b38c26481b2cc5f50d.html#a7bde190dbfc177b38c26481b2cc5f50d">lwpoly_pt_outside</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3547f02bc4ce55e1e6d8d43626036369.html#a3547f02bc4ce55e1e6d8d43626036369">MAX_LEN_BOX3D</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a3444e9732902eede17476a05b72d2fd5.html#a3444e9732902eede17476a05b72d2fd5">MAX_LEN_GBOX</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_afc1ede9076c52ff0b68a6aa07c18b39f.html#afc1ede9076c52ff0b68a6aa07c18b39f">mec_circle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a1267fe427a694cb9c36467e72d2fb4e6.html#a1267fe427a694cb9c36467e72d2fb4e6">mec_diameter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a28b16caace0828098c008737282ff09f.html#a28b16caace0828098c008737282ff09f">mec_encloses</a></td></tr>
@@ -518,7 +517,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the length or the perimeter of a geometry. </p>
-<p >It is walked as it is, each segment measured scaled where its squares would overflow or underflow (<a class="el" href="postgis__funcs_8c_a3c18dfb522f98a692388eeb89f20fddc.html#a3c18dfb522f98a692388eeb89f20fddc" title="Return the 2D length of a ring or a line of serialized coordinates.">ring_length_2d</a>), and raises an error where it exceeds the largest double (<a class="el" href="meos_2include_2temporal_2temporal_8h_a07b9293cf90830bbf403588e5f9c9fc7.html#a07b9293cf90830bbf403588e5f9c9fc7" title="Ensure that the result of an operation is finite.">ensure_finite_result</a>) </p><dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
+<p >It is walked as it is, each segment measured scaled where its squares would overflow or underflow (<a class="el" href="postgis__funcs_8c_a3c18dfb522f98a692388eeb89f20fddc.html#a3c18dfb522f98a692388eeb89f20fddc" title="Return the 2D length of a ring or a line of serialized coordinates.">ring_length_2d</a>), and raises an error where it exceeds the largest double (<a class="el" href="meos__ensure_8h_a1a256d4ebb08a9d6589a9ee79fa1737f.html#a1a256d4ebb08a9d6589a9ee79fa1737f" title="Ensure that the result of an operation is finite.">ensure_finite_result</a>) </p><dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
 
 </div>
 </div>

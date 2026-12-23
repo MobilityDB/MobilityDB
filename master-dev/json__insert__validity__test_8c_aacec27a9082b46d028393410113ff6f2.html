@@ -111,10 +111,10 @@ $(function() {
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">  <span class="keywordflow">do</span> { \</div>
-<div class="line">    <span class="keyword">const</span> <span class="keywordtype">void</span> *none = (<span class="keyword">const</span> <span class="keywordtype">void</span> *) (call_null); \</div>
-<div class="line">    printf(<span class="stringliteral">&quot;%s: %s, errno %d\n&quot;</span>, #call_null, none ? <span class="stringliteral">&quot;a value&quot;</span> : <span class="stringliteral">&quot;NULL&quot;</span>, \</div>
+<div class="line">    <span class="keyword">const</span> <span class="keywordtype">void</span> *<a class="code hl_function" href="meos_2CMakeLists_8txt_aea32c244f1dd2129a4fb3f3e96eae040.html#aea32c244f1dd2129a4fb3f3e96eae040">none</a> = (<span class="keyword">const</span> <span class="keywordtype">void</span> *) (call_null); \</div>
+<div class="line">    printf(<span class="stringliteral">&quot;%s: %s, errno %d\n&quot;</span>, #call_null, <a class="code hl_function" href="meos_2CMakeLists_8txt_aea32c244f1dd2129a4fb3f3e96eae040.html#aea32c244f1dd2129a4fb3f3e96eae040">none</a> ? <span class="stringliteral">&quot;a value&quot;</span> : <span class="stringliteral">&quot;NULL&quot;</span>, \</div>
 <div class="line">      <a class="code hl_function" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3">meos_errno</a>()); \</div>
-<div class="line">    assert(none == NULL); \</div>
+<div class="line">    assert(<a class="code hl_function" href="meos_2CMakeLists_8txt_aea32c244f1dd2129a4fb3f3e96eae040.html#aea32c244f1dd2129a4fb3f3e96eae040">none</a> == NULL); \</div>
 <div class="line">    assert(<a class="code hl_function" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3">meos_errno</a>() == <a class="code hl_enumvalue" href="meos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056.html#ab19a8e0fe3ea0ea5c7259400cb389056ae198a59d35e6419f8a661c15d884733f">MEOS_ERR_INVALID_ARG</a>); \</div>
 <div class="line">    meos_errno_reset(); \</div>
 <div class="line">    <span class="keyword">const</span> <span class="keywordtype">void</span> *some = (<span class="keyword">const</span> <span class="keywordtype">void</span> *) (call_valid); \</div>
@@ -125,6 +125,8 @@ $(function() {
 <div class="line">    free((<span class="keywordtype">void</span> *) some); \</div>
 <div class="line">  } <span class="keywordflow">while</span> (0)</div>
 <div class="ttc" id="agroup__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3_html_gada390bc9c4a7a12ae8d2393a9dc3bee3"><div class="ttname"><a href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3">meos_errno</a></div><div class="ttdeci">int meos_errno(void)</div><div class="ttdoc">Read an error number.</div><div class="ttdef"><b>Definition:</b> meos_error.c:104</div></div>
+<div class="ttc" id="ameos_2CMakeLists_8txt_aea32c244f1dd2129a4fb3f3e96eae040_html_aea32c244f1dd2129a4fb3f3e96eae040"><div class="ttname"><a href="meos_2CMakeLists_8txt_aea32c244f1dd2129a4fb3f3e96eae040.html#aea32c244f1dd2129a4fb3f3e96eae040">none</a></div><div class="ttdeci">GCC on a bit target and MSVC s cl exe have none(on Windows, use &quot;
+    &quot;MinGW-w64 GCC or clang-cl)&quot;) endif() add_library(meos_headers INTERFACE) target_include_directories(meos_headers INTERFACE &quot;$</div><div class="ttdef"><b>Definition:</b> CMakeLists.txt:90</div></div>
 <div class="ttc" id="ameos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056_html_ab19a8e0fe3ea0ea5c7259400cb389056ae198a59d35e6419f8a661c15d884733f"><div class="ttname"><a href="meos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056.html#ab19a8e0fe3ea0ea5c7259400cb389056ae198a59d35e6419f8a661c15d884733f">MEOS_ERR_INVALID_ARG</a></div><div class="ttdeci">@ MEOS_ERR_INVALID_ARG</div><div class="ttdef"><b>Definition:</b> meos_error.h:47</div></div>
 </div><!-- fragment -->
 </div>
