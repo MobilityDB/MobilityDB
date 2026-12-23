@@ -249,8 +249,8 @@ degree west of it.
 `<<`, `&<`, `>>` and `&>` raise on a geodetic box (`left_stbox_stbox` and its three siblings,
 `ensure_not_geodetic`), and so do their temporal forms, which compare the boxes of their values; the
 ellipsoid of the SRID enters neither, since the boxes are in degrees. `th3index` and `ts2cell`,
-whose boxes are geodetic, have no such operators, and `tgeogpoint` and `tgeography` have none of
-the spatial position operators.
+whose boxes are geodetic, have no such operators, and `tgeogpoint` and `tgeography` take the four
+latitude operators and none of the longitude or Z ones.
 
 ## 7. The geography of a box is not the box
 
