@@ -58,10 +58,11 @@
 #include <meos_rgeo.h>
 
 /*
- * Counting allocator, the pointer-preserving one of allocator_test.c
- * (#counting_malloc, #counting_realloc, #counting_free), so that the bytes a
- * constructor leaves allocated once its result is freed are the tracked live
- * bytes
+ * Counting allocator, which serves every block from the C library's malloc
+ * and frees it with its free, so a block it serves and one the default
+ * allocator serves are freed alike and it can be installed for a stretch of
+ * the program: the bytes a constructor leaves allocated once its result is
+ * freed are the tracked live bytes
  */
 static size_t live_bytes = 0;
 
@@ -539,11 +540,11 @@ int main(void)
   /* Constructing a temporal rigid geometry with gaps answers one sequence per
    * stretch between two gaps, by time or by distance, and leaves nothing
    * allocated once the result is freed. Instants out of time order answer
-   * NULL. The bytes left are counted on the gaps by time: under the counting
+   * NULL. The bytes left are counted on every case: under the counting
    * allocator, the first call fills the caches a later call reuses, and the
-   * second call leaves the live bytes as it found them. A gap by distance
-   * measures the distance between the points of two poses, which liblwgeom
-   * allocates outside the allocator hook, so the hook cannot count it */
+   * second call leaves the live bytes as it found them, the points whose
+   * distance a gap by distance measures included, since liblwgeom allocates
+   * them with the allocator of MEOS */
   {
     GSERIALIZED *gbody = geom_in("Polygon((0 0,1 0,1 1,0 1,0 0))", -1);
     Interval *gap = interval_in("2 days", -1);
@@ -563,26 +564,17 @@ int main(void)
     const int wanted[3] = {3, 3, 3};
     for (int c = 0; c < 3; c++)
     {
-      bool counted = (maxdists[c] <= 0.0);
-      if (counted)
-      {
-        meos_initialize_allocator(counting_malloc, counting_realloc,
-          counting_free);
-        TSequenceSet *warm = trgeometryseqset_make_gaps(gbody, ginsts, 5,
-          LINEAR, maxts[c], maxdists[c]);
-        counting_free(warm);
-      }
+      meos_initialize_allocator(counting_malloc, counting_realloc,
+        counting_free);
+      TSequenceSet *warm = trgeometryseqset_make_gaps(gbody, ginsts, 5,
+        LINEAR, maxts[c], maxdists[c]);
+      meos_free(warm);
       size_t before = live_bytes;
       TSequenceSet *ss = trgeometryseqset_make_gaps(gbody, ginsts, 5, LINEAR,
         maxts[c], maxdists[c]);
       int nseqs = ss ? temporal_num_sequences((Temporal *) ss) : -1;
-      if (counted)
-      {
-        counting_free(ss);
-        meos_initialize_allocator(NULL, NULL, NULL);
-      }
-      else
-        free(ss);
+      meos_free(ss);
+      meos_initialize_allocator(NULL, NULL, NULL);
       long left = (long) (live_bytes - before);
       if (nseqs != wanted[c] || left != 0)
       {
@@ -593,8 +585,7 @@ int main(void)
       }
       else
         printf("OK: constructing a rigid geometry with gaps (case %d) answers "
-          "%d sequences%s\n", c, nseqs,
-          counted ? " and leaves nothing allocated" : "");
+          "%d sequences and leaves nothing allocated\n", c, nseqs);
     }
     /* Instants out of time order */
     TInstant *swapped[3] = {ginsts[0], ginsts[2], ginsts[1]};

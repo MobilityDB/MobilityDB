@@ -226,6 +226,7 @@ int main(void)
 
   Temporal *tbool_result;
   Temporal *tint_result;
+  Temporal *tbigint_result;
   Temporal *tfloat_result;
   TInstant *tfloatinst_result;
   TSequence *tfloatseq_result;
@@ -3337,6 +3338,12 @@ int main(void)
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tdistance_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
   free(tint_result); free(char_result);
+
+  /* Temporal *tdistance_tbigint_bigint(const Temporal *temp, int64 i); */
+  tbigint_result = tdistance_tbigint_bigint(tbigint1, int64_in1);
+  char_result = temporal_out(tbigint_result, 0, &size_out);
+  printf("tdistance_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
+  free(tbigint_result); free(char_result);
 
   /* Temporal *tdistance_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2); */
   tfloat_result = tdistance_tnumber_tnumber(tfloat1, tfloat2);

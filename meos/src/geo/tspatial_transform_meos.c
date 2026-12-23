@@ -316,9 +316,11 @@ GetProjStringsSPI(int32_t srid)
     {
       char tmp[MAX_PROJ_LEN];
       snprintf(tmp, MAX_PROJ_LEN, "%s:%d", row.auth_name, auth_srid);
-      strs.authtext = strdup(tmp);
-      strs.proj4text = strdup(row.proj4text);
-      strs.srtext = strdup(row.srtext);
+      /* Copied as PostGIS copies them (SPI_pstrdup), since pjstrs_pfree and
+       * the projection cache free them with pfree */
+      strs.authtext = pstrdup(tmp);
+      strs.proj4text = pstrdup(row.proj4text);
+      strs.srtext = pstrdup(row.srtext);
       found = true;
       break;
     }

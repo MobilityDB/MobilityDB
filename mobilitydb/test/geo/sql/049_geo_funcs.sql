@@ -338,6 +338,15 @@ SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e15
   ST_GeometryType(geoUnion(ARRAY[
     geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e155 -1e155,0 0))',
     geometry 'Curvepolygon(Circularstring(1e155 0,2e155 1e155,3e155 0,2e155 -1e155,1e155 0))']));
+-- Arcs whose points are decimal roundings of points of the circle of the
+-- first lie exactly on other circles: the first crosses it once, inside both,
+-- and the second meets it nowhere
+SELECT intersects(geometry 'Circularstring(0 2,2 4,4 2)',
+    geometry 'Circularstring(0.12061475842818314 1.3159597133486627,0.047407985760133275 2.4328792278762057,0.5857864376269051 3.414213562373095)'),
+  touches(geometry 'Circularstring(0 2,2 4,4 2)',
+    geometry 'Circularstring(0.12061475842818314 1.3159597133486627,0.047407985760133275 2.4328792278762057,0.5857864376269051 3.414213562373095)');
+SELECT intersects(geometry 'Circularstring(0 2000000,2000000 4000000,4000000 2000000)',
+  geometry 'Circularstring(0 2000000.0000000002,585786.437626905 3414213.562373095,2000000.0000000002 4000000)');
 -- A line of straight edges holds no stretch of a circle, however small
 SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
     geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
