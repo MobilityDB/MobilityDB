@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: live_bytes</title>
+<title>MobilityDB: tpcbox_contiguous</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_b0e6555625305bf6f77beb749e7698be.html">test</a></li><li class="navelem"><a class="el" href="allocator__test_8c.html">allocator_test.c</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__internal__pointcloud__box__topo.html">Topological predicates</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,37 +79,43 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a7626d77ba4356653bac144c2ab3ac087.html#a7626d77ba4356653bac144c2ab3ac087">counting_free</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_aa6eb27da7e08dd38b41f0e3a5ab1e23e.html#aa6eb27da7e08dd38b41f0e3a5ab1e23e">counting_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a48cbd73d3df916c7d4a372ce12eb7067.html#a48cbd73d3df916c7d4a372ce12eb7067">counting_realloc</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="allocator__test_8c_ab859d3dc12e4fb9bbc0a3a071ebd0c1e.html#ab859d3dc12e4fb9bbc0a3a071ebd0c1e">live_bytes</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a29d9718621d0aa5a45a3bac854b5f96a.html#a29d9718621d0aa5a45a3bac854b5f96a">n_free</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a418d1c914bf60d962a691a62692fab82.html#a418d1c914bf60d962a691a62692fab82">n_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_ae4986207d23face5d78e7e051bbd14cd.html#ae4986207d23face5d78e7e051bbd14cd">n_realloc</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga983f3787f57011a6a374aa5334d1ff7c.html#ga983f3787f57011a6a374aa5334d1ff7c">tpcbox_adjacent</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga7a262d2a006b1f979c26857c12c21c69.html#ga7a262d2a006b1f979c26857c12c21c69">tpcbox_contained</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga9e4798b19d66041593cc0caa837d1041.html#ga9e4798b19d66041593cc0caa837d1041">tpcbox_contains</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga77e425b34ddda1a6d3000a5e40c83ae4.html#ga77e425b34ddda1a6d3000a5e40c83ae4">tpcbox_contiguous</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga205089ac47eecc0bd23144ea021e6357.html#ga205089ac47eecc0bd23144ea021e6357">tpcbox_overlaps</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__pointcloud__box__topo_ga5b6396eeda0d7c2a15d218c41f263659.html#ga5b6396eeda0d7c2a15d218c41f263659">tpcbox_same</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ab859d3dc12e4fb9bbc0a3a071ebd0c1e" name="ab859d3dc12e4fb9bbc0a3a071ebd0c1e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab859d3dc12e4fb9bbc0a3a071ebd0c1e">&#9670;&#160;</a></span>live_bytes</h2>
+<a id="ga77e425b34ddda1a6d3000a5e40c83ae4" name="ga77e425b34ddda1a6d3000a5e40c83ae4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga77e425b34ddda1a6d3000a5e40c83ae4">&#9670;&#160;</a></span>tpcbox_contiguous()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">size_t live_bytes = 0</td>
+          <td class="memname">bool tpcbox_contiguous </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structTPCBox.html">TPCBox</a> *&#160;</td>
+          <td class="paramname"><em>box1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structTPCBox.html">TPCBox</a> *&#160;</td>
+          <td class="paramname"><em>box2</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
+
+<p>Return <code>true</code> if the union of two <a class="el" href="structTPCBox.html" title="Structure to represent point cloud spatiotemporal boxes.">TPCBox</a> values is contiguous. </p>
 
 </div>
 </div>

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: n_free</title>
+<title>MobilityDB: stbox_contiguous</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_b0e6555625305bf6f77beb749e7698be.html">test</a></li><li class="navelem"><a class="el" href="allocator__test_8c.html">allocator_test.c</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__internal__geo__box__topo.html">Topological functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,37 +79,50 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a7626d77ba4356653bac144c2ab3ac087.html#a7626d77ba4356653bac144c2ab3ac087">counting_free</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_aa6eb27da7e08dd38b41f0e3a5ab1e23e.html#aa6eb27da7e08dd38b41f0e3a5ab1e23e">counting_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a48cbd73d3df916c7d4a372ce12eb7067.html#a48cbd73d3df916c7d4a372ce12eb7067">counting_realloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_ab859d3dc12e4fb9bbc0a3a071ebd0c1e.html#ab859d3dc12e4fb9bbc0a3a071ebd0c1e">live_bytes</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="allocator__test_8c_a29d9718621d0aa5a45a3bac854b5f96a.html#a29d9718621d0aa5a45a3bac854b5f96a">n_free</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a418d1c914bf60d962a691a62692fab82.html#a418d1c914bf60d962a691a62692fab82">n_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_ae4986207d23face5d78e7e051bbd14cd.html#ae4986207d23face5d78e7e051bbd14cd">n_realloc</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__box__topo_ga54cd0ac3f390efeb9ead82c981512d3a.html#ga54cd0ac3f390efeb9ead82c981512d3a">stbox_adjacent</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__box__topo_ga9458740f415cc396bcb6768b12318ecd.html#ga9458740f415cc396bcb6768b12318ecd">stbox_contained</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__box__topo_gac3b3190b7ec52e920b741393187f392b.html#gac3b3190b7ec52e920b741393187f392b">stbox_contains</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__internal__geo__box__topo_gaf677b654c9901041956a75c18067bf3b.html#gaf677b654c9901041956a75c18067bf3b">stbox_contiguous</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__box__topo_ga81224f0c626c9b9aa2aa9864fe037e97.html#ga81224f0c626c9b9aa2aa9864fe037e97">stbox_overlaps</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__box__topo_gacabb979d7be43bb0bada06b1209bb8c1.html#gacabb979d7be43bb0bada06b1209bb8c1">stbox_same</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a29d9718621d0aa5a45a3bac854b5f96a" name="a29d9718621d0aa5a45a3bac854b5f96a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a29d9718621d0aa5a45a3bac854b5f96a">&#9670;&#160;</a></span>n_free</h2>
+<a id="gaf677b654c9901041956a75c18067bf3b" name="gaf677b654c9901041956a75c18067bf3b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaf677b654c9901041956a75c18067bf3b">&#9670;&#160;</a></span>stbox_contiguous()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">long n_free = 0</td>
+          <td class="memname">bool stbox_contiguous </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structSTBox.html">STBox</a> *&#160;</td>
+          <td class="paramname"><em>box1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structSTBox.html">STBox</a> *&#160;</td>
+          <td class="paramname"><em>box2</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
+
+<p>Return true if the union of two spatiotemporal boxes is contiguous. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">box1,box2</td><td>Spatiotemporal boxes </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd>The boxes must overlap in space, where their bounds are always inclusive, and in time overlap or meet at an instant that at least one of them includes. The second case is not the one of <a class="el" href="group__meos__internal__geo__box__topo_ga54cd0ac3f390efeb9ead82c981512d3a.html#ga54cd0ac3f390efeb9ead82c981512d3a" title="Return true if the spatiotemporal boxes are adjacent.">stbox_adjacent</a>, which does not read the inclusive flags, as <a class="el" href="group__meos__internal__box__bbox__topo_gaa72a7aa664ae7166d32a72e05787caf3.html#gaa72a7aa664ae7166d32a72e05787caf3" title="Return true if the union of two temporal boxes is contiguous.">tbox_contiguous</a> states </dd></dl>
 
 </div>
 </div>

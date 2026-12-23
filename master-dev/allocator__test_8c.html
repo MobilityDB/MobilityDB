@@ -75,6 +75,7 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
+<a href="#define-members">Macros</a> &#124;
 <a href="#func-members">Functions</a> &#124;
 <a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">allocator_test.c File Reference</div></div>
@@ -85,35 +86,69 @@ $(function() {
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;assert.h&gt;</code><br />
 <code>#include &lt;malloc.h&gt;</code><br />
+<code>#include &lt;stdint.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
 <code>#include &lt;stdlib.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="meos__geo_8h_source.html">meos_geo.h</a>&gt;</code><br />
+<code>#include &lt;<a class="el" href="meos__pose_8h_source.html">meos_pose.h</a>&gt;</code><br />
 </div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:ac84da7e3bbbe9b01f2a1f0f58fbc3167"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ac84da7e3bbbe9b01f2a1f0f58fbc3167.html#ac84da7e3bbbe9b01f2a1f0f58fbc3167">OWN_SLOTS</a>&#160;&#160;&#160;(1 &lt;&lt; 16)</td></tr>
+<tr class="separator:ac84da7e3bbbe9b01f2a1f0f58fbc3167"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aff46edc34c6a41cbefc7241437cbcf40"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_aff46edc34c6a41cbefc7241437cbcf40.html#aff46edc34c6a41cbefc7241437cbcf40">OWN_TOMB</a>&#160;&#160;&#160;((void *) 1)</td></tr>
+<tr class="separator:aff46edc34c6a41cbefc7241437cbcf40"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a7626d77ba4356653bac144c2ab3ac087"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a7626d77ba4356653bac144c2ab3ac087.html#a7626d77ba4356653bac144c2ab3ac087">counting_free</a> (void *ptr)</td></tr>
-<tr class="separator:a7626d77ba4356653bac144c2ab3ac087"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa6eb27da7e08dd38b41f0e3a5ab1e23e"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_aa6eb27da7e08dd38b41f0e3a5ab1e23e.html#aa6eb27da7e08dd38b41f0e3a5ab1e23e">counting_malloc</a> (size_t size)</td></tr>
-<tr class="separator:aa6eb27da7e08dd38b41f0e3a5ab1e23e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a48cbd73d3df916c7d4a372ce12eb7067"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a48cbd73d3df916c7d4a372ce12eb7067.html#a48cbd73d3df916c7d4a372ce12eb7067">counting_realloc</a> (void *ptr, size_t size)</td></tr>
-<tr class="separator:a48cbd73d3df916c7d4a372ce12eb7067"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a13337405933115949d140ecc2394610c"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a13337405933115949d140ecc2394610c.html#a13337405933115949d140ecc2394610c">case_named_timezone</a> (void)</td></tr>
+<tr class="separator:a13337405933115949d140ecc2394610c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8f722afe62d25b4fb1ee36db7cb21b8d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a8f722afe62d25b4fb1ee36db7cb21b8d.html#a8f722afe62d25b4fb1ee36db7cb21b8d">case_tint_in_out</a> (void)</td></tr>
+<tr class="separator:a8f722afe62d25b4fb1ee36db7cb21b8d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acc783405a39a046fc062ecba612f3097"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_acc783405a39a046fc062ecba612f3097.html#acc783405a39a046fc062ecba612f3097">geo_case_box3d_out</a> (void)</td></tr>
+<tr class="separator:acc783405a39a046fc062ecba612f3097"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1e4716e5bbaa7fe306576861eb78e9bf"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a1e4716e5bbaa7fe306576861eb78e9bf.html#a1e4716e5bbaa7fe306576861eb78e9bf">geo_case_gaps_by_distance</a> (void)</td></tr>
+<tr class="separator:a1e4716e5bbaa7fe306576861eb78e9bf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad3f00ca7a3beccfcf7c43a045cb5956a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ad3f00ca7a3beccfcf7c43a045cb5956a.html#ad3f00ca7a3beccfcf7c43a045cb5956a">geo_case_geom_in_out</a> (void)</td></tr>
+<tr class="separator:ad3f00ca7a3beccfcf7c43a045cb5956a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a37c9ed5cf35ae5b617276e226c42b9ba"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a37c9ed5cf35ae5b617276e226c42b9ba.html#a37c9ed5cf35ae5b617276e226c42b9ba">geo_case_pose_distance</a> (void)</td></tr>
+<tr class="separator:a37c9ed5cf35ae5b617276e226c42b9ba"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5133c443587ac5d6936b051693636eb0"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a5133c443587ac5d6936b051693636eb0.html#a5133c443587ac5d6936b051693636eb0">geo_case_pose_to_point</a> (void)</td></tr>
+<tr class="separator:a5133c443587ac5d6936b051693636eb0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae1fc3c45ea83e1ce5a2c0c6f2973f1b4"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ae1fc3c45ea83e1ce5a2c0c6f2973f1b4.html#ae1fc3c45ea83e1ce5a2c0c6f2973f1b4">geo_case_trajectory</a> (void)</td></tr>
+<tr class="separator:ae1fc3c45ea83e1ce5a2c0c6f2973f1b4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a87b81cc14f3d4e4e21d9ae550310a343"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a87b81cc14f3d4e4e21d9ae550310a343.html#a87b81cc14f3d4e4e21d9ae550310a343">geo_case_transform</a> (void)</td></tr>
+<tr class="separator:a87b81cc14f3d4e4e21d9ae550310a343"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a840291bc02cba5474a4cb46a9b9566fe"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a> (void)</td></tr>
 <tr class="separator:a840291bc02cba5474a4cb46a9b9566fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a04213d98630bcdf7c6e1514c4b2c8ad6"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a04213d98630bcdf7c6e1514c4b2c8ad6.html#a04213d98630bcdf7c6e1514c4b2c8ad6">own_hash</a> (void *p)</td></tr>
+<tr class="separator:a04213d98630bcdf7c6e1514c4b2c8ad6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa72127075512f8b97a08640f4d4d84bb"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_aa72127075512f8b97a08640f4d4d84bb.html#aa72127075512f8b97a08640f4d4d84bb">own_put</a> (void *p)</td></tr>
+<tr class="separator:aa72127075512f8b97a08640f4d4d84bb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1867af63b27c72e6544992be8cce6798"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a1867af63b27c72e6544992be8cce6798.html#a1867af63b27c72e6544992be8cce6798">own_take</a> (void *p)</td></tr>
+<tr class="separator:a1867af63b27c72e6544992be8cce6798"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aeb6f2cbd696cca6f8ff4460d360a7641"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_aeb6f2cbd696cca6f8ff4460d360a7641.html#aeb6f2cbd696cca6f8ff4460d360a7641">owning_free</a> (void *ptr)</td></tr>
+<tr class="separator:aeb6f2cbd696cca6f8ff4460d360a7641"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a78f89441a00c640f6d387d4c463c6542"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a78f89441a00c640f6d387d4c463c6542.html#a78f89441a00c640f6d387d4c463c6542">owning_malloc</a> (size_t size)</td></tr>
+<tr class="separator:a78f89441a00c640f6d387d4c463c6542"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4ac9c22cc7ef197718b525f965594bd8"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a4ac9c22cc7ef197718b525f965594bd8.html#a4ac9c22cc7ef197718b525f965594bd8">owning_realloc</a> (void *ptr, size_t size)</td></tr>
+<tr class="separator:a4ac9c22cc7ef197718b525f965594bd8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
-<tr class="memitem:ab859d3dc12e4fb9bbc0a3a071ebd0c1e"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ab859d3dc12e4fb9bbc0a3a071ebd0c1e.html#ab859d3dc12e4fb9bbc0a3a071ebd0c1e">live_bytes</a> = 0</td></tr>
-<tr class="separator:ab859d3dc12e4fb9bbc0a3a071ebd0c1e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a29d9718621d0aa5a45a3bac854b5f96a"><td class="memItemLeft" align="right" valign="top">static long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a29d9718621d0aa5a45a3bac854b5f96a.html#a29d9718621d0aa5a45a3bac854b5f96a">n_free</a> = 0</td></tr>
-<tr class="separator:a29d9718621d0aa5a45a3bac854b5f96a"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a418d1c914bf60d962a691a62692fab82"><td class="memItemLeft" align="right" valign="top">static long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a418d1c914bf60d962a691a62692fab82.html#a418d1c914bf60d962a691a62692fab82">n_malloc</a> = 0</td></tr>
-<tr class="separator:a418d1c914bf60d962a691a62692fab82"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae4986207d23face5d78e7e051bbd14cd"><td class="memItemLeft" align="right" valign="top">static long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ae4986207d23face5d78e7e051bbd14cd.html#ae4986207d23face5d78e7e051bbd14cd">n_realloc</a> = 0</td></tr>
-<tr class="separator:ae4986207d23face5d78e7e051bbd14cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3390d131c27095a5ec626ff198eed199"><td class="memItemLeft" align="right" valign="top">static long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a3390d131c27095a5ec626ff198eed199.html#a3390d131c27095a5ec626ff198eed199">own_foreign</a> = 0</td></tr>
+<tr class="separator:a3390d131c27095a5ec626ff198eed199"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9c2f2fedb7930aab2b6b524240288e77"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a9c2f2fedb7930aab2b6b524240288e77.html#a9c2f2fedb7930aab2b6b524240288e77">own_live</a> = 0</td></tr>
+<tr class="separator:a9c2f2fedb7930aab2b6b524240288e77"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab47c37985c3d74c09c0f9773d1cb5f59"><td class="memItemLeft" align="right" valign="top">static long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_ab47c37985c3d74c09c0f9773d1cb5f59.html#ab47c37985c3d74c09c0f9773d1cb5f59">own_served</a> = 0</td></tr>
+<tr class="separator:ab47c37985c3d74c09c0f9773d1cb5f59"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a529cfdf4bda63e0d73b7adc3180f7605"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="allocator__test_8c_a529cfdf4bda63e0d73b7adc3180f7605.html#a529cfdf4bda63e0d73b7adc3180f7605">own_slot</a> [<a class="el" href="allocator__test_8c_ac84da7e3bbbe9b01f2a1f0f58fbc3167.html#ac84da7e3bbbe9b01f2a1f0f58fbc3167">OWN_SLOTS</a>]</td></tr>
+<tr class="separator:a529cfdf4bda63e0d73b7adc3180f7605"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >A program that tests the pluggable allocator hook of the MEOS API. </p>
-<p >It installs a counting allocator via <a class="el" href="group__meos__setup_ga50b81330bfbbd7575d4f21a72bb7fde4.html#ga50b81330bfbbd7575d4f21a72bb7fde4" title="Install the memory allocator hooks used by MEOS.">meos_initialize_allocator</a>, builds and frees a temporal value, and verifies that (a) the custom allocator was actually invoked (interposition) and (b) the tracked live bytes return to zero after freeing (no leak, so free routes through the hook too). Finally it reinstalls the default (libc) allocator.</p>
+<p >It installs, through <a class="el" href="group__meos__setup_ga50b81330bfbbd7575d4f21a72bb7fde4.html#ga50b81330bfbbd7575d4f21a72bb7fde4" title="Install the memory allocator hooks used by MEOS.">meos_initialize_allocator</a> and before <a class="el" href="group__meos__setup_gafc68cec9996f8934343c9d9a2174e14b.html#gafc68cec9996f8934343c9d9a2174e14b" title="Initialize MEOS library.">meos_initialize</a>, an allocator that knows the blocks it hands out, and keeps it until after <a class="el" href="group__meos__setup_gac16f5666302795068e1735eec3b4123e.html#gac16f5666302795068e1735eec3b4123e" title="Free the timezone cache.">meos_finalize</a>, as a program installing its own allocator does. Every case frees its results with <a class="el" href="group__meos__setup_gaf0db43d5a368c02bf6324bf97889b973.html#gaf0db43d5a368c02bf6324bf97889b973" title="Free memory that MEOS allocated.">meos_free</a> and checks that the allocator serves them, frees no block it did not serve and gets back every byte the case asked for: a temporal value, the geometries liblwgeom builds, the text of a 3D box and a lookup of a named time zone. A transformation keeps the projection it reads from <code>spatial_ref_sys.csv</code> until <a class="el" href="group__meos__setup_gac16f5666302795068e1735eec3b4123e.html#gac16f5666302795068e1735eec3b4123e" title="Free the timezone cache.">meos_finalize</a>, which then gives back every byte the allocator served over the whole run, the caches <a class="el" href="group__meos__setup_gafc68cec9996f8934343c9d9a2174e14b.html#gafc68cec9996f8934343c9d9a2174e14b" title="Initialize MEOS library.">meos_initialize</a> builds included.</p>
 <p >The program can be build as follows </p><div class="fragment"><div class="line">gcc -Wall -g -<a class="code hl_variable" href="meos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c.html#a4c9521189df41a29b4ae85fcd605d30c">I</a>/usr/local/<a class="code hl_function" href="mobilitydb_2datagen_2CMakeLists_8txt_a6e1b934a889b7b6fe98de44d12f49c56.html#a6e1b934a889b7b6fe98de44d12f49c56">include</a> -o allocator_test allocator_test.c -<a class="code hl_variable" href="trgeo__distance_8txt_a912268ab84e9ca487721bed51b5372aa.html#a912268ab84e9ca487721bed51b5372aa">L</a>/usr/local/lib -lmeos</div>
 <div class="ttc" id="ameos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c_html_a4c9521189df41a29b4ae85fcd605d30c"><div class="ttname"><a href="meos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c.html#a4c9521189df41a29b4ae85fcd605d30c">I</a></div><div class="ttdeci">uint32_t I</div><div class="ttdef"><b>Definition:</b> s2cell.c:686</div></div>
 <div class="ttc" id="amobilitydb_2datagen_2CMakeLists_8txt_a6e1b934a889b7b6fe98de44d12f49c56_html_a6e1b934a889b7b6fe98de44d12f49c56"><div class="ttname"><a href="mobilitydb_2datagen_2CMakeLists_8txt_a6e1b934a889b7b6fe98de44d12f49c56.html#a6e1b934a889b7b6fe98de44d12f49c56">include</a></div><div class="ttdeci">include(AssembleExtensionSql) configure_file(mobilitydb_datagen.in.control $</div><div class="ttdef"><b>Definition:</b> CMakeLists.txt:28</div></div>

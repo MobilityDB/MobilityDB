@@ -152,7 +152,7 @@ Variables</h2></td></tr>
 <p >In the MEOS library, memory lives until it is freed. In MobilityDB the server frees it with its memory context, often at the end of a row. Code that keeps memory for longer switches to the place where it must live, and back:</p>
 <p >MeosMemory *previous = meos_memory_switch(memory); ... allocate ... meos_memory_switch(previous);</p>
 <p >A cache creates its own place with <a class="el" href="meos__alloc_8c_a80db4c7481436d8f50160d107ceb39c5.html#a80db4c7481436d8f50160d107ceb39c5" title="Create a place for memory that lives as long as the session.">meos_memory_create()</a>. The state of an aggregate function lives in <a class="el" href="meos__alloc_8c_ad5d096519bf9e2d87cb4ff5d65aa5b9b.html#ad5d096519bf9e2d87cb4ff5d65aa5b9b" title="Return the place for the state of the aggregate function that runs.">meos_memory_aggregate()</a>.</p>
-<p >In the MEOS library, liblwgeom keeps its own allocator, and the settings that last as long as the program come from malloc(). </p>
+<p >In the MEOS library, liblwgeom allocates with palloc(), repalloc() and pfree() (<a class="el" href="group__meos__setup_gafc68cec9996f8934343c9d9a2174e14b.html#gafc68cec9996f8934343c9d9a2174e14b" title="Initialize MEOS library.">meos_initialize</a>), so the geometries it builds come from the same allocator. A string MEOS frees with pfree() or returns to its caller is copied with pstrdup(), never strdup(). The settings that last as long as the program, the paths of the data files, come from malloc() and go back with free(), as the tables of the C library's locale that PostgreSQL keeps do. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

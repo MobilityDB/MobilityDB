@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: n_malloc</title>
+<title>MobilityDB: tbox_contiguous</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_b0e6555625305bf6f77beb749e7698be.html">test</a></li><li class="navelem"><a class="el" href="allocator__test_8c.html">allocator_test.c</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__internal__box__bbox__topo.html">Topological functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,37 +79,50 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a7626d77ba4356653bac144c2ab3ac087.html#a7626d77ba4356653bac144c2ab3ac087">counting_free</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_aa6eb27da7e08dd38b41f0e3a5ab1e23e.html#aa6eb27da7e08dd38b41f0e3a5ab1e23e">counting_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a48cbd73d3df916c7d4a372ce12eb7067.html#a48cbd73d3df916c7d4a372ce12eb7067">counting_realloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_ab859d3dc12e4fb9bbc0a3a071ebd0c1e.html#ab859d3dc12e4fb9bbc0a3a071ebd0c1e">live_bytes</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_a29d9718621d0aa5a45a3bac854b5f96a.html#a29d9718621d0aa5a45a3bac854b5f96a">n_free</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="allocator__test_8c_a418d1c914bf60d962a691a62692fab82.html#a418d1c914bf60d962a691a62692fab82">n_malloc</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="allocator__test_8c_ae4986207d23face5d78e7e051bbd14cd.html#ae4986207d23face5d78e7e051bbd14cd">n_realloc</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__box__bbox__topo_ga4d6d8ea95b7fde6479b583d63744151f.html#ga4d6d8ea95b7fde6479b583d63744151f">tbox_adjacent</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__box__bbox__topo_ga89c73bcaad2c490313bf49574195d518.html#ga89c73bcaad2c490313bf49574195d518">tbox_contained</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__box__bbox__topo_ga2307cb9dac8f3e6160b2c524c294f131.html#ga2307cb9dac8f3e6160b2c524c294f131">tbox_contains</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__internal__box__bbox__topo_gaa72a7aa664ae7166d32a72e05787caf3.html#gaa72a7aa664ae7166d32a72e05787caf3">tbox_contiguous</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__box__bbox__topo_gaabfaa1b29ac971a8a244bd5a628247cb.html#gaabfaa1b29ac971a8a244bd5a628247cb">tbox_overlaps</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__internal__box__bbox__topo_gafd2323d2fd4831d10c9ebf045507a8ce.html#gafd2323d2fd4831d10c9ebf045507a8ce">tbox_same</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a418d1c914bf60d962a691a62692fab82" name="a418d1c914bf60d962a691a62692fab82"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a418d1c914bf60d962a691a62692fab82">&#9670;&#160;</a></span>n_malloc</h2>
+<a id="gaa72a7aa664ae7166d32a72e05787caf3" name="gaa72a7aa664ae7166d32a72e05787caf3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaa72a7aa664ae7166d32a72e05787caf3">&#9670;&#160;</a></span>tbox_contiguous()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">long n_malloc = 0</td>
+          <td class="memname">bool tbox_contiguous </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structTBox.html">TBox</a> *&#160;</td>
+          <td class="paramname"><em>box1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structTBox.html">TBox</a> *&#160;</td>
+          <td class="paramname"><em>box2</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
+
+<p>Return true if the union of two temporal boxes is contiguous. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">box1,box2</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> boxes </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd>In every common dimension the boxes must overlap or meet at a value that at least one of them includes. The second case is not the one of <a class="el" href="group__meos__internal__box__bbox__topo_ga4d6d8ea95b7fde6479b583d63744151f.html#ga4d6d8ea95b7fde6479b583d63744151f" title="Return true if two temporal boxes are adjacent.">tbox_adjacent</a>, which does not read the inclusive flags: the boxes (1,2) and (2,3) are adjacent, but their union leaves out the value 2 </dd></dl>
 
 </div>
 </div>
