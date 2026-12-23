@@ -1291,7 +1291,9 @@ FROM g;
 SELECT asEWKB(geometry 'Point(1 2)', 'xdr') = ST_AsEWKB(geometry 'Point(1 2)', 'XDR'),
   asEWKB(geography 'Point(1 2)', 'ndr') = ST_AsEWKB(geometry 'SRID=4326;Point(1 2)', 'NDR');
 SELECT asEWKB(geometry 'Point(1 2)', 'big');
-/* The GeoJSON of the same geometries but the arc, which GeoJSON cannot state */
+/* The GeoJSON of the same geometries but the arc, which GeoJSON cannot state.
+ * With a bounding box it is compared as jsonb, since PostGIS before 3.6.5 writes
+ * the numbers of the box with trailing zeros */
 WITH g(id, geom) AS (VALUES
   (1, geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
   (2, geometry 'Point(2 2)'),
@@ -1304,11 +1306,14 @@ WITH g(id, geom) AS (VALUES
 SELECT
   count(*) FILTER (WHERE asGeoJSON(geom) IS DISTINCT FROM ST_AsGeoJSON(geom)) AS asgeojson,
   count(*) FILTER (WHERE asGeoJSON(geom, 4, 0) IS DISTINCT FROM ST_AsGeoJSON(geom, 4, 0)) AS asgeojson0,
-  count(*) FILTER (WHERE asGeoJSON(geom, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 1)) AS asgeojson1,
+  count(*) FILTER (WHERE asGeoJSON(geom, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 1)::jsonb) AS asgeojson1,
   count(*) FILTER (WHERE asGeoJSON(geom, 9, 2) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 2)) AS asgeojson2,
   count(*) FILTER (WHERE asGeoJSON(geom, 9, 4) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 4)) AS asgeojson4,
-  count(*) FILTER (WHERE asGeoJSON(geom, 9, 7) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 7)) AS asgeojson7
+  count(*) FILTER (WHERE asGeoJSON(geom, 9, 7)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 7)::jsonb) AS asgeojson7
 FROM g;
+
+/* The numbers of the bounding box are written as those of the coordinates */
+SELECT asGeoJSON(geometry 'Linestring Z(1 2 3,3.5 4.25 6)', 9, 1);
 
 /* The GeoJSON names the system the options ask for */
 SELECT asGeoJSON(geometry 'SRID=3857;Point(1 2)');
@@ -1327,7 +1332,7 @@ SELECT
   count(*) FILTER (WHERE asEWKT(geog) IS DISTINCT FROM ST_AsEWKT(geog)) AS asewkt,
   count(*) FILTER (WHERE asEWKB(geog) IS DISTINCT FROM ST_AsEWKB(geog::geometry)) AS asewkb,
   count(*) FILTER (WHERE asGeoJSON(geog) IS DISTINCT FROM ST_AsGeoJSON(geog)) AS asgeojson,
-  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)) AS asgeojson1
+  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)::jsonb) AS asgeojson1
 FROM g;
 
 /* The transformation of a geometry and of a geography, byte for byte */
