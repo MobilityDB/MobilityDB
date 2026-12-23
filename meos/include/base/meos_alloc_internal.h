@@ -37,12 +37,13 @@
 
 /* C */
 #include <stddef.h>
+/* MEOS */
+#include "meos_alloc.h"
 
 extern void *meos_alloc(size_t size);
 extern void *meos_alloc0(size_t size);
 extern void *meos_alloc_noexit(size_t size);
 extern void *meos_realloc(void *ptr, size_t size);
-extern void meos_free(void *ptr);
 
 /**
  * @brief Place that memory is allocated in, which decides how long it lives

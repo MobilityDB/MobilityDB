@@ -49,17 +49,11 @@
 #include <stdlib.h>
 #include <meos.h>
 
-/* The palloc/pfree entry points route MEOS working-memory allocations through
- * the hook. They are exported by libmeos but are not part of the typed API, so
- * declare them here. */
-extern void *palloc(size_t size);
-extern void pfree(void *ptr);
-
 /*
  * Counting allocator. It is pointer-preserving (as a real embedder such as
  * DuckDB is), tracking the live byte count through malloc_usable_size so that
- * a value allocated through it can be released either with the hook (pfree) or
- * with libc free.
+ * a value allocated through it can be released either with the hook (meos_free)
+ * or with libc free.
  */
 static size_t live_bytes = 0;
 static long n_malloc = 0;
@@ -118,8 +112,8 @@ int main(void)
    * live bytes once the counting allocator is installed. */
   Temporal *warm = tint_in(tint_str);
   char *warm_out = temporal_out(warm, 0, &size_out);
-  pfree(warm_out);
-  pfree(warm);
+  meos_free(warm_out);
+  meos_free(warm);
 
   printf("****************************************************************\n");
   printf("* Allocator hook *\n");
@@ -145,9 +139,9 @@ int main(void)
   printf("custom realloc calls: %ld\n", n_realloc);
   printf("live bytes after building a tint value: %zu\n", peak);
 
-  /* Free everything through the hook (pfree routes to the custom free) */
-  pfree(temp_out);
-  pfree(temp);
+  /* Free everything through the hook (meos_free routes to the custom free) */
+  meos_free(temp_out);
+  meos_free(temp);
 
   printf("custom free calls: %ld\n", n_free);
   printf("live bytes after freeing: %zu\n", live_bytes);
