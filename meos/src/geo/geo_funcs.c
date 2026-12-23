@@ -25625,24 +25625,6 @@ typedef struct
 #define DE9IM_ALL 0x1FF
 
 /**
- * @brief Return the cells of the matrix of the reversed pair that answer the
- * cells named for the pair
- * @details Row @p r column @p c of the matrix is row @p c column @p r of the
- * matrix of the reversed pair, which is its transpose
- * @param[in] want Cells, as the #DE9IM_II bits
- */
-static inline int
-de9im_transpose_cells(int want)
-{
-  int result = 0;
-  for (int r = 0; r < 3; r++)
-    for (int c = 0; c < 3; c++)
-      if (want & (1 << (3 * r + c)))
-        result |= 1 << (3 * c + r);
-  return result;
-}
-
-/**
  * @brief The question a caller asks of a DE-9IM matrix: one or more patterns,
  * any of which matching answers it
  * @details A relationship reads a handful of the nine cells, and the patterns
