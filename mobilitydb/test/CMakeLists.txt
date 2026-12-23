@@ -28,7 +28,9 @@
 # The suite runs with pg_regress, see scripts/regress.cmake. Each module
 # registers its tests with mobilitydb_add_tests, and the schedule lists the
 # setup scripts of every module, which create and load the tables the tests
-# read, before the tests.
+# read, before the tests. The setup scripts run concurrently as well: each
+# creates, loads and analyzes tables of its own and uses nothing that another
+# one creates.
 #
 # The tests run concurrently, in one database, so a test leaves the tables of
 # the setup scripts as they are: it creates its tables as temporary tables and
@@ -61,9 +63,9 @@ get_filename_component(PG_REGRESS
   "${_pgxs_dir}/../test/regress/pg_regress${CMAKE_EXECUTABLE_SUFFIX}" ABSOLUTE)
 
 # Register the tests of the module of the current directory: its setup
-# scripts, which run first in the order given, and every other file of its
-# sql directory. The tests after ALONE run by themselves. A test whose name
-# ends in _pg<N> or _pgis<N> runs only with PostgreSQL or PostGIS <N> or later.
+# scripts, which run before the tests, and every other file of its sql
+# directory. The tests after ALONE run by themselves. A test whose name ends
+# in _pg<N> or _pgis<N> runs only with PostgreSQL or PostGIS <N> or later.
 function(mobilitydb_add_tests)
   cmake_parse_arguments(ARG "" "" "SETUP;ALONE" ${ARGN})
   foreach(_name ${ARG_SETUP} ${ARG_ALONE})
@@ -123,13 +125,10 @@ get_property(MOBILITYDB_TEST_DIRS GLOBAL PROPERTY MOBILITYDB_TEST_DIRS)
 get_property(_alone GLOBAL PROPERTY MOBILITYDB_TESTS_ALONE)
 
 # A line of the schedule is a group of tests pg_regress runs at the same time,
-# each line after the one before. The setup scripts run one after the other.
-# The tests follow in their order, in groups of at most 20, a test registered
-# with ALONE ending the group before it and running by itself.
+# each line after the one before. The setup scripts come first and the tests
+# follow in their order, in groups of at most 20, a test registered with ALONE
+# ending the group before it and running by itself.
 set(_schedule "")
-foreach(_test ${MOBILITYDB_TEST_SETUPS})
-  string(APPEND _schedule "test: ${_test}\n")
-endforeach()
 set(_group "")
 macro(_end_group)
   if(_group)
@@ -138,16 +137,23 @@ macro(_end_group)
     set(_group "")
   endif()
 endmacro()
+macro(_add_to_group _name)
+  list(APPEND _group ${_name})
+  list(LENGTH _group _length)
+  if(_length EQUAL 20)
+    _end_group()
+  endif()
+endmacro()
+foreach(_test ${MOBILITYDB_TEST_SETUPS})
+  _add_to_group(${_test})
+endforeach()
+_end_group()
 foreach(_test ${_tests})
   if(_test IN_LIST _alone)
     _end_group()
     string(APPEND _schedule "test: ${_test}\n")
   else()
-    list(APPEND _group ${_test})
-    list(LENGTH _group _length)
-    if(_length EQUAL 20)
-      _end_group()
-    endif()
+    _add_to_group(${_test})
   endif()
 endforeach()
 _end_group()

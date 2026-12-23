@@ -317,7 +317,7 @@ A test that must change a table other tests read, such as a catalog table of an 
 
 #### 3.9.1 Test data fixture (`load_foo.sql`)
 
-Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it.
+Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it. The setup scripts run at the same time, so a script uses no table, function or other object that another one creates.
 
 **Required tables** (all in the `public` schema):
 
