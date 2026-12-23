@@ -19965,6 +19965,22 @@ enum
 } MEOS_SEG_INTER_TYPE;
 
 /**
+ * @brief Set the range two closed intervals share, each given by its two
+ * ends in either order; it is empty where @p lo exceeds @p hi
+ * @param[in] a1,a2 Ends of the first interval
+ * @param[in] b1,b2 Ends of the second interval
+ * @param[out] lo,hi The shared range
+ */
+static inline void
+seg_range_overlap(double a1, double a2, double b1, double b2, double *lo,
+  double *hi)
+{
+  *lo = Max(Min(a1, a2), Min(b1, b2));
+  *hi = Min(Max(a1, a2), Max(b1, b2));
+  return;
+}
+
+/**
  * @brief Find the *unique* intersection point @p p between two closed
  * collinear segments @p ab and @p cd
  * @details Return @p p and a @p MEOS_SEG_INTER_TYPE value.
@@ -19978,10 +19994,9 @@ parseg2d_intersection(const POINT2D *a, const POINT2D *b, const POINT2D *c,
   const POINT2D *d, POINT2D *p)
 {
   /* Compute the intersection of the bounding boxes */
-  double xmin = Max(Min(a->x, b->x), Min(c->x, d->x));
-  double xmax = Min(Max(a->x, b->x), Max(c->x, d->x));
-  double ymin = Max(Min(a->y, b->y), Min(c->y, d->y));
-  double ymax = Min(Max(a->y, b->y), Max(c->y, d->y));
+  double xmin, xmax, ymin, ymax;
+  seg_range_overlap(a->x, b->x, c->x, d->x, &xmin, &xmax);
+  seg_range_overlap(a->y, b->y, c->y, d->y, &ymin, &ymax);
   /* If the intersection of the bounding boxes is not a point */
   if (xmin < xmax || ymin < ymax )
     return MEOS_SEG_OVERLAP;
@@ -26026,6 +26041,8 @@ static int relate_area_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2], bool *overlap);
 static bool relate_point_on_edge(double x, double y, const Edge *e,
   bool vertex);
+static void relate_input_segment(double x1, double y1, double x2, double y2,
+  Edge *out);
 
 /**
  * @brief One operand of a relationship, together with the edges it draws
@@ -26447,6 +26464,21 @@ relate_dimension(const LWGEOM *geom)
  *****************************************************************************/
 
 /**
+ * @brief Return how far from a coordinate another one can stand and still
+ * compare equal to it, as #relate_points_equal compares
+ * @details An input vertex equals only itself; a constructed coordinate
+ * equals no other farther than twice its rounding, the first bound
+ * #relate_same_coordinate refuses past
+ * @param[in] c Coordinate
+ * @param[in] vertex True if the coordinate is one of an input vertex
+ */
+static inline double
+relate_same_coordinate_reach(double c, bool vertex)
+{
+  return vertex ? 0.0 : 2.0 * coordinate_rounding(c, c);
+}
+
+/**
  * @brief Return true if two coordinates of constructed points differ by at
  * most #coordinate_rounding
  * @details That rounding grows with the larger magnitude, which is at most the
@@ -26460,10 +26492,10 @@ static inline bool
 relate_same_coordinate(double c1, double c2)
 {
   double d = fabs(c1 - c2);
-  double r1 = coordinate_rounding(c1, c1);
-  if (d > 2.0 * r1)
+  double reach = relate_same_coordinate_reach(c1, false);
+  if (d > reach)
     return false;
-  if (d <= r1)
+  if (d <= 0.5 * reach)
     return true;
   return d <= coordinate_rounding(c1, c2);
 }
@@ -26630,12 +26662,111 @@ relate_linear_ends_sort(RelateLinearEnds *ends)
 }
 
 /**
+ * @brief Return the first of the sorted endpoints of a linear geometry whose
+ * x is not below a value, sorting them on the first question
+ * @param[in] ends Endpoints
+ * @param[in] x Least x asked
+ */
+static int
+relate_linear_ends_from(RelateLinearEnds *ends, double x)
+{
+  if (! ends->points)
+    relate_linear_ends_sort(ends);
+  int lo = 0, hi = ends->count;
+  while (lo < hi)
+  {
+    int mid = lo + (hi - lo) / 2;
+    if (ends->points[mid].x < x)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * @brief Return an edge as the input curve it lies on
+ * @details A segment is read as its input segment (#relate_input_segment),
+ * the one a cut piece lies on, whose ends are input vertices; an arc reads its
+ * circle on its input points whatever piece of it the edge is
+ * (#point_on_arc_circle)
+ * @param[in] e Edge
+ * @param[out] buf Storage for the input segment of a segment
+ */
+static const Edge *
+relate_input_edge(const Edge *e, Edge *buf)
+{
+  if (e->etype != EDGE_LINESEG && e->etype != EDGE_POLYSEG)
+    return e;
+  if (e->cut)
+    relate_input_segment(e->sx, e->sy, e->ex, e->ey, buf);
+  else
+    relate_input_segment(e->x1, e->y1, e->x2, e->y2, buf);
+  return buf;
+}
+
+/**
+ * @brief Return true if the input vertex (px, py) is the point @p xy and lies
+ * on the input curves given
+ * @details The point is compared as #relate_points_equal compares, exactly
+ * for an input vertex. Two curves meet at an input vertex exactly where it
+ * lies on both, a question on its own coordinates (#relate_point_on_edge).
+ * Two segments meet at one point at most, so that is the answer; an arc and
+ * another curve meet at two, and their constructed meeting @p xy is the
+ * vertex where it is the one next to it. Read on the rounded meeting alone, a
+ * crossing a hair from the end of a curve is taken for its end, and the
+ * curves then share neither the crossing nor the end
+ * @param[in] xy Coordinates of the point, or NULL for the one meeting of two
+ * segments
+ * @param[in] vertex True if @p xy is an input vertex
+ * @param[in] px,py Coordinates of the input vertex
+ * @param[in] a,b Input curves (#relate_input_edge) it must lie on, or NULL
+ */
+static bool
+relate_meeting_is_vertex(const double *xy, bool vertex, double px, double py,
+  const Edge *a, const Edge *b)
+{
+  return (! xy || relate_points_equal(xy[0], xy[1], px, py, vertex)) &&
+    (! a || relate_point_on_edge(px, py, a, true)) &&
+    (! b || relate_point_on_edge(px, py, b, true));
+}
+
+/**
+ * @brief Return true if an odd number of the sorted endpoints of a linear
+ * geometry pass #relate_meeting_is_vertex
+ * @details The endpoints asked are those that can pass: the ones as far from
+ * the point @p xy as the comparison admits (#relate_same_coordinate_reach),
+ * or, with no point, the ones over the x range given
+ * @param[in] ends Sorted endpoints
+ * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
+ * @param[in] xmin,xmax The x range where @p xy is NULL
+ */
+static bool
+relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
+  const Edge *a, const Edge *b, double xmin, double xmax)
+{
+  if (xy)
+  {
+    double reach = relate_same_coordinate_reach(xy[0], vertex);
+    xmin = xy[0] - reach;
+    xmax = xy[0] + reach;
+  }
+  int count = 0;
+  for (int i = relate_linear_ends_from(ends, xmin);
+       i < ends->count && ends->points[i].x <= xmax; i++)
+    if (relate_meeting_is_vertex(xy, vertex, ends->points[i].x,
+          ends->points[i].y, a, b))
+      count++;
+  return (count & 1) != 0;
+}
+
+/**
  * @brief Return true if a point is on the Mod-2 boundary of a linear geometry,
  * read from its sorted endpoints
  * @details The answer is the one #relate_point_on_linear_boundary gives: the
- * endpoints the point equals are counted, exactly for an input vertex and
- * within the MEOS tolerance on each coordinate for a constructed point, and
- * those endpoints lie in the run of x values the tolerance admits
+ * endpoints the point equals (#relate_points_equal) are counted, and those
+ * endpoints lie in the run of x values that comparison admits
+ * (#relate_same_coordinate_reach)
  * @param[in] ends Sorted endpoints
  * @param[in] x,y Coordinates of the point
  * @param[in] vertex True if the point is an input vertex
@@ -26644,24 +26775,37 @@ static bool
 relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
   bool vertex)
 {
-  if (! ends->points)
-    relate_linear_ends_sort(ends);
-  double tol = vertex ? 0.0 : MEOS_GEOM_TOLERANCE;
-  int lo = 0, hi = ends->count;
-  while (lo < hi)
-  {
-    int mid = lo + (hi - lo) / 2;
-    if (ends->points[mid].x < x - tol)
-      lo = mid + 1;
-    else
-      hi = mid;
-  }
-  int count = 0;
-  for (int i = lo; i < ends->count && ends->points[i].x <= x + tol; i++)
-    if (relate_points_equal(x, y, ends->points[i].x, ends->points[i].y,
-          vertex))
-      count++;
-  return (count & 1) != 0;
+  const double xy[2] = {x, y};
+  return relate_linear_ends_odd(ends, xy, vertex, NULL, NULL, 0.0, 0.0);
+}
+
+/**
+ * @brief Classify the point where an edge of a linear geometry meets a
+ * boundary edge of an area with respect to the complete linear geometry
+ * @details The point is in the boundary where an odd number of the ends of
+ * the edges of the linear geometry are that meeting, a question on input
+ * vertices (#relate_meeting_is_vertex): the meeting is in general no pair of
+ * doubles, so it is not located by a rounded construction of it. The ends
+ * asked are the sorted ones within reach (#relate_linear_ends_odd): those
+ * the rounding of a constructed meeting admits, or for two segments those
+ * over the x range both cover
+ * @param[in] xy Coordinates of the constructed meeting, or NULL where the
+ * two edges are segments, which meet at one point
+ * @param[in] line,boundary Edges that meet there
+ * @param[in] ends Sorted ends of the linear geometry
+ * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
+ */
+static int
+relate_meeting_in_linear(const double *xy, const Edge *line,
+  const Edge *boundary, RelateLinearEnds *ends)
+{
+  Edge bufl, bufb;
+  const Edge *la = relate_input_edge(line, &bufl);
+  const Edge *lb = relate_input_edge(boundary, &bufb);
+  /* Two segments meet at one point, over the x range both cover */
+  double xmin, xmax;
+  seg_range_overlap(la->x1, la->x2, lb->x1, lb->x2, &xmin, &xmax);
+  return relate_linear_ends_odd(ends, xy, false, la, lb, xmin, xmax) ? 1 : 0;
 }
 
 /**
@@ -26674,10 +26818,10 @@ relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
  * point part of the geometry boundary. Endpoint parity is evaluated over the
  * complete linear geometry.
  *
- * Whether an input vertex lies on a straight edge is a question on three
- * input vertices, decided exactly (#point_on_segment_exact); a constructed
- * point is rounded and is located within the tolerance its coordinates call
- * for (#point_on_segment)
+ * Whether a point lies on an edge is read as #relate_point_on_edge reads it:
+ * an input vertex lies on a segment or an arc exactly where its coordinates
+ * say so, and a constructed point is rounded and is located within the
+ * tolerance its coordinates call for
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edges of the linear geometry
  * @param[in] vertex True if the point is an input vertex rather than a point
@@ -26693,13 +26837,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
     const Edge *e = edges[i];
     if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
       continue;
-    bool on = false;
-    if (e->etype == EDGE_LINESEG)
-      on = vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
-        point_on_segment(x, y, e->x1, e->y1, e->x2, e->y2);
-    else if (e->etype == EDGE_LINEARC)
-      on = point_on_arc(x, y, e);
-    if (on)
+    if (relate_point_on_edge(x, y, e, vertex))
     {
       found = true;
       break;
@@ -26712,6 +26850,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
     return 1;
   return 0;
 }
+
 
 /**
  * @brief Return the points of a point geometry
@@ -27560,11 +27699,9 @@ relate_segments_intersect(const Edge *a, const Edge *b)
   if (! a->cut && ! b->cut)
     return linesegm_intersect(a->x1, a->y1, a->x2, a->y2, b->x1, b->y1,
       b->x2, b->y2);
-  Edge la, lb;
-  relate_input_segment(a->cut ? a->sx : a->x1, a->cut ? a->sy : a->y1,
-    a->cut ? a->ex : a->x2, a->cut ? a->ey : a->y2, &la);
-  relate_input_segment(b->cut ? b->sx : b->x1, b->cut ? b->sy : b->y1,
-    b->cut ? b->ex : b->x2, b->cut ? b->ey : b->y2, &lb);
+  Edge bufa, bufb;
+  const Edge la = *relate_input_edge(a, &bufa);
+  const Edge lb = *relate_input_edge(b, &bufb);
   int oc = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
     lb.x1, lb.y1);
   int od = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
@@ -27644,52 +27781,6 @@ relate_segments_intersect(const Edge *a, const Edge *b)
 }
 
 /**
- * @brief Classify the point where a straight linear edge crosses a straight
- * boundary edge with respect to the complete linear geometry
- * @details The point is the one the two input segments determine
- * (#relate_segments_intersect), in general no pair of doubles, so it is not
- * located by a rounded construction of it. It lies on the linear geometry, on
- * @p line, and is in its boundary where an odd number of the endpoints
- * #relate_point_on_linear_boundary counts are that point. The two segments
- * meet at that one point, so an endpoint is that point exactly where it lies
- * on both input segments, a question on input vertices
- * (#point_on_segment_exact)
- * @param[in] line,boundary Edges whose input segments cross at one point
- * @param[in] edges,nedges Edges of the linear geometry
- * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
- */
-static int
-relate_crossing_in_linear(const Edge *line, const Edge *boundary,
-  Edge **edges, int nedges)
-{
-  Edge la, lb;
-  relate_input_segment(line->cut ? line->sx : line->x1,
-    line->cut ? line->sy : line->y1, line->cut ? line->ex : line->x2,
-    line->cut ? line->ey : line->y2, &la);
-  relate_input_segment(boundary->cut ? boundary->sx : boundary->x1,
-    boundary->cut ? boundary->sy : boundary->y1,
-    boundary->cut ? boundary->ex : boundary->x2,
-    boundary->cut ? boundary->ey : boundary->y2, &lb);
-  int count = 0;
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
-      continue;
-    if (! relate_edge_nonempty(e))
-      continue;
-    for (int k = 0; k < 2; k++)
-    {
-      double x = k == 0 ? e->x1 : e->x2, y = k == 0 ? e->y1 : e->y2;
-      if (point_on_segment_exact(x, y, la.x1, la.y1, la.x2, la.y2) &&
-          point_on_segment_exact(x, y, lb.x1, lb.y1, lb.x2, lb.y2))
-        count++;
-    }
-  }
-  return count & 1;
-}
-
-/**
  * @brief Process the intersection between one linear edge and one polygon
  * boundary edge
  * @details Updates the DE-9IM cells corresponding to the intersection between
@@ -27698,7 +27789,7 @@ relate_crossing_in_linear(const Edge *line, const Edge *boundary,
  */
 static void
 relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
-  Edge **all_lines, int nlines, MeosDE9IM *m, double *params, int *nparams,
+  RelateLinearEnds *ends, MeosDE9IM *m, double *params, int *nparams,
   int maxparams)
 {
   /* Line / Poly */
@@ -27718,7 +27809,7 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     }
 
     /* Point intersection */
-    if (relate_crossing_in_linear(line, boundary, all_lines, nlines) == 0)
+    if (relate_meeting_in_linear(NULL, line, boundary, ends) == 0)
       de9im_add(&m->ib, 0);
     else
       m->bb = 0;
@@ -27735,7 +27826,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     {
       double x = ix[i], y = iy[i];
       double t = relate_any_edge_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27755,7 +27847,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     {
       double x = ix[i], y = iy[i];
       double t = relate_arc_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27796,8 +27889,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
 
     for (int i = 0; i < n; i++)
     {
-      int lloc = relate_point_in_linear(ix[i], iy[i], all_lines, nlines,
-        false);
+      const double xy[2] = {ix[i], iy[i]};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27828,10 +27921,9 @@ static bool
 relate_line_piece_on_boundary(const Edge *line, double tm,
   const RelateEdges *ra)
 {
-  double lx1 = line->cut ? line->sx : line->x1;
-  double ly1 = line->cut ? line->sy : line->y1;
-  double lx2 = line->cut ? line->ex : line->x2;
-  double ly2 = line->cut ? line->ey : line->y2;
+  Edge buf;
+  const Edge *in = relate_input_edge(line, &buf);
+  double lx1 = in->x1, ly1 = in->y1, lx2 = in->x2, ly2 = in->y2;
   double dx = line->x2 - line->x1, dy = line->y2 - line->y1;
   bool alongx = fabs(dx) >= fabs(dy);
   for (int i = 0; i < ra->nedges; i++)
@@ -28301,15 +28393,19 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
         continue;
       }
       int np = relate_linear_edge_points(a, b, points);
+      Edge bufa, bufb;
+      const Edge *ia = relate_input_edge(a, &bufa);
+      const Edge *ib = relate_input_edge(b, &bufb);
       for (int k = 0; k < np; k++)
       {
         bool on_b1 = false, on_b2 = false;
+        const double xy[2] = {points[k].x, points[k].y};
         for (int p = 0; p < nb1 && ! on_b1; p++)
-          on_b1 = relate_same_point(points[k].x, points[k].y, b1[p].x,
-            b1[p].y);
+          on_b1 = relate_meeting_is_vertex(xy, false, b1[p].x, b1[p].y, ia,
+            ib);
         for (int p = 0; p < nb2 && ! on_b2; p++)
-          on_b2 = relate_same_point(points[k].x, points[k].y, b2[p].x,
-            b2[p].y);
+          on_b2 = relate_meeting_is_vertex(xy, false, b2[p].x, b2[p].y, ia,
+            ib);
         if (! on_b1 && ! on_b2)
           de9im_add(&m->ii, 0);
       }
@@ -28417,10 +28513,9 @@ static bool
 relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
   int nlines)
 {
-  double bx1 = boundary->cut ? boundary->sx : boundary->x1;
-  double by1 = boundary->cut ? boundary->sy : boundary->y1;
-  double bx2 = boundary->cut ? boundary->ex : boundary->x2;
-  double by2 = boundary->cut ? boundary->ey : boundary->y2;
+  Edge buf;
+  const Edge *in = relate_input_edge(boundary, &buf);
+  double bx1 = in->x1, by1 = in->y1, bx2 = in->x2, by2 = in->y2;
   for (int i = 0; i < nlines; i++)
   {
     const Edge *e = lines[i];
@@ -28552,20 +28647,13 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
             ix[k], iy[k]), bparams, &nbparams, maxbparams);
         /* A linear edge running along the boundary edge ends somewhere on
          * it, and the boundary is split there as well; an end that is an
-         * input vertex lies on a straight boundary edge exactly where it
-         * lies on it (#point_on_segment_exact) */
+         * input vertex lies on a straight or curved boundary edge exactly
+         * where it lies on it (#relate_point_on_edge) */
         for (int endpoint = 0; endpoint < 2; endpoint++)
         {
           double x = endpoint == 0 ? line->x1 : line->x2;
           double y = endpoint == 0 ? line->y1 : line->y2;
-          bool on = boundary->etype == EDGE_POLYARC ?
-            point_on_arc(x, y, boundary) :
-            (line->cut ?
-              point_on_segment(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2) :
-              point_on_segment_exact(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2));
-          if (on)
+          if (relate_point_on_edge(x, y, boundary, ! line->cut))
             relate_area_add_parameter(relate_area_edge_parameter(boundary, x,
               y), bparams, &nbparams, maxbparams);
         }
@@ -28659,7 +28747,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[INDEX_RESULT_ID_N(candidates, c)];
         if (boundary->etype != EDGE_POLYSEG)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
@@ -28670,7 +28758,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[j];
         if (boundary->etype != EDGE_POLYSEG && boundary->etype != EDGE_POLYARC)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
