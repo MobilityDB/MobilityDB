@@ -100,6 +100,20 @@ _rti_warp_arg_init() {
 	return arg;
 }
 
+/* MEOS: Number of pixels of the given scale that cover an extent, rounded up
+ * so that the pixels at its edge are kept. A number that is whole except for the
+ * rounding of doubles is kept as it is. PostGIS does this since version 3.6.5.
+ * Older versions round to the nearest number, which can cut off the edge. */
+static int
+_rti_warp_ceil_dimension(double extent_size, double scale)
+{
+	double pixels = fabs(extent_size) / scale;
+	double rounded = floor(pixels + 0.5);
+	if (FLT_EQ(pixels, rounded))
+		return (int) fmax(rounded, 1);
+	return (int) fmax(ceil(pixels), 1);
+}
+
 static void
 _rti_warp_arg_destroy(_rti_warp_arg arg) {
 	int i = 0;
@@ -515,9 +529,9 @@ rt_raster rt_raster_gdal_warp(
 
 	/* dimensions not defined, compute */
 	if (!_dim[0])
-		_dim[0] = (int) fmax((fabs(extent.MaxX - extent.MinX) + (_scale[0] / 2.)) / _scale[0], 1);
+		_dim[0] = _rti_warp_ceil_dimension(extent.MaxX - extent.MinX, _scale[0]); /* MEOS */
 	if (!_dim[1])
-		_dim[1] = (int) fmax((fabs(extent.MaxY - extent.MinY) + (_scale[1] / 2.)) / _scale[1], 1);
+		_dim[1] = _rti_warp_ceil_dimension(extent.MaxY - extent.MinY, _scale[1]); /* MEOS */
 
 	/* temporary raster */
 	rast = rt_raster_new(_dim[0], _dim[1]);
