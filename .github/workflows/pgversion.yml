@@ -1,7 +1,7 @@
 name: Main Build
 
 # Test for supported PostgreSQL/PostGIS versions.
-# Supported PG range is 16 to 19 (see mobilitydb/CMakeLists.txt
+# Supported PG range is 16 to 19 (see CMakeLists.txt
 # PG_MIN_MAJOR_VERSION / PG_MAX_MAJOR_VERSION); the matrix below covers it.
 # 4 (PostgreSQL) * 1 (PostGIS) * 1 (Linux) + 1 (coverage) = 5 jobs are triggered.
 # Allow manual trigger
@@ -147,12 +147,9 @@ jobs:
           echo "H3_LIBRARY=/usr/local/lib/libh3.so" >> $GITHUB_ENV
 
       - name: Install pgPointCloud build dependencies
-        # meos/src/pointcloud/CMakeLists.txt builds the vendored pgPointCloud
-        # static libpc.a as a by-product of the CMake build; it needs the
-        # autotools plus libxml2/zlib development files.
+        # pointcloud-pg/CMakeLists.txt builds libpc, which needs these two
         run: |
-          sudo apt-get -y install autoconf automake libtool \
-            libxml2-dev zlib1g-dev
+          sudo apt-get -y install libxml2-dev zlib1g-dev
 
       - name: Configure for ${{ matrix.cc }}
         run: |

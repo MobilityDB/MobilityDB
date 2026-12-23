@@ -137,7 +137,7 @@ SELECT cellToPoint(h3index '871fa44a8ffffff')
 (1 row)
 
 -- The cell containing the centroid is the cell itself
-SELECT latLngToCell(cellToPoint(h3index '871fa44a8ffffff'), 7)
+SELECT geoToH3Cell(cellToPoint(h3index '871fa44a8ffffff'), 7)
   = h3index '871fa44a8ffffff';
  ?column? 
 ----------

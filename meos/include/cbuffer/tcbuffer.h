@@ -45,13 +45,13 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
   const Cbuffer *cb);
-extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Interpolation functions */
@@ -60,11 +60,8 @@ extern int tcbuffersegm_intersection_value(Datum start, Datum end,
   Datum value, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tcbuffersegm_meet(Datum start, Datum end, Datum value);
-extern bool tcbuffersegm_crossing(Datum start, Datum end, Datum value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t);
-extern int tcbuffersegm_intersection(Datum start1, Datum end1, Datum start2,
-  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
-  TimestampTz *t2);
+extern bool tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2,
+  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 
 extern void tcbufferinst_disc(const TInstant *inst, double *x, double *y,
   double *r);

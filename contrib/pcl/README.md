@@ -39,8 +39,8 @@ and `CREATE EXTENSION` time):
 | Layer | Dependency | Where checked |
 |---|---|---|
 | Build | PCL ≥ 1.12 with the `common io filters registration features search kdtree` components (Ubuntu 24.04: `apt install libpcl-dev`) | `find_package(PCL 1.12 REQUIRED COMPONENTS …)` aborts with a clear error if any component is missing |
-| Build | The surrounding MobilityDB tree built with `-DPOINTCLOUD=ON` (so that `pointcloud-pg/lib/libpc.a` exists) | The contrib's `CMakeLists.txt` checks the file exists and aborts with a `FATAL_ERROR` naming the missing path otherwise |
-| Build | PostgreSQL development headers (`pg_config` on `PATH`) and `libpq`, `libxml2` | `find_program(PostgreSQL_PG_CONFIG REQUIRED)` and `find_library(pq REQUIRED)` |
+| Build | `libxml2` and `zlib`, for the core library `libpc` of pgPointCloud, which is built from `pointcloud-pg/` of the surrounding MobilityDB tree | `find_package(LibXml2 REQUIRED)` and `find_package(ZLIB REQUIRED)` of `pointcloud-pg/CMakeLists.txt` |
+| Build | PostgreSQL development headers (`pg_config` on `PATH`) and `libpq` | `find_program(PostgreSQL_PG_CONFIG REQUIRED)` and `find_library(pq REQUIRED)` |
 | Runtime | Target database has the `pointcloud` extension loaded | `mobilitydb_pcl.control` declares `requires = 'pointcloud, mobilitydb'`; PostgreSQL refuses `CREATE EXTENSION` if missing |
 | Runtime | Target database has the `mobilitydb` extension loaded | Same `requires =` clause |
 | Runtime | The loaded `mobilitydb` was itself built with `-DPOINTCLOUD=ON` (otherwise the `tpcpatch` type is absent and the bridge's convenience wrappers can't reference it) | The first SQL block in `mobilitydb_pcl--1.4.0.sql` is a `DO $$ … RAISE EXCEPTION … $$` that probes `pg_type` for `tpcpatch` and aborts with a clear actionable error message if the probe fails |

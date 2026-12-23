@@ -104,41 +104,15 @@ add_subdirectory(geo)
 if(MEST)
   add_subdirectory(mest)
 endif()
-if(CBUFFER)
-  add_subdirectory(cbuffer)
-endif()
-if(H3)
-  add_subdirectory(h3)
-endif()
-if(JSON)
-  add_subdirectory(json)
-endif()
-if(NPOINT)
-  add_subdirectory(npoint)
-endif()
-if(POINTCLOUD)
-  add_subdirectory(pointcloud)
-endif()
+foreach(_family ${FAMILIES})
+  add_subdirectory(${_family})
+endforeach()
 if(POSE)
-  add_subdirectory(pose)
   add_subdirectory(posechain)
-endif()
-if(QUADBIN)
-  add_subdirectory(quadbin)
-endif()
-if(RASTER)
-  add_subdirectory(raster)
-endif()
-if(RGEO)
-  add_subdirectory(rgeo)
-endif()
-if(S2CELL)
-  add_subdirectory(s2cell)
 endif()
 # The test of the input and output of every type reads the tables of every
 # module, so it is registered when every optional module is built
-if(CBUFFER AND H3 AND JSON AND NPOINT AND POINTCLOUD AND POSE AND QUADBIN AND
-    RASTER AND RGEO AND S2CELL)
+if(NOT "${FAMILY_DEFINITIONS}" MATCHES "=0")
   add_subdirectory(io)
 endif()
 
@@ -179,7 +153,10 @@ endforeach()
 _end_group()
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/schedule "${_schedule}")
 
-# The settings of the temporary instance
+# The settings of the temporary instance. The index tests disable the scans that
+# do not use the index. Before PostgreSQL 18 a scan disabled in this way still
+# has a cost of 1e10, which makes JIT compile each of their queries. This takes
+# much longer than the queries themselves, so JIT is off.
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "shared_preload_libraries = '${POSTGIS_LIBRARY}'\n"
   "max_locks_per_transaction = 128\n"
@@ -189,7 +166,8 @@ file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "parallel_tuple_cost = 100\n"
   "parallel_setup_cost = 100\n"
   "min_parallel_table_scan_size = 0\n"
-  "min_parallel_index_scan_size = 0\n")
+  "min_parallel_index_scan_size = 0\n"
+  "jit = off\n")
 
 # The extensions of the test database, in the order of their dependencies:
 # the ones the build requires and then mobilitydb

@@ -29,8 +29,9 @@
 # MobilityDB/MEOS Main CMake file
 #-------------------------------------
 
-# Minimum Cmake version supporting fixtures
-cmake_minimum_required(VERSION 3.12)
+# From this version on, list(REMOVE_DUPLICATES) accepts a list that does not
+# exist, and FindGDAL gives the version of GDAL
+cmake_minimum_required(VERSION 3.14)
 
 # Disallow in-source builds
 if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
@@ -54,33 +55,7 @@ endif()
 # Specify search path for CMake modules to be loaded
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(CheckSymbolExists)
-include(CheckCXXSymbolExists)
-include(CheckCSourceRuns)
 include(CMakeDependentOption)
-
-#-------------------------------------
-# RPATH settings
-# https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-#-------------------------------------
-
-# use, i.e. don't skip the full RPATH for the build tree
-# set(CMAKE_SKIP_BUILD_RPATH FALSE)
-
-# when building, don't use the install RPATH already
-# (but later on when installing)
-# set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
-
-# set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-
-# add the automatically determined parts of the RPATH
-# which point to directories outside the build tree to the install RPATH
-# set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
-
-# the RPATH to be used when installing, but only if it's not a system directory
-# list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
-# if("${isSystemDir}" STREQUAL "-1")
-    # set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
-# endif("${isSystemDir}" STREQUAL "-1")
 
 # Windows build with MSVC
 
@@ -151,7 +126,50 @@ else()
   set(CMAKE_C_VISIBILITY_PRESET hidden)
 endif()
 
-# Options for including the various optional types.
+#-------------------------------------
+# PostgreSQL and PostGIS
+#-------------------------------------
+
+if(MEOS)
+  # The releases vendored under pgtypes/ and postgis/
+  set(POSTGRESQL_VERSION_MAJOR "18")
+  set(POSTGRESQL_VERSION_NUMBER "180000")
+  set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
+  set(POSTGIS_VERSION_MAJOR "3")
+  set(POSTGIS_VERSION_MINOR "6")
+  set(POSTGIS_VERSION_MICRO "0")
+  set(POSTGIS_VERSION "3.6.0")
+  set(POSTGIS_VERSION_STR "PostGIS 3.6.0")
+else()
+  # The server the extension is built for and its PostGIS. PostgreSQL 14 and 15
+  # needed code of their own, and 14 reached its end of life in November 2026.
+  set(PG_MIN_MAJOR_VERSION "16")
+  set(PG_MAX_MAJOR_VERSION "19")
+  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
+  if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
+     POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
+    message(FATAL_ERROR
+      "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
+      "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
+      "${POSTGRESQL_PG_CONFIG}.")
+  endif()
+  find_package(POSTGIS REQUIRED)
+endif()
+
+# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
+# Note that we cannot add the minor version since, e.g., for version 13.13 it
+# will yield 143 which is not intended
+math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
+message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
+
+# The SRID limits of the vendored liblwgeom.h
+set(SRID_MAX "999999")
+set(SRID_USR_MAX "998999")
+
+#-------------------------------------
+# Optional families
+#-------------------------------------
+
 # ALL is a single switch that enables every optional family at once, so present
 # and future families are all built without enumerating each -D<FAMILY>=ON (the
 # same convention as the documentation build's LANG_ALL). Families that need an
@@ -185,105 +203,43 @@ CMAKE_DEPENDENT_OPTION(RASTER "Set ON|OFF (default=OFF) to include PostGIS raste
 # which a build-wide -DS2=0|1 rewrites into a numeric constant.
 option(S2CELL "Set ON|OFF (default=OFF) to include the temporal Google S2 index type (ts2cell)" OFF)
 
-# SIBLING-FROM doc/CMakeLists.txt (LANG_ALL): enable every optional family when
-# ALL is set. A new family must be added to this list, the same maintenance model
-# as adding a language to the documentation build's PROJECT_SUPPORTED_LANGUAGES.
-# POSE precedes RGEO because it depends on it.
+# The one list of the optional families. A new family needs an option above and
+# its name here. A family that needs another one comes after it.
 #
-# The literal names stay on the `foreach` line: this block is what the ecosystem
-# reads for the family set — MEOS-API's parser/families.py, from which every
-# binding projects, and the strict build's own family flags — so a variable in
-# their place answers them with its own name instead of the families.
+# MEOS-API reads the families from this file (parser/families.py): it takes the
+# names of the first foreach(_family ...) that follows an if(ALL), so they must
+# stay on that line.
 if(ALL)
-  foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE RGEO QUADBIN RASTER S2CELL)
-    set(${_family} ON CACHE BOOL "Enabled by ALL=ON" FORCE)
-  endforeach()
+  message(STATUS "Including all the optional families")
 endif()
+foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE QUADBIN RASTER RGEO S2CELL)
+  list(APPEND ALL_FAMILIES ${_family})
+  if(ALL)
+    set(${_family} ON CACHE BOOL "Enabled by ALL=ON" FORCE)
+  endif()
+endforeach()
 
 # The JSON types are derived from PostgreSQL 18 and require a PostgreSQL 18
-# server. For the MobilityDB extension, detect the server version and disable
-# JSON on older PostgreSQL. The standalone MEOS library vendors PostgreSQL 18,
-# so JSON stays available there.
-if(NOT MEOS AND JSON)
-  find_package(POSTGRESQL QUIET)
-  if(DEFINED POSTGRESQL_VERSION_MAJOR AND POSTGRESQL_VERSION_MAJOR LESS 18)
-    message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
-    set(JSON OFF)
+# server, so the extension is built without them for an older one. The
+# standalone MEOS library vendors PostgreSQL 18 and keeps them.
+if(JSON AND POSTGRESQL_VERSION_MAJOR LESS 18)
+  message(STATUS "JSON types require PostgreSQL 18; disabling JSON for PostgreSQL ${POSTGRESQL_VERSION_MAJOR}")
+  set(JSON OFF)
+endif()
+
+# FAMILIES holds the families to build, in lowercase: the name of their
+# directories and of their target in MEOS. FAMILY_DEFINITIONS holds the macro of
+# every family, 1 or 0, which the code tests with #if.
+foreach(_family ${ALL_FAMILIES})
+  if(${_family})
+    string(TOLOWER ${_family} _name)
+    list(APPEND FAMILIES ${_name})
+    list(APPEND FAMILY_DEFINITIONS ${_family}=1)
+  else()
+    list(APPEND FAMILY_DEFINITIONS ${_family}=0)
   endif()
-endif()
-
-# Set the compilation flags when including the various optional types
-if(CBUFFER)
-  message(STATUS "Including circular buffers")
-  add_definitions(-DCBUFFER=1)
-else()
-  message(STATUS "Excluding circular buffers")
-  add_definitions(-DCBUFFER=0)
-endif()
-if(H3)
-  message(STATUS "Including temporal H3 index (th3index)")
-  add_definitions(-DH3=1)
-else()
-  message(STATUS "Excluding temporal H3 index")
-  add_definitions(-DH3=0)
-endif()
-
-if(JSON)
-  message(STATUS "Including JSON types")
-  add_definitions(-DJSON=1)
-else()
-  message(STATUS "Excluding JSON types")
-  add_definitions(-DJSON=0)
-endif()
-if(NPOINT)
-  message(STATUS "Including network points")
-  add_definitions(-DNPOINT=1)
-else()
-  message(STATUS "Excluding network points")
-  add_definitions(-DNPOINT=0)
-endif()
-if(POINTCLOUD)
-  message(STATUS "Including pgpointcloud types")
-  add_definitions(-DPOINTCLOUD=1)
-else()
-  message(STATUS "Excluding pgpointcloud types")
-  add_definitions(-DPOINTCLOUD=0)
-endif()
-if(POSE)
-  message(STATUS "Including geoposes")
-  add_definitions(-DPOSE=1)
-else()
-  message(STATUS "Excluding geoposes")
-  add_definitions(-DPOSE=0)
-endif()
-if(QUADBIN)
-  message(STATUS "Including temporal QUADBIN index (tquadbin)")
-  add_definitions(-DQUADBIN=1)
-else()
-  message(STATUS "Excluding temporal QUADBIN index")
-  add_definitions(-DQUADBIN=0)
-endif()
-if(RASTER)
-  message(STATUS "Including PostGIS raster sampling operators")
-  add_definitions(-DRASTER=1)
-else()
-  message(STATUS "Excluding PostGIS raster sampling operators")
-  add_definitions(-DRASTER=0)
-endif()
-if(RGEO)
-  message(STATUS "Including rigid geometries")
-  add_definitions(-DRGEO=1)
-else()
-  message(STATUS "Excluding rigid geometries")
-  add_definitions(-DRGEO=0)
-endif()
-if(S2CELL)
-  message(STATUS "Including temporal Google S2 index (ts2cell)")
-  add_definitions(-DS2CELL=1)
-else()
-  message(STATUS "Excluding temporal Google S2 index")
-  add_definitions(-DS2CELL=0)
-endif()
+endforeach()
+message(STATUS "Optional families: ${FAMILY_DEFINITIONS}")
 
 # Build the 'requires =' clause for the generated mobilitydb.control file
 # from the same flags that gate C compilation and SQL inclusion. PostGIS
@@ -364,10 +320,6 @@ if(H3)
       "to cmake.")
   endif()
   message(STATUS "H3 ${H3_FOUND_VERSION}: ${H3_LIBRARY}")
-  # The installed meos_h3.h includes <h3/h3api.h>, the layout H3 installs, so
-  # the directory holding h3/ is on the include path beside H3_INCLUDE_DIR
-  get_filename_component(H3_INCLUDE_PARENT "${H3_INCLUDE_DIR}" DIRECTORY)
-  include_directories(${H3_INCLUDE_PARENT})
   # A static libh3.a built without -fPIC links fine into an executable but
   # fails the final MobilityDB .so link with a cryptic
   #   relocation R_X86_64_PC32 ... can not be used when making a shared object;
@@ -405,24 +357,14 @@ if(H3)
     set(H3_STATIC_PIC_OK "${H3_LIBRARY}" CACHE INTERNAL
       "libh3 static archive validated as position-independent")
   endif()
-  include_directories(${H3_INCLUDE_DIR})
 endif()
 
 set(MOBILITYDB_VERSION "${PROJECT_VERSION}")
 set(MOBILITYDB_VERSION_STRING "${CMAKE_PROJECT_NAME} ${PROJECT_VERSION}${PROJECT_VERSION_DEV}")
-add_definitions(-DMOBILITYDB_VERSION_STRING="${MOBILITYDB_VERSION_STRING}")
 message(STATUS "MOBILITYDB_VERSION_STRING = '${MOBILITYDB_VERSION_STRING}'")
 # The MEOS library names itself, whichever project builds it
 set(MEOS_VERSION_STRING "MEOS ${PROJECT_VERSION}${PROJECT_VERSION_DEV}")
-add_definitions(-DMEOS_VERSION_STRING="${MEOS_VERSION_STRING}")
 message(STATUS "MEOS_VERSION_STRING = '${MEOS_VERSION_STRING}'")
-
-
-# Comment out code used for debugging purposes so it is not concerned by the coverage
-if(CMAKE_BUILD_TYPE MATCHES Debug)
-  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
-  add_definitions(-DDEBUG_BUILD)
-endif()
 
 #-------------------------------------
 # Set compiler flags
@@ -437,20 +379,6 @@ if(NOT WIN32)
     add_definitions(-fPIC)
   endif()
 endif()
-
-# FFSL functions for finding the first (least significant) bit
-check_symbol_exists(ffsl "string.h" HAS_FFSL)
-if(NOT HAS_FFSL)
-  message(STATUS "No ffsl functions provided")
-  add_definitions(-DNO_FFSL)
-endif()
-
-# TODO
-# Reentrant (_r) functions for POSIX hash table management (e.g. hsearch)
-# check_symbol_exists("hsearch_r" "search.h" HAS_HSEARCH_R)
-# if(NOT HAS_HSEARCH_R)
-  # add_definitions(-DNO_HSEARCH_R)
-# endif()
 
 # Added to build on Windows to avoid the error 'M_PI': undeclared identifier
 add_compile_definitions(_USE_MATH_DEFINES)
@@ -479,9 +407,6 @@ if(CMAKE_COMPILER_IS_GNUCC)
     "$<$<COMPILE_LANGUAGE:C>:-std=gnu1x>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>"
     "$<$<COMPILE_LANGUAGE:C>:-Werror=implicit-int>")
-  # -Wno-strict-aliasing was removed to access directly PostGIS points
-  # See file tpoint_spatialfuncs.h
-  # add_definitions(-Wall -Wextra -std=gnu1x -Wno-unused-parameter)
   # Code coverage
   if(WITH_COVERAGE)
     message(STATUS "Generating code coverage")
@@ -525,31 +450,18 @@ if(CASSERT)
 endif()
 
 # Check machine architecture: big endian vs. little endian
-# Needed for WKB support in MobilityDB and PostGIS (file postgis_config.h.in)
+# Needed for WKB support in MobilityDB, and by the configuration headers of the
+# vendored PostgreSQL and PostGIS, which read WORDS_BIGENDIAN
 include(TestBigEndian)
 TEST_BIG_ENDIAN(IS_BIG_ENDIAN)
 if(IS_BIG_ENDIAN)
   message(STATUS "BIG_ENDIAN")
-  add_definitions(-DMEOS_IS_BIG_ENDIAN=1)
-  set(DEF_WORDS_BIGENDIAN ON)
+  set(MEOS_IS_BIG_ENDIAN 1)
+  set(WORDS_BIGENDIAN 1)
 else()
   message(STATUS "LITTLE_ENDIAN")
-  add_definitions(-DMEOS_IS_BIG_ENDIAN=0)
-  unset(DEF_WORDS_BIGENDIAN)
+  set(MEOS_IS_BIG_ENDIAN 0)
 endif()
-
-# check for needed Header files and functions
-set(CMAKE_REQUIRED_DEFINITIONS -D_GNU_SOURCE)
-check_symbol_exists(strchrnul "string.h" HAVE_STRCHRNUL)
-unset(CMAKE_REQUIRED_DEFINITIONS)
-check_symbol_exists(__get_cpuid "cpuid.h" HAVE__GET_CPUID)
-check_c_source_runs("
-#include <stdint.h>
-int main() {
-    uint64_t x = 1, r;
-    __asm__ (\"popcntq %1, %0\" : \"=r\"(r) : \"r\"(x));
-    return 0;
-}" HAVE_X86_64_POPCNTQ)
 
 #--------------------------------
 # Other dependencies
@@ -558,11 +470,6 @@ int main() {
 # The vendored PostGIS reads the GEOS version to decide which GEOS entry points
 # it may call, and at 0 calls none of those a version gates
 set(POSTGIS_GEOS_VERSION 0)
-# The vendored PostGIS reads geos_c.h for the types of the entry points that
-# convert between the two geometry models. This directory stands in for it,
-# holding those types and nothing else, so no vendored source is edited and a
-# build needs no GEOS headers installed
-include_directories(BEFORE SYSTEM ${CMAKE_SOURCE_DIR}/meos/include/geos-none)
 
 # Proj reprojection library
 # The version is required as a plain check rather than as an argument to
@@ -570,7 +477,6 @@ include_directories(BEFORE SYSTEM ${CMAKE_SOURCE_DIR}/meos/include/geos-none)
 # only when its major number equals the installed one, so a minimum expressed
 # there would reject every later major release.
 find_package(PROJ REQUIRED)
-include_directories(SYSTEM ${PROJ_INCLUDE_DIRS})
 math(EXPR POSTGIS_PROJ_VERSION "${PROJ_VERSION_MAJOR} * 10 + ${PROJ_VERSION_MINOR}")
 if(POSTGIS_PROJ_VERSION LESS 71)
   message(FATAL_ERROR "PROJ 7.1 or later is required, ${PROJ_VERSION} found. The "
@@ -583,68 +489,53 @@ message(STATUS "POSTGIS_PROJ_VERSION: ${POSTGIS_PROJ_VERSION}")
 
 # JSON-C library (used for MF-JSON input/output)
 find_package(JSON-C REQUIRED)
-include_directories(SYSTEM ${JSON-C_INCLUDE_DIRS})
 message(STATUS "JSON-C_INCLUDE_DIRS: ${JSON-C_INCLUDE_DIRS}")
 message(STATUS "JSON-C_LIBRARIES: ${JSON-C_LIBRARIES}")
 
-#----------------------------------------------
-# Configure PostGIS with optional dependencies
-#----------------------------------------------
-
+# GDAL library, which the raster family reads and writes rasters with
 if(RASTER)
   find_package(GDAL REQUIRED)
   message(STATUS "GDAL version '${GDAL_VERSION}' found (required by RASTER)")
 endif()
 
-find_package(LibXml2)
-if(LibXml2_FOUND)
-  message(STATUS "LibXml2 version ${LIBXML2_VERSION_STRING} found")
-else()
-  message(STATUS "LibXml2 not found")
-endif()
-
-# find_package(Protobuf REQUIRED)
-find_package(Protobuf QUIET)
-if(Protobuf_FOUND)
-  # Note that ${Protobuf_VERSION_STRING} is not set
-  if (Protobuf_INCLUDE_DIR AND EXISTS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h")
-      set(_Protobuf_VERSION_REGEX "^#define[ \t]+GOOGLE_PROTOBUF_VERSION[ \t]+([0-9]+).*$")
-      file(STRINGS "${Protobuf_INCLUDE_DIR}/google/protobuf/stubs/common.h" Protobuf_VERSION REGEX "${_Protobuf_VERSION_REGEX}")
-      if(Protobuf_VERSION MATCHES ${_Protobuf_VERSION_REGEX})
-          set(Protobuf_VERSION "${CMAKE_MATCH_1}")
-          math(EXPR Protobuf_VERSION_MAJOR "${Protobuf_VERSION} / 1000000")
-          math(EXPR Protobuf_VERSION_MINOR "${Protobuf_VERSION} / 1000 % 1000")
-          math(EXPR Protobuf_VERSION_PATCH "${Protobuf_VERSION} % 1000")
-          set(Protobuf_VERSION_STRING "${Protobuf_VERSION_MAJOR}.${Protobuf_VERSION_MINOR}.${Protobuf_VERSION_PATCH}")
-      endif()
-      message(STATUS "Protobuf version '${Protobuf_VERSION_STRING}' found")
-      unset(_Protobuf_VERSION_REGEX)
-  endif()
-else()
-  message(STATUS "Protobuf not found")
-endif()
-
-find_package(Gettext QUIET)
-if(GETTEXT_FOUND)
-  message(STATUS "GETTEXT version '${GETTEXT_VERSION_STRING}' found")
-else()
-  message(STATUS "GETTEXT not found")
-endif()
-
-find_package(ICU QUIET)
-if(ICU_FOUND)
-  message(STATUS "ICU Version '${ICU_VERSION}' found")
-else()
-  message(STATUS "ICU NOT found")
-endif()
-
-
 #-------------------------------------
 # Build either MobilityDB or MEOS
 #-------------------------------------
 
+# A target named <part>_headers builds nothing. It holds the include directories
+# of a part of the code, and the macros its headers read. Every library links to
+# the ones it needs in its own CMakeLists.txt:
+#   server_headers      the PostgreSQL server, empty in the MEOS library
+#   pgtypes_headers     pgtypes/
+#   postgis_headers     postgis/, with PROJ and JSON-C
+#   meos_headers        meos/include, with the three above
+#   mobilitydb_headers  mobilitydb/pg_include, with meos_headers
+add_library(server_headers INTERFACE)
+if(NOT MEOS)
+  target_include_directories(server_headers SYSTEM INTERFACE
+    ${POSTGRESQL_INCLUDE_DIR})
+  if(WIN32)
+    # PostgreSQL keeps there the headers that Windows lacks
+    target_include_directories(server_headers SYSTEM INTERFACE
+      ${POSTGRESQL_INCLUDE_DIR}/port/win32)
+    if(MSVC)
+      target_include_directories(server_headers SYSTEM INTERFACE
+        ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc)
+    endif()
+  endif()
+endif()
+
+# The vendored libraries
+add_subdirectory(core-math)
+if(H3)
+  add_subdirectory(h3lib)
+endif()
+if(POINTCLOUD)
+  add_subdirectory(pointcloud-pg)
+endif()
 add_subdirectory(pgtypes)
 add_subdirectory(postgis)
+
 add_subdirectory(meos)
 if(NOT MEOS)
   add_subdirectory(mobilitydb)

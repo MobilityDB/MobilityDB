@@ -799,7 +799,7 @@ SELECT tjsonb 'Point(0 0)@NULL';
 -- Base type is not a JSONB
 SELECT tjsonb 'Point(0 0)@2001-01-01 08:05:00';
 </programlisting>
-		<para>A continuación damos las funciones y operadores para JSONB temporal. La mayoría de las funciones y operadores para tipos temporales descritos en los capítulos anteriores pueden aplicarse a los tipos JSONB temporales. Por lo tanto, en las firmas de las funciones dadas anteriormente, la notación <varname>base</varname> representa un valor <varname>jsonb</varname> y la notación <varname>ttype</varname> representa un valor <varname>tjsonb</varname>. Para evitar redundancia, solo presentamos a continuación algunos ejemplos de estas funciones y operadores para valores JSONB temporales.</para>
+		<para>A continuación damos las funciones y operadores para JSONB temporal. La mayoría de las funciones y operadores para tipos temporales descritos en los capítulos anteriores pueden aplicarse a los tipos JSONB temporales. Por lo tanto, en las firmas de las funciones, la notación <varname>base</varname> representa un valor <varname>jsonb</varname> y la notación <varname>ttype</varname> representa un valor <varname>tjsonb</varname>. Para evitar redundancia, solo presentamos a continuación algunos ejemplos de estas funciones y operadores para valores JSONB temporales.</para>
 	</sect1>
 
 	<sect1 xml:id="tjsonb_inout">
@@ -1023,7 +1023,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convierte entre un JSONB temporal y un texto</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tjsonb,text}::{text,tjsonb}
+{ttype,text}::{text,ttype}
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT (text '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
@@ -1040,7 +1040,7 @@ SELECT pg_typeof(tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convierte entre un JSONB temporal y un texto temporal</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tjsonb,ttext}::{ttext,tjsonb}
+{ttype,ttext}::{ttext,ttype}
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT (ttext '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
@@ -1163,7 +1163,7 @@ SELECT tjsonb '{[{"unit": "km", "speed": 10}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>tjsonbObjectFieldText</varname></primary></indexterm>
 				<para>Extrae un campo de objeto JSON temporal especificado por una clave</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{ttext,tjsonb} -> text → {ttext,tjsonb}
+{ttext,ttype} -> text → {ttext,ttype}
 tjsonb ->> text → ttext
 tjsonObjectField(ttext,text,null_handle text='use_json_null') → ttext
 tjsonbObjectField(tjsonb,text,null_handle text='use_json_null') → tjsonb
@@ -1209,7 +1209,7 @@ SELECT tjsonObjectField(ttext '{[{"unit": "km", "speed": 10}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>tjsonbExtractPathText</varname></primary></indexterm>
 				<para>Extrae un campo de objeto JSON temporal especificado por una ruta</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{ttext,tjsonb} #> text[] → {ttext,tjsonb}
+{ttext,ttype} #> text[] → {ttext,ttype}
 tjsonExtractPath(ttext,path text[],null_handle text='use_json_null') → ttext
 tjsonbExtractPath(tjsonb,path text[],null_handle text='use_json_null') → tjsonb
 tjsonbExtractPathText(tjsonb,path text[],null_handle text='use_json_null') → ttext
@@ -1312,7 +1312,7 @@ SELECT asText(tgeometry(tjsonb '[{"area": "Polygon((0 0,1 0,1 1,0 0))"}@2001-01-
 				<indexterm significance="normal"><primary><varname>||</varname></primary></indexterm>
 				<para>Concatenación JSONB temporal</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tjsonb || {jsonb,tjsonb} → tjsonb
+tjsonb || {base,ttype} → tjsonb
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tjsonb '{[{"speed":10}@2001-01-01,
@@ -1392,7 +1392,7 @@ SELECT tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>&lt;@</varname></primary></indexterm>
 				<para>Contiene/contenido JSONB temporal</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tjsonb,jsonb} {@&gt;, &lt;@} {tjsonb,jsonb} → tbool
+{ttype,base} {@&gt;, &lt;@} {ttype,base} → tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tjsonb '"{\"geom\": \"Point(1 1)\"}"@2001-01-01' @&gt; jsonb '{"geom": "Point(1 1)"}';
@@ -1645,7 +1645,7 @@ SELECT minusValue(tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Operadores topológicos</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tjsonb,tstzspan} {&amp;&amp;, &lt;@#, #@&gt;, ~=, -|-} {tjsonb,tstzspan} → boolean
+{ttype,tstzspan} {&amp;&amp;, &lt;@#, #@&gt;, ~=, -|-} {ttype,tstzspan} → boolean
 </programlisting>
 				<para>Los operadores temporales contiene y contenido se marcan con un <varname>#</varname> para distinguirlos de los operadores JSONB correspondientes.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1669,7 +1669,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Operadores de posición</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tjsonb,tstzspan} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tjsonb,tstzspan} → boolean
+{ttype,tstzspan} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {ttype,tstzspan} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
@@ -1730,7 +1730,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>%=</varname></primary></indexterm>
 				<para>Comparaciones siempre y alguna vez</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{jsonb,tjsonb} {?=, %=} {jsonb,tjsonb} → boolean
+{base,ttype} {?=, %=} {base,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
@@ -1748,7 +1748,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Comparaciones temporales</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{jsonb,tjsonb} {#=, #&lt;&gt;} {jsonb,tjsonb} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,

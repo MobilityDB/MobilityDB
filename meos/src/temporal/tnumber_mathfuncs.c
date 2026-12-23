@@ -995,28 +995,6 @@ tnumber_abs(const Temporal *temp)
  *****************************************************************************/
 
 /**
- * @brief Return the delta value of two numbers
- * @details The difference of two numbers can exceed the largest one, which
- * raises an error, as PostgreSQL does and as #datum_sub does
- */
-static Datum
-delta_value(Datum value1, Datum value2, MeosType basetype)
-{
-  assert(basetype == T_INT4 || basetype == T_INT8 || basetype == T_FLOAT8);
-  if (basetype == T_INT4)
-    return Int32GetDatum(minus_int32_int32(DatumGetInt32(value2),
-      DatumGetInt32(value1)));
-  else if (basetype == T_INT8)
-    return Int64GetDatum(minus_int64_int64(DatumGetInt64(value2),
-      DatumGetInt64(value1)));
-  /* basetype == T_FLOAT8: the difference of two finite floats can exceed the
-   * largest one */
-  double result = DatumGetFloat8(value2) - DatumGetFloat8(value1);
-  ensure_finite_result(result);
-  return Float8GetDatum(result);
-}
-
-/**
  * @ingroup meos_internal_temporal_math
  * @brief Return the delta value of a temporal number sequence
  */
@@ -1039,7 +1017,9 @@ tnumberseq_delta_value(const TSequence *seq)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     Datum value2 = tinstant_value_p(inst2);
-    delta = delta_value(value1, value2, basetype);
+    /* The difference can exceed the largest number, which raises an error,
+     * as PostgreSQL does (#datum_sub) */
+    delta = datum_sub(value2, value1, basetype);
     instants[i - 1] = tinstant_make(delta, seq->temptype, inst1->t);
     inst1 = inst2;
     value1 = value2;
@@ -1352,7 +1332,8 @@ datum_exp(Datum d)
  * @brief Return 1 if the chord-error maximum of exp lies strictly inside a
  * linear segment, 0 otherwise
  * @details The maximum is sought strictly inside (@p lower, @p upper) on the
- * linear segment [start@lower, end@upper]. The function solves the
+ * linear segment from @p start at @p lower to @p end at @p upper. The
+ * function solves the
  * slope-matching equation
  * @p e^(x*) = (e^@p end - e^@p start) / (@p end - @p start)
  * for @p x*, the unique point where the slope of @p exp equals the chord
@@ -1430,7 +1411,8 @@ datum_ln(Datum d)
 /**
  * @brief Return 1 if the chord-error maximum of ln lies strictly inside
  * (@p lower, @p upper) on a linear segment, 0 otherwise
- * @details The linear segment is [start@lower, end@upper]. The slope-matching
+ * @details The linear segment goes from @p start at @p lower to @p end at
+ * @p upper. The slope-matching
  * point is the logarithmic mean
  * @p x* = (@p end - @p start) / ln(@p end / @p start), which always lies
  * strictly between @p start and @p end for unequal positive values; the

@@ -47,7 +47,6 @@ option(DEBUG_EXPAND
 )
 
 if(DEBUG_EXPAND)
-  add_definitions(-DDEBUG_EXPAND=1)
   message(STATUS "Showing debug messages for expandable data structures")
 endif()
 
@@ -57,83 +56,15 @@ endif()
 
 if(MEOS)
   include(GNUInstallDirs)
-  # The directory the data files of MEOS are installed into below, where the
-  # library reads them unless the host names another file
-  add_compile_definitions(MEOS_DATAROOTDIR="${CMAKE_INSTALL_FULL_DATAROOTDIR}")
 endif()
 
 #-----------------------------------------
-# Set default PostgreSQL Version for MEOS
+# PostgreSQL and PostGIS
 #-----------------------------------------
 
-set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
-set(POSTGRESQL_VERSION_NUMBER "180000")
-set(POSTGRESQL_VERSION_MAJOR "18")
-set(POSTGRESQL_VERSION_MINOR "0")
-
-if (NOT MEOS)
-  set(PG_MIN_MAJOR_VERSION "14")
-  set(PG_MAX_MAJOR_VERSION "18")
-  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-  if(NOT POSTGRES_VERSION VERSION_LESS PG_MAX_MAJOR_VERSION)
-    message(FATAL_ERROR "Not supporting PostgreSQL ${POSTGRESQL_VERSION}")
-  endif()
-
-  include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
-  if(WIN32)
-    include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
-    if(MSVC)
-      include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc/)
-    endif()
-    link_directories(${POSTGRESQL_LIBRARIES})
-    link_libraries(postgres)
-  endif()
-endif()
-
-# MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
-add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#--------------------------------------
-# Set default PostGIS Version for MEOS
-#--------------------------------------
-
-set(POSTGIS_VERSION_STRING "PostGIS 3.6.0")
-set(POSTGIS_VERSION_NUMBER "30600")
-set(POSTGIS_VERSION_MAJOR "3")
-set(POSTGIS_VERSION_MINOR "6")
-set(POSTGIS_VERSION_MICRO "0")
-set(POSTGIS_VERSION "3.6.0")
-
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STRING}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
-add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
-
-#--------------------------------
-# MobilityDB directories
-#--------------------------------
-
-# PostgreSQL
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
-
-# PostGIS
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-
-if (NOT MEOS)
-  include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+if(WIN32 AND NOT MEOS)
+  link_directories(${POSTGRESQL_LIBRARIES})
+  link_libraries(postgres)
 endif()
 
 # MEOS computes on 128-bit integers: the exact arithmetic of its geometry
@@ -160,8 +91,40 @@ if(NOT MEOS_HAS_UINT128)
     "MinGW-w64 GCC or clang-cl)")
 endif()
 
-# MEOS
-include_directories("include")
+#--------------------------------
+# Headers and macros of MEOS
+#--------------------------------
+
+add_library(meos_headers INTERFACE)
+target_include_directories(meos_headers INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(meos_headers INTERFACE
+  server_headers pgtypes_headers postgis_headers)
+if(H3)
+  # The installed meos_h3.h includes <h3/h3api.h>, the layout H3 installs, so
+  # the directory holding h3/ is on the include path beside H3_INCLUDE_DIR
+  get_filename_component(H3_INCLUDE_PARENT "${H3_INCLUDE_DIR}" DIRECTORY)
+  target_include_directories(meos_headers INTERFACE
+    ${H3_INCLUDE_PARENT} ${H3_INCLUDE_DIR})
+endif()
+target_compile_definitions(meos_headers INTERFACE
+  ${FAMILY_DEFINITIONS}
+  MEOS_IS_BIG_ENDIAN=${MEOS_IS_BIG_ENDIAN}
+  POSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
+# Code used only to debug, which a build for the coverage leaves out
+if(CMAKE_BUILD_TYPE MATCHES Debug)
+  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
+  target_compile_definitions(meos_headers INTERFACE DEBUG_BUILD=1)
+else()
+  target_compile_definitions(meos_headers INTERFACE DEBUG_BUILD=0)
+endif()
+if(MEOS)
+  # The directory the data files of MEOS are installed into below, where the
+  # library reads them unless the host names another file
+  target_compile_definitions(meos_headers INTERFACE
+    "MEOS_DATAROOTDIR=\"${CMAKE_INSTALL_FULL_DATAROOTDIR}\"")
+endif()
+
 add_subdirectory("src")
 
 # Must be after add_library
@@ -175,204 +138,24 @@ elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
   # Enable all warnings on MEOS and MobilityDB
   target_compile_options(temporal PRIVATE "/W4")
   target_compile_options(geo PRIVATE "/W4")
-  if(CBUFFER)
-    target_compile_options(cbuffer PRIVATE "/W4")
-  endif()
-  if(H3)
-    target_compile_options(h3 PRIVATE "/W4")
-  endif()
-  if(JSON)
-    target_compile_options(json PRIVATE "/W4")
-  endif()
-  if(NPOINT)
-    target_compile_options(npoint PRIVATE "/W4")
-  endif()
-  if(POSE)
-    target_compile_options(pose PRIVATE "/W4")
-  endif()
-  if(RGEO)
-    target_compile_options(rgeo PRIVATE "/W4")
-  endif()
+  foreach(_family ${FAMILIES})
+    target_compile_options(${_family} PRIVATE "/W4")
+  endforeach()
 endif()
 
 #--------------------------------
 # Build MEOS library
 #--------------------------------
 
-# MEOS
-set(MEOS_OBJECTS "$<TARGET_OBJECTS:temporal>")
-set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:geo>")
-
-# The correctly rounded trigonometry vendored under core-math/, built as the
-# vendored ryu is (postgis/ryu/CMakeLists.txt): an object library whose
-# symbols stay out of the dynamic table of the shared library
-add_library(coremath OBJECT
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sin/sin.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cos/cos.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sinpi/sinpi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cospi/cospi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/atan2/atan2.c")
-# sin and cos round with __builtin_roundeven, which GCC lowers to a call to
-# the C23 roundeven where the target has no instruction for it; the Windows
-# C runtime lacks roundeven, and meos_roundeven.c supplies it there
-set(CMAKE_REQUIRED_LIBRARIES m)
-check_c_source_compiles("
-#include <math.h>
-int main(void) { volatile double x = 2.5; return (int) __builtin_roundeven(x) - 2; }"
-  MEOS_HAS_ROUNDEVEN)
-unset(CMAKE_REQUIRED_LIBRARIES)
-if(NOT MEOS_HAS_ROUNDEVEN)
-  message(STATUS "Supplying roundeven, which the C library lacks, to core-math/")
-  target_sources(coremath PRIVATE
-    "${CMAKE_SOURCE_DIR}/meos/src/temporal/meos_roundeven.c")
-endif()
-# core-math/ raises and tests the floating-point exceptions it names; <fenv.h>
-# defines the macro of an exception only where the target supports it, and
-# WebAssembly supports none, so Emscripten defines none of them. A macro the
-# target lacks names the empty set of exceptions, which the functions of
-# <fenv.h> raise and report as none, the meaning C gives an unsupported one
-include(CheckSymbolExists)
-foreach(_fe FE_INVALID FE_INEXACT FE_OVERFLOW FE_UNDERFLOW)
-  check_symbol_exists(${_fe} "fenv.h" MEOS_HAS_${_fe})
-  if(NOT MEOS_HAS_${_fe})
-    message(STATUS "Stating ${_fe}, which <fenv.h> lacks, as no exception to core-math/")
-    target_compile_definitions(coremath PRIVATE ${_fe}=0)
-  endif()
+foreach(_target meos_base temporal geo coremath ${FAMILIES})
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:${_target}>")
 endforeach()
-# For the same reason the STDC FENV_ACCESS pragma of core-math/ has no
-# floating-point environment to enable on WebAssembly, and Emscripten's clang
-# ignores it with a warning; the pragma keeps its meaning on every other target
-if(EMSCRIPTEN)
-  target_compile_options(coremath PRIVATE "-Wno-ignored-pragmas")
-endif()
-set_property(TARGET coremath PROPERTY C_VISIBILITY_PRESET hidden)
-set_property(TARGET coremath PROPERTY POSITION_INDEPENDENT_CODE ON)
-set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:coremath>")
-if(CBUFFER)
-  message(STATUS "Including circular buffers")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:cbuffer>")
-endif()
-if(JSON)
-  message(STATUS "Including JSON types")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:json>")
-endif()
+# The vendored code that only one family uses
 if(H3)
-  message(STATUS "Including temporal H3 index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3>")
-  # The core library of H3 vendored under h3lib/, built as core-math/ is: an
-  # object library whose symbols stay out of the dynamic table of MEOS, which
-  # also loads libh3, its public names prefixed by H3_PREFIX and its internal
-  # ones by meos/src/h3/h3lib_names.h, included before every source, so that
-  # a static libmeos links beside a static libh3, and its h3api.h configured
-  # with the release H3_REQUIRED_VERSION names. h3_vertex.c reads
-  # its integer addressing for the vertices of decision D8 of the cell walks
-  set(H3LIB_DIR "${CMAKE_SOURCE_DIR}/h3lib")
-  string(REPLACE "." ";" _h3_parts "${H3_REQUIRED_VERSION}")
-  list(GET _h3_parts 0 H3_VERSION_MAJOR)
-  list(GET _h3_parts 1 H3_VERSION_MINOR)
-  list(GET _h3_parts 2 H3_VERSION_PATCH)
-  configure_file("${H3LIB_DIR}/include/h3api.h.in"
-    "${CMAKE_BINARY_DIR}/h3lib/h3api.h" @ONLY)
-  file(GLOB _h3lib_srcs "${H3LIB_DIR}/lib/*.c")
-  # faceijk.c and vertex.c are read through h3_vertex.c, which includes them
-  # for their tables and their static functions
-  list(REMOVE_ITEM _h3lib_srcs "${H3LIB_DIR}/lib/faceijk.c"
-    "${H3LIB_DIR}/lib/vertex.c")
-  add_library(h3core OBJECT ${_h3lib_srcs}
-    "${CMAKE_SOURCE_DIR}/meos/src/h3/h3_vertex.c")
-  target_include_directories(h3core BEFORE PRIVATE
-    "${CMAKE_BINARY_DIR}/h3lib" "${H3LIB_DIR}/include" "${H3LIB_DIR}/lib")
-  target_compile_definitions(h3core PRIVATE H3_PREFIX=meos_)
-  set(H3LIB_NAMES "${CMAKE_SOURCE_DIR}/meos/src/h3/h3lib_names.h")
-  if(MSVC)
-    target_compile_options(h3core PRIVATE "/FI${H3LIB_NAMES}")
-  else()
-    target_compile_options(h3core PRIVATE -include "${H3LIB_NAMES}")
-  endif()
-  if(NOT MSVC)
-    # The vendored sources compare signed and unsigned integers
-    set_source_files_properties(${_h3lib_srcs} PROPERTIES
-      COMPILE_OPTIONS "-Wno-sign-compare")
-  endif()
-  set_property(TARGET h3core PROPERTY C_VISIBILITY_PRESET hidden)
-  set_property(TARGET h3core PROPERTY POSITION_INDEPENDENT_CODE ON)
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3core>")
-  # The decimal literals of the constants of the grid D8 reads exactly, read
-  # from the vendored sources themselves: the center and the azimuth of the
-  # first axis of each face (faceCenterPoint, faceAxesAzRadsCII of faceijk.c),
-  # the gnomonic length of the unit (RES0_U_GNOMONIC of constants.h) and the
-  # turn of the centers of a Class III resolution (M_AP7_ROT_RADS)
-  file(READ "${H3LIB_DIR}/lib/faceijk.c" _fijk)
-  string(REGEX MATCH "faceCenterPoint\\[NUM_ICOSA_FACES\\] = {([^;]*)};"
-    _m "${_fijk}")
-  string(REGEX MATCHALL "-?[0-9]+\\.[0-9]+" _centers "${CMAKE_MATCH_1}")
-  string(REGEX MATCH "faceAxesAzRadsCII\\[NUM_ICOSA_FACES\\]\\[3\\] = {([^;]*)};"
-    _m "${_fijk}")
-  string(REGEX MATCHALL "-?[0-9]+\\.[0-9]+" _axes "${CMAKE_MATCH_1}")
-  file(READ "${H3LIB_DIR}/include/constants.h" _consts)
-  string(REGEX MATCH "#define RES0_U_GNOMONIC ([0-9.]+)" _m "${_consts}")
-  set(_gnomonic "${CMAKE_MATCH_1}")
-  string(REGEX MATCH "#define M_AP7_ROT_RADS ([0-9.]+)" _m "${_consts}")
-  set(_ap7 "${CMAKE_MATCH_1}")
-  list(LENGTH _centers _nc)
-  list(LENGTH _axes _na)
-  if(NOT _nc EQUAL 60 OR NOT _na EQUAL 60 OR NOT _gnomonic OR NOT _ap7)
-    message(FATAL_ERROR "The constants of the grid are not found in h3lib/")
-  endif()
-  set(_lit "/* Generated by meos/CMakeLists.txt from h3lib/lib/faceijk.c and\n"
-    " * h3lib/include/constants.h: the decimal literals of the grid of H3 */\n"
-    "static const char *const H3_FACE_CENTER[20][3] = {\n")
-  foreach(_f RANGE 19)
-    math(EXPR _i "${_f} * 3")
-    math(EXPR _j "${_i} + 1")
-    math(EXPR _k "${_i} + 2")
-    list(GET _centers ${_i} _x)
-    list(GET _centers ${_j} _y)
-    list(GET _centers ${_k} _z)
-    string(APPEND _lit "  { \"${_x}\", \"${_y}\", \"${_z}\" },\n")
-  endforeach()
-  string(APPEND _lit "};\nstatic const char *const H3_FACE_AXIS[20] = {\n")
-  foreach(_f RANGE 19)
-    math(EXPR _i "${_f} * 3")
-    list(GET _axes ${_i} _a)
-    string(APPEND _lit "  \"${_a}\",\n")
-  endforeach()
-  string(APPEND _lit
-    "};\nstatic const char H3_RES0_U_GNOMONIC[] = \"${_gnomonic}\";\n"
-    "static const char H3_AP7_ROT_RADS[] = \"${_ap7}\";\n")
-  # Apart from the configured h3api.h, which the first-party sources, built
-  # on libh3, must not read
-  file(WRITE "${CMAKE_BINARY_DIR}/h3lit/h3lib_literals.h" "${_lit}")
-  target_include_directories(h3 PRIVATE "${CMAKE_BINARY_DIR}/h3lit")
-endif()
-if(NPOINT)
-  message(STATUS "Including network points")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:npoint>")
-endif()
-if(POINTCLOUD)
-  message(STATUS "Including pgpointcloud temporal types")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:pointcloud>")
-endif()
-if(POSE)
-  message(STATUS "Including geoposes")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:pose>")
-endif()
-if(QUADBIN)
-  message(STATUS "Including temporal QUADBIN index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:quadbin>")
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:h3core>")
 endif()
 if(RASTER)
-  message(STATUS "Including raster chip sampling objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:raster>")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:librtcore>")
-endif()
-if(RGEO)
-  message(STATUS "Including rigid geometries")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:rgeo>")
-endif()
-if(S2CELL)
-  message(STATUS "Including temporal Google S2 index objects")
-  set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:s2cell>")
+  list(APPEND MEOS_OBJECTS "$<TARGET_OBJECTS:librtcore>")
 endif()
 
 if(MEOS AND BUILD_SHARED_LIBS)
@@ -430,8 +213,8 @@ else()
   set_target_properties(${MEOS_LIB_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
-# Make include/*.h in meos (including meos_error.h) available in pgtypes
-target_include_directories(meos PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# What links to MEOS, such as the unit tests, reads its headers
+target_link_libraries(${MEOS_LIB_NAME} meos_headers)
 
 #--------------------------------
 # Specify libraries to link
@@ -453,29 +236,8 @@ endif()
 target_link_libraries(${MEOS_LIB_NAME} pgtypes)
 target_link_libraries(${MEOS_LIB_NAME} postgis)
 if(POINTCLOUD)
-  # The pointcloud OBJECT library can't propagate its link requirements
-  # directly through $<TARGET_OBJECTS:…>, so we duplicate the libpc.a
-  # static link (plus its xml2/z deps) here, mirroring the equivalent
-  # block in mobilitydb/CMakeLists.txt. See
-  # meos/src/pointcloud/CMakeLists.txt for where libpc.a is located.
-  #
-  # libpc.a and PostGIS's liblwgeom both once defined stringbuffer.c's symbols
-  # (shared upstream origin). That duplication needed a GNU-ld-only
-  # --allow-multiple-definition hack that Apple ld64 rejects; it is now resolved
-  # at the source level (meos/src/pointcloud/CMakeLists.txt compiles libpc's
-  # stringbuffer.c reduced to the two symbols PostGIS does not export), so the
-  # link carries one definition of every symbol
-  # and needs no such flag — which is what lets the -DALL build link under Apple
-  # ld64, not just GNU ld.
-  target_link_libraries(${MEOS_LIB_NAME}
-    pointcloud_libpc)
-  # If the pgPointCloud subtree was built --with-lazperf=DIR, the
-  # shim's pgsql_compat.c references lazperf_(un)compress_from_*compressed.
-  # Pull in liblazperf.a (and stdc++ for its C++ base) when present.
-  if(EXISTS ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a)
-    target_link_libraries(${MEOS_LIB_NAME}
-      ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a stdc++)
-  endif()
+  # The object library cannot pass on what it links to
+  target_link_libraries(${MEOS_LIB_NAME} pointcloud_libpc)
 endif()
 
 # postgis (libpostgis.a) references the PROJ (proj_*) and GeographicLib
@@ -505,6 +267,9 @@ if(MEOS)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos.h" MEOS_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_internal.h" MEOS_INTERNAL_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_error.h" MEOS_ERROR_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_alloc.h" MEOS_ALLOC_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_array.h" MEOS_ARRAY_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/base/meos_array_internal.h" MEOS_ARRAY_INTERNAL_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_geo.h" MEOS_GEO_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_json.h" MEOS_JSON_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_h3.h" MEOS_H3_H)
@@ -527,10 +292,15 @@ if(MEOS)
   string(REPLACE "#if MEOS\n#include \"postgres_int_defs.h\"\n#else\n#include <postgres.h>\n#include <common/pg_prng.h>\n#include <utils/date.h>\n#include <utils/timestamp.h>\n#endif" "${POSTGRES_EXT_DEFS_IN_H}" MEOS_EXP_H1 "${MEOS_H}")
   string(REPLACE "#ifndef __MEOS_ERROR_H__\n#define __MEOS_ERROR_H__\n" "" MEOS_EXP_H2 "${MEOS_EXP_H1}")
   string(REPLACE "#include \"meos_error.h\"\n" "${MEOS_ERROR_H}" MEOS_EXP_H "${MEOS_EXP_H2}")
+  string(REPLACE "#include \"meos_alloc.h\"\n" "${MEOS_ALLOC_H}" MEOS_EXP_H "${MEOS_EXP_H}")
+  string(REPLACE "#include \"meos_array.h\"\n" "${MEOS_ARRAY_H}" MEOS_EXP_H "${MEOS_EXP_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_export.h" "${MEOS_EXP_H}")
 
   # Generate meos_internal_export.h
   string(REGEX REPLACE "#include \"temporal/meos_catalog.h\"" "#include \"meos_catalog.h\"" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_H}")
+  # meos.h, which it includes, already declares what meos_array.h does
+  string(REPLACE "#include \"meos_array.h\"\n" "" MEOS_ARRAY_INTERNAL_H "${MEOS_ARRAY_INTERNAL_H}")
+  string(REPLACE "#include \"base/meos_array_internal.h\"\n" "${MEOS_ARRAY_INTERNAL_H}" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_EXP_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_internal_export.h" "${MEOS_INTERNAL_EXP_H}")
 
   # Generate meos_geo_export.h
@@ -611,27 +381,19 @@ if(MEOS)
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
   endif()
 
-  if(CBUFFER)
+  # The public header of every family. Those of h3 and json are generated above
+  foreach(_family ${FAMILIES})
+    if(_family MATCHES "^(h3|json)$")
+      set(_header "${CMAKE_BINARY_DIR}/meos_${_family}_export.h")
+    else()
+      set(_header "${CMAKE_SOURCE_DIR}/meos/include/meos_${_family}.h")
+    endif()
     install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_cbuffer.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(H3)
-    install(
-      FILES "${CMAKE_BINARY_DIR}/meos_h3_export.h"
+      FILES "${_header}"
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-      RENAME "meos_h3.h")
-  endif()
-  if(JSON)
-    install(
-      FILES "${CMAKE_BINARY_DIR}/meos_json_export.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-      RENAME "meos_json.h")
-  endif()
+      RENAME "meos_${_family}.h")
+  endforeach()
   if(NPOINT)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_npoint.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     install(
       FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways.csv"
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
@@ -639,30 +401,7 @@ if(MEOS)
       FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways1000.csv"
       DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
   endif()
-  if(POSE)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_pose.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(RGEO)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_rgeo.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(S2CELL)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_s2cell.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
-  if(QUADBIN)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_quadbin.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  endif()
   if(POINTCLOUD)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_pointcloud.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
     # The pgPointCloud serialization shim header is part of the public
     # point-cloud surface a standalone consumer needs to build a patch
     # value (meos_pc_patch_serialize, SERIALIZED_PATCH); install it under
@@ -680,11 +419,6 @@ if(MEOS)
             "${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/hashtable.h"
             "${CMAKE_BINARY_DIR}/pointcloud-pg/lib/pc_config.h"
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/pointcloud")
-  endif()
-  if(RASTER)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_raster.h"
-      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
   endif()
 
   install(
@@ -752,16 +486,11 @@ if(MEOS)
   # These are the RESOLVED per-family values, not the ALL alias: ALL selects the
   # families at configure time and is never passed to a compiler, so a consumer
   # given -DALL=1 still evaluates #if POINTCLOUD as false and silently loses the
-  # family. Each family is emitted with its value, 1 and 0 alike, mirroring the
-  # add_definitions() pairs in the top-level CMakeLists, so that the installed
-  # library describes its own feature set.
+  # family. Each family is emitted with the value the library was compiled with,
+  # 1 and 0 alike, so that the installed library describes its own feature set.
   set(_meos_pc_cflags -DMEOS=1)
-  foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE QUADBIN RASTER RGEO S2CELL)
-    if(${_family})
-      list(APPEND _meos_pc_cflags -D${_family}=1)
-    else()
-      list(APPEND _meos_pc_cflags -D${_family}=0)
-    endif()
+  foreach(_definition ${FAMILY_DEFINITIONS})
+    list(APPEND _meos_pc_cflags -D${_definition})
   endforeach()
   string(REPLACE ";" " " MEOS_PC_CFLAGS "${_meos_pc_cflags}")
 

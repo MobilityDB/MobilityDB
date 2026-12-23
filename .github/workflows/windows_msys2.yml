@@ -179,7 +179,7 @@ jobs:
       - name: Dump the log of the suite's server
         if: failure()
         run: |
-          for f in build/tmptest/log/*.log; do
+          for f in build/mobilitydb/test/regress/log/*.log; do
             echo "--- $f ---"
             cat "$f"
           done

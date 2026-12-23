@@ -107,6 +107,18 @@ SELECT jsonbPathQueryFirstTz(jsonb '["2015-08-01 12:00:00-05"]',
 SELECT jsonbPathExists(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ > 2)') =
   jsonb_path_exists(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ > 2)');
 
+-- The Tz functions read the time zone when a statement runs, not when it is
+-- planned: 20:00 is before midnight UTC in UTC and after it in Los Angeles
+SET timezone = 'UTC';
+PREPARE path_exists_tz AS SELECT jsonbPathExistsTz(
+  jsonb '["2015-08-01T20:00:00"]',
+  '$[*].datetime() ? (@ < "2015-08-02T00:00:00+00".datetime())');
+EXECUTE path_exists_tz;
+SET timezone = 'America/Los_Angeles';
+EXECUTE path_exists_tz;
+RESET timezone;
+DEALLOCATE path_exists_tz;
+
 -- Comparison functions
 SELECT eq(jsonb '{"a": 1}', jsonb '{"a": 1}'), ne(jsonb '1', jsonb '2');
 SELECT lt(jsonb '1', jsonb '2'), le(jsonb '2', jsonb '2'),

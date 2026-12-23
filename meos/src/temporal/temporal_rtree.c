@@ -48,6 +48,7 @@
 #if POINTCLOUD
   #include <meos_pointcloud.h>
   #include "pointcloud/tpc_boxops.h"
+  #include "pointcloud/tpcbox.h"
 #endif
 #include "temporal/span.h"
 #include "temporal/tbox.h"
@@ -227,7 +228,7 @@ bbox_contains_span(const void *box1, const void *box2)
 static inline bool
 bbox_contains_tbox(const void *box1, const void *box2)
 {
-  return contains_tbox_tbox((TBox *) box1, (TBox *) box2);
+  return tbox_contains((TBox *) box1, (TBox *) box2);
 }
 
 /**
@@ -238,7 +239,7 @@ bbox_contains_tbox(const void *box1, const void *box2)
 static inline bool
 bbox_contains_stbox(const void *box1, const void *box2)
 {
-  return contains_stbox_stbox((STBox *) box1, (STBox *) box2);
+  return stbox_contains((STBox *) box1, (STBox *) box2);
 }
 
 #if POINTCLOUD
@@ -248,7 +249,7 @@ bbox_contains_stbox(const void *box1, const void *box2)
 static inline bool
 bbox_contains_tpcbox(const void *box1, const void *box2)
 {
-  return contains_tpcbox_tpcbox((TPCBox *) box1, (TPCBox *) box2);
+  return tpcbox_contains((TPCBox *) box1, (TPCBox *) box2);
 }
 #endif
 
@@ -291,20 +292,20 @@ bbox_adjacent_span(const void *box1, const void *box2)
 static bool
 bbox_adjacent_tbox(const void *box1, const void *box2)
 {
-  return adjacent_tbox_tbox((const TBox *) box1, (const TBox *) box2);
+  return tbox_adjacent((const TBox *) box1, (const TBox *) box2);
 }
 
 static bool
 bbox_adjacent_stbox(const void *box1, const void *box2)
 {
-  return adjacent_stbox_stbox((const STBox *) box1, (const STBox *) box2);
+  return stbox_adjacent((const STBox *) box1, (const STBox *) box2);
 }
 
 #if POINTCLOUD
 static bool
 bbox_adjacent_tpcbox(const void *box1, const void *box2)
 {
-  return adjacent_tpcbox_tpcbox((const TPCBox *) box1, (const TPCBox *) box2);
+  return tpcbox_adjacent((const TPCBox *) box1, (const TPCBox *) box2);
 }
 #endif /* POINTCLOUD */
 
@@ -451,7 +452,10 @@ bbox_position_span(const void *box1, const void *box2, IndexSearchOp op)
 /**
  * @brief Return `true` if a temporal box is positioned with respect to another
  * one as @p op asks, `false` otherwise
- * @details A temporal box orders a value dimension and a time dimension
+ * @details A temporal box orders a value dimension and a time dimension.
+ * The search tests the structures of the boxes once per tree, see
+ * #index_op_is_valid, so each entry is compared by the internal function
+ * of the operation
  * @param[in] box1,box2 TBox values
  * @param[in] op Position operation
  */
@@ -462,14 +466,14 @@ bbox_position_tbox(const void *box1, const void *box2, IndexSearchOp op)
   const TBox *b2 = (const TBox *) box2;
   switch (op)
   {
-    case INDEX_LEFT:       return left_tbox_tbox(b1, b2);
-    case INDEX_OVERLEFT:   return overleft_tbox_tbox(b1, b2);
-    case INDEX_RIGHT:      return right_tbox_tbox(b1, b2);
-    case INDEX_OVERRIGHT:  return overright_tbox_tbox(b1, b2);
-    case INDEX_BEFORE:     return before_tbox_tbox(b1, b2);
-    case INDEX_OVERBEFORE: return overbefore_tbox_tbox(b1, b2);
-    case INDEX_AFTER:      return after_tbox_tbox(b1, b2);
-    case INDEX_OVERAFTER:  return overafter_tbox_tbox(b1, b2);
+    case INDEX_LEFT:       return tbox_left(b1, b2);
+    case INDEX_OVERLEFT:   return tbox_overleft(b1, b2);
+    case INDEX_RIGHT:      return tbox_right(b1, b2);
+    case INDEX_OVERRIGHT:  return tbox_overright(b1, b2);
+    case INDEX_BEFORE:     return tbox_before(b1, b2);
+    case INDEX_OVERBEFORE: return tbox_overbefore(b1, b2);
+    case INDEX_AFTER:      return tbox_after(b1, b2);
+    case INDEX_OVERAFTER:  return tbox_overafter(b1, b2);
     default:               return false;
   }
 }
@@ -477,6 +481,9 @@ bbox_position_tbox(const void *box1, const void *box2, IndexSearchOp op)
 /**
  * @brief Return `true` if a spatiotemporal box is positioned with respect to
  * another one as @p op asks, `false` otherwise
+ * @details The search tests the structures of the boxes once per tree, see
+ * #index_op_is_valid, so each entry is compared by the internal function
+ * of the operation
  * @param[in] box1,box2 STBox values
  * @param[in] op Position operation
  */
@@ -487,22 +494,22 @@ bbox_position_stbox(const void *box1, const void *box2, IndexSearchOp op)
   const STBox *b2 = (const STBox *) box2;
   switch (op)
   {
-    case INDEX_LEFT:       return left_stbox_stbox(b1, b2);
-    case INDEX_OVERLEFT:   return overleft_stbox_stbox(b1, b2);
-    case INDEX_RIGHT:      return right_stbox_stbox(b1, b2);
-    case INDEX_OVERRIGHT:  return overright_stbox_stbox(b1, b2);
-    case INDEX_BELOW:      return below_stbox_stbox(b1, b2);
-    case INDEX_OVERBELOW:  return overbelow_stbox_stbox(b1, b2);
-    case INDEX_ABOVE:      return above_stbox_stbox(b1, b2);
-    case INDEX_OVERABOVE:  return overabove_stbox_stbox(b1, b2);
-    case INDEX_FRONT:      return front_stbox_stbox(b1, b2);
-    case INDEX_OVERFRONT:  return overfront_stbox_stbox(b1, b2);
-    case INDEX_BACK:       return back_stbox_stbox(b1, b2);
-    case INDEX_OVERBACK:   return overback_stbox_stbox(b1, b2);
-    case INDEX_BEFORE:     return before_stbox_stbox(b1, b2);
-    case INDEX_OVERBEFORE: return overbefore_stbox_stbox(b1, b2);
-    case INDEX_AFTER:      return after_stbox_stbox(b1, b2);
-    case INDEX_OVERAFTER:  return overafter_stbox_stbox(b1, b2);
+    case INDEX_LEFT:       return stbox_left(b1, b2);
+    case INDEX_OVERLEFT:   return stbox_overleft(b1, b2);
+    case INDEX_RIGHT:      return stbox_right(b1, b2);
+    case INDEX_OVERRIGHT:  return stbox_overright(b1, b2);
+    case INDEX_BELOW:      return stbox_below(b1, b2);
+    case INDEX_OVERBELOW:  return stbox_overbelow(b1, b2);
+    case INDEX_ABOVE:      return stbox_above(b1, b2);
+    case INDEX_OVERABOVE:  return stbox_overabove(b1, b2);
+    case INDEX_FRONT:      return stbox_front(b1, b2);
+    case INDEX_OVERFRONT:  return stbox_overfront(b1, b2);
+    case INDEX_BACK:       return stbox_back(b1, b2);
+    case INDEX_OVERBACK:   return stbox_overback(b1, b2);
+    case INDEX_BEFORE:     return stbox_before(b1, b2);
+    case INDEX_OVERBEFORE: return stbox_overbefore(b1, b2);
+    case INDEX_AFTER:      return stbox_after(b1, b2);
+    case INDEX_OVERAFTER:  return stbox_overafter(b1, b2);
     default:               return false;
   }
 }
@@ -1747,7 +1754,7 @@ rtree_first_box(const RTree *rtree)
  * @param[in] op Search operation
  * @param[in] query Query box, or a box stored in another RTree index
  */
-static bool
+pg_nodiscard static bool
 ensure_rtree_op_box(const RTree *rtree, IndexSearchOp op, const void *query)
 {
   if (! ensure_index_op(rtree->bboxtype, op))

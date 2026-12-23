@@ -64,7 +64,6 @@ set(GEO_SOURCES
 if(MEOS)
   list(APPEND GEO_SOURCES
   tspatial_transform_meos.c
-  # tspatial_rtree.c
 )
 else()
   list(APPEND GEO_SOURCES
@@ -73,4 +72,11 @@ else()
 endif()
 
 add_library(geo OBJECT ${GEO_SOURCES})
+target_link_libraries(geo PRIVATE meos_headers)
+# In MobilityDB, some files read the headers of the part of PostGIS that runs in
+# the server
+if(NOT MEOS)
+  target_include_directories(geo SYSTEM PRIVATE
+    "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+endif()
 

@@ -71,6 +71,8 @@ tdistance_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (! ensure_valid_tposechain_geo(temp, gs))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   Temporal *result = tdistance_tpose_geo(tpose, gs);
   pfree(tpose);
   return result;
@@ -91,7 +93,14 @@ tdistance_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
   if (! ensure_valid_tposechain_posechain(temp, pc))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+  {
+    pfree(tpose);
+    return NULL;
+  }
   Temporal *result = tdistance_tpose_pose(tpose, pose);
   pfree(tpose); pfree(pose);
   return result;
@@ -111,7 +120,14 @@ tdistance_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
   if (! ensure_valid_tposechain_tposechain(temp1, temp2))
     return NULL;
   Temporal *tpose1 = tposechain_to_tpose(temp1);
+  if (! tpose1)
+    return NULL;
   Temporal *tpose2 = tposechain_to_tpose(temp2);
+  if (! tpose2)
+  {
+    pfree(tpose1);
+    return NULL;
+  }
   Temporal *result = tdistance_tpose_tpose(tpose1, tpose2);
   pfree(tpose1); pfree(tpose2);
   return result;
@@ -136,6 +152,8 @@ nai_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (! ensure_valid_tposechain_geo(temp, gs))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   TInstant *inst = nai_tpose_geo(tpose, gs);
   pfree(tpose);
   return nai_value_of(temp, inst);
@@ -156,7 +174,14 @@ nai_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
   if (! ensure_valid_tposechain_posechain(temp, pc))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+  {
+    pfree(tpose);
+    return NULL;
+  }
   TInstant *inst = nai_tpose_pose(tpose, pose);
   pfree(tpose); pfree(pose);
   return nai_value_of(temp, inst);
@@ -176,7 +201,14 @@ nai_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
   if (! ensure_valid_tposechain_tposechain(temp1, temp2))
     return NULL;
   Temporal *tpose1 = tposechain_to_tpose(temp1);
+  if (! tpose1)
+    return NULL;
   Temporal *tpose2 = tposechain_to_tpose(temp2);
+  if (! tpose2)
+  {
+    pfree(tpose1);
+    return NULL;
+  }
   TInstant *inst = nai_tpose_tpose(tpose1, tpose2);
   pfree(tpose1); pfree(tpose2);
   return nai_value_of(temp1, inst);
@@ -206,6 +238,8 @@ nad_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (! ensure_valid_tposechain_geo(temp, gs))
     return -1.0;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return -1.0;
   double result = nad_tpose_geo(tpose, gs);
   pfree(tpose);
   return result;
@@ -231,6 +265,8 @@ nad_tposechain_stbox(const Temporal *temp, const STBox *bbox)
   if (! ensure_valid_tposechain_stbox(temp, bbox))
     return -1.0;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return -1.0;
   double result = nad_tpose_stbox(tpose, bbox);
   pfree(tpose);
   return result;
@@ -252,7 +288,14 @@ nad_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
   if (! ensure_valid_tposechain_posechain(temp, pc))
     return -1.0;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return -1.0;
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+  {
+    pfree(tpose);
+    return -1.0;
+  }
   double result = nad_tpose_pose(tpose, pose);
   pfree(tpose); pfree(pose);
   return result;
@@ -277,7 +320,14 @@ nad_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
   if (! ensure_valid_tposechain_tposechain(temp1, temp2))
     return -1.0;
   Temporal *tpose1 = tposechain_to_tpose(temp1);
+  if (! tpose1)
+    return -1.0;
   Temporal *tpose2 = tposechain_to_tpose(temp2);
+  if (! tpose2)
+  {
+    pfree(tpose1);
+    return -1.0;
+  }
   double result = nad_tpose_tpose(tpose1, tpose2);
   pfree(tpose1); pfree(tpose2);
   return result;
@@ -303,6 +353,8 @@ shortestline_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (! ensure_valid_tposechain_geo(temp, gs))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   GSERIALIZED *result = shortestline_tpose_geo(tpose, gs);
   pfree(tpose);
   return result;
@@ -324,7 +376,14 @@ shortestline_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
   if (! ensure_valid_tposechain_posechain(temp, pc))
     return NULL;
   Temporal *tpose = tposechain_to_tpose(temp);
+  if (! tpose)
+    return NULL;
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+  {
+    pfree(tpose);
+    return NULL;
+  }
   GSERIALIZED *result = shortestline_tpose_pose(tpose, pose);
   pfree(tpose); pfree(pose);
   return result;
@@ -346,7 +405,14 @@ shortestline_tposechain_tposechain(const Temporal *temp1,
   if (! ensure_valid_tposechain_tposechain(temp1, temp2))
     return NULL;
   Temporal *tpose1 = tposechain_to_tpose(temp1);
+  if (! tpose1)
+    return NULL;
   Temporal *tpose2 = tposechain_to_tpose(temp2);
+  if (! tpose2)
+  {
+    pfree(tpose1);
+    return NULL;
+  }
   GSERIALIZED *result = shortestline_tpose_tpose(tpose1, tpose2);
   pfree(tpose1); pfree(tpose2);
   return result;

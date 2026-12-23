@@ -114,6 +114,7 @@ CREATE OPERATOR #&> (
  * stbox
  *****************************************************************************/
 
+-- @IFNOT geodetic_target
 CREATE FUNCTION stboxLeft(stbox, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Left_stbox_tspatial'
@@ -138,6 +139,7 @@ CREATE FUNCTION stboxOverright(stbox, {TEMP})
   SUPPORT {SEL}_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+-- @ENDIF
 CREATE FUNCTION stboxBelow(stbox, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_stbox_tspatial'
@@ -213,6 +215,7 @@ CREATE FUNCTION stboxOverafter(stbox, {TEMP})
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- @IFNOT geodetic_target
 CREATE OPERATOR << (
   LEFTARG = stbox, RIGHTARG = {TEMP},
   PROCEDURE = stboxLeft,
@@ -235,6 +238,7 @@ CREATE OPERATOR &> (
   PROCEDURE = stboxOverright,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );
+-- @ENDIF
 CREATE OPERATOR <<| (
   LEFTARG = stbox, RIGHTARG = {TEMP},
   PROCEDURE = stboxBelow,
@@ -413,6 +417,7 @@ CREATE OPERATOR #&> (
 
 /* {TEMP} op stbox */
 
+-- @IFNOT geodetic_target
 CREATE FUNCTION stboxLeft({TEMP}, stbox)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Left_tspatial_stbox'
@@ -437,6 +442,7 @@ CREATE FUNCTION stboxOverright({TEMP}, stbox)
   SUPPORT {SEL}_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+-- @ENDIF
 CREATE FUNCTION stboxBelow({TEMP}, stbox)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_tspatial_stbox'
@@ -512,6 +518,7 @@ CREATE FUNCTION stboxOverafter({TEMP}, stbox)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- @IFNOT geodetic_target
 CREATE OPERATOR << (
   LEFTARG = {TEMP}, RIGHTARG = stbox,
   PROCEDURE = stboxLeft,
@@ -534,6 +541,7 @@ CREATE OPERATOR &> (
   PROCEDURE = stboxOverright,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );
+-- @ENDIF
 CREATE OPERATOR <<| (
   LEFTARG = {TEMP}, RIGHTARG = stbox,
   PROCEDURE = stboxBelow,
@@ -607,6 +615,7 @@ CREATE OPERATOR #&> (
 
 /* {TEMP} op {TEMP} */
 
+-- @IFNOT geodetic_target
 CREATE FUNCTION stboxLeft({TEMP}, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Left_tspatial_tspatial'
@@ -631,6 +640,7 @@ CREATE FUNCTION stboxOverright({TEMP}, {TEMP})
   SUPPORT {SEL}_supportfn
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+-- @ENDIF
 CREATE FUNCTION stboxBelow({TEMP}, {TEMP})
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_tspatial_tspatial'
@@ -706,6 +716,7 @@ CREATE FUNCTION stboxOverafter({TEMP}, {TEMP})
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- @IFNOT geodetic_target
 CREATE OPERATOR << (
   LEFTARG = {TEMP}, RIGHTARG = {TEMP},
   PROCEDURE = stboxLeft,
@@ -728,6 +739,7 @@ CREATE OPERATOR &> (
   PROCEDURE = stboxOverright,
   RESTRICT = {SEL}_sel, JOIN = {SEL}_joinsel
 );
+-- @ENDIF
 CREATE OPERATOR <<| (
   LEFTARG = {TEMP}, RIGHTARG = {TEMP},
   PROCEDURE = stboxBelow,

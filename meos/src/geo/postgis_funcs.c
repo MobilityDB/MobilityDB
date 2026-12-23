@@ -46,7 +46,6 @@
 /* PostgreSQL */
 #include <postgres.h>
 #include <common/pg_prng.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <varatt.h>
 #include <pgtypes.h>
 /* PostGIS */
@@ -93,7 +92,6 @@ extern double longitude_degrees_normalize(double lon);
  *****************************************************************************/
 
 #define MAX_LEN_BOX3D    255
-#define MAX_LEN_GBOX     255
 
 /**
  * @ingroup meos_geo_base_inout
@@ -1900,7 +1898,7 @@ static void
 geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
   double big, double minhi)
 {
-  dist_cands_init(&s->t, sizeof(GeomDistanceCand), r, minhi);
+  dist_cands_init(&s->t, sizeof(GeomDistanceCand), DIST_MIN, r, minhi);
   s->ndims = ndims;
   s->big = big;
   s->found = false;
@@ -3202,18 +3200,14 @@ geom_intersects3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   LWGEOM *made1, *made2;
   const LWGEOM *geom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
   const LWGEOM *geom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-#if ! MEOS
   /* A kept geometry is read in the context that keeps it, as a relationship
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   double mindist = (geom1 && geom2) ?
     lwgeom_mindistance3d_tolerance((LWGEOM *) geom1, (LWGEOM *) geom2, 0.0) :
     DBL_MAX;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   relate_ctx_return_geom(ent1); relate_ctx_return_geom(ent2);
   if (made1) lwgeom_free(made1);
   if (made2) lwgeom_free(made2);
@@ -5631,7 +5625,8 @@ geom_distance3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     else
     {
       GeomFacesCands u = {.g1 = &g1, .g2 = &g2, .read = false};
-      dist_cands_init(&u.t, sizeof(GeomFaceCand), 0.0, INFINITY);
+      dist_cands_init(&u.t, sizeof(GeomFaceCand), DIST_MIN, 0.0,
+        INFINITY);
       best = geom_distance_walk(
         (const POINTARRAY *const *) g1.arrs, g1.narrs,
         (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, NULL, NULL,
@@ -5746,6 +5741,356 @@ geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return false;
   return geom_dwithin3d_intl(gs1, gs2, dist);
+}
+
+/*****************************************************************************
+ * Periods during which a point moving in 3D is within a distance of a geometry
+ *****************************************************************************/
+
+/**
+ * @brief Face of a geometry in 3D as a moving point reads it
+ * @details Where the vertices of the face lie exactly in one plane, three of
+ * them span it. Otherwise the plane is the one liblwgeom fits to the exterior
+ * ring (#define_plane), as #geom_dwithin3d_intl reads such a face
+ */
+typedef struct
+{
+  const GeomFace *face;      /**< Rings, and the vertices spanning the plane */
+  double point[3], nrm[3];   /**< Point and normal of the fitted plane */
+  bool fitted;               /**< Whether the plane is the fitted one */
+  int axis;                  /**< An axis the normal is not parallel to */
+  double lo[3], hi[3];       /**< Box of the vertices */
+} MotionFace;
+
+/**
+ * @brief Geometry in 3D that a moving point is read against
+ * (#geom_motion3d_make)
+ */
+typedef struct
+{
+  const GSERIALIZED *gs;     /**< Geometry, which the arrays reference */
+  GeomFaces gf;              /**< Its points, segments and faces */
+  MotionFace *faces;         /**< Its faces, those on a line left out */
+  uint32_t nfaces;           /**< Their number */
+} GeomMotion3D;
+
+/* A list of periods in microseconds, growing as they are added */
+typedef struct
+{
+  int64 (*p)[2];
+  int count, size;
+} PeriodList;
+
+static void
+period_list_add(PeriodList *list, int64 lo, int64 hi)
+{
+  if (list->count == list->size)
+  {
+    list->size = list->size ? 2 * list->size : 32;
+    list->p = list->p ? repalloc(list->p, sizeof(int64) * 2 * list->size) :
+      palloc(sizeof(int64) * 2 * list->size);
+  }
+  list->p[list->count][0] = lo;
+  list->p[list->count++][1] = hi;
+  return;
+}
+
+/* Order periods by their start */
+static int
+period_list_cmp(const void *a, const void *b)
+{
+  const int64 *p = (const int64 *) a, *q = (const int64 *) b;
+  if (p[0] != q[0])
+    return (p[0] < q[0]) ? -1 : 1;
+  return (p[1] < q[1]) ? -1 : ((p[1] > q[1]) ? 1 : 0);
+}
+
+/* Sort the periods and merge those that no whole microsecond separates. A
+ * period that holds no whole microsecond, [n + 1, n], is kept: the point is
+ * within the distance between the microseconds n and n + 1, so the list still
+ * shows that something may change there */
+static void
+period_list_merge(PeriodList *list)
+{
+  if (list->count < 2)
+    return;
+  qsort(list->p, list->count, sizeof(int64) * 2, period_list_cmp);
+  int n = 0;
+  for (int i = 1; i < list->count; i++)
+  {
+    if (list->p[i][0] <= list->p[n][1] + 1)
+      list->p[n][1] = Max(list->p[n][1], list->p[i][1]);
+    else
+    {
+      n++;
+      list->p[n][0] = list->p[i][0];
+      list->p[n][1] = list->p[i][1];
+    }
+  }
+  list->count = n + 1;
+  return;
+}
+
+/* Return true if the boxes of a segment and of a part of a geometry lie
+ * farther apart than a distance along an axis */
+static inline bool
+motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
+  const double *hi2, double dist)
+{
+  for (int k = 0; k < 3; k++)
+    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
+      return true;
+  return false;
+}
+
+/**
+ * @brief Free a geometry a moving point is read against
+ */
+void
+geom_motion3d_free(void *ctx)
+{
+  GeomMotion3D *g = (GeomMotion3D *) ctx;
+  geom_faces_free(&g->gf);
+  if (g->faces)
+    pfree(g->faces);
+  pfree(g);
+  return;
+}
+
+/**
+ * @brief Return a geometry in 3D prepared to be read against a moving point
+ * (#geom_motion3d_dwithin_periods), or NULL for one that is not of points,
+ * segments and faces (#geom_faces_init): a geometry with an arc, or with a
+ * solid inside a collection
+ * @param[in] gs Geometry, which the result references
+ * @pre The geometry has Z and is not empty
+ */
+void *
+geom_motion3d_make(const GSERIALIZED *gs)
+{
+  assert(gs); assert(FLAGS_GET_Z(gs->gflags));
+  GeomMotion3D *g = palloc0(sizeof(GeomMotion3D));
+  g->gs = gs;
+  if (! geom_faces_init(&g->gf, gs, false))
+  {
+    geom_motion3d_free(g);
+    return NULL;
+  }
+  if (g->gf.nfaces)
+    g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
+  for (uint32_t i = 0; i < g->gf.nfaces; i++)
+  {
+    GeomFace *face = &g->gf.faces[i];
+    MotionFace *f = &g->faces[g->nfaces];
+    int s = geom_face_plane(face);
+    if (s == 0)
+      continue;
+    f->face = face;
+    f->fitted = (s < 0);
+    f->axis = face->axis;
+    if (f->fitted)
+    {
+      PLANE3D pl;
+      if (! define_plane(face->rings[0], &pl))
+        continue;
+      f->point[0] = pl.pop.x; f->point[1] = pl.pop.y; f->point[2] = pl.pop.z;
+      f->nrm[0] = pl.pv.x; f->nrm[1] = pl.pv.y; f->nrm[2] = pl.pv.z;
+      int m = 0;
+      for (int k = 1; k < 3; k++)
+        if (fabs(f->nrm[k]) > fabs(f->nrm[m]))
+          m = k;
+      if (f->nrm[m] == 0.0)
+        continue;
+      f->axis = (m + 1) % 3;
+    }
+    for (int k = 0; k < 3; k++)
+    {
+      f->lo[k] = DBL_MAX;
+      f->hi[k] = - DBL_MAX;
+    }
+    for (uint32_t r = 0; r < face->nrings; r++)
+    {
+      size_t st = geom_pa_stride(face->rings[r]);
+      for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
+      {
+        const double *p = geom_pa_point(face->rings[r], st, v);
+        for (int k = 0; k < 3; k++)
+        {
+          f->lo[k] = Min(f->lo[k], p[k]);
+          f->hi[k] = Max(f->hi[k], p[k]);
+        }
+      }
+    }
+    g->nfaces++;
+  }
+  return g;
+}
+
+/* Return true if a point moving linearly from c0 to c1 is within a distance of
+ * the solid at the microsecond m of its segment of D microseconds */
+static bool
+motion3d_solid_within(const GeomMotion3D *g, const double *c0,
+  const double *c1, double dist, int64 D, int64 m)
+{
+  double f = (double) m / (double) D;
+  GSERIALIZED *point = geopoint_make(c0[0] + f * (c1[0] - c0[0]),
+    c0[1] + f * (c1[1] - c0[1]), c0[2] + f * (c1[2] - c0[2]), true, false,
+    gserialized_get_srid(g->gs));
+  bool result = geom_dwithin3d_intl(point, g->gs, dist);
+  pfree(point);
+  return result;
+}
+
+/**
+ * @brief Return the periods during which a point moving linearly in 3D over a
+ * segment of @p D microseconds is within a distance of a geometry
+ * @details The distance of the point to a point, to a segment or to a plane is
+ * convex over the segment, so the point is within the distance of each of
+ * them during one period, dated exactly (#point_motion_dwithin_period_exact,
+ * #point_motion_segm_dwithin_period_exact,
+ * #point_motion_plane_dwithin_period_exact).
+ *
+ * Every point and segment of the geometry gives its period, the edges of the
+ * faces included. In a gap between these periods, the point is farther than
+ * the distance from every edge. While it is within the distance of the plane
+ * of a face there, its foot on the plane cannot cross an edge, since it would
+ * be within the distance of that edge. So the foot is inside the face
+ * throughout or never, and one microsecond tells (#point_motion_face_inside).
+ *
+ * A solid also holds its inside. In a gap that is left, the point does not
+ * cross the surface, and one microsecond tells here as well.
+ *
+ * At a distance of zero, the point meets the geometry, often at one instant
+ * between two microseconds. It is dated at the first of the two, as
+ * #tpoint_linear_inter_geom does in 2D. At any other distance, such an instant
+ * is left out, as #motion_edges_dwithin_periods does in 2D.
+ * @param[in] ctx Geometry (#geom_motion3d_make)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] dist Distance
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] count Number of periods
+ * @return Pairs of microseconds from the start of the segment, in order and
+ * apart from each other, or NULL where there is none
+ * @note Where the vertices of a face do not lie exactly in one plane, its edges
+ * lie off the plane that is read, and the answer near them is as approximate as
+ * that plane
+ * @pre The distance is finite and not negative and `D > 0`
+ */
+int64 *
+geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
+  const double *c1, double dist, int64 D, int *count)
+{
+  assert(ctx); assert(dist >= 0.0); assert(D > 0);
+  const GeomMotion3D *g = (const GeomMotion3D *) ctx;
+  PeriodList list = {NULL, 0, 0};
+  int64 n1, n2;
+  double lo[3], hi[3];
+  for (int k = 0; k < 3; k++)
+  {
+    lo[k] = Min(c0[k], c1[k]);
+    hi[k] = Max(c0[k], c1[k]);
+  }
+
+  /* The points and the segments */
+  for (uint32_t i = 0; i < g->gf.narrs; i++)
+  {
+    const POINTARRAY *pa = g->gf.arrs[i];
+    size_t st = geom_pa_stride(pa);
+    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    {
+      const double *b = geom_pa_point(pa, st, v);
+      const double *a = (pa->npoints == 1) ? b : geom_pa_point(pa, st, v - 1);
+      double elo[3], ehi[3];
+      for (int k = 0; k < 3; k++)
+      {
+        elo[k] = Min(a[k], b[k]);
+        ehi[k] = Max(a[k], b[k]);
+      }
+      if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
+          point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
+            dist, D, &n1, &n2) > 0)
+        period_list_add(&list, n1, n2);
+    }
+  }
+  period_list_merge(&list);
+
+  /* The inside of the faces, in the gaps between these periods */
+  int nedge = list.count;
+  for (uint32_t i = 0; i < g->nfaces; i++)
+  {
+    const MotionFace *f = &g->faces[i];
+    if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, dist))
+      continue;
+    const double *a = f->fitted ? f->point : f->face->a;
+    const double *nrm = f->fitted ? f->nrm : NULL;
+    int within = point_motion_plane_dwithin_period_exact(c0, c1, a,
+      f->face->b, f->face->c, nrm, dist, D, &n1, &n2);
+    if (! within)
+      continue;
+    /* A point that crosses the plane is on it at one instant, which may lie
+     * between two microseconds, so the line it follows tells whether it
+     * crosses the face there */
+    if (dist == 0.0 && within == 1)
+    {
+      if (f->fitted ?
+            point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
+              f->axis, f->face->rings, f->face->nrings) :
+            geom_face_inside(f->face, c0, c1))
+        period_list_add(&list, n1, n2);
+      continue;
+    }
+    /* The period holds no whole microsecond, so it is left out in the end, but
+     * the point may cross the surface of a solid during it. It is added to
+     * split the gap around it */
+    if (n1 > n2)
+    {
+      period_list_add(&list, n1, n2);
+      continue;
+    }
+    int64 start = 0;
+    for (int j = 0; j <= nedge; j++)
+    {
+      int64 end = (j < nedge) ? list.p[j][0] - 1 : D;
+      int64 from = Max(start, n1), to = Min(end, n2);
+      if (from <= to && point_motion_face_inside(c0, c1, D,
+            from + (to - from) / 2, a, f->face->b, f->face->c, nrm, f->axis,
+            f->face->rings, f->face->nrings))
+        period_list_add(&list, from, to);
+      if (j < nedge)
+        start = list.p[j][1] + 1;
+    }
+  }
+  period_list_merge(&list);
+
+  /* The inside of a solid, in the gaps that are left */
+  if (geom_is_solid(g->gs))
+  {
+    int nsurf = list.count;
+    int64 start = 0;
+    for (int j = 0; j <= nsurf; j++)
+    {
+      int64 end = (j < nsurf) ? list.p[j][0] - 1 : D;
+      if (start <= end && motion3d_solid_within(g, c0, c1, dist, D,
+            start + (end - start) / 2))
+        period_list_add(&list, start, end);
+      if (j < nsurf)
+        start = list.p[j][1] + 1;
+    }
+    period_list_merge(&list);
+  }
+
+  /* Date the periods that hold no whole microsecond or leave them out */
+  int n = 0;
+  for (int i = 0; i < list.count; i++)
+    if (dist == 0.0 || list.p[i][0] <= list.p[i][1])
+    {
+      list.p[n][0] = Min(list.p[i][0], list.p[i][1]);
+      list.p[n++][1] = list.p[i][1];
+    }
+  list.count = n;
+  period_list_merge(&list);
+  *count = list.count;
+  return (int64 *) list.p;
 }
 
 /**
@@ -6674,6 +7019,62 @@ relate_ctx_borrow_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return true unless a serialized geometry is of a type that carries no
+ * arc, read on its type alone
+ * @details The types carrying no arc are those #lwgeom_has_arc answers false
+ * for without reading a member; a collection may hold an arc, so it is not
+ * one of them
+ */
+bool
+gserialized_may_have_arc(const GSERIALIZED *gs)
+{
+  switch (gserialized_get_type(gs))
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case POLYGONTYPE:
+    case TRIANGLETYPE:
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
+ * @brief Set the box of a serialized geometry, one that holds every point of
+ * it, and return false where it has none
+ * @details The box stored with a geometry is the one the writer of the value
+ * computed, and a PostGIS host boxes an arc on its circumcentre in doubles
+ * (#lw_arc_calculate_gbox_cartesian_2d of PostGIS), which reads an arc whose
+ * cross product lies below 1e-8 as its chord and misses the top of a flat
+ * arc by the rounding of a centre far away: the arc through (0 0), (1 1e-9),
+ * (2 0) is stored with the box of its chord, below y = 0. The stored box is
+ * read for a geometry of a type that carries no arc
+ * (#gserialized_may_have_arc), whose box its vertices bound exactly, and the
+ * box of any other is computed from its arcs, as #geo_set_stbox computes it
+ * @param[in] gs Serialized geometry
+ * @param[out] box Box
+ */
+bool
+gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box)
+{
+  if (! gserialized_may_have_arc(gs))
+    return gserialized_get_gbox_p(gs, box) == LW_SUCCESS;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
+  bool result = ! lwgeom_is_empty(geom) &&
+    lwgeom_calculate_gbox(geom, box) == LW_SUCCESS;
+  lwgeom_free(geom);
+  return result;
+}
+
+/**
  * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a given spatial relationship,
  * where the function called depend on the third argument
@@ -6695,10 +7096,14 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
    * are read in place, as GEOS reads the envelope a geometry keeps
    * (`RelateNG::hasRequiredEnvelopeInteraction`); a value carries a box only
    * where it is not empty, and a geodetic one carries a geocentric box,
-   * which the test below reads instead */
-  const float *f1 = gserialized_is_geodetic(gs1) ? NULL :
+   * which the test below reads instead. The box a host stored for an arc may
+   * miss part of it (#gserialized_hold_gbox), so a value that may carry one
+   * is boxed by the test below too */
+  const float *f1 = gserialized_is_geodetic(gs1) ||
+    gserialized_may_have_arc(gs1) ? NULL :
     gserialized_get_float_box_p(gs1, NULL);
-  const float *f2 = f1 ? gserialized_get_float_box_p(gs2, NULL) : NULL;
+  const float *f2 = f1 && ! gserialized_may_have_arc(gs2) ?
+    gserialized_get_float_box_p(gs2, NULL) : NULL;
   if (f1 && f2 && (f1[0] > f2[1] || f2[0] > f1[1] || f1[2] > f2[3] ||
       f2[2] > f1[3]))
     return false;
@@ -6714,7 +7119,7 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  if (gserialized_hold_gbox(gs1, &box1) && gserialized_hold_gbox(gs2, &box2))
   {
     if (gbox_overlaps_2d(&box1, &box2) == LW_FALSE)
       return false;
@@ -6724,8 +7129,13 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * A box read from the serialized value is rounded outward to float and a
      * box peeked from a point is not, so both are rounded the same way first:
      * rounding keeps the order of the bounds, so a cover of the exact extents
-     * is a cover of the rounded ones and no true answer is lost */
-    if (rel == CONTAINS || rel == COVERS)
+     * is a cover of the rounded ones and no true answer is lost. The box of
+     * the first geometry only has to hold its extent, which any box does; the
+     * box of the second has to be its extent, which it is where its vertices
+     * are the whole of it, and is not for an arc, whose box reaches past it
+     * by a margin (#lw_arc_calculate_gbox_cartesian_2d), so the test is not
+     * taken where the second geometry may carry one */
+    if ((rel == CONTAINS || rel == COVERS) && ! gserialized_may_have_arc(gs2))
     {
       gbox_float_round(&box1);
       gbox_float_round(&box2);
@@ -9073,6 +9483,62 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  *****************************************************************************/
 
 /**
+ * @brief Running box of the vertices of a walk of a serialized geometry
+ */
+typedef struct
+{
+  bool found;
+  GBOX box;
+} GsVertexBox;
+
+/**
+ * @brief Grow the box of a walk of a serialized geometry by the X and Y
+ * coordinates of the points it reads (#GsWalkFn)
+ */
+static int
+gs_coords_box(uint32_t type UNUSED, const double *coords, uint32_t npoints,
+  uint32_t ndims, void *arg)
+{
+  GsVertexBox *vb = (GsVertexBox *) arg;
+  for (uint32_t i = 0; i < npoints; i++)
+  {
+    const double *p = coords + (size_t) i * ndims;
+    if (! vb->found)
+    {
+      vb->box.xmin = vb->box.xmax = p[0];
+      vb->box.ymin = vb->box.ymax = p[1];
+      vb->found = true;
+      continue;
+    }
+    vb->box.xmin = fmin(vb->box.xmin, p[0]);
+    vb->box.xmax = fmax(vb->box.xmax, p[0]);
+    vb->box.ymin = fmin(vb->box.ymin, p[1]);
+    vb->box.ymax = fmax(vb->box.ymax, p[1]);
+  }
+  return 0;
+}
+
+/**
+ * @brief Set the box of the vertices of a serialized geometry, the points
+ * defining its arcs included, read in place (#gs_walk_coords), and return
+ * false for a geometry with no point
+ * @details Every vertex of a geometry, the middle point of an arc included,
+ * is a point of it, so this box lies within its extent
+ */
+static bool
+gs_vertex_box(const GSERIALIZED *gs, GBOX *box)
+{
+  GsVertexBox vb;
+  memset(&vb, 0, sizeof(GsVertexBox));
+  size_t size;
+  if (gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
+        &gs_coords_box, &vb, &size) != 0 || ! vb.found)
+    return false;
+  *box = vb.box;
+  return true;
+}
+
+/**
  * @ingroup meos_geo_base_comp
  * @brief Return true if the geometries/geographies are equal, false otherwise
  * @param[in] gs1,gs2 Geometries/geographies
@@ -9098,12 +9564,21 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
   /*
    * Short-circuit: If gs1 and gs2 do not have the same bounding box
-   * we can return FALSE.
+   * we can return FALSE. The box of an arc is not its extent: a host stores
+   * it on a rounded circumcentre, or on the chord where the cross product of
+   * the arc lies below 1e-8 (#gserialized_hold_gbox), and
+   * #lw_arc_calculate_gbox_cartesian_2d pads it past the arc, so one arc
+   * spelled by two middle points may be stored with two boxes, and the test
+   * is not taken where either value may carry one
+   * (#gserialized_may_have_arc)
    */
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  bool arc1 = gserialized_may_have_arc(gs1),
+    arc2 = gserialized_may_have_arc(gs2);
+  if (! arc1 && ! arc2 &&
+      gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
   {
     // ORIGINAL DEFINITION: TODO verify that the generalization to 3D is OK
     // if ( gbox_same_2d_float(&box1, &box2) == LW_FALSE )
@@ -9118,12 +9593,37 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (VARSIZE(gs1) == VARSIZE(gs2) && ! memcmp(gs1, gs2, VARSIZE(gs1)))
       return 1;
 
+  /* Where either value may carry an arc, two geometries are one point set
+   * only where the box of the vertices of each (#gs_vertex_box), which lies
+   * within its extent, lies within a box holding the other: the stored box of
+   * a value that carries no arc, read first, and the box computed from the
+   * arcs of one that may (#lw_arc_calculate_gbox_cartesian_2d), read on the
+   * geometries the matrix reads */
+  GBOX in1, in2;
+  bool refute = (arc1 || arc2) && gs_vertex_box(gs1, &in1) &&
+    gs_vertex_box(gs2, &in2);
+  if (refute &&
+      ((! arc2 && gserialized_get_gbox_p(gs2, &box2) &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (! arc1 && gserialized_get_gbox_p(gs1, &box1) &&
+        ! gbox_contains_2d(&box1, &in2))))
+    return 0;
+
   /* Two geometries are equal where their interiors meet, neither interior
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
   LWGEOM *geom1, *geom2;
   if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1;
+  if (refute &&
+      ((arc2 && lwgeom_calculate_gbox(geom2, &box2) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (arc1 && lwgeom_calculate_gbox(geom1, &box1) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box1, &in2))))
+  {
+    lwgeom_free(geom1); lwgeom_free(geom2);
+    return 0;
+  }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
   uint8_t badtype = covered ? 0 : geo_unsupported_type(geom1, geom2);
@@ -10243,18 +10743,14 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
   LWGEOM *made1, *made2;
   const LWGEOM *lwgeom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
   const LWGEOM *lwgeom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-#if ! MEOS
   /* A kept geometry is read in the context that keeps it, as a relationship
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   double distance = (lwgeom1 && lwgeom2) ?
     lwgeom_distance_spheroid((LWGEOM *) lwgeom1, (LWGEOM *) lwgeom2, &s,
       tolerance) : -1.0;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 
   /* Clean up */
   relate_ctx_return_geom(ent1);
@@ -11597,13 +12093,9 @@ geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
     GeogPolyCover *pc = relate_ctx_cover(ent);
     if (! pc)
     {
-#if ! MEOS
-      MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+      MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
       pc = geog_poly_cover_make_box(poly, &box, &grown);
-#if ! MEOS
-      MemoryContextSwitchTo(oldctx);
-#endif
+      meos_memory_switch(previous);
       if (pc)
         relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
     }
@@ -11861,7 +12353,7 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
  * @param[out] empty True where one of the geographies is empty
  */
-static bool
+pg_nodiscard static bool
 ensure_geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel, bool *empty)
 {
@@ -13715,166 +14207,151 @@ mec_support3(POINT2D a, POINT2D b, POINT2D c)
 }
 
 /**
- * @brief Exact sums of the circle through three points A, B and C that turn:
- * the coordinates of u = B - A, v = C - A and w = B - C, and a slot for the
- * midpoint a candidate is compared with
+ * @brief The circle of a support in the arithmetic of a tier: its centre
+ * A + (cx, cy) / w, A its first point and w positive, and r2 the square of
+ * its radius times w^2 (#tower_support_circle)
  */
 typedef struct
 {
-  ExactSum s[7];   /**< ux, uy, vx, vy, wx, wy, then the midpoint */
-  double a[2];     /**< Coordinates of A */
-  int turn;        /**< Sign of the cross product of u and v */
+  DyadicX cx, cy, w, r2;
+} MecTower;
+
+/**
+ * @brief The circle of a support of two or three points, whose questions are
+ * read through the tiers of #dyadic_prepared_run, its circle read once in
+ * each tier one of them reaches
+ */
+typedef struct
+{
+  MecSupport s;                    /**< The support */
+  DyadicPrepared prep;             /**< The question */
+  MecTower t[DYADIC_TIERS];        /**< The circle in each tier read */
 } MecExact;
 
-/* The square of the radius of the circle of #MecExact against that of m, the
- * sum it holds in its slot for the midpoint, both times G^2:
- * |u|^2 |v|^2 |w|^2 - 4 m^2 (ux vy - uy vx)^2 */
-static const PolyTerm MEC_RADIUS_TERMS[11] = {
-  { 1.0, 6, {0, 0, 2, 2, 4, 4}}, { 1.0, 6, {0, 0, 2, 2, 5, 5}},
-  { 1.0, 6, {0, 0, 3, 3, 4, 4}}, { 1.0, 6, {0, 0, 3, 3, 5, 5}},
-  { 1.0, 6, {1, 1, 2, 2, 4, 4}}, { 1.0, 6, {1, 1, 2, 2, 5, 5}},
-  { 1.0, 6, {1, 1, 3, 3, 4, 4}}, { 1.0, 6, {1, 1, 3, 3, 5, 5}},
-  {-4.0, 6, {6, 6, 0, 0, 3, 3}}, { 8.0, 6, {6, 6, 0, 3, 1, 2}},
-  {-4.0, 6, {6, 6, 1, 1, 2, 2}}};
-
-/**
- * @brief Return true where a coordinate of the centre (`which` 0 or 1) or the
- * radius (`which` 2) of the circle of #MecExact lies beyond the midpoint from
- * a double to its upper neighbour
- * @details With G = 2 (u x v), the centre is A + (Nx, Ny) / G, where
- * Nx = vy |u|^2 - uy |v|^2 and Ny = ux |v|^2 - vx |u|^2, so a coordinate of
- * it lies beyond a midpoint m where G (A - m) + N has the sign of G. The
- * radius is |u| |v| |w| / |G|, so it lies beyond a positive m where
- * |u|^2 |v|^2 |w|^2 - m^2 G^2 is positive. Both are polynomials in exact sums
- * of doubles that #polynomial_sign_exact decides. A tie is beyond when the
- * last bit of the double is odd, so the double nearest the value, a tie going
- * to the even one, is the smallest for which this is false. Mirrors
- * #point_segment_beyond
- */
-static bool
-mec_beyond(MecExact *e, int which, double c)
-{
-  double up = nextafter(c, INFINITY);
-  if (isinf(up))
-    return false;
-  double h = (up - c) / 2.0;
-  int sign;
-  if (which < 2)
-  {
-    const double t[3] = {e->a[which], -c, -h};
-    exact_sum_set(&e->s[6], t, 3);
-    /* G (A - m) + N, the factor 2 of G spelled in the coefficients */
-    static const PolyTerm x[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {3, 0, 0}},
-      { 1.0, 3, {3, 1, 1}}, {-1.0, 3, {1, 2, 2}}, {-1.0, 3, {1, 3, 3}}};
-    static const PolyTerm y[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {0, 2, 2}},
-      { 1.0, 3, {0, 3, 3}}, {-1.0, 3, {2, 0, 0}}, {-1.0, 3, {2, 1, 1}}};
-    sign = e->turn * polynomial_sign_exact(e->s, which == 0 ? x : y, 6);
-  }
-  else
-  {
-    if (c < 0.0)
-      return true;
-    const double m[2] = {c, h};
-    exact_sum_set(&e->s[6], m, 2);
-    sign = polynomial_sign_exact(e->s, MEC_RADIUS_TERMS, 11);
-  }
-  uint64 bits;
-  memcpy(&bits, &c, sizeof(bits));
-  return sign > 0 || (sign == 0 && (bits & 1));
-}
-
-/**
- * @brief Return the unsigned key ordering the doubles as their values do
- * @details The bit pattern of a positive double with its sign bit set, and
- * the complement of that of a negative one, so the difference of two keys
- * never overflows
- */
-static uint64
-mec_key(double d)
-{
-  uint64 bits;
-  memcpy(&bits, &d, sizeof(bits));
-  return (bits >> 63) ? ~ bits : bits | ((uint64) 1 << 63);
-}
-
-/**
- * @brief Return the double of a key of #mec_key
- */
-static double
-mec_value(uint64 key)
-{
-  uint64 bits = (key >> 63) ? key & ~ ((uint64) 1 << 63) : ~ key;
-  double d;
-  memcpy(&d, &bits, sizeof(d));
-  return d;
-}
-
-/* The circle and the coordinate a search reads, the keys counted from that
- * of the most negative double, for #mec_nearest_beyond */
+/* One question of #MecExact: f v against the midpoint mid[0] + mid[1],
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2), f = s 2^k with s the sign read, and f2 = 4^k */
 typedef struct
 {
-  MecExact *e;     /**< Exact sums of the circle */
-  int which;       /**< Coordinate of the centre, or the radius */
-  uint64 minkey;   /**< Key of -DBL_MAX */
-} MecSearch;
+  const MecSupport *s;
+  int which;
+  double f, f2;
+  double mid[2];
+} MecAsk;
 
-/**
- * @brief Return 1 where the coordinate lies beyond the upper midpoint of the
- * double of a key, 0 where it does not: the side #mec_nearest gives
- * #monotone_search, the most negative double read as beyond
- * @note @p arg is not const, as #MonotoneSide declares it for the sides that
- * write what they read through it
- */
+/* The circle of the support of a #MecAsk, from its first point
+ * (#tower_support_circle) */
 static int
-/* cppcheck-suppress constParameterCallback */
-mec_nearest_beyond(uint64 key, void *arg)
+mec_tower_prep(DyadicCtx *ctx, const void *arg, void *state)
 {
-  const MecSearch *ms = (const MecSearch *) arg;
-  if (key == 0)
-    return 1;
-  return mec_beyond(ms->e, ms->which, mec_value(ms->minkey + key)) ? 1 : 0;
+  const MecSupport *s = ((const MecAsk *) arg)->s;
+  MecTower *t = (MecTower *) state;
+  tower_support_circle(ctx, s->p, s->n, &t->cx, &t->cy, &t->w, &t->r2);
+  return 0;
+}
+
+/* The sign of f v less the midpoint of a #MecAsk: for a coordinate of the
+ * centre A + c / w, w positive, that of f c + w (f A - mid), and for the
+ * radius, the root of r2 over w, f being 2^k, that of f2 r2 - (w mid)^2 */
+static int
+mec_tower_ask(DyadicCtx *ctx, const void *arg, const void *state)
+{
+  const MecAsk *q = (const MecAsk *) arg;
+  const MecTower *t = (const MecTower *) state;
+  DyadicX mid = dx_add(ctx, dx_val(ctx, q->mid[0]), dx_val(ctx, q->mid[1]));
+  if (q->which < 2)
+  {
+    double a = (q->which == 0) ? q->s->p[0].x : q->s->p[0].y;
+    DyadicX d = dx_sub(ctx, dx_scale(ctx, dx_val(ctx, a), q->f), mid);
+    return dx_sign(ctx, dx_add(ctx, dx_scale(ctx, (q->which == 0) ? t->cx :
+      t->cy, q->f), dx_mul(ctx, t->w, d)));
+  }
+  DyadicX wm = dx_mul(ctx, t->w, mid);
+  return dx_sign(ctx, dx_sub(ctx, dx_scale(ctx, t->r2, q->f2),
+    dx_mul(ctx, wm, wm)));
 }
 
 /**
- * @brief Return the double nearest a coordinate of the centre or the radius
- * of the circle of #MecExact, a tie going to the even one
- * @details The answer is the smallest double that is not beyond (#mec_beyond),
- * found by the one search (#monotone_search) over the keys of the signed
- * doubles (#mec_key). A zero is the positive one
- */
-static double
-mec_nearest(MecExact *e, int which, double cand)
-{
-  const uint64 maxkey = mec_key(DBL_MAX), minkey = mec_key(-DBL_MAX);
-  if (! isfinite(cand))
-    cand = 0.0;
-  MecSearch ms = {e, which, minkey};
-  uint64 key = 0;
-  (void) monotone_search(mec_key(cand) - minkey, maxkey - minkey,
-    &mec_nearest_beyond, &ms, 0, &key);
-  double result = mec_value(minkey + key);
-  return (result == 0.0) ? 0.0 : result;
-}
-
-/**
- * @brief Set the exact sums of the circle through the three points of a
- * support, and the turn they make, which the support keeps
+ * @brief Set the questions of the circle of a support of two or three
+ * points, its circle read in each tier one of them reaches
  */
 static void
 mec_exact_set(MecExact *e, const MecSupport *s)
 {
-  assert(s->n == 3 && (s->turn == 1 || s->turn == -1));
-  const POINT2D *a = &s->p[0], *b = &s->p[1], *c = &s->p[2];
-  const double terms[6][2] = {{b->x, -a->x}, {b->y, -a->y}, {c->x, -a->x},
-    {c->y, -a->y}, {b->x, -c->x}, {b->y, -c->y}};
-  for (int i = 0; i < 6; i++)
-    exact_sum_set(&e->s[i], terms[i], 2);
-  e->a[0] = a->x;
-  e->a[1] = a->y;
-  e->turn = s->turn;
+  assert(s->n == 2 || (s->n == 3 && (s->turn == 1 || s->turn == -1)));
+  e->s = *s;
+  dyadic_prepared_init(&e->prep, &mec_tower_prep, &mec_tower_ask, e->t,
+    sizeof(MecTower));
   return;
+}
+
+/**
+ * @brief Return the sign of f v less the midpoint `mid[0] + mid[1]`, exactly,
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2) of the circle of #MecExact (#mec_tower_ask)
+ */
+static int
+mec_exact_sign(MecExact *e, int which, double f, const double *mid)
+{
+  MecAsk q = {&e->s, which, f, f * f, {mid[0], mid[1]}};
+  return dyadic_prepared_run(&e->prep, &q);
+}
+
+/* The magnitude of a coordinate or of the radius of #MecExact and the sign of
+ * the coordinate, read by #mec_nearest_side */
+typedef struct
+{
+  MecExact *e;
+  int which;
+  double s;
+} MecSide;
+
+/**
+ * @brief The side of the magnitude of a coordinate or of the radius of
+ * #MecExact against the upper midpoint of the double of bit pattern @p bits
+ * (#NearestBitsSide)
+ * @note @p arg is not const, as #NearestBitsSide declares it for the sides
+ * that write what they read through it
+ */
+static int
+/* cppcheck-suppress constParameterCallback */
+mec_nearest_side(uint64 bits, void *arg)
+{
+  const MecSide *ms = (const MecSide *) arg;
+  double g, mid[2];
+  double c = double_bits_upper_gap(bits, &g);
+  int k = double_upper_midpoint(c, g, mid);
+  return mec_exact_sign(ms->e, ms->which, ldexp(ms->s, k), mid);
+}
+
+/**
+ * @brief Return the double nearest a coordinate of the centre (`which` 0 or
+ * 1) or the radius (`which` 2) of the circle of #MecExact, a tie going to the
+ * even one, infinity from `DBL_MAX + 2^970` on
+ * @details The sign of a coordinate is read exactly, the radius being
+ * positive, and the magnitude found by the one search for the nearest double
+ * of a signed value (#nearest_double_signed_exact). A zero is the positive
+ * one
+ */
+static double
+mec_nearest(MecExact *e, int which, double cand)
+{
+  int sign = 1;
+  if (which < 2)
+  {
+    const double zero[2] = {0.0, 0.0};
+    sign = mec_exact_sign(e, which, 1.0, zero);
+  }
+  MecSide ms = {e, which, (sign < 0) ? -1.0 : 1.0};
+  return nearest_double_signed_exact(sign, cand, &mec_nearest_side, &ms);
+}
+
+/* True where half of a double is known exact: zero, or finite and at least
+ * 2^-1021 in magnitude, so that the half is a normal double */
+static inline bool
+mec_half_exact(double x)
+{
+  return x == 0.0 || (isfinite(x) && fabs(x) >= 0x1p-1021);
 }
 
 /**
@@ -13883,11 +14360,9 @@ mec_exact_set(MecExact *e, const MecSupport *s)
  * @details The circle of a support is a rational function of the input
  * coordinates. The midpoint of a diameter is the half of the rounded sum of
  * its ends, and its radius the half of their distance rounded once
- * (#point_distance_exact), both exact halvings. The centre and the radius of
- * the circle of three points are searched from the rounded formulas by
- * #mec_nearest
- * @note Correctly rounded where no product of six coordinate differences
- * overflows or underflows
+ * (#point_distance_exact), where each halving is exact (#mec_half_exact).
+ * Every other value, and the centre and the radius of the circle of three
+ * points, is searched from the rounded formulas by #mec_nearest
  */
 static Circle
 mec_circle(const MecSupport *s)
@@ -13903,9 +14378,21 @@ mec_circle(const MecSupport *s)
   if (s->n == 2)
   {
     const double pa[2] = {a.x, a.y}, pb[2] = {b.x, b.y};
-    circ.center.x = (a.x + b.x) * 0.5;
-    circ.center.y = (a.y + b.y) * 0.5;
-    circ.radius = point_distance_exact(pa, pb, 2) * 0.5;
+    double sx = a.x + b.x, sy = a.y + b.y, d = point_distance_exact(pa, pb, 2);
+    circ.center.x = sx * 0.5;
+    circ.center.y = sy * 0.5;
+    circ.radius = d * 0.5;
+    if (mec_half_exact(sx) && mec_half_exact(sy) && mec_half_exact(d))
+      return circ;
+    MecExact e;
+    mec_exact_set(&e, s);
+    if (! mec_half_exact(sx))
+      circ.center.x = mec_nearest(&e, 0, circ.center.x);
+    if (! mec_half_exact(sy))
+      circ.center.y = mec_nearest(&e, 1, circ.center.y);
+    if (! mec_half_exact(d))
+      circ.radius = mec_nearest(&e, 2, circ.radius);
+    dyadic_prepared_free(&e.prep);
     return circ;
   }
   MecExact e;
@@ -13919,6 +14406,7 @@ mec_circle(const MecSupport *s)
   circ.center.y = mec_nearest(&e, 1, a.y + (ux * vv - vx * uu) / G);
   circ.radius = mec_nearest(&e, 2,
     sqrt(uu) * sqrt(vv) * sqrt(wx * wx + wy * wy) / fabs(G));
+  dyadic_prepared_free(&e.prep);
   return circ;
 }
 
@@ -14075,19 +14563,16 @@ mec_points(POINT2D *pts, int count)
  * where it is smaller, 0 where they are equal, 1 where it is larger, and
  * the points defining that circle
  * @details The circle is held as the points defining it (#mec_welzl_support)
- * and never constructed: a single point has radius zero, the radius of a
- * diameter from A to B is compared through |B - A|^2 - 4 r^2, and that of
- * the circle of three points through the polynomial #mec_beyond reads,
- * |u|^2 |v|^2 |w|^2 - 4 r^2 (u x v)^2, each a sign of exact sums of the
- * input doubles (#polynomial_sign_exact)
+ * and never rounded: a single point has radius zero, and the radius of a
+ * diameter or of the circle of three points is compared through the sign
+ * #mec_exact_sign reads from the circle of the support
+ * (#tower_support_circle)
  * @param[in,out] pts Points, shuffled
  * @param[in] count Number of points, at least one
  * @param[in] radius Distance, not negative
  * @param[out] support The points defining the circle: one point, the two
  * ends of a diameter, or three points that turn
  * @param[out] nsupport Number of those points
- * @note Exact where no product of six coordinate differences overflows or
- * underflows
  */
 int
 mec_radius_cmp_support(POINT2D *pts, int count, double radius,
@@ -14101,22 +14586,27 @@ mec_radius_cmp_support(POINT2D *pts, int count, double radius,
   *nsupport = S.n;
   if (S.n == 1)
     return (radius > 0.0) ? -1 : 0;
-  if (S.n == 2)
-  {
-    const double t[3][2] = {{S.p[1].x, - S.p[0].x}, {S.p[1].y, - S.p[0].y},
-      {radius, 0.0}};
-    ExactSum sums[3];
-    for (int i = 0; i < 3; i++)
-      exact_sum_set(&sums[i], t[i], 2);
-    const PolyTerm terms[3] = {{1.0, 2, {0, 0}}, {1.0, 2, {1, 1}},
-      {-4.0, 2, {2, 2}}};
-    return polynomial_sign_exact(sums, terms, 3);
-  }
   MecExact e;
   mec_exact_set(&e, &S);
-  const double m[1] = {radius};
-  exact_sum_set(&e.s[6], m, 1);
-  return polynomial_sign_exact(e.s, MEC_RADIUS_TERMS, 11);
+  const double mid[2] = {radius, 0.0};
+  int result = mec_exact_sign(&e, 2, 1.0, mid);
+  dyadic_prepared_free(&e.prep);
+  return result;
+}
+
+/**
+ * @brief Set the centre and the radius of the circle on the diameter from
+ * @p a to @p b, each the double nearest its exact value (#mec_circle)
+ */
+void
+mec_diameter(const POINT2D *a, const POINT2D *b, POINT2D *center,
+  double *radius)
+{
+  MecSupport s = {{*a, *b}, 2, 0};
+  Circle c = mec_circle(&s);
+  *center = c.center;
+  *radius = c.radius;
+  return;
 }
 
 /**

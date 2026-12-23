@@ -178,7 +178,15 @@ SELECT pointCloudSchemaSRID(90), pointCloudSchemaCompression(90),
                  4326 | none                        |                     3
 (1 row)
 
--- The lookups answer what the rows state, so an edit is seen
+-- The lookups answer what the rows state, so an edit is seen, also by a
+-- statement prepared before it
+PREPARE schema_compression AS SELECT pointCloudSchemaCompression(90);
+EXECUTE schema_compression;
+ pointcloudschemacompression 
+-----------------------------
+ none
+(1 row)
+
 UPDATE pointcloud_schemas SET compression = 'dimensional' WHERE pcid = 90;
 SELECT pointCloudSchemaCompression(90);
  pointcloudschemacompression 
@@ -186,7 +194,14 @@ SELECT pointCloudSchemaCompression(90);
  dimensional
 (1 row)
 
+EXECUTE schema_compression;
+ pointcloudschemacompression 
+-----------------------------
+ dimensional
+(1 row)
+
 UPDATE pointcloud_schemas SET compression = 'none' WHERE pcid = 90;
+DEALLOCATE schema_compression;
 -- A dimension that holds no value is not counted
 UPDATE pointcloud_dimensions SET active = false WHERE pcid = 90 AND dim_no = 3;
 SELECT pointCloudSchemaNDims(90);

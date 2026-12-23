@@ -44,14 +44,6 @@ set(MOBILITYDB_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}--${PROJECT_VERSION}.
 set(MOBILITYDB_DATAGEN_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}_datagen--${PROJECT_VERSION}.sql")
 set(MOBILITYDB_MEST_EXTENSION_FILE "${MOBILITYDB_LOWERCASE_NAME}_mest--${PROJECT_VERSION}.sql")
 
-# Comment out code used for debugging purposes so it is not concerned by the coverage
-if(CMAKE_BUILD_TYPE MATCHES Debug)
-  message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
-  add_definitions(-DDEBUG_BUILD=1)
-else()
-  add_definitions(-DDEBUG_BUILD=0)
-endif()
-
 # Option to build the extension mobilitydb_mest, the multi-entry operator
 # classes of the temporal types, which require the access methods of the mest
 # extension where it is installed
@@ -71,220 +63,50 @@ option(DEBUG_SELECTIVITY
 )
 
 if(DEBUG_SELECTIVITY)
-  add_definitions(-DDEBUG_SELECTIVITY=1)
   message(STATUS "Showing debug messages for selectivity estimation")
 endif()
 
 #-------------------------------------
-# Get PostgreSQL Version
+# PostgreSQL and PostGIS
 #-------------------------------------
 
-# Find PostgreSQL
-# Minimum supported version is 16. Older versions (14, 15) carry an
-# accumulating maintenance burden (per-version conditional code, allocator
-# differences exposed by the PG14/15 backend) that no longer pays off;
-# PostgreSQL 14 reaches end-of-life on 2026-11-12. The build fails clearly
-# here rather than letting the host pretend to be supported and crashing
-# later in fixtures.
-set(PG_MIN_MAJOR_VERSION "16")
-set(PG_MAX_MAJOR_VERSION "19")
-find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-if(POSTGRESQL_VERSION_MAJOR VERSION_LESS PG_MIN_MAJOR_VERSION OR
-   POSTGRESQL_VERSION_MAJOR VERSION_GREATER PG_MAX_MAJOR_VERSION)
-  message(FATAL_ERROR
-    "MobilityDB requires PostgreSQL ${PG_MIN_MAJOR_VERSION} to "
-    "${PG_MAX_MAJOR_VERSION}. Found ${POSTGRESQL_VERSION_STRING} at "
-    "${POSTGRESQL_PG_CONFIG}.")
-endif()
-
-include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
 if(WIN32)
-  include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
-  if(MSVC)
-    include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32_msvc/)
-  endif()
   link_directories(${POSTGRESQL_LIBRARIES})
   link_libraries(postgres)
 endif()
 
-# MobilityDB definitions for PostgreSQL version-dependent code
-add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
-add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#-------------------------------------
-# Get PostGIS Version
-#-------------------------------------
-
-find_package(POSTGIS REQUIRED)
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
-add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
-
 #--------------------------------
-# MobilityDB directories
+# Headers of MobilityDB
 #--------------------------------
 
-# PostgreSQL
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
+add_library(mobilitydb_headers INTERFACE)
+target_include_directories(mobilitydb_headers INTERFACE
+  "${CMAKE_CURRENT_SOURCE_DIR}/pg_include")
+# The headers of the part of PostGIS that runs in the server
+target_include_directories(mobilitydb_headers SYSTEM INTERFACE
+  "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
+target_link_libraries(mobilitydb_headers INTERFACE meos_headers)
 
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
-
-# Embed PostGIS
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/libpgcommon")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
-# add_subdirectory("${CMAKE_SOURCE_DIR}/postgis" "postgis")
-add_subdirectory("${CMAKE_SOURCE_DIR}/postgis/libpgcommon" "postgis")
-
-# MEOS
-include_directories("${CMAKE_SOURCE_DIR}/meos/include")
-
-# MobilityDB
-include_directories("pg_include")
 add_subdirectory("src")
 
 # Must be after add_library
-if(CMAKE_GENERATOR STREQUAL "Unix Makefiles" OR CMAKE_GENERATOR STREQUAL "Ninja")
-  # Disable all warnings on embeded code from PostgreSQL and PostGIS
-  # target_compile_options(liblwgeom PRIVATE "-w")
-  target_compile_options(libpgcommon PRIVATE "-w")
-  # target_compile_options(ryu PRIVATE "-w")
-elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
-  # Disable all warnings on embeded code from PostgreSQL and PostGIS
-  # target_compile_options(liblwgeom PRIVATE "/W0")
-  # target_compile_options(libpgcommon PRIVATE "/W0")
-  # target_compile_options(ryu PRIVATE "/W0")
-  # Enable all warnings on MEOS and MobilityDB
-  # target_compile_options(temporal PRIVATE "/W4")
-  # target_compile_options(geo PRIVATE "/W4")
+if(CMAKE_GENERATOR STREQUAL "Visual Studio 17 2022")
+  # Enable all warnings on MobilityDB
   target_compile_options(pg_temporal PRIVATE "/W4")
   target_compile_options(pg_geo PRIVATE "/W4")
-  if(CBUFFER)
-    # target_compile_options(cbuffer PRIVATE "/W4")
-    target_compile_options(pg_cbuffer PRIVATE "/W4")
-  endif()
-  if(H3)
-    # target_compile_options(h3 PRIVATE "/W4")
-    target_compile_options(pg_h3 PRIVATE "/W4")
-  endif()
-  if(JSON)
-    # target_compile_options(json PRIVATE "/W4")
-    target_compile_options(pg_json PRIVATE "/W4")
-  endif()
-  if(NPOINT)
-    # target_compile_options(npoint PRIVATE "/W4")
-    target_compile_options(pg_npoint PRIVATE "/W4")
-  endif()
-  if(POSE)
-    # target_compile_options(pose PRIVATE "/W4")
-    target_compile_options(pg_pose PRIVATE "/W4")
-  endif()
-  if(QUADBIN)
-    target_compile_options(quadbin PRIVATE "/W4")
-    target_compile_options(pg_quadbin PRIVATE "/W4")
-  endif()
-  if(RGEO)
-    # target_compile_options(rgeo PRIVATE "/W4")
-    target_compile_options(pg_rgeo PRIVATE "/W4")
-  endif()
-  if(S2CELL)
-    target_compile_options(s2cell PRIVATE "/W4")
-    target_compile_options(pg_s2cell PRIVATE "/W4")
-  endif()
+  foreach(_family ${FAMILIES})
+    target_compile_options(pg_${_family} PRIVATE "/W4")
+  endforeach()
 endif()
 
 #--------------------------------
 # Build MobilityDB library
 #--------------------------------
 
-# MEOS
-# set(PROJECT_OBJECTS "$<TARGET_OBJECTS:temporal>")
-# set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:geo>")
-# if(CBUFFER)
-  # message(STATUS "Including circular buffers")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:cbuffer>")
-# endif()
-# if(H3)
-  # message(STATUS "Including temporal H3 index (MEOS objects)")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:h3>")
-# endif()
-# if(JSON)
-  # message(STATUS "Including JSON types")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:json>")
-# endif()
-# if(NPOINT)
-  # message(STATUS "Including network points")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:npoint>")
-# endif()
-# if(POINTCLOUD)
-  # message(STATUS "Including pgpointcloud temporal types")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pointcloud>")
-# endif()
-# if(POSE)
-  # message(STATUS "Including geoposes")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pose>")
-# endif()
-# if(QUADBIN)
-  # message(STATUS "Including temporal CARTO quadbin index (MEOS objects)")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:quadbin>")
-# endif()
-# if(RGEO)
-  # message(STATUS "Including rigid geometries")
-  # set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:rgeo>")
-# endif()
-
-# MobilityDB
-set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_temporal>")
-set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_geo>")
-if(CBUFFER)
-  message(STATUS "Including circular buffers")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_cbuffer>")
-endif()
-if(H3)
-  message(STATUS "Including temporal H3 index")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_h3>")
-endif()
-if(JSON)
-  message(STATUS "Including JSON types")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_json>")
-endif()
-if(NPOINT)
-  message(STATUS "Including network points")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_npoint>")
-endif()
-if(POINTCLOUD)
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_pointcloud>")
-endif()
-if(POSE)
-  message(STATUS "Including geoposes")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_pose>")
-endif()
-if(QUADBIN)
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_quadbin>")
-endif()
-if(RASTER)
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_raster>")
-endif()
-if(RGEO)
-  message(STATUS "Including rigid geometries")
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_rgeo>")
-endif()
-if(S2CELL)
-  set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:pg_s2cell>")
-endif()
-
-set(PROJECT_OBJECTS ${PROJECT_OBJECTS} "$<TARGET_OBJECTS:libpgcommon>")
+foreach(_target temporal geo ${FAMILIES})
+  list(APPEND PROJECT_OBJECTS "$<TARGET_OBJECTS:pg_${_target}>")
+endforeach()
+list(APPEND PROJECT_OBJECTS "$<TARGET_OBJECTS:libpgcommon>")
 
 # Build the library
 add_library(${MOBILITYDB_LIB_NAME} SHARED ${PROJECT_OBJECTS})
@@ -321,28 +143,8 @@ if(RASTER)
   target_link_libraries(${MOBILITYDB_LIB_NAME} ${GDAL_LIBRARY})
 endif()
 if(POINTCLOUD)
-  # The pointcloud OBJECT library can't propagate its link requirements
-  # directly through $<TARGET_OBJECTS:…>, so we duplicate the libpc.a
-  # static link (plus its xml2/z deps) here. See
-  # meos/src/pointcloud/CMakeLists.txt for where libpc.a is located.
-  #
-  # libpc.a and PostGIS's liblwgeom both once defined stringbuffer.c's symbols
-  # (shared upstream origin). That duplication needed a GNU-ld-only
-  # --allow-multiple-definition hack that Apple ld64 rejects; it is now resolved
-  # at the source level (meos/src/pointcloud/CMakeLists.txt compiles libpc's
-  # stringbuffer.c reduced to the two symbols PostGIS does not export), so the
-  # link carries one definition of every symbol
-  # and needs no such flag — which is what lets the -DALL build link under Apple
-  # ld64, not just GNU ld.
-  target_link_libraries(${MOBILITYDB_LIB_NAME}
-    pointcloud_libpc)
-  # If the pgPointCloud subtree was built --with-lazperf=DIR, the
-  # shim's pgsql_compat.c references lazperf_(un)compress_from_*compressed.
-  # Pull in liblazperf.a (and stdc++ for its C++ base) when present.
-  if(EXISTS ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a)
-    target_link_libraries(${MOBILITYDB_LIB_NAME}
-      ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a stdc++)
-  endif()
+  # The object library cannot pass on what it links to
+  target_link_libraries(${MOBILITYDB_LIB_NAME} pointcloud_libpc)
 endif()
 if(WIN32)
   message(STATUS "Adding PostGIS as a target link library")
@@ -368,9 +170,6 @@ if(MEST)
   add_custom_target(mobilitydb_mest_sql ALL DEPENDS ${CMAKE_BINARY_DIR}/${MOBILITYDB_MEST_EXTENSION_FILE})
   add_custom_target(mobilitydb_mest_control ALL DEPENDS ${CMAKE_BINARY_DIR}/mobilitydb_mest.control)
 endif()
-
-# add_custom_target(datagen_sql ALL DEPENDS ${CMAKE_BINARY_DIR}/${MOBILITYDB_DATAGEN_EXTENSION_FILE})
-# add_custom_target(datagen_control ALL DEPENDS ${CMAKE_BINARY_DIR}/datagen/mobilitydb_datagen.control)
 
 install(
   FILES "${CMAKE_BINARY_DIR}/mobilitydb.control" "${CMAKE_BINARY_DIR}/${MOBILITYDB_EXTENSION_FILE}"

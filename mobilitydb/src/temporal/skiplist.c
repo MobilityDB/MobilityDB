@@ -49,16 +49,25 @@
  *****************************************************************************/
 
 /**
- * @brief Switch to the memory context for aggregation
+ * @brief Return the memory context for aggregation
  */
 MemoryContext
-set_aggregation_context(FunctionCallInfo fcinfo)
+get_aggregation_context(FunctionCallInfo fcinfo)
 {
   MemoryContext ctx = NULL;
   if (! AggCheckCallContext(fcinfo, &ctx))
     ereport(ERROR, (errcode(ERRCODE_INTERNAL_ERROR),
       errmsg("Cannot switch to aggregation context")));
-  return MemoryContextSwitchTo(ctx);
+  return ctx;
+}
+
+/**
+ * @brief Switch to the memory context for aggregation
+ */
+MemoryContext
+set_aggregation_context(FunctionCallInfo fcinfo)
+{
+  return MemoryContextSwitchTo(get_aggregation_context(fcinfo));
 }
 
 /**
@@ -80,7 +89,7 @@ PG_FUNCTION_INFO_V1(Taggstate_serialize);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Serialize the state value
- * @sqlfn taggstate_serialize()
+ * @sqlfn temporalAggSerialize()
  * @sqlaggfn merge(), tAnd(), tAvg(), tCentroid(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wAvg(), wCount(), wMax(), wMin(), wSum()
  */
 Datum
@@ -103,7 +112,7 @@ PG_FUNCTION_INFO_V1(Taggstate_deserialize);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Deserialize the state value
- * @sqlfn taggstate_deserialize()
+ * @sqlfn temporalAggDeserialize()
  * @sqlaggfn merge(), tAnd(), tAvg(), tCentroid(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wAvg(), wCount(), wMax(), wMin(), wSum()
  */
 Datum

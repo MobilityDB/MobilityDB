@@ -280,14 +280,6 @@ datumsegm_locate(Datum value1, Datum value2, Datum value, MeosType basetype)
     case T_FLOAT8:
       return floatsegm_locate(DatumGetFloat8(value1), DatumGetFloat8(value2),
         DatumGetFloat8(value));
-#if POSE
-    case T_POSE:
-      return posesegm_locate(DatumGetPoseP(value1), DatumGetPoseP(value2),
-        DatumGetPoseP(value));
-    case T_POSECHAIN:
-      return posechainsegm_locate(DatumGetPoseChainP(value1),
-        DatumGetPoseChainP(value2), DatumGetPoseChainP(value));
-#endif
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown locate function for type: %s", meostype_name(basetype));
@@ -525,8 +517,7 @@ floatsegm_crossing(double start1, double end1, double start2, double end2,
 /**
  * @brief Return the exact sign of the gap between two float segments at a
  * timestamptz
- * @details The two-segment twin of #tfloatsegm_side, as
- * #tnumbersegm_intersection is the twin of #tfloatsegm_intersection_value
+ * @details The two-segment twin of #tfloatsegm_side
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
@@ -570,9 +561,8 @@ tfloatsegm_side(double start, double end, double value, TimestampTz lower,
  * @brief Return true if two float segments cross strictly inside their
  * period, dated in the output argument by the microsecond nearest to the
  * crossing
- * @details The two-segment twin of #tfloatsegm_crossing, as
- * #tnumbersegm_intersection is the twin of #tfloatsegm_intersection_value.
- * Segments equal at a bound or parallel do not cross inside
+ * @details The two-segment twin of #tfloatsegm_crossing. Segments equal at a
+ * bound or parallel do not cross inside
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
@@ -599,9 +589,7 @@ tnumbersegm_crossing(double start1, double end1, double start2, double end2,
  * bound values, a comparison of the doubles. The microsecond `m` dating it is
  * the one whose window `(m - 1/2, m + 1/2]` holds the exact crossing,
  * confirmed by the exact signs of #tfloatsegm_side at the two ends of the
- * window, a tie going to the even timestamp `lower + m`.
- * #tfloatsegm_intersection_value locates the same crossing from a rounded
- * fraction and truncates it
+ * window, a tie going to the even timestamp `lower + m`
  * @param[in] start,end Values defining the segment
  * @param[in] value Value to locate
  * @param[in] lower,upper Timestamps defining the segment
@@ -855,6 +843,8 @@ tinstarr_normalize_runs(const TInstant *inst, interpType interp)
 #if POSE
   return interp == LINEAR && temptype_basetype(inst->temptype) == T_POSE;
 #else
+  (void) inst;
+  (void) interp;
   return false;
 #endif /* POSE */
 }
@@ -3600,7 +3590,12 @@ intersection_tcontseq_tdiscseq(const TSequence *seq1, const TSequence *seq2,
     if (DatumGetTimestampTz(seq1->period.upper) < inst->t)
       break;
   }
-  assert(ninsts > 0);
+  /* The periods may overlap while no instant lies in the continuous sequence */
+  if (ninsts == 0)
+  {
+    pfree(instants1); pfree(instants2);
+    return false;
+  }
   *inter1 = tsequence_make_free(instants1, ninsts, true, true, DISCRETE,
     MERGE_NO);
   *inter2 = tsequence_make(instants2, ninsts, true, true, DISCRETE, MERGE_NO);
@@ -3634,26 +3629,6 @@ intersection_tdiscseq_tcontseq(const TSequence *seq1, const TSequence *seq2,
  *****************************************************************************/
 
 /**
- * @brief Return 1 if the segment of a temporal float crosses a float strictly
- * inside its period, dated in the output argument by the microsecond nearest
- * to the crossing, return 0 otherwise
- * @details The crossing and its instant are decided exactly by
- * #tfloatsegm_crossing, so the instant is strictly between the bounds
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[in] lower,upper Timestamps defining the segment
- * @param[out] t Resulting timestamp
- */
-int
-tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t)
-{
-  assert(lower < upper); assert(t);
-  return tfloatsegm_crossing(DatumGetFloat8(start), DatumGetFloat8(end),
-    DatumGetFloat8(value), lower, upper, t) ? 1 : 0;
-}
-
-/**
  * @brief Return 1 or 2 if a temporal segment intersects a base value during
  * the period defined by the output timestamps, return 0 otherwise
  * @param[in] start,end Values defining the segment
@@ -3668,8 +3643,10 @@ tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
  * that value. A float crossing and its instant are decided exactly
  * (#tfloatsegm_crossing), a planar point meeting likewise
  * (#tgeompointsegm_crossing), and a geography point meets the value where
- * the doubles of the ends prove it (#tgeogpointsegm_crossing), and a pose is
- * placed on the segment exactly (#tposesegm_crossing), each dated at the
+ * the doubles of the ends prove it (#tgeogpointsegm_crossing), a pose, the
+ * pose of a rigid geometry included, where the segment standing still at it
+ * meets the segment (#posesegms_meet), and a pose chain link by link
+ * (#posechainsegm_meet), each decided exactly and dated at the
  * microsecond nearest to it. The other types locate the value on the
  * segment (#datumsegm_locate) and date it by the fraction of the period
  * truncated to the microsecond; an instant that is a bound belongs to the
@@ -3713,34 +3690,36 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
    * radius does */
   if (temptype == T_TCBUFFER)
   {
-    if (! tcbuffersegm_crossing(start, end, value, lower, upper, t1))
+    if (! tcbuffersegm_crossing(start, end, value, value, lower, upper, t1))
       return 0;
     *t2 = *t1;
     return 1;
   }
 #endif /* CBUFFER */
 #if NPOINT
-  /* A network point moves its position linearly along the route of its
-   * segment, so it meets a value of that route where its position crosses
-   * the value's, as a float does */
+  /* A network point meets the value where the segment standing still at it
+   * meets the segment, on one route where their positions cross
+   * (#tnpointsegm_crossing) */
   if (temptype == T_TNPOINT)
   {
-    const Npoint *np1 = DatumGetNpointP(start);
-    const Npoint *np2 = DatumGetNpointP(end);
-    const Npoint *np = DatumGetNpointP(value);
-    if (np->rid != np1->rid || ! tfloatsegm_crossing(np1->pos, np2->pos,
-        np->pos, lower, upper, t1))
+    if (! tnpointsegm_crossing(start, end, value, value, lower, upper, t1))
       return 0;
     *t2 = *t1;
     return 1;
   }
 #endif /* NPOINT */
 #if POSE
-  /* A pose is placed on the segment exactly and its instant dated at the
-   * microsecond nearest to it (#tposesegm_crossing) */
-  if (temptype == T_TPOSE)
+  /* A pose, of a temporal pose or of a temporal rigid geometry, meets the
+   * value where the segment standing still at it meets the segment
+   * (#posesegms_meet) */
+  if (basetype == T_POSE)
     return tposesegm_intersection_value(start, end, value, lower, upper, t1,
       t2);
+  /* A pose chain meets the value where the segment standing still at it
+   * meets the segment, every link at once (#posechainsegm_meet) */
+  if (temptype == T_TPOSECHAIN)
+    return tposechainsegm_intersection_value(start, end, value, lower, upper,
+      t1, t2);
 #endif /* POSE */
 #if POINTCLOUD
   /* A point cloud point meets the value where the segment standing still at
@@ -3814,6 +3793,47 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
 }
 
 /**
+ * @brief Return true where #tsegment_intersection decides that two segments
+ * of a temporal type take one value at the instant it returns, so that the
+ * function reads that one value there
+ * @details Two float segments cross where their values are one
+ * (#floatsegm_crossing), two point segments meet where their positions are
+ * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), two circular
+ * buffer segments where their centres and radii are one
+ * (#tcbuffersegm_crossing), two network point segments where their routes
+ * are one and their positions cross (#tnpointsegm_crossing), two point cloud
+ * point segments where every dimension of their schema is one
+ * (#tpcpointsegm_crossing), two pose segments where their positions and
+ * orientations are one (#posesegms_meet), and two pose chain segments where
+ * every pair of their links is (#posechainsegm_meet), each decided exactly;
+ * the values interpolated at the microsecond dating it differ by their
+ * rounding
+ */
+bool
+tsegment_meet_decided(MeosType temptype)
+{
+  if (temptype == T_TFLOAT || tpoint_type(temptype))
+    return true;
+#if CBUFFER
+  if (temptype == T_TCBUFFER)
+    return true;
+#endif
+#if NPOINT
+  if (temptype == T_TNPOINT)
+    return true;
+#endif
+#if POINTCLOUD
+  if (temptype == T_TPCPOINT)
+    return true;
+#endif
+#if POSE
+  if (temptype_basetype(temptype) == T_POSE || temptype == T_TPOSECHAIN)
+    return true;
+#endif
+  return false;
+}
+
+/**
  * @brief Return 1 or 2 if two temporal segments intersect during the period 
  * defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment
@@ -3865,15 +3885,27 @@ tsegment_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
         upper, t1, t2);
       break;
 #if CBUFFER
+    /* The buffers meet where their centres and their radii meet, decided
+     * exactly and dated by the microsecond nearest to it
+     * (#tcbuffersegm_crossing) */
     case T_TCBUFFER:
-      result = tcbuffersegm_intersection(start1, end1, start2, end2, lower,
-        upper, t1, t2);
+      if (tcbuffersegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if NPOINT
+    /* The network points meet where their routes are one and their
+     * positions cross, decided exactly and dated by the microsecond nearest
+     * to it (#tnpointsegm_crossing) */
     case T_TNPOINT:
-      result = tnpointsegm_intersection(start1, end1, start2, end2, lower,
-        upper, t1, t2);
+      if (tnpointsegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if POINTCLOUD

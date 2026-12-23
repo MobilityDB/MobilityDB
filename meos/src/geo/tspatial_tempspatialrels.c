@@ -506,6 +506,21 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
     return result;
   }
 
+  /* In 3D, a point with linear interpolation intersects a geometry where it is
+   * within a distance of zero of it. The operands both have Z here or neither
+   * does */
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *res = tpoint_linear_dwithin_geom3d(temp, gs, 0.0);
+    if (! res || tinter)
+      return res;
+    Temporal *result = tnot_tbool(res);
+    pfree(res);
+    return result;
+  }
+
   /* Native fast path for a temporal geometry point with linear interpolation
    * over a geometry the clip engine supports, avoiding the intersection of the
    * trajectory with the geometry (#geom_intersection2d) done by the general
@@ -1688,24 +1703,6 @@ tdwithin_add_solutions_run(int solutions, TimestampTz lower,
       tdwithin_run_add(run, datum_false, t2, upper, false, upper_inc1);
   }
   return;
-}
-
-/**
- * @brief Construct the result of the tdwithin function of a segment from
- * the solutions of the quadratic equation found previously
- * @return Number of sequences of the result
- */
-int
-tdwithin_add_solutions(int solutions, TimestampTz lower, TimestampTz upper,
-  bool lower_inc, bool upper_inc, bool upper_inc1, TimestampTz t1,
-  TimestampTz t2, TInstant **instants, TSequence **result)
-{
-  TDwithinRun run = { .result = result, .nseqs = 0, .instants = instants,
-    .held = false };
-  tdwithin_add_solutions_run(solutions, lower, upper, lower_inc, upper_inc,
-    upper_inc1, t1, t2, true, true, &run);
-  tdwithin_run_flush(&run);
-  return run.nseqs;
 }
 
 /**
@@ -3309,7 +3306,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
  * @details The temporal `tdwithin` relationship is computed as follows:
  * - For temporal points, compute the instants in which the temporal sequence
  *   has a distance `d` from the geometry, which amounts to solve the equation
- *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence.
+ *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence. The
+ *   distance is in 3D when both arguments have Z, and in 2D otherwise.
  * - For temporal geometries, compute the relationship at each instant using
  *   the lifting infrastructure.
  * @param[in] temp Temporal geo
@@ -3358,27 +3356,17 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       tcomp_temporal_base(temp, PointerGetDatum(gs), &datum2_eq) :
       tdwithin_tgeogpoint_geogpoint(temp, NULL, gs, dist, spheroid);
 
-  /* For a temporal point against a non-point geometry, prefer the native
-   * within engine when the temporal geometry point has linear interpolation,
-   * is planar and 2D, and the geometry is one the clip engine supports
-   * (this includes curved geometries handled by the arc kernel).
-   * The native path solves the per-segment within-distance sub-intervals in
-   * closed form, mirroring the merged temporal circular-buffer engine
-   * specialized to a moving point. Otherwise (temporal geographies, step or
-   * discrete interpolation, 3D, TIN/polyhedral or other unsupported types)
-   * route through tIntersects on a polygonal d-expanded buffer of gs, the
-   * polygonal approximation that the always-quantifier branch of
-   * ea_dwithin_tgeo_geo also uses internally via geom_buffer. */
-  /* A temporal geography point that is constant between its instants takes the
-   * lifting below, as a temporal geography does, which reads the geodetic
-   * distance at each instant */
+  /* A temporal geometry point against a geometry that is not a point */
   if (tpoint_type(temp->temptype) && gserialized_get_type(gs) != POINTTYPE &&
       ! geodetic)
   {
-    if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
-        MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
-        ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-        ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
+    bool linear = temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags);
+    /* A point moving in 2D takes the native within engine for the geometries
+     * the clip engine supports, curves included. It solves the periods within
+     * the distance of each segment in closed form, as the engine of the
+     * temporal circular buffers does for a moving disc. */
+    if (linear && ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
     {
       LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
       if (! lwgeom)
@@ -3394,11 +3382,22 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
      * relationship */
     if (dist == 0.0)
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-
-    GSERIALIZED *buffer = geom_buffer(gs, dist, "");
-    Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
-    pfree(buffer);
-    return result;
+    if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+      return tpoint_linear_dwithin_geom3d(temp, gs, dist);
+    /* Where one argument has no Z, or the clip engine does not support the
+     * geometry, the point is within the distance in 2D where it intersects the
+     * buffer of the geometry */
+    if (linear)
+    {
+      GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+      Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
+      pfree(buffer);
+      return result;
+    }
+    /* A point that is constant between its instants takes the lifting below,
+     * as #ea_dwithin_tgeo_geo_intl does: it reads the distance at each
+     * instant, in 3D for two arguments in 3D, and needs no buffer, whose
+     * exact computation is costly for curves */
   }
 
   /* Determine the distance and the turning point functions to be applied.

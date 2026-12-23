@@ -251,22 +251,6 @@ cross_product_sign(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
- * @brief Return the sign of the dot product of two vectors
- * @details The coordinates are exact rationals, so the sign has one answer,
- * that of `(p - 0) . (q - 0)`, which #point_segment_dot_sign_inputs gives
- * exactly for any finite doubles. With `p` the normal of a plane the sign is
- * the side of that plane `q` lies on
- * @return 1 or -1, 0 exactly where the vectors are orthogonal
- */
-static inline int
-dot_product_sign(const POINT3D *p, const POINT3D *q)
-{
-  const double origin[3] = {0.0, 0.0, 0.0};
-  const double pc[3] = {p->x, p->y, p->z}, qc[3] = {q->x, q->y, q->z};
-  return point_segment_dot_sign_inputs(pc, origin, origin, qc, 3);
-}
-
-/**
  * @brief Return the sign of the triple product `<p, q x r>` of three vectors
  * @details The coordinates are exact rationals, so the sign has one answer,
  * that of the determinant `(p - 0) . ((q - 0) x (r - 0))`, which
@@ -359,6 +343,10 @@ extern int dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid,
 
 extern void wide_cross3(DyadicWideArena *ar, DyadicWide *const *u,
   DyadicWide *const *v, DyadicWide **r);
+extern void wide_cross4(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, DyadicWide *const *c, DyadicWide **w);
+extern void wide_quat_mul(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, bool conj, DyadicWide **r);
 
 /**
  * @brief Return the sum of two values, exactly
@@ -474,12 +462,15 @@ dyadic_wide_top(const DyadicWide *a)
 }
 
 /**
- * @brief Return true if the three components of an exact vector are 0
+ * @brief Return true if the @p ndims components of an exact vector are 0
  */
 static inline bool
-wide_vec_is_zero(DyadicWide *const *a)
+wide_vec_is_zero(DyadicWide *const *a, int ndims)
 {
-  return wide_sign(a[0]) == 0 && wide_sign(a[1]) == 0 && wide_sign(a[2]) == 0;
+  for (int k = 0; k < ndims; k++)
+    if (wide_sign(a[k]) != 0)
+      return false;
+  return true;
 }
 
 extern int wide_limbs_divmod(const uint64 *u, int nu, const uint64 *v,
@@ -497,6 +488,7 @@ extern double nearest_double_exact(double c, NearestSide side,
   const void *arg);
 
 extern bool ddb_vector_lon_nearest(const int64 *v, double *result);
+extern bool ddb_point_lon_nearest(double x, double y, double *result);
 
 extern bool ddb_vector_lat_nearest(const int64 *v, double *result);
 
@@ -724,7 +716,7 @@ typedef struct
                          as #ArcsegFilter reads them: one component and
                          the bound in its @p err, so a sign the bound cannot
                          tell marks the arena unsafe */
-  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise */
+  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise @nullable */
 } ArcsegArena;
 
 /* An exact value: an expansion whose last component carries its sign, and a
@@ -735,7 +727,7 @@ typedef struct
   int n;
   double *e;
   double err;
-  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise */
+  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise @nullable */
 } ArcsegExact;
 
 /* The filter value a value of a filter arena holds */
@@ -761,10 +753,14 @@ coord_few_ulps(double c, double half)
  * @p arena, or #DyadicWide in @p warena where @p wide is set: the numbers of
  * a tower spread over a number of bits that grows with the squarings of its
  * recursion, which no capacity fixed beforehand bounds for any finite
- * coordinates, so each takes the limbs it holds */
+ * coordinates, so each takes the limbs it holds. The arena is its own
+ * (#dyadic_ctx_init) or the arena of a caller, whose arithmetic the
+ * expansions then follow, as a filter, expansions or #DyadicWide
+ * (#dyadic_ctx_of_arena) */
 typedef struct
 {
-  ArcsegArena arena;
+  ArcsegArena own;     /**< The arena #dyadic_ctx_init sets */
+  ArcsegArena *arena;  /**< The arena the expansions are taken from */
   bool wide;
   bool filter;         /**< Doubles carrying a bound on their error, a sign
                             the bound cannot tell marking the arena unsafe */
@@ -858,18 +854,85 @@ typedef struct
   const DyadicWide *p, *q;
 } WideFrac;
 
+/**
+ * @brief A polynomial of degree at most 4, its coefficients exact, the
+ * lowest first, @p deg -1 for the zero polynomial
+ */
+typedef struct
+{
+  int deg;
+  const DyadicWide *c[5];
+} WidePoly;
+
+extern const DyadicWide *wide_poly_value_at(DyadicWideArena *ar,
+  const WidePoly *p, const WideFrac *x);
+extern int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
+  const WideFrac *x);
+
+/**
+ * @brief The foot of the normal from a point (x, y, z) to an ellipsoid of
+ * semi-major axis a and squared eccentricity e^2, read in w = p tan(lat),
+ * p = sqrt(x^2 + y^2): the root w >= |z| of the quartic
+ * f(w) = (w - |z|)^2 (p^2 + (1 - e^2) w^2) - a^2 e^4 w^2, every coefficient
+ * exact, and a bracket of that root, f(lo) <= 0 <= f(hi)
+ * @details For w > |z| > 0, f(w) / w^2 = (1 - |z| / w)^2 (p^2 + (1 - e^2) w^2)
+ * - a^2 e^4 rises strictly from -a^2 e^4, so the root is unique there,
+ * inside the evolute too, and it is the foot in the quadrant of the point
+ */
+typedef struct
+{
+  DyadicWideArena *ar;      /**< The memory of the values below */
+  const DyadicWide *p2;     /**< x^2 + y^2 */
+  const DyadicWide *z;      /**< |z| */
+  const DyadicWide *k;      /**< 1 - e^2 */
+  const DyadicWide *a2e4;   /**< a^2 e^4 */
+  WidePoly quartic;         /**< The quartic, expanded */
+  const DyadicWide *lo, *hi; /**< The bracket of the root */
+  bool newton;              /**< Whether the next narrowing steps by Newton */
+} EcefFoot;
+
+extern void ecef_foot_init(DyadicWideArena *ar, double x, double y,
+  double z, double a, double e2, EcefFoot *f);
+extern int ecef_foot_sign(EcefFoot *f, const DyadicWide *w);
+extern void ecef_foot_narrow(EcefFoot *f);
+extern bool ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z,
+  double a, double e2, double *result);
+extern bool ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
+  double *result);
+extern bool ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2,
+  double a, double *result);
+
 /* -1, 0 or 1 where a < b, a = b or a > b */
 static inline int
 wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
 {
   return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
 }
+
+/* True where a fraction lies strictly inside (lo, hi) (#wide_frac_cmp) */
+static inline bool
+wide_frac_inside(DyadicWideArena *ar, const WideFrac *f, const WideFrac *lo,
+  const WideFrac *hi)
+{
+  return wide_frac_cmp(ar, f, lo) > 0 && wide_frac_cmp(ar, f, hi) < 0;
+}
+extern bool
+frac_convergent_find(long double approx, int64 qmax,
+  bool (*test)(const void *arg, int64 h, int64 k), const void *arg,
+  int64 *p, int64 *q);
 extern bool
 wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
   long double approx, int64 qmax, int64 *p, int64 *q);
+extern WideFrac wide_frac_of_int64(DyadicWideArena *ar, int64 p, int64 q);
+extern WideFrac wide_frac_make(DyadicWideArena *ar, const DyadicWide *p,
+  const DyadicWide *q);
+extern WideFrac wide_frac_offset(DyadicWideArena *ar, int64 m, double half,
+  int64 d);
 extern double dyadic_wide_approx_bound(const DyadicWide *a, double *err);
 extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
   const uint64 *mag, int nlimbs, int exp);
+extern bool dyadic_wide_sqrt_exact(DyadicWideArena *ar, const DyadicWide *a,
+  DyadicWide **r);
 extern bool ddb_of_wide(const DyadicWide *a, DDBound *r);
 extern bool ddb_set_int64(int64 x, DDBound *r);
 
@@ -877,6 +940,7 @@ extern double
 dyadic_wide_frexp(const DyadicWide *a, int *exp);
 extern double
 dyadic_wide_approx(const DyadicWide *a);
+extern double wide_frac_approx(const WideFrac *x);
 extern DyadicWide *
 square_products_wide(DyadicWideArena *ar, const double *left,
   const double *right, const double *factor, int n);
@@ -1029,6 +1093,8 @@ extern void
 dyadic_ctx_init(DyadicCtx *ctx, bool wide);
 extern void
 dyadic_ctx_free(DyadicCtx *ctx);
+extern void
+dyadic_ctx_of_arena(DyadicCtx *ctx, ArcsegArena *arena);
 extern int
 dx_sign(DyadicCtx *ctx, DyadicX a);
 extern ArcsegFilter
@@ -1752,6 +1818,30 @@ nearest_double_search_exact(double c, NearestBitsSide side, void *arg)
   return result;
 }
 
+/**
+ * @brief Return the double nearest a value of sign @p sign whose magnitude
+ * @p side reads exactly, a tie going to the even double
+ * @details A sign 0 is the positive zero. Otherwise the magnitude is searched
+ * from that of the candidate (#nearest_double_search_exact), a candidate that
+ * is not a number read as the largest double, and given the sign; a
+ * magnitude that rounds to zero is the positive zero
+ * @param[in] sign Sign of the value
+ * @param[in] c Candidate
+ * @param[in] side,arg The side of the magnitude and its argument
+ */
+static inline double
+nearest_double_signed_exact(int sign, double c, NearestBitsSide side,
+  void *arg)
+{
+  if (sign == 0)
+    return 0.0;
+  c = isnan(c) ? DBL_MAX : fabs(c);
+  double result = nearest_double_search_exact(c, side, arg);
+  if (result == 0.0)
+    return 0.0;
+  return (sign < 0) ? - result : result;
+}
+
 /* A value 0 of an arena with room for @p n limbs */
 static inline DyadicWide *
 dyadic_wide_alloc(DyadicWideArena *ar, int n)
@@ -2015,13 +2105,18 @@ arcseg_f_mul(ArcsegFilter a, ArcsegFilter b)
   return r;
 }
 
-/* Multiplied by a power of two, which scales the error without a rounding */
+/* Multiplied by a power of two, which scales the value and the error without
+ * a rounding but below the range of normal doubles, where a power below one
+ * loses less than DBL_MIN to each, which the bound then carries, unless the
+ * value is exactly zero, as #arcseg_f_mul reads it */
 static inline ArcsegFilter
 arcseg_f_scale(ArcsegFilter a, double k)
 {
   ArcsegFilter r;
   r.v = a.v * k;
   r.e = a.e * fabs(k);
+  if (fabs(k) < 1.0 && ! (a.v == 0.0 && a.e == 0.0))
+    r.e += 4.0 * DBL_MIN;
   return r;
 }
 
@@ -2041,7 +2136,7 @@ arcseg_f_sign(ArcsegFilter a)
 static inline bool
 dyadic_ctx_unsafe(const DyadicCtx *ctx)
 {
-  return ! ctx->wide && ctx->arena.unsafe;
+  return ! ctx->wide && ctx->arena->unsafe;
 }
 
 /* The difference of two doubles, exactly */
@@ -2065,7 +2160,7 @@ dx_diff(DyadicCtx *ctx, double a, double b)
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_diff(&ctx->arena, a, b);
+    r.x = arcseg_x_diff(ctx->arena, a, b);
     return r;
   }
   r.w = dyadic_wide_sub(&ctx->warena, dyadic_wide_of_double(&ctx->warena, a),
@@ -2118,7 +2213,7 @@ dx_add(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_add(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_add(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_add(&ctx->warena, a.w, b.w);
@@ -2140,11 +2235,16 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
     r.d.hi = a.d.hi * k;
     r.d.lo = a.d.lo * k;
     r.d.e = a.d.e * fabs(k);
+    /* A power below one may round below the range of normal doubles, an
+     * absolute loss the bound carries as #ddb_mul carries its own, an exact
+     * zero excepted */
+    if (fabs(k) < 1.0 && ! ddb_is_zero(a.d))
+      r.d.e += DDB_TINY;
     return r;
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_scale(&ctx->arena, a.x, k);
+    r.x = arcseg_x_scale(ctx->arena, a.x, k);
     return r;
   }
   int e;
@@ -2189,7 +2289,7 @@ dx_mul(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_mul(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_mul(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_mul(&ctx->warena, a.w, b.w);

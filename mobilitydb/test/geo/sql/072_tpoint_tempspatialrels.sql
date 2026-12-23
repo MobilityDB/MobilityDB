@@ -321,6 +321,14 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
 SELECT tDwithin(tgeompoint '[Point(5 1e-7)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 0);
 SELECT tDwithin(tgeompoint '[Point(5 1.0000000000001)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
 SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+-- A point that is constant between its instants reads the distance at each one:
+-- in 3D for two arguments in 3D, and on the arcs of a curve
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02}', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;[Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02, Point(0 0 2)@2001-01-03]', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0,1 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02, Point(0 0)@2001-01-03}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;{[Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02], [Point(0 6)@2001-01-03, Point(0 6)@2001-01-04]}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
 -- A point at rest whose distance to another exceeds the bound by less than half
 -- a unit in the last place of the bound, then moving away: never within, and
 -- within at the next double from the crossing before it comes to rest
@@ -521,4 +529,53 @@ SELECT tDwithin(tgeogpoint '[Point(-1 -0.0001)@2001-01-01, Point(1 -0.0001)@2001
 SELECT tDwithin(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', 50000);
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, true);
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, false);
+
+-------------------------------------------------------------------------------
+-- tDwithin of a temporal point with linear interpolation and a geometry, both
+-- in 3D
+-------------------------------------------------------------------------------
+
+-- The geometry is above the point by more than the distance
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 100,10 0 100)', 2);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'MultiPoint((3 0 100),(7 0 100))', 2);
+SELECT tDwithin(geometry 'Polygon((0 -1 100,10 -1 100,10 1 100,0 1 100,0 -1 100))', tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', 2);
+-- The point rises towards a line and a polygon and leaves them, and touches the
+-- distance of a line at one instant
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 2);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(3 -4 5,3 4 5)', 3);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Polygon((-9 -9 5,9 -9 5,9 9 5,-9 9 5,-9 -9 5))', 2);
+-- Above the hole of a polygon, the point is farther than the distance
+SELECT tDwithin(tgeompoint '[Point(-1 5 1)@2001-01-01, Point(11 5 1)@2001-01-13]', geometry 'Polygon((0 0 0,10 0 0,10 10 0,0 10 0,0 0 0),(3 3 0,3 7 0,7 7 0,7 3 0,3 3 0))', 1);
+-- A sloped polygon, a TIN, and a collection
+SELECT tDwithin(tgeompoint '[Point(-5 4 5)@2001-01-01, Point(15 4 5)@2001-01-21]', geometry 'Polygon((0 0 0,8 0 6,8 8 6,0 8 0,0 0 0))', 1);
+SELECT tDwithin(tgeompoint '[Point(1 1 -5)@2001-01-01, Point(1 1 5)@2001-01-11]', geometry 'TIN Z (((0 0 0,8 0 0,0 8 0,0 0 0)),((0 0 0,8 0 0,0 0 8,0 0 0)))', 1);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 20)@2001-01-21]', geometry 'GeometryCollection(Point(0 1 3),Linestring(0 -4 8,0 4 8),Polygon((-9 -9 15,9 -9 15,9 9 15,-9 9 15,-9 -9 15)))', 1);
+-- Inside a closed surface the point is far from it, inside a solid it is not
+SELECT tDwithin(tgeompoint '[Point(-8 2 2)@2001-01-01, Point(12 2 2)@2001-01-21]', geometry 'PolyhedralSurface Z (((0 0 0,0 4 0,4 4 0,4 0 0,0 0 0)),((0 0 0,0 4 0,0 4 4,0 0 4,0 0 0)),((0 0 0,4 0 0,4 0 4,0 0 4,0 0 0)),((4 4 4,0 4 4,0 0 4,4 0 4,4 4 4)),((4 4 4,4 0 4,4 0 0,4 4 0,4 4 4)),((4 4 4,4 4 0,0 4 0,0 4 4,4 4 4)))', 0.5);
+SELECT tDwithin(tgeompoint '[Point(-8 2 2)@2001-01-01, Point(12 2 2)@2001-01-21]', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'), 0.5);
+-- The point passes within the distance of the faces of the solid between two
+-- microseconds
+SELECT tDwithin(tgeompoint '[Point(-1 2 2)@2001-01-01 00:00:00, Point(6 2 2)@2001-01-01 00:00:03]', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'), 0.0000001);
+-- Sequence set, exclusive bound, one instant, point at rest
+SELECT tDwithin(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(0 0 2)@2001-01-02], [Point(0 0 2)@2001-01-04, Point(0 0 0)@2001-01-05]}', geometry 'Linestring(0 0 3,1 0 3)', 2);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 2)@2001-01-03)', geometry 'Linestring(0 -4 5,0 4 5)', 3);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01]', geometry 'Linestring(0 0 1,1 0 1)', 1);
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 0)@2001-01-02]', geometry 'Linestring(0 0 1,1 0 1)', 1);
+/* Errors */
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(5 0 10)@2001-01-11]', geometry 'CircularString(0 0 5,2 2 5,4 0 5)', 1);
+
+-------------------------------------------------------------------------------
+-- tIntersects and tDisjoint of a temporal point with linear interpolation and a
+-- geometry, both in 3D
+-------------------------------------------------------------------------------
+
+-- The point meets the geometry at one instant, along a part of it, or not at all
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)');
+SELECT tIntersects(geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))', tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]');
+SELECT tIntersects(tgeompoint '[Point(-5 0 5)@2001-01-01, Point(5 0 5)@2001-01-11]', geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))');
+SELECT tIntersects(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+SELECT tDisjoint(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 0);
+-- An instant between two microseconds is dated at the first of them
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00, Point(0 0 3)@2001-01-01 00:00:00.000002]', geometry 'Linestring(0 -1 1,0 1 1)');
 

@@ -1098,7 +1098,7 @@ SELECT ST_AsText(convexHull(tcbuffer '[Cbuffer(Point(1 1), 0)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Topological operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,stbox,tcbuffer} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tcbuffer} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
@@ -1121,9 +1121,9 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Position operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{stbox,tcbuffer} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tcbuffer} → boolean
-{stbox,tcbuffer} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tcbuffer} → boolean
-{tstzspan,stbox,tcbuffer} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tcbuffer} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
@@ -1166,7 +1166,7 @@ SELECT expandSpace(tcbuffer '[Cbuffer(Point(1 1), 0.5)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 				<para>Return the smallest distance ever</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{geo,cbuffer,tcbuffer,stbox} |=| {geo,cbuffer,tcbuffer,stbox} → float
+{geo,base,ttype,stbox} |=| {geo,base,ttype,stbox} → float
 </programlisting>
 				<para>The operator <varname>|=|</varname> that can be used for doing nearest neightbor searches using a GiST or an SP-GiST index (see <xref linkend="ttype_indexing"/>).</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1183,7 +1183,7 @@ SELECT tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 				<para>Return the instant of the first temporal circular buffer at which the two arguments are at the nearest distance</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-nearestApproachInstant({geo,cbuffer,tcbuffer},{geo,cbuffer,tcbuffer}) → tcbuffer
+nearestApproachInstant({geo,base,ttype},{geo,base,ttype}) → tcbuffer
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asText(nearestApproachInstant(tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01-01,
@@ -1199,7 +1199,7 @@ SELECT asText(nearestApproachInstant(tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01
 				<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 				<para>Return the line connecting the nearest approach point between the two arguments</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-shortestLine({geo,cbuffer,tcbuffer},{geo,cbuffer,tcbuffer}) → geometry
+shortestLine({geo,base,ttype},{geo,base,ttype}) → geometry
 </programlisting>
 				<para>The function will only return the first line that it finds if there are more than one</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1216,8 +1216,8 @@ SELECT ST_AsText(shortestLine(tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal distance</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{geo,cbuffer} &lt;-&gt; tcbuffer → tfloat
-tcbuffer &lt;-&gt; {geo,cbuffer,tcbuffer} → tfloat
+{geo,base} &lt;-&gt; tcbuffer → tfloat
+tcbuffer &lt;-&gt; {geo,base,ttype} → tfloat
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
@@ -1269,18 +1269,18 @@ SELECT minDistance(ARRAY[tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>aTouches</varname></primary></indexterm>
 				<para>Ever and always relationships</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-eContains({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-aContains({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-eCovers({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-aCovers({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-eDisjoint({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-aDisjoint({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-eDwithin({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer},float) → boolean
-aDwithin({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer},float) → boolean
-eIntersects({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-aIntersects({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-eTouches({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
-aTouches({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → boolean
+eContains({geometry,base,ttype},{geometry,base,ttype}) → boolean
+aContains({geometry,base,ttype},{geometry,base,ttype}) → boolean
+eCovers({geometry,base,ttype},{geometry,base,ttype}) → boolean
+aCovers({geometry,base,ttype},{geometry,base,ttype}) → boolean
+eDisjoint({geometry,base,ttype},{geometry,base,ttype}) → boolean
+aDisjoint({geometry,base,ttype},{geometry,base,ttype}) → boolean
+eDwithin({geometry,base,ttype},{geometry,base,ttype},float) → boolean
+aDwithin({geometry,base,ttype},{geometry,base,ttype},float) → boolean
+eIntersects({geometry,base,ttype},{geometry,base,ttype}) → boolean
+aIntersects({geometry,base,ttype},{geometry,base,ttype}) → boolean
+eTouches({geometry,base,ttype},{geometry,base,ttype}) → boolean
+aTouches({geometry,base,ttype},{geometry,base,ttype}) → boolean
 </programlisting>
 				<para>The <emphasis>ever</emphasis> and <emphasis>always</emphasis> relationships determine whether the topological or distance relationship is ever or always satisfied (see <xref linkend="ever_always_comparison"/>) and return a <varname>boolean</varname></para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1311,12 +1311,12 @@ SELECT eIntersects(tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 				<para>Spatiotemporal relationships</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tContains({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → tbool
-tCovers({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → tbool
-tDisjoint({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → tbool
-tDwithin({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer},float) → tbool
-tIntersects({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → tbool
-tTouches({geometry,cbuffer,tcbuffer},{geometry,cbuffer,tcbuffer}) → tbool
+tContains({geometry,base,ttype},{geometry,base,ttype}) → tbool
+tCovers({geometry,base,ttype},{geometry,base,ttype}) → tbool
+tDisjoint({geometry,base,ttype},{geometry,base,ttype}) → tbool
+tDwithin({geometry,base,ttype},{geometry,base,ttype},float) → tbool
+tIntersects({geometry,base,ttype},{geometry,base,ttype}) → tbool
+tTouches({geometry,base,ttype},{geometry,base,ttype}) → tbool
 </programlisting>
 				<para>The <emphasis>temporal</emphasis> relationships compute the topological or distance relationship at each instant and result in a <varname>tbool</varname>. A circular buffer covers an area, so every relationship is declared in both directions and between two temporal circular buffers, which is what distinguishes this family from the moving-point ones.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1370,7 +1370,7 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 				<para>Ever and always comparisons</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tcbuffer,cbuffer} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {tcbuffer,cbuffer} → boolean
+{ttype,base} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {ttype,base} → boolean
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
@@ -1430,8 +1430,9 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
 				<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 				<para>Temporal comparisons</para>
+				<para>Two temporal circular buffers are equal at an instant where their centres are equal and their radii are equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tcbuffer,cbuffer} {#=, #&lt;&gt;} {tcbuffer,cbuffer} → tbool
+{ttype,base} {#=, #&lt;&gt;} {ttype,base} → tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,

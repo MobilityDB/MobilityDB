@@ -411,7 +411,10 @@ h3_vertex_point_lonlat(H3Index vertex, double *lon, double *lat)
     return true;
   /* The error the library gives an index that is not a vertex */
   LatLng ll;
-  ensure_h3_success(vertexToLatLng(vertex, &ll));
+  if (ensure_h3_success(vertexToLatLng(vertex, &ll)))
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The library reads the vertex %llx that decision D8 refuses",
+      (unsigned long long) vertex);
   return false;
 }
 
@@ -430,7 +433,10 @@ h3_cell_boundary_lonlat(H3Index cell, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a cell */
     CellBoundary bnd;
-    ensure_h3_success(cellToBoundary(cell, &bnd));
+    if (ensure_h3_success(cellToBoundary(cell, &bnd)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the cell %llx that decision D8 refuses",
+        (unsigned long long) cell);
     return -1;
   }
   for (int i = 0; i < n; i++)
@@ -453,7 +459,10 @@ h3_edge_boundary_lonlat(H3Index edge, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a directed edge */
     CellBoundary bnd;
-    ensure_h3_success(directedEdgeToBoundary(edge, &bnd));
+    if (ensure_h3_success(directedEdgeToBoundary(edge, &bnd)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the directed edge %llx that decision D8 refuses",
+        (unsigned long long) edge);
     return -1;
   }
   for (int i = 0; i < n; i++)
@@ -478,7 +487,10 @@ h3_cell_center_lonlat(H3Index cell, double *lon, double *lat)
   {
     /* The error the library gives an index that is not a cell */
     LatLng ll;
-    ensure_h3_success(cellToLatLng(cell, &ll));
+    if (ensure_h3_success(cellToLatLng(cell, &ll)))
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "The library reads the cell %llx that decision D8 refuses",
+        (unsigned long long) cell);
     return false;
   }
   h3_recipe_lonlat(&r, lon, lat);
@@ -1048,28 +1060,6 @@ h3_point_cell(double lon, double lat, bool geodetic, int32 resolution)
   double d[3];
   h3_lonlat_vector(lon, lat, d);
   return h3_cell_around(c0, lon, lat, d, NULL);
-}
-
-/**
- * @brief Return the length in degrees of the path between two positions
- * @details The path is the straight line in longitude and latitude for a
- * planar point and the great-circle arc for a geodetic one.
- * @param[in] lon1,lat1,lon2,lat2 Positions in degrees
- * @param[in] geodetic True when the positions are geodetic
- */
-double
-h3_segment_length_deg(double lon1, double lat1, double lon2, double lat2,
-  bool geodetic)
-{
-  if (! geodetic)
-  {
-    double dlon = lon2 - lon1, dlat = lat2 - lat1;
-    return sqrt(dlon * dlon + dlat * dlat);
-  }
-  GEOGRAPHIC_POINT g1, g2;
-  geographic_point_init(lon1, lat1, &g1);
-  geographic_point_init(lon2, lat2, &g2);
-  return rad2deg(sphere_distance(&g1, &g2));
 }
 
 /**

@@ -477,9 +477,10 @@ spatialrel_datum_geo_geo(Datum d1, Datum d2, SpatialRelOp op, double dist,
  * the test answers for the geometry the relationship reads without building
  * it. The ever form of a containment of the traversed area, which asks it of
  * one element of a collection, only needs the boxes to overlap, as does any
- * containment where a box may not be exact: a box read off a circular arc is
- * computed from its centre, so only the box of a temporal point and that of a
- * geometry that cannot carry an arc are compared for containment. The boxes
+ * containment where a box may not be exact: the box of a circular arc is
+ * padded past its extent (#lw_arc_calculate_gbox_cartesian_2d), so only the
+ * box of a temporal point and that of a geometry that cannot carry an arc
+ * (#gserialized_may_have_arc) are compared for containment. The boxes
  * are compared on the dimensions the relationship reads: the intersection and
  * the distance read Z where both operands carry it, and the containments and
  * the meeting of the interiors are read in the plane, so a separation in Z
@@ -513,11 +514,8 @@ spatialrel_tgeo_geo_box(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (op == SREL_COVERS)
   {
-    uint32_t type = gserialized_get_type(gs);
-    bool exact = tpoint_type(temp->temptype) && type != CIRCSTRINGTYPE &&
-      type != COMPOUNDTYPE && type != CURVEPOLYTYPE &&
-      type != MULTICURVETYPE && type != MULTISURFACETYPE &&
-      type != COLLECTIONTYPE;
+    bool exact = tpoint_type(temp->temptype) &&
+      ! gserialized_may_have_arc(gs);
     if (exact && ! (invert && ever))
       return invert ? contains_stbox_stbox(&box2, &box1) :
         contains_stbox_stbox(&box1, &box2);
@@ -599,81 +597,6 @@ spatialrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
 }
 
 /*****************************************************************************/
-
-/**
- * @brief Generic spatial relationship for the trajectory or traversed area
- * of two temporal geometries
- * @param[in] temp1,temp2 Temporal geos
- * @param[in] param Parameter
- * @param[in] func PostGIS function to be called
- * @param[in] numparam Number of parameters of the function
- * @errval -1
- * @note When the traversed area of the first argument is a geometry
- * collection, the function iterates for each geometry of the collection and
- * returns when the function is true for one of them.
- */
-int
-spatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
-  Datum param, varfunc func, int numparam)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_tspatial_tspatial(temp1, temp2))
-    return -1;
-
-  assert(numparam == 2 || numparam == 3);
-  GSERIALIZED *trav1 = tpoint_type(temp1->temptype) ?
-    tpoint_trajectory(temp1, UNARY_UNION_NO) :
-    tgeo_traversed_area(temp1, UNARY_UNION_NO);
-  GSERIALIZED *trav2 = tpoint_type(temp2->temptype) ?
-    tpoint_trajectory(temp2, UNARY_UNION_NO) :
-    tgeo_traversed_area(temp2, UNARY_UNION_NO);
-  Datum dtrav1;
-  Datum dtrav2 = PointerGetDatum(trav2);
-  Datum result;
-
-  /* Call the function on the whole traversed area if it is not a collection */
-  if (gserialized_get_type(trav1) != COLLECTIONTYPE)
-  {
-    dtrav1 = PointerGetDatum(trav1);
-    if (numparam == 2)
-    {
-      datum_func2 func2 = (datum_func2) func;
-      result = func2(dtrav1, dtrav2);
-    }
-    else /* numparam == 3 */
-    {
-      datum_func3 func3 = (datum_func3) func;
-      result = func3(dtrav1, dtrav2, param);
-    }
-    pfree(DatumGetPointer(dtrav1)); 
-    pfree(DatumGetPointer(dtrav2));
-    return result ? 1 : 0;
-  }
-
-  /* Call the function for each trapezoid in the collection */
-  LWCOLLECTION *coll = lwgeom_as_lwcollection(lwgeom_from_gserialized(trav1));
-  bool found = false;
-  for (uint32_t i = 0; i < coll->ngeoms && ! found; i++)
-  {
-    const LWGEOM *elem = lwcollection_getsubgeom((LWCOLLECTION *) coll, i);
-    dtrav1 = PointerGetDatum(geo_serialize(elem));
-    if (numparam == 2)
-    {
-      datum_func2 func2 = (datum_func2) func;
-      result = func2(dtrav1, dtrav2);
-    }
-    else /* numparam == 3 */
-    {
-      datum_func3 func3 = (datum_func3) func;
-      result = func3(dtrav1, dtrav2, param);
-    }
-    pfree(DatumGetPointer(dtrav1));
-    /* We cannot lwgeom_free((LWGEOM *) coll); */
-    found = DatumGetBool(result);
-  }
-  pfree(trav1); pfree(trav2);
-  return found ? 1 : 0;
-}
 
 /*****************************************************************************/
 
@@ -1451,10 +1374,8 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * boxes keeps the pairs the boxes separate off the paths below, which is
    * what a join over a geometry column pays on most of its pairs, and is the
    * prefilter #ea_dwithin_tgeo_geo carries before its own native path.
-   * Restricted to planar 2D operands on both sides: this relationship is 2D
-   * for a temporal point, which resolves it through a 2D covers, whereas the
-   * box comparison runs on every dimension the two boxes share and would
-   * answer on a Z separation the relationship ignores. */
+   * Restricted to planar 2D operands on both sides, as the box comparison
+   * runs on every dimension the two boxes share. */
   if (! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
       ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
@@ -1463,6 +1384,19 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     if (geo_set_stbox(gs, &box_geom) &&
         ! overlaps_stbox_stbox(&box_geom, &box_temp))
       return 1;
+  }
+
+  /* Temporal point case in 3D: the covers of the case below is in 2D, so the
+   * intersection at each instant is read instead */
+  if (tpoint_type(temp->temptype) && MEOS_FLAGS_GET_Z(temp->flags) &&
+      FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *inter = tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
+    if (! inter)
+      return -1;
+    result = ever_eq_temporal_base(inter, BoolGetDatum(false));
+    pfree(inter);
+    return result;
   }
 
   /* Temporal point case: "ever disjoint" reduces to "not always covered". */
@@ -2583,6 +2517,19 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   {
     return spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
       INVERT_NO, EVER);
+  }
+
+  /* ALWAYS, for a point moving in 3D against a geometry in 3D */
+  if (dist > 0.0 && temp->temptype == T_TGEOMPOINT &&
+      temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *dw = tpoint_linear_dwithin_geom3d(temp, gs, dist);
+    if (! dw)
+      return -1;
+    int result = always_eq_temporal_base(dw, BoolGetDatum(true));
+    pfree(dw);
+    return result;
   }
 
   /* ALWAYS */

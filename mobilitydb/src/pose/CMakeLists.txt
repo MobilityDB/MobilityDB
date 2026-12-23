@@ -38,3 +38,4 @@ add_library(pg_pose OBJECT
   tposechain_distance.c
   tposechain_spatialrels.c
   )
+target_link_libraries(pg_pose PRIVATE mobilitydb_headers)

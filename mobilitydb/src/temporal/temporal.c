@@ -80,6 +80,8 @@ void
 _PG_init(void)
 {
   /* elog(WARNING, "This is MobilityDB."); */
+  /* First, so that the rest of the initialization can use MEOS */
+  mobilitydb_init_handlers();
   mobilitydb_init();
   return;
 }
@@ -581,9 +583,6 @@ Tsequenceset_constructor_gaps(PG_FUNCTION_ARGS)
   if (PG_NARGS() > 3 && ! PG_ARGISNULL(3))
     interp = input_interp_string(fcinfo, 3);
 
-  /* Store fcinfo into a global variable */
-  /* Needed for the distance function for temporal geography points */
-  store_fcinfo(fcinfo);
   /* Extract the array of instants */
   int count;
   TInstant **instants = (TInstant **) temparr_extract(array, &count);
@@ -940,7 +939,8 @@ Tinstant_value(PG_FUNCTION_ARGS)
 {
   TInstant *inst = PG_GETARG_TINSTANT_P(0);
   /* Ensure the validity of the arguments */
-  ensure_temporal_isof_subtype((Temporal *) inst, TINSTANT);
+  if (! ensure_temporal_isof_subtype((Temporal *) inst, TINSTANT))
+    PG_RETURN_NULL();
 
   Datum result = tinstant_value(inst);
   PG_FREE_IF_COPY(inst, 0);
@@ -1510,9 +1510,6 @@ Temporal_stops(PG_FUNCTION_ARGS)
   if (PG_NARGS() > 2)
     maxdist = PG_GETARG_FLOAT8(i++);
   Interval *minduration = PG_GETARG_INTERVAL_P(i);
-  /* Store fcinfo into a global variable */
-  /* Needed for the distance function for temporal geography points */
-  store_fcinfo(fcinfo);
   TSequenceSet *result = temporal_stops(temp, maxdist, minduration);
   PG_FREE_IF_COPY(temp, 0);
   if (! result)
@@ -1897,7 +1894,11 @@ Temporal_unnest_ext(FunctionCallInfo fcinfo, temporal_unnest_fn unnest)
       MemoryContextSwitchTo(funcctx->multi_call_memory_ctx);
     /* Get input parameters */
     Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-    ensure_nonlinear_interp(temp->flags);
+    if (! ensure_nonlinear_interp(temp->flags))
+    {
+      MemoryContextSwitchTo(oldcontext);
+      SRF_RETURN_DONE(funcctx);
+    }
     /* Create function state */
     TempUnnestState *state = palloc0(sizeof(TempUnnestState));
     state->spansets = unnest(temp, &state->values, &state->count);

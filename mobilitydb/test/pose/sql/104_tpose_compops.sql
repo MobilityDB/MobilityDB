@@ -66,6 +66,19 @@ SELECT tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-
 SELECT tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #<> tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]';
 SELECT tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}' #<> tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}';
 
+-- Two segments meet where their positions and their angles are one, at the
+-- microsecond nearest to that instant
+SELECT tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(3 0), 0.375)@2001-01-01 00:00:00.000002]' #= tpose '[Pose(Point(1 -2), 0.25)@2001-01-01 00:00:00, Pose(Point(1 4), -0.125)@2001-01-01 00:00:00.000002]';
+SELECT tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(3 0), 0.375)@2001-01-01 00:00:00.000002]' #= tpose '[Pose(Point(1 -2), 0.25)@2001-01-01 00:00:00, Pose(Point(1 4), -0.12500000000000003)@2001-01-01 00:00:00.000002]';
+SELECT tpose '[Pose(Point(1 1), 3)@2001-01-01, Pose(Point(1 1), -3)@2001-01-03]' #= tpose '[Pose(Point(1 1), -3)@2001-01-01, Pose(Point(1 1), 3)@2001-01-03]';
+-- Two 3D segments meet where their positions and their rotations are one;
+-- standing at one position, where their turns reach one rotation at once
+SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(3 0 0), 0, 0, 0, 1)@2001-01-01 00:00:00.000002]' #= tpose '[Pose(Point Z(1 -2 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 4 0), 0, 0, 0, 1)@2001-01-01 00:00:00.000002]';
+SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(3 0 0), 0, 0, 0, 1)@2001-01-01 00:00:00.000002]' #= tpose '[Pose(Point Z(1 -2 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 4 0), 1e-9, 0, 0, 1)@2001-01-01 00:00:00.000002]';
+SELECT tpose '[Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-01, Pose(Point Z(1 1 1), 0, 1, 0, 0)@2001-01-03]' #= tpose '[Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)@2001-01-01, Pose(Point Z(1 1 1), 0.5, 0.5, -0.5, -0.5)@2001-01-03]';
+SELECT tpose '[Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-01, Pose(Point Z(1 1 1), 0, 0, 0, 1)@2001-01-03]' #= tpose '[Pose(Point Z(1 1 1), 0, 0, 0, 1)@2001-01-01, Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-03]';
+SELECT tpose '[Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-01, Pose(Point Z(1 1 1), 0, 0, 0, 1)@2001-01-03]' ?= tpose '[Pose(Point Z(1 1 1), 0, 0, 0, 1)@2001-01-01, Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-03]';
+
 /* Errors */
 SELECT tpose 'Pose(Point(1 1), 0.5)@2001-01-01' #= tpose 'SRID=3812;Pose(Point(1 1), 0.5)@2001-01-01';
 

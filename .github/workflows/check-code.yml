@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/check-code.yml'
       - '.github/actions/apt-resilient/**'
+      - 'contrib/**'
       - 'datagen/**'
       - 'doc/**'
       - 'h3-pg/**'
@@ -69,6 +70,15 @@ jobs:
         uses: actions/checkout@v7
       - name: Reject an @ingroup naming no @defgroup
         run: python3 tools/scripts/check_doxygen_groups.py
+
+  sql_immutable_check:
+    name: Every SQL function declares the volatility it needs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Reject a function whose volatility is not the one it needs
+        run: python3 tools/scripts/check_sql_immutable.py
 
   public_declared_check:
     name: Every public function has its prototype in an installed header

@@ -616,6 +616,27 @@ pointsegm_meet_coord(const double *start1, const double *end1,
 }
 
 /**
+ * @brief Return the fraction `F = p / q` at which coordinate @p k of the
+ * difference of two segments is 0, `p = start1 - start2` and
+ * `q = (start1 - start2) - (end1 - end2)`, exactly, its denominator positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] start1,end1 Coordinates of the ends of the first segment
+ * @param[in] start2,end2 Coordinates of the ends of the second segment
+ * @param[in] k A coordinate that changes sign strictly
+ * (#pointsegm_meet_coord)
+ */
+WideFrac
+pointsegm_meet_frac(DyadicWideArena *ar, const double *start1,
+  const double *end1, const double *start2, const double *end2, int k)
+{
+  const DyadicWide *p = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, start1[k]), start2[k], -1);
+  const DyadicWide *q = dyadic_wide_sub(ar, p, dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, end1[k]), end2[k], -1));
+  return wide_frac_make(ar, p, q);
+}
+
+/**
  * @brief Return in the last arguments the coordinates of the ends of two
  * temporal geometry point segments and their number
  */
@@ -680,27 +701,6 @@ tgeompointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
   if (k < 0)
     return false;
   return tnumbersegm_crossing(s1[k], e1[k], s2[k], e2[k], lower, upper, t);
-}
-
-/**
- * @brief Return 1 or 2 if two temporal geometry point segments intersect
- * during the period defined by the output timestamps, return 0 otherwise
- * @param[in] start1,end1 Values defining the first segment
- * @param[in] start2,end2 Values defining the second segment
- * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- */
-int
-tgeompointsegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
-{
-  assert(t1); assert(t2);
-  TimestampTz tps[2];
-  int result = tgeompointsegm_distance_turnpt(start1, end1, start2, end2,
-    (Datum) 0.0, lower, upper, tps, NULL, 2);
-  if (result)
-    *t1 = *t2 = tps[0];
-  return result;
 }
 
 /**
@@ -2966,7 +2966,7 @@ geomeas_tpointinst(const LWGEOM *geom)
  * function lwgeom_is_trajectory causes discrepancies with regression tests
  * due to the error message that varies across PostGIS versions.
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_trajectory(const LWGEOM *geom, bool hasz, bool discrete)
 {
   assert(geom->type != MULTIPOINTTYPE || geom->type != MULTILINETYPE);

@@ -74,12 +74,6 @@
   #include "rgeo/trgeo.h"
 #endif
 
-/*
- * Maximum length of an ESPG string to lookup
- * SRID_MAXIMUM is defined by PostGIS as 999999
- */
-#define MAX_AUTH_SRID_STR 12 /* EPSG:999999 */
-
 /*****************************************************************************
  * Generic functions
  *****************************************************************************/
@@ -925,7 +919,7 @@ tspatial_transf_pj(const Temporal *temp, int32_t srid_to, const LWPROJ *pj)
  * poses, which a geographic system does not have
  * @param[in] srid Target SRID, may be @p SRID_UNKNOWN
  */
-static bool
+pg_nodiscard static bool
 ensure_trgeometry_srid_planar(int32_t srid)
 {
   if (srid != SRID_UNKNOWN && srid_is_latlong(srid))

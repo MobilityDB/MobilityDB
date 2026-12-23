@@ -7,5 +7,10 @@ add_library(libpgcommon OBJECT
   shared_gserialized.c
   )
 
-# set_property(TARGET libpgcommon PROPERTY C_VISIBILITY_PRESET hidden)
-# set_property(TARGET libpgcommon PROPERTY POSITION_INDEPENDENT_CODE ON)
+# The part of PostGIS that runs in the PostgreSQL server
+target_link_libraries(libpgcommon PRIVATE
+  postgis_headers server_headers pgtypes_headers)
+# MobilityDB does not maintain these sources
+if(NOT MSVC)
+  target_compile_options(libpgcommon PRIVATE "-w")
+endif()

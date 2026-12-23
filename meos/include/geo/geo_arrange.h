@@ -110,6 +110,9 @@ extern bool point_segment_far_exact(double px, double py, double ax,
   double ay, double bx, double by, double d);
 extern void arrange_rings_free(MeosArray **rings, uint32_t nrings);
 extern Ival arr_segment_position(const Edge *s, Ival px, Ival py);
+extern void arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2);
+extern Ival arr_segarc_position(const Edge *s, Ival ccx, Ival ccy, Ival cr2,
+  bool smaller);
 extern void arr_cross_ivals(const Edge *p, const Edge *q, Ival *tp, Ival *tq,
   Ival *bx, Ival *by);
 

@@ -61,7 +61,7 @@
  * @brief Ensure a (tquadbin, tquadbin) operand pair is safe to combine —
  * both are the right temptype and are synchronisable.
  */
-extern bool ensure_valid_tquadbin_tquadbin(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tquadbin_tquadbin(const Temporal *temp1,
   const Temporal *temp2);
 
 /**
@@ -69,14 +69,12 @@ extern bool ensure_valid_tquadbin_tquadbin(const Temporal *temp1,
  * only for non-zero (quadbin cells are non-zero by construction; zero is the
  * canonical invalid sentinel).
  */
-extern bool ensure_valid_tquadbin_quadbin(const Temporal *temp, Quadbin cell);
+pg_nodiscard extern bool ensure_valid_tquadbin_quadbin(const Temporal *temp, Quadbin cell);
 
 /**
  * @brief Ensure a (tquadbin, tgeompoint) pair — used by the Web-Mercator
  * planar point bridges.
  */
-extern bool ensure_valid_tquadbin_tgeompoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /*****************************************************************************
  * Split of a temporal point by the cells it crosses (body in tquadbin_ops.c,

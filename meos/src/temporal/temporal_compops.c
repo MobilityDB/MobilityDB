@@ -48,6 +48,9 @@
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
+#if RGEO
+  #include "rgeo/trgeo.h"
+#endif
 
 /*****************************************************************************
  * Ever/always functions
@@ -462,6 +465,11 @@ ever_eq_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_temporal_temporal(temp1, temp2))
     return -1;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return eacomp_trgeometry_trgeometry(temp1, temp2, &datum2_eq, EVER);
+#endif /* RGEO */
   return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, EVER);
 }
 
@@ -478,6 +486,11 @@ ever_ne_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_temporal_temporal(temp1, temp2))
     return -1;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return eacomp_trgeometry_trgeometry(temp1, temp2, &datum2_ne, EVER);
+#endif /* RGEO */
   return eacomp_temporal_temporal(temp1, temp2, &datum2_ne, EVER);
 }
 
@@ -564,6 +577,11 @@ always_eq_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_temporal_temporal(temp1, temp2))
     return -1;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return eacomp_trgeometry_trgeometry(temp1, temp2, &datum2_eq, ALWAYS);
+#endif /* RGEO */
   return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, ALWAYS);
 }
 
@@ -580,6 +598,11 @@ always_ne_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_temporal_temporal(temp1, temp2))
     return -1;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return eacomp_trgeometry_trgeometry(temp1, temp2, &datum2_ne, ALWAYS);
+#endif /* RGEO */
   return eacomp_temporal_temporal(temp1, temp2, &datum2_ne, ALWAYS);
 }
 
@@ -2684,16 +2707,6 @@ always_overlaps_tbox_tnumber(const TBox *bbox, const Temporal *temp)
 }
 
 /**
- * @brief Return true, the overlap of the bounding boxes of two values whose
- * bounding box is their timestamptz span, at an instant both share
- */
-static Datum
-datum2_true(Datum value1 UNUSED, Datum value2 UNUSED, MeosType basetype UNUSED)
-{
-  return BoolGetDatum(true);
-}
-
-/**
  * @brief Return 1 if the values of two temporal values ever (or always) have
  * overlapping bounding boxes at an instant they share, 0 if not, and -1 on
  * error, as #eacomp_temporal_temporal answers an ever or always comparison
@@ -3838,6 +3851,11 @@ teq_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
         ! ensure_same_srid(tspatial_srid(temp1), tspatial_srid(temp2)) ||
         ! ensure_same_dimensionality(temp1->flags, temp2->flags)))
     return NULL;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return tcomp_trgeometry_trgeometry(temp1, temp2, &datum2_eq);
+#endif /* RGEO */
   return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
 }
 
@@ -3857,6 +3875,11 @@ tne_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
         ! ensure_same_srid(tspatial_srid(temp1), tspatial_srid(temp2)) ||
         ! ensure_same_dimensionality(temp1->flags, temp2->flags)))
     return NULL;
+#if RGEO
+  /* The value of a temporal rigid geometry is its placed body */
+  if (temp1->temptype == T_TRGEOMETRY)
+    return tcomp_trgeometry_trgeometry(temp1, temp2, &datum2_ne);
+#endif /* RGEO */
   return tcomp_temporal_temporal(temp1, temp2, &datum2_ne);
 }
 

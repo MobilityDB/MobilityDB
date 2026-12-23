@@ -63,31 +63,28 @@
 
 /* Validity functions */
 
-extern bool ensure_route_exists(int64 rid);
-extern bool ensure_valid_route(const GSERIALIZED *line, int32_t srid);
-extern bool ensure_valid_position(double pos);
-extern bool ensure_valid_tnpoint_npoint(const Temporal *temp,
+pg_nodiscard extern bool ensure_route_exists(int64 rid);
+pg_nodiscard extern bool ensure_valid_route(const GSERIALIZED *line, int32_t srid);
+pg_nodiscard extern bool ensure_valid_position(double pos);
+pg_nodiscard extern bool ensure_valid_tnpoint_npoint(const Temporal *temp,
   const Npoint *np);
-extern bool ensure_valid_tnpoint_npointset(const Temporal *temp, const Set *s);
-extern bool ensure_valid_tnpoint_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tnpoint_npointset(const Temporal *temp, const Set *s);
+pg_nodiscard extern bool ensure_valid_tnpoint_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tnpoint_stbox(const Temporal *temp, const STBox *box);
-extern bool ensure_valid_tnpoint_tnpoint(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tnpoint_stbox(const Temporal *temp, const STBox *box);
+pg_nodiscard extern bool ensure_valid_tnpoint_tnpoint(const Temporal *temp1,
   const Temporal *temp2);
 
-extern int tnpointsegm_intersection(Datum start1, Datum end1, Datum start2,
-  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
-  TimestampTz *t2);
+extern bool tnpointsegm_crossing(Datum start1, Datum end1, Datum start2,
+  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 
 extern bool common_rid_tnpoint_npoint(const Temporal *temp, const Npoint *np);
 extern bool common_rid_tnpoint_npointset(const Temporal *temp, const Set *s);
-extern bool common_rid_tnpoint_tnpoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Collinear functions */
 
 extern bool srid_matches_ways(int32_t srid);
-extern bool ensure_srid_ways(int32_t srid);
+pg_nodiscard extern bool ensure_srid_ways(int32_t srid);
 extern bool npoint_collinear(const Npoint *np1, const Npoint *np2,
   const Npoint *np3, TimestampTz t1, TimestampTz t2, TimestampTz t3);
 
@@ -136,7 +133,6 @@ extern Datum datum_npoint_round(Datum npoint, Datum size);
 
 /* Conversion functions */
 
-extern const LWLINE *route_line(int64 rid);
 extern const LWLINE *route_line_bound(int64 rid, double *bound,
   const double **fracs);
 extern void route_point_at(const POINTARRAY *pa, double length,

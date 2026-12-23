@@ -100,7 +100,7 @@ tpcbox_pcid_is_same(const TPCBox *box1, const TPCBox *box2)
  * #ensure_valid_tpcbox_tpcbox is what lets a box holding no coordinates meet a
  * box of any schema.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);
@@ -117,7 +117,7 @@ ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @note The reference systems are compared as they are stated, which is the
  * same strict equality #ensure_same_srid applies to the spatiotemporal box.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_srid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);
@@ -1685,13 +1685,16 @@ tpcbox_left(const TPCBox *box1, const TPCBox *box2)
   assert(ensure_valid_tpcbox_tpcbox(box1, box2));
   assert(ensure_has_X(T_TPCBOX, box1->flags));
   assert(ensure_has_X(T_TPCBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return stbox_left((const STBox *) box1, (const STBox *) box2);
 }
 
 /**
  * @ingroup meos_pointcloud_box_pos
  * @brief Return @p true if box1 is strictly left of box2 (X-axis)
- * @details Returns @p false if either box lacks the X dimension.
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @csqlfn #Left_tpcbox_tpcbox()
  */
 bool
@@ -1700,7 +1703,8 @@ left_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
       ! ensure_has_X(T_TPCBOX, box1->flags) ||
-      ! ensure_has_X(T_TPCBOX, box2->flags))
+      ! ensure_has_X(T_TPCBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return tpcbox_left(box1, box2);
 }
@@ -1717,12 +1721,16 @@ tpcbox_overleft(const TPCBox *box1, const TPCBox *box2)
   assert(ensure_valid_tpcbox_tpcbox(box1, box2));
   assert(ensure_has_X(T_TPCBOX, box1->flags));
   assert(ensure_has_X(T_TPCBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return stbox_overleft((const STBox *) box1, (const STBox *) box2);
 }
 
 /**
  * @ingroup meos_pointcloud_box_pos
  * @brief Return @p true if box1 does not extend to the right of box2
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @csqlfn #Overleft_tpcbox_tpcbox()
  */
 bool
@@ -1731,7 +1739,8 @@ overleft_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
       ! ensure_has_X(T_TPCBOX, box1->flags) ||
-      ! ensure_has_X(T_TPCBOX, box2->flags))
+      ! ensure_has_X(T_TPCBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return tpcbox_overleft(box1, box2);
 }
@@ -1748,12 +1757,16 @@ tpcbox_right(const TPCBox *box1, const TPCBox *box2)
   assert(ensure_valid_tpcbox_tpcbox(box1, box2));
   assert(ensure_has_X(T_TPCBOX, box1->flags));
   assert(ensure_has_X(T_TPCBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return stbox_right((const STBox *) box1, (const STBox *) box2);
 }
 
 /**
  * @ingroup meos_pointcloud_box_pos
  * @brief Return @p true if box1 is strictly right of box2 (X-axis)
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @csqlfn #Right_tpcbox_tpcbox()
  */
 bool
@@ -1762,7 +1775,8 @@ right_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
       ! ensure_has_X(T_TPCBOX, box1->flags) ||
-      ! ensure_has_X(T_TPCBOX, box2->flags))
+      ! ensure_has_X(T_TPCBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return tpcbox_right(box1, box2);
 }
@@ -1779,12 +1793,16 @@ tpcbox_overright(const TPCBox *box1, const TPCBox *box2)
   assert(ensure_valid_tpcbox_tpcbox(box1, box2));
   assert(ensure_has_X(T_TPCBOX, box1->flags));
   assert(ensure_has_X(T_TPCBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return stbox_overright((const STBox *) box1, (const STBox *) box2);
 }
 
 /**
  * @ingroup meos_pointcloud_box_pos
  * @brief Return @p true if box1 does not extend to the left of box2
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @csqlfn #Overright_tpcbox_tpcbox()
  */
 bool
@@ -1793,7 +1811,8 @@ overright_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
       ! ensure_has_X(T_TPCBOX, box1->flags) ||
-      ! ensure_has_X(T_TPCBOX, box2->flags))
+      ! ensure_has_X(T_TPCBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return tpcbox_overright(box1, box2);
 }

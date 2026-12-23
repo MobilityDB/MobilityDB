@@ -74,6 +74,16 @@ SELECT ST_AsText(round(point(posechain(ARRAY[pose(ST_Point(0,0), 0),
 -- The box spans every joint, not only the innermost one
 SELECT round(stbox(posechain(ARRAY[pose(ST_Point(0,0), 0),
   pose(ST_Point(1,0), pi()/2), pose(ST_Point(1,0), 0)])), 6);
+-- On the ellipsoid the inner link is a translation in metres along the
+-- East-North-Up axes of the outer one, read back into a position whose
+-- longitude, latitude and height are each the double nearest their exact
+-- value. At the origin the geocentric point is exact, (6379371, 0, 1000):
+-- 0.009041933530940724 is its latitude and 1234.0789057555978 its height,
+-- where one step of Bowring's formula reads 0.009041933530940726 and
+-- 1234.078905755654
+SELECT ST_X(p) = 0 AND ST_Y(p) = 0.009041933530940724 AND
+  ST_Z(p) = 1234.0789057555978
+FROM (SELECT point(pose(posechain 'SRID=4326;PoseChain(GeodPose(Point(0 0 0), 1, 0, 0, 0), Pose(Point(0 1000 1234), 1, 0, 0, 0))')) AS p) t;
 
 -------------------------------------------------------------------------------
 -- Accessors

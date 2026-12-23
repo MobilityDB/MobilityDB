@@ -50,6 +50,7 @@
 #include <meos.h>
 #include <meos_geo.h>
 #include <meos_internal.h>
+#include <meos_internal_geo.h>
 #if POINTCLOUD
   #include <meos_pointcloud.h>
   #include "pointcloud/tpc_boxops.h"
@@ -248,19 +249,19 @@ tbox_leaf_consistent(const void *key, const void *query, IndexSearchOp op)
   const TBox *q = (const TBox *) query;
   switch (op)
   {
-    case INDEX_CONTAINS:      return contains_tbox_tbox(k, q);
-    case INDEX_CONTAINED_BY:  return contains_tbox_tbox(q, k);
-    case INDEX_SAME:          return contains_tbox_tbox(k, q) && contains_tbox_tbox(q, k);
-    case INDEX_ADJACENT:      return adjacent_tbox_tbox(k, q);
-    case INDEX_OVERLAPS:      return overlaps_tbox_tbox(k, q);
-    case INDEX_LEFT:          return left_tbox_tbox(k, q);
-    case INDEX_OVERLEFT:      return overleft_tbox_tbox(k, q);
-    case INDEX_RIGHT:         return right_tbox_tbox(k, q);
-    case INDEX_OVERRIGHT:     return overright_tbox_tbox(k, q);
-    case INDEX_BEFORE:        return before_tbox_tbox(k, q);
-    case INDEX_OVERBEFORE:    return overbefore_tbox_tbox(k, q);
-    case INDEX_AFTER:         return after_tbox_tbox(k, q);
-    case INDEX_OVERAFTER:     return overafter_tbox_tbox(k, q);
+    case INDEX_CONTAINS:      return tbox_contains(k, q);
+    case INDEX_CONTAINED_BY:  return tbox_contains(q, k);
+    case INDEX_SAME:          return tbox_contains(k, q) && tbox_contains(q, k);
+    case INDEX_ADJACENT:      return tbox_adjacent(k, q);
+    case INDEX_OVERLAPS:      return tbox_overlaps(k, q);
+    case INDEX_LEFT:          return tbox_left(k, q);
+    case INDEX_OVERLEFT:      return tbox_overleft(k, q);
+    case INDEX_RIGHT:         return tbox_right(k, q);
+    case INDEX_OVERRIGHT:     return tbox_overright(k, q);
+    case INDEX_BEFORE:        return tbox_before(k, q);
+    case INDEX_OVERBEFORE:    return tbox_overbefore(k, q);
+    case INDEX_AFTER:         return tbox_after(k, q);
+    case INDEX_OVERAFTER:     return tbox_overafter(k, q);
     default:
       /* A temporal box has no spatial dimension to be below or in front of */
       return false;
@@ -352,27 +353,27 @@ stbox_leaf_consistent(const void *key, const void *query, IndexSearchOp op)
   const STBox *q = (const STBox *) query;
   switch (op)
   {
-    case INDEX_CONTAINS:      return contains_stbox_stbox(k, q);
-    case INDEX_CONTAINED_BY:  return contains_stbox_stbox(q, k);
-    case INDEX_SAME:          return contains_stbox_stbox(k, q) && contains_stbox_stbox(q, k);
-    case INDEX_ADJACENT:      return adjacent_stbox_stbox(k, q);
-    case INDEX_OVERLAPS:      return overlaps_stbox_stbox(k, q);
-    case INDEX_LEFT:          return left_stbox_stbox(k, q);
-    case INDEX_OVERLEFT:      return overleft_stbox_stbox(k, q);
-    case INDEX_RIGHT:         return right_stbox_stbox(k, q);
-    case INDEX_OVERRIGHT:     return overright_stbox_stbox(k, q);
-    case INDEX_BELOW:         return below_stbox_stbox(k, q);
-    case INDEX_OVERBELOW:     return overbelow_stbox_stbox(k, q);
-    case INDEX_ABOVE:         return above_stbox_stbox(k, q);
-    case INDEX_OVERABOVE:     return overabove_stbox_stbox(k, q);
-    case INDEX_FRONT:         return front_stbox_stbox(k, q);
-    case INDEX_OVERFRONT:     return overfront_stbox_stbox(k, q);
-    case INDEX_BACK:          return back_stbox_stbox(k, q);
-    case INDEX_OVERBACK:      return overback_stbox_stbox(k, q);
-    case INDEX_BEFORE:        return before_stbox_stbox(k, q);
-    case INDEX_OVERBEFORE:    return overbefore_stbox_stbox(k, q);
-    case INDEX_AFTER:         return after_stbox_stbox(k, q);
-    case INDEX_OVERAFTER:     return overafter_stbox_stbox(k, q);
+    case INDEX_CONTAINS:      return stbox_contains(k, q);
+    case INDEX_CONTAINED_BY:  return stbox_contains(q, k);
+    case INDEX_SAME:          return stbox_contains(k, q) && stbox_contains(q, k);
+    case INDEX_ADJACENT:      return stbox_adjacent(k, q);
+    case INDEX_OVERLAPS:      return stbox_overlaps(k, q);
+    case INDEX_LEFT:          return stbox_left(k, q);
+    case INDEX_OVERLEFT:      return stbox_overleft(k, q);
+    case INDEX_RIGHT:         return stbox_right(k, q);
+    case INDEX_OVERRIGHT:     return stbox_overright(k, q);
+    case INDEX_BELOW:         return stbox_below(k, q);
+    case INDEX_OVERBELOW:     return stbox_overbelow(k, q);
+    case INDEX_ABOVE:         return stbox_above(k, q);
+    case INDEX_OVERABOVE:     return stbox_overabove(k, q);
+    case INDEX_FRONT:         return stbox_front(k, q);
+    case INDEX_OVERFRONT:     return stbox_overfront(k, q);
+    case INDEX_BACK:          return stbox_back(k, q);
+    case INDEX_OVERBACK:      return stbox_overback(k, q);
+    case INDEX_BEFORE:        return stbox_before(k, q);
+    case INDEX_OVERBEFORE:    return stbox_overbefore(k, q);
+    case INDEX_AFTER:         return stbox_after(k, q);
+    case INDEX_OVERAFTER:     return stbox_overafter(k, q);
   }
   return false;
 }
@@ -421,7 +422,7 @@ sptree_kind_is_valid(SPTreeKind kind)
  * @details The check belongs to the constructors a user calls
  * @param[in] kind Kind of tree
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_sptree_kind(SPTreeKind kind)
 {
   if (sptree_kind_is_valid(kind))
@@ -793,7 +794,7 @@ sptree_part(SPTree *sptree, const void *box)
  * @param[in] op Search operation
  * @param[in] query Query box, or a box stored in another SPTree index
  */
-static bool
+pg_nodiscard static bool
 ensure_sptree_op_box(const SPTree *sptree, IndexSearchOp op,
   const void *query)
 {

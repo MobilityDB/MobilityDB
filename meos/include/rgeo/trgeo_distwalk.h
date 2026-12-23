@@ -224,7 +224,7 @@ typedef struct
   DistEvent *ev;
   int count;
   int size;
-  DistPiece *pc;         /**< Pieces, or NULL if they are not kept */
+  DistPiece *pc;         /**< Pieces, or NULL if they are not kept @nullable */
   int npc;               /**< Number of pieces */
   int pcsize;            /**< Size of the array of pieces */
 } DistEvents;

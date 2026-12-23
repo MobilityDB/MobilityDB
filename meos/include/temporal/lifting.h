@@ -140,13 +140,13 @@ typedef struct
                                  strictly inside a segment, when the turning
                                  point function dates it at an instant at which
                                  the predicate need not hold; NULL where it
-                                 holds at every turning point */
+                                 holds at every turning point @nullable */
   tpfunc_temp_inside tpfn_inside; /**< Ever or always semantics of the
                                  predicate strictly inside a segment of two
                                  temporal types, decided over continuous time,
                                  which the ever and always walk reads in place
                                  of the turning point function; NULL where the
-                                 turning point function decides it */
+                                 turning point function decides it @nullable */
 } LiftedFunctionInfo;
 
 /*****************************************************************************/

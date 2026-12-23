@@ -49,6 +49,9 @@
 
 #include "pose/pose.h"
 
+/* Two days in microseconds */
+#define DAYS2 ((int64) 172800000000LL)
+
 static int failures = 0;
 static int checks = 0;
 
@@ -61,6 +64,17 @@ check(bool ok, const char *what)
     failures++;
     printf("FAIL: %s\n", what);
   }
+}
+
+/* The microsecond at which a segment of two days from the instant 0 takes a
+ * value strictly inside it, where the segment standing still at the value
+ * meets it (#posesegms_meet), or -1 */
+static int64
+locate_at(const Pose *start, const Pose *end, const Pose *value)
+{
+  TimestampTz t;
+  return posesegms_meet(&start, &end, &value, &value, 1, 0, DAYS2, &t) ?
+    t : -1;
 }
 
 /* The segment from the pose at (0 0) with angle t1 to the pose at (2 0) with
@@ -87,12 +101,12 @@ check_turn(double t1, double t2, const char *name)
   /* The position at 1/2 is exact, so the pose lies on the segment where its
    * angle is the exact middle of the two, and rounding puts it off the
    * segment otherwise, as it puts an interpolated point off it */
-  long double r = posesegm_locate(start, end, mid);
+  int64 r = locate_at(start, end, mid);
   bool middle = theta - t1 == t2 - theta;
   snprintf(msg, sizeof(msg), "%s: the pose at 1/2 is located at 1/2 where "
-    "its angle is the exact middle, and not located otherwise (%.17g)",
-    name, (double) r);
-  check(middle ? r == 0.5L : r < 0.0L, msg);
+    "its angle is the exact middle, and not located otherwise (%lld)",
+    name, (long long) r);
+  check(middle ? r == DAYS2 / 2 : r < 0, msg);
   free(start); free(end); free(mid);
 }
 
@@ -139,11 +153,11 @@ main(void)
   Pose *off_angle = pose_make_2d(2, 0, 0.5 + 0x1p-30, false, 0);
   Pose *off_position = pose_make_2d(2 + 0x1p-30, 0, 0.5, false, 0);
   Pose *p0 = tpose_start_value(line), *p1 = tpose_end_value(line);
-  long double r = posesegm_locate(p0, p1, on);
-  check(r == 0.5L, "the pose on the line is located at 1/2");
-  check(posesegm_locate(p0, p1, off_angle) < 0.0,
+  check(locate_at(p0, p1, on) == DAYS2 / 2,
+    "the pose on the line is located at 1/2");
+  check(locate_at(p0, p1, off_angle) < 0,
     "the pose 2^-30 off the line in its angle is not located");
-  check(posesegm_locate(p0, p1, off_position) < 0.0,
+  check(locate_at(p0, p1, off_position) < 0,
     "the pose 2^-30 off the line in its position is not located");
   free(p0); free(p1);
   check(ever_eq_tpose_pose(line, on) == 1, "tpose: the pose on the line is "

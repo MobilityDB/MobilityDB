@@ -58,7 +58,7 @@ PG_FUNCTION_INFO_V1(Geo_point_to_h3index);
 /**
  * @ingroup mobilitydb_h3_conversion
  * @brief Single H3 cell covering a POINT geometry at the given resolution
- * @sqlfn latLngToCell()
+ * @sqlfn geoToH3Cell()
  */
 Datum
 Geo_point_to_h3index(PG_FUNCTION_ARGS)
@@ -80,7 +80,7 @@ PG_FUNCTION_INFO_V1(Geo_to_h3indexset);
  * @details Accepts POINT, LINESTRING, POLYGON, and MULTI* / GEOMETRYCOLLECTION
  * combinations.  Returns NULL when the geometry produces no valid cells.
  *
- * @sqlfn geoToH3IndexSet()
+ * @sqlfn geoToH3Set()
  */
 Datum
 Geo_to_h3indexset(PG_FUNCTION_ARGS)
@@ -100,7 +100,7 @@ PG_FUNCTION_INFO_V1(H3_cell_to_cover);
  * @ingroup mobilitydb_h3_conversion
  * @brief Set of H3 cells covering an H3 cell at the given resolution
  *
- * The cells that hold a point of the cell, as `geoToH3IndexSet` states them
+ * The cells that hold a point of the cell, as `geoToH3Set` states them
  * for a geometry, so a trajectory passing through the cell takes a cell of
  * the cover there.
  *
@@ -144,7 +144,7 @@ PG_FUNCTION_INFO_V1(Ever_eq_h3indexset_th3index);
  * @brief Return true if the th3index value sequence ever lies in any cell of
  * the candidate set
  * @details Cross-platform spatial prefilter consumer: typical use is
- * `geoToH3IndexSet(p.geom, 7) ?= t.trip_h3`
+ * `geoToH3Set(p.geom, 7) ?= t.trip_h3`
  * before the exact spatial predicate.
  * @sqlfn eEqual()
  * @sqlop @p ?=
@@ -190,7 +190,7 @@ PG_FUNCTION_INFO_V1(Ever_eq_th3index_h3indexset);
  * @brief Return true if the th3index value sequence ever lies in any cell of
  * the candidate set
  * @details Cross-platform spatial prefilter consumer: typical use is
- * `t.trip_h3 ?= geoToH3IndexSet(p.geom, 7)`
+ * `t.trip_h3 ?= geoToH3Set(p.geom, 7)`
  * before the exact spatial predicate.
  * @sqlfn eEqual()
  * @sqlop @p ?=

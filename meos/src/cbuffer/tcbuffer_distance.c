@@ -133,6 +133,8 @@ tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
   if (k == 0)
     return e;
   *out = *e;
+  /* The box held is of the coordinates before they are scaled */
+  out->hulled = false;
   double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
     &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
   for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)
@@ -1074,7 +1076,7 @@ tcbuffer_geo_ctx_make(const GSERIALIZED *gs, bool boundary)
   ctx->gs = gs;
   g.rtree = dist_geom_build_rtree(g.segs, g.n);
   ctx->g = g;
-  ctx->hasbox = (gserialized_get_gbox_p(gs, &ctx->box) == LW_SUCCESS);
+  ctx->hasbox = gserialized_hold_gbox(gs, &ctx->box);
   ctx->eptrs = NULL;
   ctx->cand = NULL;
   /* Scratch buffer for the R-tree candidate ids, created with the R-tree and
@@ -1750,31 +1752,6 @@ tcbuffer_disc_seg_inside(const Cbuffer *cb1, const Cbuffer *cb2,
 /*****************************************************************************
  * Nearest approach distance (NAD)
  *****************************************************************************/
-
-/**
- * @ingroup meos_cbuffer_base_dist
- * @brief Return the nearest approach distance between a circular buffer
- * and a spatiotemporal box
- * @param[in] cb Circular buffer
- * @param[in] bbox Spatiotemporal box
- * @csqlfn #NAD_cbuffer_stbox() #NAD_stbox_cbuffer()
- * @errval -1.0
- */
-double
-nad_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)
-{
-  /* Ensure the validity of the arguments */
-  if (! ensure_valid_cbuffer_stbox(cb, bbox))
-    return -1.0;
-
-  Datum geocbuf = PointerGetDatum(cbuffer_to_geom(cb));
-  Datum geobox = PointerGetDatum(stbox_geo(bbox));
-  double result = DatumGetFloat8(datum_geom_distance2d(geocbuf, geobox));
-  pfree(DatumGetPointer(geocbuf)); pfree(DatumGetPointer(geobox)); 
-  return result;
-}
-
-/*****************************************************************************/
 
 /**
  * @ingroup meos_cbuffer_dist

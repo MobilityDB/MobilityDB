@@ -88,7 +88,7 @@ h3_local_ij_to_cell_meos(H3Index origin, const GSERIALIZED *coord)
 }
 
 /*****************************************************************************
- * th3GridDistance — binary_synced (th3index, th3index) → tbigint
+ * tGridDistance — binary_synced (th3index, th3index) → tbigint
  *****************************************************************************/
 
 /**

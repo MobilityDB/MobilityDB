@@ -2503,7 +2503,7 @@ raster_pixels_swap(uint8_t *data, size_t count, int size)
  * @param[in] height Height in pixels
  * @param[in] min Least value of each dimension
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_raster_dims(int width, int height, int min)
 {
   if (width < min || height < min || width > UINT16_MAX ||
@@ -6181,7 +6181,7 @@ raster_union_combinefn(RasterUnionState *state1,
  * parts as PostGIS's `RASTER_union_finalfn` computes them. The state is
  * freed, as #raster_same_alignment_finalfn frees its own. A NULL state, an
  * aggregate over no raster, answers NULL
- * @param[in] state Aggregate state @nullable
+ * @param[in] state Aggregate state @nullable @freed
  * @errval NULL
  * @csqlfn #Raster_union_finalfn()
  */

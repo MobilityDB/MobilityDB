@@ -45,23 +45,11 @@ CREATE FUNCTION th3index_mgist_consistent(internal, th3index, smallint, oid, int
 CREATE OPERATOR CLASS th3index_mrtree_equisplit_ops
   DEFAULT FOR TYPE th3index USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),
@@ -131,23 +119,11 @@ CREATE OPERATOR CLASS th3index_mrtree_equisplit_ops
 CREATE OPERATOR CLASS th3index_mrtree_segsplit_ops
   FOR TYPE th3index USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),
@@ -217,23 +193,11 @@ CREATE OPERATOR CLASS th3index_mrtree_segsplit_ops
 CREATE OPERATOR CLASS th3index_mrtree_mergesplit_ops
   FOR TYPE th3index USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),
@@ -303,23 +267,11 @@ CREATE OPERATOR CLASS th3index_mrtree_mergesplit_ops
 CREATE OPERATOR CLASS th3index_mrtree_linearsplit_ops
   FOR TYPE th3index USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),
@@ -389,23 +341,11 @@ CREATE OPERATOR CLASS th3index_mrtree_linearsplit_ops
 CREATE OPERATOR CLASS th3index_mrtree_adaptsplit_ops
   FOR TYPE th3index USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),

@@ -463,7 +463,7 @@ struct ReachabilityState
  * @details The types are those of #temporal_extended_kalman_filter and the
  * temporal geography point
  */
-static bool
+pg_nodiscard static bool
 ensure_reachability_type(MeosType temptype)
 {
   if (temptype == T_TFLOAT || temptype == T_TGEOMPOINT ||
@@ -747,7 +747,7 @@ temporal_reachability_filter_transfn(ReachabilityState *state,
  * return the kept reports not yet handed back by #reachabilitystate_instants
  * @details The reports are dropped whole when more than half of them are
  * unreachable from the report before. The state is released.
- * @param[in] state State
+ * @param[in] state State @freed
  * @return A temporal sequence with the default interpolation of the type,
  * NULL when no report is left or the reports are dropped whole
  * @csqlfn #Temporal_reachability_filter_finalfn()
@@ -1444,7 +1444,7 @@ pose_tprecision_value(const Temporal *temp)
  * polygon -- so the temporal geometry and geography types state that rather
  * than reaching a point kernel that cannot read them.
  */
-static bool
+pg_nodiscard static bool
 ensure_has_twavg_temptype(MeosType temptype)
 {
   if (tnumber_type(temptype) || tpoint_type(temptype)
@@ -2731,18 +2731,50 @@ temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2,
  ***********************************************************************/
 
 /**
+ * @brief Return the number of values a temporal float or point sequence
+ * simplifies: 1 for a float, its number of coordinates for a point
+ */
+static int
+tsimplify_ndims(const TSequence *seq)
+{
+  if (seq->temptype == T_TFLOAT)
+    return 1;
+  return MEOS_FLAGS_GET_Z(seq->flags) ? 3 : 2;
+}
+
+/**
+ * @brief Set the values of a temporal float or point instant in @p v
+ * @details Its value for a float, its coordinates for a point
+ * (#point_coords_get)
+ * @param[in] inst Instant
+ * @param[in] ndims Number of values (#tsimplify_ndims)
+ * @param[out] v Values
+ */
+static void
+tsimplify_inst_values(const TInstant *inst, int ndims, double *v)
+{
+  if (ndims == 1)
+    v[0] = DatumGetFloat8(tinstant_value_p(inst));
+  else
+    point_coords_get(tinstant_value_p(inst), ndims, v);
+  return;
+}
+
+/**
  * @brief Return a temporal float/point sequence simplified ensuring that
  * consecutive values are at least a given distance apart
+ * @details A value is kept where its distance to the last value kept exceeds
+ * the distance, decided exactly (#point_distance_offset_side_sign)
  * @param[in] seq Temporal value
  * @param[in] dist Minimum distance
  */
 TSequence *
 tsequence_min_dist_simplify(const TSequence *seq, double dist)
 {
-  LiftedFunctionInfo lfinfo;
-  memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
-  pt_distance_lfinfo(seq->flags, true, &lfinfo);
+  int ndims = tsimplify_ndims(seq);
+  double v1[3], v2[3];
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
+  tsimplify_inst_values(inst1, ndims, v1);
   /* Add first instant to the output sequence */
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   instants[0] = (TInstant *) inst1;
@@ -2752,12 +2784,12 @@ tsequence_min_dist_simplify(const TSequence *seq, double dist)
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    double d = tinstant_distance(inst1, inst2, &lfinfo);
-    if (d > dist)
+    tsimplify_inst_values(inst2, ndims, v2);
+    if (point_distance_offset_side_sign(v1, v2, ndims, dist, 0.0, 0.0) > 0)
     {
       /* Add instant to output sequence */
       instants[ninsts++] = (TInstant *) inst2;
-      inst1 = inst2;
+      memcpy(v1, v2, sizeof(double) * ndims);
       if (i == seq->count - 1)
         last = true;
     }
@@ -2868,7 +2900,7 @@ temporal_simplify_restore(const Temporal *temp, const Temporal *simp)
  * simplified through its point projection, or a temporal point cloud point,
  * whose step or discrete interpolation is returned as a copy
  */
-static bool
+pg_nodiscard static bool
 ensure_tsimplify_type(MeosType type)
 {
   if (tnumber_type(type) || tgeo_type_all(type))
@@ -2900,11 +2932,14 @@ ensure_tsimplify_type(MeosType type)
  * https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py
  * @param[in] temp Temporal value
  * @param[in] dist Distance in the units of the values for temporal floats or
- * the units of the coordinate system for temporal points.
- * @note The funcion applies only for temporal sequences or sequence sets with
+ * the units of the coordinate system for temporal points, compared exactly
+ * with the distances of the values
+ * @note The function applies only for temporal sequences or sequence sets with
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
+ * A temporal geography point raises an error, the distance on the spheroid
+ * having no exact answer: transform it to a planar coordinate system first.
  * @csqlfn #Temporal_min_dist_simplify()
  */
 Temporal *
@@ -2922,6 +2957,9 @@ temporal_min_dist_simplify(const Temporal *temp, double dist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
+  /* A geography point has no exact distance to simplify by */
+  if (tgeo_type_all(temp->temptype) && ! ensure_not_geodetic(temp->flags))
+    return NULL;
   /* A circular buffer, a pose or a point cloud point simplifies through its
    * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
@@ -3011,7 +3049,7 @@ tsequenceset_min_time_delta_simplify(const TSequenceSet *ss,
  * https://github.com/movingpandas/movingpandas/blob/main/movingpandas/trajectory_generalizer.py
  * @param[in] temp Temporal value
  * @param[in] mint Minimum time interval
- * @note The funcion applies only for temporal sequences or sequence sets with
+ * @note The function applies only for temporal sequences or sequence sets with
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
@@ -3050,191 +3088,52 @@ temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint)
 }
 
 /***********************************************************************
- * Simple Douglas-Peucker-like value simplification for temporal floats.
- ***********************************************************************/
-
-/**
- * @brief Find a split when simplifying the temporal float sequence using the
- * Douglas-Peucker line simplification algorithm
- * @param[in] seq Temporal sequence
- * @param[in] i1,i2 Indexes of the reference instants
- * @param[out] split Location of the split
- * @param[out] dist Distance at the split
- * @note For temporal floats only the Synchronized Distance is used
- */
-static void
-tfloatseq_findsplit(const TSequence *seq, int i1, int i2, int *split,
-  double *dist)
-{
-  *split = i1;
-  *dist = -1;
-  if (i1 + 1 >= i2)
-    return;
-
-  const TInstant *start = TSEQUENCE_INST_N(seq, i1);
-  const TInstant *end = TSEQUENCE_INST_N(seq, i2);
-  double startval = DatumGetFloat8(tinstant_value_p(start));
-  double endval = DatumGetFloat8(tinstant_value_p(end));
-  double duration2 = (double) (end->t - start->t);
-  /* Loop for every instant between i1 and i2 */
-  for (int idx = i1 + 1; idx < i2; idx++)
-  {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, idx);
-    double value = DatumGetFloat8(tinstant_value_p(inst));
-    /*
-     * The following is equivalent to
-     * #tsegment_value_at_timestamptz(start, end, LINEAR, inst->t);
-     */
-    double duration1 = (double) (inst->t - start->t);
-    double ratio = duration1 / duration2;
-    double value_interp = startval + (endval - startval) * ratio;
-    double d = fabs(value - value_interp);
-    if (d > *dist)
-    {
-      /* Record the maximum */
-      *split = idx;
-      *dist = d;
-    }
-  }
-  return;
-}
-
-/***********************************************************************
- * Simple spatio-temporal Douglas-Peucker line simplification.
+ * Douglas-Peucker line simplification for temporal floats and points.
  * No checks are done to avoid introduction of self-intersections.
  * No topology relations are considered.
  ***********************************************************************/
 
 /**
- * @brief Return the 2D distance between the points
- */
-static inline double
-dist2d_pt_pt(const POINT2D *p1, const POINT2D *p2)
-{
-  return hypot(p2->x - p1->x, p2->y - p1->y);
-}
-
-/**
- * @brief Return the 3D distance between the points
- */
-static inline double
-dist3d_pt_pt(const POINT3DZ *p1, const POINT3DZ *p2)
-{
-  return hypot3d(p2->x - p1->x, p2->y - p1->y, p2->z - p1->z);
-}
-
-/**
- * @brief Return the 2D distance between the point and the segment
- * @details The root of the square of #point_segment_distance_sqr_approx
- * @param[in] p Point
- * @param[in] A,B Points defining the segment
- */
-static double
-dist2d_pt_seg(const POINT2D *p, const POINT2D *A, const POINT2D *B)
-{
-  const double cp[2] = {p->x, p->y}, ca[2] = {A->x, A->y},
-    cb[2] = {B->x, B->y};
-  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 2));
-}
-
-/**
- * @brief Return the 3D distance between the point and the segment
- * @details The root of the square of #point_segment_distance_sqr_approx
- * @param[in] p Point
- * @param[in] A,B Points defining the segment
- */
-static double
-dist3d_pt_seg(const POINT3DZ *p, const POINT3DZ *A, const POINT3DZ *B)
-{
-  const double cp[3] = {p->x, p->y, p->z}, ca[3] = {A->x, A->y, A->z},
-    cb[3] = {B->x, B->y, B->z};
-  return sqrt(point_segment_distance_sqr_approx(cp, ca, cb, 3));
-}
-
-/**
- * @brief Find a split when simplifying the temporal point sequence using the
- * Douglas-Peucker line simplification algorithm
+ * @brief Find a split when simplifying the temporal float or point sequence
+ * using the Douglas-Peucker line simplification algorithm
+ * @details The split is the instant strictly between the reference instants
+ * farthest from the segment joining them, the first among equally far
+ * instants, decided exactly (#farthest_cands_settle). The distance is the
+ * synchronized distance, to the value the segment takes at the timestamp of
+ * the instant, for a temporal float, and for a temporal point where
+ * @p syncdist is true, otherwise the distance to the segment
  * @param[in] seq Temporal sequence
  * @param[in] i1,i2 Indexes of the reference instants
  * @param[in] syncdist True when using the Synchronized Euclidean Distance
- * @param[out] split Location of the split
- * @param[out] dist Distance at the split
+ * @param[in] dist Distance compared with that of the split
+ * @param[out] split Index of the split, -1 where no instant lies between the
+ * reference instants
+ * @return The exact sign of the distance at the split less @p dist
  */
-static void
-tpointseq_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
-  int *split, double *dist)
+static int
+tsequence_findsplit(const TSequence *seq, int i1, int i2, bool syncdist,
+  double dist, int *split)
 {
-  const POINT2D *p2k, *p2_sync, *p2a, *p2b;
-  const POINT3DZ *p3k, *p3_sync, *p3a, *p3b;
-  Datum value;
-  // interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
-  double d = -1;
-  *split = i1;
-  *dist = -1;
+  *split = -1;
   if (i1 + 1 >= i2)
-    return;
-
-  /* Initialization of values wrt instants i1 and i2 */
+    return -1;
+  int ndims = tsimplify_ndims(seq);
   const TInstant *start = TSEQUENCE_INST_N(seq, i1);
   const TInstant *end = TSEQUENCE_INST_N(seq, i2);
-  Datum startvalue = tinstant_value_p(start);
-  Datum endvalue = tinstant_value_p(end);
-  if (hasz)
-  {
-    p3a = (const POINT3DZ *) DATUM_POINT3DZ_P(tinstant_value_p(start));
-    p3b = (const POINT3DZ *) DATUM_POINT3DZ_P(tinstant_value_p(end));
-  }
-  else
-  {
-    p2a = (const POINT2D *) tpointinst_point2d(start);
-    p2b = (const POINT2D *) tpointinst_point2d(end);
-  }
-
+  double a[3], b[3], p[3];
+  tsimplify_inst_values(start, ndims, a);
+  tsimplify_inst_values(end, ndims, b);
+  FarthestCands s;
+  farthest_cands_init(&s, a, b, start->t, end->t, ndims,
+    ndims == 1 || syncdist);
   /* Loop for every instant between i1 and i2 */
   for (int idx = i1 + 1; idx < i2; idx++)
   {
-    double d_tmp;
     const TInstant *inst = TSEQUENCE_INST_N(seq, idx);
-    if (hasz)
-    {
-      p3k = (const POINT3DZ *) DATUM_POINT3DZ_P(tinstant_value_p(inst));
-      if (syncdist)
-      {
-        // TODO Should we take into account the interpolation ?
-        value = tsegment_value_at_timestamptz(startvalue, endvalue,
-          start->temptype, start->t, end->t, inst->t);
-        p3_sync = (const POINT3DZ *) DATUM_POINT3DZ_P(value);
-        d_tmp = dist3d_pt_pt(p3k, p3_sync);
-        pfree(DatumGetPointer(value));
-      }
-      else
-        d_tmp = dist3d_pt_seg(p3k, p3a, p3b);
-    }
-    else
-    {
-      p2k = (const POINT2D *) tpointinst_point2d(inst);
-      if (syncdist)
-      {
-        // TODO Should we take into account the interpolation ?
-        value = tsegment_value_at_timestamptz(startvalue, endvalue,
-          start->temptype, start->t, end->t, inst->t);
-        p2_sync = (const POINT2D *) DATUM_POINT2D_P(value);
-        d_tmp = dist2d_pt_pt(p2k, p2_sync);
-        pfree(DatumGetPointer(value));
-      }
-      else
-        d_tmp = dist2d_pt_seg(p2k, p2a, p2b);
-    }
-    if (d_tmp > d)
-    {
-      /* record the maximum */
-      d = d_tmp;
-      *split = idx;
-    }
+    tsimplify_inst_values(inst, ndims, p);
+    farthest_cands_push(&s, p, inst->t, idx);
   }
-  *dist = d;
-  return;
+  return farthest_cands_settle(&s, dist, split);
 }
 
 /*****************************************************************************/
@@ -3260,7 +3159,6 @@ tsequence_max_dist_simplify(const TSequence *seq, double dist, bool syncdist,
   uint32_t start = 0,   /* Lower index for finding the split */
            ninsts = 0;  /* Number of instants in the result */
   int split;            /* Index of the split */
-  double d;             /* Distance */
   for (int i = 0; i < seq->count; i++)
   {
     cur = TSEQUENCE_INST_N(seq, i);
@@ -3270,12 +3168,8 @@ tsequence_max_dist_simplify(const TSequence *seq, double dist, bool syncdist,
       prev = cur;
       continue;
     }
-    /* For temporal floats only Synchronized Distance is used */
-    if (seq->temptype == T_TFLOAT)
-      tfloatseq_findsplit(seq, start, i, &split, &d);
-    else /* tpoint_type(seq->temptype) */
-      tpointseq_findsplit(seq, start, i, syncdist, &split, &d);
-    bool dosplit = (d >= 0 && (d > dist || start + i + 1 < minpts));
+    int sign = tsequence_findsplit(seq, start, i, syncdist, dist, &split);
+    bool dosplit = (split >= 0 && (sign > 0 || start + i + 1 < minpts));
     if (dosplit)
     {
       prev = cur;
@@ -3319,13 +3213,16 @@ tsequenceset_max_dist_simplify(const TSequenceSet *ss, double dist,
  * Douglas-Peucker line simplification algorithm
  * @param[in] temp Temporal value
  * @param[in] dist Distance in the units of the values for temporal floats or
- * the units of the coordinate system for temporal points.
+ * the units of the coordinate system for temporal points, compared exactly
+ * with the distances of the values
  * @param[in] syncdist True when the Synchronized Distance is used, false when
  * the spatial-only distance is used. Only used for temporal points.
- * @note The funcion applies only for temporal sequences or sequence sets with
+ * @note The function applies only for temporal sequences or sequence sets with
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
+ * A temporal geography point raises an error, the distance on the spheroid
+ * having no exact answer: transform it to a planar coordinate system first.
  * @csqlfn #Temporal_max_dist_simplify()
  */
 Temporal *
@@ -3343,6 +3240,9 @@ temporal_max_dist_simplify(const Temporal *temp, double dist, bool syncdist)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
+  /* A geography point has no exact distance to simplify by */
+  if (tgeo_type_all(temp->temptype) && ! ensure_not_geodetic(temp->flags))
+    return NULL;
   /* A circular buffer, a pose or a point cloud point simplifies through its
    * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
@@ -3395,7 +3295,6 @@ tsequence_douglas_peucker_simplify(const TSequence *seq, double dist,
   int i1, split;
   uint32_t outn = 0;
   uint32_t i;
-  double d;
 
   assert(MEOS_FLAGS_LINEAR_INTERP(seq->flags));
   assert(seq->temptype == T_TFLOAT || tpoint_type(seq->temptype));
@@ -3421,12 +3320,9 @@ tsequence_douglas_peucker_simplify(const TSequence *seq, double dist,
   outlist[outn++] = 0;
   do
   {
-    /* For temporal floats only Synchronized Distance is used */
-    if (seq->temptype == T_TFLOAT)
-      tfloatseq_findsplit(seq, i1, stack[sp], &split, &d);
-    else /* tpoint_type(seq->temptype) */
-      tpointseq_findsplit(seq, i1, stack[sp], syncdist, &split, &d);
-    bool dosplit = (d >= 0 && (d > dist || outn + sp + 1 < minpts));
+    int sign = tsequence_findsplit(seq, i1, stack[sp], syncdist, dist,
+      &split);
+    bool dosplit = (split >= 0 && (sign > 0 || outn + sp + 1 < minpts));
     if (dosplit)
       stack[++sp] = split;
     else
@@ -3482,13 +3378,16 @@ tsequenceset_douglas_peucker_simplify(const TSequenceSet *ss, double dist,
  * line simplification algorithm
  * @param[in] temp Temporal value
  * @param[in] dist Distance in the units of the values for temporal floats or
- * the units of the coordinate system for temporal points.
+ * the units of the coordinate system for temporal points, compared exactly
+ * with the distances of the values
  * @param[in] syncdist True when the Synchronized Distance is used, false when
  * the spatial-only distance is used. Only used for temporal points.
- * @note The funcion applies only for temporal sequences or sequence sets with
+ * @note The function applies only for temporal sequences or sequence sets with
  * linear interpolation. In all other cases, it returns a copy of the temporal
  * value. A temporal circular buffer or pose keeps its instants at the
  * timestamps its simplified point projection keeps.
+ * A temporal geography point raises an error, the distance on the spheroid
+ * having no exact answer: transform it to a planar coordinate system first.
  * @csqlfn #Temporal_douglas_peucker_simplify()
  */
 Temporal *
@@ -3507,6 +3406,9 @@ temporal_douglas_peucker_simplify(const Temporal *temp, double dist,
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
+  /* A geography point has no exact distance to simplify by */
+  if (tgeo_type_all(temp->temptype) && ! ensure_not_geodetic(temp->flags))
+    return NULL;
   /* A circular buffer, a pose or a point cloud point simplifies through its
    * point projection */
   if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))

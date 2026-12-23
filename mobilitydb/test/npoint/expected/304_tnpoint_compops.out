@@ -145,6 +145,20 @@ SELECT tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST], [t@Thu Jan 04 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
+-- Two segments on route 3, which bends at three vertices, meet where their
+-- positions cross; on two routes they never meet
+SELECT tnpoint '[Npoint(3, 0)@2001-01-01, Npoint(3, 0.75)@2001-01-02]' #= tnpoint '[Npoint(3, 0.5)@2001-01-01, Npoint(3, 0)@2001-01-02]';
+                                                               ?column?                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 09:36:00 2001 PST], (f@Mon Jan 01 09:36:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tnpoint '[Npoint(3, 0)@2001-01-01, Npoint(3, 0.75)@2001-01-02]' #= tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0)@2001-01-02]';
+                             ?column?                             
+------------------------------------------------------------------
+ [f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Temporal not equal
 -------------------------------------------------------------------------------

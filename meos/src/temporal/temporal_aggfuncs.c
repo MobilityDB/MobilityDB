@@ -39,11 +39,13 @@
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <utils/float.h>
 #include <utils/timestamp.h>
 #include "utils/varlena.h"
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/set.h"
 #include "temporal/skiplist.h"
 #include "temporal/span.h"
@@ -60,13 +62,6 @@
 #include <utils/numeric.h>
 #include <pgtypes.h>
 #include <pg_int.h>
-
-#if ! MEOS
-  extern FunctionCallInfo fetch_fcinfo(void);
-  extern void store_fcinfo(FunctionCallInfo fcinfo);
-  extern MemoryContext set_aggregation_context(FunctionCallInfo fcinfo);
-  extern void unset_aggregation_context(MemoryContext ctx);
-#endif /* ! MEOS */
 
 /*****************************************************************************
  * Aggregate functions on datums
@@ -169,14 +164,12 @@ datum_sum_int64(Datum l, Datum r)
 /**
  * @brief Return the sum of the two arguments
  * @details The sum of two finite floats can exceed the largest one, which
- * raises an error (#ensure_finite_result)
+ * raises an error (#float8_pl, as #datum_add adds them)
  */
 Datum
 datum_sum_float8(Datum l, Datum r)
 {
-  double result = DatumGetFloat8(l) + DatumGetFloat8(r);
-  ensure_finite_result(result);
-  return Float8GetDatum(result);
+  return Float8GetDatum(float8_pl(DatumGetFloat8(l), DatumGetFloat8(r)));
 }
 
 /**
@@ -2409,9 +2402,7 @@ temporal_app_tinst_transfn(Temporal *state, const TInstant *inst,
     /* The constructor ensures the validity of the instant and of the
      * interpolation, temporal_append_tinstant those of the next instants */
     VALIDATE_NOT_NULL(inst, NULL);
-#if ! MEOS
-    MemoryContext ctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+    MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
     /* A value carrying a reference geometry is built anew at each append, as
      * #temporal_append_tinstant builds it, so it reserves no space; any other
      * is initialized to an arbitrary 64 elements */
@@ -2422,9 +2413,7 @@ temporal_app_tinst_transfn(Temporal *state, const TInstant *inst,
     if (work != (const Temporal *) inst)
       pfree(work);
     result = temporal_attach_geom(geom, result);
-#if ! MEOS
-    unset_aggregation_context(ctx);
-#endif /* ! MEOS */
+    meos_memory_switch(previous);
     return result;
   }
 
@@ -2450,9 +2439,7 @@ temporal_app_tseq_transfn(Temporal *state, const TSequence *seq)
     /* The constructor ensures the validity of the sequence,
      * temporal_append_tsequence those of the next sequences */
     VALIDATE_NOT_NULL(seq, NULL);
-#if ! MEOS
-    MemoryContext ctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+    MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
     /* A value carrying a reference geometry is built anew at each append, as
      * #temporal_append_tsequence builds it, so it reserves no space; any other
      * is initialized to an arbitrary 64 elements */
@@ -2463,9 +2450,7 @@ temporal_app_tseq_transfn(Temporal *state, const TSequence *seq)
     if (work != (const Temporal *) seq)
       pfree(work);
     result = temporal_attach_geom(geom, result);
-#if ! MEOS
-    unset_aggregation_context(ctx);
-#endif /* ! MEOS */
+    meos_memory_switch(previous);
     return result;
   }
 

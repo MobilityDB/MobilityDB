@@ -46,7 +46,7 @@
 
 /* Parameter tests */
 
-extern bool ensure_same_rid_tnpointinst(const TInstant *inst1,
+pg_nodiscard extern bool ensure_same_rid_tnpointinst(const TInstant *inst1,
   const TInstant *inst2);
 
 /* Restriction functions */

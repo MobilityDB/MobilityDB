@@ -42,17 +42,15 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_tpose_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tpose_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tpose_pose(const Temporal *temp, const Pose *pose);
-extern bool ensure_valid_tpose_stbox(const Temporal *temp, const STBox *box);
-extern bool ensure_valid_tpose_tpose(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tpose_pose(const Temporal *temp, const Pose *pose);
+pg_nodiscard extern bool ensure_valid_tpose_stbox(const Temporal *temp, const STBox *box);
+pg_nodiscard extern bool ensure_valid_tpose_tpose(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Interpolation functions */
 
-extern bool tposesegm_crossing(const Pose *start, const Pose *end,
-  const Pose *value, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 extern int tposesegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2);
 extern int tposesegm_intersection(Datum start1, Datum end1, Datum start2,

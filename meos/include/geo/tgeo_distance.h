@@ -48,6 +48,7 @@
 
 /*****************************************************************************/
 
+extern void point_coords_get(Datum point, int ndims, double *c);
 extern bool point3d_min_dist(const POINT3DZ *p1, const POINT3DZ *p2,
   const POINT3DZ *p3, const POINT3DZ *p4, double *fraction);
 
@@ -168,10 +169,10 @@ typedef struct
   RTree *rtree; /**< Generic R-tree (relationship path) @nullable */
   MeosArray *edges; /**< Array of the extracted edges, which @p segs reads
                          until the buckets copy them in their own order, then
-                         NULL */
+                         NULL @nullable */
   int *face;        /**< Face each edge bounds, in the order of @p segs, or -1
                          for an edge bounding no region; NULL when the region
-                         edges bound one face */
+                         edges bound one face @nullable */
   int nfaces;       /**< Number of faces */
   uint8 *state;     /**< Scratch parity and seen flag of each face, read by
                          #dist_geom_point_inside */
@@ -281,7 +282,6 @@ extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
   const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_nad_init(DistCands *n);
-extern void dist_nad_settle(DistCands *n, double floor);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
 extern double dist_nad_exact(DistCands *n);

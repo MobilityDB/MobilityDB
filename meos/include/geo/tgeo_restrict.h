@@ -62,8 +62,6 @@ extern int clip_plane_param_cmp(const double *c1, const double *c2,
 
 /* Restriction functions */
 
-extern TSequence **tpointseq_at_geom(const TSequence *seq,
-  const GSERIALIZED *gs, int *count);
 extern Span *tpointseq_interperiods(const TSequence *seq,
   const GSERIALIZED *gs, int *count);
 extern bool tgeogpoint_geog_periods(const Temporal *temp,

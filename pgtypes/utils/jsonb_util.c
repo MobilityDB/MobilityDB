@@ -29,8 +29,8 @@
 #include "utils/varlena.h"
 
 #include "pgtypes.h"
-#include "../../meos/include/meos_error.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_error.h"
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 /*****************************************************************************/
 

@@ -175,14 +175,18 @@ extern void meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
 extern const char *meos_pc_schema_xml(uint32 pcid);
 
 /**
- * @brief Drop every entry from the MEOS schema cache.
- *
- * Does NOT free the cached PCSCHEMA values themselves — they belong
- * to whoever passed them in (the PG hook caller pallocs into
- * CacheMemoryContext; standalone callers track lifetime via their
- * own allocator).  Call when shutting MEOS down or when invalidating
- * after a schema change.
+ * @brief Drop every schema the program registered as its dimensions and
+ * free every entry of the schema cache of this thread, the cache owning the
+ * PCSCHEMA values it holds. Every other thread drops the schemas registered
+ * as their dimensions at its next lookup.
  */
 extern void meos_pc_schema_clear(void);
+
+/**
+ * @brief Free every entry of the schema cache of this thread, which
+ * #meos_finalize calls; the schemas registered as their dimensions stay for
+ * every thread.
+ */
+extern void pcschema_destroy_cache(void);
 
 #endif /* __MEOS_SCHEMA_HOOK_H__ */
