@@ -1823,6 +1823,33 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tge
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 21:48:53.195555 2001 PST, t@Tue Jan 02 02:11:06.804445 2001 PST], (f@Tue Jan 02 02:11:06.804445 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- A step point far from a linear one during the segment, at its position at
+-- the end, on the spheroid and on the sphere
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeogpoint 'Interp=Step;[Point(32 0)@2001-01-01, Point(2 0)@2001-01-03]', 15000);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeogpoint 'Interp=Step;[Point(32 0)@2001-01-01, Point(2 0)@2001-01-03]', 15000, false);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+-- Two points beyond the distance over the whole segment
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000, false);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
 -- A pass grazing the distance, a distance at a single instant, and no crossing
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0.1)', 11058.42769490227);
                                                                                          tdwithin                                                                                          
@@ -1842,13 +1869,13 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geo
  {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
--- A segment between antipodal positions moves as the temporal point interpolates it
+-- A segment between antipodal positions states no great circle
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000);
-                                                                                         tdwithin                                                                                          
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:14:32.591062 2001 PST, t@Mon Jan 01 00:17:27.408938 2001 PST], (f@Mon Jan 01 00:17:27.408938 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
-(1 row)
-
+ERROR:  A segment between antipodal positions states no great circle
+/* Errors */
+-- On the sphere such a segment states no great circle
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000, false);
+ERROR:  A segment between antipodal positions states no great circle
 -- At a distance of zero the point is where it is equal: on the equator it
 -- reaches Point(1 0) at 2001-01-02 and at no other instant
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0)', 0);

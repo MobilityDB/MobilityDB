@@ -49,6 +49,7 @@ extern bool tsequenceset_find_timestamptz(const TSequenceSet *ss,
   TimestampTz t, int *loc);
 extern TSequence **tseqarr_normalize(TSequence **sequences, int count,
   int *newcount);
+extern bool tseqarr_join_any(TSequence **sequences, int count);
 extern double datum_distance(Datum value1, Datum value2, MeosType basetype,
   int16 flags, bool spheroid);
 extern int *ensure_valid_tinstarr_gaps(TInstant **instants, int count,
