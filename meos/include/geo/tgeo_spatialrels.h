@@ -46,6 +46,8 @@
 
 /*****************************************************************************/
 
+extern Temporal *tpoint_linear_dwithin_geom3d(const Temporal *temp,
+  const GSERIALIZED *gs, double dist);
 extern int tpoint_linear_always_dwithin_geom(const Temporal *temp,
   const GSERIALIZED *gs, double dist);
 extern Datum datum_geom_contains(Datum geom1, Datum geom2);

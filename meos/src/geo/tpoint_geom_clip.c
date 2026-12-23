@@ -2770,6 +2770,105 @@ tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs,
   return result;
 }
 
+/* Add to an array of spans the periods during which a temporal point in 3D
+ * with linear interpolation is within a distance of a geometry */
+static void
+tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
+  MeosArray *spans)
+{
+  const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
+  bool lower_inc = seq->period.lower_inc;
+  /* A sequence of one instant is the point at rest over one microsecond, whose
+   * start is read */
+  for (int i = 1; i <= Max(seq->count - 1, 1); i++)
+  {
+    const TInstant *inst2 = (seq->count == 1) ? inst1 :
+      TSEQUENCE_INST_N(seq, i);
+    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
+    const POINT3DZ *a = DATUM_POINT3DZ_P(tinstant_value_p(inst1));
+    const POINT3DZ *b = DATUM_POINT3DZ_P(tinstant_value_p(inst2));
+    int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
+    int count;
+    int64 *periods = geom_motion3d_dwithin_periods(ctx, (const double *) a,
+      (const double *) b, dist, D, &count);
+    for (int j = 0; j < count; j++)
+    {
+      int64 lo = periods[2 * j], hi = periods[2 * j + 1];
+      if (seq->count == 1)
+      {
+        if (lo != 0)
+          continue;
+        hi = 0;
+      }
+      /* A single instant on an exclusive bound is not in the sequence */
+      if (lo == hi && ((lo == 0 && ! lower_inc) || (hi == D && ! upper_inc)))
+        continue;
+      Span s;
+      span_set(TimestampTzGetDatum(inst1->t + lo),
+        TimestampTzGetDatum(inst1->t + hi), true, true, T_TIMESTAMPTZ,
+        T_TSTZSPAN, &s);
+      meos_array_add_intl(spans, &s);
+    }
+    if (periods)
+      pfree(periods);
+    inst1 = inst2;
+    lower_inc = true;
+  }
+  return;
+}
+
+/**
+ * @ingroup meos_internal_geo
+ * @brief Return a temporal Boolean that states whether a temporal geometric
+ * point with linear interpolation is within a distance of a geometry, both in
+ * 3D
+ * @details The periods during which each segment of the temporal point is
+ * within the distance are those of #geom_motion3d_dwithin_periods. A geometry
+ * with an arc raises an error, as #geom_dwithin3d does
+ * @pre The arguments have the same SRID and have Z, they are planar, the
+ * geometry is not empty and the distance is positive. This is verified by the
+ * caller
+ */
+Temporal *
+tpoint_linear_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
+  double dist)
+{
+  assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
+  assert(temp->temptype == T_TGEOMPOINT); assert(dist > 0.0);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
+  MeosArray *spans = meos_array_create(sizeof(Span));
+  /* Boxes farther apart than the distance answer false throughout */
+  if (tpoint_geom_box_apart(temp, gs, dist) == 0)
+  {
+    void *ctx = geom_motion3d_make(gs);
+    if (! ctx)
+    {
+      meos_array_destroy(spans);
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "The distance in 3D to a geometry of type %s is not supported",
+        lwtype_name(gserialized_get_type(gs)));
+      return NULL;
+    }
+    if (temp->subtype == TSEQUENCE)
+      tpointseq_dwithin_geom3d((const TSequence *) temp, ctx, dist, spans);
+    else /* TSEQUENCESET */
+    {
+      const TSequenceSet *ss = (const TSequenceSet *) temp;
+      for (int i = 0; i < ss->count; i++)
+        tpointseq_dwithin_geom3d(TSEQUENCESET_SEQ_N(ss, i), ctx, dist, spans);
+    }
+    geom_motion3d_free(ctx);
+  }
+  SpanSet *ss = spans->count ? spanset_make_exp(spans->elems, spans->count,
+    spans->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
+    pfree(ss);
+  meos_array_destroy(spans);
+  return result;
+}
+
 /* Return 1 if every segment of a sequence is within the distance throughout,
  * 0 at the first that is not (#motion_edges_always_within) */
 static int

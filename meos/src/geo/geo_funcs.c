@@ -6530,25 +6530,49 @@ segm_line_terms(DyadicWideArena *ar, const double *c0, const double *c1,
  * where `k(f)^2 - l2 L(f)^2 = A f^2 + 2 B f + C` is not positive, with
  * `u = b - a`, `l2 = |u|^2`, `k(f) = u x (c(f) - a)` and `L(f)` the radius
  * plus the distance, and its foot lies on the segment where the projection
- * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar
+ * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar.
+ * In 3D, `k(f)` is a vector and its squared length is read without its
+ * coordinates, `|k|^2 = l2 |c(f) - a|^2 - ((c(f) - a) . u)^2`
  * @param[in] ar Arena of the values set
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[out] A,B,C Coefficients of the quadratic
  * @param[out] s0,s1,l2 Coefficients of the projection and its upper bound
  */
 static void
 segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d,
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
   DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **s0,
   const DyadicWide **s1, const DyadicWide **l2)
 {
   /* k0 = u x w0, k1 = u x dc, s0 = w0 . u, s1 = dc . u, l2 = u . u */
-  const DyadicWide *k0, *k1, *L0, *dL, *sq;
+  const DyadicWide *L0, *dL, *sq;
   DyadicWide *l2L;
-  segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+  /* A = k1 . k1, B = k0 . k1, C = k0 . k0 */
+  if (ndims == 2)
+  {
+    const DyadicWide *k0, *k1;
+    segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+    *A = dyadic_wide_mul(ar, k1, k1);
+    *B = dyadic_wide_mul(ar, k0, k1);
+    *C = dyadic_wide_mul(ar, k0, k0);
+  }
+  else
+  {
+    DyadicWide *u[3], *w0[3], *dc[3];
+    point_segment_wide_dot(ar, c0, a, b, 3, NULL, u, w0, s0, l2);
+    wide_diff(ar, c1, c0, dc, 3);
+    *s1 = wide_dot(ar, dc, u, 3);
+    *A = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, dc, dc, 3)),
+      dyadic_wide_mul(ar, *s1, *s1));
+    *B = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, dc, 3)),
+      dyadic_wide_mul(ar, *s0, *s1));
+    *C = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, w0, 3)),
+      dyadic_wide_mul(ar, *s0, *s0));
+  }
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -6557,17 +6581,14 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   dL = dyadic_wide_add_double(ar, dL, r1, 1);
   dL = dyadic_wide_add_double(ar, dL, r0, -1);
   /* A = k1^2 - l2 dL^2, B = k0 k1 - l2 L0 dL, C = k0^2 - l2 L0^2 */
-  *A = dyadic_wide_mul(ar, k1, k1);
   sq = dyadic_wide_mul(ar, dL, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *A = dyadic_wide_add(ar, *A, l2L);
-  *B = dyadic_wide_mul(ar, k0, k1);
   sq = dyadic_wide_mul(ar, L0, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *B = dyadic_wide_add(ar, *B, l2L);
-  *C = dyadic_wide_mul(ar, k0, k0);
   sq = dyadic_wide_mul(ar, L0, L0);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
@@ -6583,7 +6604,7 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
 static pg_noinline int
 segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
-  double d, int64 D, int64 *n1, int64 *n2)
+  int ndims, double d, int64 D, int64 *n1, int64 *n2)
 {
   SegmWithinGrid s;
   s.ar = ar;
@@ -6591,17 +6612,18 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   int64 lo[3], hi[3];
   int k[3];
   /* The ends */
-  point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qa, A, B, C, D);
   k[0] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[0], &hi[0]);
-  point_motion_dwithin_coeffs(c0, c1, b, b, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, b, b, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
   k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
   /* The line and the projection (#segm_line_coeffs) */
   const DyadicWide *s0, *l2, *wD;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, d, &A, &B, &C, &s0, &s.s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, d, &A, &B, &C, &s0, &s.s1,
+    &l2);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
   k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection, held times D where read */
@@ -6686,15 +6708,20 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
  * the margin covers */
 static bool
 motion_segm_beyond(const double *c0, const double *c1, const double *a,
-  const double *b, double reach)
+  const double *b, int ndims, double reach)
 {
-  const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
-  const double ev[2] = {b[0] - a[0], b[1] - a[1]};
+  double pu[3] = {0}, ev[3] = {0}, pu2 = 0.0, ev2 = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    pu[i] = c1[i] - c0[i];
+    ev[i] = b[i] - a[i];
+    pu2 += pu[i] * pu[i];
+    ev2 += ev[i] * ev[i];
+  }
   double lo2, hi2;
   double reach2 = geom_distance_bound_sqr(reach);
-  return isfinite(reach2) && segment_distance_range(c0, pu,
-    pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1], 2,
-    0.0, &lo2, &hi2) && lo2 > reach2;
+  return isfinite(reach2) && segment_distance_range(c0, pu, pu2, a, ev, ev2,
+    ndims, 0.0, &lo2, &hi2) && lo2 > reach2;
 }
 
 /**
@@ -6711,10 +6738,11 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  * bound of the interval is dated from it, by a search on the exact sign
  * (#grid_sign_within), as #point_motion_dwithin_period_exact dates its own:
  * a period holding no whole microsecond is answered 1 with the empty range
- * `n1 = n2 + 1`
+ * `n1 = n2 + 1`. In 3D, the disc is a ball
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[in] D Duration of the segment in microseconds
  * @param[out] n1,n2 Bounds of the period in microseconds from the start
@@ -6722,22 +6750,162 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  */
 int
 point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d, int64 D,
-  int64 *n1, int64 *n2)
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
+  int64 D, int64 *n1, int64 *n2)
 {
-  assert(D > 0);
+  assert(D > 0); assert(ndims == 2 || ndims == 3);
   assert(r0 >= 0.0 && r1 >= 0.0 && d >= 0.0);
-  if (point_eq(a, b, 2))
-    return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
+  if (point_eq(a, b, ndims))
+    return point_motion_dwithin_period_exact(c0, c1, a, a, ndims, r0, r1, 0.0,
       0.0, d, D, n1, n2);
-  if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1) + d))
+  if (motion_segm_beyond(c0, c1, a, b, ndims, Max(r0, r1) + d))
     return 0;
   DyadicWideArena arena;
   dyadic_wide_arena_init(&arena);
-  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, d, D,
-    n1, n2);
+  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, ndims, d,
+    D, n1, n2);
   dyadic_wide_arena_free(&arena);
   return result;
+}
+
+/* The normal of a plane in 3D, exactly: the vector @p nrm where it is not
+ * NULL, and the cross product of b - a and c - a otherwise */
+static void
+plane_normal_wide(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *nrm, DyadicWide **n)
+{
+  if (nrm)
+  {
+    wide_vec_of_double(ar, nrm, n, 3);
+    return;
+  }
+  DyadicWide *u[3], *v[3];
+  wide_diff(ar, b, a, u, 3);
+  wide_diff(ar, c, a, v, 3);
+  for (int k = 0; k < 3; k++)
+  {
+    int i = (k + 1) % 3, j = (k + 2) % 3;
+    n[k] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, u[i], v[j]),
+      dyadic_wide_mul(ar, u[j], v[i]));
+  }
+  return;
+}
+
+/**
+ * @brief Return 2, 1 or 0 where a point moving linearly in 3D over a segment
+ * of @p D microseconds is within a distance of a plane during a period of it,
+ * at a single instant of it, or never
+ * @details With `n` the normal of the plane, the point at the fraction f of
+ * the segment is at the distance `|h(f)| / |n|` of it, `h(f) = n . (c(f) - a)`,
+ * so it is within where `h(f)^2 - |n|^2 d^2` is not positive. This is a
+ * quadratic of the form #dwithin_quadratic_segment reads, and the period is
+ * dated as #point_motion_dwithin_period_exact dates it
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a Point of the plane
+ * @param[in] b,c Two other points of the plane that span it with @p a, not
+ * read where @p nrm is not NULL
+ * @param[in] nrm Normal of the plane @nullable
+ * @param[in] d Distance
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ * @pre The distance is finite and not negative and `D > 0`
+ */
+int
+point_motion_plane_dwithin_period_exact(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  double d, int64 D, int64 *n1, int64 *n2)
+{
+  assert(D > 0); assert(d >= 0.0);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3], *w0[3], *dc[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c0, a, w0, 3);
+  wide_diff(ar, c1, c0, dc, 3);
+  /* h(f) = h0 + f h1 */
+  const DyadicWide *h0 = wide_dot(ar, n, w0, 3), *h1 = wide_dot(ar, n, dc, 3);
+  const DyadicWide *wd = dyadic_wide_of_double(ar, d);
+  const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
+    dyadic_wide_mul(ar, wd, wd));
+  int result = dwithin_quadratic_segment(ar, dyadic_wide_mul(ar, h1, h1),
+    dyadic_wide_mul(ar, h0, h1),
+    dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2), D, n1, n2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if the foot of a point moving linearly in 3D on the plane
+ * of a face lies inside the face at the microsecond @p m of its segment of
+ * @p D microseconds, decided exactly
+ * @details The point is `P / D` with `P = D c0 + m (c1 - c0)`, a rational
+ * point, so every sign is read on `D u - P` for a vertex `u`. The edges are
+ * counted as #geom_face_inside counts them, against the plane that holds the
+ * normal `n` through the point and the axis @p axis: the side of `u` is the
+ * sign of `det(n, e, u - p)`, and that of an edge `uv` which crosses it the
+ * sign of `det(n, u - p, v - p)`. A foot on the boundary may be read either way
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D,m Duration of the segment and microsecond read
+ * @param[in] a,b,c,nrm Plane of the face, as
+ * #point_motion_plane_dwithin_period_exact reads it
+ * @param[in] axis An axis the normal is not parallel to
+ * @param[in] rings,nrings Rings of the face, holes included
+ */
+bool
+point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wD = dyadic_wide_of_int64(ar, D),
+    *wm = dyadic_wide_of_int64(ar, m);
+  DyadicWide *n[3], *dc[3], *P[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c1, c0, dc, 3);
+  for (int k = 0; k < 3; k++)
+    P[k] = dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, c0[k]), wD),
+      dyadic_wide_mul(ar, dc[k], wm));
+  int i1 = (axis + 1) % 3, i2 = (axis + 2) % 3, count = 0;
+  for (uint32_t r = 0; r < nrings; r++)
+  {
+    const POINTARRAY *pa = rings[r];
+    const double *u = NULL;
+    int su = 0;
+    for (uint32_t i = 0; i < pa->npoints; i++)
+    {
+      const double *v = (const double *) getPoint2d_cp(pa, i);
+      DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+      DyadicWide *V[3];
+      for (int k = 0; k < 3; k++)
+        V[k] = dyadic_wide_sub(ar,
+          dyadic_wide_mul(ar, dyadic_wide_of_double(ar, v[k]), wD), P[k]);
+      /* det(n, e, V), with e the unit vector of the axis */
+      int sv = dyadic_wide_cmp(dyadic_wide_mul(ar, n[i2], V[i1]),
+        dyadic_wide_mul(ar, n[i1], V[i2]));
+      bool up = (u && su <= 0 && sv > 0), down = (u && sv <= 0 && su > 0);
+      if (up || down)
+      {
+        DyadicWide *U[3], *x[3];
+        for (int k = 0; k < 3; k++)
+          U[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, dyadic_wide_of_double(ar, u[k]), wD), P[k]);
+        for (int k = 0; k < 3; k++)
+          x[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, U[(k + 1) % 3], V[(k + 2) % 3]),
+            dyadic_wide_mul(ar, U[(k + 2) % 3], V[(k + 1) % 3]));
+        const DyadicWide *o = wide_dot(ar, n, x, 3);
+        if ((up && o->sign > 0) || (down && o->sign < 0))
+          count++;
+      }
+      dyadic_wide_arena_release(ar, mark);
+      u = v;
+      su = sv;
+    }
+  }
+  dyadic_wide_arena_free(ar);
+  return (count & 1) != 0;
 }
 
 /* Whether the ray to the right of the centre `P / D` crosses the segment
@@ -7160,7 +7328,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     }
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
     int64 n1, n2;
-    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, d, D,
+    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, 2, d, D,
         &n1, &n2) > 0)
     {
       per[2 * np] = n1;
@@ -15357,10 +15525,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   int np = 0;
   int64 n1, n2;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
 
@@ -15841,7 +16009,8 @@ segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
   n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
   DyadicWide *A, *B, *C;
   const DyadicWide *s0, *s1, *l2;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 0.0, &A, &B, &C, &s0, &s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 2, 0.0, &A, &B, &C, &s0, &s1,
+    &l2);
   /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
   WideRoot jl = *f0, jh = *f1;
   if (s1->sign == 0)
@@ -16090,7 +16259,7 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
     }
     /* A segment the path of the centre stays farther from than the larger
      * radius is never met (#motion_segm_beyond) */
-    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
+    if (motion_segm_beyond(c0, c1, a, b, 2, Max(r0, r1)))
       continue;
     ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, f0, f1,
       &ms->sp[ms->nsp]);
@@ -16392,7 +16561,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_segm_within_ends(q0, d - err, q1, d - err, e))
       return 1;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    if (apart && ! motion_segm_beyond(q0, q1, a, b, err))
+    if (apart && ! motion_segm_beyond(q0, q1, a, b, 2, err))
       apart = false;
   }
   if (! arcs && apart && region &&
@@ -16411,7 +16580,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_edge_out_of_box(e, sbox))
       continue;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    beyond = motion_segm_beyond(qm, qm, a, b, d + em);
+    beyond = motion_segm_beyond(qm, qm, a, b, 2, d + em);
   }
   if (beyond && ! (region && motion_point_inside_segms(c0, c1, D, m, NULL, me)))
     return 0;

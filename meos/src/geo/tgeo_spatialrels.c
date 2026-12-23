@@ -2508,6 +2508,19 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       INVERT_NO, EVER);
   }
 
+  /* ALWAYS, for a point moving in 3D against a geometry in 3D */
+  if (dist > 0.0 && temp->temptype == T_TGEOMPOINT &&
+      temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *dw = tpoint_linear_dwithin_geom3d(temp, gs, dist);
+    if (! dw)
+      return -1;
+    int result = always_eq_temporal_base(dw, BoolGetDatum(true));
+    pfree(dw);
+    return result;
+  }
+
   /* ALWAYS */
   GSERIALIZED *buffer = geom_buffer(gs, dist, "");
   int result = spatialrel_tgeo_geo(temp, buffer, 0.0, true, SREL_COVERS,
