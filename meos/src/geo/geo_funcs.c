@@ -20069,15 +20069,6 @@ point2d_cmp(const POINT2D *pa, const POINT2D *pb)
 #include "port/sort_template.h"
 
 /**
- * @brief Cross product of AB and AC
- */
-static inline double
-cross_product(const POINT2D *a, const POINT2D *b, const POINT2D *c)
-{
-  return (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
-}
-
-/**
  * @brief Add a point to an array
  */
 static inline void
