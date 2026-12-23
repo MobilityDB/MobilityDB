@@ -50,9 +50,9 @@
  * context (see meos_initialize_collation). */
 extern PGDLLIMPORT MemoryContext TopMemoryContext;
 
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 // #include "postgres.h"
 // #include <time.h>

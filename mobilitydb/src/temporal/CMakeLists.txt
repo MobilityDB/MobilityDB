@@ -30,6 +30,7 @@ add_library(pg_temporal OBJECT
   geo_constructors.c
   index_sortsupport.c
   meos_catalog.c
+  meos_handlers.c
   set.c
   set_gin.c
   set_aggfuncs.c

@@ -107,6 +107,8 @@ extern LWGEOM *box2d_to_lwgeom(GBOX *box, int32_t srid);
 
 extern LWGEOM *box3d_to_lwgeom(BOX3D *box);
 
+extern bool gserialized_may_have_arc(const GSERIALIZED *gs);
+extern bool gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box);
 extern bool geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel);
 extern bool geom_intersects3d_intl(const GSERIALIZED *gs1,

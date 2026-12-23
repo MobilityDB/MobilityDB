@@ -326,6 +326,16 @@ SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Polygon((0 0,
 SELECT relate(geometry 'Multipolygon(((0 0,0 1,1 1,0 0)),((0 0,1 1,1 0,0 0)))',
   geometry 'Linestring(0 0,2 2)');
 SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Linestring(0 0,2 2)');
+-- A line of straight edges holds no stretch of a circle, however small
+SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
+    geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
+  relate(geometry 'Linestring(0 -1,4 -1)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- and a piece of a circle holds no stretch of a straight side, the square
+-- of the extent of a circle pulled in at its bottom by one unit in the last
+-- place cutting the circle drawn as a closed curve
+SELECT relate(geometry 'Polygon((1021 -514.9999999999999,1027 -514.9999999999999,1027 -509,1021 -509,1021 -514.9999999999999))',
+  geometry 'Circularstring(1021 -512,1024 -509,1027 -512,1024 -515,1021 -512)');
 
 -- A TIN covers what its triangles cover written any other way
 SELECT relate(geometry 'Tin Z (((0 0 0,0 1 0,1 1 0,0 0 0)),((0 0 0,1 1 0,1 0 0,0 0 0)))',
@@ -352,6 +362,12 @@ SELECT relate(geometry 'Point(1 1)', geometry 'Point(2 2)', 't*fff*ff*');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FF*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FFX');
+-- The boundary of a surface lies off a line crossing one of its arcs at the
+-- middle point the arc is drawn through, beside a square the line crosses
+SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))',
+    geometry 'Linestring(2 -3,2 3)'),
+  relate(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Linestring(2 -3,2 3)');
 
 -------------------------------------------------------------------------------
 
@@ -1043,6 +1059,13 @@ SELECT ST_NDims(geoUnion(ARRAY[geometry 'Linestring(0 0 0,3.8898278115988856e-16
     'Linestring(0 0 0,0 1 0)'])),
   ST_NDims(geoUnion(ARRAY[geometry 'Linestring(-1 -1 -1,1 1 1)', 'Linestring(-1 1 -2,1 -1 4)',
     'Linestring(0 0 0,0 1 0)']));
+-- A side of a rectangle crossing a circle twice within the rounding of a
+-- touch, its half length 1e5 times the radius, and the corner of a square
+-- just inside a circle: part of the boundary of each polygon lies in the disc
+SELECT relate(geometry 'Polygon((-199998 -1.9999999999999998,200002 -1.9999999999999998,200002 2,-199998 2,-199998 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((2.999999999999943 3.999999999999943,4 3.999999999999943,4 5,2.999999999999943 5,2.999999999999943 3.999999999999943))',
+    geometry 'Curvepolygon(Circularstring(5 0,0 5,-5 0,0 -5,5 0))');
 -- The orientation of a thin shell whose products round below the doubles is
 -- read on the bound of every product, as the members of a collection sharing
 -- a vertex are read about it: a line leaving that vertex where neither member
@@ -1076,6 +1099,39 @@ SELECT relate(geometry 'Linestring(0 -1.9999999999999998,4 -1.9999999999999998)'
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
   relate(geometry 'Linestring(0 -2,4 -2)',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The square of the extent of a circle covers it and contains it, though the
+-- box of an arc reaches past its extent, beside the square pulled in at its
+-- bottom by one unit in the last place, which does neither
+SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  contains(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  covers(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
+-- touches the arc at that one point, its interior apart from the curve
+-- polygon's
+SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+-- A rectangle across an arc whose height over its chord, 1e-9, lies far below
+-- the unit in the last place of the centre of its circle meets it, the arc as
+-- a curve polygon and as a line, and the rectangle the next double above the
+-- top of the arc does not
+SELECT intersects(geometry 'Polygon((0.5 5e-10,1.5 5e-10,1.5 1,0.5 1,0.5 5e-10))',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-9,2 0),(2 0,0 0)))'),
+  intersects(geometry 'Polygon((0.5 5e-10,1.5 5e-10,1.5 1,0.5 1,0.5 5e-10))',
+    geometry 'Circularstring(0 0,1 1e-9,2 0)'),
+  intersects(geometry 'Polygon((0.5 1.0000000000000003e-09,1.5 1.0000000000000003e-09,1.5 1,0.5 1,0.5 1.0000000000000003e-09))',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-9,2 0),(2 0,0 0)))');
+-- One arc of the circle of radius 1105 / 2^20 centred at (0, -1071 / 2^20),
+-- spelled by its top and by a point near its end, equals itself, and not the
+-- arc whose end is moved
+SELECT geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(-0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,0.0002593994140625 0)'),
+  geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,-0.0002593994140625 0)'),
+  geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(-0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,0.000259399414062 0)');
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array

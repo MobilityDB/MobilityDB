@@ -48,6 +48,10 @@
 #include <utils/date.h>
 #include <utils/timestamp.h>
 #endif
+/* MEOS */
+#include "meos_alloc.h"
+#include "meos_error.h"
+#include "meos_tls.h"
 
 /*****************************************************************************
  * Locale contract
@@ -111,21 +115,6 @@
  */
 #define strdup _strdup
 #endif
-
-/*
- * Thread-local storage qualifier (MEOS_TLS) used internally by MEOS to make
- * per-thread state (last-error number, PROJ context, SRS cache, ways cache,
- * RNG, session timezone) safe under multithreading. Defined in a stand-alone
- * header so that vendored PostgreSQL files can pick it up without pulling in
- * the full meos.h.
- */
-#include "meos_tls.h"
-
-/*****************************************************************************
- * Error codes
- *****************************************************************************/
-
-#include "meos_error.h"
 
 /* The functions declared below are the MEOS API, which the MobilityDB
  * extension exports as libmeos does, so that another extension loaded in the
@@ -507,32 +496,6 @@ extern void sptree_nn_cursor_close(SPNNCursor *cursor);
  * Initialization of the MEOS library
  *****************************************************************************/
 
-/* Definition of error handler function, which receives every message with its
- * level (errorLevel), its code (errorCode) and its text. A handler records the
- * code of a message of level MEOS_ERROR with meos_errno_set, which tells the
- * caller that the answer is a sentinel, and reports the lower levels, which
- * accompany an answer, without touching the error number */
-typedef void (*error_handler_fn)(int, int, const char *);
-
-extern void meos_initialize_error_handler(error_handler_fn err_handler);
-
-/* Definition of interrupt handler function */
-typedef void (*interrupt_handler_fn)(void);
-
-extern void meos_initialize_interrupt_handler(interrupt_handler_fn handler);
-
-/* Definition of the optional allocator hook functions. When installed, MEOS
- * routes its working-memory allocations through these hooks so that an
- * embedder can account for and bound them with its own memory manager. They
- * are plain C function pointers so that JNR/cffi/cgo closures can implement
- * them, exactly like error_handler_fn. */
-typedef void *(*meos_malloc_fn)(size_t size);
-typedef void *(*meos_realloc_fn)(void *ptr, size_t size);
-typedef void  (*meos_free_fn)(void *ptr);
-
-extern void meos_initialize_allocator(meos_malloc_fn malloc_fn,
-  meos_realloc_fn realloc_fn, meos_free_fn free_fn);
-extern void meos_initialize_noexit_error_handler(void);
 extern void meos_initialize_timezone(const char *name);
 extern void meos_initialize_collation(void);
 extern void meos_finalize_timezone(void);

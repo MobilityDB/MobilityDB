@@ -2331,11 +2331,12 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * planar (2D) predicate, so the reject must ignore Z; use the same canonical
    * 2D box overlap #geom_spatialrel applies before reading the edges, rather
    * than #overlaps_stbox_stbox which compares Z for a 3D/3D pair and would
-   * wrongly reject geometries whose X/Y overlap but whose Z ranges are disjoint */
+   * wrongly reject geometries whose X/Y overlap but whose Z ranges are disjoint.
+   * A box holding an arc is computed from it (#gserialized_hold_gbox) */
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2) &&
+  if (gserialized_hold_gbox(gs1, &box1) && gserialized_hold_gbox(gs2, &box2) &&
       gbox_overlaps_2d(&box1, &box2) == LW_FALSE)
     return false;
   /* A (multi)polygon covering a (multi)point is resolved by the native

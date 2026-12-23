@@ -6675,6 +6675,62 @@ relate_ctx_borrow_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return true unless a serialized geometry is of a type that carries no
+ * arc, read on its type alone
+ * @details The types carrying no arc are those #lwgeom_has_arc answers false
+ * for without reading a member; a collection may hold an arc, so it is not
+ * one of them
+ */
+bool
+gserialized_may_have_arc(const GSERIALIZED *gs)
+{
+  switch (gserialized_get_type(gs))
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case POLYGONTYPE:
+    case TRIANGLETYPE:
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
+ * @brief Set the box of a serialized geometry, one that holds every point of
+ * it, and return false where it has none
+ * @details The box stored with a geometry is the one the writer of the value
+ * computed, and a PostGIS host boxes an arc on its circumcentre in doubles
+ * (#lw_arc_calculate_gbox_cartesian_2d of PostGIS), which reads an arc whose
+ * cross product lies below 1e-8 as its chord and misses the top of a flat
+ * arc by the rounding of a centre far away: the arc through (0 0), (1 1e-9),
+ * (2 0) is stored with the box of its chord, below y = 0. The stored box is
+ * read for a geometry of a type that carries no arc
+ * (#gserialized_may_have_arc), whose box its vertices bound exactly, and the
+ * box of any other is computed from its arcs, as #geo_set_stbox computes it
+ * @param[in] gs Serialized geometry
+ * @param[out] box Box
+ */
+bool
+gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box)
+{
+  if (! gserialized_may_have_arc(gs))
+    return gserialized_get_gbox_p(gs, box) == LW_SUCCESS;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
+  bool result = ! lwgeom_is_empty(geom) &&
+    lwgeom_calculate_gbox(geom, box) == LW_SUCCESS;
+  lwgeom_free(geom);
+  return result;
+}
+
+/**
  * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a given spatial relationship,
  * where the function called depend on the third argument
@@ -6696,10 +6752,14 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
    * are read in place, as GEOS reads the envelope a geometry keeps
    * (`RelateNG::hasRequiredEnvelopeInteraction`); a value carries a box only
    * where it is not empty, and a geodetic one carries a geocentric box,
-   * which the test below reads instead */
-  const float *f1 = gserialized_is_geodetic(gs1) ? NULL :
+   * which the test below reads instead. The box a host stored for an arc may
+   * miss part of it (#gserialized_hold_gbox), so a value that may carry one
+   * is boxed by the test below too */
+  const float *f1 = gserialized_is_geodetic(gs1) ||
+    gserialized_may_have_arc(gs1) ? NULL :
     gserialized_get_float_box_p(gs1, NULL);
-  const float *f2 = f1 ? gserialized_get_float_box_p(gs2, NULL) : NULL;
+  const float *f2 = f1 && ! gserialized_may_have_arc(gs2) ?
+    gserialized_get_float_box_p(gs2, NULL) : NULL;
   if (f1 && f2 && (f1[0] > f2[1] || f2[0] > f1[1] || f1[2] > f2[3] ||
       f2[2] > f1[3]))
     return false;
@@ -6715,7 +6775,7 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  if (gserialized_hold_gbox(gs1, &box1) && gserialized_hold_gbox(gs2, &box2))
   {
     if (gbox_overlaps_2d(&box1, &box2) == LW_FALSE)
       return false;
@@ -6725,8 +6785,13 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * A box read from the serialized value is rounded outward to float and a
      * box peeked from a point is not, so both are rounded the same way first:
      * rounding keeps the order of the bounds, so a cover of the exact extents
-     * is a cover of the rounded ones and no true answer is lost */
-    if (rel == CONTAINS || rel == COVERS)
+     * is a cover of the rounded ones and no true answer is lost. The box of
+     * the first geometry only has to hold its extent, which any box does; the
+     * box of the second has to be its extent, which it is where its vertices
+     * are the whole of it, and is not for an arc, whose box reaches past it
+     * by a margin (#lw_arc_calculate_gbox_cartesian_2d), so the test is not
+     * taken where the second geometry may carry one */
+    if ((rel == CONTAINS || rel == COVERS) && ! gserialized_may_have_arc(gs2))
     {
       gbox_float_round(&box1);
       gbox_float_round(&box2);
@@ -9074,6 +9139,62 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  *****************************************************************************/
 
 /**
+ * @brief Running box of the vertices of a walk of a serialized geometry
+ */
+typedef struct
+{
+  bool found;
+  GBOX box;
+} GsVertexBox;
+
+/**
+ * @brief Grow the box of a walk of a serialized geometry by the X and Y
+ * coordinates of the points it reads (#GsWalkFn)
+ */
+static int
+gs_coords_box(uint32_t type UNUSED, const double *coords, uint32_t npoints,
+  uint32_t ndims, void *arg)
+{
+  GsVertexBox *vb = (GsVertexBox *) arg;
+  for (uint32_t i = 0; i < npoints; i++)
+  {
+    const double *p = coords + (size_t) i * ndims;
+    if (! vb->found)
+    {
+      vb->box.xmin = vb->box.xmax = p[0];
+      vb->box.ymin = vb->box.ymax = p[1];
+      vb->found = true;
+      continue;
+    }
+    vb->box.xmin = fmin(vb->box.xmin, p[0]);
+    vb->box.xmax = fmax(vb->box.xmax, p[0]);
+    vb->box.ymin = fmin(vb->box.ymin, p[1]);
+    vb->box.ymax = fmax(vb->box.ymax, p[1]);
+  }
+  return 0;
+}
+
+/**
+ * @brief Set the box of the vertices of a serialized geometry, the points
+ * defining its arcs included, read in place (#gs_walk_coords), and return
+ * false for a geometry with no point
+ * @details Every vertex of a geometry, the middle point of an arc included,
+ * is a point of it, so this box lies within its extent
+ */
+static bool
+gs_vertex_box(const GSERIALIZED *gs, GBOX *box)
+{
+  GsVertexBox vb;
+  memset(&vb, 0, sizeof(GsVertexBox));
+  size_t size;
+  if (gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
+        &gs_coords_box, &vb, &size) != 0 || ! vb.found)
+    return false;
+  *box = vb.box;
+  return true;
+}
+
+/**
  * @ingroup meos_geo_base_comp
  * @brief Return true if the geometries/geographies are equal, false otherwise
  * @param[in] gs1,gs2 Geometries/geographies
@@ -9099,12 +9220,21 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
   /*
    * Short-circuit: If gs1 and gs2 do not have the same bounding box
-   * we can return FALSE.
+   * we can return FALSE. The box of an arc is not its extent: a host stores
+   * it on a rounded circumcentre, or on the chord where the cross product of
+   * the arc lies below 1e-8 (#gserialized_hold_gbox), and
+   * #lw_arc_calculate_gbox_cartesian_2d pads it past the arc, so one arc
+   * spelled by two middle points may be stored with two boxes, and the test
+   * is not taken where either value may carry one
+   * (#gserialized_may_have_arc)
    */
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  bool arc1 = gserialized_may_have_arc(gs1),
+    arc2 = gserialized_may_have_arc(gs2);
+  if (! arc1 && ! arc2 &&
+      gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
   {
     // ORIGINAL DEFINITION: TODO verify that the generalization to 3D is OK
     // if ( gbox_same_2d_float(&box1, &box2) == LW_FALSE )
@@ -9119,12 +9249,37 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (VARSIZE(gs1) == VARSIZE(gs2) && ! memcmp(gs1, gs2, VARSIZE(gs1)))
       return 1;
 
+  /* Where either value may carry an arc, two geometries are one point set
+   * only where the box of the vertices of each (#gs_vertex_box), which lies
+   * within its extent, lies within a box holding the other: the stored box of
+   * a value that carries no arc, read first, and the box computed from the
+   * arcs of one that may (#lw_arc_calculate_gbox_cartesian_2d), read on the
+   * geometries the matrix reads */
+  GBOX in1, in2;
+  bool refute = (arc1 || arc2) && gs_vertex_box(gs1, &in1) &&
+    gs_vertex_box(gs2, &in2);
+  if (refute &&
+      ((! arc2 && gserialized_get_gbox_p(gs2, &box2) &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (! arc1 && gserialized_get_gbox_p(gs1, &box1) &&
+        ! gbox_contains_2d(&box1, &in2))))
+    return 0;
+
   /* Two geometries are equal where their interiors meet, neither interior
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
   LWGEOM *geom1, *geom2;
   if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
     return -1;
+  if (refute &&
+      ((arc2 && lwgeom_calculate_gbox(geom2, &box2) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (arc1 && lwgeom_calculate_gbox(geom1, &box1) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box1, &in2))))
+  {
+    lwgeom_free(geom1); lwgeom_free(geom2);
+    return 0;
+  }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
   uint8_t badtype = covered ? 0 : geo_unsupported_type(geom1, geom2);

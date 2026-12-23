@@ -80,6 +80,8 @@ void
 _PG_init(void)
 {
   /* elog(WARNING, "This is MobilityDB."); */
+  /* First, so that the rest of the initialization can use MEOS */
+  mobilitydb_init_handlers();
   mobilitydb_init();
   return;
 }

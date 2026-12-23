@@ -3,6 +3,7 @@
 # that an edit above a finding does not read as a new one.
 # The list only shrinks: a new finding fails the check.
 # Regenerate with --rebaseline after a fix.
+meos/src/base/meos_error.c	meos_error	format unstated
 meos/src/cbuffer/cbuffer.c	cbufferarr_to_geom	cbarr unstated
 meos/src/cbuffer/tcbuffer_spatialrels.c	aintersects_tcbuffer_tcbuffer	temp1 unstated
 meos/src/cbuffer/tcbuffer_spatialrels.c	aintersects_tcbuffer_tcbuffer	temp2 unstated
@@ -136,7 +137,6 @@ meos/src/temporal/meos_array.c	meos_array_add	value unstated
 meos/src/temporal/meos_array.c	meos_array_count	array unstated
 meos/src/temporal/meos_array.c	meos_array_reset	array unstated
 meos/src/temporal/meos_array.c	meos_array_reset_free	array unstated
-meos/src/temporal/meos_error.c	meos_error	format unstated
 meos/src/temporal/set.c	bigintset_values	count unstated
 meos/src/temporal/set.c	dateset_values	count unstated
 meos/src/temporal/set.c	floatset_values	count unstated

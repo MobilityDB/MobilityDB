@@ -847,6 +847,8 @@ tinstarr_normalize_runs(const TInstant *inst, interpType interp)
 #if POSE
   return interp == LINEAR && temptype_basetype(inst->temptype) == T_POSE;
 #else
+  (void) inst;
+  (void) interp;
   return false;
 #endif /* POSE */
 }
