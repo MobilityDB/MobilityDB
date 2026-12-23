@@ -2604,8 +2604,6 @@ def render_nadpairs_c(bt: dict) -> str:
              **bt["nadsides"]}
     earth = ("  bool spheroid = true;\n  if (PG_NARGS() > 2)\n"
              "    spheroid = PG_GETARG_BOOL(2);\n") if bt.get("nadearth") else ""
-    fcinfo = ("  /* Store fcinfo into a global variable */\n"
-              "  store_fcinfo(fcinfo);\n") if bt.get("nadfcinfo") else ""
     out = []
     for row in bt["nadpairs"]:
         if row == "sep":
@@ -2646,7 +2644,7 @@ def render_nadpairs_c(bt: dict) -> str:
                         if sides[s].get("free"))
         vals = {"A": left, "B": right, "NADGROUP": bt["nadgroup"],
                 "BETWEEN": between, "DECLS": decls, "EARTH": earth,
-                "FCINFO": fcinfo, "KERNEL": kernel, "KARGS": ", ".join(kargs),
+                "KERNEL": kernel, "KARGS": ", ".join(kargs),
                 "FREES": frees,
                 **{k: v for k, v in spec.items() if k != "opr"}}
         for b in blocks:

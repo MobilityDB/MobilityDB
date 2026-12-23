@@ -329,7 +329,6 @@ boxtypes:
       - family:    trgeometry
         nadgroup:  mobilitydb_rgeo_dist
         nadfile:   mobilitydb/src/rgeo/trgeo_distance.c
-        nadfcinfo: true
         nadsides:
           geo:        {c: GSERIALIZED, var: gs, getarg: PG_GETARG_GSERIALIZED_P, desc: geometry, free: true}
           tpoint:     {c: Temporal, var: temp, getarg: PG_GETARG_TEMPORAL_P, desc: temporal point, free: true}
