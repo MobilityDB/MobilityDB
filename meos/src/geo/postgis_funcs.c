@@ -5743,6 +5743,336 @@ geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
   return geom_dwithin3d_intl(gs1, gs2, dist);
 }
 
+/*****************************************************************************
+ * Periods during which a point moving in 3D is within a distance of a geometry
+ *****************************************************************************/
+
+/**
+ * @brief Face of a geometry in 3D as a moving point reads it
+ * @details Where the vertices of the face lie exactly in one plane, three of
+ * them span it. Otherwise the plane is the one liblwgeom fits to the exterior
+ * ring (#define_plane), as #geom_dwithin3d_intl reads such a face
+ */
+typedef struct
+{
+  const GeomFace *face;      /**< Rings, and the vertices spanning the plane */
+  double point[3], nrm[3];   /**< Point and normal of the fitted plane */
+  bool fitted;               /**< Whether the plane is the fitted one */
+  int axis;                  /**< An axis the normal is not parallel to */
+  double lo[3], hi[3];       /**< Box of the vertices */
+} MotionFace;
+
+/**
+ * @brief Geometry in 3D that a moving point is read against
+ * (#geom_motion3d_make)
+ */
+typedef struct
+{
+  const GSERIALIZED *gs;     /**< Geometry, which the arrays reference */
+  GeomFaces gf;              /**< Its points, segments and faces */
+  MotionFace *faces;         /**< Its faces, those on a line left out */
+  uint32_t nfaces;           /**< Their number */
+} GeomMotion3D;
+
+/* A list of periods in microseconds, growing as they are added */
+typedef struct
+{
+  int64 (*p)[2];
+  int count, size;
+} PeriodList;
+
+static void
+period_list_add(PeriodList *list, int64 lo, int64 hi)
+{
+  if (list->count == list->size)
+  {
+    list->size = list->size ? 2 * list->size : 32;
+    list->p = list->p ? repalloc(list->p, sizeof(int64) * 2 * list->size) :
+      palloc(sizeof(int64) * 2 * list->size);
+  }
+  list->p[list->count][0] = lo;
+  list->p[list->count++][1] = hi;
+  return;
+}
+
+/* Order periods by their start */
+static int
+period_list_cmp(const void *a, const void *b)
+{
+  const int64 *p = (const int64 *) a, *q = (const int64 *) b;
+  if (p[0] != q[0])
+    return (p[0] < q[0]) ? -1 : 1;
+  return (p[1] < q[1]) ? -1 : ((p[1] > q[1]) ? 1 : 0);
+}
+
+/* Sort the periods and merge those that no whole microsecond separates. A
+ * period that holds no whole microsecond, [n + 1, n], is kept: the point is
+ * within the distance between the microseconds n and n + 1, so the list still
+ * shows that something may change there */
+static void
+period_list_merge(PeriodList *list)
+{
+  if (list->count < 2)
+    return;
+  qsort(list->p, list->count, sizeof(int64) * 2, period_list_cmp);
+  int n = 0;
+  for (int i = 1; i < list->count; i++)
+  {
+    if (list->p[i][0] <= list->p[n][1] + 1)
+      list->p[n][1] = Max(list->p[n][1], list->p[i][1]);
+    else
+    {
+      n++;
+      list->p[n][0] = list->p[i][0];
+      list->p[n][1] = list->p[i][1];
+    }
+  }
+  list->count = n + 1;
+  return;
+}
+
+/* Return true if the boxes of a segment and of a part of a geometry lie
+ * farther apart than a distance along an axis */
+static inline bool
+motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
+  const double *hi2, double dist)
+{
+  for (int k = 0; k < 3; k++)
+    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
+      return true;
+  return false;
+}
+
+/**
+ * @brief Free a geometry a moving point is read against
+ */
+void
+geom_motion3d_free(void *ctx)
+{
+  GeomMotion3D *g = (GeomMotion3D *) ctx;
+  geom_faces_free(&g->gf);
+  if (g->faces)
+    pfree(g->faces);
+  pfree(g);
+  return;
+}
+
+/**
+ * @brief Return a geometry in 3D prepared to be read against a moving point
+ * (#geom_motion3d_dwithin_periods), or NULL for one that is not of points,
+ * segments and faces (#geom_faces_init): a geometry with an arc, or with a
+ * solid inside a collection
+ * @param[in] gs Geometry, which the result references
+ * @pre The geometry has Z and is not empty
+ */
+void *
+geom_motion3d_make(const GSERIALIZED *gs)
+{
+  assert(gs); assert(FLAGS_GET_Z(gs->gflags));
+  GeomMotion3D *g = palloc0(sizeof(GeomMotion3D));
+  g->gs = gs;
+  if (! geom_faces_init(&g->gf, gs, false))
+  {
+    geom_motion3d_free(g);
+    return NULL;
+  }
+  if (g->gf.nfaces)
+    g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
+  for (uint32_t i = 0; i < g->gf.nfaces; i++)
+  {
+    GeomFace *face = &g->gf.faces[i];
+    MotionFace *f = &g->faces[g->nfaces];
+    int s = geom_face_plane(face);
+    if (s == 0)
+      continue;
+    f->face = face;
+    f->fitted = (s < 0);
+    f->axis = face->axis;
+    if (f->fitted)
+    {
+      PLANE3D pl;
+      if (! define_plane(face->rings[0], &pl))
+        continue;
+      f->point[0] = pl.pop.x; f->point[1] = pl.pop.y; f->point[2] = pl.pop.z;
+      f->nrm[0] = pl.pv.x; f->nrm[1] = pl.pv.y; f->nrm[2] = pl.pv.z;
+      int m = 0;
+      for (int k = 1; k < 3; k++)
+        if (fabs(f->nrm[k]) > fabs(f->nrm[m]))
+          m = k;
+      if (f->nrm[m] == 0.0)
+        continue;
+      f->axis = (m + 1) % 3;
+    }
+    for (int k = 0; k < 3; k++)
+    {
+      f->lo[k] = DBL_MAX;
+      f->hi[k] = - DBL_MAX;
+    }
+    for (uint32_t r = 0; r < face->nrings; r++)
+    {
+      size_t st = geom_pa_stride(face->rings[r]);
+      for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
+      {
+        const double *p = geom_pa_point(face->rings[r], st, v);
+        for (int k = 0; k < 3; k++)
+        {
+          f->lo[k] = Min(f->lo[k], p[k]);
+          f->hi[k] = Max(f->hi[k], p[k]);
+        }
+      }
+    }
+    g->nfaces++;
+  }
+  return g;
+}
+
+/* Return true if a point moving linearly from c0 to c1 is within a distance of
+ * the solid at the microsecond m of its segment of D microseconds */
+static bool
+motion3d_solid_within(const GeomMotion3D *g, const double *c0,
+  const double *c1, double dist, int64 D, int64 m)
+{
+  double f = (double) m / (double) D;
+  GSERIALIZED *point = geopoint_make(c0[0] + f * (c1[0] - c0[0]),
+    c0[1] + f * (c1[1] - c0[1]), c0[2] + f * (c1[2] - c0[2]), true, false,
+    gserialized_get_srid(g->gs));
+  bool result = geom_dwithin3d_intl(point, g->gs, dist);
+  pfree(point);
+  return result;
+}
+
+/**
+ * @brief Return the periods during which a point moving linearly in 3D over a
+ * segment of @p D microseconds is within a distance of a geometry
+ * @details The distance of the point to a point, to a segment or to a plane is
+ * convex over the segment, so the point is within the distance of each of
+ * them during one period, dated exactly (#point_motion_dwithin_period_exact,
+ * #point_motion_segm_dwithin_period_exact,
+ * #point_motion_plane_dwithin_period_exact).
+ *
+ * Every point and segment of the geometry gives its period, the edges of the
+ * faces included. In a gap between these periods, the point is farther than
+ * the distance from every edge. While it is within the distance of the plane
+ * of a face there, its foot on the plane cannot cross an edge, since it would
+ * be within the distance of that edge. So the foot is inside the face
+ * throughout or never, and one microsecond tells (#point_motion_face_inside).
+ *
+ * A solid also holds its inside. In a gap that is left, the point does not
+ * cross the surface, and one microsecond tells here as well.
+ * @param[in] ctx Geometry (#geom_motion3d_make)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] dist Distance
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] count Number of periods
+ * @return Pairs of microseconds from the start of the segment, in order and
+ * apart from each other, or NULL where there is none
+ * @note Where the vertices of a face do not lie exactly in one plane, its edges
+ * lie off the plane that is read, and the answer near them is as approximate as
+ * that plane
+ * @pre The distance is finite and positive and `D > 0`
+ */
+int64 *
+geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
+  const double *c1, double dist, int64 D, int *count)
+{
+  assert(ctx); assert(dist > 0.0); assert(D > 0);
+  const GeomMotion3D *g = (const GeomMotion3D *) ctx;
+  PeriodList list = {NULL, 0, 0};
+  int64 n1, n2;
+  double lo[3], hi[3];
+  for (int k = 0; k < 3; k++)
+  {
+    lo[k] = Min(c0[k], c1[k]);
+    hi[k] = Max(c0[k], c1[k]);
+  }
+
+  /* The points and the segments */
+  for (uint32_t i = 0; i < g->gf.narrs; i++)
+  {
+    const POINTARRAY *pa = g->gf.arrs[i];
+    size_t st = geom_pa_stride(pa);
+    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    {
+      const double *b = geom_pa_point(pa, st, v);
+      const double *a = (pa->npoints == 1) ? b : geom_pa_point(pa, st, v - 1);
+      double elo[3], ehi[3];
+      for (int k = 0; k < 3; k++)
+      {
+        elo[k] = Min(a[k], b[k]);
+        ehi[k] = Max(a[k], b[k]);
+      }
+      if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
+          point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
+            dist, D, &n1, &n2) > 0)
+        period_list_add(&list, n1, n2);
+    }
+  }
+  period_list_merge(&list);
+
+  /* The inside of the faces, in the gaps between these periods */
+  int nedge = list.count;
+  for (uint32_t i = 0; i < g->nfaces; i++)
+  {
+    const MotionFace *f = &g->faces[i];
+    if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, dist))
+      continue;
+    const double *a = f->fitted ? f->point : f->face->a;
+    const double *nrm = f->fitted ? f->nrm : NULL;
+    if (! point_motion_plane_dwithin_period_exact(c0, c1, a, f->face->b,
+          f->face->c, nrm, dist, D, &n1, &n2))
+      continue;
+    /* The period holds no whole microsecond, so it is left out in the end, but
+     * the point may cross the surface of a solid during it. It is added to
+     * split the gap around it */
+    if (n1 > n2)
+    {
+      period_list_add(&list, n1, n2);
+      continue;
+    }
+    int64 start = 0;
+    for (int j = 0; j <= nedge; j++)
+    {
+      int64 end = (j < nedge) ? list.p[j][0] - 1 : D;
+      int64 from = Max(start, n1), to = Min(end, n2);
+      if (from <= to && point_motion_face_inside(c0, c1, D,
+            from + (to - from) / 2, a, f->face->b, f->face->c, nrm, f->axis,
+            f->face->rings, f->face->nrings))
+        period_list_add(&list, from, to);
+      if (j < nedge)
+        start = list.p[j][1] + 1;
+    }
+  }
+  period_list_merge(&list);
+
+  /* The inside of a solid, in the gaps that are left */
+  if (geom_is_solid(g->gs))
+  {
+    int nsurf = list.count;
+    int64 start = 0;
+    for (int j = 0; j <= nsurf; j++)
+    {
+      int64 end = (j < nsurf) ? list.p[j][0] - 1 : D;
+      if (start <= end && motion3d_solid_within(g, c0, c1, dist, D,
+            start + (end - start) / 2))
+        period_list_add(&list, start, end);
+      if (j < nsurf)
+        start = list.p[j][1] + 1;
+    }
+    period_list_merge(&list);
+  }
+
+  /* Leave out the periods that hold no whole microsecond */
+  int n = 0;
+  for (int i = 0; i < list.count; i++)
+    if (list.p[i][0] <= list.p[i][1])
+    {
+      list.p[n][0] = list.p[i][0];
+      list.p[n++][1] = list.p[i][1];
+    }
+  *count = n;
+  return (int64 *) list.p;
+}
+
 /**
  * @ingroup meos_geo_base_transf
  * @brief Reverse vertex order of a geometry

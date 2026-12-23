@@ -3291,7 +3291,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
  * @details The temporal `tdwithin` relationship is computed as follows:
  * - For temporal points, compute the instants in which the temporal sequence
  *   has a distance `d` from the geometry, which amounts to solve the equation
- *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence.
+ *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence. The
+ *   distance is in 3D when both arguments have Z, and in 2D otherwise.
  * - For temporal geometries, compute the relationship at each instant using
  *   the lifting infrastructure.
  * @param[in] temp Temporal geo
@@ -3366,8 +3367,11 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
      * relationship */
     if (dist == 0.0)
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-    /* A point moving in 3D or against another geometry is within the distance
-     * where it intersects the buffer of the geometry, which is in 2D */
+    if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+      return tpoint_linear_dwithin_geom3d(temp, gs, dist);
+    /* Where one argument has no Z, or the clip engine does not support the
+     * geometry, the point is within the distance in 2D where it intersects the
+     * buffer of the geometry */
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");

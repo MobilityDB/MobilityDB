@@ -829,3 +829,7 @@ SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-0
 SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.6 0.5)@2001-01-02]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))', 0.5);
 SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 1);
 SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 0.99);
+
+/* The always quantifier in 3D: the box of the line contains the point, which the line climbs away from */
+SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 2);
+SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 8);
