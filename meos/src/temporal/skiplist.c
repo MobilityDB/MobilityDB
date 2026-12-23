@@ -55,15 +55,9 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/temporal_aggfuncs.h"
 #include "temporal/type_util.h"
-
-#if ! MEOS
-  extern FunctionCallInfo fetch_fcinfo(void);
-  extern void store_fcinfo(FunctionCallInfo fcinfo);
-  extern MemoryContext set_aggregation_context(FunctionCallInfo fcinfo);
-  extern void unset_aggregation_context(MemoryContext ctx);
-#endif /* ! MEOS */
 
 /*****************************************************************************/
 
@@ -120,9 +114,7 @@ SkipList *
 skiplist_make(size_t key_size, size_t value_size,
   int (*comp_fn)(void *, void *), void *(*merge_fn)(void *, void *))
 {
-#if ! MEOS
-  MemoryContext oldctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+  MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
   SkipList *result = palloc0(sizeof(SkipList));
   result->key_size = key_size;
   result->value_size = value_size;
@@ -140,9 +132,7 @@ skiplist_make(size_t key_size, size_t value_size,
   head->next[0] = 1;
   tail->height = 0;
   tail->next[0] = -1;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif /* ! MEOS */
+  meos_memory_switch(previous);
   return result;
 }
 
@@ -166,18 +156,11 @@ temporal_skiplist_make(void)
 void
 skiplist_set_extra(SkipList *list, const void *data, size_t size)
 {
-#if ! MEOS
-  MemoryContext ctx;
-  if(! AggCheckCallContext(fetch_fcinfo(), &ctx))
-    elog(ERROR, "Transition function called in non-aggregate context");
-  MemoryContext oldctx = MemoryContextSwitchTo(ctx);
-#endif /* ! MEOS */
+  MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
   list->extra = palloc(size);
   list->extrasize = size;
   memcpy(list->extra, data, size);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif /* ! MEOS */
+  meos_memory_switch(previous);
   return;
 }
 
@@ -308,13 +291,9 @@ skiplist_delete(SkipList *list, int cur)
   if (! list->freed)
   {
     list->freecap = SKIPLIST_INITIAL_FREELIST;
-#if ! MEOS
-    MemoryContext ctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+    MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
     list->freed = palloc(sizeof(int) * list->freecap);
-#if ! MEOS
-    unset_aggregation_context(ctx);
-#endif /* ! MEOS */
+    meos_memory_switch(previous);
   }
   /* If there is no more available space in the free list, expand it*/
   else if (list->freecount == list->freecap)
@@ -768,9 +747,7 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
     /* Get the location for the new element and store it */
     int new = skiplist_alloc(list);
     SkipListElem *newelem = &list->elems[new];
-#if ! MEOS
-    MemoryContext oldctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+    MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
     if (sktype == SKIPLIST_TEMPORAL)
     {
       newelem->value = temporal_copy(values[i]);
@@ -787,9 +764,7 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
       memcpy(newvalue, values[i], list->value_size);
       newelem->value = newvalue;
     }
-#if ! MEOS
-    unset_aggregation_context(oldctx);
-#endif /* ! MEOS */
+    meos_memory_switch(previous);
     newelem->height = rheight;
 
     for (int level = 0; level < rheight; level++)
@@ -840,9 +815,7 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
 void **
 skiplist_values(SkipList *list)
 {
-#if ! MEOS
-  MemoryContext ctx = set_aggregation_context(fetch_fcinfo());
-#endif /* ! MEOS */
+  MeosMemory *previous = meos_memory_switch(meos_memory_aggregate());
   void **result = palloc(sizeof(void *) * list->length);
   int cur = list->elems[0].next[0];
   int count1 = 0;
@@ -851,9 +824,7 @@ skiplist_values(SkipList *list)
     result[count1++] = list->elems[cur].value;
     cur = list->elems[cur].next[0];
   }
-#if ! MEOS
-  unset_aggregation_context(ctx);
-#endif /* ! MEOS */
+  meos_memory_switch(previous);
   return result;
 }
 
