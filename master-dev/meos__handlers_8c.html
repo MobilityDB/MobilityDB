@@ -83,18 +83,30 @@ $(function() {
 <p>Handlers through which MEOS uses the PostgreSQL server.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;postgres.h&gt;</code><br />
+<code>#include &lt;miscadmin.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &quot;<a class="el" href="mobilitydb_2pg__include_2pg__temporal_2temporal_8h_source.html">pg_temporal/temporal.h</a>&quot;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a1adf8482e806a1edbe70575ea54c1852"><td class="memItemLeft" align="right" valign="top">static int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__handlers_8c_a1adf8482e806a1edbe70575ea54c1852.html#a1adf8482e806a1edbe70575ea54c1852">meos_errcode_sqlstate</a> (int code)</td></tr>
+<tr class="memdesc:a1adf8482e806a1edbe70575ea54c1852"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the SQLSTATE PostgreSQL raises for an error of the class of a MEOS error code.  <a href="meos__handlers_8c_a1adf8482e806a1edbe70575ea54c1852.html#a1adf8482e806a1edbe70575ea54c1852">More...</a><br /></td></tr>
+<tr class="separator:a1adf8482e806a1edbe70575ea54c1852"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a288af70834877011729299b021e51713"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__handlers_8c_a288af70834877011729299b021e51713.html#a288af70834877011729299b021e51713">mobilitydb_error_handler</a> (int errlevel, int code, const char *errmsg)</td></tr>
+<tr class="memdesc:a288af70834877011729299b021e51713"><td class="mdescLeft">&#160;</td><td class="mdescRight">Error handler that gives a message of MEOS to PostgreSQL.  <a href="meos__handlers_8c_a288af70834877011729299b021e51713.html#a288af70834877011729299b021e51713">More...</a><br /></td></tr>
+<tr class="separator:a288af70834877011729299b021e51713"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a392fba54fd87bed6bfb8ab58a1808fdc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__handlers_8c_a392fba54fd87bed6bfb8ab58a1808fdc.html#a392fba54fd87bed6bfb8ab58a1808fdc">mobilitydb_init_handlers</a> (void)</td></tr>
 <tr class="memdesc:a392fba54fd87bed6bfb8ab58a1808fdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Install the handlers of MEOS.  <a href="meos__handlers_8c_a392fba54fd87bed6bfb8ab58a1808fdc.html#a392fba54fd87bed6bfb8ab58a1808fdc">More...</a><br /></td></tr>
 <tr class="separator:a392fba54fd87bed6bfb8ab58a1808fdc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9014137f3c57d6e5a832e7fb422c4c30"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__handlers_8c_a9014137f3c57d6e5a832e7fb422c4c30.html#a9014137f3c57d6e5a832e7fb422c4c30">mobilitydb_interrupt_handler</a> (void)</td></tr>
+<tr class="memdesc:a9014137f3c57d6e5a832e7fb422c4c30"><td class="mdescLeft">&#160;</td><td class="mdescRight">Interrupt handler that answers a request to cancel the query.  <a href="meos__handlers_8c_a9014137f3c57d6e5a832e7fb422c4c30.html#a9014137f3c57d6e5a832e7fb422c4c30">More...</a><br /></td></tr>
+<tr class="separator:a9014137f3c57d6e5a832e7fb422c4c30"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af5318f8ae03abcf184d70289698a1bd1"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__handlers_8c_af5318f8ae03abcf184d70289698a1bd1.html#af5318f8ae03abcf184d70289698a1bd1">StaticAssertDecl</a> (<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a1f1b23ac08e8612bc6703fa23f92aa29">MEOS_INFO</a>==INFO &amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a5910594608acfd7d60973234e965a09c">MEOS_NOTICE</a>==NOTICE &amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a223210da871b0a3dafd2930db366bfb7">MEOS_WARNING</a>==WARNING &amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4aedb883b2d0a940de43a8b05bf1a1396d">MEOS_ERROR</a>==ERROR, &quot;the <a class="el" href="meos_2CMakeLists_8txt_a71ac078c3d5febc13567a505228b8e8b.html#a71ac078c3d5febc13567a505228b8e8b">message</a> levels of MEOS must have the <a class="el" href="temporal__sortkey__test_8c_ae0797bfba6336bfe4a07f8a99a8f663b.html#ae0797bfba6336bfe4a07f8a99a8f663b">values</a> of <a class="el" href="trgeo__distance_8txt_a57b15a81ae7a3ee795a15068ef173a15.html#a57b15a81ae7a3ee795a15068ef173a15">those</a> of PostgreSQL&quot;)</td></tr>
+<tr class="separator:af5318f8ae03abcf184d70289698a1bd1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >Handlers through which MEOS uses the PostgreSQL server. </p>
-<p >The base library of MEOS (meos/src/base) does not depend on the server. It takes the memory from an allocator (see <a class="el" href="meos__alloc_8c.html" title="Memory allocation of the MEOS library.">meos_alloc.c</a>), which MobilityDB installs when it is loaded. </p>
+<p >The base library of MEOS (meos/src/base) does not depend on the server. It takes the memory from an allocator (see <a class="el" href="meos__alloc_8c.html" title="Memory allocation of the MEOS library.">meos_alloc.c</a>), gives every message to an error handler, and calls an interrupt handler between two steps of a long computation (see <a class="el" href="meos__error_8c.html" title="Error handling of the MEOS library.">meos_error.c</a>). MobilityDB installs these when it is loaded. </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

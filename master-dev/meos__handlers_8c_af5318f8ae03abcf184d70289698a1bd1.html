@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: meos_error_save_end</title>
+<title>MobilityDB: StaticAssertDecl</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_aa92cce0f61242abd286802b3a4d1fb4.html">temporal</a></li><li class="navelem"><a class="el" href="meos__error__save_8h.html">meos_error_save.h</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_b060bd5020a833a37671e1e10417da21.html">mobilitydb</a></li><li class="navelem"><a class="el" href="dir_c9f6390d5d8264054b7997353d94a8b4.html">src</a></li><li class="navelem"><a class="el" href="dir_0efae76be7137e75d3e4b51facc25044.html">temporal</a></li><li class="navelem"><a class="el" href="meos__handlers_8c.html">meos_handlers.c</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,35 +79,40 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="meos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos__error__save_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__handlers_8c_a1adf8482e806a1edbe70575ea54c1852.html#a1adf8482e806a1edbe70575ea54c1852">meos_errcode_sqlstate</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__handlers_8c_a288af70834877011729299b021e51713.html#a288af70834877011729299b021e51713">mobilitydb_error_handler</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__handlers_8c_a392fba54fd87bed6bfb8ab58a1808fdc.html#a392fba54fd87bed6bfb8ab58a1808fdc">mobilitydb_init_handlers</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__handlers_8c_a9014137f3c57d6e5a832e7fb422c4c30.html#a9014137f3c57d6e5a832e7fb422c4c30">mobilitydb_interrupt_handler</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos__handlers_8c_af5318f8ae03abcf184d70289698a1bd1.html#af5318f8ae03abcf184d70289698a1bd1">StaticAssertDecl</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a8bf9ab0c58001a25e960291d35737735" name="a8bf9ab0c58001a25e960291d35737735"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8bf9ab0c58001a25e960291d35737735">&#9670;&#160;</a></span>meos_error_save_end()</h2>
+<a id="af5318f8ae03abcf184d70289698a1bd1" name="af5318f8ae03abcf184d70289698a1bd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5318f8ae03abcf184d70289698a1bd1">&#9670;&#160;</a></span>StaticAssertDecl()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void meos_error_save_end </td>
+          <td class="memname">StaticAssertDecl </td>
           <td>(</td>
-          <td class="paramtype">bool *&#160;</td>
-          <td class="paramname"><em>previous</em></td><td>)</td>
+          <td class="paramtype"><a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a1f1b23ac08e8612bc6703fa23f92aa29">MEOS_INFO</a>&#160;</td>
+          <td class="paramname"> = <code>=INFO&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a5910594608acfd7d60973234e965a09c">MEOS_NOTICE</a>==NOTICE&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a223210da871b0a3dafd2930db366bfb7">MEOS_WARNING</a>==WARNING&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4aedb883b2d0a940de43a8b05bf1a1396d">MEOS_ERROR</a>==ERROR</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">&quot;the <a class="el" href="meos_2CMakeLists_8txt_a71ac078c3d5febc13567a505228b8e8b.html#a71ac078c3d5febc13567a505228b8e8b">message</a> levels of MEOS must have the <a class="el" href="temporal__sortkey__test_8c_ae0797bfba6336bfe4a07f8a99a8f663b.html#ae0797bfba6336bfe4a07f8a99a8f663b">values</a> of <a class="el" href="trgeo__distance_8txt_a57b15a81ae7a3ee795a15068ef173a15.html#a57b15a81ae7a3ee795a15068ef173a15">those</a> of PostgreSQL&quot;&#160;</td>
+          <td class="paramname">&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Raise again the errors that follow, or save them in the enclosing scope. </p>
-<p >The twin of <a class="el" href="group__meos__misc_ga1daf24bc5c266ef8915ceddd3843f1fb.html#ga1daf24bc5c266ef8915ceddd3843f1fb" title="Set an error number.">meos_errno_restore</a> for <a class="el" href="meos__error_8c_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6" title="Save the errors raised until meos_error_save_end instead of raising them.">meos_error_save_begin</a> </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">previous</td><td>Flag that <a class="el" href="meos__error_8c_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6" title="Save the errors raised until meos_error_save_end instead of raising them.">meos_error_save_begin</a> returned </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>

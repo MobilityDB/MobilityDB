@@ -89,6 +89,7 @@ $(function() {
 <div class="textblock"><code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;postgres.h&gt;</code><br />
+<code>#include &lt;miscadmin.h&gt;</code><br />
 <code>#include &lt;common/pg_prng.h&gt;</code><br />
 <code>#include &lt;utils/formatting.h&gt;</code><br />
 <code>#include &lt;utils/jsonb.h&gt;</code><br />
@@ -107,36 +108,12 @@ Data Structures</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
 Macros</h2></td></tr>
-<tr class="memitem:a4bff1b93dd4eaf5b95a1e21c72d51bf4"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a4bff1b93dd4eaf5b95a1e21c72d51bf4.html#a4bff1b93dd4eaf5b95a1e21c72d51bf4">DATEORDER_DMY</a>&#160;&#160;&#160;1</td></tr>
-<tr class="separator:a4bff1b93dd4eaf5b95a1e21c72d51bf4"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5016e7f66baf2be27e0eb4339ddad81e"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a5016e7f66baf2be27e0eb4339ddad81e.html#a5016e7f66baf2be27e0eb4339ddad81e">DATEORDER_MDY</a>&#160;&#160;&#160;2</td></tr>
-<tr class="separator:a5016e7f66baf2be27e0eb4339ddad81e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9c6804e5a4311b2abfd0d8d21571c1e4"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a9c6804e5a4311b2abfd0d8d21571c1e4.html#a9c6804e5a4311b2abfd0d8d21571c1e4">DATEORDER_YMD</a>&#160;&#160;&#160;0</td></tr>
-<tr class="separator:a9c6804e5a4311b2abfd0d8d21571c1e4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6ac77c45765e6aaeca225bdaaa4338d2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a6ac77c45765e6aaeca225bdaaa4338d2.html#a6ac77c45765e6aaeca225bdaaa4338d2">DATESTYLE_STR_MAXLEN</a>&#160;&#160;&#160;32</td></tr>
 <tr class="separator:a6ac77c45765e6aaeca225bdaaa4338d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a58a8e93a4143219c98ec25781e045a2f"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a58a8e93a4143219c98ec25781e045a2f.html#a58a8e93a4143219c98ec25781e045a2f">INTERVALSTYLE_STR_MAXLEN</a>&#160;&#160;&#160;32</td></tr>
 <tr class="separator:a58a8e93a4143219c98ec25781e045a2f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abf27a6b0a5565d230c4289eeda129444"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_abf27a6b0a5565d230c4289eeda129444.html#abf27a6b0a5565d230c4289eeda129444">INTSTYLE_ISO_8601</a>&#160;&#160;&#160;3</td></tr>
-<tr class="separator:abf27a6b0a5565d230c4289eeda129444"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad93e5b423cb6c441471ea757fd897eb1"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_ad93e5b423cb6c441471ea757fd897eb1.html#ad93e5b423cb6c441471ea757fd897eb1">INTSTYLE_POSTGRES</a>&#160;&#160;&#160;0</td></tr>
-<tr class="separator:ad93e5b423cb6c441471ea757fd897eb1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a405ca687e086d0c9b1b688f2ac2d9060"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a405ca687e086d0c9b1b688f2ac2d9060.html#a405ca687e086d0c9b1b688f2ac2d9060">INTSTYLE_POSTGRES_VERBOSE</a>&#160;&#160;&#160;1</td></tr>
-<tr class="separator:a405ca687e086d0c9b1b688f2ac2d9060"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3880988e56548d39bd8be4fffde4d2a8"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a3880988e56548d39bd8be4fffde4d2a8.html#a3880988e56548d39bd8be4fffde4d2a8">INTSTYLE_SQL_STANDARD</a>&#160;&#160;&#160;2</td></tr>
-<tr class="separator:a3880988e56548d39bd8be4fffde4d2a8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a320821924d47f491453383968a806faa"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a320821924d47f491453383968a806faa.html#a320821924d47f491453383968a806faa">MEOS_LW_MSG_MAXLEN</a>&#160;&#160;&#160;256</td></tr>
 <tr class="separator:a320821924d47f491453383968a806faa"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad9836f3cd23d1c2e5b2299d40d1e3366"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_ad9836f3cd23d1c2e5b2299d40d1e3366.html#ad9836f3cd23d1c2e5b2299d40d1e3366">USE_GERMAN_DATES</a>&#160;&#160;&#160;3</td></tr>
-<tr class="separator:ad9836f3cd23d1c2e5b2299d40d1e3366"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a449fb9e72222dfbdd3136adc71936907"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a449fb9e72222dfbdd3136adc71936907.html#a449fb9e72222dfbdd3136adc71936907">USE_ISO_DATES</a>&#160;&#160;&#160;1</td></tr>
-<tr class="separator:a449fb9e72222dfbdd3136adc71936907"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2d4be95c5e727fa4bd6d62bd315f1e69"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a2d4be95c5e727fa4bd6d62bd315f1e69.html#a2d4be95c5e727fa4bd6d62bd315f1e69">USE_POSTGRES_DATES</a>&#160;&#160;&#160;0</td></tr>
-<tr class="separator:a2d4be95c5e727fa4bd6d62bd315f1e69"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1bfccf7316c11f89b53b6687d1cc676b"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a1bfccf7316c11f89b53b6687d1cc676b.html#a1bfccf7316c11f89b53b6687d1cc676b">USE_SQL_DATES</a>&#160;&#160;&#160;2</td></tr>
-<tr class="separator:a1bfccf7316c11f89b53b6687d1cc676b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac2fbfb70952f973a1e3532a2aef54c27"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_ac2fbfb70952f973a1e3532a2aef54c27.html#ac2fbfb70952f973a1e3532a2aef54c27">USE_XSD_DATES</a>&#160;&#160;&#160;4</td></tr>
-<tr class="separator:ac2fbfb70952f973a1e3532a2aef54c27"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
@@ -234,12 +211,6 @@ Variables</h2></td></tr>
 <tr class="memitem:a1190dc3e30c271f66e43e979d91a5589"><td class="memItemLeft" align="right" valign="top">static const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a1190dc3e30c271f66e43e979d91a5589.html#a1190dc3e30c271f66e43e979d91a5589">_INTERVALSTYLE_STRINGS</a> []</td></tr>
 <tr class="memdesc:a1190dc3e30c271f66e43e979d91a5589"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global constant array containing the intervalstyle string.  <a href="meos_8c_a1190dc3e30c271f66e43e979d91a5589.html#a1190dc3e30c271f66e43e979d91a5589">More...</a><br /></td></tr>
 <tr class="separator:a1190dc3e30c271f66e43e979d91a5589"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae461a388b642e9d2b503450f80323a38"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_ae461a388b642e9d2b503450f80323a38.html#ae461a388b642e9d2b503450f80323a38">DateOrder</a> = <a class="el" href="meos_8c_a5016e7f66baf2be27e0eb4339ddad81e.html#a5016e7f66baf2be27e0eb4339ddad81e">DATEORDER_MDY</a></td></tr>
-<tr class="separator:ae461a388b642e9d2b503450f80323a38"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3915ac6598ecd2061efd8e1fc7b5324b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a3915ac6598ecd2061efd8e1fc7b5324b.html#a3915ac6598ecd2061efd8e1fc7b5324b">DateStyle</a> = <a class="el" href="meos_8c_a449fb9e72222dfbdd3136adc71936907.html#a449fb9e72222dfbdd3136adc71936907">USE_ISO_DATES</a></td></tr>
-<tr class="separator:a3915ac6598ecd2061efd8e1fc7b5324b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abc75cb539277c7cfa814b8755690cb1d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_abc75cb539277c7cfa814b8755690cb1d.html#abc75cb539277c7cfa814b8755690cb1d">IntervalStyle</a> = <a class="el" href="meos_8c_ad93e5b423cb6c441471ea757fd897eb1.html#ad93e5b423cb6c441471ea757fd897eb1">INTSTYLE_POSTGRES</a></td></tr>
-<tr class="separator:abc75cb539277c7cfa814b8755690cb1d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a95f1d413e01f95ccb749e277f9212284"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="meos__tls_8h_a4f938531e64b0b1babd66b9a29301ff6.html#a4f938531e64b0b1babd66b9a29301ff6">MEOS_TLS</a> <a class="el" href="structpg__prng__state.html">pg_prng_state</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a95f1d413e01f95ccb749e277f9212284.html#a95f1d413e01f95ccb749e277f9212284">MEOS_AGGREGATION_RNG</a></td></tr>
 <tr class="separator:a95f1d413e01f95ccb749e277f9212284"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a74860894b74e5ab6991557ff152fd7a8"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="meos__tls_8h_a4f938531e64b0b1babd66b9a29301ff6.html#a4f938531e64b0b1babd66b9a29301ff6">MEOS_TLS</a> <a class="el" href="structpg__prng__state.html">pg_prng_state</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8c_a74860894b74e5ab6991557ff152fd7a8.html#a74860894b74e5ab6991557ff152fd7a8">MEOS_GENERATION_RNG</a></td></tr>

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: set</title>
+<title>MobilityDB: meos_error_save_begin</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="meos_2src_2temporal_2CMakeLists_8txt.html">CMakeLists.txt</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_f337a6a2fc701cddfe00b12ca7fb21d8.html">base</a></li><li class="navelem"><a class="el" href="meos__error__internal_8h.html">meos_error_internal.h</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,26 +79,37 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2temporal_2CMakeLists_8txt_a0ab6e2dc8e42c29dff4ad4b513c70940.html#a0ab6e2dc8e42c29dff4ad4b513c70940">set</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">meos_check_for_interrupts</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a0ab6e2dc8e42c29dff4ad4b513c70940" name="a0ab6e2dc8e42c29dff4ad4b513c70940"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0ab6e2dc8e42c29dff4ad4b513c70940">&#9670;&#160;</a></span>set()</h2>
+<a id="aa83b51955a4f6f8478637da5059ecdc6" name="aa83b51955a4f6f8478637da5059ecdc6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa83b51955a4f6f8478637da5059ecdc6">&#9670;&#160;</a></span>meos_error_save_begin()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">set </td>
+          <td class="memname">bool * meos_error_save_begin </td>
           <td>(</td>
-          <td class="paramtype">TEMPORAL_SOURCES doublen.c lifting.c meos.c meos_array.c meos_catalog.c meos_error.c skiplist.c set.c set_aggfuncs.c set_ops.c span.c span_aggfuncs.c span_index.c span_ops.c span_spgist.c spanset.c spanset_ops.c tbool_ops.c tbox.c tbox_index.c tcellindex.c temporal.c temporal_aggfuncs.c temporal_analytics.c temporal_boxops.c temporal_compops.c temporal_modif.c temporal_posops.c temporal_restrict.c temporal_rtree.c temporal_sptree.c temporal_tile.c temporal_waggfuncs.c tinstant.c tnumber_distance.c tnumber_mathfuncs.c tnumber_spgist.c tsequence.c tsequenceset.c ttext_funcs.c type_in.c type_out.c type_parser.c type_util.&#160;</td>
-          <td class="paramname"><em>c</em></td><td>)</td>
+          <td class="paramtype">bool *&#160;</td>
+          <td class="paramname"><em>occurred</em></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Save the errors raised until <a class="el" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735" title="Raise again the errors that follow, or save them in the enclosing scope.">meos_error_save_end</a> instead of raising them. </p>
+<p >The twin of passing an ErrorSaveContext to an input function of PostgreSQL. An error of a value a parser refuses, that is, a text that is no value of the type, a value beyond the range of the type or an argument value it refuses, sets <code>occurred</code> and leaves both the handler and the error number as they are, the parser returning its sentinel. Any other error, such as an internal one or an allocation that fails, is raised as usual, as PostgreSQL raises it whatever the context. The pair nests as <a class="el" href="group__meos__misc_gade851ae5af9c0b961e276489bad0c925.html#gade851ae5af9c0b961e276489bad0c925" title="Clears an error number.">meos_errno_reset</a> and <a class="el" href="group__meos__misc_ga1daf24bc5c266ef8915ceddd3843f1fb.html#ga1daf24bc5c266ef8915ceddd3843f1fb" title="Set an error number.">meos_errno_restore</a> do: this function returns the state it replaces and <a class="el" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735" title="Raise again the errors that follow, or save them in the enclosing scope.">meos_error_save_end</a> puts it back. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[out]</td><td class="paramname">occurred</td><td>Flag set when an error is saved, cleared here </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The flag of the enclosing scope, which <a class="el" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735" title="Raise again the errors that follow, or save them in the enclosing scope.">meos_error_save_end</a> restores </dd></dl>
 
 </div>
 </div>

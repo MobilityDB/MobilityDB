@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: StaticAssertDecl</title>
+<title>MobilityDB: interrupt_handler_fn</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_0a74bb77045191a48e06cf40aa0b9f46.html">src</a></li><li class="navelem"><a class="el" href="dir_92c74706ecb2aa1b9b75738cf4ec4b88.html">temporal</a></li><li class="navelem"><a class="el" href="meos__error_8c.html">meos_error.c</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="meos__error_8h.html">meos_error.h</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,52 +79,30 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_aa4d091644ddf50e1505c3a6b1ed43b79.html#aa4d091644ddf50e1505c3a6b1ed43b79">default_error_handler</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_a66fc95a1c436e1d75e892fb6e3fb074b.html#a66fc95a1c436e1d75e892fb6e3fb074b">error_handler_errno</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">meos_check_for_interrupts</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_a8f2b9daee62d1d2556445c0bed4a3689.html#a8f2b9daee62d1d2556445c0bed4a3689">MEOS_ERR_NO</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__error_8h_ac6cea2666f057c8268d1e0b25a7df255.html#ac6cea2666f057c8268d1e0b25a7df255">error_handler_fn</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056.html#ab19a8e0fe3ea0ea5c7259400cb389056">errorCode</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4">errorLevel</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos__error_8h_aa4fcd4b973f6526e448b4804fdb984f5.html#aa4fcd4b973f6526e448b4804fdb984f5">interrupt_handler_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3">meos_errno</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__misc_gade851ae5af9c0b961e276489bad0c925.html#gade851ae5af9c0b961e276489bad0c925">meos_errno_reset</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__misc_ga1daf24bc5c266ef8915ceddd3843f1fb.html#ga1daf24bc5c266ef8915ceddd3843f1fb">meos_errno_restore</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__misc_gaab197ac46d5d07bb8ae51f2498ee5414.html#gaab197ac46d5d07bb8ae51f2498ee5414">meos_errno_set</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__misc_gae25eac26575ca0d33b0667ca0c635278.html#gae25eac26575ca0d33b0667ca0c635278">meos_error</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_a45ef7a7f5972720cb2b709fbf430678e.html#a45ef7a7f5972720cb2b709fbf430678e">MEOS_ERROR_HANDLER</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_acd002df2a171c839fab76b978622bab6.html#acd002df2a171c839fab76b978622bab6">meos_error_is_saved</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_ad95f78c216c83e9988071981949f2b0f.html#ad95f78c216c83e9988071981949f2b0f">MEOS_ERROR_SAVE</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setup_ga79b411cce6b7a6993dee33dff2d2d018.html#ga79b411cce6b7a6993dee33dff2d2d018">meos_initialize_error_handler</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setup_gae109cc56dabb7f08fb2a049b9b4be81b.html#gae109cc56dabb7f08fb2a049b9b4be81b">meos_initialize_interrupt_handler</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setup_gaeb7ea3eefd3551c3db4f3297e1504fa9.html#gaeb7ea3eefd3551c3db4f3297e1504fa9">meos_initialize_noexit_error_handler</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_aeee17c246b984602c840461d9c9f8c6e.html#aeee17c246b984602c840461d9c9f8c6e">MEOS_INTERRUPT_HANDLER</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos__error_8c_a4b21aadf241865ca351b8db10aace17b.html#a4b21aadf241865ca351b8db10aace17b">noexit_error_handler</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos__error_8c_a754ab130426286d742357308f1bf9d2f.html#a754ab130426286d742357308f1bf9d2f">StaticAssertDecl</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a754ab130426286d742357308f1bf9d2f" name="a754ab130426286d742357308f1bf9d2f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a754ab130426286d742357308f1bf9d2f">&#9670;&#160;</a></span>StaticAssertDecl()</h2>
+<a id="aa4fcd4b973f6526e448b4804fdb984f5" name="aa4fcd4b973f6526e448b4804fdb984f5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa4fcd4b973f6526e448b4804fdb984f5">&#9670;&#160;</a></span>interrupt_handler_fn</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">StaticAssertDecl </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a1f1b23ac08e8612bc6703fa23f92aa29">MEOS_INFO</a>&#160;</td>
-          <td class="paramname"> = <code>=INFO&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a5910594608acfd7d60973234e965a09c">MEOS_NOTICE</a>==NOTICE&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4a223210da871b0a3dafd2930db366bfb7">MEOS_WARNING</a>==WARNING&#160;&amp;&amp;<a class="el" href="meos__error_8h_a76bd45c1af5b28cd1a1187a1d81df0a4.html#a76bd45c1af5b28cd1a1187a1d81df0a4aedb883b2d0a940de43a8b05bf1a1396d">MEOS_ERROR</a>==ERROR</code>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">&quot;errorLevel must <a class="el" href="tpoint__coords__test_8c_ac8ddcc571efb6061ddf9dfbcfffb4cd1.html#ac8ddcc571efb6061ddf9dfbcfffb4cd1">state</a> the <a class="el" href="temporal__sortkey__test_8c_ae0797bfba6336bfe4a07f8a99a8f663b.html#ae0797bfba6336bfe4a07f8a99a8f663b">values</a> of the PostgreSQL <a class="el" href="meos_2CMakeLists_8txt_a71ac078c3d5febc13567a505228b8e8b.html#a71ac078c3d5febc13567a505228b8e8b">message</a> levels&quot;&#160;</td>
-          <td class="paramname">&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
+          <td class="memname">typedef void(* interrupt_handler_fn) (void)</td>
         </tr>
       </table>
 </div><div class="memdoc">

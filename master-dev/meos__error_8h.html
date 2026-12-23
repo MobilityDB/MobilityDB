@@ -75,6 +75,7 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
+<a href="#typedef-members">Typedefs</a> &#124;
 <a href="#enum-members">Enumerations</a> &#124;
 <a href="#func-members">Functions</a>  </div>
   <div class="headertitle"><div class="title">meos_error.h File Reference</div></div>
@@ -83,6 +84,13 @@ $(function() {
 
 <p><a href="meos__error_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
+Typedefs</h2></td></tr>
+<tr class="memitem:ac6cea2666f057c8268d1e0b25a7df255"><td class="memItemLeft" align="right" valign="top">typedef void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error_8h_ac6cea2666f057c8268d1e0b25a7df255.html#ac6cea2666f057c8268d1e0b25a7df255">error_handler_fn</a>) (int, int, const char *)</td></tr>
+<tr class="separator:ac6cea2666f057c8268d1e0b25a7df255"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa4fcd4b973f6526e448b4804fdb984f5"><td class="memItemLeft" align="right" valign="top">typedef void(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error_8h_aa4fcd4b973f6526e448b4804fdb984f5.html#aa4fcd4b973f6526e448b4804fdb984f5">interrupt_handler_fn</a>) (void)</td></tr>
+<tr class="separator:aa4fcd4b973f6526e448b4804fdb984f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
 <tr class="memitem:ab19a8e0fe3ea0ea5c7259400cb389056"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056.html#ab19a8e0fe3ea0ea5c7259400cb389056">errorCode</a> { <br />
@@ -161,6 +169,15 @@ Functions</h2></td></tr>
 <tr class="memitem:gae25eac26575ca0d33b0667ca0c635278"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__misc_gae25eac26575ca0d33b0667ca0c635278.html#gae25eac26575ca0d33b0667ca0c635278">meos_error</a> (int errlevel, int errcode, const char *format,...)</td></tr>
 <tr class="memdesc:gae25eac26575ca0d33b0667ca0c635278"><td class="mdescLeft">&#160;</td><td class="mdescRight">Report an error at the given level/code with a printf-style message.  <a href="group__meos__misc_gae25eac26575ca0d33b0667ca0c635278.html#gae25eac26575ca0d33b0667ca0c635278">More...</a><br /></td></tr>
 <tr class="separator:gae25eac26575ca0d33b0667ca0c635278"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga79b411cce6b7a6993dee33dff2d2d018"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setup_ga79b411cce6b7a6993dee33dff2d2d018.html#ga79b411cce6b7a6993dee33dff2d2d018">meos_initialize_error_handler</a> (<a class="el" href="meos__error_8h_ac6cea2666f057c8268d1e0b25a7df255.html#ac6cea2666f057c8268d1e0b25a7df255">error_handler_fn</a> err_handler)</td></tr>
+<tr class="memdesc:ga79b411cce6b7a6993dee33dff2d2d018"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize error handler function.  <a href="group__meos__setup_ga79b411cce6b7a6993dee33dff2d2d018.html#ga79b411cce6b7a6993dee33dff2d2d018">More...</a><br /></td></tr>
+<tr class="separator:ga79b411cce6b7a6993dee33dff2d2d018"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gae109cc56dabb7f08fb2a049b9b4be81b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setup_gae109cc56dabb7f08fb2a049b9b4be81b.html#gae109cc56dabb7f08fb2a049b9b4be81b">meos_initialize_interrupt_handler</a> (<a class="el" href="meos__error_8h_aa4fcd4b973f6526e448b4804fdb984f5.html#aa4fcd4b973f6526e448b4804fdb984f5">interrupt_handler_fn</a> handler)</td></tr>
+<tr class="memdesc:gae109cc56dabb7f08fb2a049b9b4be81b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize interrupt handler function.  <a href="group__meos__setup_gae109cc56dabb7f08fb2a049b9b4be81b.html#gae109cc56dabb7f08fb2a049b9b4be81b">More...</a><br /></td></tr>
+<tr class="separator:gae109cc56dabb7f08fb2a049b9b4be81b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gaeb7ea3eefd3551c3db4f3297e1504fa9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setup_gaeb7ea3eefd3551c3db4f3297e1504fa9.html#gaeb7ea3eefd3551c3db4f3297e1504fa9">meos_initialize_noexit_error_handler</a> (void)</td></tr>
+<tr class="memdesc:gaeb7ea3eefd3551c3db4f3297e1504fa9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Install the no-exit error handler.  <a href="group__meos__setup_gaeb7ea3eefd3551c3db4f3297e1504fa9.html#gaeb7ea3eefd3551c3db4f3297e1504fa9">More...</a><br /></td></tr>
+<tr class="separator:gaeb7ea3eefd3551c3db4f3297e1504fa9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 </div><!-- contents -->
 <!-- start footer part -->

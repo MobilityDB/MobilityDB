@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: meos/include/temporal/meos_error_save.h File Reference</title>
+<title>MobilityDB: meos/include/base/meos_error_internal.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,34 +70,37 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_aa92cce0f61242abd286802b3a4d1fb4.html">temporal</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_f337a6a2fc701cddfe00b12ca7fb21d8.html">base</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="header">
   <div class="summary">
 <a href="#func-members">Functions</a>  </div>
-  <div class="headertitle"><div class="title">meos_error_save.h File Reference</div></div>
+  <div class="headertitle"><div class="title">meos_error_internal.h File Reference</div></div>
 </div><!--header-->
 <div class="contents">
 
-<p>Saving the errors of a parse instead of raising them.  
+<p>Functions of the error handling that only MEOS and the libraries vendored in it call.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stdbool.h&gt;</code><br />
 </div>
-<p><a href="meos__error__save_8h_source.html">Go to the source code of this file.</a></p>
+<p><a href="meos__error__internal_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:aa83b51955a4f6f8478637da5059ecdc6"><td class="memItemLeft" align="right" valign="top">bool *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a> (bool *occurred)</td></tr>
-<tr class="memdesc:aa83b51955a4f6f8478637da5059ecdc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save the errors raised until <a class="el" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735" title="Raise again the errors that follow, or save them in the enclosing scope.">meos_error_save_end</a> instead of raising them.  <a href="meos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">More...</a><br /></td></tr>
+<tr class="memitem:ab62143368d5ba3ff4c157f773810b963"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">meos_check_for_interrupts</a> (void)</td></tr>
+<tr class="memdesc:ab62143368d5ba3ff4c157f773810b963"><td class="mdescLeft">&#160;</td><td class="mdescRight">Give a long computation the chance to be stopped between two of its steps.  <a href="meos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">More...</a><br /></td></tr>
+<tr class="separator:ab62143368d5ba3ff4c157f773810b963"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa83b51955a4f6f8478637da5059ecdc6"><td class="memItemLeft" align="right" valign="top">bool *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a> (bool *occurred)</td></tr>
+<tr class="memdesc:aa83b51955a4f6f8478637da5059ecdc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save the errors raised until <a class="el" href="meos__error_8c_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735" title="Raise again the errors that follow, or save them in the enclosing scope.">meos_error_save_end</a> instead of raising them.  <a href="meos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">More...</a><br /></td></tr>
 <tr class="separator:aa83b51955a4f6f8478637da5059ecdc6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8bf9ab0c58001a25e960291d35737735"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error__save_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a> (bool *previous)</td></tr>
-<tr class="memdesc:a8bf9ab0c58001a25e960291d35737735"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raise again the errors that follow, or save them in the enclosing scope.  <a href="meos__error__save_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">More...</a><br /></td></tr>
+<tr class="memitem:a8bf9ab0c58001a25e960291d35737735"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a> (bool *previous)</td></tr>
+<tr class="memdesc:a8bf9ab0c58001a25e960291d35737735"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raise again the errors that follow, or save them in the enclosing scope.  <a href="meos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">More...</a><br /></td></tr>
 <tr class="separator:a8bf9ab0c58001a25e960291d35737735"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >Saving the errors of a parse instead of raising them. </p>
-<p >The twin of the ErrorSaveContext of PostgreSQL: a caller that asks whether a string is a value of a type, as the item methods of a jsonpath do, parses it with its errors saved and reads whether one occurred, rather than having the parser raise its own error. </p>
+<div class="textblock"><p >Functions of the error handling that only MEOS and the libraries vendored in it call. </p>
+<p >The public ones are in <a class="el" href="meos__error_8h.html">meos_error.h</a> </p>
 </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

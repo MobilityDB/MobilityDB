@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: meos/include/temporal/meos_error_save.h Source File</title>
+<title>MobilityDB: meos/include/base/meos_error_internal.h Source File</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,14 +70,14 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_aa92cce0f61242abd286802b3a4d1fb4.html">temporal</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_87ff05107218c94eb54c7d49f556ada2.html">include</a></li><li class="navelem"><a class="el" href="dir_f337a6a2fc701cddfe00b12ca7fb21d8.html">base</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="header">
-  <div class="headertitle"><div class="title">meos_error_save.h</div></div>
+  <div class="headertitle"><div class="title">meos_error_internal.h</div></div>
 </div><!--header-->
 <div class="contents">
-<a href="meos__error__save_8h.html">Go to the documentation of this file.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/*****************************************************************************</span></div>
+<a href="meos__error__internal_8h.html">Go to the documentation of this file.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">/*****************************************************************************</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment"> *</span></div>
 <div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment"> * This MobilityDB code is provided under The PostgreSQL License.</span></div>
 <div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment"> * Copyright (c) 2016-2026, Université libre de Bruxelles and MobilityDB</span></div>
@@ -106,18 +106,29 @@ $(function() {
 <div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="comment"> *</span></div>
 <div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment"> *****************************************************************************/</span></div>
 <div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span> </div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="preprocessor">#ifndef __MEOS_ERROR_SAVE_H__</span></div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="preprocessor">#define __MEOS_ERROR_SAVE_H__</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="preprocessor">#ifndef __MEOS_ERROR_INTERNAL_H__</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="preprocessor">#define __MEOS_ERROR_INTERNAL_H__</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span> </div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment">/* C */</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="preprocessor">#include &lt;stdbool.h&gt;</span></div>
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span> </div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">/* C */</span></div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#include &lt;stdbool.h&gt;</span></div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span> </div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="keyword">extern</span> <span class="keywordtype">bool</span> *<a class="code hl_function" href="meos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a>(<span class="keywordtype">bool</span> *occurred);</div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="meos__error__save_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a>(<span class="keywordtype">bool</span> *previous);</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span> </div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#endif </span><span class="comment">/* __MEOS_ERROR_SAVE_H__ */</span><span class="preprocessor"></span></div>
-<div class="ttc" id="ameos__error__save_8h_a8bf9ab0c58001a25e960291d35737735_html_a8bf9ab0c58001a25e960291d35737735"><div class="ttname"><a href="meos__error__save_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a></div><div class="ttdeci">void meos_error_save_end(bool *previous)</div><div class="ttdoc">Raise again the errors that follow, or save them in the enclosing scope.</div><div class="ttdef"><b>Definition:</b> meos_error.c:448</div></div>
-<div class="ttc" id="ameos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6_html_aa83b51955a4f6f8478637da5059ecdc6"><div class="ttname"><a href="meos__error__save_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a></div><div class="ttdeci">bool * meos_error_save_begin(bool *occurred)</div><div class="ttdoc">Save the errors raised until meos_error_save_end instead of raising them.</div><div class="ttdef"><b>Definition:</b> meos_error.c:433</div></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">/*</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment"> * Saving the errors of a parse instead of raising them, the twin of the</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment"> * ErrorSaveContext of PostgreSQL: a caller that asks whether a string is a</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment"> * value of a type, as the item methods of a jsonpath do, parses it with its</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment"> * errors saved and reads whether one occurred, rather than having the parser</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment"> * raise its own error.</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment"> */</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="keyword">extern</span> <span class="keywordtype">bool</span> *<a class="code hl_function" href="meos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a>(<span class="keywordtype">bool</span> *occurred);</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="meos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a>(<span class="keywordtype">bool</span> *previous);</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span> </div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment">/* Let a long computation be stopped between two of its steps */</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="meos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">meos_check_for_interrupts</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> </div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="preprocessor">#endif </span><span class="comment">/* __MEOS_ERROR_INTERNAL_H__ */</span><span class="preprocessor"></span></div>
+<div class="ttc" id="ameos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735_html_a8bf9ab0c58001a25e960291d35737735"><div class="ttname"><a href="meos__error__internal_8h_a8bf9ab0c58001a25e960291d35737735.html#a8bf9ab0c58001a25e960291d35737735">meos_error_save_end</a></div><div class="ttdeci">void meos_error_save_end(bool *previous)</div><div class="ttdoc">Raise again the errors that follow, or save them in the enclosing scope.</div><div class="ttdef"><b>Definition:</b> meos_error.c:351</div></div>
+<div class="ttc" id="ameos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6_html_aa83b51955a4f6f8478637da5059ecdc6"><div class="ttname"><a href="meos__error__internal_8h_aa83b51955a4f6f8478637da5059ecdc6.html#aa83b51955a4f6f8478637da5059ecdc6">meos_error_save_begin</a></div><div class="ttdeci">bool * meos_error_save_begin(bool *occurred)</div><div class="ttdoc">Save the errors raised until meos_error_save_end instead of raising them.</div><div class="ttdef"><b>Definition:</b> meos_error.c:336</div></div>
+<div class="ttc" id="ameos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963_html_ab62143368d5ba3ff4c157f773810b963"><div class="ttname"><a href="meos__error__internal_8h_ab62143368d5ba3ff4c157f773810b963.html#ab62143368d5ba3ff4c157f773810b963">meos_check_for_interrupts</a></div><div class="ttdeci">void meos_check_for_interrupts(void)</div><div class="ttdoc">Give a long computation the chance to be stopped between two of its steps.</div><div class="ttdef"><b>Definition:</b> meos_error.c:303</div></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
