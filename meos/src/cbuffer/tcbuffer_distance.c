@@ -32,6 +32,8 @@
  * @brief Temporal distance for temporal circular buffers
  */
 
+/* C */
+#include <math.h>
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>

@@ -32,6 +32,8 @@
  * @brief Spatial functions for temporal circular buffers
  */
 
+/* C */
+#include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <utils/float.h>
