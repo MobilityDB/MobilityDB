@@ -1189,6 +1189,8 @@ typedef enum
 
 extern bool arcarc_crossing_terms(const Edge *p, const Edge *q,
   double terms[ARCARC_NTERMS][2]);
+extern bool arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2],
+  Ival py[2]);
 extern int edges_turn_cmp_exact(const Edge *e1, bool ccw1, bool out1,
   const Edge *e2, bool ccw2, bool out2, double vx, double vy);
 extern void edge_array_reserve(MeosArray *edges, size_t n);
