@@ -21,5 +21,6 @@ var searchData=
   ['mobilitydb_5fconstants_18',['mobilitydb_constants',['../structmobilitydb__constants.html',1,'']]],
   ['motionat_19',['MotionAt',['../structMotionAt.html',1,'']]],
   ['motionedges_20',['MotionEdges',['../structMotionEdges.html',1,'']]],
-  ['motionstate_21',['MotionState',['../structMotionState.html',1,'']]]
+  ['motionface_21',['MotionFace',['../structMotionFace.html',1,'']]],
+  ['motionstate_22',['MotionState',['../structMotionState.html',1,'']]]
 ];
