@@ -345,6 +345,13 @@ MOBILITYDB_TESTS='^021_tbox$' ctest -R regress
 MOBILITYDB_TESTS=022_ ctest -R regress
 </programlisting>
 			<para>
+				The target <varname>check</varname> also runs the tests, and takes the regular expression in <varname>TESTS</varname>
+			</para>
+			<programlisting language="bash" xml:space="preserve" format="linespecific">
+make check
+make check TESTS=022_
+</programlisting>
+			<para>
 				The differences between the output of the tests that fail and their expected output are written to the file <varname>mobilitydb/test/regress/regression.diffs</varname> of the build directory.
 			</para>
 			<para>

@@ -70,9 +70,13 @@ endforeach()
 # A regular expression in the environment variable MOBILITYDB_TESTS limits the
 # run to the tests whose names match it, after the setup scripts they need, e.g.,
 #   MOBILITYDB_TESTS=tcbuffer ctest -R regress
-# A test needs the setup scripts of its module and those that create a table it
-# names, which are read from the text of the scripts and of the test
+# and the target check takes the expression in TESTS. A test needs the setup
+# scripts of its module and those that create a table it names, which are read
+# from the text of the scripts and of the test
 set(schedule ${REGRESS_DIR}/schedule)
+if(CHECK AND DEFINED ENV{TESTS})
+  set(ENV{MOBILITYDB_TESTS} "$ENV{TESTS}")
+endif()
 if(DEFINED ENV{MOBILITYDB_TESTS})
   # The tests that match, and their text
   file(STRINGS ${schedule} lines)

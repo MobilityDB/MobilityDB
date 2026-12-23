@@ -195,3 +195,11 @@ add_test(
 # 1500 seconds, would be that of all the tests together, which a debug build
 # exceeds. Two hours leave room for it and still stop a suite that hangs.
 set_tests_properties(regress PROPERTIES DEPENDS build TIMEOUT 7200)
+
+# make check runs the suite as ctest -R regress does, and make check
+# TESTS=<regular expression> the tests MOBILITYDB_TESTS would select. Make
+# passes a variable of its command line in the environment, as a generator such
+# as Ninja takes it from the environment: TESTS=tcbuffer ninja check.
+add_custom_target(check
+  COMMAND "${CMAKE_COMMAND}" -DCHECK=ON -P "${CMAKE_CURRENT_BINARY_DIR}/regress.cmake"
+  USES_TERMINAL)

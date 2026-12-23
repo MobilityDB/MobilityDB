@@ -344,6 +344,13 @@ MOBILITYDB_TESTS='^021_tbox$' ctest -R regress
 MOBILITYDB_TESTS=022_ ctest -R regress
 </programlisting>
 			<para>
+				El objetivo <varname>check</varname> también ejecuta las pruebas, y toma la expresión regular en <varname>TESTS</varname>
+			</para>
+			<programlisting language="bash" xml:space="preserve" format="linespecific">
+make check
+make check TESTS=022_
+</programlisting>
+			<para>
 				Las diferencias entre la salida de las pruebas que fallan y su salida esperada se escriben en el archivo <varname>mobilitydb/test/regress/regression.diffs</varname> del directorio de compilación.
 			</para>
 			<para>
