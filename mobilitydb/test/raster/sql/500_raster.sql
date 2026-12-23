@@ -2676,7 +2676,8 @@ FROM dem;
 
 -- Every statistic, over every neighbourhood up to 2 pixels on each side, is
 -- the raster PostGIS answers by ST_MapAlgebra with its 4ma callback, byte for
--- byte.
+-- byte. The distance is zero along both axes or along none, since PostGIS
+-- before 3.6.5 reads the pixel alone where it is zero along one of them.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -2691,11 +2692,11 @@ SELECT stat, count(*) AS cases,
     ::regprocedure, '64BF', 'FIRST', NULL, dx, dy))) AS same
 FROM dem, unnest(ARRAY['MIN', 'MAX', 'SUM', 'MEAN', 'RANGE', 'STDDEV']) stat,
   generate_series(0, 2) dx, generate_series(0, 2) dy
+WHERE (dx = 0) = (dy = 0)
 GROUP BY stat ORDER BY stat;
 
--- A neighbourhood whose distance is zero along one axis only is the pixel
--- alone, as for PostGIS, which reads it through the same iterator; the sum of
--- the nodata pixel is 0.
+-- A neighbourhood whose distance is zero along one axis only is a part of the
+-- column or of the row of the pixel, whose nodata pixels are skipped.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -2704,7 +2705,9 @@ WITH dem AS (
           [25, 35, 45, 55]]::double precision[][]) AS r
 )
 SELECT ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 0,
-  distancey => 2), 1) AS sum
+  distancey => 2), 1) AS column_sum,
+  ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 1,
+  distancey => 0), 1) AS row_sum
 FROM dem;
 
 -- A pixel type left NULL is the one of the band, every extent type but CUSTOM
