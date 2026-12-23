@@ -9610,35 +9610,6 @@ segment_interior_certify(const double *est, double *result)
   return false;
 }
 
-/**
- * @brief Return 1 where the nearest points of the lines of two segments in 3D
- * certainly lie inside both, setting in @p lo and @p hi bounds of their
- * distance, -1 where they certainly do not, and 0 where the evaluation in
- * doubles of #segment_interior_signs cannot tell
- * @details A walk over pairs of segments reads it to bound a pair: inside,
- * the distance is that of the lines; outside, an end of one of the segments
- * is nearest
- * @param[in] a,b The two ends of the first segment, three coordinates each
- * @param[in] c,d The two ends of the second segment, three coordinates each
- * @param[out] lo,hi Bounds of the distance where the function returns 1
- */
-int
-segment_interior_range(const double *a, const double *b, const double *c,
-  const double *d, double *lo, double *hi)
-{
-  int q[4];
-  double est[4];
-  segment_interior_signs(a, b, c, d, q, est);
-  if (q[0] < 0 || q[1] > 0 || q[2] < 0 || q[3] > 0)
-    return -1;
-  if (! SEGMENT_INSIDE(1, q[0], q[1], q[2], q[3]) ||
-      ! segment_interior_bounds(est, lo, hi))
-    return 0;
-  if (*lo < 0.0)
-    *lo = 0.0;
-  return 1;
-}
-
 /* The value `|e . n| / sqrt(n . n)` that #nearest_double_exact searches */
 typedef struct
 {
