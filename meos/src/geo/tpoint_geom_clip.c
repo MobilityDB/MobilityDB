@@ -2823,18 +2823,19 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
  * point with linear interpolation is within a distance of a geometry, both in
  * 3D
  * @details The periods during which each segment of the temporal point is
- * within the distance are those of #geom_motion3d_dwithin_periods. A geometry
- * with an arc raises an error, as #geom_dwithin3d does
+ * within the distance are those of #geom_motion3d_dwithin_periods. At a distance
+ * of zero, this states where the temporal point intersects the geometry. A
+ * geometry with an arc raises an error, as #geom_dwithin3d does
  * @pre The arguments have the same SRID and have Z, they are planar, the
- * geometry is not empty and the distance is positive. This is verified by the
- * caller
+ * geometry is not empty and the distance is not negative. This is verified by
+ * the caller
  */
 Temporal *
 tpoint_linear_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
   double dist)
 {
   assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
-  assert(temp->temptype == T_TGEOMPOINT); assert(dist > 0.0);
+  assert(temp->temptype == T_TGEOMPOINT); assert(dist >= 0.0);
   assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
   assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
   MeosArray *spans = meos_array_create(sizeof(Span));

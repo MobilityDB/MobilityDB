@@ -564,3 +564,18 @@ SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 0)@2001-01-02]',
 /* Errors */
 SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(5 0 10)@2001-01-11]', geometry 'CircularString(0 0 5,2 2 5,4 0 5)', 1);
 
+-------------------------------------------------------------------------------
+-- tIntersects and tDisjoint of a temporal point with linear interpolation and a
+-- geometry, both in 3D
+-------------------------------------------------------------------------------
+
+-- The point meets the geometry at one instant, along a part of it, or not at all
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)');
+SELECT tIntersects(geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))', tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]');
+SELECT tIntersects(tgeompoint '[Point(-5 0 5)@2001-01-01, Point(5 0 5)@2001-01-11]', geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))');
+SELECT tIntersects(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+SELECT tDisjoint(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 0);
+-- An instant between two microseconds is dated at the first of them
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00, Point(0 0 3)@2001-01-01 00:00:00.000002]', geometry 'Linestring(0 -1 1,0 1 1)');
+
