@@ -833,3 +833,13 @@ SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]'
 /* The always quantifier in 3D: the box of the line contains the point, which the line climbs away from */
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 2);
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 8);
+
+/* A point in 3D under a polygon is disjoint from it, for every interpolation */
+SELECT aIntersects(t, g), eDisjoint(t, g), eIntersects(t, g), aDisjoint(t, g), aDwithin(t, g, 0)
+FROM (VALUES (tgeompoint 'Point(1 1 1)@2001-01-01'), (tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 1)@2001-01-02}'),
+  (tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 1)@2001-01-02]'), (tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 1)@2001-01-02]')) AS v(t),
+  (SELECT geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))' AS g) AS x;
+SELECT aIntersects(tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 5)@2001-01-02]', geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))');
+SELECT eDisjoint(geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))', tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 5)@2001-01-02]');
+SELECT aIntersects(tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 6)@2001-01-02]', geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))');
+SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 0);
