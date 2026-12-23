@@ -337,7 +337,7 @@ Every type must ship a setup script that creates the standard family of test tab
 2. Each row must have a distinct timestamp so that range-based index operators (`&&`, `<@`, `#>>`, …) produce non-trivial, reproducible counts. Use `make_interval(days := k - 1)` or an equivalent deterministic formula.
 3. Use a small set of known-valid base values, cycling with `(k-1) % N` to keep the SQL readable.
 
-**Data files**: the script creates each table and loads it from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
+**Data files**: the script creates each table, loads it and analyzes it, so that the tests read it with its statistics. It loads the table from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
 
 ```sql
 CREATE TABLE tbl_foo (
@@ -346,6 +346,7 @@ CREATE TABLE tbl_foo (
 );
 \set filename :srcdir '/mobilitydb/test/foo/data/tbl_foo.data'
 COPY tbl_foo (k, i) FROM :'filename';
+ANALYZE tbl_foo;
 ```
 
 `\getenv srcdir MOBILITYDB_SOURCE_DIR` at the top of the script reads the source directory, which the test runner sets. The file of a table can be written from a database holding it with `\copy tbl_foo TO 'tbl_foo.data'`.
