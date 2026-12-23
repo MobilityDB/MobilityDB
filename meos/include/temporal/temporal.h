@@ -182,13 +182,8 @@ typedef enum
   GE
 } CompOper;
 
-/* PostgreSQL removed pg_atoi in version 15 */
-#if POSTGRESQL_VERSION_NUMBER >= 150000
-  extern int32 pg_strtoint32(const char *s);
-#else
-  /* To avoid including <utils/builtins.h> */
-  extern int32 pg_atoi(const char *s, int size, int c);
-#endif /* POSTGRESQL_VERSION_NUMBER >= 150000 */
+/* To avoid including <utils/builtins.h> */
+extern int32 pg_strtoint32(const char *s);
 
 /*****************************************************************************
  * Additional operator strategy numbers used in the GiST and SP-GiST temporal

@@ -47,9 +47,6 @@
 
 /* Send/receive functions */
 
-extern Span *span_recv(StringInfo buf);
-extern void span_write(const Span *s, StringInfo buf);
-
 /* Conversion functions */
 
 extern void range_set_span(RangeType *range, TypeCacheEntry *typcache,
