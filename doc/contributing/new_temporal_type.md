@@ -122,7 +122,8 @@ expression in `MOBILITYDB_TESTS` limits it to the tests whose names match,
 first: those of the module of each test, and those of the other modules that
 create a table the test names. pg_regress writes the output of each test to
 `build/mobilitydb/test/regress/results/<name>.out` and the differences to
-`build/mobilitydb/test/regress/regression.diffs`.
+`build/mobilitydb/test/regress/regression.diffs`. In the build directory,
+`make check TESTS=foo` does the same.
 
 For a MEOS-only change (no PG):
 
