@@ -2202,82 +2202,18 @@ arc_parameter_point(const Edge *e, double t, double *x, double *y)
 }
 
 /**
- * @brief Return the points at which two circular arc edges meet, and whether
- * they are arcs of ONE circle
- * @details The supporting circles of two arcs meet on their radical line at
- * `a = (d^2 + r1^2 - r2^2) / (2 d)` from the first centre, at a half-chord
- * `h = sqrt(r1^2 - a^2)` off the centre line, giving at most two candidate
- * points; a candidate is a genuine arc intersection only when it lies within
- * the angular span of both arcs, tested with #arc_contains_angle. Concentric
- * arcs of equal radius lie on the same circle: they meet iff their angular
- * spans share an endpoint.
- */
-static inline int
-arcarc_intersect_points(const Edge *e1, const Edge *e2, double ix[2],
-  double iy[2], bool *same_circle)
-{
-  double dx = e2->cx - e1->cx, dy = e2->cy - e1->cy;
-  double d = hypot(dx, dy);
-  double r1 = e1->radius, r2 = e2->radius;
-  if (same_circle)
-    *same_circle = false;
-
-  /* Concentric supporting circles */
-  if (d < MEOS_GEOM_TOLERANCE)
-  {
-    if (fabs(r1 - r2) > MEOS_GEOM_TOLERANCE)
-      return 0;
-    /* Same circle: the arcs run along one another wherever their spans do,
-     * which is a shared stretch rather than a pair of points */
-    if (same_circle)
-      *same_circle = arc_contains_angle(e2, e1->theta0) ||
-        arc_contains_angle(e2, e1->theta1) ||
-        arc_contains_angle(e1, e2->theta0) ||
-        arc_contains_angle(e1, e2->theta1);
-    return 0;
-  }
-  /* Circles too far apart or one strictly inside the other */
-  if (d > r1 + r2 + MEOS_GEOM_TOLERANCE || d < fabs(r1 - r2) - MEOS_GEOM_TOLERANCE)
-    return 0;
-
-  double a = (d * d + r1 * r1 - r2 * r2) / (2 * d);
-  double h2 = r1 * r1 - a * a;
-  if (h2 < 0)
-    h2 = 0;
-  double h = sqrt(h2);
-  double ux = dx / d, uy = dy / d;         /* Unit vector from c1 to c2 */
-  double mx = e1->cx + a * ux, my = e1->cy + a * uy; /* Foot on the centre line */
-
-  /* Candidate points m +/- h * perp(u), kept when both spans hold them */
-  int n = 0;
-  for (int k = 0; k < 2; k++)
-  {
-    double px = mx + (k ? h : -h) * (-uy);
-    double py = my + (k ? h : -h) * ux;
-    if (arc_contains_angle(e1, atan2(py - e1->cy, px - e1->cx)) &&
-        arc_contains_angle(e2, atan2(py - e2->cy, px - e2->cx)))
-    {
-      ix[n] = px; iy[n] = py; n++;
-    }
-    /* A tangency has a single candidate point */
-    if (h < MEOS_GEOM_TOLERANCE)
-      break;
-  }
-  return n;
-}
-
-/**
  * @brief Return true if two circular arc edges intersect
- * @details The points they meet at answer it, together with the case of two
- * arcs of ONE circle, which share a stretch rather than a point
+ * @details The points they meet at answer it, as #relate_arc_arc_points
+ * places them, together with the case of two arcs of ONE circle, which share
+ * a stretch rather than a point
  */
 static inline bool
 arcarc_intersect(const Edge *e1, const Edge *e2)
 {
   double ix[2], iy[2];
-  bool same_circle;
-  int n = arcarc_intersect_points(e1, e2, ix, iy, &same_circle);
-  return (n > 0 || same_circle);
+  bool overlap;
+  int n = relate_arc_arc_points(e1, e2, ix, iy, &overlap);
+  return (n > 0 || overlap);
 }
 
 /*****************************************************************************

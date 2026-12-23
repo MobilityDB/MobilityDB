@@ -333,6 +333,11 @@ SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e104 1e104,2e104 0,1e10
   ST_GeometryType(geoUnion(ARRAY[
     geometry 'Curvepolygon(Circularstring(0 0,1e104 1e104,2e104 0,1e104 -1e104,0 0))',
     geometry 'Curvepolygon(Circularstring(1e104 0,2e104 1e104,3e104 0,2e104 -1e104,1e104 0))']));
+SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e155 -1e155,0 0))',
+    geometry 'Curvepolygon(Circularstring(1e155 0,2e155 1e155,3e155 0,2e155 -1e155,1e155 0))'),
+  ST_GeometryType(geoUnion(ARRAY[
+    geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e155 -1e155,0 0))',
+    geometry 'Curvepolygon(Circularstring(1e155 0,2e155 1e155,3e155 0,2e155 -1e155,1e155 0))']));
 -- A line of straight edges holds no stretch of a circle, however small
 SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
     geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
