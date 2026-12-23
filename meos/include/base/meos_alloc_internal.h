@@ -44,4 +44,22 @@ extern void *meos_alloc_noexit(size_t size);
 extern void *meos_realloc(void *ptr, size_t size);
 extern void meos_free(void *ptr);
 
+/**
+ * @brief Place that memory is allocated in, which decides how long it lives
+ * @details In MobilityDB this is a memory context of the server. The MEOS
+ * library has none and uses `NULL`
+ */
+typedef struct MeosMemory MeosMemory;
+
+/* Definition of the functions that manage these places */
+typedef MeosMemory *(*meos_memory_create_fn)(const char *name);
+typedef MeosMemory *(*meos_memory_aggregate_fn)(void);
+typedef MeosMemory *(*meos_memory_switch_fn)(MeosMemory *memory);
+
+extern void meos_initialize_memory(meos_memory_create_fn create_fn,
+  meos_memory_aggregate_fn aggregate_fn, meos_memory_switch_fn switch_fn);
+extern MeosMemory *meos_memory_create(const char *name);
+extern MeosMemory *meos_memory_aggregate(void);
+extern MeosMemory *meos_memory_switch(MeosMemory *memory);
+
 #endif /* __MEOS_ALLOC_INTERNAL_H__ */

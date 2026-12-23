@@ -58,6 +58,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
 #include "geo/geo_ival.h"
@@ -1314,6 +1315,7 @@ extern int edges_turn_cmp_meet(const Edge *e1, bool ccw1, bool out1,
  * many times, as an all-pairs walk does, holds its context and pays the
  * extraction once instead of once per pair. NULL where the geometry is one the
  * engine does not cover, which is what #meos_spatialrel answers false for */
+extern MeosMemory *relate_ctx_memory(void);
 extern void *relate_ctx_make(const LWGEOM *geom);
 extern void relate_ctx_free(void *ctx);
 extern void *relate_ctx_borrow(const GSERIALIZED *gs, void **entry,
