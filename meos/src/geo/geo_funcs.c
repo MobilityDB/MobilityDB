@@ -43,7 +43,6 @@
 /* PostgreSQL */
 #include "postgres.h"
 #include <utils/float.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <common/hashfn.h>
 #include <common/int128.h>
 #include <pgtypes.h>
@@ -25898,15 +25897,10 @@ relate_operand_own(const RelateOperand *op)
     /* The edges of an operand a context lends live as long as the context,
      * so they are read into the memory that keeps the context, never into
      * the caller's, as #relate_edges_init_kept reads the index */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->ownkept = geom_extract_edges(op->geom);
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->ownkept;
 }
@@ -25919,16 +25913,11 @@ relate_operand_arr(const RelateOperand *op)
     MeosArray *own = relate_operand_own(op);
     /* The union of an operand a context lends lives as long as the context,
      * as its own edges do (#relate_operand_own) */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->kept = relate_reads_union(op->geom) ?
       relate_union_edges(op->geom, own) : own;
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->kept;
 }
@@ -29994,13 +29983,9 @@ relate_edges_init_kept(RelateEdges *re, Edge **edges, int nedges,
   {
     /* The index lives as long as the context, so it is read into the memory
      * that keeps the context, never into the caller's */
-#if ! MEOS
-    MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     *kept = relate_edges_index(edges, nedges);
-#if ! MEOS
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   re->index = *kept;
   re->results = index_result_create();
@@ -33059,6 +33044,19 @@ typedef struct
 
 /* Global variable to hold the contexts cache */
 static MEOS_TLS RelateCtxCache *MEOS_RELATE_CTX_CACHE = NULL;
+/* Global variable to hold the place where the cache and its entries live */
+static MEOS_TLS MeosMemory *MEOS_RELATE_CTX_MEMORY = NULL;
+
+/**
+ * @brief Return the place where the cache and its entries live
+ */
+MeosMemory *
+relate_ctx_memory(void)
+{
+  if (! MEOS_RELATE_CTX_MEMORY)
+    MEOS_RELATE_CTX_MEMORY = meos_memory_create("geometries");
+  return MEOS_RELATE_CTX_MEMORY;
+}
 
 /**
  * @brief Return true if two serialized geometries are the same one
@@ -33272,13 +33270,9 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
    * second time. */
   if (seen && seen->geom && ! seen->busy)
   {
-#if ! MEOS
-    MemoryContext oldc = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     void *c = seen->ctx = relate_ctx_make(seen->geom);
-#if ! MEOS
-    MemoryContextSwitchTo(oldc);
-#endif
+    meos_memory_switch(previous);
     if (c)
     {
       seen->hits++;
@@ -33288,9 +33282,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
     }
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33349,9 +33341,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
     else
       relate_ctx_cache_clear_entry(e);
   }
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 
   if (*entry)
     return ctx;
@@ -33402,9 +33392,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     return held->geom;
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33430,26 +33418,20 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     if (! e->geom)
     {
       relate_ctx_cache_clear_entry(e);
-#if ! MEOS
-      MemoryContextSwitchTo(oldctx);
-#endif
+      meos_memory_switch(previous);
       return NULL;
     }
     e->hits = 1;
     e->busy = 1;
     *entry = e;
-#if ! MEOS
-    /* EVERY exit restores the caller's context. The one that did not left the
-     * backend allocating into TopMemoryContext for the rest of the query, so
+    /* EVERY exit restores the caller's memory. The one that did not left the
+     * backend allocating for the whole session for the rest of the query, so
      * the next per-tuple reset freed chunks that were never in it */
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
     return e->geom;
   }
   /* No entry holds this value, which the caller reads for this call alone */
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return NULL;
 }
 
@@ -33482,13 +33464,9 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   /* No entry holds this value, so the caller is handed its own reading and
    * releases it. It is read under the context the kept ones are read under,
    * since liblwgeom attaches boxes to what it measures */
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   *made = geom;
   return geom;
 }

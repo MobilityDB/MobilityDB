@@ -40,7 +40,6 @@
 #include <math.h>
 #include "postgres.h"
 #include <utils/float.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <pgtypes.h>
 #include <port/pg_bitutils.h>
 #include "liblwgeom.h"

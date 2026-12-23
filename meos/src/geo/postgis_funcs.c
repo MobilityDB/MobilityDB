@@ -46,7 +46,6 @@
 /* PostgreSQL */
 #include <postgres.h>
 #include <common/pg_prng.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <varatt.h>
 #include <pgtypes.h>
 /* PostGIS */
@@ -3202,18 +3201,14 @@ geom_intersects3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   LWGEOM *made1, *made2;
   const LWGEOM *geom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
   const LWGEOM *geom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-#if ! MEOS
   /* A kept geometry is read in the context that keeps it, as a relationship
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   double mindist = (geom1 && geom2) ?
     lwgeom_mindistance3d_tolerance((LWGEOM *) geom1, (LWGEOM *) geom2, 0.0) :
     DBL_MAX;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   relate_ctx_return_geom(ent1); relate_ctx_return_geom(ent2);
   if (made1) lwgeom_free(made1);
   if (made2) lwgeom_free(made2);
@@ -10399,18 +10394,14 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
   LWGEOM *made1, *made2;
   const LWGEOM *lwgeom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
   const LWGEOM *lwgeom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-#if ! MEOS
   /* A kept geometry is read in the context that keeps it, as a relationship
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   double distance = (lwgeom1 && lwgeom2) ?
     lwgeom_distance_spheroid((LWGEOM *) lwgeom1, (LWGEOM *) lwgeom2, &s,
       tolerance) : -1.0;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 
   /* Clean up */
   relate_ctx_return_geom(ent1);
@@ -11753,13 +11744,9 @@ geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
     GeogPolyCover *pc = relate_ctx_cover(ent);
     if (! pc)
     {
-#if ! MEOS
-      MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+      MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
       pc = geog_poly_cover_make_box(poly, &box, &grown);
-#if ! MEOS
-      MemoryContextSwitchTo(oldctx);
-#endif
+      meos_memory_switch(previous);
       if (pc)
         relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
     }

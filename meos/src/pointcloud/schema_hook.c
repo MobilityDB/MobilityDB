@@ -37,9 +37,6 @@
 
 /* PostgreSQL */
 #include <postgres.h>
-#if ! MEOS
-  #include <utils/memutils.h>  /* TopMemoryContext */
-#endif
 /* pgPointcloud */
 #include "pc_api.h"
 #include "pc_api_internal.h"
@@ -53,6 +50,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_pointcloud.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/temporal.h"
 #include "pointcloud/meos_schema_hook.h"
 
@@ -79,6 +77,8 @@ typedef struct schema_entry {
 static MEOS_TLS schema_entry *cache_buf = NULL;
 static MEOS_TLS int cache_count = 0;
 static MEOS_TLS int cache_cap = 0;
+/* The place where the cache and its schemas live */
+static MEOS_TLS MeosMemory *cache_memory = NULL;
 /* True once the point cloud schemas document has been read into the cache of
  * this thread, so a miss on a pcid it does not state does not re-read it on
  * every lookup */
@@ -138,8 +138,19 @@ static void cache_drop(bool recorded_only);
  *****************************************************************************/
 
 /**
+ * @brief Internal helper — return the place where the cache lives
+ */
+static MeosMemory *
+schema_memory(void)
+{
+  if (! cache_memory)
+    cache_memory = meos_memory_create("point cloud schemas");
+  return cache_memory;
+}
+
+/**
  * @brief Internal helper — copy @p xml into long-lived memory
- * @return palloc'd cstring (TopMemoryContext on PG, malloc on standalone)
+ * @return palloc'd cstring that lives as long as the session
  * or NULL when @p xml is NULL.
  */
 static char *
@@ -148,31 +159,23 @@ copy_xml_long_lived(const char *xml)
   if (! xml)
     return NULL;
   size_t len = strlen(xml);
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   char *out = palloc(len + 1);
   memcpy(out, xml, len + 1);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return out;
 }
 
 /**
  * @brief Internal helper — allocate @p size bytes in long-lived memory
- * @return palloc'd memory (TopMemoryContext on PG, malloc on standalone)
+ * @return palloc'd memory that lives as long as the session
  */
 static void *
 alloc_long_lived(size_t size)
 {
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   void *out = palloc(size);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return out;
 }
 
@@ -287,9 +290,7 @@ ensure_cache_capacity(void)
   if (cache_count < cache_cap)
     return;
   int new_cap = cache_cap ? cache_cap * 2 : 8;
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   schema_entry *new_buf = palloc(sizeof(schema_entry) * new_cap);
   if (cache_buf)
   {
@@ -298,9 +299,7 @@ ensure_cache_capacity(void)
   }
   cache_buf = new_buf;
   cache_cap = new_cap;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 }
 
 /**
