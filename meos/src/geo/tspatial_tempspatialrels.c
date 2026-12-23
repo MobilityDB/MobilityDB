@@ -1691,24 +1691,6 @@ tdwithin_add_solutions_run(int solutions, TimestampTz lower,
 }
 
 /**
- * @brief Construct the result of the tdwithin function of a segment from
- * the solutions of the quadratic equation found previously
- * @return Number of sequences of the result
- */
-int
-tdwithin_add_solutions(int solutions, TimestampTz lower, TimestampTz upper,
-  bool lower_inc, bool upper_inc, bool upper_inc1, TimestampTz t1,
-  TimestampTz t2, TInstant **instants, TSequence **result)
-{
-  TDwithinRun run = { .result = result, .nseqs = 0, .instants = instants,
-    .held = false };
-  tdwithin_add_solutions_run(solutions, lower, upper, lower_inc, upper_inc,
-    upper_inc1, t1, t2, true, true, &run);
-  tdwithin_run_flush(&run);
-  return run.nseqs;
-}
-
-/**
  * @brief Return the timestamps at which the segments of two temporal point
  * sequences are within a distance (iterator function)
  * @param[in] seq1,seq2 Temporal points

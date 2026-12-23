@@ -118,9 +118,9 @@ clip_meet_add(double t, double x, double y)
  * entries carry
  * @details A query box is admitted by #rtree_search only where its SRID
  * matches the tree's, so reading the SRID off the TREE is what keeps a query
- * from disagreeing with the index it reads. A caller cannot always know the
- * value -- #point_in_polygon_index is handed a tree it did not build -- and a
- * caller that guesses wrong gets INT_MAX back rather than a count.
+ * from disagreeing with the index it reads. A caller that is handed a tree it
+ * did not build cannot always know the value, and one that guesses wrong gets
+ * INT_MAX back rather than a count.
  * An empty tree admits any query, so its SRID is immaterial
  */
 static inline int32_t
@@ -353,38 +353,10 @@ point_in_polygon_vertex(double x, double y, Edge **edges, int nedges)
 
 /**
  * @brief Return true if a point is located in a polygon, reading the edges the
- * ray from it can meet out of an index
- * @param[in] x,y Point
- * @param[in] edges,nedges Edges the index is built over, in its own order
- * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
- * @param[in] xmax Greatest x the edges reach, which bounds the ray
- */
-int
-point_in_polygon_index(double x, double y, Edge **edges, int nedges,
-  const RTree *rtree, double xmax)
-{
-  if (! rtree)
-    return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      false, NULL, NULL, NULL);
-  /* The ids are collected into an array this call owns. The per-thread array
-   * of the clip context lives only as long as the context that makes it, and
-   * the memory an array is allocated in may be released once the call that
-   * allocated it returns, so an array kept past that call is read after it is
-   * released */
-  MeosArray *results = index_result_create();
-  int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, false, NULL, NULL, NULL);
-  meos_array_destroy(results);
-  return result;
-}
-
-/**
- * @brief Return true if a point is located in a polygon, reading the edges the
  * ray from it can meet out of an index into an array the caller owns
- * @details The answer is the one #point_in_polygon_index gives, or
- * #point_in_polygon_index_vertex for an input vertex. A caller asking many
- * points of one index holds one array for all of them, made and released with
- * the index
+ * @details The answer is the one #point_in_polygon gives, or
+ * #point_in_polygon_vertex for an input vertex. A caller asking many points of
+ * one index holds one array for all of them, made and released with the index
  * @param[in] x,y Point
  * @param[in] edges,nedges Edges the index is built over, in its own order
  * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
@@ -406,27 +378,6 @@ point_in_polygon_index_into(double x, double y, Edge **edges, int nedges,
       vertex, NULL, NULL, NULL);
   return point_in_polygon_impl(x, y, edges, nedges, NULL, xmax, reach,
     results, vertex, index, NULL, 0);
-}
-
-/**
- * @brief Return true if an input vertex is located in a polygon, reading the
- * edges the ray from it can meet out of an index
- * @details The answer is the one #point_in_polygon_vertex gives, and the ids
- * are collected into an array this call owns, as #point_in_polygon_index
- * collects them
- */
-int
-point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
-  const RTree *rtree, double xmax)
-{
-  if (! rtree)
-    return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      true, NULL, NULL, NULL);
-  MeosArray *results = index_result_create();
-  int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, true, NULL, NULL, NULL);
-  meos_array_destroy(results);
-  return result;
 }
 
 /**

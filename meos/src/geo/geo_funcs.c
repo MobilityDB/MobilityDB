@@ -25125,21 +25125,6 @@ circle_type(const GSERIALIZED *gs)
   return result;
 }
 
-/**
- * @brief Ensure that the geometry/geography is a circle
- */
-bool
-ensure_circle_type(const GSERIALIZED *gs)
-{
-  if (! circle_type(gs))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Only circle polygons accepted");
-    return false;
-  }
-  return true;
-}
-
 /*****************************************************************************
  * Point classification
  *****************************************************************************/
