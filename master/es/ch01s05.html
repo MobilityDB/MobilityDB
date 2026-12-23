@@ -130,6 +130,11 @@ MOBILITYDB_TESTS='^021_tbox$' ctest -R regress
 			</p><pre class="programlisting">
 MOBILITYDB_TESTS=022_ ctest -R regress
 </pre><p>
+				El objetivo <code class="varname">check</code> también ejecuta las pruebas, y toma la expresión regular en <code class="varname">TESTS</code>
+			</p><pre class="programlisting">
+make check
+make check TESTS=022_
+</pre><p>
 				Las diferencias entre la salida de las pruebas que fallan y su salida esperada se escriben en el archivo <code class="varname">mobilitydb/test/regress/regression.diffs</code> del directorio de compilación.
 			</p><p>
 				Las pruebas se ejecutan en un clúster temporal de PostgreSQL en el directorio <code class="varname">tmptest</code> del directorio de compilación, cuyo servidor escucha en un socket de dominio Unix en un directorio corto bajo <code class="varname">/tmp</code>, ya que PostgreSQL no arranca cuando la ruta del socket supera los 107 bytes. Otro directorio para el clúster puede indicarse en la configuración con la variable <code class="varname">MOBILITYDB_TEST_TMPDIR</code>. El clúster se crea con la configuración regional C y en UTF-8, salvo que la variable <code class="varname">MOBILITYDB_TEST_ENCODING</code> indique otra codificación, como <code class="varname">SQL_ASCII</code>

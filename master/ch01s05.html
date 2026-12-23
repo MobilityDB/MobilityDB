@@ -130,6 +130,11 @@ MOBILITYDB_TESTS='^021_tbox$' ctest -R regress
 			</p><pre class="programlisting">
 MOBILITYDB_TESTS=022_ ctest -R regress
 </pre><p>
+				The target <code class="varname">check</code> also runs the tests, and takes the regular expression in <code class="varname">TESTS</code>
+			</p><pre class="programlisting">
+make check
+make check TESTS=022_
+</pre><p>
 				The differences between the output of the tests that fail and their expected output are written to the file <code class="varname">mobilitydb/test/regress/regression.diffs</code> of the build directory.
 			</p><p>
 				The tests run on a temporary PostgreSQL cluster in the directory <code class="varname">tmptest</code> of the build directory, whose server listens on a Unix-domain socket in a short directory under <code class="varname">/tmp</code>, since PostgreSQL does not start when the path of the socket exceeds 107 bytes. Another directory for the cluster can be given at configure time with the variable <code class="varname">MOBILITYDB_TEST_TMPDIR</code>. The cluster is created in the C locale and in UTF-8, unless the variable <code class="varname">MOBILITYDB_TEST_ENCODING</code> names another encoding, such as <code class="varname">SQL_ASCII</code>
