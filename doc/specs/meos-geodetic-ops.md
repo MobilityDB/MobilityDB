@@ -240,6 +240,18 @@ The box of a temporal geography point holds its path, the great circles it trave
 instants included: a trip from `Point(10 60)` to `Point(50 60)` passes through latitude 61.518762,
 and its box extends its latitude over that rise (`tgeoinstarr_extend_stbox_geodetic`).
 
+The latitudes of a box are an interval of a line, from −90 to 90, and its longitudes an interval of
+a circle. So a geodetic box lies above or below another by its latitudes (`<<|`, `&<|`, `|>>`,
+`|&>`), while no geodetic box lies to the left or the right of another: every longitude is both
+east and west of every other, and cutting the circle at 180 degrees places
+`GEODSTBOX X((-179.5,2),(-179,3))` to the left of `GEODSTBOX X((179,0),(179.5,1))`, which lies a
+degree west of it.
+`<<`, `&<`, `>>` and `&>` raise on a geodetic box (`left_stbox_stbox` and its three siblings,
+`ensure_not_geodetic`), and so do their temporal forms, which compare the boxes of their values; the
+ellipsoid of the SRID enters neither, since the boxes are in degrees. `th3index` and `ts2cell`,
+whose boxes are geodetic, have no such operators, and `tgeogpoint` and `tgeography` have none of
+the spatial position operators.
+
 ## 7. The geography of a box is not the box
 
 A geography joins its vertices by great circles. A meridian is a great circle, but a parallel other
