@@ -1103,6 +1103,7 @@ extern bool tbox_contained(const TBox *box1, const TBox *box2);
 extern bool tbox_overlaps(const TBox *box1, const TBox *box2);
 extern bool tbox_same(const TBox *box1, const TBox *box2);
 extern bool tbox_adjacent(const TBox *box1, const TBox *box2);
+extern bool tbox_contiguous(const TBox *box1, const TBox *box2);
 extern bool tbox_left(const TBox *box1, const TBox *box2);
 extern bool tbox_right(const TBox *box1, const TBox *box2);
 extern bool tbox_overleft(const TBox *box1, const TBox *box2);

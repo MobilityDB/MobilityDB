@@ -1237,8 +1237,8 @@ tpcbox_transform(const TPCBox *bbox, uint32 pcid)
  * @ingroup meos_pointcloud_box_setops
  * @brief Return the union of two TPCBoxes
  * @param[in] box1,box2 Input
- * @param[in] strict If true, require the boxes to overlap (strict union);
- *   if false, return the smallest box enclosing both even when disjoint.
+ * @param[in] strict If true, require the union to be contiguous (strict
+ *   union); if false, return the smallest box enclosing both even when disjoint.
  * @csqlfn #Union_tpcbox_tpcbox()
  */
 TPCBox *
@@ -1248,10 +1248,9 @@ union_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2, bool strict)
   if (! ensure_valid_tpcbox_tpcbox(box1, box2) ||
       ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  /* If the strict parameter is true, we need to ensure that the boxes
-   * intersect, otherwise their union cannot be represented by a box, as
+  /* A union that is not contiguous cannot be represented by a box, as
    * #union_stbox_stbox states */
-  if (strict && ! overlaps_tpcbox_tpcbox(box1, box2))
+  if (strict && ! tpcbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");
@@ -1479,6 +1478,19 @@ adjacent_tpcbox_tpcbox(const TPCBox *box1, const TPCBox *box2)
       ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return tpcbox_adjacent(box1, box2);
+}
+
+/**
+ * @ingroup meos_internal_pointcloud_box_topo
+ * @brief Return @p true if the union of two TPCBox values is contiguous
+ */
+bool
+tpcbox_contiguous(const TPCBox *box1, const TPCBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_tpcbox_tpcbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  return stbox_contiguous((const STBox *) box1, (const STBox *) box2);
 }
 
 
