@@ -36,7 +36,7 @@
 | V6 | MEOS.js | `meos.js/deckgl` drawing polygons, hexagons, circles and series of values | open |
 | V7 | MobilityAPI | A backend for MobilityNebula; VS3 compares three engines without it | open |
 | V8 | MobilityQGIS | Archived, its README pointing to MOVE (the owner, 2026-11-27) | done: MobilityQGIS #2, merged, and the repository archived |
-| V9 | MobilityAPI | A continuous query over the moving features of a whole collection, `/collections/{cid}/tgsequence/queries`, each event carrying its feature's identifier, claiming no OGC class as the queries of one feature do (the owner, 2026-11-27) | open |
+| V9 | MobilityAPI | A continuous query over the moving features of a whole collection, `/collections/{cid}/tgsequence/queries`, each event carrying its feature's identifier, claiming no OGC class as the queries of one feature do (the owner, 2026-11-27) | the positions of every moving feature of a collection in timestamp order, each with its feature's identifier, sampled on request: MobilityAPI #123, open |
 | V10 | MobilityDB | `asMVTGeom` of a sequence set answers lines alone, one timestamp per vertex in order, a step set one MULTIPOINT, so `ST_AsMVT` encodes every tile | branch `fix/mvtgeom-no-collection` of another lane, awaiting the owner |
 
 ## The order
