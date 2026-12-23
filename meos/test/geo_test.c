@@ -3280,10 +3280,10 @@ int main(void)
   const char *arc_b[] = {
     "POLYGON((0 0,4 0,4 3,0 3,0 0))",
     "LINESTRING(2 0,2 5)",
-    /* The quarter of the SAME circle running from (0 2) to (2 4), which the
-     * subject runs ALONG rather than crosses */
-    "CIRCULARSTRING(0 2.0000000000000004,"
-      "0.58578643762690508 3.4142135623730949,2 4)",
+    /* Three quarters of the SAME circle, from (2 0) through (0 2) to (2 4),
+     * every point of it exactly on that circle: the subject runs ALONG it,
+     * rather than crosses it, over the quarter from (0 2) to (2 4) */
+    "CIRCULARSTRING(2 0,0 2,2 4)",
     /* A clip the arc MEETS at a point BEFORE the stretch it runs inside, so
      * the two kinds of answer arrive in the opposite of their order along
      * the arc. The difference reads the gaps between them and a wrong order

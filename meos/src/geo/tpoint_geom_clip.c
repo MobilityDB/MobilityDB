@@ -1428,7 +1428,8 @@ arc_cut_cmp(const void *a, const void *b)
  * #arc_point_parameter, and the stretches between consecutive crossings are
  * decided by where their midpoint stands. Two arcs of ONE circle share a
  * stretch rather than a pair of points, which is the case a crossing count
- * cannot see and #arcarc_intersect_points reports separately
+ * cannot see and #arc_same_circle answers before #relate_arc_arc_points
+ * places the points two arcs of distinct circles meet at
  * @param[in] arc The arc being clipped
  * @param[in] edges,nedges The edges of the geometry to clip against
  * @param[in] all_edges,nall,rtree,xmax,face,par What locating a point
@@ -1454,9 +1455,7 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
     int n = 0;
     if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
     {
-      bool same_circle;
-      n = arcarc_intersect_points(arc, e, ix, iy, &same_circle);
-      if (same_circle)
+      if (arc_same_circle(arc, e))
       {
         /* The two run along one another, so the other's ends standing in
          * THIS arc's span are what bound the stretch they share */
@@ -1469,6 +1468,8 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
         }
         continue;
       }
+      bool overlap;
+      n = relate_arc_arc_points(arc, e, ix, iy, &overlap);
     }
     else if (e->etype == EDGE_POINT)
     {
