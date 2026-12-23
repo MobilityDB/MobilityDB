@@ -1023,8 +1023,6 @@ segment_interior_bounds(const double *est, double *lo, double *hi)
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
   double big, double *lo, double *hi);
-extern int segment_interior_range(const double *a, const double *b,
-  const double *c, const double *d, double *lo, double *hi);
 extern double segment_distance_exact(const double *a, const double *b,
   const double *c, const double *d, int ndims);
 extern double segment_distance_exact_bounded(const double *a,
