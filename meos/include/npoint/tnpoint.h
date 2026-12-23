@@ -80,8 +80,6 @@ extern bool tnpointsegm_crossing(Datum start1, Datum end1, Datum start2,
 
 extern bool common_rid_tnpoint_npoint(const Temporal *temp, const Npoint *np);
 extern bool common_rid_tnpoint_npointset(const Temporal *temp, const Set *s);
-extern bool common_rid_tnpoint_tnpoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Collinear functions */
 
