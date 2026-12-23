@@ -20,6 +20,10 @@ wrapper with the leading capital; `canon-verify.py` confirms the three before th
 The local time is an `interval` from local midnight, as GTFS states its offsets, so that a time past
 24:00 (a NeTEx day offset) needs no other form; MEOS has no time-of-day type in its public headers.
 
+**THE CLOSING.** Every task is done. The insights of the campaign, the two forms of `origins`,
+what each keeps on the day of a change, why the data of a feed cannot choose between them, and the
+NeTEx adapter with its Ruter measure, are stated in `doc/specs/meos-clock-origins.md` (#4271).
+
 ## Part I — MEOS and MobilityDB
 
 | Task | Change | State |
