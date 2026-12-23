@@ -79,6 +79,7 @@
 #include "nodes/value.h"
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 
 static JsonPath *jsonPathFromCstring(char *jp, int len, struct Node *escontext);
@@ -108,11 +109,8 @@ JsonPath *
 jsonpath_in(const char *str)
 {
   /* Ensure the validity of the arguments */
-  if (! str)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(str))
     return NULL;
-  }
   return pg_jsonpath_in(str);
 }
 #endif /* MEOS */
@@ -136,17 +134,11 @@ pg_jsonpath_in(const char *str)
 char *
 jsonpath_out(const JsonPath *jp, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   /* Ensure the validity of the arguments */
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return NULL;
-  }
   char *result = pg_jsonpath_out(jp);
   if (result)
     *size_out = strlen(result) + 1;
@@ -170,11 +162,8 @@ JsonPath *
 jsonpath_copy(const JsonPath *jp)
 {
   /* Ensure the validity of the arguments */
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return NULL;
-  }
   return pg_jsonpath_copy(jp);
 }
 #endif /* MEOS */
@@ -200,11 +189,8 @@ int
 jsonpath_mem_size(const JsonPath *jp)
 {
   /* Ensure the validity of the arguments */
-  if (! jp)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jp))
     return INT_MAX;
-  }
   return (int) VARSIZE(jp);
 }
 #endif /* MEOS */
