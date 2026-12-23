@@ -744,4 +744,15 @@ RESET enable_hashjoin;
 RESET enable_mergejoin;
 DROP TABLE tbl_rescan_inner, tbl_rescan_outer;
 
+-- A hashed aggregate calls the final function for a group after it has computed
+-- the output of the previous group, here with another function of MobilityDB
+EXPLAIN (COSTS OFF) SELECT k, tAvg(temp), tfloatSeqSetGaps(ARRAY[
+  tfloat(k, timestamptz '2001-01-01'), tfloat(k, timestamptz '2001-01-03')], '1 day')
+FROM (SELECT k, tfloat(k, timestamptz '2001-01-01') AS temp FROM generate_series(1, 3) k) t
+GROUP BY k;
+SELECT count(a), count(s) FROM (SELECT k, tAvg(temp) AS a, tfloatSeqSetGaps(ARRAY[
+  tfloat(k, timestamptz '2001-01-01'), tfloat(k, timestamptz '2001-01-03')], '1 day') AS s
+FROM (SELECT k, tfloat(k, timestamptz '2001-01-01') AS temp FROM generate_series(1, 3) k) t
+GROUP BY k) t;
+
 -------------------------------------------------------------------------------
