@@ -55,7 +55,9 @@ empties it. Every such call is made by `meos_finalize`.
    set once for the process, and every thread reads them. The allocator is
    installed before `meos_initialize` and kept until after `meos_finalize`,
    so the caches are allocated and freed by the same allocator
-   ([Memory](meos-memory.md)).
+   ([Memory](meos-memory.md)). `meos_initialize` keeps the error handler a
+   program installs, before or after it, the default handler when it
+   installs none.
 5. **The time zone a thread names is the zone of the program.** A thread
    naming none takes the zone the program named last, by whichever thread,
    and the zone of the machine while the program names none. Every function
