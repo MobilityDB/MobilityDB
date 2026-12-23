@@ -32,11 +32,15 @@
  * @brief Functions for expandable arrays
  */
 
-
+/* C */
+#include <assert.h>
+#include <string.h>
 /* MEOS */
-#include <meos.h>
-#include <meos_internal.h>
-#include "temporal/temporal.h"
+#include "meos_array.h"
+#include "meos_error.h"
+#include "base/meos_alloc_internal.h"
+#include "base/meos_array_internal.h"
+#include "base/meos_ensure.h"
 
 /*****************************************************************************
  * Helper functions
@@ -71,15 +75,13 @@ array_slot(const MeosArray *array, int n)
 MeosArray *
 meos_array_create(int elem_size)
 {
-  MeosArray *array = (MeosArray *) palloc0(sizeof(MeosArray));
-  if (! array)
-    return NULL;
+  MeosArray *array = meos_alloc0(sizeof(MeosArray));
   array->capacity = MEOS_ARRAY_INITIAL_SIZE;
   array->count = 0;
   if (elem_size < 0)
   {
     array->varlength = true;
-    array->elem_size = sizeof(Datum);
+    array->elem_size = sizeof(void *);
   }
   else
   {
@@ -95,11 +97,11 @@ meos_array_create(int elem_size)
   }
   /* The slots are not zeroed: #meos_array_add writes a slot in full before
    * it raises the count, #meos_array_get refuses an index at or above the
-   * count, and the growth path repallocs without zeroing, so a slot beyond
+   * count, and the growth path reallocates without zeroing, so a slot beyond
    * the count is already uninitialised once the array has grown once. Zeroing
    * the initial buffer writes bytes no reader ever observes, and the buffer is
    * MEOS_ARRAY_INITIAL_SIZE slots wide whatever the caller goes on to store */
-  array->elems = palloc(array->elem_size * array->capacity);
+  array->elems = meos_alloc(array->elem_size * array->capacity);
   return array;
 }
 
@@ -116,8 +118,8 @@ meos_array_destroy(MeosArray *array)
 {
   if (! array)
     return;
-  pfree(array->elems);
-  pfree(array);
+  meos_free(array->elems);
+  meos_free(array);
 }
 
 /**
@@ -135,8 +137,8 @@ meos_array_destroy_free(MeosArray *array)
   if (! array)
     return;
   meos_array_reset_free(array);
-  pfree(array->elems);
-  pfree(array);
+  meos_free(array->elems);
+  meos_free(array);
 }
 
 /**
@@ -158,15 +160,15 @@ meos_array_add_intl(MeosArray *array, void *value)
   if (array->count >= array->capacity)
   {
     array->capacity *= 2;
-    array->elems = repalloc(array->elems, array->capacity * array->elem_size);
+    array->elems = meos_realloc(array->elems,
+      array->capacity * array->elem_size);
   }
   /* Store the value */
   char *dest = array_slot(array, array->count);
   if (array->varlength)
   {
-    /* Store the pointer itself as a Datum */
-    Datum d = PointerGetDatum(value);
-    memcpy(dest, &d, sizeof(Datum));
+    /* Store the pointer itself */
+    *(void **) dest = value;
   }
   else
   {
@@ -191,7 +193,7 @@ void
 meos_array_add(MeosArray *array, void *value)
 {
   /* Ensure the validity of the arguments */
-  if (! ensure_not_null((void *) array))
+  if (! ensure_not_null(array))
     return;
   if (! array->varlength && ! ensure_not_null(value))
     return;
@@ -216,7 +218,7 @@ meos_array_get_intl(const MeosArray *array, int n)
   assert(array); assert(n >= 0 && (size_t) n < array->count);
   void *slot = array_slot(array, n);
   if (array->varlength)
-    return (void *) (*(Datum *) slot);
+    return *(void **) slot;
   return slot;
 }
 
@@ -233,10 +235,11 @@ void *
 meos_array_get(const MeosArray *array, int n)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(array, NULL);
+  if (! ensure_not_null(array))
+    return NULL;
   if (n < 0 || (size_t) n >= array->count)
   {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    meos_error(MEOS_ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Invalid array index %d", n);
     return NULL;
   }
@@ -272,14 +275,15 @@ int
 meos_array_count(const MeosArray *array)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(array, -1);
+  if (! ensure_not_null(array))
+    return -1;
   return meos_array_count_intl(array);
 }
 
 /**
  * @brief Reset the array
  * @param[in] array Array
- * @param[in] free_elems If true and the array is varlength, pfree each stored
+ * @param[in] free_elems If true and the array is varlength, free each stored
  * pointer before resetting
  */
 static void
@@ -290,7 +294,7 @@ meos_array_reset_intl(MeosArray *array, bool free_elems)
   if (free_elems && array->varlength)
   {
     for (size_t i = 0; i < array->count; i++)
-      pfree(meos_array_get_intl(array, (int) i));
+      meos_free(meos_array_get_intl(array, (int) i));
   }
   array->count = 0;
 }

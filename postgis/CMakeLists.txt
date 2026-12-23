@@ -1,5 +1,3 @@
-add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
-
 # The raster core reads POSTGIS_GDAL_VERSION as major * 10000 + minor * 100 +
 # patch, the encoding its version guards compare against, so derive it from the
 # GDAL release CMake found. A build without the raster core reports 0, the
@@ -22,12 +20,25 @@ configure_file(postgis_config.h.in postgis_config.h)
 if(RASTER)
   configure_file(raster_config.h.in raster_config.h)
 endif()
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/postgis")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-include_directories(SYSTEM "${CMAKE_BINARY_DIR}/postgis")
+
+# The code reads geos_c.h for the types of the functions that convert between
+# the geometries of PostGIS and GEOS. geos-none has a geos_c.h with these types
+# only, so that the sources stay as they are and the build needs no GEOS. It
+# comes first, before a directory that may hold the geos_c.h of the system.
+add_library(postgis_headers INTERFACE)
+target_include_directories(postgis_headers SYSTEM INTERFACE
+  "${CMAKE_SOURCE_DIR}/meos/include/geos-none"
+  ${PROJ_INCLUDE_DIRS}
+  ${JSON-C_INCLUDE_DIRS}
+  "${CMAKE_SOURCE_DIR}/postgis/liblwgeom"
+  "${CMAKE_SOURCE_DIR}/postgis"
+  "${CMAKE_BINARY_DIR}/postgis/liblwgeom"
+  "${CMAKE_BINARY_DIR}/postgis")
 
 add_subdirectory(liblwgeom)
+if(NOT MEOS)
+  add_subdirectory(libpgcommon)
+endif()
 if(RASTER)
   add_subdirectory(rt_core)
 endif()
@@ -47,8 +58,3 @@ add_library(postgis STATIC ${POSTGIS_OBJECTS})
 if(NOT MEOS)
   target_link_libraries(postgis meos)
 endif()
-
-target_include_directories(postgis PUBLIC "${CMAKE_SOURCE_DIR}/postgis/liblwgeom")
-target_include_directories(postgis PUBLIC "${CMAKE_SOURCE_DIR}/postgis")
-target_include_directories(postgis PUBLIC "${CMAKE_BINARY_DIR}/postgis/liblwgeom")
-target_include_directories(postgis PUBLIC "${CMAKE_BINARY_DIR}/postgis")

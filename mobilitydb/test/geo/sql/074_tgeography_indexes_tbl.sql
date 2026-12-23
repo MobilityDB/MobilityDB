@@ -163,6 +163,18 @@ INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<@ tstzspanset', (SELECT CO
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<@ stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<@ stbox x', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <@ t2.b)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<@ tgeography', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('&<| stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('&<| stbox x', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('&<| tgeography', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<<| stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<<| stbox x', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('<<| tgeography', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|>> stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|>> stbox x', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|>> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|&> stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|&> stbox x', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('|&> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('-|- tstzspan', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('-|- tstzspanset', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_spanset t2 WHERE t1.temp -|- t2.ss)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('-|- stbox', (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp -|- t2.b)::text);
@@ -194,6 +206,8 @@ INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('tstzspan <@ tgeography', (S
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('stbox <@ tgeography', (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <@ t1.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('tstzspan @> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t @> t1.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('stbox @> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('stbox |>> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp)::text);
+INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('stbox <<| tgeography', (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('tstzspan -|- tgeography', (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('stbox -|- tgeography', (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b -|- t1.temp)::text);
 INSERT INTO test_tgeography_idx(op, no_idx) VALUES ('tstzspan #>> tgeography', (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t #>> t1.temp)::text);
@@ -276,6 +290,42 @@ WHERE op = '<@ stbox x';
 UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox x';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp')
+WHERE op = '&<| tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox x';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp')
+WHERE op = '<<| tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox x';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp')
+WHERE op = '|>> tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox x';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp')
+WHERE op = '|&> tgeography';
 UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
@@ -369,6 +419,12 @@ WHERE op = 'tstzspan @> tgeography';
 UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp')
 WHERE op = 'stbox @> tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp')
+WHERE op = 'stbox |>> tgeography';
+UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp)::text,
+  rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp')
+WHERE op = 'stbox <<| tgeography';
 UPDATE test_tgeography_idx SET rtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp)::text,
   rtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp')
 WHERE op = 'tstzspan -|- tgeography';
@@ -469,6 +525,42 @@ WHERE op = '<@ stbox x';
 UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox x';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp')
+WHERE op = '&<| tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox x';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp')
+WHERE op = '<<| tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox x';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp')
+WHERE op = '|>> tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox x';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp')
+WHERE op = '|&> tgeography';
 UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
@@ -562,6 +654,12 @@ WHERE op = 'tstzspan @> tgeography';
 UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp')
 WHERE op = 'stbox @> tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp')
+WHERE op = 'stbox |>> tgeography';
+UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp)::text,
+  quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp')
+WHERE op = 'stbox <<| tgeography';
 UPDATE test_tgeography_idx SET quadtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp)::text,
   quadtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp')
 WHERE op = 'tstzspan -|- tgeography';
@@ -662,6 +760,42 @@ WHERE op = '<@ stbox x';
 UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <@ t2.temp')
 WHERE op = '<@ tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp &<| t2.b')
+WHERE op = '&<| stbox x';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp &<| t2.temp')
+WHERE op = '&<| tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp <<| t2.b')
+WHERE op = '<<| stbox x';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp <<| t2.temp')
+WHERE op = '<<| tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |>> t2.b')
+WHERE op = '|>> stbox x';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |>> t2.temp')
+WHERE op = '|>> tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_box t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_xbox t2 WHERE t1.temp |&> t2.b')
+WHERE op = '|&> stbox x';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_val t2 WHERE t1.temp |&> t2.temp')
+WHERE op = '|&> tgeography';
 UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_idx t1, tbl_tgeography_span t2 WHERE t1.temp -|- t2.t')
 WHERE op = '-|- tstzspan';
@@ -755,6 +889,12 @@ WHERE op = 'tstzspan @> tgeography';
 UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b @> t1.temp')
 WHERE op = 'stbox @> tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b |>> t1.temp')
+WHERE op = 'stbox |>> tgeography';
+UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp)::text,
+  kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_box t2, tbl_tgeography_idx t1 WHERE t2.b <<| t1.temp')
+WHERE op = 'stbox <<| tgeography';
 UPDATE test_tgeography_idx SET kdtree_idx = (SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp)::text,
   kdtree_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_tgeography_span t2, tbl_tgeography_idx t1 WHERE t2.t -|- t1.temp')
 WHERE op = 'tstzspan -|- tgeography';

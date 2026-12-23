@@ -462,7 +462,8 @@ index_pair_is_valid(MeosType bboxtype, const void *box, const void *query,
  * (#span_type_is_same); a topological operation on boxes tests the pair
  * (#tbox_tbox_is_valid, #stbox_stbox_is_valid, #tpcbox_tpcbox_is_valid) and a
  * common dimension (#dimension_is_common); an operation ordering the value or
- * a spatial axis tests the pair and that both boxes carry the axis; an
+ * a spatial axis tests the pair and that both boxes carry the axis, and one
+ * ordering the X axis that the boxes are not geodetic; an
  * operation ordering the time tests that both boxes carry it. It depends on
  * the structures of the boxes alone, see #bbox_same_structure
  * @param[in] bboxtype Type of the bounding boxes
@@ -491,6 +492,10 @@ index_op_is_valid(MeosType bboxtype, IndexSearchOp op, const void *bbox,
     case INDEX_OVERLEFT:
     case INDEX_RIGHT:
     case INDEX_OVERRIGHT:
+      /* Longitudes wrap at the antimeridian: no geodetic box lies to the left
+       * or the right of another */
+      return pair && MEOS_FLAGS_GET_X(f1) && MEOS_FLAGS_GET_X(f2) &&
+        ! MEOS_FLAGS_GET_GEODETIC(f1);
     case INDEX_BELOW:
     case INDEX_OVERBELOW:
     case INDEX_ABOVE:

@@ -48,6 +48,7 @@
 /* MEOS */
 #include "meos.h"
 #include "meos_internal_geo.h"
+#include "base/meos_error_internal.h"
 #include "geo/geo_arrange.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_poly_clip.h"

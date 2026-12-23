@@ -38,7 +38,7 @@
 #include <utils/jsonb.h>
 /* MEOS */
 #include <pgtypes.h>
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 /* ----------
  * Local data types

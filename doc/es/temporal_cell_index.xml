@@ -1689,15 +1689,15 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 {stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
 {tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
-				<para>Posición relativa a lo largo de los ejes espaciales (estrictamente a la izquierda, solapa por la izquierda, solapa por la derecha, estrictamente a la derecha; estrictamente debajo, solapa por debajo, solapa por encima, estrictamente encima) y a lo largo del eje temporal (estrictamente antes, solapa antes, estrictamente después, solapa después)</para>
+				<para>Posición relativa a lo largo de los ejes espaciales (estrictamente a la izquierda, solapa por la izquierda, solapa por la derecha, estrictamente a la derecha; estrictamente debajo, solapa por debajo, solapa por encima, estrictamente encima) y a lo largo del eje temporal (estrictamente antes, solapa antes, estrictamente después, solapa después). Las coordenadas X del cuadro geodésico de un <varname>th3index</varname> o un <varname>ts2cell</varname> son longitudes, que dan la vuelta en el antimeridiano, de modo que ningún valor de esos tipos está a la izquierda ni a la derecha de otro: estos dos tipos no tienen los operadores <varname>&lt;&lt;</varname>, <varname>&amp;&lt;</varname>, <varname>&gt;&gt;</varname> y <varname>&amp;&gt;</varname>, y sus operadores de posición espacial comparan latitudes.</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;
+SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;|
   th3index '871fa44aeffffff@2001-01-01';
 -- f
 SELECT tquadbin '485623ffffffffff@2001-01-01' &lt;&lt; tquadbin '48b6227abfffffff@2001-01-01';
 -- f
-SELECT ts2cell '47c3c@2001-01-01' &lt;&lt; ts2cell '47c4@2001-01-01';
--- f
+SELECT ts2cell '47c3c3@2001-01-01' |&gt;&gt; ts2cell '54b5c9@2001-01-01';
+-- t
 </programlisting>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;# th3index '871fa44aeffffff@2001-01-05';

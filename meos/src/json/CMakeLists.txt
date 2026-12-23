@@ -34,3 +34,4 @@ set(JSON_SOURCES
 )
 
 add_library(json OBJECT ${JSON_SOURCES})
+target_link_libraries(json PRIVATE meos_headers)

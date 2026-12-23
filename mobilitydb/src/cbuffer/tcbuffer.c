@@ -61,8 +61,6 @@
  * Input/output functions
  *****************************************************************************/
 
-#define TCBUFFER_MAX_TYPMOD 2
-
 /**
  * @brief Check the consistency of the metadata specified in the typmod: SRID,
  * type, and dimensionality

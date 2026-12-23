@@ -35,8 +35,9 @@ releasing a MEOS value reads the tag from the catalog, so a function freeing an 
 without saying so lets a binding free the same value twice, and a tag on an argument the
 function keeps lets it leak. So:
 
-- an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter of
-  another function that is tagged @freed or that its body frees, a static helper such
+- an argument the body frees (`pfree(arg)`, `meos_free(arg)`, `free(arg)`, a call of the
+  free function of the allocator held in a `meos_free_fn` variable, or handed to
+  a parameter of another function that is tagged @freed or that its body frees, a static helper such
   as reachabilitystate_finish included) carries @freed or is documented @param[in,out];
 - an argument tagged @freed is freed by the body, directly or through such a hand-over;
 - a tagged argument is a pointer;
@@ -60,7 +61,10 @@ from check_nullable_params import (FUNC_DEF, PUBLIC_DOC, RET_TYPE, bare, call_ar
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TAG = re.compile(r"(?<![\w@])@freed\b")
 BORROWED = re.compile(r"(?<![\w@])@borrowed\b")
-RELEASE = r"\b(?:pfree|free)\s*\(\s*{0}\s*\)"
+RELEASE = r"\b(?:pfree|meos_free|free{1})\s*\(\s*{0}\s*\)"
+# A variable holding the free function of the installed allocator, which
+# meos_free calls (`meos_free_fn free_fn = ...;`)
+FREE_FN = re.compile(r"\bmeos_free_fn\s+([a-z_][a-z0-9_]*)\s*=")
 CALL = re.compile(r"\b([a-z_][a-z0-9_]*)\s*\(")
 
 
@@ -104,10 +108,11 @@ def freed(d: dict, freeing: dict[str, list[bool]]) -> set[str]:
     """The pointer arguments the body frees, directly or by handing them to an
     argument another function frees (#tagged)."""
     out = set()
+    fns = "".join("|" + v for v in FREE_FN.findall(d["body"]))
     for ctype, name in d["params"]:
         if "*" not in ctype:
             continue
-        if re.search(RELEASE.format(re.escape(name)), d["body"]):
+        if re.search(RELEASE.format(re.escape(name), fns), d["body"]):
             out.add(name)
             continue
         for c in CALL.finditer(d["body"]):

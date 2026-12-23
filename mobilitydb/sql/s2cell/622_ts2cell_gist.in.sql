@@ -58,23 +58,11 @@ CREATE FUNCTION ts2cell_gist_consistent(internal, ts2cell, smallint, oid, intern
 CREATE OPERATOR CLASS ts2cell_rtree_ops
   DEFAULT FOR TYPE ts2cell USING gist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -174,16 +162,8 @@ CREATE OPERATOR CLASS s2cellset_rtree_ops
 /* A column of spatiotemporal boxes is indexed for the queries of a ts2cell */
 
 ALTER OPERATOR FAMILY stbox_rtree_ops USING gist ADD
-  -- strictly left
-  OPERATOR  1    << (stbox, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (stbox, ts2cell),
   -- overlaps
   OPERATOR  3    && (stbox, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (stbox, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (stbox, ts2cell),
   -- same
   OPERATOR  6    ~= (stbox, ts2cell),
   -- contains

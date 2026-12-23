@@ -36,3 +36,4 @@ set(S2CELL_SOURCES
 )
 
 add_library(s2cell OBJECT ${S2CELL_SOURCES})
+target_link_libraries(s2cell PRIVATE meos_headers)

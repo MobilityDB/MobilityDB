@@ -75,8 +75,6 @@ pg_nodiscard extern bool ensure_valid_tquadbin_quadbin(const Temporal *temp, Qua
  * @brief Ensure a (tquadbin, tgeompoint) pair — used by the Web-Mercator
  * planar point bridges.
  */
-pg_nodiscard extern bool ensure_valid_tquadbin_tgeompoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /*****************************************************************************
  * Split of a temporal point by the cells it crosses (body in tquadbin_ops.c,

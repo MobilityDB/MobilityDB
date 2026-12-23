@@ -1690,15 +1690,15 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 {stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
 {tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
-				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after)</para>
+				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after). The X coordinates of the geodetic box of a <varname>th3index</varname> or a <varname>ts2cell</varname> are longitudes, which wrap at the antimeridian, so that no such value lies to the left or to the right of another: these two types have no <varname>&lt;&lt;</varname>, <varname>&amp;&lt;</varname>, <varname>&gt;&gt;</varname>, and <varname>&amp;&gt;</varname> operators, and their spatial position operators compare latitudes.</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;
+SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;|
   th3index '871fa44aeffffff@2001-01-01';
 -- f
 SELECT tquadbin '485623ffffffffff@2001-01-01' &lt;&lt; tquadbin '48b6227abfffffff@2001-01-01';
 -- f
-SELECT ts2cell '47c3c@2001-01-01' &lt;&lt; ts2cell '47c4@2001-01-01';
--- f
+SELECT ts2cell '47c3c3@2001-01-01' |&gt;&gt; ts2cell '54b5c9@2001-01-01';
+-- t
 </programlisting>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;# th3index '871fa44aeffffff@2001-01-05';

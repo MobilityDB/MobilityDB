@@ -58,6 +58,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/temporal.h"
 #include "geo/geo_dyadic.h"
 #include "geo/geo_ival.h"
@@ -1023,8 +1024,6 @@ segment_interior_bounds(const double *est, double *lo, double *hi)
 extern bool segment_distance_range(const double *p0, const double *u,
   double a, const double *q0, const double *v, double c, int ndims,
   double big, double *lo, double *hi);
-extern int segment_interior_range(const double *a, const double *b,
-  const double *c, const double *d, double *lo, double *hi);
 extern double segment_distance_exact(const double *a, const double *b,
   const double *c, const double *d, int ndims);
 extern double segment_distance_exact_bounded(const double *a,
@@ -1088,7 +1087,13 @@ extern int motion_edges_contacts(const double *c0, const double *c1,
   int ncand, int64 D, TimestampTz lower, bool first, int64 *out);
 extern int point_motion_segm_dwithin_period_exact(const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
-  double d, int64 D, int64 *n1, int64 *n2);
+  int ndims, double d, int64 D, int64 *n1, int64 *n2);
+extern int point_motion_plane_dwithin_period_exact(const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, double d, int64 D, int64 *n1, int64 *n2);
+extern bool point_motion_face_inside(const double *c0, const double *c1,
+  int64 D, int64 m, const double *a, const double *b, const double *c,
+  const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);
 extern bool point_motion_dwithin_at_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
@@ -1314,6 +1319,7 @@ extern int edges_turn_cmp_meet(const Edge *e1, bool ccw1, bool out1,
  * many times, as an all-pairs walk does, holds its context and pays the
  * extraction once instead of once per pair. NULL where the geometry is one the
  * engine does not cover, which is what #meos_spatialrel answers false for */
+extern MeosMemory *relate_ctx_memory(void);
 extern void *relate_ctx_make(const LWGEOM *geom);
 extern void relate_ctx_free(void *ctx);
 extern void *relate_ctx_borrow(const GSERIALIZED *gs, void **entry,
@@ -1340,10 +1346,6 @@ extern bool de9im_match(const char matrix[10], const char pattern[10]);
 extern int point_in_polygon(double x, double y, Edge **edges, int nedges);
 extern int point_in_polygon_vertex(double x, double y, Edge **edges,
   int nedges);
-extern int point_in_polygon_index(double x, double y, Edge **edges,
-  int nedges, const RTree *rtree, double xmax);
-extern int point_in_polygon_index_vertex(double x, double y, Edge **edges,
-  int nedges, const RTree *rtree, double xmax);
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
   MeosArray *results, bool vertex);
@@ -1527,7 +1529,6 @@ extern GSERIALIZED *geo_serialize(const LWGEOM *geom);
 extern GSERIALIZED *geo_force2d_intl(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_force3d_intl(const GSERIALIZED *gs, double zvalue);
 extern bool circle_type(const GSERIALIZED *gs);
-pg_nodiscard extern bool ensure_circle_type(const GSERIALIZED *gs);
 extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
 extern GSERIALIZED *geocircle_make(double x, double y, double radius,
@@ -2207,82 +2208,18 @@ arc_parameter_point(const Edge *e, double t, double *x, double *y)
 }
 
 /**
- * @brief Return the points at which two circular arc edges meet, and whether
- * they are arcs of ONE circle
- * @details The supporting circles of two arcs meet on their radical line at
- * `a = (d^2 + r1^2 - r2^2) / (2 d)` from the first centre, at a half-chord
- * `h = sqrt(r1^2 - a^2)` off the centre line, giving at most two candidate
- * points; a candidate is a genuine arc intersection only when it lies within
- * the angular span of both arcs, tested with #arc_contains_angle. Concentric
- * arcs of equal radius lie on the same circle: they meet iff their angular
- * spans share an endpoint.
- */
-static inline int
-arcarc_intersect_points(const Edge *e1, const Edge *e2, double ix[2],
-  double iy[2], bool *same_circle)
-{
-  double dx = e2->cx - e1->cx, dy = e2->cy - e1->cy;
-  double d = hypot(dx, dy);
-  double r1 = e1->radius, r2 = e2->radius;
-  if (same_circle)
-    *same_circle = false;
-
-  /* Concentric supporting circles */
-  if (d < MEOS_GEOM_TOLERANCE)
-  {
-    if (fabs(r1 - r2) > MEOS_GEOM_TOLERANCE)
-      return 0;
-    /* Same circle: the arcs run along one another wherever their spans do,
-     * which is a shared stretch rather than a pair of points */
-    if (same_circle)
-      *same_circle = arc_contains_angle(e2, e1->theta0) ||
-        arc_contains_angle(e2, e1->theta1) ||
-        arc_contains_angle(e1, e2->theta0) ||
-        arc_contains_angle(e1, e2->theta1);
-    return 0;
-  }
-  /* Circles too far apart or one strictly inside the other */
-  if (d > r1 + r2 + MEOS_GEOM_TOLERANCE || d < fabs(r1 - r2) - MEOS_GEOM_TOLERANCE)
-    return 0;
-
-  double a = (d * d + r1 * r1 - r2 * r2) / (2 * d);
-  double h2 = r1 * r1 - a * a;
-  if (h2 < 0)
-    h2 = 0;
-  double h = sqrt(h2);
-  double ux = dx / d, uy = dy / d;         /* Unit vector from c1 to c2 */
-  double mx = e1->cx + a * ux, my = e1->cy + a * uy; /* Foot on the centre line */
-
-  /* Candidate points m +/- h * perp(u), kept when both spans hold them */
-  int n = 0;
-  for (int k = 0; k < 2; k++)
-  {
-    double px = mx + (k ? h : -h) * (-uy);
-    double py = my + (k ? h : -h) * ux;
-    if (arc_contains_angle(e1, atan2(py - e1->cy, px - e1->cx)) &&
-        arc_contains_angle(e2, atan2(py - e2->cy, px - e2->cx)))
-    {
-      ix[n] = px; iy[n] = py; n++;
-    }
-    /* A tangency has a single candidate point */
-    if (h < MEOS_GEOM_TOLERANCE)
-      break;
-  }
-  return n;
-}
-
-/**
  * @brief Return true if two circular arc edges intersect
- * @details The points they meet at answer it, together with the case of two
- * arcs of ONE circle, which share a stretch rather than a point
+ * @details The points they meet at answer it, as #relate_arc_arc_points
+ * places them, together with the case of two arcs of ONE circle, which share
+ * a stretch rather than a point
  */
 static inline bool
 arcarc_intersect(const Edge *e1, const Edge *e2)
 {
   double ix[2], iy[2];
-  bool same_circle;
-  int n = arcarc_intersect_points(e1, e2, ix, iy, &same_circle);
-  return (n > 0 || same_circle);
+  bool overlap;
+  int n = relate_arc_arc_points(e1, e2, ix, iy, &overlap);
+  return (n > 0 || overlap);
 }
 
 /*****************************************************************************

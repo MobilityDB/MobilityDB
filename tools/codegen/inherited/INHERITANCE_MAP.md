@@ -229,10 +229,10 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   40 in `462_tjsonb_posops`, its `opnames` naming contains and contained `#@>`
   and `<@#`, the operators `meos_catalog.h` gives JSON. `stbox` states two
   stanzas over its time span, its box and the temporal type itself: the 148
-  statements of `tgeometry` and `tgeography` in `061_tgeo_topops` and their 184
+  statements of `tgeometry` and `tgeography` in `061_tgeo_topops` and their 208
   in `062_tgeo_posops`, and the 148 of `tgeompoint` and `tgeogpoint` in
-  `061_tpoint_topops` and their 184 in `062_tpoint_posops`; a temporal type's
-  `axes` keeps of each pair the axes it lists, the geodetic types `[t]`. `tpcbox`
+  `061_tpoint_topops` and their 208 in `062_tpoint_posops`; a temporal type's
+  `axes` keeps of each pair the axes it lists, the geodetic types `[y, t]`. `tpcbox`
   states one over its time span, its box and the temporal type itself: the 148
   statements of `tpcpoint` and `tpcpatch` in `436_tpc_topops` and their 256 in
   `437_tpc_posops`. A box type naming a
@@ -256,7 +256,7 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   through `NAD_tposechain_tposechain`, `tnpoint` the 7 of
   `tnpoint_distance.c` from `NAD_geo_tnpoint` through `NAD_tnpoint_tnpoint`,
   and `trgeometry` the 7 of `trgeo_distance.c` from `NAD_trgeometry_geo`
-  through `NAD_trgeometry_trgeometry`, each storing `fcinfo` under `nadfcinfo:`.
+  through `NAD_trgeometry_trgeometry`.
   `tpcbox` writes the 4 wrappers of `tpc_boxops.c` from `NAD_tpcbox_tpcbox`
   through `NAD_tpointcloud_tpointcloud` over its one side `tpointcloud`.
   A box type or family listing `distfns:` has its other distance functions
@@ -575,7 +575,9 @@ states `geography` for the static operand (`{GEO}`) and declares only the ever/a
 predicates a temporal geography declares, dropping contains, covers, touches and the static
 `aDwithin` forms. `tempspatialrel_families` gives the two families `tDisjoint` and
 `tIntersects` between two cells, the spatiotemporal predicates a temporal geography
-declares.
+declares. The X coordinates of the box of such a cell are longitudes, which wrap at the
+antimeridian, so `posops.sql.tmpl` declares no `<<`, `&<`, `>>` or `&>` for the two
+families, and their `boxmembers:` in `subtypes.yaml` list the `y` axis and no `x` axis.
 
 **`index_support` makes the ever intersects and dwithin of a family C wrappers the index
 serves.** `tquadbin`, `th3index`, `ts2cell`, `tnpoint`, `tpose` and `tposechain` set it, and
@@ -1180,8 +1182,9 @@ its last edit:
   declarations the `tempsql` stanzas of the box types render. A file holding TWO
   temporal types is a `tempsql` stanza, its `temps` listing both: the `stbox` entry
   writes `061/062_tgeo_*` (`tgeometry` and `tgeography`) and `061/062_tpoint_*`
-  (`tgeompoint` and `tgeogpoint`), a geodetic type listing `axes: [t]` since its
-  position operators compare time alone, and the `tpcbox` entry writes
+  (`tgeompoint` and `tgeogpoint`), a geodetic type listing `axes: [y, t]` since its
+  position operators compare latitudes and times, its longitudes wrapping at the
+  antimeridian, and the `tpcbox` entry writes
   `436/437_tpc_*` (`tpcpoint` and `tpcpatch`). The `subtypes:` track renders ONE
   `(base, temp)` pair per file, which is the limit recorded for the three families
   that stay on `compops_families`.

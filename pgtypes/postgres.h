@@ -73,6 +73,13 @@
 
 #include "meos_error.h"
 
+/* MEOS: meos_error() reads the levels above as MEOS_ERROR and the like, so the
+ * values must be the same. ERROR would differ where a header of Windows has
+ * defined it before, see the comment above. */
+StaticAssertDecl(MEOS_INFO == INFO && MEOS_NOTICE == NOTICE &&
+  MEOS_WARNING == WARNING && MEOS_ERROR == ERROR,
+  "the message levels of MEOS must have the values of those of PostgreSQL");
+
 // /* MEOS: redefining palloc0, palloc, and pfree */
 // #if MEOS
 // #define palloc0(X) (calloc(1, X))

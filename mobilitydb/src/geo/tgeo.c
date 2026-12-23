@@ -108,7 +108,7 @@ pg_warning(const char *fmt, va_list ap)
  * when POINTCLOUD=ON, and the raster core when RASTER=ON)
  * @note libMobilityDB-1.4.so and pointcloud-1.2.so each carry a copy of
  *   libpc.a. The calls of this library bind to its own copy, which
- *   meos/src/pointcloud/CMakeLists.txt gives protected visibility, while
+ *   pointcloud-pg/CMakeLists.txt gives protected visibility, while
  *   the calls of pointcloud-1.2.so bind to this copy when this library is
  *   loaded first, its @c _PG_init included, which then installs the
  *   handlers of pgPointCloud in this copy. The handlers installed here

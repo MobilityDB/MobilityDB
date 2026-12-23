@@ -45,6 +45,7 @@
 /* PostgreSQL */
 /* MEOS */
 #include <meos.h>
+#include "base/meos_array_internal.h"
 #include "temporal/meos_catalog.h" /* For MeosType */
 
 /* The functions declared below are the MEOS API, which the MobilityDB
@@ -716,25 +717,6 @@ extern const TSequence *TSEQUENCESET_SEQ_N(const TSequenceSet *ss, int index);
 
 /*****************************************************************************/
 
-/* Structure of an expandable arrays used in particular to avoid parsing twice
- * a MEOS value input in text format */
-
-#define MEOS_ARRAY_INITIAL_SIZE 16
-
-/**
- * @brief Structure of an expandable arrays used in particular to avoid parsing
- * twice a MEOS value input in text format
- */
-typedef struct MeosArray
-{
-  size_t capacity;  /**< Total capacity in number of elements */
-  size_t count;     /**< Number of elements currently in use */
-  size_t elem_size; /**< Size of a single element in bytes */
-  bool varlength;   /**< True if elements are pointers (stored as Datums);
-                         the array does not own the pointed-to memory */
-  void *elems;      /**< Pointer to the array elements */
-} MeosArray;
-
 /**
  * @brief Return the n-th id, 0-based, of an array collecting the ids an
  * in-memory index answers
@@ -742,11 +724,6 @@ typedef struct MeosArray
  * array made by #index_result_create and a position below its count
  */
 #define INDEX_RESULT_ID_N(result, n) (((const int64 *) (result)->elems)[(n)])
-
-extern void meos_array_add_intl(MeosArray *array, void *value);
-extern void *meos_array_get_intl(const MeosArray *array, int n);
-extern int meos_array_count_intl(const MeosArray *array);
-
 
 /*****************************************************************************/
 

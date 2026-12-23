@@ -1137,8 +1137,7 @@ quadbin_arc_cells(double lon1, double lat1, double lon2, double lat2,
   /* A position on a tile boundary belongs to the one tile the grid assigns
    * it, and a path starting there moves into the neighbouring tile at once,
    * through a crossing no search strictly ahead of the start states: the walk
-   * leaves from the tile just past the start, entered where the halving of
-   * #dggs_crossing_param() places the crossing */
+   * leaves from the tile just past the start */
   double t = 0.0;
   uint32 entry = 0;
   while (count < maxout)

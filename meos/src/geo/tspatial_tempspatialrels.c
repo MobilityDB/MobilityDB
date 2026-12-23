@@ -506,6 +506,21 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
     return result;
   }
 
+  /* In 3D, a point with linear interpolation intersects a geometry where it is
+   * within a distance of zero of it. The operands both have Z here or neither
+   * does */
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *res = tpoint_linear_dwithin_geom3d(temp, gs, 0.0);
+    if (! res || tinter)
+      return res;
+    Temporal *result = tnot_tbool(res);
+    pfree(res);
+    return result;
+  }
+
   /* Native fast path for a temporal geometry point with linear interpolation
    * over a geometry the clip engine supports, avoiding the intersection of the
    * trajectory with the geometry (#geom_intersection2d) done by the general
@@ -1688,24 +1703,6 @@ tdwithin_add_solutions_run(int solutions, TimestampTz lower,
       tdwithin_run_add(run, datum_false, t2, upper, false, upper_inc1);
   }
   return;
-}
-
-/**
- * @brief Construct the result of the tdwithin function of a segment from
- * the solutions of the quadratic equation found previously
- * @return Number of sequences of the result
- */
-int
-tdwithin_add_solutions(int solutions, TimestampTz lower, TimestampTz upper,
-  bool lower_inc, bool upper_inc, bool upper_inc1, TimestampTz t1,
-  TimestampTz t2, TInstant **instants, TSequence **result)
-{
-  TDwithinRun run = { .result = result, .nseqs = 0, .instants = instants,
-    .held = false };
-  tdwithin_add_solutions_run(solutions, lower, upper, lower_inc, upper_inc,
-    upper_inc1, t1, t2, true, true, &run);
-  tdwithin_run_flush(&run);
-  return run.nseqs;
 }
 
 /**
@@ -3309,7 +3306,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
  * @details The temporal `tdwithin` relationship is computed as follows:
  * - For temporal points, compute the instants in which the temporal sequence
  *   has a distance `d` from the geometry, which amounts to solve the equation
- *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence.
+ *   `distance(seg(t), geo) = d` for each segment `seg` of the sequence. The
+ *   distance is in 3D when both arguments have Z, and in 2D otherwise.
  * - For temporal geometries, compute the relationship at each instant using
  *   the lifting infrastructure.
  * @param[in] temp Temporal geo
@@ -3384,8 +3382,11 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
      * relationship */
     if (dist == 0.0)
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-    /* A point moving in 3D or against another geometry is within the distance
-     * where it intersects the buffer of the geometry, which is in 2D */
+    if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+      return tpoint_linear_dwithin_geom3d(temp, gs, dist);
+    /* Where one argument has no Z, or the clip engine does not support the
+     * geometry, the point is within the distance in 2D where it intersects the
+     * buffer of the geometry */
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");

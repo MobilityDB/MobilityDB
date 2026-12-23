@@ -43,3 +43,4 @@ set(POSE_SOURCES
 )
 
 add_library(pose OBJECT ${POSE_SOURCES})
+target_link_libraries(pose PRIVATE meos_headers)

@@ -73,6 +73,7 @@
 #include "postgres.h"
 /* MEOS */
 #include <meos.h>
+#include "base/meos_error_internal.h"
 #include "geo/geo_arrange.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_ival.h"
@@ -108,7 +109,7 @@ arr_filter_ival(ArcsegFilter f)
  * that every square is the size of the arc; an offset has that circle's
  * centre and the radius |R + side r| (#edges_add_offset_arc)
  */
-static void
+void
 arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
 {
   if (arc->centred && ! arc->offset)
@@ -1089,6 +1090,31 @@ arr_offsets_cross_order(const Arr *a, uint32_t i, const ArrMeet *x,
 
 static int arr_meet_circle_start(const Edge *e, const ArrMeet *m);
 
+/**
+ * @brief Return an interval holding the parameter along a segment of a point
+ * where it meets a circle held by intervals (#arr_circle): the smaller or
+ * the larger root t of |S1 + t (S2 - S1) - C|^2 = r^2
+ * @param[in] s Segment
+ * @param[in] ccx,ccy,cr2 Centre and square of the radius of the circle
+ * @param[in] smaller True for the smaller root
+ */
+Ival
+arr_segarc_position(const Edge *s, Ival ccx, Ival ccy, Ival cr2,
+  bool smaller)
+{
+  Ival ax = ival(s->x1), ay = ival(s->y1);
+  Ival rx = ival_sub(ival(s->x2), ax), ry = ival_sub(ival(s->y2), ay);
+  Ival wx = ival_sub(ax, ccx), wy = ival_sub(ay, ccy);
+  Ival qa = ival_dot(rx, ry, rx, ry);
+  Ival qb = ival_mul(ival(2.0), ival_dot(wx, wy, rx, ry));
+  Ival qc = ival_sub(ival_dot(wx, wy, wx, wy), cr2);
+  Ival disc = ival_sub(ival_mul(qb, qb), ival_mul(ival(4.0),
+    ival_mul(qa, qc)));
+  Ival sq = ival_sqrt(disc);
+  return ival_div(smaller ? ival_sub(ival_neg(qb), sq) :
+    ival_add(ival_neg(qb), sq), ival_mul(ival(2.0), qa));
+}
+
 /* Return how two points of the line of an edge are ordered along it, by
  * their positions and, where the intervals overlap, by
  * #arr_offsets_cross_order or #meets_order_exact: -1, 1, 0 for one point, 2
@@ -1662,15 +1688,8 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
          * the meeting is, the smaller or the larger */
         Ival ax = ival(s->x1), ay = ival(s->y1);
         Ival rx = ival_sub(ival(s->x2), ax), ry = ival_sub(ival(s->y2), ay);
-        Ival wx = ival_sub(ax, a->ccx[j]), wy = ival_sub(ay, a->ccy[j]);
-        Ival qa = ival_dot(rx, ry, rx, ry);
-        Ival qb = ival_mul(ival(2.0), ival_dot(wx, wy, rx, ry));
-        Ival qc = ival_sub(ival_dot(wx, wy, wx, wy), a->cr2[j]);
-        Ival disc = ival_sub(ival_mul(qb, qb), ival_mul(ival(4.0),
-          ival_mul(qa, qc)));
-        Ival sq = ival_sqrt(disc);
-        Ival t = ival_div(m[k].smaller ? ival_sub(ival_neg(qb), sq) :
-          ival_add(ival_neg(qb), sq), ival_mul(ival(2.0), qa));
+        Ival t = arr_segarc_position(s, a->ccx[j], a->ccy[j], a->cr2[j],
+          m[k].smaller);
         double x = s->x1 + m[k].t * (s->x2 - s->x1);
         double y = s->y1 + m[k].t * (s->y2 - s->y1);
         /* The tangent of the arc crossed with the direction of the segment
