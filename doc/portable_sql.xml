@@ -616,7 +616,7 @@ SELECT meosVersion();
 						<row><entry>lowerInc, upperInc</entry><entry>temporal</entry><entry>temporalLowerInc, temporalUpperInc</entry></row>
 						<row><entry>round</entry><entry>float and its set, span, span set and temporal types</entry><entry>floatRound</entry></row>
 						<row><entry></entry><entry>geometry and geography, their sets and temporal types, trgeometry</entry><entry>geoRound</entry></row>
-						<row><entry></entry><entry>cbuffer, cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
+						<row><entry></entry><entry>cbuffer, cbuffer[], cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, pose[], poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
 						<row><entry>abs</entry><entry>tint, tbigint, tfloat</entry><entry>intAbs, bigintAbs, floatAbs</entry></row>
 						<row><entry>ceil, floor, degrees, radians, cos, sin, tan, exp, ln, log10</entry><entry>float and its set, span, span set and temporal types</entry><entry>floatCeil, floatFloor, floatDegrees, floatRadians, floatCos, floatSin, floatTan, floatExp, floatLn, floatLog10</entry></row>
 						<row><entry>transform</entry><entry>the sets and temporal types of geometry and geography, trgeometry</entry><entry>geoTransform</entry></row>
