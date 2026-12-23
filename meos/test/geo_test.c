@@ -3276,6 +3276,7 @@ int main(void)
     "CIRCULARSTRING(0 2,2 4,4 2)",
     "CIRCULARSTRING(0 2,2 4,4 2)",
     "CIRCULARSTRING(0 2,2 4,4 2)",
+    "CIRCULARSTRING(0 2,2 4,4 2)",
   };
   const char *arc_b[] = {
     "POLYGON((0 0,4 0,4 3,0 3,0 0))",
@@ -3290,6 +3291,12 @@ int main(void)
      * makes those gaps overlap */
     "GEOMETRYCOLLECTION(LINESTRING(0.1 0,0.1 5),"
       "POLYGON((3 -1,5 -1,5 5,3 5,3 -1)))",
+    /* A quarter written with decimal roundings of points of the circle,
+     * which lie exactly on another circle 4e-16 away: the arc crosses it at
+     * (1.1e-31 2.000000000000001), inside both, and meets it at its end
+     * (2 4), sharing no stretch */
+    "CIRCULARSTRING(0 2.0000000000000004,"
+      "0.58578643762690508 3.4142135623730949,2 4)",
   };
   const char *arc_inter[] = {
     "MULTICURVE(CIRCULARSTRING(0 2,0.068148 2.517638,0.267949 3),"
@@ -3298,6 +3305,7 @@ int main(void)
     "CIRCULARSTRING(0 2,0.585786 3.414214,2 4)",
     "GEOMETRYCOLLECTION(CIRCULARSTRING(3 3.732051,3.732051 3,4 2),"
       "POINT(0.1 2.6245))",
+    "MULTIPOINT((0 2),(2 4))",
   };
   const char *arc_diff[] = {
     "CIRCULARSTRING(0.267949 3,2 4,3.732051 3)",
@@ -3306,8 +3314,10 @@ int main(void)
     "CIRCULARSTRING(2 4,3.414214 3.414214,4 2)",
     "MULTICURVE(CIRCULARSTRING(0 2,0.025158 2.316228,0.1 2.6245),"
       "CIRCULARSTRING(0.1 2.6245,1.28644 3.868377,3 3.732051))",
+    "MULTICURVE(CIRCULARSTRING(0 2,0.585786 3.414214,2 4),"
+      "CIRCULARSTRING(2 4,3.414214 3.414214,4 2))",
   };
-  for (int i = 0; i < 4; i++)
+  for (int i = 0; i < 5; i++)
   {
     GSERIALIZED *aa = geom_in(arc_a[i], -1);
     GSERIALIZED *ab = geom_in(arc_b[i], -1);

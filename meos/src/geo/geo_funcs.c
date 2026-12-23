@@ -10762,13 +10762,25 @@ centred_circle_side(const Edge *e, double qx, double qy)
   return point_within_distance_sign(e->cx, e->cy, qx, qy, e->radius);
 }
 
+/**
+ * @brief Return true where an arc defined by input points carries a point
+ * among them, which lies exactly on its circle
+ */
+static bool
+arc_carries_input_point(const Edge *e, double x, double y)
+{
+  if (e->centred)
+    return false;
+  return (e->sx == x && e->sy == y) || (e->ex == x && e->ey == y) ||
+    (! e->diameter && e->mx == x && e->my == y);
+}
+
 bool
 point_on_arc_circle(const Edge *e, double qx, double qy)
 {
   if (e->centred)
     return centred_circle_side(e, qx, qy) == 0;
-  if ((qx == e->sx && qy == e->sy) || (qx == e->ex && qy == e->ey) ||
-      (! e->diameter && qx == e->mx && qy == e->my))
+  if (arc_carries_input_point(e, qx, qy))
     return true;
   if (e->diameter)
     /* (q - s) . (q - e), written as the cross product of q - s with the
@@ -12117,17 +12129,70 @@ arcarc_crossing_terms(const Edge *p, const Edge *q,
   double terms[ARCARC_NTERMS][2])
 {
   assert(p); assert(q); assert(terms);
-  ArcsegArena arena_, *arena = &arena_;
-  arcseg_arena_init(arena, false);
-  ArcarcCircles c;
-  arcarc_circles_exact(arena, p, q, &c);
-  const ArcsegExact *x[ARCARC_NTERMS] = {&c.m1x, &c.m1y, &c.n1x, &c.n1y,
-    &c.d1, &c.l, &c.dx, &c.dy, &c.qq, &c.g, &c.h};
-  bool ok = ! arena->unsafe;
-  for (int k = 0; k < ARCARC_NTERMS && ok; k++)
-    ok = arcseg_x_bounds(*x[k], terms[k]);
-  arcseg_arena_free(arena);
+  /* In expansions keeping their three largest components, where the
+   * interval of each term stays within a few units in the last place of it
+   * (#coord_few_ulps), as the arrangement asks of a placed point; in whole
+   * expansions where it does not, a term cancelling more of the terms it is
+   * formed from, or where those leave their range */
+  bool ok = false;
+  for (int pass = 0; pass < 2 && ! ok; pass++)
+  {
+    ArcsegArena arena_, *arena = &arena_;
+    if (pass == 0)
+      arcseg_arena_init_keep(arena, 3);
+    else
+      arcseg_arena_init(arena, false);
+    ArcarcCircles c;
+    arcarc_circles_exact(arena, p, q, &c);
+    const ArcsegExact *x[ARCARC_NTERMS] = {&c.m1x, &c.m1y, &c.n1x, &c.n1y,
+      &c.d1, &c.l, &c.dx, &c.dy, &c.qq, &c.g, &c.h};
+    ok = ! arena->unsafe;
+    for (int k = 0; k < ARCARC_NTERMS && ok; k++)
+      ok = arcseg_x_bounds(*x[k], terms[k]) && (pass == 1 ||
+        coord_few_ulps(0.5 * terms[k][0] + 0.5 * terms[k][1],
+          0.5 * (terms[k][1] - terms[k][0])));
+    arcseg_arena_free(arena);
+  }
   return ok;
+}
+
+/**
+ * @brief Return in intervals the two points where the circles of two arcs
+ * cross, read from the terms of #arcarc_crossing_terms
+ * @details P = M1 + N1 / D1 + (G d' + sigma sqrt(H) rot(d')) / (2 Q L), for
+ * sigma = -1 in the first place and 1 in the second, as #arcarc_meet_exact
+ * orders them; it holds however near the two centres lie
+ * @param[in] p,q Arcs of two distinct circles whose circles cross
+ * @param[out] px,py The intervals of the two points
+ * @return False where #arcarc_crossing_terms cannot read the terms
+ */
+bool
+arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2], Ival py[2])
+{
+  assert(p); assert(q); assert(px); assert(py);
+  double t[ARCARC_NTERMS][2];
+  if (! arcarc_crossing_terms(p, q, t))
+    return false;
+  Ival v[ARCARC_NTERMS];
+  for (int k = 0; k < ARCARC_NTERMS; k++)
+  {
+    v[k].lo = t[k][0];
+    v[k].hi = t[k][1];
+  }
+  Ival c1x = ival_add(v[ARCARC_M1X], ival_div(v[ARCARC_N1X], v[ARCARC_D1]));
+  Ival c1y = ival_add(v[ARCARC_M1Y], ival_div(v[ARCARC_N1Y], v[ARCARC_D1]));
+  Ival ex = v[ARCARC_DX], ey = v[ARCARC_DY], eg = v[ARCARC_G];
+  Ival eh = ival_sqrt(v[ARCARC_H]);
+  Ival eden = ival_mul(ival(2.0), ival_mul(v[ARCARC_QQ], v[ARCARC_L]));
+  for (int r = 0; r < 2; r++)
+  {
+    Ival sigma = ival(r ? 1.0 : -1.0);
+    px[r] = ival_add(c1x, ival_div(ival_sub(ival_mul(eg, ex),
+      ival_mul(sigma, ival_mul(eh, ey))), eden));
+    py[r] = ival_add(c1y, ival_div(ival_add(ival_mul(eg, ey),
+      ival_mul(sigma, ival_mul(eh, ex))), eden));
+  }
+  return true;
 }
 
 /* #arcarc_meet_exact in the arithmetic of @p arena */
@@ -12171,9 +12236,14 @@ arcarc_meet_exact_ctx(ArcsegArena *arena, const Edge *p, const Edge *q,
       arcseg_x_mul(arena, cy, dy));
     int su = arcseg_x_sign_checked(arena, u);
     int sw = arcseg_x_sign_checked(arena, w);
-    int sq = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
-      arcseg_x_mul(arena, u, u),
-      arcseg_x_mul(arena, arcseg_x_mul(arena, w, w), h)));
+    /* An end of the arc that defines the other circle is a meeting on the
+     * chord, where U'' + sigma W'' sqrt(H) is 0, so U''^2 - W''^2 H is 0,
+     * which no filter tells */
+    int sq = (arc_carries_input_point(arcs[1 - k], e->sx, e->sy) ||
+        arc_carries_input_point(arcs[1 - k], e->ex, e->ey)) ? 0 :
+      arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
+        arcseg_x_mul(arena, u, u),
+        arcseg_x_mul(arena, arcseg_x_mul(arena, w, w), h)));
     int want = e->diameter ? (e->ccw ? -1 : 1) :
       cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
         e->my);
@@ -14434,6 +14504,31 @@ exact_arc_from_edge(const Edge *e, ExactArc *arc)
 {
   double box[4];
   exact_arc_edge_box(e, arc, box);
+  return;
+}
+
+/**
+ * @brief Set the circle of an arc edge of three points or of a half circle,
+ * and how far it may lie from the exact one, from the centre and radius the
+ * edge carries
+ * @details #emit_arc_edge writes each of them within a few units in its
+ * last place of the exact one (#arc_circle_nearest, #coord_few_ulps), so the
+ * circle lies within the sum of those bounds, as #exact_arc_bound sums the
+ * bounds of the circle it reads. Only the circle of @p arc is set, which is
+ * what #arcarc_circle_gap reads
+ * @param[in] e Arc edge, neither centred nor an offset
+ * @param[out] arc Arc
+ */
+static void
+exact_arc_edge_circle(const Edge *e, ExactArc *arc)
+{
+  assert(! e->centred); assert(! e->offset);
+  arc->cx = e->cx; arc->cy = e->cy; arc->r = e->radius;
+  arc->err = -1.0;
+  if (fabs(e->cx) <= ARC_FILTER_MAX && fabs(e->cy) <= ARC_FILTER_MAX &&
+      e->radius >= ARC_FILTER_MIN && e->radius <= ARC_FILTER_MAX)
+    arc->err = (8.0 * DBL_EPSILON * (fabs(e->cx) + fabs(e->cy) + e->radius) +
+      3.0 * DBL_MIN) * (1.0 + 0x1p-50);
   return;
 }
 
@@ -21219,19 +21314,6 @@ hull_dir_tower(DyadicCtx *ctx, const HullDir *d, double ox, double oy,
 }
 
 /**
- * @brief Return true where an arc defined by input points carries a point
- * among them, which lies exactly on its circle
- */
-static bool
-hull_arc_carries(const Edge *e, double x, double y)
-{
-  if (e->centred)
-    return false;
-  return (e->sx == x && e->sy == y) || (e->ex == x && e->ey == y) ||
-    (! e->diameter && e->mx == x && e->my == y);
-}
-
-/**
  * @brief Return true where the features X and F are two arcs carrying one
  * input point, and set it
  * @details The point is the end of X or of F where the direction stands
@@ -21245,15 +21327,15 @@ hull_shared_point(const HullAt *x, const HullAt *f, const HullDir *d,
   if (! a || ! b || a->centred || b->centred)
     return false;
   if (d->kind == HULL_DIR_END && (d->a.arc == a || d->a.arc == b) &&
-      hull_arc_carries(a, d->a.x, d->a.y) &&
-      hull_arc_carries(b, d->a.x, d->a.y))
+      arc_carries_input_point(a, d->a.x, d->a.y) &&
+      arc_carries_input_point(b, d->a.x, d->a.y))
   {
     *px = d->a.x; *py = d->a.y;
     return true;
   }
   double pts[3][2] = {{a->sx, a->sy}, {a->ex, a->ey}, {a->mx, a->my}};
   for (int k = 0; k < (a->diameter ? 2 : 3); k++)
-    if (hull_arc_carries(b, pts[k][0], pts[k][1]))
+    if (arc_carries_input_point(b, pts[k][0], pts[k][1]))
     {
       *px = pts[k][0]; *py = pts[k][1];
       return true;
@@ -21321,7 +21403,7 @@ hull_reach_sign(DyadicCtx *ctx, const HullAt *x, const HullAt *f,
     const HullAt *q = x->arc ? f : x, *arc = x->arc ? x : f;
     const HullAt *pe = (d->a.x == q->x && d->a.y == q->y) ? &d->b :
       ((d->b.x == q->x && d->b.y == q->y) ? &d->a : NULL);
-    if (pe && hull_arc_carries(arc->arc, pe->x, pe->y))
+    if (pe && arc_carries_input_point(arc->arc, pe->x, pe->y))
     {
       HullExact ca;
       hull_exact(ctx, arc, pe->x, pe->y, &ca);
@@ -21348,9 +21430,9 @@ hull_reach_sign(DyadicCtx *ctx, const HullAt *x, const HullAt *f,
     const HullAt *ends[2] = {&d->a, &d->b}, *pxe = NULL, *pfe = NULL;
     for (int k = 0; k < 2; k++)
     {
-      if (! pxe && hull_arc_carries(x->arc, ends[k]->x, ends[k]->y))
+      if (! pxe && arc_carries_input_point(x->arc, ends[k]->x, ends[k]->y))
         pxe = ends[k];
-      if (! pfe && hull_arc_carries(f->arc, ends[k]->x, ends[k]->y))
+      if (! pfe && arc_carries_input_point(f->arc, ends[k]->x, ends[k]->y))
         pfe = ends[k];
     }
     if (pxe && pfe)
@@ -27165,6 +27247,116 @@ relate_arcs_overlap(const Edge *a, const Edge *b)
 }
 
 /**
+ * @brief Decide exactly where two arcs of distinct circles meet: set the
+ * meetings of their circles (#arcarc_meet_exact) and the ends of either lying
+ * on the other, and return the number of those ends, or -1 where it cannot
+ * be decided
+ * @details #arcarc_meet_exact reads a meeting of the circles strictly inside
+ * each arc, so a meeting at an end of either is that end, an input vertex
+ * lying on the other arc (#relate_point_on_edge), an end both arcs share
+ * read once. Two circles meet at two points at most
+ * @param[in] a,b Arcs of two distinct circles whose ends are the points they
+ * are defined by (#relate_arc_ends_defined)
+ * @param[out] meet,within What #arcarc_meet_exact sets
+ * @param[out] ex,ey The ends of either arc lying on the other
+ */
+static int
+relate_arc_arc_meets_exact(const Edge *a, const Edge *b, int *meet,
+  int within[2][2], double ex[2], double ey[2])
+{
+  /* Two arcs whose boxes, each holding every point of its arc
+   * (#arc_edge_hold), lie apart meet nowhere; nor do two circles apart, or
+   * one inside the other, past the margin of their doubles, and so neither
+   * do two arcs of them, as #arcarc_within_exact reads them */
+  if (! a->centred && ! b->centred && ! a->offset && ! b->offset)
+  {
+    if (a->xmax < b->xmin || b->xmax < a->xmin || a->ymax < b->ymin ||
+        b->ymax < a->ymin)
+    {
+      *meet = -1;
+      return 0;
+    }
+    ExactArc pa, pb;
+    exact_arc_edge_circle(a, &pa);
+    exact_arc_edge_circle(b, &pb);
+    double c, gap, margin;
+    if (arcarc_circle_gap(&pa, &pb, &c, &gap, &margin) &&
+        arc_gap_past(gap, margin, 0.0))
+    {
+      *meet = -1;
+      return 0;
+    }
+  }
+  if (! arcarc_meet_exact(a, b, meet, within))
+    return -1;
+  if (*meet < 0)
+    return 0;
+  const double vx[4] = {a->x1, a->x2, b->x1, b->x2};
+  const double vy[4] = {a->y1, a->y2, b->y1, b->y2};
+  int n = 0;
+  for (int k = 0; k < 4; k++)
+  {
+    if (! relate_point_on_edge(vx[k], vy[k], k < 2 ? b : a, true))
+      continue;
+    bool seen = false;
+    for (int q = 0; q < n && ! seen; q++)
+      seen = (ex[q] == vx[k] && ey[q] == vy[k]);
+    if (seen)
+      continue;
+    if (n == 2)
+      return -1;
+    ex[n] = vx[k]; ey[n++] = vy[k];
+  }
+  return n;
+}
+
+/**
+ * @brief Set the points where two arcs of distinct circles meet, decided
+ * exactly, and return their number, or -1 where it cannot be decided
+ * @details The meetings #relate_arc_arc_meets_exact decides: those of the
+ * circles within both arcs, each placed at the middle of the interval
+ * #arcarc_crossings_ival holds it in, which holds however near the two
+ * circles lie, and the ends of either arc lying on the other
+ * @param[in] a,b Arcs of two distinct circles whose ends are the points they
+ * are defined by (#relate_arc_ends_defined)
+ * @param[out] x,y The points
+ */
+static int
+relate_arc_arc_points_exact(const Edge *a, const Edge *b, double x[2],
+  double y[2])
+{
+  int meet, within[2][2];
+  double ex[2], ey[2];
+  int nends = relate_arc_arc_meets_exact(a, b, &meet, within, ex, ey);
+  if (nends < 0)
+    return -1;
+  if (meet < 0)
+    return 0;
+  int n = 0;
+  if ((within[0][0] && within[0][1]) || (within[1][0] && within[1][1]))
+  {
+    Ival px[2], py[2];
+    if (! arcarc_crossings_ival(a, b, px, py))
+      return -1;
+    /* A tangent meeting is one point, which both roots name */
+    for (int r = 0; r < (meet == 0 ? 1 : 2); r++)
+    {
+      if (! within[r][0] || ! within[r][1])
+        continue;
+      x[n] = 0.5 * px[r].lo + 0.5 * px[r].hi;
+      y[n++] = 0.5 * py[r].lo + 0.5 * py[r].hi;
+    }
+  }
+  if (n + nends > 2)
+    return -1;
+  for (int k = 0; k < nends; k++)
+  {
+    x[n] = ex[k]; y[n++] = ey[k];
+  }
+  return n;
+}
+
+/**
  * @brief Add the intersection points of two circular arcs
  * @details Returns the number of point intersections added to x/y.
  * If the arcs overlap over a non-zero-length portion, overlap is set
@@ -27199,6 +27391,20 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
       y[n++] = a->y2;
     }
     return n;
+  }
+
+  /* Two arcs of distinct circles whose ends are the points they are defined
+   * by meet where a meeting of their circles lies within both
+   * (#arcarc_meet_exact), placed by #arcarc_crossings_ival, or
+   * at an end of one lying on the other (#relate_point_on_edge), each
+   * decided on the input coordinates, as #relate_segarc_points decides a
+   * segment and an arc. An arc the exact meeting does not answer is met in
+   * doubles below */
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b))
+  {
+    int n = relate_arc_arc_points_exact(a, b, x, y);
+    if (n >= 0)
+      return n;
   }
 
   /* The centres and radii are read in the unit 2^e of the largest of them,
@@ -32217,25 +32423,18 @@ relate_edges_meet(const Edge *a, const Edge *b)
   if (ea.etype == EDGE_LINEARC && eb.etype == EDGE_LINEARC)
   {
     /* Two arcs of distinct circles meet where a meeting of the circles lies
-     * within both arcs (#arcarc_meet_exact) or at an end of one of them,
-     * an input vertex read on the other (#relate_point_on_edge), each
-     * decided on the input coordinates; an arc whose ends are not the
-     * points it is defined by keeps the meetings in doubles */
+     * within both arcs or at an end of one of them, each decided on the
+     * input coordinates (#relate_arc_arc_meets_exact); an arc whose ends are
+     * not the points it is defined by keeps the meetings in doubles */
     if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b) &&
         ! arc_same_circle(a, b))
     {
       int meet, within[2][2];
-      if (arcarc_meet_exact(a, b, &meet, within))
-      {
-        if (meet < 0)
-          return false;
-        if ((within[0][0] && within[0][1]) || (within[1][0] && within[1][1]))
-          return true;
-        return relate_point_on_edge(a->x1, a->y1, b, true) ||
-          relate_point_on_edge(a->x2, a->y2, b, true) ||
-          relate_point_on_edge(b->x1, b->y1, a, true) ||
-          relate_point_on_edge(b->x2, b->y2, a, true);
-      }
+      double ex[2], ey[2];
+      int nends = relate_arc_arc_meets_exact(a, b, &meet, within, ex, ey);
+      if (nends >= 0)
+        return meet >= 0 && (nends > 0 || (within[0][0] && within[0][1]) ||
+          (within[1][0] && within[1][1]));
     }
     double x[2], y[2];
     bool overlap = false;
