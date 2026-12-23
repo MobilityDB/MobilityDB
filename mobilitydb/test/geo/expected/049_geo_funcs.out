@@ -393,15 +393,49 @@ SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
 ERROR:  Invalid buffer end cap style: pointy (accept: 'round', 'flat', 'butt' or 'square')
 -- A polygon grows outwards and its holes inwards
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=mitre'), 6));
-                                              st_astext                                              
------------------------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE((-1 0,0 0,0 -1,10 -1,10 0,11 0,11 10,10 10,10 11,0 11,0 10,-1 10,-1 0)))
+                          st_astext                           
+--------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE((-1 -1,11 -1,11 11,-1 11,-1 -1)))
 (1 row)
 
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1, 'join=mitre'), 6));
                      st_astext                      
 ----------------------------------------------------
  CURVEPOLYGON(COMPOUNDCURVE((1 1,9 1,9 9,1 9,1 1)))
+(1 row)
+
+-- Bevel joins: the buffer of a square is of area 142, the square, its
+-- perimeter by the distance and four triangles of half the square of the
+-- distance; a hole of side 4 is left open as the square of side 2
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=bevel'))::numeric, 6);
+   round    
+------------
+ 142.000000
+(1 row)
+
+SELECT round(area(buffer(geometry
+  'Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))', 1, 'join=bevel'))::numeric, 6);
+   round    
+------------
+ 138.000000
+(1 row)
+
+-- Mitre joins: the buffer of a square is the square grown by the distance on
+-- every side, of area 144; the limit 1.2 cuts each corner by a right isosceles
+-- triangle of height sqrt(2) - 1.2, and the limit 0.5, whose cut falls behind
+-- the chord, joins by the chord, of area 142
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=1.2'))::numeric, 6);
+   round    
+------------
+ 143.816450
+(1 row)
+
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=0.5'))::numeric, 6);
+   round    
+------------
+ 142.000000
 (1 row)
 
 -- A hole narrower than twice the distance closes, one exactly that wide

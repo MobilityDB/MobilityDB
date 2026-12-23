@@ -102,9 +102,9 @@ ival_sub(Ival a, Ival b)
   return ival_out(a.lo - b.hi, a.hi - b.lo);
 }
 
-/* The interval of four products or quotients: their extremes, rounded
- * outward by #ival_out, and the whole line where one is undefined, an
- * infinity times zero */
+/* The interval of four products: their extremes as they are rounded to
+ * nearest, and the whole line where one is undefined, an infinity times
+ * zero */
 static inline Ival
 ival_extremes(const double p[4])
 {
@@ -113,20 +113,21 @@ ival_extremes(const double p[4])
     Ival r = {-INFINITY, INFINITY};
     return r;
   }
-  double lo = p[0], hi = p[0];
+  Ival r = {p[0], p[0]};
   for (int i = 1; i < 4; i++)
   {
-    lo = (p[i] < lo) ? p[i] : lo;
-    hi = (p[i] > hi) ? p[i] : hi;
+    r.lo = (p[i] < r.lo) ? p[i] : r.lo;
+    r.hi = (p[i] > r.hi) ? p[i] : r.hi;
   }
-  return ival_out(lo, hi);
+  return r;
 }
 
-/* The product: where the sign of either interval is known, its extremes are
- * two of the four products of the bounds, which the signs name; where both
- * hold zero within them, all four are read (#ival_extremes) */
+/* The bounds of the product of two intervals, each the product of two of
+ * their bounds rounded to nearest: where the sign of either interval is
+ * known, the signs name the two; where both hold zero within them, all four
+ * are read (#ival_extremes). The whole line where one is undefined */
 static pg_attribute_always_inline Ival
-ival_mul(Ival a, Ival b)
+ival_mul_near(Ival a, Ival b)
 {
   double lo, hi;
   if (a.lo >= 0.0 && b.lo >= 0.0)
@@ -166,6 +167,48 @@ ival_mul(Ival a, Ival b)
     double p[4] = {a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi};
     return ival_extremes(p);
   }
+  if (isnan(lo) || isnan(hi))
+  {
+    Ival r = {-INFINITY, INFINITY};
+    return r;
+  }
+  Ival r = {lo, hi};
+  return r;
+}
+
+/* The product, its bounds rounded outward (#ival_mul_near). The whole line
+ * stays one */
+static pg_attribute_always_inline Ival
+ival_mul(Ival a, Ival b)
+{
+  Ival r = ival_mul_near(a, b);
+  return ival_out(r.lo, r.hi);
+}
+
+/* The cross product (B - A) x (P - A) of points the intervals hold, rounded
+ * outward once. Its differences, products and difference of products are
+ * rounded to nearest, u = 2^-53 the unit of that rounding:
+ * - a difference of doubles has the sign of the exact one, so the products
+ *   take the bounds the exact differences would, and each is off by at most
+ *   u of its exact value;
+ * - each product is then off by at most 3.001 u of its exact value and
+ *   2^-1075 when it falls below the normal doubles;
+ * - their difference adds u of the sum of their sizes, and none when it is
+ *   subnormal.
+ * Each bound is thus off by at most 4.001 u S + 2^-1074, S the sum of the
+ * largest sizes of the two products; it is moved out by 16 u S + 2^-1072,
+ * the rounding of that move covered by #ival_out. An infinity or an
+ * undefined bound gives the whole line */
+static pg_attribute_always_inline Ival
+ival_orient(Ival ax, Ival ay, Ival bx, Ival by, Ival px, Ival py)
+{
+  Ival ux = {bx.lo - ax.hi, bx.hi - ax.lo}, uy = {by.lo - ay.hi, by.hi - ay.lo};
+  Ival vx = {px.lo - ax.hi, px.hi - ax.lo}, vy = {py.lo - ay.hi, py.hi - ay.lo};
+  Ival p = ival_mul_near(ux, vy), q = ival_mul_near(uy, vx);
+  double s = ival_fmax(fabs(p.lo), fabs(p.hi)) +
+    ival_fmax(fabs(q.lo), fabs(q.hi));
+  double e = s * 0x1p-49 + 0x1p-1072;
+  double lo = p.lo - q.hi - e, hi = p.hi - q.lo + e;
   if (isnan(lo) || isnan(hi))
   {
     Ival r = {-INFINITY, INFINITY};
@@ -248,6 +291,39 @@ ival_hull(Ival a, Ival b)
 {
   Ival r = {ival_fmin(a.lo, b.lo), ival_fmax(a.hi, b.hi)};
   return r;
+}
+
+/* The two directions of a turn U, V, W in intervals, d1 = V - U and
+ * d2 = W - V, with c = d1 x d2 times the sign of the turn, their squared
+ * lengths, their lengths, d1 . d2 and den = |d1| |d2| + d1 . d2 (#ival_turn) */
+typedef struct
+{
+  Ival d1x, d1y, d2x, d2y, c, q1, q2, l1, l2, dot, den;
+} IvalTurn;
+
+/* The intervals of the turn U, V, W of sign @p turn, den read as
+ * (d1 x d2)^2 / (|d1| |d2| - d1 . d2) where d1 . d2 is negative,
+ * (|d1| |d2|)^2 being (d1 . d2)^2 + (d1 x d2)^2, so that a sharp turn does
+ * not cancel the two */
+static inline void
+ival_turn(double ux, double uy, double vx, double vy, double wx, double wy,
+  int turn, IvalTurn *t)
+{
+  t->d1x = ival_sub(ival(vx), ival(ux));
+  t->d1y = ival_sub(ival(vy), ival(uy));
+  t->d2x = ival_sub(ival(wx), ival(vx));
+  t->d2y = ival_sub(ival(wy), ival(vy));
+  Ival c = ival_cross(t->d1x, t->d1y, t->d2x, t->d2y);
+  t->c = (turn > 0) ? c : ival_neg(c);
+  t->q1 = ival_dot(t->d1x, t->d1y, t->d1x, t->d1y);
+  t->q2 = ival_dot(t->d2x, t->d2y, t->d2x, t->d2y);
+  t->l1 = ival_sqrt(t->q1);
+  t->l2 = ival_sqrt(t->q2);
+  t->dot = ival_dot(t->d1x, t->d1y, t->d2x, t->d2y);
+  Ival p = ival_mul(t->l1, t->l2);
+  t->den = (t->dot.hi < 0.0) ? ival_div(ival_mul(c, c), ival_sub(p, t->dot)) :
+    ival_add(p, t->dot);
+  return;
 }
 
 #endif /* __GEO_IVAL_H__ */
