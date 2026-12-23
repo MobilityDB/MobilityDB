@@ -165,17 +165,6 @@ posearr_extract(ArrayType *array, int *count)
 #endif /* POSE */
 
 #if RGEO
-/**
- * @brief Extract a C array from a PostgreSQL array containing rigid geometries
- */
-Pose **
-rgeomarr_extract(ArrayType *array, int *count)
-{
-  Pose **result;
-  deconstruct_array(array, array->elemtype, -1, false, 'd', (Datum **) &result,
-    NULL, count);
-  return result;
-}
 #endif /* RGEO */
 
 #if RASTER
