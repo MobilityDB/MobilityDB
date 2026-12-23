@@ -45,23 +45,11 @@ CREATE FUNCTION ts2cell_mgist_consistent(internal, ts2cell, smallint, oid, inter
 CREATE OPERATOR CLASS ts2cell_mrtree_equisplit_ops
   DEFAULT FOR TYPE ts2cell USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -131,23 +119,11 @@ CREATE OPERATOR CLASS ts2cell_mrtree_equisplit_ops
 CREATE OPERATOR CLASS ts2cell_mrtree_segsplit_ops
   FOR TYPE ts2cell USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -217,23 +193,11 @@ CREATE OPERATOR CLASS ts2cell_mrtree_segsplit_ops
 CREATE OPERATOR CLASS ts2cell_mrtree_mergesplit_ops
   FOR TYPE ts2cell USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -303,23 +267,11 @@ CREATE OPERATOR CLASS ts2cell_mrtree_mergesplit_ops
 CREATE OPERATOR CLASS ts2cell_mrtree_linearsplit_ops
   FOR TYPE ts2cell USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -389,23 +341,11 @@ CREATE OPERATOR CLASS ts2cell_mrtree_linearsplit_ops
 CREATE OPERATOR CLASS ts2cell_mrtree_adaptsplit_ops
   FOR TYPE ts2cell USING mgist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
