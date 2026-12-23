@@ -583,9 +583,6 @@ Tsequenceset_constructor_gaps(PG_FUNCTION_ARGS)
   if (PG_NARGS() > 3 && ! PG_ARGISNULL(3))
     interp = input_interp_string(fcinfo, 3);
 
-  /* Store fcinfo into a global variable */
-  /* Needed for the distance function for temporal geography points */
-  store_fcinfo(fcinfo);
   /* Extract the array of instants */
   int count;
   TInstant **instants = (TInstant **) temparr_extract(array, &count);
@@ -1513,9 +1510,6 @@ Temporal_stops(PG_FUNCTION_ARGS)
   if (PG_NARGS() > 2)
     maxdist = PG_GETARG_FLOAT8(i++);
   Interval *minduration = PG_GETARG_INTERVAL_P(i);
-  /* Store fcinfo into a global variable */
-  /* Needed for the distance function for temporal geography points */
-  store_fcinfo(fcinfo);
   TSequenceSet *result = temporal_stops(temp, maxdist, minduration);
   PG_FREE_IF_COPY(temp, 0);
   if (! result)

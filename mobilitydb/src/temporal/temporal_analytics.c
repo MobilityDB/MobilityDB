@@ -48,7 +48,7 @@
 #include "temporal/span.h"
 #include "temporal/temporal.h"
 /* MobilityDB */
-#include "pg_temporal/skiplist.h" /* For store_fcinfo */
+#include "pg_temporal/skiplist.h" /* For set_aggregation_context */
 #include "pg_temporal/temporal.h" /* For input_interp_string */
 
 /*****************************************************************************
@@ -181,9 +181,6 @@ Temporal_similarity(FunctionCallInfo fcinfo, SimFunc simfunc, bool spheroid)
 {
   Temporal *temp1 = PG_GETARG_TEMPORAL_P(0);
   Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
-  /* Store fcinfo into a global variable for temporal geography points */
-  if (temp1->temptype == T_TGEOGPOINT)
-    store_fcinfo(fcinfo);
   double result;
   switch (simfunc)
   {
@@ -329,9 +326,6 @@ Temporal_similarity_path(FunctionCallInfo fcinfo, SimFunc simfunc,
     /* Get input parameters */
     Temporal *temp1 = PG_GETARG_TEMPORAL_P(0);
     Temporal *temp2 = PG_GETARG_TEMPORAL_P(1);
-    /* Store fcinfo into a global variable for temporal geography points */
-    if (temp1->temptype == T_TGEOGPOINT)
-      store_fcinfo(fcinfo);
     /* Compute the path */
     int count;
     Match *path = (simfunc == FRECHET) ?
@@ -562,7 +556,6 @@ Temporal_reachability_filter_transfn(PG_FUNCTION_ARGS)
   }
   Temporal *inst = PG_GETARG_TEMPORAL_P(1);
   double maxspeed = PG_GETARG_FLOAT8(2);
-  store_fcinfo(fcinfo);
   state = temporal_reachability_filter_transfn(state, (TInstant *) inst,
     maxspeed);
   PG_FREE_IF_COPY(inst, 1);
