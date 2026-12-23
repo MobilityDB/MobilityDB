@@ -305,8 +305,8 @@ free_stringlist(_stringlist **listhead)
     return;
   if ((*listhead)->next)
     free_stringlist(&((*listhead)->next));
-  free((*listhead)->str);
-  free(*listhead);
+  pfree((*listhead)->str);
+  pfree(*listhead);
   *listhead = NULL;
 }
 
@@ -324,7 +324,7 @@ split_to_stringlist(const char *s, const char *delim, _stringlist **listhead)
     add_stringlist_item(listhead, token);
     token = strtok(NULL, delim);
   }
-  free(sc);
+  pfree(sc);
 }
 
 /***************************************************************************

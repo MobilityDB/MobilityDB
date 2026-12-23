@@ -3154,7 +3154,7 @@ rasterstatsstate_rescale(RasterStatsState *state, int scale)
  * @param[in] band Number of the band, starting at 1
  * @param[in] exclude_nodata True to leave the pixels the band states as nodata
  * out of the statistics, false to count them as the values they hold
- * @return The statistics, which the caller releases with @p free(); where the
+ * @return The statistics, which the caller releases with #meos_free(); where the
  * band states no pixel to count, statistics counting none, whose other fields
  * the accessors answer as absent
  * @errval NULL
