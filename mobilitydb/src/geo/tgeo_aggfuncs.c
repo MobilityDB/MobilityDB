@@ -144,6 +144,9 @@ Tpoint_tcentroid_finalfn(PG_FUNCTION_ARGS)
   if (! state)
     PG_RETURN_NULL();
 
+  /* #skiplist_values takes the aggregation context from #fetch_fcinfo, and
+   * another function may have stored its own since the last transition */
+  store_fcinfo(fcinfo);
   /* See the note in Temporal_tagg_finalfn on the copy of the state */
   Temporal *result = tpoint_tcentroid_finalfn(skiplist_copy(state));
   if (! result)
