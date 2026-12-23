@@ -93,7 +93,6 @@ extern double longitude_degrees_normalize(double lon);
  *****************************************************************************/
 
 #define MAX_LEN_BOX3D    255
-#define MAX_LEN_GBOX     255
 
 /**
  * @ingroup meos_geo_base_inout

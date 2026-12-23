@@ -47,8 +47,6 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal.h"
 
-#define BTREE_AM_OID   403
-
 /**
  * Default temporal selectivity factor
  */
