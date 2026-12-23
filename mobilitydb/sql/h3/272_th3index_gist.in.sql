@@ -58,23 +58,11 @@ CREATE FUNCTION th3index_gist_consistent(internal, th3index, smallint, oid, inte
 CREATE OPERATOR CLASS th3index_rtree_ops
   DEFAULT FOR TYPE th3index USING gist AS
   STORAGE stbox,
-  -- strictly left
-  OPERATOR  1    << (th3index, stbox),
-  OPERATOR  1    << (th3index, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (th3index, stbox),
-  OPERATOR  2    &< (th3index, th3index),
   -- overlaps
   OPERATOR  3    && (th3index, tstzspan),
   OPERATOR  3    && (th3index, tstzspanset),
   OPERATOR  3    && (th3index, stbox),
   OPERATOR  3    && (th3index, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (th3index, stbox),
-  OPERATOR  4    &> (th3index, th3index),
-  -- strictly right
-  OPERATOR  5    >> (th3index, stbox),
-  OPERATOR  5    >> (th3index, th3index),
   -- same
   OPERATOR  6    ~= (th3index, tstzspan),
   OPERATOR  6    ~= (th3index, tstzspanset),
@@ -174,16 +162,8 @@ CREATE OPERATOR CLASS h3indexset_rtree_ops
 /* A column of spatiotemporal boxes is indexed for the queries of a th3index */
 
 ALTER OPERATOR FAMILY stbox_rtree_ops USING gist ADD
-  -- strictly left
-  OPERATOR  1    << (stbox, th3index),
-  -- overlaps or left
-  OPERATOR  2    &< (stbox, th3index),
   -- overlaps
   OPERATOR  3    && (stbox, th3index),
-  -- overlaps or right
-  OPERATOR  4    &> (stbox, th3index),
-  -- strictly right
-  OPERATOR  5    >> (stbox, th3index),
   -- same
   OPERATOR  6    ~= (stbox, th3index),
   -- contains

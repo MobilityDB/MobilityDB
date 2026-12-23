@@ -575,7 +575,9 @@ states `geography` for the static operand (`{GEO}`) and declares only the ever/a
 predicates a temporal geography declares, dropping contains, covers, touches and the static
 `aDwithin` forms. `tempspatialrel_families` gives the two families `tDisjoint` and
 `tIntersects` between two cells, the spatiotemporal predicates a temporal geography
-declares.
+declares. The X coordinates of the box of such a cell are longitudes, which wrap at the
+antimeridian, so `posops.sql.tmpl` declares no `<<`, `&<`, `>>` or `&>` for the two
+families, and their `boxmembers:` in `subtypes.yaml` list the `y` axis and no `x` axis.
 
 **`index_support` makes the ever intersects and dwithin of a family C wrappers the index
 serves.** `tquadbin`, `th3index`, `ts2cell`, `tnpoint`, `tpose` and `tposechain` set it, and

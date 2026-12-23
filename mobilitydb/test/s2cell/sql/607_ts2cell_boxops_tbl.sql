@@ -117,14 +117,6 @@ SELECT '#>>', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '#&>', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp #&> t2.temp;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b << temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &< temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b >> temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &> temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b <<| temp;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '&<|', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &<| temp;
@@ -133,14 +125,6 @@ SELECT '|>>', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cel
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '|&>', 'stbox', 'ts2cell', COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b |&> temp;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp << b;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &< b;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp >> b;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &> b;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp <<| b;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '&<|', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &<| b;
@@ -148,14 +132,6 @@ INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '|>>', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp |>> b;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '|&>', 'ts2cell', 'stbox', COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp |&> b;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp << t2.temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &< t2.temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp >> t2.temp;
-INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &> t2.temp;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'ts2cell', 'ts2cell', COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp <<| t2.temp;
 INSERT INTO test_ts2cell_ops(op, leftarg, rightarg, no_idx)
@@ -308,18 +284,6 @@ UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
@@ -332,18 +296,6 @@ UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
@@ -355,18 +307,6 @@ WHERE op = '|>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
@@ -524,18 +464,6 @@ UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
@@ -548,18 +476,6 @@ UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
@@ -571,18 +487,6 @@ WHERE op = '|>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
@@ -740,18 +644,6 @@ UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
@@ -764,18 +656,6 @@ UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox_s2cell, tbl_ts2cell WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
@@ -787,18 +667,6 @@ WHERE op = '|>>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
 UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell, tbl_geodstbox_s2cell WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'ts2cell' AND rightarg = 'stbox';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
-UPDATE test_ts2cell_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
 UPDATE test_ts2cell_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_ts2cell t1, tbl_ts2cell t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'ts2cell' AND rightarg = 'ts2cell';
