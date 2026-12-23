@@ -3358,7 +3358,8 @@ FROM dem;
 
 -- Every statistic, over every neighbourhood up to 2 pixels on each side, is
 -- the raster PostGIS answers by ST_MapAlgebra with its 4ma callback, byte for
--- byte.
+-- byte. The distance is zero along both axes or along none, since PostGIS
+-- before 3.6.5 reads the pixel alone where it is zero along one of them.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -3373,20 +3374,20 @@ SELECT stat, count(*) AS cases,
     ::regprocedure, '64BF', 'FIRST', NULL, dx, dy))) AS same
 FROM dem, unnest(ARRAY['MIN', 'MAX', 'SUM', 'MEAN', 'RANGE', 'STDDEV']) stat,
   generate_series(0, 2) dx, generate_series(0, 2) dy
+WHERE (dx = 0) = (dy = 0)
 GROUP BY stat ORDER BY stat;
   stat  | cases | same 
 --------+-------+------
- MAX    |     9 |    9
- MEAN   |     9 |    9
- MIN    |     9 |    9
- RANGE  |     9 |    9
- STDDEV |     9 |    9
- SUM    |     9 |    9
+ MAX    |     5 |    5
+ MEAN   |     5 |    5
+ MIN    |     5 |    5
+ RANGE  |     5 |    5
+ STDDEV |     5 |    5
+ SUM    |     5 |    5
 (6 rows)
 
--- A neighbourhood whose distance is zero along one axis only is the pixel
--- alone, as for PostGIS, which reads it through the same iterator; the sum of
--- the nodata pixel is 0.
+-- A neighbourhood whose distance is zero along one axis only is a part of the
+-- column or of the row of the pixel, whose nodata pixels are skipped.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -3395,11 +3396,13 @@ WITH dem AS (
           [25, 35, 45, 55]]::double precision[][]) AS r
 )
 SELECT ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 0,
-  distancey => 2), 1) AS sum
+  distancey => 2), 1) AS column_sum,
+  ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 1,
+  distancey => 0), 1) AS row_sum
 FROM dem;
-                           sum                            
-----------------------------------------------------------
- {{10,20,30,40},{15,25,0,45},{20,30,40,50},{25,35,45,55}}
+                            column_sum                             |                            row_sum                            
+-------------------------------------------------------------------+---------------------------------------------------------------
+ {{45,75,70,135},{70,110,115,190},{70,110,115,190},{60,90,85,150}} | {{30,60,90,70},{40,40,70,45},{50,90,120,90},{60,105,135,100}}
 (1 row)
 
 -- A pixel type left NULL is the one of the band, every extent type but CUSTOM

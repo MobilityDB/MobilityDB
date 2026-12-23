@@ -5411,10 +5411,11 @@ raster_name_index(const char *name, const char * const *names, int count)
  * pixels to the north and to the south; its nodata pixels, and those outside
  * the raster, are skipped. The sum of no pixel is 0, every other statistic of
  * no pixel is nodata, and the standard deviation is the sample one, nodata for
- * fewer than two pixels. As for PostGIS, which reads the neighbourhood through
- * the same iterator, a neighbourhood whose distance is zero along one axis
- * only is the pixel alone. The result states the nodata value of the band, or
- * its minimum value where it states none, as PostGIS's does.
+ * fewer than two pixels. Where the distance is zero along one axis only, the
+ * neighbourhood is a part of the row or of the column of the pixel, as for
+ * PostGIS since 3.6.5; before, PostGIS read the pixel alone. The result states
+ * the nodata value of the band, or its minimum value where it states none, as
+ * PostGIS's does.
  *
  * Over one raster every extent type but `CUSTOM` is the extent of the raster;
  * `CUSTOM` takes the extent of @p customextent, which is otherwise not read.
