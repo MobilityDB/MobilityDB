@@ -1063,28 +1063,6 @@ h3_point_cell(double lon, double lat, bool geodetic, int32 resolution)
 }
 
 /**
- * @brief Return the length in degrees of the path between two positions
- * @details The path is the straight line in longitude and latitude for a
- * planar point and the great-circle arc for a geodetic one.
- * @param[in] lon1,lat1,lon2,lat2 Positions in degrees
- * @param[in] geodetic True when the positions are geodetic
- */
-double
-h3_segment_length_deg(double lon1, double lat1, double lon2, double lat2,
-  bool geodetic)
-{
-  if (! geodetic)
-  {
-    double dlon = lon2 - lon1, dlat = lat2 - lat1;
-    return sqrt(dlon * dlon + dlat * dlat);
-  }
-  GEOGRAPHIC_POINT g1, g2;
-  geographic_point_init(lon1, lat1, &g1);
-  geographic_point_init(lon2, lat2, &g2);
-  return rad2deg(sphere_distance(&g1, &g2));
-}
-
-/**
  * @brief Return the microsecond at which a geodetic segment crosses the
  * great circle of an edge, as the offset from the start of the segment,
  * truncated, its points given in degrees (#dggs_geodetic_edge_offset on

@@ -89,8 +89,6 @@ extern bool tpointsegm_tdwithin_at(Datum start1, Datum end1, Datum start2,
 
 extern int spatialrel_geo_geo(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   Datum param, varfunc func, int numparam, bool invert);
-extern int spatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
-  Datum param, varfunc func, int numparam);
 
 extern int ea_contains_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp, 
   bool ever);

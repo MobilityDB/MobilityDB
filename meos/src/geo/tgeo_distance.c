@@ -1604,18 +1604,6 @@ dist_nad_init(DistCands *n)
 }
 
 /**
- * @brief Read exactly the units and edges a running minimum of the nearest
- * approach distance holds by their bounds while the least is above @p floor
- * (#dist_cands_settle)
- */
-void
-dist_nad_settle(DistCands *n, double floor)
-{
-  dist_cands_settle(n, &dist_nad_held, -INFINITY, floor);
-  return;
-}
-
-/**
  * @brief Return the least of a running minimum, reading exactly the units and
  * edges it holds by their bounds, and release it
  * @details The answer of the search: the double nearest the least of the

@@ -135,7 +135,6 @@ extern Datum datum_npoint_round(Datum npoint, Datum size);
 
 /* Conversion functions */
 
-extern const LWLINE *route_line(int64 rid);
 extern const LWLINE *route_line_bound(int64 rid, double *bound,
   const double **fracs);
 extern void route_point_at(const POINTARRAY *pa, double length,

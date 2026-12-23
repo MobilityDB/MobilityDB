@@ -101,8 +101,6 @@ extern GSERIALIZED *h3index_cell_to_geog(H3Index cell);
  * (h3_geo.c::geo_to_h3index_set) and the temporal densifier
  * (th3index_latlng.c::tpointseq_densify_to_th3index); cell lookup is a thin
  * latLngToCell wrapper that returns 0 on libh3 error. */
-extern double h3_segment_length_deg(double lon1, double lat1, double lon2,
-  double lat2, bool geodetic);
 /* The crossings of the walk fill a DggsEdgeCross for a planar segment. */
 extern int h3_segment_cells(double lon1, double lat1, double lon2,
   double lat2, bool geodetic, int32 resolution, H3Index *cells, double *enter,

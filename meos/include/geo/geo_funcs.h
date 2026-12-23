@@ -1340,10 +1340,6 @@ extern bool de9im_match(const char matrix[10], const char pattern[10]);
 extern int point_in_polygon(double x, double y, Edge **edges, int nedges);
 extern int point_in_polygon_vertex(double x, double y, Edge **edges,
   int nedges);
-extern int point_in_polygon_index(double x, double y, Edge **edges,
-  int nedges, const RTree *rtree, double xmax);
-extern int point_in_polygon_index_vertex(double x, double y, Edge **edges,
-  int nedges, const RTree *rtree, double xmax);
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
   MeosArray *results, bool vertex);
@@ -1527,7 +1523,6 @@ extern GSERIALIZED *geo_serialize(const LWGEOM *geom);
 extern GSERIALIZED *geo_force2d_intl(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_force3d_intl(const GSERIALIZED *gs, double zvalue);
 extern bool circle_type(const GSERIALIZED *gs);
-pg_nodiscard extern bool ensure_circle_type(const GSERIALIZED *gs);
 extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
 extern GSERIALIZED *geocircle_make(double x, double y, double radius,
