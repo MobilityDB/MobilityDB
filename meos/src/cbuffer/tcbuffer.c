@@ -245,6 +245,42 @@ tcbuffersegm_length_roots_xy(double dx0, double dy0, double dx, double dy,
 }
 
 /**
+ * @brief Return in the last arguments the centre and the radius of the
+ * circular buffer of an instant (#cbuffer_disc)
+ * @details The circular buffer twin of #tpointinst_disc, the reader of the
+ * disc of an instant the distance engine takes (#DistInstDisc)
+ * @param[in] inst Temporal circular buffer instant
+ * @param[out] x,y Centre
+ * @param[out] r Radius
+ */
+void
+tcbufferinst_disc(const TInstant *inst, double *x, double *y, double *r)
+{
+  cbuffer_disc(DatumGetCbufferP(tinstant_value_p(inst)), x, y, r);
+}
+
+/**
+ * @brief Return in the last arguments the discs of the ends of two temporal
+ * circular buffer segments, as the exact kernels of two moving discs read
+ * them (#point_motion_dwithin_period_exact)
+ * @details The discs are read by #cbuffer_disc in the order @p s1, @p e1,
+ * @p s2, @p e2, the centres in @p seg and the radii in @p rad
+ * @param[in] s1,e1 Circular buffers defining the first segment
+ * @param[in] s2,e2 Circular buffers defining the second segment
+ * @param[out] seg Centres of the four discs
+ * @param[out] rad Radii of the four discs
+ */
+void
+tcbuffersegm_discs(const Cbuffer *s1, const Cbuffer *e1, const Cbuffer *s2,
+  const Cbuffer *e2, double seg[4][2], double rad[4])
+{
+  cbuffer_disc(s1, &seg[0][0], &seg[0][1], &rad[0]);
+  cbuffer_disc(e1, &seg[1][0], &seg[1][1], &rad[1]);
+  cbuffer_disc(s2, &seg[2][0], &seg[2][1], &rad[2]);
+  cbuffer_disc(e2, &seg[3][0], &seg[3][1], &rad[3]);
+}
+
+/**
  * @brief Return 1 or 2 if two temporal circular buffer segments are within a
  * distance during the output period, return 0 otherwise
  * @details The period is defined by the output timestamps. These are the
@@ -322,21 +358,13 @@ tcbuffersegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(tps); assert(cap >= 2); assert(lower < upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  double d = DatumGetFloat8(dist);
-  const POINT2D *spt1 = cbuffer_point2d_p(sv1);
-  const POINT2D *ept1 = cbuffer_point2d_p(ev1);
-  const POINT2D *spt2 = cbuffer_point2d_p(sv2);
-  const POINT2D *ept2 = cbuffer_point2d_p(ev2);
-  const double a0[2] = {spt1->x, spt1->y}, a1[2] = {ept1->x, ept1->y};
-  const double b0[2] = {spt2->x, spt2->y}, b1[2] = {ept2->x, ept2->y};
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
   int64 n1, n2;
-  int result = point_motion_dwithin_period_exact(a0, a1, b0, b1, 2,
-    sv1->radius, ev1->radius, sv2->radius, ev2->radius, d, upper - lower,
-    &n1, &n2);
+  int result = point_motion_dwithin_period_exact(seg[0], seg[1], seg[2],
+    seg[3], 2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(dist),
+    upper - lower, &n1, &n2);
   /* Within at no whole microsecond: no instant dates it */
   if (result == 0 || n1 > n2)
     return 0;
@@ -363,19 +391,12 @@ tcbuffersegm_tdwithin_at(Datum start1, Datum end1, Datum start2, Datum end2,
   Datum dist, TimestampTz lower, TimestampTz upper, TimestampTz t)
 {
   assert(lower < upper); assert(lower <= t && t <= upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const POINT2D *spt1 = cbuffer_point2d_p(sv1);
-  const POINT2D *ept1 = cbuffer_point2d_p(ev1);
-  const POINT2D *spt2 = cbuffer_point2d_p(sv2);
-  const POINT2D *ept2 = cbuffer_point2d_p(ev2);
-  const double a0[2] = {spt1->x, spt1->y}, a1[2] = {ept1->x, ept1->y};
-  const double b0[2] = {spt2->x, spt2->y}, b1[2] = {ept2->x, ept2->y};
-  return point_motion_dwithin_at_exact(a0, a1, b0, b1, 2, sv1->radius,
-    ev1->radius, sv2->radius, ev2->radius, DatumGetFloat8(dist),
-    upper - lower, t - lower);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
+  return point_motion_dwithin_at_exact(seg[0], seg[1], seg[2], seg[3], 2,
+    rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(dist), upper - lower,
+    t - lower);
 }
 
 /**
@@ -411,16 +432,13 @@ tcbuffersegm_contains_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(tps); assert(cap >= 2); assert(lower < upper);
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const double a0[2] = {sv1->x, sv1->y}, a1[2] = {ev1->x, ev1->y};
-  const double b0[2] = {sv2->x, sv2->y}, b1[2] = {ev2->x, ev2->y};
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
   int64 n1, n2;
-  int result = point_motion_contains_period_exact(a0, a1, b0, b1, 2,
-    sv1->radius, ev1->radius, sv2->radius, ev2->radius,
-    DatumGetFloat8(strict) != 0, upper - lower, &n1, &n2);
+  int result = point_motion_contains_period_exact(seg[0], seg[1], seg[2],
+    seg[3], 2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(strict) != 0,
+    upper - lower, &n1, &n2);
   if (result == 0)
     return 0;
   tps[0] = lower + n1;
@@ -446,14 +464,11 @@ bool
 tcbuffersegm_contains_inside(Datum start1, Datum end1, Datum start2,
   Datum end2, Datum strict, bool ever)
 {
-  const Cbuffer *sv1 = DatumGetCbufferP(start1);
-  const Cbuffer *ev1 = DatumGetCbufferP(end1);
-  const Cbuffer *sv2 = DatumGetCbufferP(start2);
-  const Cbuffer *ev2 = DatumGetCbufferP(end2);
-  const double a0[2] = {sv1->x, sv1->y}, a1[2] = {ev1->x, ev1->y};
-  const double b0[2] = {sv2->x, sv2->y}, b1[2] = {ev2->x, ev2->y};
-  return point_motion_contains_inside_exact(a0, a1, b0, b1, 2, sv1->radius,
-    ev1->radius, sv2->radius, ev2->radius, DatumGetFloat8(strict) != 0, ever);
+  double seg[4][2], rad[4];
+  tcbuffersegm_discs(DatumGetCbufferP(start1), DatumGetCbufferP(end1),
+    DatumGetCbufferP(start2), DatumGetCbufferP(end2), seg, rad);
+  return point_motion_contains_inside_exact(seg[0], seg[1], seg[2], seg[3],
+    2, rad[0], rad[1], rad[2], rad[3], DatumGetFloat8(strict) != 0, ever);
 }
 
 /**
@@ -611,32 +626,28 @@ tcbuffersegm_intersection_value(Datum start, Datum end, Datum value,
 }
 
 /**
- * @brief Return a coordinate of the difference of a temporal circular buffer
- * segment and a circular buffer that changes sign strictly over the period of
- * the segment, where the segment takes the buffer strictly inside it, -1
- * otherwise, and set in the output arrays the coordinates of the ends and of
- * the buffer
+ * @brief Return a coordinate of the difference of two temporal circular
+ * buffer segments that changes sign strictly over their period, where they
+ * meet strictly inside it, -1 otherwise, and set in the output array the
+ * coordinates of the four ends
  * @details A segment interpolates its centre and its radius linearly, so it
  * moves the point (x, y, radius) along a segment of the space of three
- * dimensions, and it takes the value where that segment passes through the
- * point of the value, decided exactly on the doubles of the ends as a
- * temporal point with Z meets a point standing still (#pointsegm_meet_coord).
- * Nothing is constructed
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[out] s,e,v Coordinates of the ends and of the value
+ * dimensions, and two buffers are one where these two points meet, decided
+ * exactly on the doubles of the ends as two temporal points with Z meet
+ * (#pointsegm_meet_coord). A buffer standing still is a segment whose two
+ * ends are that buffer. Nothing is constructed
+ * @param[in] start1,end1 Values defining the first segment
+ * @param[in] start2,end2 Values defining the second segment
+ * @param[out] v Coordinates of the ends, in the order of the arguments
  */
 static int
-tcbuffersegm_meet_coord(Datum start, Datum end, Datum value, double *s,
-  double *e, double *v)
+tcbuffersegm_meet_coord(Datum start1, Datum end1, Datum start2, Datum end2,
+  double v[4][3])
 {
-  const Cbuffer *cb1 = DatumGetCbufferP(start);
-  const Cbuffer *cb2 = DatumGetCbufferP(end);
-  const Cbuffer *cb = DatumGetCbufferP(value);
-  s[0] = cb1->x; s[1] = cb1->y; s[2] = cb1->radius;
-  e[0] = cb2->x; e[1] = cb2->y; e[2] = cb2->radius;
-  v[0] = cb->x; v[1] = cb->y; v[2] = cb->radius;
-  return pointsegm_meet_coord(s, e, v, v, 3);
+  const Datum ends[4] = { start1, end1, start2, end2 };
+  for (int i = 0; i < 4; i++)
+    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  return pointsegm_meet_coord(v[0], v[1], v[2], v[3], 3);
 }
 
 /**
@@ -648,72 +659,39 @@ tcbuffersegm_meet_coord(Datum start, Datum end, Datum value, double *s,
 bool
 tcbuffersegm_meet(Datum start, Datum end, Datum value)
 {
-  double s[3], e[3], v[3];
-  return tcbuffersegm_meet_coord(start, end, value, s, e, v) >= 0;
+  double v[4][3];
+  return tcbuffersegm_meet_coord(start, end, value, value, v) >= 0;
 }
 
 /**
- * @brief Return true if a temporal circular buffer segment takes a circular
- * buffer strictly inside its period, dated in the output argument by the
- * microsecond nearest to that instant
- * @details The point twin is #tgeompointsegm_crossing: the meeting is decided
- * exactly (#tcbuffersegm_meet_coord), and every coordinate of the difference
- * that changes sign crosses zero at its time parameter, so the crossing of
- * the two segments of one such coordinate dates it (#tnumbersegm_crossing)
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[in] lower,upper Timestamps defining the segment
- * @param[out] t Microsecond nearest to the instant, a tie going to the even
- * timestamp
- * @return False where the segment does not take the value inside the period
- * or where the microsecond nearest to the instant is a bound
- */
-bool
-tcbuffersegm_crossing(Datum start, Datum end, Datum value, TimestampTz lower,
-  TimestampTz upper, TimestampTz *t)
-{
-  assert(lower < upper); assert(t);
-  double s[3], e[3], v[3];
-  int k = tcbuffersegm_meet_coord(start, end, value, s, e, v);
-  if (k < 0)
-    return false;
-  return tnumbersegm_crossing(s[k], e[k], v[k], v[k], lower, upper, t);
-}
-
-/**
- * @brief Return 1 if two temporal circular buffer segments may be equal at
- * the output timestamp, return 0 otherwise
- * @details Two circular buffers are equal where their centres and their radii
- * are both equal. A segment interpolates its centre and its radius linearly,
- * so it moves the point (x, y, radius) along a segment of the space of three
- * dimensions, and the two buffers may be equal only at the instant where
- * these two points are nearest, as two temporal points with Z are
- * (#tgeompointsegm_distance_turnpt)
+ * @brief Return true if two temporal circular buffer segments meet strictly
+ * inside their period, dated in the output argument by the microsecond
+ * nearest to that instant
+ * @details The point twin is #tgeompointsegm_crossing: two buffers are one
+ * where their centres and their radii are one, decided exactly
+ * (#tcbuffersegm_meet_coord), and every coordinate of the difference that
+ * changes sign crosses zero at its time parameter, so the crossing of the two
+ * segments of one such coordinate dates it (#tnumbersegm_crossing). A buffer
+ * standing still is passed as a segment whose two ends are that buffer
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, equal
- * @pre The segments are not both constants
+ * @param[out] t Microsecond nearest to the instant, a tie going to the even
+ * timestamp
+ * @return False where the segments do not meet inside the period or where
+ * the microsecond nearest to the instant is a bound
  */
-int
-tcbuffersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
+bool
+tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
+  TimestampTz lower, TimestampTz upper, TimestampTz *t)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  const Cbuffer *cb1 = DatumGetCbufferP(start1);
-  const Cbuffer *cb2 = DatumGetCbufferP(end1);
-  const Cbuffer *cb3 = DatumGetCbufferP(start2);
-  const Cbuffer *cb4 = DatumGetCbufferP(end2);
-  POINT3DZ p1 = { cb1->x, cb1->y, cb1->radius };
-  POINT3DZ p2 = { cb2->x, cb2->y, cb2->radius };
-  POINT3DZ p3 = { cb3->x, cb3->y, cb3->radius };
-  POINT3DZ p4 = { cb4->x, cb4->y, cb4->radius };
-  double fraction;
-  if (! point3d_min_dist(&p1, &p2, &p3, &p4, &fraction))
-    return 0;
-  double duration = (double) (upper - lower);
-  *t1 = *t2 = lower + (TimestampTz) (duration * fraction);
-  return 1;
+  assert(lower < upper); assert(t);
+  double v[4][3];
+  int k = tcbuffersegm_meet_coord(start1, end1, start2, end2, v);
+  if (k < 0)
+    return false;
+  return tnumbersegm_crossing(v[0][k], v[1][k], v[2][k], v[3][k], lower,
+    upper, t);
 }
 
 /*****************************************************************************
@@ -1181,6 +1159,8 @@ tgeominst_tcbufferinst(const TInstant *inst)
   if (geotype != POINTTYPE)
   {
     value = geom_minimum_bounding_radius(value, &radius);
+    if (! value)
+      return NULL;
   }
   Cbuffer *cb = cbuffer_make(value, radius);
   if (geotype != POINTTYPE)
@@ -1850,9 +1830,8 @@ tcbuffer_may_reach_box(const Temporal *temp, const STBox *box)
   {
     const Cbuffer *cb = DatumGetCbufferP(tinstant_value_p((const TInstant *) temp));
     const POINT2D *p = cbuffer_point2d_p(cb);
-    double dx = Max(Max(box->xmin - p->x, p->x - box->xmax), 0.0);
-    double dy = Max(Max(box->ymin - p->y, p->y - box->ymax), 0.0);
-    return dx * dx + dy * dy <= cb->radius * cb->radius;
+    return box2d_distance_sqr(p->x, p->y, p->x, p->y, box->xmin, box->ymin,
+      box->xmax, box->ymax) <= cb->radius * cb->radius;
   }
   int nseqs = (temp->subtype == TSEQUENCE) ? 1 :
     ((const TSequenceSet *) temp)->count;
@@ -1872,18 +1851,16 @@ tcbuffer_may_reach_box(const Temporal *temp, const STBox *box)
       double r = fmax(cb1->radius, cb2->radius);
       double cxmin = fmin(p1->x, p2->x), cxmax = fmax(p1->x, p2->x);
       double cymin = fmin(p1->y, p2->y), cymax = fmax(p1->y, p2->y);
-      double dx = Max(Max(box->xmin - cxmax, cxmin - box->xmax), 0.0);
-      double dy = Max(Max(box->ymin - cymax, cymin - box->ymax), 0.0);
-      if (dx * dx + dy * dy <= r * r)
+      if (box2d_distance_sqr(cxmin, cymin, cxmax, cymax, box->xmin,
+            box->ymin, box->xmax, box->ymax) <= r * r)
         return true;
       cb1 = cb2; p1 = p2;
     }
     if (seq->count == 1)
     {
       double r = cb1->radius;
-      double dx = Max(Max(box->xmin - p1->x, p1->x - box->xmax), 0.0);
-      double dy = Max(Max(box->ymin - p1->y, p1->y - box->ymax), 0.0);
-      if (dx * dx + dy * dy <= r * r)
+      if (box2d_distance_sqr(p1->x, p1->y, p1->x, p1->y, box->xmin,
+            box->ymin, box->xmax, box->ymax) <= r * r)
         return true;
     }
   }
@@ -2018,7 +1995,8 @@ tcbuffer_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool
   /* Bounding box test */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);
-  geo_set_stbox(gs, &box2);
+  if (! geo_set_stbox(gs, &box2))
+    return NULL;
   if (! overlaps_stbox_stbox(&box1, &box2))
     return atfunc ? NULL : temporal_copy(temp);
 

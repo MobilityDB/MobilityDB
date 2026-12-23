@@ -392,12 +392,12 @@ int main(void)
   printf("spanset_out(%s): %s\n", ispanset1_out, char_result);
   free(char_result);
 
-  /* char *set_as_hexwkb(const Set *s, uint8_t variant, size_t *size_out); */
+  /* char *set_as_hexwkb(const Set *s, uint8 variant, size_t *size_out); */
   char_result = set_as_hexwkb(iset1, 1, &size);
   printf("set_as_hexwkb(%s, 1, &size): %s\n", iset1_out, char_result);
   free(char_result);
 
-  /* uint8_t *set_as_wkb(const Set *s, uint8_t variant, size_t *size_out); */
+  /* uint8 *set_as_wkb(const Set *s, uint8 variant, size_t *size_out); */
   binchar_result = set_as_wkb(iset1, 1, &size);
   printf("set_as_wkb(%s, 1, %ld): ", iset1_out, size);
   fwrite(binchar_result, size, 1, stdout);
@@ -410,7 +410,7 @@ int main(void)
   printf("set_from_hexwkb(%s): %s\n", iset1_hexwkb, char_result);
   free(iset_result); free(char_result);
 
-  /* Set *set_from_wkb(const uint8_t *wkb, size_t size); */
+  /* Set *set_from_wkb(const uint8 *wkb, size_t size); */
   iset_result = set_from_wkb(iset1_wkb, iset1_wkb_size);
   char_result = set_out(iset_result, 0, &size_out);
   printf("set_from_wkb(");
@@ -418,12 +418,12 @@ int main(void)
   printf("): %s\n", char_result);
   free(iset_result); free(char_result);
 
-  /* char *span_as_hexwkb(const Span *s, uint8_t variant, size_t *size_out); */
+  /* char *span_as_hexwkb(const Span *s, uint8 variant, size_t *size_out); */
   char_result = span_as_hexwkb(ispan1, 1, &size);
   printf("span_as_hexwkb(%s 1, &size): %s\n", ispan1_out, char_result);
   free(char_result);
 
-  /* uint8_t *span_as_wkb(const Span *s, uint8_t variant, size_t *size_out); */
+  /* uint8 *span_as_wkb(const Span *s, uint8 variant, size_t *size_out); */
   binchar_result = span_as_wkb(ispan1, 1, &size);
   printf("span_as_wkb(%s, 1, %ld): ", ispan1_out, size);
   fwrite(binchar_result, size, 1, stdout);
@@ -436,7 +436,7 @@ int main(void)
   printf("span_from_hexwkb(%s): %s\n", ispan1_hexwkb, char_result);
   free(ispan_result); free(char_result);
 
-  /* Span *span_from_wkb(const uint8_t *wkb, size_t size); */
+  /* Span *span_from_wkb(const uint8 *wkb, size_t size); */
   ispan_result = span_from_wkb(ispan1_wkb, ispan1_wkb_size);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("span_from_wkb(");
@@ -464,7 +464,7 @@ int main(void)
   printf("spanset_from_hexwkb(%s): %s\n", ispanset1_hexwkb, char_result);
   free(ispanset_result); free(char_result);
 
-  /* SpanSet *spanset_from_wkb(const uint8_t *wkb, size_t size); */
+  /* SpanSet *spanset_from_wkb(const uint8 *wkb, size_t size); */
   ispanset_result = spanset_from_wkb(ispanset1_wkb, ispanset1_wkb_size);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_from_wkb(");
@@ -566,7 +566,7 @@ int main(void)
   printf("floatspan_make(%lf, %lf, true, false): %s\n", float8_in1, float8_in2, char_result);
   free(fspan_result); free(char_result);
 
-  /* Set *intset_make(const int *values, int count); */
+  /* Set *intset_make(const int32 *values, int count); */
   int intarray[2];
   intarray[0] = int32_in1;
   intarray[1] = int32_in2;
@@ -575,7 +575,7 @@ int main(void)
   printf("intset_make({%d, %d}): %s\n", int32_in1, int32_in2, char_result);
   free(iset_result); free(char_result);
 
-  /* Span *intspan_make(int lower, int upper, bool lower_inc, bool upper_inc); */
+  /* Span *intspan_make(int32 lower, int32 upper, bool lower_inc, bool upper_inc); */
   ispan_result = intspan_make(int32_in1, int32_in2, true, false);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_make(%d, %d, true, false): %s\n", int32_in1, int32_in1, char_result);
@@ -732,19 +732,19 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("floatspanset_to_intspanset(%s): %s\n", fspanset1_out, char_result);
   free(ispanset_result); free(char_result);
 
-  /* Set *int_to_set(int i); */
+  /* Set *int_to_set(int32 i); */
   iset_result = int_to_set(int32_in1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("int_to_set(%d): %s\n", int32_in1, char_result);
   free(iset_result); free(char_result);
 
-  /* Span *int_to_span(int i); */
+  /* Span *int_to_span(int32 i); */
   ispan_result = int_to_span(int32_in1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_to_span(%d): %s\n", int32_in1, char_result);
   free(ispan_result); free(char_result);
 
-  /* SpanSet *int_to_spanset(int i); */
+  /* SpanSet *int_to_spanset(int32 i); */
   ispanset_result = int_to_spanset(int32_in1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("int_to_spanset(%d): %s\n", int32_in1, char_result);
@@ -1016,15 +1016,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   float8_result = floatspanset_width(fspanset1, true);
   printf("floatspanset_width(%s): %lf\n", fspanset1_out, float8_result);
 
-  /* int intset_end_value(const Set *s); */
+  /* int32 intset_end_value(const Set *s); */
   int32_result = intset_end_value(iset1);
   printf("intset_end_value(%s): %d\n", iset1_out, int32_result);
 
-  /* int intset_start_value(const Set *s); */
+  /* int32 intset_start_value(const Set *s); */
   int32_result = intset_start_value(iset1);
   printf("intset_start_value(%s): %d\n", iset1_out, int32_result);
 
-  /* bool intset_value_n(const Set *s, int n, int *result); */
+  /* bool intset_value_n(const Set *s, int n, int32 *result); */
   bool_result = intset_value_n(iset1, 1, &int32_result);
   printf("intset_value_n(%s, 1, %d): %c\n", iset1_out, int32_result, bool_result ? 't' : 'n');
 
@@ -1041,23 +1041,23 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   }
   free(int32array_result);
 
-  /* int intspan_lower(const Span *s); */
+  /* int32 intspan_lower(const Span *s); */
   int32_result = intspan_lower(ispan1);
   printf("intspan_lower(%s): %d\n", ispan1_out, int32_result);
 
-  /* int intspan_upper(const Span *s); */
+  /* int32 intspan_upper(const Span *s); */
   int32_result = intspan_upper(ispan1);
   printf("intspan_upper(%s): %d\n", ispan1_out, int32_result);
 
-  /* int intspan_width(const Span *s); */
+  /* int32 intspan_width(const Span *s); */
   int32_result = intspan_width(ispan1);
   printf("intspan_width(%s): %d\n", ispan1_out, int32_result);
 
-  /* int intspanset_lower(const SpanSet *ss); */
+  /* int32 intspanset_lower(const SpanSet *ss); */
   int32_result = intspanset_lower(ispanset1);
   printf("intspanset_lower(%s): %d\n", ispanset1_out, int32_result);
 
-  /* int intspanset_upper(const SpanSet *ss); */
+  /* int32 intspanset_upper(const SpanSet *ss); */
   int32_result = intspanset_upper(ispanset1);
   printf("intspanset_upper(%s): %d\n", ispanset1_out, int32_result);
 
@@ -1433,19 +1433,19 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("floatspanset_shift_scale(%s, %lf, %lf): %s\n", fspanset1_out, float8_in1, float8_in2, char_result);
   free(fspanset_result); free(char_result);
 
-  /* Set *intset_shift_scale(const Set *s, int shift, int width); */
+  /* Set *intset_shift_scale(const Set *s, int32 shift, int32 width); */
   iset_result = intset_shift_scale(iset1, int32_in1, int32_in2);
   char_result = set_out(iset_result, 0, &size_out);
   printf("intset_shift_scale(%s, %d, %d): %s\n", iset1_out, int32_in1, int32_in2, char_result);
   free(iset_result); free(char_result);
 
-  /* Span *intspan_expand(const Span *s, int value); */
+  /* Span *intspan_expand(const Span *s, int32 value); */
   ispan_result = intspan_expand(ispan1, int32_in1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_expand(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
   free(ispan_result); free(char_result);
 
-  /* Span *intspan_shift_scale(const Span *s, int shift, int width); */
+  /* Span *intspan_shift_scale(const Span *s, int32 shift, int32 width); */
   ispan_result = intspan_shift_scale(ispan1, int32_in1, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_shift_scale(%s, %d, %ds): %s\n", fspan1_out, int32_in1, int32_in2, char_result);
@@ -1748,7 +1748,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = adjacent_span_float(fspan1, float8_in1);
   printf("adjacent_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool adjacent_span_int(const Span *s, int i); */
+  /* bool adjacent_span_int(const Span *s, int32 i); */
   bool_result = adjacent_span_int(ispan1, int32_in1);
   printf("adjacent_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -1796,7 +1796,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = adjacent_float_spanset(float8_in1, fspanset1);
   printf("adjacent_float_spanset(%lf, %s): %c\n", float8_in1, fspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool adjacent_int_spanset(int i, const SpanSet *ss); */
+  /* bool adjacent_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = adjacent_int_spanset(int32_in1, ispanset1);
   printf("adjacent_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -1848,15 +1848,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = contained_float_spanset(float8_in1, fspanset1);
   printf("contained_float_spanset(%lf, %s): %c\n", float8_in1, dspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool contained_int_set(int i, const Set *s); */
+  /* bool contained_int_set(int32 i, const Set *s); */
   bool_result = contained_int_set(int32_in1, iset1);
   printf("contained_int_set(%d, %s): %c\n", int32_in1, iset1_out, bool_result ? 't' : 'n');
 
-  /* bool contained_int_span(int i, const Span *s); */
+  /* bool contained_int_span(int32 i, const Span *s); */
   bool_result = contained_int_span(int32_in1, ispan1);
   printf("contained_int_span(%d, %s): %c\n", int32_in1, ispan1_out, bool_result ? 't' : 'n');
 
-  /* bool contained_int_spanset(int i, const SpanSet *ss); */
+  /* bool contained_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = contained_int_spanset(int32_in1, ispanset1);
   printf("contained_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -1908,7 +1908,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = contains_set_float(fset1, float8_in1);
   printf("contains_set_float(%s, %lf): %c\n", fset1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool contains_set_int(const Set *s, int i); */
+  /* bool contains_set_int(const Set *s, int32 i); */
   bool_result = contains_set_int(iset1, int32_in1);
   printf("contains_set_int(%s, %d): %c\n", iset1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -1936,7 +1936,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = contains_span_float(fspan1, float8_in1);
   printf("contains_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool contains_span_int(const Span *s, int i); */
+  /* bool contains_span_int(const Span *s, int32 i); */
   bool_result = contains_span_int(ispan1, int32_in1);
   printf("contains_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2123,15 +2123,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = left_float_spanset(float8_in1, fspanset1);
   printf("left_float_spanset(%lf, %s): %c\n", float8_in1, fspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool left_int_set(int i, const Set *s); */
+  /* bool left_int_set(int32 i, const Set *s); */
   bool_result = left_int_set(int32_in1, iset1);
   printf("left_int_set(%d, %s): %c\n", int32_in1, iset1_out, bool_result ? 't' : 'n');
 
-  /* bool left_int_span(int i, const Span *s); */
+  /* bool left_int_span(int32 i, const Span *s); */
   bool_result = left_int_span(int32_in1, ispan1);
   printf("left_int_span(%d, %s): %c\n", int32_in1, ispan1_out, bool_result ? 't' : 'n');
 
-  /* bool left_int_spanset(int i, const SpanSet *ss); */
+  /* bool left_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = left_int_spanset(int32_in1, ispanset1);
   printf("left_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -2143,7 +2143,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = left_set_float(fset1, float8_in1);
   printf("left_set_float(%s, %lf): %c\n", fset1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool left_set_int(const Set *s, int i); */
+  /* bool left_set_int(const Set *s, int32 i); */
   bool_result = left_set_int(iset1, int32_in1);
   printf("left_set_int(%s, %d): %c\n", iset1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2163,7 +2163,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = left_span_float(fspan1, float8_in1);
   printf("left_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool left_span_int(const Span *s, int i); */
+  /* bool left_span_int(const Span *s, int32 i); */
   bool_result = left_span_int(ispan1, int32_in1);
   printf("left_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2319,15 +2319,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overleft_float_spanset(float8_in1, fspanset1);
   printf("overleft_float_spanset(%lf, %s): %c\n", float8_in1, fspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool overleft_int_set(int i, const Set *s); */
+  /* bool overleft_int_set(int32 i, const Set *s); */
   bool_result = overleft_int_set(int32_in1, iset1);
   printf("overleft_int_set(%d, %s): %c\n", int32_in1, iset1_out, bool_result ? 't' : 'n');
 
-  /* bool overleft_int_span(int i, const Span *s); */
+  /* bool overleft_int_span(int32 i, const Span *s); */
   bool_result = overleft_int_span(int32_in1, ispan1);
   printf("overleft_int_span(%d, %s): %c\n", int32_in1, ispan1_out, bool_result ? 't' : 'n');
 
-  /* bool overleft_int_spanset(int i, const SpanSet *ss); */
+  /* bool overleft_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = overleft_int_spanset(int32_in1, ispanset1);
   printf("overleft_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -2339,7 +2339,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overleft_set_float(fset1, float8_in1);
   printf("overleft_set_float(%s, %lf): %c\n", fset1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool overleft_set_int(const Set *s, int i); */
+  /* bool overleft_set_int(const Set *s, int32 i); */
   bool_result = overleft_set_int(iset1, int32_in1);
   printf("overleft_set_int(%s, %d): %c\n", iset1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2359,7 +2359,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overleft_span_float(fspan1, float8_in1);
   printf("overleft_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool overleft_span_int(const Span *s, int i); */
+  /* bool overleft_span_int(const Span *s, int32 i); */
   bool_result = overleft_span_int(ispan1, int32_in1);
   printf("overleft_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2419,15 +2419,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overright_float_spanset(float8_in1, fspanset1);
   printf("overright_float_spanset(%lf, %s): %c\n", float8_in1, fspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool overright_int_set(int i, const Set *s); */
+  /* bool overright_int_set(int32 i, const Set *s); */
   bool_result = overright_int_set(int32_in1, iset1);
   printf("overright_int_set(%d, %s): %c\n", int32_in1, iset1_out, bool_result ? 't' : 'n');
 
-  /* bool overright_int_span(int i, const Span *s); */
+  /* bool overright_int_span(int32 i, const Span *s); */
   bool_result = overright_int_span(int32_in1, ispan1);
   printf("overright_int_span(%d, %s): %c\n", int32_in1, ispan1_out, bool_result ? 't' : 'n');
 
-  /* bool overright_int_spanset(int i, const SpanSet *ss); */
+  /* bool overright_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = overright_int_spanset(int32_in1, ispanset1);
   printf("overright_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -2439,7 +2439,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overright_set_float(fset1, float8_in1);
   printf("overright_set_float(%s, %lf): %c\n", fset1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool overright_set_int(const Set *s, int i); */
+  /* bool overright_set_int(const Set *s, int32 i); */
   bool_result = overright_set_int(iset1, int32_in1);
   printf("overright_set_int(%s, %d): %c\n", iset1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2459,7 +2459,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = overright_span_float(fspan1, float8_in1);
   printf("overright_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool overright_span_int(const Span *s, int i); */
+  /* bool overright_span_int(const Span *s, int32 i); */
   bool_result = overright_span_int(ispan1, int32_in1);
   printf("overright_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2519,15 +2519,15 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = right_float_spanset(float8_in1, fspanset1);
   printf("right_float_spanset(%lf, %s): %c\n", float8_in1, fspanset1_out, bool_result ? 't' : 'n');
 
-  /* bool right_int_set(int i, const Set *s); */
+  /* bool right_int_set(int32 i, const Set *s); */
   bool_result = right_int_set(int32_in1, iset1);
   printf("right_int_set(%d, %s): %c\n", int32_in1, iset1_out, bool_result ? 't' : 'n');
 
-  /* bool right_int_span(int i, const Span *s); */
+  /* bool right_int_span(int32 i, const Span *s); */
   bool_result = right_int_span(int32_in1, ispan1);
   printf("right_int_span(%d, %s): %c\n", int32_in1, ispan1_out, bool_result ? 't' : 'n');
 
-  /* bool right_int_spanset(int i, const SpanSet *ss); */
+  /* bool right_int_spanset(int32 i, const SpanSet *ss); */
   bool_result = right_int_spanset(int32_in1, ispanset1);
   printf("right_int_spanset(%d, %s): %c\n", int32_in1, ispanset1_out, bool_result ? 't' : 'n');
 
@@ -2539,7 +2539,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = right_set_float(fset1, float8_in1);
   printf("right_set_float(%s, %lf): %c\n", fset1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool right_set_int(const Set *s, int i); */
+  /* bool right_set_int(const Set *s, int32 i); */
   bool_result = right_set_int(iset1, int32_in1);
   printf("right_set_int(%s, %d): %c\n", iset1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2559,7 +2559,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bool_result = right_span_float(fspan1, float8_in1);
   printf("right_span_float(%s, %lf): %c\n", fspan1_out, float8_in1, bool_result ? 't' : 'n');
 
-  /* bool right_span_int(const Span *s, int i); */
+  /* bool right_span_int(const Span *s, int32 i); */
   bool_result = right_span_int(ispan1, int32_in1);
   printf("right_span_int(%s, %d): %c\n", ispan1_out, int32_in1, bool_result ? 't' : 'n');
 
@@ -2672,7 +2672,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fspanset_result);
   free(char_result);
 
-  /* Set *intersection_int_set(int i, const Set *s); */
+  /* Set *intersection_int_set(int32 i, const Set *s); */
   iset_result = intersection_int_set(int32_in1, iset1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
@@ -2680,7 +2680,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(iset_result);
   free(char_result);
 
-  /* Span *intersection_int_span(int i, const Span *s); */
+  /* Span *intersection_int_span(int32 i, const Span *s); */
   ispan_result = intersection_int_span(int32_in1, ispan1);
   char_result = ispan_result ? span_out(ispan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
@@ -2688,7 +2688,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(ispan_result);
   free(char_result);
 
-  /* SpanSet *intersection_int_spanset(int i, const SpanSet *ss); */
+  /* SpanSet *intersection_int_spanset(int32 i, const SpanSet *ss); */
   ispanset_result = intersection_int_spanset(int32_in1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
@@ -2720,7 +2720,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fset_result);
   free(char_result);
 
-  /* Set *intersection_set_int(const Set *s, int i); */
+  /* Set *intersection_set_int(const Set *s, int32 i); */
   iset_result = intersection_set_int(iset1, int32_in1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
@@ -2776,7 +2776,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fspan_result);
   free(char_result);
 
-  /* Span *intersection_span_int(const Span *s, int i); */
+  /* Span *intersection_span_int(const Span *s, int32 i); */
   ispan_result = intersection_span_int(ispan1, int32_in1);
   char_result = ispan_result ? span_out(ispan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
@@ -2968,7 +2968,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fspanset_result);
   free(char_result);
 
-  /* Set *minus_int_set(int i, const Set *s); */
+  /* Set *minus_int_set(int32 i, const Set *s); */
   iset_result = minus_int_set(int32_in1, iset1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
@@ -2976,7 +2976,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(iset_result);
   free(char_result);
 
-  /* SpanSet *minus_int_span(int i, const Span *s); */
+  /* SpanSet *minus_int_span(int32 i, const Span *s); */
   ispanset_result = minus_int_span(int32_in1, ispan1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
@@ -2984,7 +2984,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(ispanset_result);
   free(char_result);
 
-  /* SpanSet *minus_int_spanset(int i, const SpanSet *ss); */
+  /* SpanSet *minus_int_spanset(int32 i, const SpanSet *ss); */
   ispanset_result = minus_int_spanset(int32_in1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
@@ -3016,7 +3016,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fset_result);
   free(char_result);
 
-  /* Set *minus_set_int(const Set *s, int i); */
+  /* Set *minus_set_int(const Set *s, int32 i); */
   iset_result = minus_set_int(iset1, int32_in1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
@@ -3072,7 +3072,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     free(fspanset_result);
   free(char_result);
 
-  /* SpanSet *minus_span_int(const Span *s, int i); */
+  /* SpanSet *minus_span_int(const Span *s, int32 i); */
   ispanset_result = minus_span_int(ispan1, int32_in1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
@@ -3246,19 +3246,19 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("union_float_spanset(%lf, %s): %s\n", float8_in1, fspanset1_out, char_result);
   free(fspanset_result); free(char_result);
 
-  /* Set *union_int_set(int i, const Set *s); */
+  /* Set *union_int_set(int32 i, const Set *s); */
   iset_result = union_int_set(int32_in1, iset1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("union_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
   free(iset_result); free(char_result);
 
-  /* SpanSet *union_int_span(int i, const Span *s); */
+  /* SpanSet *union_int_span(int32 i, const Span *s); */
   ispanset_result = union_int_span(int32_in1, ispan1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
   free(ispanset_result); free(char_result);
 
-  /* SpanSet *union_int_spanset(int i, SpanSet *ss); */
+  /* SpanSet *union_int_spanset(int32 i, SpanSet *ss); */
   ispanset_result = union_int_spanset(int32_in1, ispanset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
@@ -3282,7 +3282,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("union_set_float(%s, %lf): %s\n", fset1_out, float8_in1, char_result);
   free(fset_result); free(char_result);
 
-  /* Set *union_set_int(const Set *s, int i); */
+  /* Set *union_set_int(const Set *s, int32 i); */
   iset_result = union_set_int(iset1, int32_in1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("union_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
@@ -3324,7 +3324,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("union_span_float(%s, %lf): %s\n", fspan1_out, float8_in1, char_result);
   free(fspanset_result); free(char_result);
 
-  /* SpanSet *union_span_int(const Span *s, int i); */
+  /* SpanSet *union_span_int(const Span *s, int32 i); */
   ispanset_result = union_span_int(ispan1, int32_in1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
@@ -3467,11 +3467,11 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   float8_result = distance_floatspanset_floatspanset(fspanset1, fspanset2);
   printf("distance_floatspanset_floatspanset(%s, %s): %lf\n", fspanset1_out, fspanset2_out, float8_result);
 
-  /* int distance_intset_intset(const Set *s1, const Set *s2); */
+  /* int32 distance_intset_intset(const Set *s1, const Set *s2); */
   int32_result = distance_intset_intset(iset1, iset2);
   printf("distance_intset_intset(%s, %s): %d\n", iset1_out, iset2_out, int32_result);
 
-  /* int distance_intspan_intspan(const Span *s1, const Span *s2); */
+  /* int32 distance_intspan_intspan(const Span *s1, const Span *s2); */
   int32_result = distance_intspan_intspan(ispan1, ispan2);
   printf("distance_intspan_intspan(%s, %s): %d\n", ispan1_out, ispan2_out, int32_result);
 
@@ -3479,7 +3479,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   int32_result = distance_intspanset_intspan(ispanset1, ispan1);
   printf("distance_intspanset_intspan(%s, %s): %d\n", ispanset1_out, ispan1_out, int32_result);
 
-  /* int distance_intspanset_intspanset(const SpanSet *ss1, const SpanSet *ss2); */
+  /* int32 distance_intspanset_intspanset(const SpanSet *ss1, const SpanSet *ss2); */
   int32_result = distance_intspanset_intspanset(ispanset1, ispanset2);
   printf("distance_intspanset_intspanset(%s, %s): %d\n", ispanset1_out, ispanset2_out, int32_result);
 
@@ -3495,7 +3495,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   float8_result = distance_set_float(fset1, float8_in1);
   printf("distance_set_float(%s, %lf): %lf\n", fset1_out, float8_in1, float8_result);
 
-  /* int distance_set_int(const Set *s, int i); */
+  /* int32 distance_set_int(const Set *s, int32 i); */
   int32_result = distance_set_int(iset1, int32_in1);
   printf("distance_set_int(%s, %d): %d\n", iset1_out, int32_in1, int32_result);
 
@@ -3517,7 +3517,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   float8_result = distance_span_float(fspan1, float8_in1);
   printf("distance_span_float(%s, %lf): %lf\n", fspan1_out, float8_in1, float8_result);
 
-  /* int distance_span_int(const Span *s, int i); */
+  /* int32 distance_span_int(const Span *s, int32 i); */
   int32_result = distance_span_int(ispan1, int32_in1);
   printf("distance_span_int(%s, %d): %d\n", ispan1_out, int32_in1, int32_result);
 
@@ -3620,14 +3620,14 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   printf("float_union aggregate: %lf, %lf -> %s\n", float8_in1, float8_in2, char_result);
   free(fset_result); free(char_result);
 
-  /* Span *int_extent_transfn(Span *state, int i); */
+  /* Span *int_extent_transfn(Span *state, int32 i); */
   ispan_result = int_extent_transfn(NULL, int32_in1);
   ispan_result = int_extent_transfn(ispan_result, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_extent aggregate: %d, %d -> %s\n", int32_in1, int32_in2, char_result);
   free(ispan_result); free(char_result);
 
-  /* Span *int_extent_transfn(Span *state, int i); */
+  /* Span *int_extent_transfn(Span *state, int32 i); */
   ispan_result = int_extent_transfn(NULL, int32_in1);
   ispan_result = int_extent_transfn(ispan_result, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
@@ -3688,8 +3688,8 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   free(ispanset_result); free(char_result);
 
   /* Set *set_union_combinefn(Set *state1, Set *state2); */
-  /* uint8_t *setstate_serialize(const Set *state, size_t *size_out); */
-  /* Set *setstate_deserialize(const uint8_t *bytes, size_t size); */
+  /* uint8 *setstate_serialize(const Set *state, size_t *size_out); */
+  /* Set *setstate_deserialize(const uint8 *bytes, size_t size); */
   /* Two partial states, the second one written as bytes and read back, are
    * combined into the union of both */
   {
@@ -3710,8 +3710,8 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   }
 
   /* SpanSet *spanset_union_combinefn(SpanSet *state1, const SpanSet *state2); */
-  /* uint8_t *spansetstate_serialize(const SpanSet *state, size_t *size_out); */
-  /* SpanSet *spansetstate_deserialize(const uint8_t *bytes, size_t size); */
+  /* uint8 *spansetstate_serialize(const SpanSet *state, size_t *size_out); */
+  /* SpanSet *spansetstate_deserialize(const uint8 *bytes, size_t size); */
   {
     SpanSet *state1 = spanset_union_transfn(NULL, ispanset1);
     SpanSet *state2 = spanset_union_transfn(NULL, ispanset2);
@@ -3837,7 +3837,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     float8_in1, float8_in2, char_result);
   free(fspan_result); free(char_result);
 
-  /* int int_get_bin(int value, int vsize, int vorigin); */
+  /* int32 int_get_bin(int32 value, int32 vsize, int32 vorigin); */
   int32_result = int_get_bin(int32_in1, int32_in2, int32_in2);
   printf("int_get_bin(%d, %d, %d): %d\n", int32_in1, int32_in2, int32_in2, int32_result);
 

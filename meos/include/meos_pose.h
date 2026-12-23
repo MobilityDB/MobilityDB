@@ -108,15 +108,15 @@ typedef struct Pose Pose;
 
 /* Input and output functions */
 
-extern uint8_t *pose_as_ewkb(const Pose *pose, uint8_t variant, size_t *size_out);
+extern uint8 *pose_as_ewkb(const Pose *pose, uint8 variant, size_t *size_out);
 extern char *pose_as_ewkt(const Pose *pose, int maxdd, size_t *size_out);
-extern char *pose_as_hexewkb(const Pose *pose, uint8_t variant, size_t *size_out);
-extern char *pose_as_hexwkb(const Pose *pose, uint8_t variant, size_t *size_out);
+extern char *pose_as_hexewkb(const Pose *pose, uint8 variant, size_t *size_out);
+extern char *pose_as_hexwkb(const Pose *pose, uint8 variant, size_t *size_out);
 extern char *pose_as_text(const Pose *pose, int maxdd, size_t *size_out);
 extern char **posearr_as_ewkt(const Pose **posearr, int count, int maxdd);
 extern char **posearr_as_text(const Pose **posearr, int count, int maxdd);
-extern uint8_t *pose_as_wkb(const Pose *pose, uint8_t variant, size_t *size_out);
-extern Pose *pose_from_wkb(const uint8_t *wkb, size_t size);
+extern uint8 *pose_as_wkb(const Pose *pose, uint8 variant, size_t *size_out);
+extern Pose *pose_from_wkb(const uint8 *wkb, size_t size);
 extern Pose *pose_from_hexwkb(const char *hexwkb);
 extern Pose *pose_from_text(const char *str);
 extern Pose *pose_in(const char *str);
@@ -139,20 +139,20 @@ extern char *tpose_as_geopose_stream(const Temporal *temp, int maxdd, size_t *si
  */
 typedef struct
 {
-  int32_t frame_id;       /**< Stable key the registry states the frame under */
+  int32 frame_id;       /**< Stable key the registry states the frame under */
   const char *authority;  /**< Naming authority: EPSG, OGC or /geopose/1.0 */
   const char *code;       /**< Identifier the authority names the frame by */
   const char *name;       /**< Human-readable frame name */
-  int32_t srid;           /**< Spatial reference system, 0 where parametric */
+  int32 srid;           /**< Spatial reference system, 0 where parametric */
   bool is_geographic;     /**< True for a lat/lon/h frame */
   const char *description;/**< Free-form description for human readers */
 } GeoPoseFrame;
 
 extern const GeoPoseFrame *geopose_frames(int *count);
-extern const GeoPoseFrame *geopose_frame(int32_t frame_id);
-extern char *geopose_frame_name(int32_t frame_id, size_t *size_out);
-extern int32_t geopose_frame_srid(int32_t frame_id);
-extern bool geopose_frame_is_geographic(int32_t frame_id);
+extern const GeoPoseFrame *geopose_frame(int32 frame_id);
+extern char *geopose_frame_name(int32 frame_id, size_t *size_out);
+extern int32 geopose_frame_srid(int32 frame_id);
+extern bool geopose_frame_is_geographic(int32 frame_id);
 extern GSERIALIZED *pose_apply_geo(const Pose *pose, const GSERIALIZED *body);
 extern Temporal *tpose_apply_geo(const Temporal *temp, const GSERIALIZED *body);
 extern Temporal *tpose_compose_pose(const Temporal *body, const Pose *frame);
@@ -169,8 +169,8 @@ extern Temporal *tpose_translate(const Temporal *temp, double deltax, double del
 /* Constructor functions */
 
 extern Pose *pose_copy(const Pose *pose);
-extern Pose *pose_make_2d(double x, double y, double theta, bool geodetic, int32_t srid);
-extern Pose *pose_make_3d(double x, double y, double z, double W, double X, double Y, double Z, bool geodetic, int32_t srid);
+extern Pose *pose_make_2d(double x, double y, double theta, bool geodetic, int32 srid);
+extern Pose *pose_make_3d(double x, double y, double z, double W, double X, double Y, double Z, bool geodetic, int32 srid);
 extern Pose *pose_make_point2d(const GSERIALIZED *gs, double theta);
 extern Pose *pose_make_point3d(const GSERIALIZED *gs, double W, double X, double Y, double Z);
 extern Pose *pose_make_point3d_ypr(const GSERIALIZED *gs, double yaw, double pitch, double roll);
@@ -203,10 +203,10 @@ extern Pose **posearr_round(const Pose **posearr, int count, int maxdd);
 
 /* Spatial reference system functions */
 
-extern Pose *pose_set_srid(const Pose *pose, int32_t srid);
-extern int32_t pose_srid(const Pose *pose);
-extern Pose *pose_transform(const Pose *pose, int32_t srid);
-extern Pose *pose_transform_pipeline(const Pose *pose, const char *pipelinestr, int32_t srid, bool is_forward);
+extern Pose *pose_set_srid(const Pose *pose, int32 srid);
+extern int32 pose_srid(const Pose *pose);
+extern Pose *pose_transform(const Pose *pose, int32 srid);
+extern Pose *pose_transform_pipeline(const Pose *pose, const char *pipelinestr, int32 srid, bool is_forward);
 
 /* Bounding box functions */
 
@@ -457,12 +457,12 @@ extern char *posechain_out(const PoseChain *pc, int maxdd, size_t *size_out);
 extern char *posechain_as_text(const PoseChain *pc, int maxdd, size_t *size_out);
 extern char **posechainarr_as_ewkt(const PoseChain **posechainarr, int count, int maxdd);
 extern char **posechainarr_as_text(const PoseChain **posechainarr, int count, int maxdd);
-extern uint8_t *posechain_as_ewkb(const PoseChain *pc, uint8_t variant, size_t *size_out);
+extern uint8 *posechain_as_ewkb(const PoseChain *pc, uint8 variant, size_t *size_out);
 extern char *posechain_as_ewkt(const PoseChain *pc, int maxdd, size_t *size_out);
-extern uint8_t *posechain_as_wkb(const PoseChain *pc, uint8_t variant, size_t *size_out);
-extern char *posechain_as_hexewkb(const PoseChain *pc, uint8_t variant, size_t *size_out);
-extern char *posechain_as_hexwkb(const PoseChain *pc, uint8_t variant, size_t *size_out);
-extern PoseChain *posechain_from_wkb(const uint8_t *wkb, size_t size);
+extern uint8 *posechain_as_wkb(const PoseChain *pc, uint8 variant, size_t *size_out);
+extern char *posechain_as_hexewkb(const PoseChain *pc, uint8 variant, size_t *size_out);
+extern char *posechain_as_hexwkb(const PoseChain *pc, uint8 variant, size_t *size_out);
+extern PoseChain *posechain_from_wkb(const uint8 *wkb, size_t size);
 extern PoseChain *posechain_from_hexwkb(const char *hexwkb);
 
 /* Constructor functions */
@@ -499,10 +499,10 @@ extern PoseChain *posechain_round(const PoseChain *pc, int maxdd);
 
 /* Spatial reference system functions */
 
-extern int32_t posechain_srid(const PoseChain *pc);
-extern PoseChain *posechain_set_srid(const PoseChain *pc, int32_t srid);
-extern PoseChain *posechain_transform(const PoseChain *pc, int32_t srid_to);
-extern PoseChain *posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr, int32_t srid, bool is_forward);
+extern int32 posechain_srid(const PoseChain *pc);
+extern PoseChain *posechain_set_srid(const PoseChain *pc, int32 srid);
+extern PoseChain *posechain_transform(const PoseChain *pc, int32 srid_to);
+extern PoseChain *posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr, int32 srid, bool is_forward);
 
 /*****************************************************************************
  * Functions for temporal pose chains

@@ -179,7 +179,10 @@ endforeach()
 _end_group()
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/schedule "${_schedule}")
 
-# The settings of the temporary instance
+# The settings of the temporary instance. The index tests disable the scans that
+# do not use the index. Before PostgreSQL 18 a scan disabled in this way still
+# has a cost of 1e10, which makes JIT compile each of their queries. This takes
+# much longer than the queries themselves, so JIT is off.
 file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "shared_preload_libraries = '${POSTGIS_LIBRARY}'\n"
   "max_locks_per_transaction = 128\n"
@@ -189,7 +192,8 @@ file(WRITE ${MOBILITYDB_REGRESS_DIR}/regress.conf
   "parallel_tuple_cost = 100\n"
   "parallel_setup_cost = 100\n"
   "min_parallel_table_scan_size = 0\n"
-  "min_parallel_index_scan_size = 0\n")
+  "min_parallel_index_scan_size = 0\n"
+  "jit = off\n")
 
 # The extensions of the test database, in the order of their dependencies:
 # the ones the build requires and then mobilitydb

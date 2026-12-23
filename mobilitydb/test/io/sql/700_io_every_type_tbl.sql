@@ -449,6 +449,7 @@ RESET ALL;
 -- Extracted from geo/sql/049_geo_funcs.sql
 -------------------------------------------------------------------------------
 
+\set filename :srcdir '/mobilitydb/test/geo/data/tbl_geom3d_faces_dist.data'
 WITH g(id, geom) AS (VALUES
   (1, geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
   (2, geometry 'Point(2 2)'),
@@ -2998,6 +2999,7 @@ SELECT asText(atGeometry(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 SELECT asText(atGeometry(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Linestring(0 0,3 3)'));
 SELECT asText(atGeometry(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', geometry 'Linestring(0 0,3 3)'));
 SELECT asText(atGeometry(tgeompoint '[Point(0 3)@2001-01-01, Point(1 1)@2001-01-02, Point(3 2)@2001-01-03, Point(0 3)@2001-01-04]', geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))'));
+SELECT asText(atGeometry(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))'), 6);
 SELECT astext(atGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-02, Point(0 3)@2001-01-03, Point(
 3 0)@2001-01-04]', 'Polygon((1 1,2 1,2 2,1 2,1 1))'));
 SELECT asText(atGeometry(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Linestring(0 0,3 3)'));
@@ -4173,7 +4175,7 @@ SELECT th3indexFromMFJSON(regexp_replace(asMFJSON(
 
 WITH ais(mmsi, temp) AS (
   SELECT mmsi,
-    th3indexSeq(array_agg(th3index(latLngToCell(geom, 10), t) ORDER BY t))
+    th3indexSeq(array_agg(th3index(geoToH3Cell(geom, 10), t) ORDER BY t))
   FROM tbl_ais_instant GROUP BY mmsi )
 SELECT count(*) FROM ais WHERE asMFJSON(temp)::jsonb IS NULL;
 -------------------------------------------------------------------------------
@@ -4227,6 +4229,10 @@ SELECT MIN(length(valueN(s, 1)::text)) FROM tbl_jsonbset;
 -------------------------------------------------------------------------------
 
 SELECT jsonbset '{"{\"speed\": 10}"}' ?| ARRAY[]::text[];
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/452_tjsonb.sql
 -------------------------------------------------------------------------------
@@ -4351,6 +4357,10 @@ SELECT asText(jsonpath '$."key with space"') = (jsonpath '$."key with space"')::
 SELECT asText(jsonpathFromText('lax $.a.**{1 to last}'));
 \set VERBOSITY terse
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from json/sql/454_tjsonb_jsonfuncs.sql
@@ -4368,6 +4378,10 @@ SELECT asText(tgeometry(tjsonb '[{"area":"Polygon((0 0,1 0,1 1,0 0))"}@2001-01-0
 SELECT asEWKT(tgeography(tjsonb '[{"area":"Polygon((4 50,5 50,5 51,4 50))"}@2001-01-01, {"area":"Point(4.5 50.5)"}@2001-01-02]', text 'area'));
 \set VERBOSITY sqlstate
 \set VERBOSITY default
+SET timezone = 'UTC';
+SET timezone = 'America/Los_Angeles';
+RESET timezone;
+RESET ALL;
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from npoint/sql/300_npoint.sql
@@ -5018,6 +5032,20 @@ SELECT (SELECT array_agg(comp ORDER BY n) FROM d) AS compressions,
 FROM w;
 DELETE FROM pointcloud_schemas WHERE pcid = 95;
 INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
+  (98, 4326, 'dimensional');
+INSERT INTO pointcloud_dimensions
+    (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
+  VALUES (98, 1, 'X', 'uint8_t', 1, 0), (98, 2, 'Y', 'uint8_t', 1, 0);
+WITH p AS (
+  SELECT pcpatch(98, ARRAY(SELECT v FROM generate_series(0, 99) AS i,
+    LATERAL (VALUES (1, i % 13), (2, 3)) AS d(k, v) ORDER BY i, k)::float[])
+    AS pa)
+SELECT get_byte(asBinary(pa, 'NDR'), 13) AS x_compression,
+  count(*) FILTER (WHERE getX(pointN(pa, i + 1)) <> i % 13) AS wrong
+FROM p, generate_series(0, 99) AS i
+GROUP BY pa;
+DELETE FROM pointcloud_schemas WHERE pcid = 98;
+INSERT INTO pointcloud_schemas (pcid, srid, compression) VALUES
   (97, 4326, 'dimensional');
 INSERT INTO pointcloud_dimensions
     (pcid, dim_no, dim_name, interpretation, dim_scale, dim_offset)
@@ -5107,6 +5135,8 @@ SELECT asText((:iA) #= (:pA));
 SELECT asText((:seqAB) #= (:pA));
 SELECT asText((:iA) #<> (:pB));
 SELECT asText((:seqAB) #<> (:seqAA));
+SELECT asText(tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[0.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]) #= tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[1.0, -2.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]));
+SELECT asText(tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[0.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 0.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]) #= tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2001-01-01 00:00:00'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[1.5, -2.0, 0.0]::float[]), '2001-01-01 00:00:00.000002'::timestamptz)]));
 -------------------------------------------------------------------------------
 -- Extracted from pointcloud/sql/434_tpcpatch_compops.sql
 -------------------------------------------------------------------------------
@@ -5366,6 +5396,8 @@ SELECT asText(round(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'::tgeompoint, 6));
 SELECT asText(round(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'::tgeompoint, 6));
 SELECT asText(round(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'::tgeompoint, 6));
 SELECT asText(round(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05] }'::tgeompoint, 6));
+SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,
+  Pose(Point(0 0 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-03]'), 8);
 SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02]'));
 SELECT asText(pitch(tpose '[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02]'));
 SELECT asText(roll(tpose '[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02]'));
@@ -5399,6 +5431,22 @@ SELECT asText(valueN(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 1));
 SELECT asText(valueN(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', 1));
 SELECT asText(valueN(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', 1));
 SELECT asText(valueN(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', 1));
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(0 0), 1)@2001-01-01 00:00:01, Pose(Point(0 0), -2.2831853071795862)@2001-01-01 00:00:04]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(2 4), 2)@2001-01-01 00:00:02, Pose(Point(4 8), -2.2831853071795862)@2001-01-01 00:00:04, Pose(Point(6 12), -0.28318530717958623)@2001-01-01 00:00:06, Pose(Point(8 16), 1.7168146928204138)@2001-01-01 00:00:08]', 6);
+SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:00.000001, Pose(Point(0 0), 1)@2001-01-01 00:00:00.000002, Pose(Point(0 0), 3)@2001-01-01 00:00:00.000003]', 6);
+WITH t(a) AS (SELECT tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(2 4), 2)@2001-01-01 00:00:02, Pose(Point(4 8), -2.2831853071795862)@2001-01-01 00:00:04, Pose(Point(6 12), -0.28318530717958623)@2001-01-01 00:00:06, Pose(Point(8 16), 1.7168146928204138)@2001-01-01 00:00:08]')
+SELECT tposeFromHexEWKB(asHexEWKB(a)) = a, asHexEWKB(tposeFromHexEWKB(asHexEWKB(a))) = asHexEWKB(a) FROM t;
+SELECT asText(atTime(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), 0)@2001-01-01 00:00:03, Pose(Point(0 0), 3)@2001-01-01 00:00:06]', tstzspan '[2001-01-01 00:00:01, 2001-01-01 00:00:06]'), 6);
+SELECT asText(merge(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:02]', tpose '[Pose(Point(0 0), -1)@2001-01-01 00:00:02, Pose(Point(0 0), 1)@2001-01-01 00:00:04, Pose(Point(0 0), 3)@2001-01-01 00:00:06]'), 6);
+SELECT asText(appendInstant(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -1)@2001-01-01 00:00:02, Pose(Point(0 0), 1)@2001-01-01 00:00:04]', tpose 'Pose(Point(0 0), 3)@2001-01-01 00:00:06'), 6);
+SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00, Pose(Point(0 0), 3.141592653589793)@2001-01-01 00:00:01, Pose(Point(0 0), 0)@2001-01-01 00:00:02]', 6);
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(1 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(2 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(3 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03]', 6);
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -1, 0, 0, 0)@2001-01-01 00:00:04]', 6);
+SELECT asText(tpose '[Pose(Point Z(0 0 0), 0.5, 0.5, 0.5, 0.5)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0, 0, 0.7071067811865476, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), -0.5000000000000001, -0.5000000000000001, 0.5000000000000001, 0.5000000000000001)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865477, -0.7071067811865477, 0, 0)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -0.5000000000000001, -0.5000000000000001, -0.5000000000000001, -0.5000000000000001)@2001-01-01 00:00:04, Pose(Point Z(0 0 0), 0, 0, -0.7071067811865477, -0.7071067811865477)@2001-01-01 00:00:05, Pose(Point Z(0 0 0), 0.5000000000000001, 0.5000000000000001, -0.5000000000000001, -0.5000000000000001)@2001-01-01 00:00:06]', 6);
+WITH t(a) AS (SELECT tpose '[Pose(Point Z(0 0 0), 1, 0, 0, 0)@2001-01-01 00:00:00, Pose(Point Z(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:01, Pose(Point Z(0 0 0), 0, 0, 0, 1)@2001-01-01 00:00:02, Pose(Point Z(0 0 0), -0.7071067811865476, 0, 0, 0.7071067811865476)@2001-01-01 00:00:03, Pose(Point Z(0 0 0), -1, 0, 0, 0)@2001-01-01 00:00:04]')
+SELECT tposeFromHexEWKB(asHexEWKB(a)) = a, asHexEWKB(tposeFromHexEWKB(asHexEWKB(a))) = asHexEWKB(a), numInstants(a) FROM t;
 SELECT asText(startInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(startInstant(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}'));
 SELECT asText(startInstant(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]'));
@@ -5431,6 +5479,15 @@ SELECT asText(atValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', poseset '{"Pose
 SELECT asText(atValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(atValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(atValues(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', poseset '{"Pose(Point(1 1), 0.5)"}'));
+WITH t(tp) AS (SELECT tpose '[Pose(Point(0 0), -2.193779340387185)@2001-01-01 00:00:00, Pose(Point(0 0), 0.9478133132026084)@2001-01-01 00:00:02]')
+SELECT asText(valueAtTimestamp(tp, '2001-01-01 00:00:01'), 6),
+  asText(atValue(tp, valueAtTimestamp(tp, '2001-01-01 00:00:01'))) IS NOT NULL,
+  atValue(tp, pose 'Pose(Point(0 0), -0.62298301359228825)') IS NULL
+FROM t;
+WITH t(tp) AS (SELECT tpose '[Pose(Point(0 0), -1.536001909346121)@2001-01-01 00:00:00, Pose(Point(0 0), -2.299054179077613)@2001-01-01 00:00:02]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
+WITH t(tp) AS (SELECT tpose '[Pose(Point(1 1 1), 0.9976541772363557, 0, 0.06845540623537405, 0)@2001-01-01 00:00:00, Pose(Point(1 1 1), 0.8374520127363257, 0, -0.546510865732674, 0)@2001-01-01 00:00:03]')
+SELECT asText(atValues(tp, set(valueAtTimestamp(tp, '2001-01-01 00:00:01'))), 6) FROM t;
 SELECT asText(minusValues(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03}', poseset '{"Pose(Point(1 1), 0.5)"}'));
 SELECT asText(minusValues(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]', poseset '{"Pose(Point(1 1), 0.5)"}'));
@@ -5852,8 +5909,8 @@ SELECT asEWKT(round(transform(posechain 'SRID=4326;PoseChain(GeodPose(Point(0 0 
 -- Extracted from posechain/sql/550_posechain_tbl.sql
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromEWKT(asEWKT(pc, 17)) <> pc;
-SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromText(asText(pc, 17)), 3812) <> pc;
+SELECT COUNT(*) FROM tbl_posechain WHERE asEWKT(posechainFromEWKT(asEWKT(pc, 17)), 17) <> asEWKT(pc, 17);
+SELECT COUNT(*) FROM tbl_posechain WHERE asText(posechainFromText(asText(pc, 17)), 17) <> asText(pc, 17);
 SELECT COUNT(*) FROM tbl_posechain WHERE SRID(posechainFromText(asText(pc, 17))) <> 0;
 SELECT COUNT(*) FROM tbl_posechain WHERE posechainFromHexEWKB(asHexEWKB(pc)) <> pc;
 SELECT COUNT(*) FROM tbl_posechain WHERE setSRID(posechainFromHexEWKB(asHexWKB(pc)), 3812) <> pc;
@@ -6198,13 +6255,13 @@ FROM (SELECT p, z, tquadbin(p, z) AS c FROM (VALUES
   AS v(p, z)) AS q,
   generate_series(timestamptz '2001-01-01 00:00:30',
     timestamptz '2001-01-01 23:59:30', interval '1 minute') AS t;
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asText(atStbox(tquadbin(quadbinTileToCell(0, 0, 1), timestamptz '2001-01-01'),
@@ -7604,6 +7661,7 @@ SELECT asEWKT(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 2),0)@2001-01-
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03, Pose(Point(5 5),0)@2001-01-04]'));
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0.5)@2001-01-02, Pose(Point(5 5),0.5)@2001-01-03]'));
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1.5 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03]', 1.0, '1 day'));
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/151_trgeo_inout.sql
 -------------------------------------------------------------------------------
@@ -8084,11 +8142,11 @@ FROM (VALUES (true), (false)) t(b);
 SELECT b, asText(ts2cell(tgeogpoint
   'SRID=4326;[Point(-135 -10)@2001-01-01, Point(-91 -0.5)@2001-01-02]', 3, b))
 FROM (VALUES (true), (false)) t(b);
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(geoToS2Cell(geography 'Point(0 0)', 30), timestamptz '2001-01-01'),
   ts2cell(geoToS2Cell(geography 'Point(180 0)', 30),
     timestamptz '2001-01-01')));
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeompoint, 6);

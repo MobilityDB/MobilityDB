@@ -150,13 +150,13 @@ pole being stated at any of them.
   interior and its north and west sides (section 3). The cell around a pole
   is the region between its ring and the pole.
 - **The cell of a position** of a `geometry` or a `tgeompoint` is the cell
-  whose outline holds it: `latLngToCell` of a geometry names it. The
+  whose outline holds it: `geoToH3Cell` of a geometry names it. The
   geodetic cell below parts from the outline in the band of section 4. The
   point below lies 53 km inside the outline of the resolution-0 cell
   `8009fffffffffff` and outside its geodetic cell:
 
   ```sql
-  SELECT latLngToCell(geometry 'SRID=4326;POINT(-0.8367 59.2711)', 0) = h3index '8009fffffffffff',
+  SELECT geoToH3Cell(geometry 'SRID=4326;POINT(-0.8367 59.2711)', 0) = h3index '8009fffffffffff',
     eIntersects(th3index '8009fffffffffff@2001-01-01', geography 'POINT(-0.8367 59.2711)'),
     eDisjoint(th3index '8009fffffffffff@2001-01-01', geography 'POINT(-0.8367 59.2711)');
   -- t | f | t

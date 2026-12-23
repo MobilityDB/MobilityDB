@@ -189,6 +189,24 @@ restrict_double_cmp(const void *a, const void *b)
 }
 
 /**
+ * @brief Return true if a body-frame geometry can be read, so that
+ * #pose_apply_geo places it at every pose
+ * @details The geometry, such as the reference geometry of a temporal rigid
+ * geometry, is one geometry for the whole value, so it is read once, as
+ * #trgeometry_ref_is_convex reads it, rather than at each placement
+ * @return False, with the error the reader raises, where it cannot be read
+ */
+static bool
+trgeometry_ref_reads(const GSERIALIZED *ref)
+{
+  LWGEOM *geom = lwgeom_from_gserialized(ref);
+  if (! geom)
+    return false;
+  lwgeom_free(geom);
+  return true;
+}
+
+/**
  * @brief Return true where a body meets a box only along the borders the box
  * leaves out
  * @details A box of a grid is half-open, `[xmin,xmax) x [ymin,ymax)`, so the
@@ -507,6 +525,8 @@ static bool
 trgeometry_walk_reads(const GSERIALIZED *ref, const LWGEOM *target)
 {
   LWGEOM *body = lwgeom_from_gserialized(ref);
+  if (! body)
+    return false;
   DistRefPoly rp;
   bool result = body->type == POLYGONTYPE &&
     distrefpoly_set(&rp, (const LWPOLY *) body);
@@ -619,6 +639,12 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (ground)
     pfree(ground);
+  /* Every placement below is the reference geometry placed by a pose */
+  if (! trgeometry_ref_reads(ref))
+  {
+    *err = true;
+    return NULL;
+  }
   int spancap = 16, nspans = 0;
   Span *spans = palloc((size_t) spancap * sizeof(Span));
 
@@ -837,6 +863,8 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
   }
 
   LWGEOM *lwgs = lwgeom_from_gserialized(gs);
+  if (! lwgs)
+    return NULL;
   /* A body that holds each pose is restricted by the static intersection of
    * each placement, which reads the holes of the target (#body_meets_target);
    * the clip of a body in linear motion reads the exterior ring of the target
@@ -848,6 +876,15 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
       "Exact spatial restriction of a temporal rigid geometry against a "
       "geometry with interior rings (holes) is not implemented");
     return NULL;
+  }
+
+  /* Bounding box test, as in #trgeometry_restrict_stbox */
+  STBox box1, box2;
+  tspatial_set_stbox(temp, &box1);
+  if (geo_set_stbox(gs, &box2) && ! overlaps_stbox_stbox(&box1, &box2))
+  {
+    lwgeom_free(lwgs);
+    return atfunc ? NULL : temporal_copy(temp);
   }
 
   bool err;
@@ -945,6 +982,14 @@ trgeometry_restrict_stbox(const Temporal *temp, const STBox *box, bool border_in
       "interpolation by a box with Z is not implemented");
     return NULL;
   }
+  /* Bounding box test. The box of the value encloses its body at every
+   * instant, so when the two boxes do not meet the body never enters the box
+   * and the distance to it need not be computed */
+  STBox tempbox;
+  tspatial_set_stbox(temp, &tempbox);
+  if (! overlaps_stbox_stbox(&tempbox, &box1))
+    return atfunc ? NULL : temporal_copy(temp);
+
   /* The box period already carries its temporal-border inclusivity. On the
    * spatial side the box is closed where the upper border is asked for, and
    * half-open where it is not, so that the tiles either side of a grid line
@@ -1031,6 +1076,8 @@ datum_pose_geom_centroid(Datum pose_datum, Datum geom_datum)
 {
   GSERIALIZED *world_geom = pose_apply_geo(DatumGetPoseP(pose_datum),
     DatumGetGserializedP(geom_datum));
+  if (! world_geom)
+    return PointerGetDatum(NULL);
   GSERIALIZED *centroid = geom_centroid(world_geom);
   pfree(world_geom);
   return GserializedPGetDatum(centroid);
@@ -1150,14 +1197,15 @@ trgeometry_body_point_trajectory(const Temporal *temp, const GSERIALIZED *gs)
  * @brief Return the length traversed by the position of the pose of a
  * temporal rigid geometry
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_length()
  */
 double
 trgeometry_length(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
 
   Temporal *tpoint = trgeometry_to_tgeompoint(temp);
   double result = tpoint_length(tpoint, true);
@@ -1334,10 +1382,9 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
      * orientation in the quaternion after them, which turns the body by twice
      * the angle between the two quaternions, the shortest way round */
     turn = ! pose3d_segment_translates(pose_a, pose_b);
-    double sign;
-    double dot = pose3d_quaternion_dot(pose_a->data + 3, pose_b->data + 3,
-      &sign);
-    dtheta = turn ? 2.0 * acos(fmin(dot, 1.0)) : 0.0;
+    double pw, pv[3];
+    dtheta = turn ? 2.0 * pose3d_relative_halfangle(pose_a->data + 3,
+      pose_b->data + 3, &pw, pv, NULL) : 0.0;
     double dx = pose_b->data[0] - pose_a->data[0];
     double dy = pose_b->data[1] - pose_a->data[1];
     double dz = pose_b->data[2] - pose_a->data[2];
@@ -1345,11 +1392,12 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
   }
   else
   {
-    /* The rotation is the shortest way round, so it never exceeds pi */
+    /* The rotation is the one of #posesegm_interpolate, the shorter way
+     * round decided exactly (#angle_step_turns), so it never exceeds pi */
     dtheta = pose_b->data[2] - pose_a->data[2];
-    const double TWOPI = 2.0 * M_PI;
-    while (dtheta > M_PI)  dtheta -= TWOPI;
-    while (dtheta < -M_PI) dtheta += TWOPI;
+    int turns = angle_step_turns(pose_a->data[2], pose_b->data[2]);
+    if (turns != 0)
+      dtheta += 2.0 * M_PI * turns;
     turn = (dtheta != 0.0);
     travel = hypot(pose_b->data[0] - pose_a->data[0],
       pose_b->data[1] - pose_a->data[1]);
@@ -1390,6 +1438,8 @@ static bool
 trgeometry_ref_is_convex(const GSERIALIZED *gs)
 {
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return false;
   bool result = false;
   if (lwgeom->type == POLYGONTYPE && ((LWPOLY *) lwgeom)->nrings == 1)
     result = geom_ring_is_convex(((LWPOLY *) lwgeom)->rings[0]);
@@ -1873,6 +1923,12 @@ trgeometry_placement_array(const Temporal *temp, TrgeoPlacements *pl)
    * the radius is the greatest distance of a vertex from the origin */
   pl->radius = 0.0;
   LWGEOM *ref = lwgeom_from_gserialized(trgeometry_geom_p(temp));
+  if (! ref)
+  {
+    pfree(pl->geoms); pfree(pl->times); pfree(pl->turns); pfree(pl->starts);
+    pfree(insts);
+    return false;
+  }
   bool hasz = MEOS_FLAGS_GET_Z(temp->flags);
   LWPOINTITERATOR *it = lwpointiterator_create(ref);
   POINT4D p;
@@ -2122,21 +2178,22 @@ trgeometry_traversed_area(const Temporal *temp, bool unary_union)
  * geometry of instants holds no body over an interval and has no volume; a
  * body with Z has a body of four dimensions in space and time and is refused
  * @param[in] temp Temporal rigid geometry
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Trgeometry_space_time_volume()
  */
 double
 trgeometry_space_time_volume(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TRGEOMETRY(temp, DBL_MAX);
+  VALIDATE_TRGEOMETRY(temp, -1.0);
   if (! ensure_has_not_Z(temp->temptype, temp->flags))
-    return DBL_MAX;
+    return -1.0;
   if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
     return 0.0;
   double area = geo_area(trgeometry_geom_p(temp), false);
-  if (area == DBL_MAX)
-    return DBL_MAX;
+  if (area < 0.0)
+    return -1.0;
   /* The time the value holds, the sum of the durations of its sequences */
   double duration = 0.0;
   if (temp->subtype == TSEQUENCE)
@@ -2191,6 +2248,8 @@ trgeometry_to_tgeometry(const Temporal *temp)
       ! ensure_nonlinear_interp(temp->flags))
     return NULL;
   const GSERIALIZED *ref = trgeometry_geom_p(temp);
+  if (! trgeometry_ref_reads(ref))
+    return NULL;
   assert(temptype_subtype(temp->subtype));
   if (temp->subtype == TINSTANT)
   {

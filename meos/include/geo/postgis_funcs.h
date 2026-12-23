@@ -60,12 +60,15 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 
 /* Functions borrowed from lwgeom_pg.c */
 
 extern GSERIALIZED* geom_serialize(LWGEOM *lwgeom);
 extern GSERIALIZED* geog_serialize(LWGEOM *lwgeom);
-extern bool ensure_valid_geography(const LWGEOM *geom);
+pg_nodiscard extern bool ensure_valid_geography(const LWGEOM *geom);
+extern bool geom_lwgeom_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  LWGEOM **geom1, LWGEOM **geom2);
 
 /* The cover of a position by a geography polygon, exact on the degrees */
 typedef struct GeogPolyCover GeogPolyCover;
@@ -104,6 +107,8 @@ extern LWGEOM *box2d_to_lwgeom(GBOX *box, int32_t srid);
 
 extern LWGEOM *box3d_to_lwgeom(BOX3D *box);
 
+extern bool gserialized_may_have_arc(const GSERIALIZED *gs);
+extern bool gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box);
 extern bool geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel);
 extern bool geom_intersects3d_intl(const GSERIALIZED *gs1,

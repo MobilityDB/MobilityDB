@@ -1,6 +1,6 @@
 -- The cell cover of a trajectory, th3index(tgeompoint, integer), as a
 -- prefilter: a trajectory that meets a region has a cover that meets the
--- cover of the region, geoToH3IndexSet(geometry, integer), dilated by one ring
+-- cover of the region, geoToH3Set(geometry, integer), dilated by one ring
 -- of cells, gridDisk(h3indexset, 1). Each block builds inputs on which an
 -- argument for this guarantee can fail and answers, over all of them, how
 -- many cases it builds, how many meet the region, so that no block passes
@@ -21,7 +21,7 @@
 -- of about 400 m at headings every 15 degrees; the region is a square of
 -- 1e-6 degree centred on the vertex, which the segment passes through.
 WITH cell(c) AS (
-  SELECT latLngToCell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
+  SELECT geoToH3Cell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
 vertex(v) AS (
   SELECT (dp).geom FROM cell, ST_DumpPoints(ST_ExteriorRing(cellToBoundary(c))) dp
   WHERE (dp).path[1] > 1),
@@ -34,9 +34,9 @@ cases AS (
 SELECT count(*) AS cases,
   count(*) FILTER (WHERE eIntersects(trip, region)) AS meeting,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && geoToH3IndexSet(region, res)) AS exact,
+    getValues(th3index(trip, res)) && geoToH3Set(region, res)) AS exact,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && gridDisk(geoToH3IndexSet(region, res), 1)) AS dilated
+    getValues(th3index(trip, res)) && gridDisk(geoToH3Set(region, res), 1)) AS dilated
 FROM cases;
 
 -------------------------------------------------------------------------------
@@ -48,7 +48,7 @@ FROM cases;
 -- of the edge; the regions are the six neighbours, so a segment on an edge
 -- touches the neighbour across it.
 WITH cell(c) AS (
-  SELECT latLngToCell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
+  SELECT geoToH3Cell(geometry 'SRID=4326;POINT(11.0 55.0)', 9)),
 ring(g) AS (
   SELECT ST_ExteriorRing(cellToBoundary(c)) FROM cell),
 edge(a, b) AS (
@@ -67,9 +67,9 @@ cases AS (
 SELECT count(*) AS cases,
   count(*) FILTER (WHERE eIntersects(trip, region)) AS meeting,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, 9)) && geoToH3IndexSet(region, 9)) AS exact,
+    getValues(th3index(trip, 9)) && geoToH3Set(region, 9)) AS exact,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, 9)) && gridDisk(geoToH3IndexSet(region, 9), 1)) AS dilated
+    getValues(th3index(trip, 9)) && gridDisk(geoToH3Set(region, 9), 1)) AS dilated
 FROM cases;
 
 -------------------------------------------------------------------------------
@@ -92,9 +92,9 @@ cases AS (
 SELECT count(*) AS cases,
   count(*) FILTER (WHERE eIntersects(trip, region)) AS meeting,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && geoToH3IndexSet(region, res)) AS exact,
+    getValues(th3index(trip, res)) && geoToH3Set(region, res)) AS exact,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && gridDisk(geoToH3IndexSet(region, res), 1)) AS dilated
+    getValues(th3index(trip, res)) && gridDisk(geoToH3Set(region, res), 1)) AS dilated
 FROM cases;
 
 -- The cover of the polygon holds only cells that meet it, so no cell lies
@@ -104,7 +104,7 @@ WITH region(g) AS (
     ST_Expand(geometry 'SRID=4326;POINT(11.0 55.0)', 0.010)))
 SELECT count(*) AS cells,
   bool_and(ST_Intersects(cellToBoundary(c), g)) AS every_cell_meets
-FROM region, unnest(getValues(geoToH3IndexSet(g, 9))) AS c;
+FROM region, unnest(getValues(geoToH3Set(g, 9))) AS c;
 
 -------------------------------------------------------------------------------
 -- A narrow part
@@ -126,9 +126,9 @@ cases AS (
 SELECT count(*) AS cases,
   count(*) FILTER (WHERE eIntersects(trip, region)) AS meeting,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && geoToH3IndexSet(region, res)) AS exact,
+    getValues(th3index(trip, res)) && geoToH3Set(region, res)) AS exact,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && gridDisk(geoToH3IndexSet(region, res), 1)) AS dilated
+    getValues(th3index(trip, res)) && gridDisk(geoToH3Set(region, res), 1)) AS dilated
 FROM cases;
 
 WITH strip(g, a, b) AS (
@@ -136,8 +136,8 @@ WITH strip(g, a, b) AS (
   FROM (SELECT geometry 'SRID=4326;POINT(11.00 55.00)' AS a,
     geometry 'SRID=4326;POINT(11.06 55.03)' AS b) ab)
 SELECT count(*) AS samples,
-  bool_and(latLngToCell(ST_LineInterpolatePoint(ST_MakeLine(a, b), i / 1000.0), 10)
-    <@ geoToH3IndexSet(g, 10)) AS axis_covered
+  bool_and(geoToH3Cell(ST_LineInterpolatePoint(ST_MakeLine(a, b), i / 1000.0), 10)
+    <@ geoToH3Set(g, 10)) AS axis_covered
 FROM strip, generate_series(1, 999) AS i;
 
 -------------------------------------------------------------------------------
@@ -147,12 +147,12 @@ FROM strip, generate_series(1, 999) AS i;
 -- The cell of resolution 9 holding the centre of a base pentagon is a
 -- pentagon, since a pentagon keeps its centre at every finer resolution
 SELECT numValues(h3CellToVertexes(
-  latLngToCell(cellToPoint(h3index '8009fffffffffff'), 9))) AS vertexes;
+  geoToH3Cell(cellToPoint(h3index '8009fffffffffff'), 9))) AS vertexes;
 
 -- Its centre and each of its vertices crossed by segments of about 400 m at
 -- headings every 15 degrees
 WITH cell(c) AS (
-  SELECT latLngToCell(cellToPoint(h3index '8009fffffffffff'), 9)),
+  SELECT geoToH3Cell(cellToPoint(h3index '8009fffffffffff'), 9)),
 anchor(v) AS (
   SELECT cellToPoint(c) FROM cell
   UNION ALL
@@ -167,9 +167,9 @@ cases AS (
 SELECT count(*) AS cases,
   count(*) FILTER (WHERE eIntersects(trip, region)) AS meeting,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && geoToH3IndexSet(region, res)) AS exact,
+    getValues(th3index(trip, res)) && geoToH3Set(region, res)) AS exact,
   bool_and(NOT eIntersects(trip, region) OR
-    getValues(th3index(trip, res)) && gridDisk(geoToH3IndexSet(region, res), 1)) AS dilated
+    getValues(th3index(trip, res)) && gridDisk(geoToH3Set(region, res), 1)) AS dilated
 FROM cases;
 
 -------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ cases AS (
       4326) AS region
   FROM covers, generate_series(1, 19) AS i)
 SELECT res, cut, count(*) AS cases,
-  bool_and(cells && gridDisk(geoToH3IndexSet(region, res), 1)) AS dilated
+  bool_and(cells && gridDisk(geoToH3Set(region, res), 1)) AS dilated
 FROM cases
 GROUP BY res, cut
 ORDER BY res, cut;
@@ -307,7 +307,7 @@ SELECT h3indexset '{831c02fffffffff, 871fa44a8ffffff}' %=
 SELECT th3index '[831c02fffffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' %= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
 SELECT th3index '[8a2a1072b59ffff@2001-01-01, 871fa44a8ffffff@2001-01-02]' %= h3indexset '{831c02fffffffff, 871fa44a8ffffff}';
 -- The always examples of the manual (tcell_ever_always_set)
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';

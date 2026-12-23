@@ -76,14 +76,18 @@ struct Pcpoint
  * Validity helpers
  *****************************************************************************/
 
-extern bool ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2);
-extern bool ensure_valid_pcpointset_pcpoint(const Set *s, const Pcpoint *pt);
+pg_nodiscard extern bool ensure_same_pcid_pcpoint(const Pcpoint *pt1, const Pcpoint *pt2);
+pg_nodiscard extern bool ensure_valid_pcpointset_pcpoint(const Set *s, const Pcpoint *pt);
 
 /*****************************************************************************
  * Internal byte-level helpers
  *****************************************************************************/
 
 extern Pcpoint *pcpoint_parse(const char **str, bool end);
+extern uint8_t *pc_hexwkb_scan(const char **str, const char *type_str,
+  int errcode, size_t *size);
+extern bool pc_hexwkb_end(const char **str, const char *type_str,
+  int errcode);
 extern uint8_t pc_wkb_endian(uint8_t variant);
 extern void pc_wkb_int32_flip(uint8_t *ptr);
 extern uint8_t *pcpoint_to_wkb_bytes(const Pcpoint *pt, uint8_t variant,
@@ -103,7 +107,7 @@ extern size_t pcpoint_sortkey_size(const Pcpoint *pt);
 extern uint8_t *pcpoint_sortkey_put(const Pcpoint *pt, uint8_t *out);
 extern double *pcpoint_dims(const Pcpoint *pt, int *count);
 extern PCSCHEMA *pcpoint_schema(const Pcpoint *pt);
-extern bool ensure_finite_pcpoint(const Pcpoint *pt);
+pg_nodiscard extern bool ensure_finite_pcpoint(const Pcpoint *pt);
 
 /*****************************************************************************
  * Accessors and conversion reading a point in a given schema

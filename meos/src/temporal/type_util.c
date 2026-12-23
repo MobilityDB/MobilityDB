@@ -40,6 +40,7 @@
 #include <postgres.h>
 #include <varatt.h>
 #include <common/hashfn.h>
+#include <port/pg_bswap.h>
 #include <utils/float.h>
 #include <utils/timestamp.h>
 #include "utils/varlena.h"
@@ -339,6 +340,26 @@ Datum
 datum2_ne(Datum l, Datum r, MeosType type)
 {
   return BoolGetDatum(datum_ne(l, r, type));
+}
+
+/**
+ * @brief Return a Datum true whatever the values, the comparison of two values
+ * that are one wherever both are defined
+ */
+Datum
+datum2_true(Datum l UNUSED, Datum r UNUSED, MeosType type UNUSED)
+{
+  return BoolGetDatum(true);
+}
+
+/**
+ * @brief Return a Datum false whatever the values, the comparison of two
+ * values that are never one
+ */
+Datum
+datum2_false(Datum l UNUSED, Datum r UNUSED, MeosType type UNUSED)
+{
+  return BoolGetDatum(false);
 }
 
 /**
@@ -859,11 +880,17 @@ datum_sortkey_len(Datum d, MeosType type)
 void
 sortkey_put_uint64(uint64 v, int nbytes, uint8_t *out)
 {
-  for (int i = nbytes - 1; i >= 0; i--)
-  {
-    out[i] = v & 0xFF;
-    v >>= 8;
-  }
+  assert(nbytes >= 1 && nbytes <= 8);
+  /* The low bytes moved to the top and stored most significant first, as
+   * #pq_sendint64 stores an integer through #pg_hton64 */
+  uint64 be = pg_hton64(v << (8 * (8 - nbytes)));
+  /* The widths of the keys of a float and of a count are copied in one store */
+  if (nbytes == 8)
+    memcpy(out, &be, 8);
+  else if (nbytes == 4)
+    memcpy(out, &be, 4);
+  else
+    memcpy(out, &be, (size_t) nbytes);
 }
 
 /**

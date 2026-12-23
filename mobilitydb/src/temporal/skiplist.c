@@ -80,7 +80,7 @@ PG_FUNCTION_INFO_V1(Taggstate_serialize);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Serialize the state value
- * @sqlfn taggstate_serialize()
+ * @sqlfn temporalAggSerialize()
  * @sqlaggfn merge(), tAnd(), tAvg(), tCentroid(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wAvg(), wCount(), wMax(), wMin(), wSum()
  */
 Datum
@@ -103,7 +103,7 @@ PG_FUNCTION_INFO_V1(Taggstate_deserialize);
 /**
  * @ingroup mobilitydb_temporal_agg
  * @brief Deserialize the state value
- * @sqlfn taggstate_deserialize()
+ * @sqlfn temporalAggDeserialize()
  * @sqlaggfn merge(), tAnd(), tAvg(), tCentroid(), tCount(), tMax(), tMin(), tOr(), tSum(), tDensity(), tNumPoints(), wAvg(), wCount(), wMax(), wMin(), wSum()
  */
 Datum

@@ -118,6 +118,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal_geo.h>
 #include <meos_cbuffer.h>
 
 /* The number of errors raised since the last case */
@@ -739,7 +740,7 @@ int main(void)
   /* Two sequences touching only at an exclusive bound share no time */
   pairs++;
   pair_entry("[POINT(0 0)@2001-01-01, POINT(1 0)@2001-01-02)",
-    "[POINT(5 0)@2001-01-02, POINT(6 0)@2001-01-03]", DBL_MAX, 10.0, -1, -1);
+    "[POINT(5 0)@2001-01-02, POINT(6 0)@2001-01-03]", -1.0, 10.0, -1, -1);
   printf("%d pairs of moving points answered over continuous time\n", pairs);
 
   /* Two static geometries of straight edges: two points beyond the range of a
@@ -940,7 +941,7 @@ int main(void)
   /* A point moving from (0, 0) to (2, 0) over three microseconds passes
    * nearest the end (1, 0) of a segment at 1.5 microseconds, an instant the
    * temporal distance dates as the crossings of the temporal types are, at
-   * the microsecond below it */
+   * the nearest microsecond, the tie going to the even one */
   {
     Temporal *temp = tgeompoint_in("[POINT(0 0)@2001-01-01 00:00:00, "
       "POINT(2 0)@2001-01-01 00:00:00.000003]");
@@ -951,7 +952,7 @@ int main(void)
     int count;
     TimestampTz *times = temporal_timestamps(dist, &count);
     assert(count == 3);
-    assert(times[1] == timestamptz_in("2001-01-01 00:00:00.000001", -1));
+    assert(times[1] == timestamptz_in("2001-01-01 00:00:00.000002", -1));
     free(times); free(dist); free(gs); free(temp);
   }
   printf("1 turning instant of a temporal distance dated as a crossing\n");

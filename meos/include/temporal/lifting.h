@@ -140,13 +140,13 @@ typedef struct
                                  strictly inside a segment, when the turning
                                  point function dates it at an instant at which
                                  the predicate need not hold; NULL where it
-                                 holds at every turning point */
+                                 holds at every turning point @nullable */
   tpfunc_temp_inside tpfn_inside; /**< Ever or always semantics of the
                                  predicate strictly inside a segment of two
                                  temporal types, decided over continuous time,
                                  which the ever and always walk reads in place
                                  of the turning point function; NULL where the
-                                 turning point function decides it */
+                                 turning point function decides it @nullable */
 } LiftedFunctionInfo;
 
 /*****************************************************************************/
@@ -200,6 +200,8 @@ extern bool *lfunc_set_bool(const Set *set, LiftedFunctionInfo *lfinfo,
 extern void *lifting_result(void *result, int last_errno);
 extern int lifting_result_int(int result, int last_errno);
 extern double distance_result(double result, int last_errno);
+extern int distance_result_int(int result, int last_errno);
+extern int64 distance_result_bigint(int64 result, int last_errno);
 
 /*****************************************************************************/
 

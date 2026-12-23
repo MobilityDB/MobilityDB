@@ -64,8 +64,8 @@ CREATE AGGREGATE wMin(tint, interval) (
   COMBINEFUNC = wMinCombine,
   FINALFUNC = wMinFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wMaxFinal(internal, tint, interval)
@@ -78,8 +78,8 @@ CREATE AGGREGATE wMax(tint, interval) (
   COMBINEFUNC = wMaxCombine,
   FINALFUNC = wMaxFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wSumFinal(internal, tint, interval)
@@ -92,8 +92,8 @@ CREATE AGGREGATE wSum(tint, interval) (
   COMBINEFUNC = wSumCombine,
   FINALFUNC = wSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wCountFinal(internal, tint, interval)
@@ -106,8 +106,8 @@ CREATE AGGREGATE wCount(tint, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wAvgFinal(internal, tint, interval)
@@ -120,8 +120,8 @@ CREATE AGGREGATE wAvg(tint, interval) (
   COMBINEFUNC = wAvgCombine,
   FINALFUNC = wAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -159,8 +159,8 @@ CREATE AGGREGATE wMin(tbigint, interval) (
   COMBINEFUNC = wMinCombine,
   FINALFUNC = wMinFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wMaxFinal(internal, tbigint, interval)
@@ -173,8 +173,8 @@ CREATE AGGREGATE wMax(tbigint, interval) (
   COMBINEFUNC = wMaxCombine,
   FINALFUNC = wMaxFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wSumFinal(internal, tbigint, interval)
@@ -187,8 +187,8 @@ CREATE AGGREGATE wSum(tbigint, interval) (
   COMBINEFUNC = wSumCombine,
   FINALFUNC = wSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wCountFinal(internal, tbigint, interval)
@@ -201,8 +201,8 @@ CREATE AGGREGATE wCount(tbigint, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wAvgFinal(internal, tbigint, interval)
@@ -215,8 +215,8 @@ CREATE AGGREGATE wAvg(tbigint, interval) (
   COMBINEFUNC = wAvgCombine,
   FINALFUNC = wAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 
@@ -254,8 +254,8 @@ CREATE AGGREGATE wMin(tfloat, interval) (
   COMBINEFUNC = wMinCombine,
   FINALFUNC = wMinFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wMaxFinal(internal, tfloat, interval)
@@ -268,8 +268,8 @@ CREATE AGGREGATE wMax(tfloat, interval) (
   COMBINEFUNC = wMaxCombine,
   FINALFUNC = wMaxFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wSumFinal(internal, tfloat, interval)
@@ -282,8 +282,8 @@ CREATE AGGREGATE wSum(tfloat, interval) (
   COMBINEFUNC = wSumCombine,
   FINALFUNC = wSumFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wCountFinal(internal, tfloat, interval)
@@ -296,8 +296,8 @@ CREATE AGGREGATE wCount(tfloat, interval) (
   COMBINEFUNC = wCountCombine,
   FINALFUNC = wCountFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 CREATE FUNCTION wAvgFinal(internal, tfloat, interval)
@@ -310,8 +310,8 @@ CREATE AGGREGATE wAvg(tfloat, interval) (
   COMBINEFUNC = wAvgCombine,
   FINALFUNC = wAvgFinal,
   FINALFUNC_EXTRA,
-  SERIALFUNC = taggstate_serialize,
-  DESERIALFUNC = taggstate_deserialize,
+  SERIALFUNC = temporalAggSerialize,
+  DESERIALFUNC = temporalAggDeserialize,
   PARALLEL = SAFE
 );
 

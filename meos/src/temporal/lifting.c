@@ -349,9 +349,9 @@ lifting_result_int(int result, int last_errno)
  * @brief Return a distance read from a temporal distance, or -1.0 when the
  * temporal distance raised an error
  * @details A temporal distance is NULL both where the operands share no time,
- * which the caller answers with @p DBL_MAX, and where it raises an error,
- * which the error number set since #meos_errno_reset tells apart
- * @param[in] result Distance, @p DBL_MAX where the temporal distance is NULL
+ * which the caller answers with -1.0, and where it raises an error, which
+ * the error number set since #meos_errno_reset tells apart
+ * @param[in] result Distance, -1.0 where the temporal distance is NULL
  * @param[in] last_errno Error number found on entry, returned by
  * #meos_errno_reset
  */
@@ -360,6 +360,40 @@ distance_result(double result, int last_errno)
 {
   if (meos_errno())
     return -1.0;
+  meos_errno_restore(last_errno);
+  return result;
+}
+
+/**
+ * @brief Return an integer distance, or -1 when the computation of the
+ * distance raised an error
+ * @param[in] result Distance, -1 where the operands share no time
+ * @param[in] last_errno Error number found on entry, returned by
+ * #meos_errno_reset
+ * @note See #distance_result
+ */
+int
+distance_result_int(int result, int last_errno)
+{
+  if (meos_errno())
+    return -1;
+  meos_errno_restore(last_errno);
+  return result;
+}
+
+/**
+ * @brief Return a big integer distance, or -1 when the computation of the
+ * distance raised an error
+ * @param[in] result Distance, -1 where the operands share no time
+ * @param[in] last_errno Error number found on entry, returned by
+ * #meos_errno_reset
+ * @note See #distance_result
+ */
+int64
+distance_result_bigint(int64 result, int last_errno)
+{
+  if (meos_errno())
+    return -1;
   meos_errno_restore(last_errno);
   return result;
 }
@@ -608,9 +642,9 @@ TInstant *
 tfunc_tinstant(const TInstant *inst, LiftedFunctionInfo *lfinfo)
 {
   Datum resvalue = lfunc_base(tinstant_value_p(inst), lfinfo);
-#if JSON
   MeosType basetype = temptype_basetype(lfinfo->restype);
   bool typbyval = basetype_byvalue(basetype);
+#if JSON
   /* If we must check NULLs, check if the resulting value is an error or a
      NULL pointer */
   if (lfinfo->resnull &&
@@ -623,6 +657,10 @@ tfunc_tinstant(const TInstant *inst, LiftedFunctionInfo *lfinfo)
       PointerGetDatum(pg_json_in(str)) : PointerGetDatum(pg_jsonb_in(str));
   }
 #endif /* JSON */
+  /* A function whose result is passed by reference answers NULL with the
+   * error set where it cannot answer */
+  if (! typbyval && ! resvalue)
+    return NULL;
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -1017,6 +1055,14 @@ tfunc_tpointseq(const TSequence *seq, LiftedFunctionInfo *lfinfo,
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
     GSERIALIZED *gs = DatumGetGserializedP(lfunc_base(tinstant_value_p(inst),
       lfinfo));
+    if (! gs)
+    {
+      if (block)
+        pfree(block);
+      pfree(instants);
+      *done = true;
+      return NULL;
+    }
     POINT4D p;
     bool hasz_i = (bool) gserialized_has_z(gs);
     bool ok = gserialized_get_type(gs) == POINTTYPE &&
@@ -1089,10 +1135,13 @@ tfunc_tpointseq(const TSequence *seq, LiftedFunctionInfo *lfinfo,
     MEOS_FLAGS_SET_X(flags, true); MEOS_FLAGS_SET_T(flags, true);
     MEOS_FLAGS_SET_X(flags_mis, true); MEOS_FLAGS_SET_T(flags_mis, true);
     MEOS_FLAGS_SET_Z(flags, hasz); MEOS_FLAGS_SET_Z(flags_mis, hasz_mis);
-    if (ensure_same_srid(srid, srid_mis))
-      ensure_same_dimensionality(flags, flags_mis);
+    bool raised = ! ensure_same_srid(srid, srid_mis) ||
+      ! ensure_same_dimensionality(flags, flags_mis);
     pfree(block); pfree(instants);
     *done = true;
+    if (! raised)
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+        "Two instants found apart differ in neither SRID nor dimensionality");
     return NULL;
   }
   TSequence *result = tsequence_make_exp1(instants, count, count,
@@ -2497,15 +2546,12 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       {
         tpvalue1 = tsegment_value_at_timestamptz(startvalue1, endvalue1,
           start1->temptype, start1->t, end1->t, tpt1);
-        /* Two segments take one value at their crossing, which the function
-         * reads. The values interpolated at the microsecond dating it differ
-         * by their rounding for two float segments, and two point segments
-         * construct two points apart by their rounding where the meeting
-         * falls between two microseconds, a meeting their intersection
-         * decides (#tgeompointsegm_meet, #tgeogpointsegm_intersection) */
+        /* Two segments take one value at a crossing their intersection
+         * decides, which the function reads; the values interpolated at the
+         * microsecond dating it differ by their rounding
+         * (#tsegment_meet_decided) */
         tpvalue2 = (! lfinfo->tpfn_temp &&
-            (start1->temptype == T_TFLOAT ||
-             tpoint_type(start1->temptype))) ?
+            tsegment_meet_decided(start1->temptype)) ?
           datum_copy(tpvalue1, basetype) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start1->temptype, start1->t, end1->t, tpt1);
@@ -4072,13 +4118,13 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
           continue;
         Datum tpvalue1 = tsegment_value_at_timestamptz(startvalue1, endvalue1,
           start1->temptype, start1->t, end1->t, tpts[k]);
-        /* Two point segments meeting at the crossing construct two points
-         * apart by their rounding where the meeting falls between two
-         * microseconds; the crossing is a meeting their intersection
-         * decides (#tgeompointsegm_meet, #tgeogpointsegm_intersection), so
-         * the function reads the one point they meet at */
+        /* Two segments take one value at a crossing their intersection
+         * decides, which the function reads; the values interpolated at the
+         * microsecond dating it differ by their rounding
+         * (#tsegment_meet_decided) */
         Datum tpvalue2 =
-          (! lfinfo->tpfn_temp && tpoint_type(start1->temptype)) ?
+          (! lfinfo->tpfn_temp &&
+           tsegment_meet_decided(start1->temptype)) ?
           datum_copy(tpvalue1, temptype_basetype(seq1->temptype)) :
           tsegment_value_at_timestamptz(startvalue2, endvalue2,
             start2->temptype, start2->t, end2->t, tpts[k]);

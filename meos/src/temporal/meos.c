@@ -38,6 +38,7 @@
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <miscadmin.h> /* For DateStyle, DateOrder, and IntervalStyle */
 #include <common/pg_prng.h>
 #include <utils/formatting.h>
 #include <utils/jsonb.h>
@@ -57,6 +58,7 @@
 #include "temporal/type_util.h"
 #if POINTCLOUD
   #include <meos_pointcloud.h>
+  #include "pointcloud/meos_schema_hook.h"
 #endif
 
 /***************************************************************************
@@ -205,41 +207,61 @@ meos_proj_get_context(void)
   return MEOS_PJ_CONTEXT;
 }
 
+/*****************************************************************************
+ * liblwgeom message handlers
+ *****************************************************************************/
+
+/* Bound for a formatted liblwgeom message, matching liblwgeom's own
+ * LW_MSG_MAXLEN, which is file-scope in lwutil.c and so not shared. */
+#define MEOS_LW_MSG_MAXLEN 256
+
+/**
+ * @brief Report a liblwgeom error through the MEOS error channel
+ * @details liblwgeom reports through a handler the embedder installs, and a
+ * PostgreSQL backend installs one in @c mobilitydb_init that raises. A
+ * standalone MEOS program installs none, so liblwgeom keeps its own default,
+ * which writes the message to @c stderr and ends the process — the message
+ * reaches the caller with no error code, and a host that meant to catch it
+ * never gets the chance.
+ * @note The error reaches the caller the way every other MEOS error does: the
+ * installed error handler decides what follows. The default one ends the
+ * process on @p ERROR, so a standalone program behaves as liblwgeom's own
+ * default does. A host that installed the no-exit handler regains control with
+ * @c meos_errno() set, which is what that handler exists to promise — a foreign
+ * thread in a JVM (JNR-FFI on Spark or JMEOS) keeps its process.
+ * #meos_initialize_pointcloud and #meos_initialize_raster install it for the
+ * point cloud library and the raster core too.
+ */
+void
+meos_lwerror_handler(const char *fmt, va_list ap)
+{
+  char msg[MEOS_LW_MSG_MAXLEN + 1];
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  msg[MEOS_LW_MSG_MAXLEN] = '\0';
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "%s", msg);
+}
+
+/**
+ * @brief Report a liblwgeom notice through the MEOS error channel
+ * @details A notice is advisory and accompanies an answer, so this handler
+ * reports it at level @p NOTICE with no error code, as the backend's #pg_notice
+ * (mobilitydb/src/geo/tgeo.c) and PostGIS's own report it, and returns as
+ * liblwgeom expects. The error number is left as it is.
+ * #meos_initialize_pointcloud and #meos_initialize_raster install it for the
+ * warnings of the point cloud library and the raster core too.
+ */
+void
+meos_lwnotice_handler(const char *fmt, va_list ap)
+{
+  char msg[MEOS_LW_MSG_MAXLEN + 1];
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  msg[MEOS_LW_MSG_MAXLEN] = '\0';
+  meos_error(NOTICE, MEOS_SUCCESS, "%s", msg);
+}
+
 /*****************************************************************************/
 #if MEOS
 /*****************************************************************************/
-
-/* Definitions taken from miscadmin.h */
-
-/* valid DateStyle values */
-#define USE_POSTGRES_DATES 0
-#define USE_ISO_DATES      1
-#define USE_SQL_DATES      2
-#define USE_GERMAN_DATES   3
-#define USE_XSD_DATES      4
-
-/* valid DateOrder values taken */
-#define DATEORDER_YMD      0
-#define DATEORDER_DMY      1
-#define DATEORDER_MDY      2
-
-/*
- * IntervalStyles
- *   INTSTYLE_POSTGRES           Like Postgres < 8.4 when DateStyle = 'iso'
- *   INTSTYLE_POSTGRES_VERBOSE   Like Postgres < 8.4 when DateStyle != 'iso'
- *   INTSTYLE_SQL_STANDARD       SQL standard interval literals
- *   INTSTYLE_ISO_8601           ISO-8601-basic formatted intervals
- */
-#define INTSTYLE_POSTGRES          0
-#define INTSTYLE_POSTGRES_VERBOSE  1
-#define INTSTYLE_SQL_STANDARD      2
-#define INTSTYLE_ISO_8601          3
-
-/* Global variables with default definitions taken from globals.c */
-
-int DateStyle = USE_ISO_DATES;
-int DateOrder = DATEORDER_MDY;
-int IntervalStyle = INTSTYLE_POSTGRES;
 
 /***************************************************************************
  * Definitions taken from pg_regress.h/c
@@ -633,56 +655,6 @@ meos_get_intervalstyle(size_t *size_out)
 
 /*****************************************************************************/
 
-/*****************************************************************************
- * liblwgeom message handlers
- *****************************************************************************/
-
-/* Bound for a formatted liblwgeom message, matching liblwgeom's own
- * LW_MSG_MAXLEN, which is file-scope in lwutil.c and so not shared. */
-#define MEOS_LW_MSG_MAXLEN 256
-
-/**
- * @brief Report a liblwgeom error through the MEOS error channel
- * @details liblwgeom reports through a handler the embedder installs, and a
- * PostgreSQL backend installs one in @c mobilitydb_init that raises. A
- * standalone MEOS program installs none, so liblwgeom keeps its own default,
- * which writes the message to @c stderr and ends the process — the message
- * reaches the caller with no error code, and a host that meant to catch it
- * never gets the chance.
- * @note The error reaches the caller the way every other MEOS error does: the
- * installed error handler decides what follows. The default one ends the
- * process on @p ERROR, so a standalone program behaves as liblwgeom's own
- * default does. A host that installed the no-exit handler regains control with
- * @c meos_errno() set, which is what that handler exists to promise — a foreign
- * thread in a JVM (JNR-FFI on Spark or JMEOS) keeps its process.
- */
-static void
-meos_lwerror_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_LW_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_LW_MSG_MAXLEN] = '\0';
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "%s", msg);
-}
-
-/**
- * @brief Report a liblwgeom notice through the MEOS error channel
- * @details A notice is advisory and accompanies an answer, so this handler
- * reports it at level @p NOTICE with no error code, as the backend's #pg_notice
- * (mobilitydb/src/geo/tgeo.c) and PostGIS's own report it, and returns as
- * liblwgeom expects. The error number is left as it is.
- */
-static void
-meos_lwnotice_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_LW_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_LW_MSG_MAXLEN] = '\0';
-  meos_error(NOTICE, MEOS_SUCCESS, "%s", msg);
-}
-
-/*****************************************************************************/
-
 extern void init_database_collation(void);
 #if RASTER
 extern void meos_initialize_raster(void);
@@ -754,7 +726,7 @@ meos_finalize(void)
 #endif
 #if POINTCLOUD
   /* Free the schemas the pointcloud schema cache of this thread holds */
-  meos_pc_schema_clear();
+  pcschema_destroy_cache();
 #endif
   /* Finalize PROJ */
   proj_finalize();

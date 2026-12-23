@@ -425,7 +425,7 @@ cbufferarr_as_ewkt(const Cbuffer **cbarr, int count, int maxdd)
  * @csqlfn #Cbuffer_recv(), #Cbuffer_from_wkb()
  */
 Cbuffer *
-cbuffer_from_wkb(const uint8_t *wkb, size_t size)
+cbuffer_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -459,8 +459,8 @@ cbuffer_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Cbuffer_send(), #Cbuffer_as_wkb()
  */
-uint8_t *
-cbuffer_as_wkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+uint8 *
+cbuffer_as_wkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -477,7 +477,7 @@ cbuffer_as_wkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @csqlfn #Cbuffer_as_hexwkb()
  */
 char *
-cbuffer_as_hexwkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+cbuffer_as_hexwkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -495,8 +495,8 @@ cbuffer_as_hexwkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Cbuffer_as_ewkb()
  */
-uint8_t *
-cbuffer_as_ewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+uint8 *
+cbuffer_as_ewkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -515,7 +515,7 @@ cbuffer_as_ewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
  * @csqlfn #Cbuffer_as_hexewkb()
  */
 char *
-cbuffer_as_hexewkb(const Cbuffer *cb, uint8_t variant, size_t *size_out)
+cbuffer_as_hexewkb(const Cbuffer *cb, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -669,9 +669,9 @@ geom_to_cbuffer(const GSERIALIZED *gs)
   if (type == POINTTYPE)
     return cbuffer_make(gs, 0.0);
 
-  /* A curve polygon that is a circle carries its centre and its radius
-   * exactly; one that bounds any other shape is read like any other geometry,
-   * by the circle that encloses it */
+  /* A curve polygon that is a circle carries the ends of a diameter, whose
+   * circle it is; one that bounds any other shape is read like any other
+   * geometry, by the circle that encloses it */
   GSERIALIZED *gscenter;
   double radius;
   if (circle_type(gs))
@@ -681,22 +681,20 @@ geom_to_cbuffer(const GSERIALIZED *gs)
     LWLINE *ring = (LWLINE *) poly->rings[0];
     const POINT2D *p1 = getPoint2d_cp(ring->points, 0);
     const POINT2D *p2 = getPoint2d_cp(ring->points, 1);
-    /* The two points are the ends of a diameter, so the centre is halfway
-     * between them and the radius is half of what separates them. Both are
-     * computed from the halves of the coordinates, which are exact: the
-     * centre is the sum of two halves, rounded once, and neither the centre
-     * nor the radius overflows where the diameter exceeds the largest
-     * double */
-    double x = p1->x * 0.5 + p2->x * 0.5;
-    double y = p1->y * 0.5 + p2->y * 0.5;
-    radius = hypot(p2->x * 0.5 - p1->x * 0.5, p2->y * 0.5 - p1->y * 0.5);
-    LWGEOM *center = (LWGEOM *) lwpoint_make2d(srid, x, y);
+    /* The two points are the ends of a diameter: the centre and the radius
+     * are those of the circle on it, each the double nearest its exact
+     * value (#mec_diameter) */
+    POINT2D c;
+    mec_diameter(p1, p2, &c, &radius);
+    LWGEOM *center = (LWGEOM *) lwpoint_make2d(srid, c.x, c.y);
     gscenter = geom_serialize(center);
     lwgeom_free((LWGEOM *) poly); lwgeom_free(center); 
   }
   else
   {
     gscenter = geom_minimum_bounding_radius(gs, &radius);
+    if (! gscenter)
+      return NULL;
   }
   Cbuffer *result = cbuffer_make(gscenter, radius);
   pfree(gscenter);
@@ -843,6 +841,22 @@ cbuffer_point2d_p(const Cbuffer *cb)
 }
 
 /**
+ * @brief Return in the last arguments the centre and the radius of a
+ * circular buffer, its disc
+ * @details The disc form of #cbuffer_point2d_p, in the shape in which the
+ * distance engine reads the disc of an instant (#DistInstDisc)
+ * @param[in] cb Circular buffer
+ * @param[out] x,y Centre
+ * @param[out] r Radius
+ */
+void
+cbuffer_disc(const Cbuffer *cb, double *x, double *y, double *r)
+{
+  assert(cb); assert(x); assert(y); assert(r);
+  *x = cb->x; *y = cb->y; *r = cb->radius;
+}
+
+/**
  * @ingroup meos_cbuffer_base_accessor
  * @brief Return a copy of the point of a circular buffer
  * @param[in] cb Circular buffer
@@ -861,13 +875,14 @@ cbuffer_point(const Cbuffer *cb)
  * @brief Return the radius of a circular buffer
  * @param[in] cb Circular buffer
  * @csqlfn #Cbuffer_radius()
- * @errval DBL_MAX
+ * @note A radius is never negative, so -1.0 states an error
+ * @errval -1.0
  */
 double
 cbuffer_radius(const Cbuffer *cb)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(cb, DBL_MAX);
+  VALIDATE_NOT_NULL(cb, -1.0);
   return cb->radius;
 }
 
@@ -970,9 +985,10 @@ cbufferarr_round(const Cbuffer **cbarr, int count, int maxdd)
  * @ingroup meos_cbuffer_base_srid
  * @brief Return the SRID of a circular buffer
  * @param[in] cb Circular buffer
+ * @errval SRID_INVALID
  * @csqlfn #Cbuffer_srid()
  */
-int32_t
+int32
 cbuffer_srid(const Cbuffer *cb)
 {
   /* Ensure the validity of the arguments */
@@ -1004,7 +1020,7 @@ cbuffer_set_srid_intl(Cbuffer *cb, int32_t srid)
  * @csqlfn #Cbuffer_set_srid()
  */
 Cbuffer *
-cbuffer_set_srid(const Cbuffer *cb, int32_t srid)
+cbuffer_set_srid(const Cbuffer *cb, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL);
@@ -1028,7 +1044,7 @@ cbuffer_set_srid(const Cbuffer *cb, int32_t srid)
  * @param[in] srid_to Target SRID, may be `SRID_UNKNOWN` for a pipeline
  * @param[in] pj Information about the transformation
  */
-static bool
+pg_nodiscard static bool
 ensure_cbuffer_transf_planar(int32_t srid_to, const LWPROJ *pj)
 {
   bool latlong;
@@ -1086,7 +1102,7 @@ cbuffer_transf_pj(const Cbuffer *cb, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Cbuffer_transform()
  */
 Cbuffer *
-cbuffer_transform(const Cbuffer *cb, int32_t srid_to)
+cbuffer_transform(const Cbuffer *cb, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL);
@@ -1119,7 +1135,7 @@ cbuffer_transform(const Cbuffer *cb, int32_t srid_to)
  */
 Cbuffer *
 cbuffer_transform_pipeline(const Cbuffer *cb, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(cb, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -1273,6 +1289,10 @@ cbuffer_geo_distance(const Cbuffer *cb, const GSERIALIZED *gs)
  * circular buffer at rest reads (#dist_segm_nad, as #nad_tcbuffer_geo answers
  * an instant). A geometry with no edge decomposition is measured against the
  * geometry of the disc.
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_cbuffer_geo() #Distance_geo_cbuffer()
  */
@@ -1285,6 +1305,8 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   if (FLAGS_GET_Z(gs->gflags))
   {
     GSERIALIZED *flat = geo_force2d_intl(gs);
+    if (! flat)
+      return -1.0;
     double result = distance_cbuffer_geo(cb, flat);
     pfree(flat);
     return result;
@@ -1295,7 +1317,7 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   double result = cbuffer_geo_distance(cb, gs);
   /* A distance of finite operands can exceed the largest double
@@ -1309,6 +1331,7 @@ distance_cbuffer_geo(const Cbuffer *cb, const GSERIALIZED *gs)
  * @ingroup meos_cbuffer_base_dist
  * @brief Return the distance between a circular buffer and a spatiotemporal box
  * @errval -1.0
+ * @csqlfn #NAD_cbuffer_stbox() #NAD_stbox_cbuffer()
  */
 double
 distance_cbuffer_stbox(const Cbuffer *cb, const STBox *bbox)

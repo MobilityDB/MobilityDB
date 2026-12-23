@@ -1055,6 +1055,9 @@
 					<para><link linkend="geo_srid"><varname>SRID</varname>, <varname>setSRID</varname></link>: Return or set the spatial reference identifier of a geometry or a geography</para>
 				</listitem>
 				<listitem>
+					<para><link linkend="geo_srsSRID"><varname>srsSRID</varname>, <varname>sridSRS</varname></link>: Return the SRID of a coordinate reference system from its name, or the name of the coordinate reference system of an SRID</para>
+				</listitem>
+				<listitem>
 					<para><link linkend="geo_memsize"><varname>memSize</varname></link>: Return the size in bytes of a geometry or a geography</para>
 				</listitem>
 				<listitem>
@@ -1951,7 +1954,7 @@
 						<para><link linkend="pose_geopose_frames_fn"><varname>geoPoseFrames</varname></link>: Return every frame the standard and the encoders name</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or <varname>NULL</varname> if the frame is parametric (LTP, BODY)</para>
+						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Return the SRID of a frame MEOS registers, or 0 if the frame is parametric (LTP, BODY)</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="pose_geopose_frame_name"><varname>geoPoseFrameName</varname></link>: Return the human-readable name of a frame MEOS registers</para>
@@ -2831,7 +2834,7 @@
 					<para><link linkend="trgeometry_ever_always_overlaps"><varname>?&amp;&amp;</varname>, <varname>%&amp;&amp;</varname></link>: Ever and always overlaps</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_tcomp"><varname>%=</varname>, <varname>%&lt;&gt;</varname></link>: Temporal comparisons</para>
+					<para><link linkend="trgeometry_tcomp"><varname>#=</varname>, <varname>#&lt;&gt;</varname></link>: Temporal comparisons</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -3350,10 +3353,10 @@
 			<title>Static Geometry Coverage</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tcell_latLngToCell"><varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Return the cell of a grid that contains a point geometry at the given resolution</para>
+					<para><link linkend="tcell_geoToH3Cell"><varname>geoToH3Cell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Return the cell of a grid that contains a point geometry at the given resolution</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_geoToH3IndexSet"><varname>cellset</varname>, <varname>geoToH3IndexSet</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2CellSet</varname></link>: Return the set of cells of a grid covering a geometry at the given resolution</para>
+					<para><link linkend="tcell_geoToH3Set"><varname>cellset</varname>, <varname>geoToH3Set</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2Set</varname></link>: Return the set of cells of a grid covering a geometry at the given resolution</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_ever_always_set"><varname>eEqual</varname>, <varname>aEqual</varname></link>: Return whether a temporal cell trajectory ever (always) takes one of the cells in a cell set</para>
@@ -3564,7 +3567,7 @@
 					<para><link linkend="tcell_h3_is_valid_vertex"><varname>isValidVertex</varname></link>: Return a temporal boolean stating at each instant whether the value is a valid H3 vertex</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_h3_grid_distance"><varname>&lt;-&gt;</varname></link>: Return the temporal grid-hop distance (number of single-cell steps) between two temporal cells</para>
+					<para><link linkend="tcell_h3_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid-hop distance (number of single-cell steps) between two temporal cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_h3_cell_to_local_ij"><varname>th3CellToLocalIj</varname>, <varname>th3LocalIjToCell</varname></link>: Convert between a temporal cell and a temporal local (I, J) coordinate pair relative to an origin temporal cell</para>
@@ -3584,7 +3587,7 @@
 					<para><link linkend="tcell_quadbin_cell_to_quadkey"><varname>quadbinCellToQuadkey</varname>, <varname>tquadbinCellToQuadkey</varname></link>: Emit the base-4 slippy-tile quadkey string of a cell</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_quadbin_grid_distance"><varname>tquadbinGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal QUADBIN cells</para>
+					<para><link linkend="tcell_quadbin_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal QUADBIN cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_quadbin_cell_to_tile"><varname>quadbinCellToTile</varname></link>: Decompose a cell back into its tile coordinate triple, returned as an integer array holding x, then y, then z</para>
@@ -3604,7 +3607,7 @@
 					<para><link linkend="tcell_s2_token"><varname>s2CellToToken</varname>, <varname>s2TokenToCell</varname>, <varname>ts2CellToToken</varname></link>: Convert between an S2 cell and its token, the form the S2 libraries publish</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_s2_grid_distance"><varname>ts2GridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal S2 cells</para>
+					<para><link linkend="tcell_s2_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Return the temporal grid distance between two temporal S2 cells</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_s2_common_ancestor"><varname>s2CommonAncestorLevel</varname></link>: Return the level of the deepest cell containing two S2 cells</para>

@@ -140,7 +140,7 @@ posechain_alloc(int count, bool hasz, bool geodetic, int32_t srid)
  * rigid transform read in the axes of its parent, and it must be neither
  * geodetic nor bound to an SRID that disagrees with the chain's.
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_chain_link(const Pose *outer, const Pose *pose, int n)
 {
   if (MEOS_FLAGS_GET_Z(pose->flags) != MEOS_FLAGS_GET_Z(outer->flags))
@@ -581,7 +581,7 @@ posechainarr_as_ewkt(const PoseChain **posechainarr, int count, int maxdd)
  * @csqlfn #Posechain_recv(), #Posechain_from_wkb()
  */
 PoseChain *
-posechain_from_wkb(const uint8_t *wkb, size_t size)
+posechain_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -611,8 +611,8 @@ posechain_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the result
  * @csqlfn #Posechain_send(), #Posechain_as_wkb()
  */
-uint8_t *
-posechain_as_wkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+uint8 *
+posechain_as_wkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -629,7 +629,7 @@ posechain_as_wkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @csqlfn #Posechain_as_hexwkb()
  */
 char *
-posechain_as_hexwkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+posechain_as_hexwkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -647,8 +647,8 @@ posechain_as_hexwkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the result
  * @csqlfn #Posechain_as_ewkb()
  */
-uint8_t *
-posechain_as_ewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+uint8 *
+posechain_as_ewkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -667,7 +667,7 @@ posechain_as_ewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
  * @csqlfn #Posechain_as_hexewkb()
  */
 char *
-posechain_as_hexewkb(const PoseChain *pc, uint8_t variant, size_t *size_out)
+posechain_as_hexewkb(const PoseChain *pc, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -741,8 +741,9 @@ posechain_prefix_pose(const PoseChain *pc, int n)
   memcpy(acc, POSECHAIN_LINK_PTR(pc, 0), (size_t) nvalues * sizeof(double));
   for (int i = 1; i < n; i++)
   {
-    pose_compose_values(acc, POSECHAIN_LINK_PTR(pc, i), hasz, geodetic,
-      next);
+    if (! pose_compose_values(acc, POSECHAIN_LINK_PTR(pc, i), hasz,
+        geodetic, next))
+      return NULL;
     memcpy(acc, next, (size_t) nvalues * sizeof(double));
   }
   int32_t srid = posechain_srid(pc);
@@ -1012,80 +1013,40 @@ posechainsegm_interpolate(const PoseChain *start, const PoseChain *end,
 }
 
 /**
- * @brief Return the ratio at which a pose chain sits on the segment defined
- * by two pose chains
- * @param[in] start,end Pose chains defining the segment
- * @param[in] value Pose chain to locate
- * @details Every link locates at the ratio the whole chain moves through, so
- * the value sits on the segment only where all of them agree on one ratio.
- * @note The function returns -1.0 when the value is not on the segment, which
- * is what the lifting infrastructure reads to decide there is no crossing. A
- * chain holding another number of links is a different structure and so is
- * never on the segment, while the two chains defining the segment are values
- * of one temporal chain and must agree on that number
+ * @brief Return true where two pose chain segments over one period take one
+ * pose chain strictly inside it, decided exactly, setting in @p t the
+ * microsecond nearest to that instant
+ * @details Every link of a chain segment moves as a pose segment
+ * (#posechainsegm_interpolate), so two chains are one where every pair of
+ * their links is one, at one instant (#posesegms_meet). A chain holding
+ * another number of links is a different structure and so never meets the
+ * other, while the two chains of a segment are values of one temporal chain
+ * and agree on that number. A value meets a segment as the segment standing
+ * still at it does
+ * @param[in] start1,end1 Pose chains of the first segment
+ * @param[in] start2,end2 Pose chains of the second segment
+ * @param[in] lower,upper Timestamps of the period
+ * @param[out] t Microsecond nearest to the meeting
+ * @pre `lower < upper`
  */
-long double
-posechainsegm_locate(const PoseChain *start, const PoseChain *end,
-  const PoseChain *value)
+bool
+posechainsegm_meet(const PoseChain *start1, const PoseChain *end1,
+  const PoseChain *start2, const PoseChain *end2, TimestampTz lower,
+  TimestampTz upper, TimestampTz *t)
 {
-  if (! ensure_valid_posechain_posechain(start, end) ||
-      ! ensure_valid_posechain_posechain(start, value) ||
-      ! ensure_same_count_posechain(start, end))
-    return -1.0;
-
-  if (start->count != value->count)
-    return -1.0;
-
-  long double result = -1.0;
-  /* A 2D chain: a link that does not move equals the value's link, and every
-   * link that moves lies at one ratio, compared exactly (#pose_ratio_cmp) */
-  PoseRatio first;
-  bool have = false, exact2d = true, on = true;
-  for (int i = 0; i < start->count && on; i++)
-  {
-    Pose *pose1 = posechain_link_pose(start, i, i == 0);
-    Pose *pose2 = posechain_link_pose(end, i, i == 0);
-    Pose *pose = posechain_link_pose(value, i, i == 0);
-    if (MEOS_FLAGS_GET_Z(pose1->flags))
-      exact2d = false;
-    else if (pose1->data[0] == pose2->data[0] &&
-        pose1->data[1] == pose2->data[1] && pose1->data[2] == pose2->data[2])
-      on = pose->data[0] == pose1->data[0] && pose->data[1] ==
-        pose1->data[1] && pose->data[2] == pose1->data[2];
-    else
-    {
-      PoseRatio r;
-      on = pose2dsegm_ratio(pose1, pose2, pose, &r);
-      if (on && ! have)
-      {
-        first = r;
-        have = true;
-      }
-      else if (on)
-        on = pose_ratio_cmp(&first, &r) == 0;
-    }
-    pfree(pose1); pfree(pose2); pfree(pose);
-    if (! exact2d)
-      break;
-  }
-  if (exact2d)
-    return (on && have) ? pose_ratio_value(&first) : -1.0;
-
-  for (int i = 0; i < start->count; i++)
-  {
-    Pose *pose1 = posechain_link_pose(start, i, i == 0);
-    Pose *pose2 = posechain_link_pose(end, i, i == 0);
-    Pose *pose = posechain_link_pose(value, i, i == 0);
-    long double ratio = posesegm_locate(pose1, pose2, pose);
-    pfree(pose1); pfree(pose2); pfree(pose);
-    /* A link that does not move constrains no ratio */
-    if (ratio < 0.0)
-      continue;
-    if (result < 0.0)
-      result = ratio;
-    else if (fabs((double) (result - ratio)) > MEOS_EPSILON)
-      return -1.0;
-  }
+  assert(start1->count == end1->count); assert(start2->count == end2->count);
+  if (start1->count != start2->count)
+    return false;
+  const PoseChain *chains[4] = {start1, end1, start2, end2};
+  Pose **links[4];
+  int count = 0;
+  for (int j = 0; j < 4; j++)
+    links[j] = posechain_poses(chains[j], &count);
+  bool result = posesegms_meet((const Pose **) links[0],
+    (const Pose **) links[1], (const Pose **) links[2],
+    (const Pose **) links[3], count, lower, upper, t);
+  for (int j = 0; j < 4; j++)
+    pfree_array((void **) links[j], count);
   return result;
 }
 
@@ -1124,9 +1085,10 @@ posechain_collinear(const PoseChain *pc1, const PoseChain *pc2,
  * @ingroup meos_posechain_base_srid
  * @brief Return the SRID of the outer frame of a pose chain
  * @param[in] pc Pose chain
+ * @errval SRID_INVALID
  * @csqlfn #Posechain_srid()
  */
-int32_t
+int32
 posechain_srid(const PoseChain *pc)
 {
   /* Ensure the validity of the arguments */
@@ -1173,7 +1135,7 @@ posechain_set_srid_intl(PoseChain *pc, int32_t srid)
  * @csqlfn #Posechain_set_srid()
  */
 PoseChain *
-posechain_set_srid(const PoseChain *pc, int32_t srid)
+posechain_set_srid(const PoseChain *pc, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL);
@@ -1220,7 +1182,7 @@ posechain_transf_pj(const PoseChain *pc, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Posechain_transform()
  */
 PoseChain *
-posechain_transform(const PoseChain *pc, int32_t srid_to)
+posechain_transform(const PoseChain *pc, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL);
@@ -1251,7 +1213,7 @@ posechain_transform(const PoseChain *pc, int32_t srid_to)
  */
 PoseChain *
 posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -1280,6 +1242,10 @@ posechain_transform_pipeline(const PoseChain *pc, const char *pipelinestr,
  * gives, as #distance_pose_geo answers it for that pose
  * @param[in] pc Pose chain
  * @param[in] gs Geometry
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Distance_posechain_geo() #Distance_geo_posechain()
  */
@@ -1289,6 +1255,8 @@ distance_posechain_geo(const PoseChain *pc, const GSERIALIZED *gs)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(gs, -1.0);
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+    return -1.0;
   double result = distance_pose_geo(pose, gs);
   pfree(pose);
   return result;
@@ -1312,7 +1280,14 @@ distance_posechain_posechain(const PoseChain *pc1, const PoseChain *pc2)
   if (! ensure_same_srid(posechain_srid(pc1), posechain_srid(pc2)))
     return -1.0;
   Pose *pose1 = posechain_to_pose(pc1);
+  if (! pose1)
+    return -1.0;
   Pose *pose2 = posechain_to_pose(pc2);
+  if (! pose2)
+  {
+    pfree(pose1);
+    return -1.0;
+  }
   double result = distance_pose_pose(pose1, pose2);
   pfree(pose1); pfree(pose2);
   return result;
@@ -1334,6 +1309,8 @@ distance_posechain_stbox(const PoseChain *pc, const STBox *bbox)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pc, -1.0); VALIDATE_NOT_NULL(bbox, -1.0);
   Pose *pose = posechain_to_pose(pc);
+  if (! pose)
+    return -1.0;
   double result = distance_pose_stbox(pose, bbox);
   pfree(pose);
   return result;

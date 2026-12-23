@@ -281,6 +281,7 @@ ALIASES                = "csqlfn=@par C-SQL Function:^^" \
                          "sqlop=@par SQL Operator:^^" \
                          "errval=@return On error return" \
                          "nullable=(accepts @p NULL)" \
+                         "sqlname=; SQL name" \
                          "freed=(freed by the call)" \
                          "borrowed=(borrowed: its owner releases it, the borrower never does)"
 

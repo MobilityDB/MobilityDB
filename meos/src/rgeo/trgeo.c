@@ -278,6 +278,30 @@ ensure_valid_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   return true;
 }
 
+/**
+ * @brief Ensure that the distance of an operand of a temporal rigid geometry
+ * can be computed, that is, that a value in three dimensions does not move
+ * in linear interpolation
+ * @details A value in step or discrete interpolation keeps its value between
+ * its instants, so its distance in three dimensions is the static distance
+ * at each instant (#geom_distance3d). The distance of a value in three
+ * dimensions moving in linear interpolation is a case the type does not yet
+ * answer, so it raises the error of a feature not supported, as the other
+ * cases of the type not yet answered do
+ * @param[in] temp Temporal rigid geometry or temporal point
+ */
+bool
+ensure_trgeometry_not_linear_3d(const Temporal *temp)
+{
+  if (! MEOS_FLAGS_GET_Z(temp->flags) || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return true;
+  meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+    "The distance of a temporal value in three dimensions in linear "
+    "interpolation is not yet supported");
+  return false;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/
@@ -407,6 +431,8 @@ trgeometry_wkt_out(const Temporal *temp, int maxdd, bool extended,
   /* Write the geometry, its SRID written as the prefix of the value, where
    * #trgeometry_parse reads it before the interpolation */
   LWGEOM *geom = lwgeom_from_gserialized(trgeometry_geom_p(temp));
+  if (! geom)
+    return NULL;
   int32_t srid = extended ? geom->srid : SRID_UNKNOWN;
   geom->srid = SRID_UNKNOWN;
   char *wkt_geom = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
@@ -779,6 +805,16 @@ trgeometry_unnest(const Temporal *temp, GSERIALIZED ***values, int *count)
     Pose *pose = DatumGetPoseP(poses[i]);
     vals[i] = pose_apply_geo(pose, geom);
     pfree(pose);
+    if (! vals[i])
+    {
+      for (int j = i + 1; j < *count; j++)
+        pfree(DatumGetPointer(poses[j]));
+      pfree_array((void **) vals, i);
+      pfree_array((void **) result, *count);
+      pfree(poses);
+      *count = 0;
+      return NULL;
+    }
   }
   *values = vals;
   pfree(poses);
@@ -863,7 +899,7 @@ trgeometry_value_n(const Temporal *temp, int n, GSERIALIZED **result)
   /* pose is a borrowed pointer into temp; pose_apply_geo only reads it, so
    * there is nothing to free here */
   *result = pose_apply_geo(DatumGetPoseP(pose), trgeometry_geom_p(temp));
-  return true;
+  return *result != NULL;
 }
 
 /**
@@ -881,6 +917,8 @@ trgeometry_value_at_timestamptz_intl(const Temporal *temp, TimestampTz t, bool s
   {
     /* Apply pose to reference geometry */
     GSERIALIZED *gs = pose_apply_geo(DatumGetPoseP(pose), trgeometry_geom_p(temp));
+    if (! gs)
+      found = false;
     *result = PointerGetDatum(gs);
     /* temporal_value_at_timestamptz returns a copy of the pose value (via
      * datum_copy); it is consumed by pose_apply_geo above and must be freed
@@ -1145,6 +1183,11 @@ trgeometry_motion_free(const Temporal *temp, Pose *frame)
   if (MEOS_FLAGS_GET_Z(res_tpose->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+    {
+      pfree(tpose); pfree(res_tpose); pfree(frame);
+      return NULL;
+    }
     LWGEOM *geom3d = lwgeom_force_3dz(geom, 0.0);
     res_geo = geo_serialize(geom3d);
     lwgeom_free(geom); lwgeom_free(geom3d);
@@ -1164,6 +1207,8 @@ bool
 trgeometry_ref_is_flat(const GSERIALIZED *gs)
 {
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result = geom->type == POLYGONTYPE;
   if (result)
   {
@@ -1211,6 +1256,11 @@ trgeometry_force2d(const Temporal *temp)
   Temporal *tpose = trgeometry_to_tpose(temp);
   Temporal *res_tpose = tpose_force2d(tpose);
   GSERIALIZED *res_geo = geo_force2d_intl(gs);
+  if (! res_geo)
+  {
+    pfree(tpose); pfree(res_tpose);
+    return NULL;
+  }
   Temporal *result = geometry_tpose_to_trgeometry(res_geo, res_tpose);
   pfree(tpose); pfree(res_tpose); pfree(res_geo);
   return result;

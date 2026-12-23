@@ -185,6 +185,33 @@ AGG_RESULT_PRINTERS = {
 }
 
 
+_STDINT_NAME = re.compile(r"\b(u?int(?:8|16|32|64))_t\b")
+
+
+def width_name(ty):
+    """A C type with each fixed-width integer named by its PostgreSQL name,
+    `int32_t *` -> `int32 *`: the two spellings are one type, so a canned
+    input keyed by either reaches a parameter spelled either way. No routine
+    of tools/ folds the spellings; the nearest sibling is #EXPECTED of
+    tools/scripts/check_error_sentinels.py, which lists both per width."""
+    return _STDINT_NAME.sub(r"\1", ty)
+
+
+class WidthMap(dict):
+    """A C-type -> canned-input map that keys a fixed-width integer by its
+    width whatever its spelling (#width_name)."""
+
+    def __setitem__(self, key, value):
+        super().__setitem__(width_name(key), value)
+
+    def get(self, key, default=None):
+        return super().get(width_name(key), default)
+
+    def update(self, other):
+        for key, value in other.items():
+            self[key] = value
+
+
 def effective_arg_map(fname, arg_map, name_arg_map):
     """The C-type -> canned-input map as it applies to ONE function.
 
@@ -192,13 +219,13 @@ def effective_arg_map(fname, arg_map, name_arg_map):
     (every `tpoint_*` wants its `Temporal *` to be a temporal point), so a
     name_arg_map regex remaps that type for the matching names. The map is
     therefore a property of the NAME, not of the config, and any site building
-    a call must ask for that call's own map."""
-    eff = arg_map
+    a call must ask for that call's own map. Its keys are #width_name
+    spellings, so an `int32_t` rule reaches an `int32` parameter."""
+    eff = WidthMap()
+    eff.update(arg_map)
     if name_arg_map:
         for pat, tymap in name_arg_map.items():
             if re.search(pat, fname):
-                if eff is arg_map:
-                    eff = dict(arg_map)
                 eff.update(tymap)
     return eff
 
@@ -1642,6 +1669,7 @@ TGEOMETRY_CONFIG = dict(
         # plain little/big-native WKB, no hex encoding) rather than guessed.
         "stbox_from_wkb": {0: "stbox_wkb1", 1: "stbox_wkb1_size"},
         "geo_from_ewkb":  {0: "geo_wkb1", 1: "geo_wkb1_size", 2: "0"},
+        "geog_from_ewkb": {0: "geog_wkb1", 1: "geog_wkb1_size"},
         # Elevation restrictions take a 3D temporal point and a float span of
         # elevations (not the default tstzspan); the Z accessor needs 3D.
         "tpoint_at_elevation":    {0: "tpoint_z1", 1: "floatspan1"},
@@ -1683,10 +1711,10 @@ TGEOMETRY_CONFIG = dict(
         # A space-time tiling of a ZT box needs a 3D origin: the box and the
         # origin must agree in dimension.
         "stbox_space_time_tiles": {0: "stbox_zt1", 5: "geom_pointz1"},
-        # geom_dwithin is the dimension-aware entry of its trio, so 2D operands
+        # geo_dwithin is the dimension-aware entry of its trio, so 2D operands
         # leave its z unknown and liblwgeom says so; the 3D point is what its
         # own geom_dwithin3d sibling is already given.
-        "geom_dwithin":           {0: "geom_pointz1", 1: "geom_pointz1"},
+        "geo_dwithin":            {0: "geom_pointz1", 1: "geom_pointz1"},
         # A time tiling needs the T dimension, so it takes the ZT box its
         # siblings above already use.
         "stbox_time_tiles":       {0: "stbox_zt1"},
@@ -1739,13 +1767,6 @@ TGEOMETRY_CONFIG = dict(
         "geog_centroid":     {0: "geog1"},
         "geog_length":       {0: "geog1"},
         "geog_perimeter":    {0: "geog1"},
-        "geog_dwithin":      {0: "geog1", 1: "geog1"},
-        "geog_intersects":   {0: "geog1", 1: "geog1"},
-        "geog_contains":     {0: "geog1", 1: "geog_point1"},
-        "geog_covers":       {0: "geog1", 1: "geog_point1"},
-        "geog_touches":      {0: "geog1", 1: "geog_point1"},
-        "geog_disjoint":     {0: "geog1", 1: "geog1"},
-        "geog_distance":     {0: "geog1", 1: "geog1"},
         "geog_shortestline": {0: "geog1", 1: "geog1"},
         # A tgeometry sequence/sequence-set can never carry LINEAR
         # interpolation (there is no interpolation between polygon values);
@@ -1772,9 +1793,13 @@ TGEOMETRY_CONFIG = dict(
         "geog_from_geojson":     {0: "geo_geojson1"},
         "geom_in":               {0: "geom_wkt1", 1: "-1"},
         "geo_transform_pipeline":     {1: "pipeline1", 2: "4326"},
+        # A name is read and written for an SRID of spatial_ref_sys, which
+        # SRID 0 is not, and the name an OGC standard writes for it
+        "srid_srs":                   {0: "4326"},
+        "srs_srid":                   {0: '"http://www.opengis.net/def/crs/EPSG/0/3857"'},
         "geom_buffer":                {2: "geom_buffer_params1"},
         # A pattern is nine symbols of the DE-9IM alphabet
-        "geom_relate_pattern":        {2: "geom_relate_pattern1"},
+        "geo_relate_pattern":         {2: "geom_relate_pattern1"},
         "geomset_in":                 {0: "geomset_wkt1"},
         # A geography reads lon/lat, and the canned geomset and box are in the
         # projected SRID 5676, which it refuses.
@@ -1928,12 +1953,14 @@ TGEOMETRY_CONFIG = dict(
   double zcoords1[] = {0.0, 1.0};
   TimestampTz times1[] = { timestamptz_in("2001-01-02", -1),
     timestamptz_in("2001-01-03", -1) };
-  /* WKB byte buffers for stbox_from_wkb / geo_from_ewkb, generated from the
+  /* WKB byte buffers for stbox_from_wkb / geo_from_ewkb / geog_from_ewkb, generated from the
    * matching writer against a canned value rather than guessed. */
   size_t stbox_wkb1_size = 0;
   uint8_t *stbox_wkb1 = stbox_as_wkb(stbox1, 0, &stbox_wkb1_size);
   size_t geo_wkb1_size = 0;
   uint8_t *geo_wkb1 = geo_as_ewkb(geom1, WKB_NDR, &geo_wkb1_size);
+  size_t geog_wkb1_size = 0;
+  uint8_t *geog_wkb1 = geo_as_ewkb(geog1, WKB_NDR, &geog_wkb1_size);
   /* char * literals for the box3d/gbox/geo/stbox/tgeometry-family string
    * constructors and writer-side format selectors, one per parsed format.
    * The hexWKB / MFJSON ones are pasted verbatim from the output of the
@@ -2140,6 +2167,7 @@ TGEOMETRY_CONFIG = dict(
   if (tgeogpoint_lin1) free(tgeogpoint_lin1);
   free(stbox_wkb1);
   free(geo_wkb1);
+  free(geog_wkb1);
   if (tgeoarr_tp1) free(tgeoarr_tp1);
   if (tgeoarr_tp2) free(tgeoarr_tp2);
   free(garr_g1);

@@ -422,14 +422,14 @@ tpcpatch_minus_value(const Temporal *temp, const Pcpatch *pa)
  * @details Every instant of the value carries the same pcid, which its
  * constructors enforce, so the pcid of the start instant is read in place
  * @param[in] temp Temporal value
- * @errval INT_MAX
+ * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_pcid()
  */
-uint32_t
+uint32
 tpcpatch_pcid(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCPATCH(temp, INT_MAX);
+  VALIDATE_TPCPATCH(temp, UINT32_MAX);
   const TInstant *inst = temporal_start_inst(temp);
   return DatumGetPcpatchP(tinstant_value_p(inst))->pcid;
 }
@@ -439,14 +439,14 @@ tpcpatch_pcid(const Temporal *temp)
  * @brief Return the number of points of the start value of a temporal
  * pgpointcloud patch
  * @param[in] temp Temporal value
- * @errval INT_MAX
+ * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_start_num_points()
  */
-uint32_t
+uint32
 tpcpatch_start_num_points(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCPATCH(temp, INT_MAX);
+  VALIDATE_TPCPATCH(temp, UINT32_MAX);
   const TInstant *inst = temporal_start_inst(temp);
   return DatumGetPcpatchP(tinstant_value_p(inst))->npoints;
 }
@@ -456,14 +456,14 @@ tpcpatch_start_num_points(const Temporal *temp)
  * @brief Return the number of points of the end value of a temporal
  * pgpointcloud patch
  * @param[in] temp Temporal value
- * @errval INT_MAX
+ * @errval UINT32_MAX
  * @csqlfn #Tpcpatch_end_num_points()
  */
-uint32_t
+uint32
 tpcpatch_end_num_points(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCPATCH(temp, INT_MAX);
+  VALIDATE_TPCPATCH(temp, UINT32_MAX);
   const TInstant *inst = temporal_end_inst(temp);
   return DatumGetPcpatchP(tinstant_value_p(inst))->npoints;
 }

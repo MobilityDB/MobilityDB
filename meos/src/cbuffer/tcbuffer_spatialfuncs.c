@@ -719,14 +719,15 @@ tcbufferseq_space_time_volume(const TSequence *seq)
  * microseconds. A temporal circular buffer of instants holds no disc over an
  * interval and has no volume
  * @param[in] temp Temporal circular buffer
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tcbuffer_space_time_volume()
  */
 double
 tcbuffer_space_time_volume(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TCBUFFER(temp, DBL_MAX);
+  VALIDATE_TCBUFFER(temp, -1.0);
 
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
@@ -788,7 +789,7 @@ cbuffer_covers_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   GSERIALIZED *centre = cbuffer_point(cb);
   double maxdist = geom_max_distance2d(centre, gs);
   pfree(centre);
-  if (maxdist < 0.0 || maxdist == DBL_MAX)
+  if (maxdist < 0.0)
     return -1;
   return (maxdist <= cb->radius) ? 1 : 0;
 }
@@ -810,7 +811,7 @@ cbuffer_contains_geo(const Cbuffer *cb, const GSERIALIZED *gs)
   GSERIALIZED *centre = cbuffer_point(cb);
   double maxdist = geom_max_distance2d(centre, gs);
   int result = -1;
-  if (maxdist >= 0.0 && maxdist != DBL_MAX)
+  if (maxdist >= 0.0)
   {
     double mindist = geom_distance2d(centre, gs);
     if (mindist >= 0.0)

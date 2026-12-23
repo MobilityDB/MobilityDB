@@ -1012,7 +1012,7 @@ SELECT pcid(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 					<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 					<para>Return the SRID inherited from the schema</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-SRID({tpcpoint,tpcpatch}) → integer
+SRID({ttype,tpcpatch}) → integer
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- The SRID is that of the schema registered for the pcid.
@@ -1027,7 +1027,7 @@ SELECT SRID(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)), '2001-01-01'::timestamptz));
 					<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 					<para>Transform to the schema of another pcid</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-transform({tpcpoint,tpcpatch},pcid integer) → {tpcpoint,tpcpatch}
+transform({ttype,tpcpatch},pcid integer) → {ttype,tpcpatch}
 </programlisting>
 					<para>The value of each instant is transformed into the schema of the target pcid as the <varname>transform</varname> function of <varname>pcpoint</varname> and <varname>pcpatch</varname> transforms it, so the errors are the same.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1463,7 +1463,7 @@ SELECT mergeQuerySpans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
 					<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 					<para>Topological operators</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,tpcbox,tpcpoint} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,tpcpoint} &#8594; boolean
+{tstzspan,tpcbox,ttype} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,ttype} &#8594; boolean
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcpointSeq(ARRAY[
@@ -1489,8 +1489,8 @@ SELECT tpcpointSeq(ARRAY[
 					<indexterm significance="normal"><primary><varname>#&gt;&gt;</varname></primary></indexterm>
 					<para>Position operators</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tpcbox,tpcpoint} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,tpcpoint} &#8594; boolean
-{tstzspan,tpcbox,tpcpoint} {&lt;&lt;#, #&gt;&gt;} {tstzspan,tpcbox,tpcpoint} &#8594; boolean
+{tpcbox,ttype} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,ttype} &#8594; boolean
+{tstzspan,tpcbox,ttype} {&lt;&lt;#, #&gt;&gt;} {tstzspan,tpcbox,ttype} &#8594; boolean
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcpointSeq(ARRAY[
@@ -1514,7 +1514,7 @@ SELECT tpcpointSeq(ARRAY[
 						<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 						<para>Return the smallest distance ever</para>
 						<programlisting role="syntax" xml:space="preserve" format="linespecific">
-nearestApproachDistance(tpcpoint,{tpcbox,tpcpoint}) → float
+nearestApproachDistance(tpcpoint,{tpcbox,ttype}) → float
 </programlisting>
 						<para>Two values whose schemas differ are not comparable, so a pcid mismatch raises <varname>Operation on pcpoint values with different schemas</varname>, naming both, rather than answering.</para>
 						<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1538,7 +1538,7 @@ SELECT round((tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) |=|
 						<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 						<para>Return the instant of the tpcpoint at which the two arguments are at the nearest distance</para>
 						<programlisting role="syntax" xml:space="preserve" format="linespecific">
-nearestApproachInstant({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; tpcpoint
+nearestApproachInstant({geometry,ttype},{geometry,ttype}) &#8594; tpcpoint
 </programlisting>
 						<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT asText(nearestApproachInstant(tpcpointSeq(ARRAY[
@@ -1552,7 +1552,7 @@ SELECT asText(nearestApproachInstant(tpcpointSeq(ARRAY[
 						<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 						<para>Return the line connecting the nearest approach point between the two arguments</para>
 						<programlisting role="syntax" xml:space="preserve" format="linespecific">
-shortestLine({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; geometry
+shortestLine({geometry,ttype},{geometry,ttype}) &#8594; geometry
 </programlisting>
 						<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
@@ -1566,7 +1566,7 @@ SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
 						<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 						<para>Return the temporal distance</para>
 						<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{geometry,tpcpoint} &lt;-&gt; {geometry,tpcpoint} &#8594; tfloat
+{geometry,ttype} &lt;-&gt; {geometry,ttype} &#8594; tfloat
 </programlisting>
 						<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT round(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
@@ -1601,12 +1601,12 @@ eContains(geometry,tpcpoint) &#8594; boolean
 aContains(geometry,tpcpoint) &#8594; boolean
 eCovers(geometry,tpcpoint) &#8594; boolean
 aCovers(geometry,tpcpoint) &#8594; boolean
-eDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; boolean
-aDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; boolean
-eDwithin({geometry,tpcpoint},{geometry,tpcpoint},dist float) &#8594; boolean
-aDwithin({geometry,tpcpoint},{geometry,tpcpoint},dist float) &#8594; boolean
-eIntersects({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; boolean
-aIntersects({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; boolean
+eDisjoint({geometry,ttype},{geometry,ttype}) &#8594; boolean
+aDisjoint({geometry,ttype},{geometry,ttype}) &#8594; boolean
+eDwithin({geometry,ttype},{geometry,ttype},dist float) &#8594; boolean
+aDwithin({geometry,ttype},{geometry,ttype},dist float) &#8594; boolean
+eIntersects({geometry,ttype},{geometry,ttype}) &#8594; boolean
+aIntersects({geometry,ttype},{geometry,ttype}) &#8594; boolean
 eTouches(geometry,tpcpoint) &#8594; boolean
 aTouches(geometry,tpcpoint) &#8594; boolean
 eTouches(tpcpoint,geometry) &#8594; boolean
@@ -1668,9 +1668,9 @@ SELECT aDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 					<para>Temporal spatial relationships</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tDisjoint({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; tbool
-tDwithin({geometry,tpcpoint},{geometry,tpcpoint},float) &#8594; tbool
-tIntersects({geometry,tpcpoint},{geometry,tpcpoint}) &#8594; tbool
+tDisjoint({geometry,ttype},{geometry,ttype}) &#8594; tbool
+tDwithin({geometry,ttype},{geometry,ttype},float) &#8594; tbool
+tIntersects({geometry,ttype},{geometry,ttype}) &#8594; tbool
 tContains(geometry,tpcpoint) &#8594; tbool
 tCovers(geometry,tpcpoint) &#8594; tbool
 tTouches(geometry,tpcpoint) &#8594; tbool
@@ -1733,7 +1733,7 @@ SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) &lt; tpcpoint(pc
 					<indexterm significance="normal"><primary><varname>%=</varname></primary></indexterm>
 					<para>Ever and always comparisons</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{pcpoint,tpcpoint} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {pcpoint,tpcpoint} → boolean
+{base,ttype} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {base,ttype} → boolean
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT pcpoint(1, 1, 1, 1) ?= tpcpointSeq(ARRAY[
@@ -1784,8 +1784,9 @@ SELECT tpcpointSeq(ARRAY[
 				<listitem xml:id="tpcpoint_temporal_eq">
 					<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
 					<para>Temporal comparisons</para>
+					<para>Two temporal point cloud points are equal at an instant where every dimension of their schema is equal. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{pcpoint,tpcpoint} {#=, #&lt;&gt;} {pcpoint,tpcpoint} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
@@ -2756,7 +2757,7 @@ CREATE INDEX ON my_table USING spgist(my_tpcpoint_column tpcpoint_kdtree_ops);
 				<indexterm significance="normal"><primary><varname>extent</varname></primary></indexterm>
 				<para>Bounding-box aggregate over a column of tpcpoint, tpcpatch, or tpcbox values</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-extent({tpcpoint,tpcpatch,tpcbox}) → tpcbox
+extent({ttype,tpcpatch,tpcbox}) → tpcbox
 </programlisting>
 				<para>Returns the smallest tpcbox containing every input. Aggregating across distinct pcids raises an error, the bbox would be uninterpretable since dimensions are pcid-relative.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2771,8 +2772,8 @@ SELECT extent(v) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::times
 				<indexterm significance="normal"><primary><varname>wCount</varname></primary></indexterm>
 				<para>Temporal count and window count of overlapping rows at each timestamp</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tCount({tpcpoint,tpcpatch}) → tint
-wCount({tpcpoint,tpcpatch},interval) → tint
+tCount({ttype,tpcpatch}) → tint
+wCount({ttype,tpcpatch},interval) → tint
 </programlisting>
 				<para>Result is a tint. All input rows must share the same temporal subtype (instant / sequence / sequence set).</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2840,7 +2841,7 @@ SELECT numInstants(merge(v)) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1),
 				<indexterm significance="normal"><primary><varname>appendSequence</varname></primary></indexterm>
 												<para>Streaming construction aggregates: <varname>appendInstant</varname> assembles instants into a sequence; <varname>appendSequence</varname> assembles sequences into a sequence set</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-appendInstant({tpcpoint,tpcpatch}[,interp text[,maxt interval]]) → {tpcpoint,tpcpatch}
+appendInstant({ttype,tpcpatch}[,interp text[,maxt interval]]) → {ttype,tpcpatch}
 appendSequence(tpcpoint) → tpcpoint
 appendSequence(tpcpatch) → tpcpatch
 </programlisting>

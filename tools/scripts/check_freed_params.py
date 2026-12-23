@@ -35,8 +35,9 @@ releasing a MEOS value reads the tag from the catalog, so a function freeing an 
 without saying so lets a binding free the same value twice, and a tag on an argument the
 function keeps lets it leak. So:
 
-- an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter tagged
-  @freed of another function) carries @freed or is documented @param[in,out];
+- an argument the body frees (`pfree(arg)`, `free(arg)`, or handed to a parameter of
+  another function that is tagged @freed or that its body frees, a static helper such
+  as reachabilitystate_finish included) carries @freed or is documented @param[in,out];
 - an argument tagged @freed is freed by the body, directly or through such a hand-over;
 - a tagged argument is a pointer;
 - an argument the body returns (`return state;`) is documented @param[in,out], since the
@@ -151,12 +152,24 @@ def collect(root: Path) -> list[str]:
     for path in sorted(list(root.glob("meos/src/**/*.c")) +
                        list(root.glob("pgtypes/**/*.c"))):
         defs += definitions(path)
-    # For a hand-over, which positions of each function are freed by tag
-    freeing = {}
-    for d in defs:
-        t = tagged(d)
-        if t:
-            freeing.setdefault(d["name"], [n in t for _, n in d["params"]])
+    # For a hand-over, which positions of each function free their argument: tagged
+    # @freed, or freed by the body, directly or through a hand-over, so that a static
+    # helper with no tag of its own (reachabilitystate_finish) is read as freeing
+    freeing: dict[str, list[bool]] = {}
+    changed = True
+    while changed:
+        changed = False
+        for d in defs:
+            f = tagged(d) | freed(d, freeing)
+            if not f:
+                continue
+            row = [n in f for _, n in d["params"]]
+            old = freeing.get(d["name"])
+            if old is not None and len(old) == len(row):
+                row = [a or b for a, b in zip(old, row)]
+            if row != old:
+                freeing[d["name"]] = row
+                changed = True
     findings = []
     for d in defs:
         if not d["public"]:

@@ -43,9 +43,13 @@ BASELINE_PATH = REPO_ROOT / "tools" / "scripts" / "error_sentinels_baseline.txt"
 EXPECTED = {
     "int": "INT_MAX",
     "int32": "INT_MAX",
+    "int32_t": "INT_MAX",
     "int64": "INT64_MAX",
+    "int64_t": "INT64_MAX",
     "uint32": "UINT32_MAX",
+    "uint32_t": "UINT32_MAX",
     "uint64": "UINT64_MAX",
+    "uint64_t": "UINT64_MAX",
     "double": "DBL_MAX",
     "float8": "DBL_MAX",
     "bool": "false",
@@ -90,19 +94,21 @@ LOCATOR = re.compile(r"locate")
 # for an accessor and in the return line for a search, which collects into an
 # out-parameter and answers how many it collected.
 COUNT_DOC = re.compile(r"@(?:brief|return)\s+[^\n]*\bnumber of\b", re.I)
-# A distance answers with the maximum where its operands have no distance, an
-# empty geometry or values that share no time, and a distance of finite
-# operands can itself be the largest value of its type. The maximum is
-# therefore inside the domain of a distance and cannot also mean error, so the
-# error takes -1 -- outside the domain of a distance, which is never negative.
-# That is what the rule actually asks for, exactly as it asks it of the
-# predicates and the locators above. A distance is read from the group that
+# A distance of finite operands can itself be the largest value of its type.
+# The maximum is therefore inside the domain of a distance and cannot mean
+# error, so the error takes -1 -- outside the domain of a distance, which is
+# never negative. Operands with no distance, an empty geometry or values that
+# share no time, take the same -1 without raising, and meos_errno() tells the
+# two apart. That is what the rule actually asks for, exactly as it asks it of
+# the predicates and the locators above. A distance is read from the group that
 # documents it, every distance group being named after _dist,
 DISTANCE_GROUP = re.compile(r"@ingroup\s+meos_\w*_dist\b")
 # or, for a distance documented in another group, from its note stating the
 # domain the -1 lies outside, read as the predicates and the counts are read
-# from their doc
-DISTANCE_DOC = re.compile(r"A distance is never negative")
+# from their doc. A length, an area, a perimeter, a volume and a radius answer
+# every value from 0 to the largest double as a distance does, so their note
+# states the same domain and their error takes -1.0 the same way
+DISTANCE_DOC = re.compile(r"\bAn? \w+ is never negative")
 # A comparator answers -1, 0 or 1, so its domain is those three values and the
 # maximum lies outside it. That is the same domain rule the counts, the
 # predicates and the box distance follow, landing on INT_MAX here precisely
@@ -116,6 +122,11 @@ DISTANCE_DOC = re.compile(r"A distance is never negative")
 # answer -1, 0 or 1 for every pair, so an INT_MAX in their contract would
 # promise a value they never produce.
 CMP = re.compile(r"_cmp$")
+# An SRID accessor answers the SRIDs from 0 to SRID_MAXIMUM, and its error
+# value is SRID_INVALID, the value liblwgeom states outside them, which the
+# bindings read from the catalog as the guard `== SRID_INVALID`. It lies
+# outside the answers as the -1 of a count does, which is what the rule asks.
+SRID_ACCESSOR = re.compile(r"(?:^|_)srid(?:_|$)")
 PUBLIC_DOC = re.compile(r"@ingroup\s+meos_(?!internal)")
 # A pointer return: any sentinel other than NULL is wrong
 POINTER = re.compile(r"\*\s*$")
@@ -228,6 +239,8 @@ def scan(path: Path, rel: str) -> list[tuple[str, str]]:
             want = "-1"
         if want in ("INT_MAX", "INT64_MAX") and COUNT_DOC.search("\n".join(doc)):
             want = "-1"
+        if want == "INT_MAX" and SRID_ACCESSOR.search(name):
+            want = "SRID_INVALID"
         if want == "DBL_MAX" and LOCATOR.search(name):
             want = "-1.0"
         if want in ("DBL_MAX", "INT_MAX", "INT64_MAX") and (

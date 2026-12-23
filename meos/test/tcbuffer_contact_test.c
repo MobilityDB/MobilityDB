@@ -55,7 +55,10 @@
  *   a diameter, the same holds at a point of the circle no input point
  *   holds;
  * - a disc tangent from inside to a static disc is contained and covered,
- *   as #cbuffer_contains answers for the two discs at rest.
+ *   as #cbuffer_contains answers for the two discs at rest;
+ * - a disc of radius 1/8 crossing the square [0, 1/2]^2 along y = 1/4, its
+ *   coordinates below 1 so that the solvers read them scaled, touches it at
+ *   the two instants it is externally tangent and at no other.
  *
  * To compile and run:
  * @code
@@ -246,6 +249,29 @@ main(void)
   assert(at_instant(tcontains_cbuffer_tcbuffer(outer, inner)));
   assert(at_instant(tcovers_cbuffer_tcbuffer(outer, inner)));
   free(outer); free(inner);
+
+  /* A disc of radius 1/8 crossing the square [0, 1/2]^2 along y = 1/4 from
+   * x = -3/8 to x = 7/8 over ten days is externally tangent to it at
+   * x = -1/8 and x = 5/8, at the fractions 2/10 and 8/10 of the segment,
+   * where it touches the square, and touches it at none of the other
+   * instants read */
+  Temporal *moving = tcbuffer_in("[Cbuffer(Point(-0.375 0.25),0.125)"
+    "@2001-01-01, Cbuffer(Point(0.875 0.25),0.125)@2001-01-11]");
+  GSERIALIZED *small = geom_in("POLYGON((0 0,0.5 0,0.5 0.5,0 0.5,0 0))", -1);
+  assert(moving != NULL && small != NULL);
+  Temporal *tt = ttouches_tcbuffer_geo(moving, small);
+  assert(tt != NULL);
+  const char *days[] = {"2001-01-02", "2001-01-03", "2001-01-06",
+    "2001-01-09", "2001-01-10"};
+  const bool expect[] = {false, true, false, true, false};
+  for (int i = 0; i < 5; i++)
+  {
+    bool b;
+    assert(tbool_value_at_timestamptz(tt, timestamptz_in(days[i], -1), true,
+      &b));
+    assert(b == expect[i]);
+  }
+  free(tt); free(small); free(moving);
 
   printf("tcbuffer_contact_test: every contact answered as its closed form\n");
   meos_finalize();

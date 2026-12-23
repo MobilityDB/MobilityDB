@@ -118,7 +118,7 @@ Tgeo_space_time_volume(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = tgeo_space_time_volume(temp, spheroid);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -985,7 +985,7 @@ Tpoint_length(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = tpoint_length(temp, spheroid);
   PG_FREE_IF_COPY(temp, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -1008,7 +1008,7 @@ Geo_length(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_length(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }

@@ -762,7 +762,7 @@ tbool_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Tinstant_value()
  */
-int
+int32
 tint_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */

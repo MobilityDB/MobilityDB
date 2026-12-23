@@ -162,7 +162,7 @@ CREATE FUNCTION raquetRead(
     quadbin quadbin DEFAULT NULL
 ) RETURNS raquet
   AS 'MODULE_PATHNAME', 'Raquet_read'
-  LANGUAGE C PARALLEL SAFE;
+  LANGUAGE C STABLE PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -203,7 +203,7 @@ CREATE OR REPLACE FUNCTION rasterValue(
     resample text DEFAULT 'nearest'
 ) RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -220,7 +220,7 @@ CREATE OR REPLACE FUNCTION rasterValue(
     band  integer DEFAULT 1
 ) RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_value_gdal'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -235,7 +235,7 @@ CREATE FUNCTION rasterValue(traj tgeompoint, rast raster[],
     validtime tstzspan[], band integer DEFAULT 1)
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * rasterTileValueQuadbin
@@ -265,7 +265,7 @@ CREATE OR REPLACE FUNCTION rasterTileValueQuadbin(
     has_nodata boolean
 ) RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_tile_value_quadbin'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * rasterTileValue
@@ -282,7 +282,7 @@ CREATE FUNCTION rasterTileValue(
     rast raquet
 ) RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_tile_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -296,7 +296,7 @@ CREATE FUNCTION rasterTileValue(
     rast raquet[]
 ) RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_tile_value_array'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -310,7 +310,7 @@ CREATE FUNCTION rasterTileValue(traj tgeompoint, rast raquet[],
     validtime tstzspan[])
   RETURNS tfloat
   AS 'MODULE_PATHNAME', 'Raster_tile_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * atRasterValue
@@ -329,7 +329,7 @@ CREATE OR REPLACE FUNCTION atRasterValue(traj tgeompoint, rast raster,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_at_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -345,7 +345,7 @@ CREATE OR REPLACE FUNCTION atRasterValue(traj tgeompoint, path text,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_at_value_gdal'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -358,7 +358,7 @@ CREATE OR REPLACE FUNCTION atRasterValue(traj tgeompoint, path text,
 CREATE FUNCTION atRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_at_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -371,7 +371,7 @@ CREATE FUNCTION atRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
 CREATE FUNCTION atRasterValue(traj tgeompoint, rast raquet[], vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_at_value_array'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -387,7 +387,7 @@ CREATE FUNCTION atRasterValue(traj tgeompoint, rast raster[],
     validtime tstzspan[], vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_at_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -402,7 +402,7 @@ CREATE FUNCTION atRasterValue(traj tgeompoint, rast raquet[],
     validtime tstzspan[], vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_at_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * minusRasterValue
@@ -421,7 +421,7 @@ CREATE OR REPLACE FUNCTION minusRasterValue(traj tgeompoint, rast raster,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_minus_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -437,7 +437,7 @@ CREATE OR REPLACE FUNCTION minusRasterValue(traj tgeompoint, path text,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_minus_value_gdal'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -450,7 +450,7 @@ CREATE OR REPLACE FUNCTION minusRasterValue(traj tgeompoint, path text,
 CREATE FUNCTION minusRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_minus_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -464,7 +464,7 @@ CREATE FUNCTION minusRasterValue(traj tgeompoint, rast raquet[],
     vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_minus_value_array'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -480,7 +480,7 @@ CREATE FUNCTION minusRasterValue(traj tgeompoint, rast raster[],
     validtime tstzspan[], vspan floatspan, band integer DEFAULT 1)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_minus_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -495,7 +495,7 @@ CREATE FUNCTION minusRasterValue(traj tgeompoint, rast raquet[],
     validtime tstzspan[], vspan floatspan)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Raster_tile_minus_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * eRasterValue
@@ -514,7 +514,7 @@ CREATE OR REPLACE FUNCTION eRasterValue(traj tgeompoint, rast raster,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -530,7 +530,7 @@ CREATE OR REPLACE FUNCTION eRasterValue(traj tgeompoint, path text,
     vspan floatspan, band integer DEFAULT 1)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_value_gdal'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -543,7 +543,7 @@ CREATE OR REPLACE FUNCTION eRasterValue(traj tgeompoint, path text,
 CREATE FUNCTION eRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_tile_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -556,7 +556,7 @@ CREATE FUNCTION eRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
 CREATE FUNCTION eRasterValue(traj tgeompoint, rast raquet[], vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_tile_value_array'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -571,7 +571,7 @@ CREATE FUNCTION eRasterValue(traj tgeompoint, rast raster[],
     validtime tstzspan[], vspan floatspan, band integer DEFAULT 1)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -585,7 +585,7 @@ CREATE FUNCTION eRasterValue(traj tgeompoint, rast raquet[],
     validtime tstzspan[], vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Eraster_tile_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * aRasterValue
@@ -603,7 +603,7 @@ CREATE FUNCTION eRasterValue(traj tgeompoint, rast raquet[],
 CREATE OR REPLACE FUNCTION aRasterValue(traj tgeompoint, rast raster,
     vspan floatspan, band integer DEFAULT 1) RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -618,7 +618,7 @@ CREATE OR REPLACE FUNCTION aRasterValue(traj tgeompoint, rast raster,
 CREATE OR REPLACE FUNCTION aRasterValue(traj tgeompoint, path text,
     vspan floatspan, band integer DEFAULT 1) RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_value_gdal'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C STABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -631,7 +631,7 @@ CREATE OR REPLACE FUNCTION aRasterValue(traj tgeompoint, path text,
 CREATE FUNCTION aRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_tile_value'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -644,7 +644,7 @@ CREATE FUNCTION aRasterValue(traj tgeompoint, rast raquet, vspan floatspan)
 CREATE FUNCTION aRasterValue(traj tgeompoint, rast raquet[], vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_tile_value_array'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -660,7 +660,7 @@ CREATE FUNCTION aRasterValue(traj tgeompoint, rast raster[],
     validtime tstzspan[], vspan floatspan, band integer DEFAULT 1)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /**
  * @ingroup mobilitydb_raster
@@ -675,7 +675,7 @@ CREATE FUNCTION aRasterValue(traj tgeompoint, rast raquet[],
     validtime tstzspan[], vspan floatspan)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Araster_tile_value_series'
-  LANGUAGE C STRICT PARALLEL SAFE;
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************
  * numBands

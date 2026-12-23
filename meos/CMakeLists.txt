@@ -63,22 +63,10 @@ if(MEOS)
 endif()
 
 #-----------------------------------------
-# Set default PostgreSQL Version for MEOS
+# PostgreSQL and PostGIS
 #-----------------------------------------
 
-set(POSTGRESQL_VERSION_STRING "PostgreSQL 18.0")
-set(POSTGRESQL_VERSION_NUMBER "180000")
-set(POSTGRESQL_VERSION_MAJOR "18")
-set(POSTGRESQL_VERSION_MINOR "0")
-
-if (NOT MEOS)
-  set(PG_MIN_MAJOR_VERSION "14")
-  set(PG_MAX_MAJOR_VERSION "18")
-  find_package(POSTGRESQL ${PG_MIN_MAJOR_VERSION} REQUIRED)
-  if(NOT POSTGRES_VERSION VERSION_LESS PG_MAX_MAJOR_VERSION)
-    message(FATAL_ERROR "Not supporting PostgreSQL ${POSTGRESQL_VERSION}")
-  endif()
-
+if(NOT MEOS)
   include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR})
   if(WIN32)
     include_directories(SYSTEM ${POSTGRESQL_INCLUDE_DIR}/port/win32)
@@ -93,29 +81,7 @@ endif()
 # MobilityDB definitions for PostgreSQL version-dependent code
 add_definitions(-DPOSTGRESQL_VERSION_STRING="${POSTGRESQL_VERSION_STRING}")
 add_definitions(-DPOSTGRESQL_VERSION_NUMBER=${POSTGRESQL_VERSION_NUMBER})
-
-#--------------------------------------
-# Set default PostGIS Version for MEOS
-#--------------------------------------
-
-set(POSTGIS_VERSION_STRING "PostGIS 3.6.0")
-set(POSTGIS_VERSION_NUMBER "30600")
-set(POSTGIS_VERSION_MAJOR "3")
-set(POSTGIS_VERSION_MINOR "6")
-set(POSTGIS_VERSION_MICRO "0")
-set(POSTGIS_VERSION "3.6.0")
-
-set(SRID_MAX "999999")
-set(SRID_USR_MAX "998999")
-
-# POSTGIS_PGSQL_VERSION is used in PostGIS for PostgreSQL version-dependent code
-# Note that we cannot add ${POSTGRESQL_VERSION_MINOR} since, e.g., for version
-# 13.13 it will yield 143 which is not intended
-math(EXPR POSTGIS_PGSQL_VERSION "${POSTGRESQL_VERSION_MAJOR} * 10")
-message(STATUS "POSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION}")
-
-add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STRING}")
-add_definitions(-DPOSTGIS_VERSION_NUMBER=${POSTGIS_VERSION_NUMBER})
+add_definitions(-DPOSTGIS_VERSION_STRING="${POSTGIS_VERSION_STR}")
 add_definitions(-DPOSTGIS_PGSQL_VERSION=${POSTGIS_PGSQL_VERSION})
 
 #--------------------------------
@@ -200,53 +166,9 @@ endif()
 #--------------------------------
 
 # MEOS
-set(MEOS_OBJECTS "$<TARGET_OBJECTS:temporal>")
+set(MEOS_OBJECTS "$<TARGET_OBJECTS:meos_base>")
+set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:temporal>")
 set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:geo>")
-
-# The correctly rounded trigonometry vendored under core-math/, built as the
-# vendored ryu is (postgis/ryu/CMakeLists.txt): an object library whose
-# symbols stay out of the dynamic table of the shared library
-add_library(coremath OBJECT
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sin/sin.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cos/cos.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/sinpi/sinpi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/cospi/cospi.c"
-  "${CMAKE_SOURCE_DIR}/core-math/src/binary64/atan2/atan2.c")
-# sin and cos round with __builtin_roundeven, which GCC lowers to a call to
-# the C23 roundeven where the target has no instruction for it; the Windows
-# C runtime lacks roundeven, and meos_roundeven.c supplies it there
-set(CMAKE_REQUIRED_LIBRARIES m)
-check_c_source_compiles("
-#include <math.h>
-int main(void) { volatile double x = 2.5; return (int) __builtin_roundeven(x) - 2; }"
-  MEOS_HAS_ROUNDEVEN)
-unset(CMAKE_REQUIRED_LIBRARIES)
-if(NOT MEOS_HAS_ROUNDEVEN)
-  message(STATUS "Supplying roundeven, which the C library lacks, to core-math/")
-  target_sources(coremath PRIVATE
-    "${CMAKE_SOURCE_DIR}/meos/src/temporal/meos_roundeven.c")
-endif()
-# core-math/ raises and tests the floating-point exceptions it names; <fenv.h>
-# defines the macro of an exception only where the target supports it, and
-# WebAssembly supports none, so Emscripten defines none of them. A macro the
-# target lacks names the empty set of exceptions, which the functions of
-# <fenv.h> raise and report as none, the meaning C gives an unsupported one
-include(CheckSymbolExists)
-foreach(_fe FE_INVALID FE_INEXACT FE_OVERFLOW FE_UNDERFLOW)
-  check_symbol_exists(${_fe} "fenv.h" MEOS_HAS_${_fe})
-  if(NOT MEOS_HAS_${_fe})
-    message(STATUS "Stating ${_fe}, which <fenv.h> lacks, as no exception to core-math/")
-    target_compile_definitions(coremath PRIVATE ${_fe}=0)
-  endif()
-endforeach()
-# For the same reason the STDC FENV_ACCESS pragma of core-math/ has no
-# floating-point environment to enable on WebAssembly, and Emscripten's clang
-# ignores it with a warning; the pragma keeps its meaning on every other target
-if(EMSCRIPTEN)
-  target_compile_options(coremath PRIVATE "-Wno-ignored-pragmas")
-endif()
-set_property(TARGET coremath PROPERTY C_VISIBILITY_PRESET hidden)
-set_property(TARGET coremath PROPERTY POSITION_INDEPENDENT_CODE ON)
 set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:coremath>")
 if(CBUFFER)
   message(STATUS "Including circular buffers")
@@ -259,91 +181,7 @@ endif()
 if(H3)
   message(STATUS "Including temporal H3 index objects")
   set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3>")
-  # The core library of H3 vendored under h3lib/, built as core-math/ is: an
-  # object library whose symbols stay out of the dynamic table of MEOS, which
-  # also loads libh3, its public names prefixed by H3_PREFIX and its internal
-  # ones by meos/src/h3/h3lib_names.h, included before every source, so that
-  # a static libmeos links beside a static libh3, and its h3api.h configured
-  # with the release H3_REQUIRED_VERSION names. h3_vertex.c reads
-  # its integer addressing for the vertices of decision D8 of the cell walks
-  set(H3LIB_DIR "${CMAKE_SOURCE_DIR}/h3lib")
-  string(REPLACE "." ";" _h3_parts "${H3_REQUIRED_VERSION}")
-  list(GET _h3_parts 0 H3_VERSION_MAJOR)
-  list(GET _h3_parts 1 H3_VERSION_MINOR)
-  list(GET _h3_parts 2 H3_VERSION_PATCH)
-  configure_file("${H3LIB_DIR}/include/h3api.h.in"
-    "${CMAKE_BINARY_DIR}/h3lib/h3api.h" @ONLY)
-  file(GLOB _h3lib_srcs "${H3LIB_DIR}/lib/*.c")
-  # faceijk.c and vertex.c are read through h3_vertex.c, which includes them
-  # for their tables and their static functions
-  list(REMOVE_ITEM _h3lib_srcs "${H3LIB_DIR}/lib/faceijk.c"
-    "${H3LIB_DIR}/lib/vertex.c")
-  add_library(h3core OBJECT ${_h3lib_srcs}
-    "${CMAKE_SOURCE_DIR}/meos/src/h3/h3_vertex.c")
-  target_include_directories(h3core BEFORE PRIVATE
-    "${CMAKE_BINARY_DIR}/h3lib" "${H3LIB_DIR}/include" "${H3LIB_DIR}/lib")
-  target_compile_definitions(h3core PRIVATE H3_PREFIX=meos_)
-  set(H3LIB_NAMES "${CMAKE_SOURCE_DIR}/meos/src/h3/h3lib_names.h")
-  if(MSVC)
-    target_compile_options(h3core PRIVATE "/FI${H3LIB_NAMES}")
-  else()
-    target_compile_options(h3core PRIVATE -include "${H3LIB_NAMES}")
-  endif()
-  if(NOT MSVC)
-    # The vendored sources compare signed and unsigned integers
-    set_source_files_properties(${_h3lib_srcs} PROPERTIES
-      COMPILE_OPTIONS "-Wno-sign-compare")
-  endif()
-  set_property(TARGET h3core PROPERTY C_VISIBILITY_PRESET hidden)
-  set_property(TARGET h3core PROPERTY POSITION_INDEPENDENT_CODE ON)
   set(MEOS_OBJECTS ${MEOS_OBJECTS} "$<TARGET_OBJECTS:h3core>")
-  # The decimal literals of the constants of the grid D8 reads exactly, read
-  # from the vendored sources themselves: the center and the azimuth of the
-  # first axis of each face (faceCenterPoint, faceAxesAzRadsCII of faceijk.c),
-  # the gnomonic length of the unit (RES0_U_GNOMONIC of constants.h) and the
-  # turn of the centers of a Class III resolution (M_AP7_ROT_RADS)
-  file(READ "${H3LIB_DIR}/lib/faceijk.c" _fijk)
-  string(REGEX MATCH "faceCenterPoint\\[NUM_ICOSA_FACES\\] = {([^;]*)};"
-    _m "${_fijk}")
-  string(REGEX MATCHALL "-?[0-9]+\\.[0-9]+" _centers "${CMAKE_MATCH_1}")
-  string(REGEX MATCH "faceAxesAzRadsCII\\[NUM_ICOSA_FACES\\]\\[3\\] = {([^;]*)};"
-    _m "${_fijk}")
-  string(REGEX MATCHALL "-?[0-9]+\\.[0-9]+" _axes "${CMAKE_MATCH_1}")
-  file(READ "${H3LIB_DIR}/include/constants.h" _consts)
-  string(REGEX MATCH "#define RES0_U_GNOMONIC ([0-9.]+)" _m "${_consts}")
-  set(_gnomonic "${CMAKE_MATCH_1}")
-  string(REGEX MATCH "#define M_AP7_ROT_RADS ([0-9.]+)" _m "${_consts}")
-  set(_ap7 "${CMAKE_MATCH_1}")
-  list(LENGTH _centers _nc)
-  list(LENGTH _axes _na)
-  if(NOT _nc EQUAL 60 OR NOT _na EQUAL 60 OR NOT _gnomonic OR NOT _ap7)
-    message(FATAL_ERROR "The constants of the grid are not found in h3lib/")
-  endif()
-  set(_lit "/* Generated by meos/CMakeLists.txt from h3lib/lib/faceijk.c and\n"
-    " * h3lib/include/constants.h: the decimal literals of the grid of H3 */\n"
-    "static const char *const H3_FACE_CENTER[20][3] = {\n")
-  foreach(_f RANGE 19)
-    math(EXPR _i "${_f} * 3")
-    math(EXPR _j "${_i} + 1")
-    math(EXPR _k "${_i} + 2")
-    list(GET _centers ${_i} _x)
-    list(GET _centers ${_j} _y)
-    list(GET _centers ${_k} _z)
-    string(APPEND _lit "  { \"${_x}\", \"${_y}\", \"${_z}\" },\n")
-  endforeach()
-  string(APPEND _lit "};\nstatic const char *const H3_FACE_AXIS[20] = {\n")
-  foreach(_f RANGE 19)
-    math(EXPR _i "${_f} * 3")
-    list(GET _axes ${_i} _a)
-    string(APPEND _lit "  \"${_a}\",\n")
-  endforeach()
-  string(APPEND _lit
-    "};\nstatic const char H3_RES0_U_GNOMONIC[] = \"${_gnomonic}\";\n"
-    "static const char H3_AP7_ROT_RADS[] = \"${_ap7}\";\n")
-  # Apart from the configured h3api.h, which the first-party sources, built
-  # on libh3, must not read
-  file(WRITE "${CMAKE_BINARY_DIR}/h3lit/h3lib_literals.h" "${_lit}")
-  target_include_directories(h3 PRIVATE "${CMAKE_BINARY_DIR}/h3lit")
 endif()
 if(NPOINT)
   message(STATUS "Including network points")
@@ -453,29 +291,8 @@ endif()
 target_link_libraries(${MEOS_LIB_NAME} pgtypes)
 target_link_libraries(${MEOS_LIB_NAME} postgis)
 if(POINTCLOUD)
-  # The pointcloud OBJECT library can't propagate its link requirements
-  # directly through $<TARGET_OBJECTS:…>, so we duplicate the libpc.a
-  # static link (plus its xml2/z deps) here, mirroring the equivalent
-  # block in mobilitydb/CMakeLists.txt. See
-  # meos/src/pointcloud/CMakeLists.txt for where libpc.a is located.
-  #
-  # libpc.a and PostGIS's liblwgeom both once defined stringbuffer.c's symbols
-  # (shared upstream origin). That duplication needed a GNU-ld-only
-  # --allow-multiple-definition hack that Apple ld64 rejects; it is now resolved
-  # at the source level (meos/src/pointcloud/CMakeLists.txt compiles libpc's
-  # stringbuffer.c reduced to the two symbols PostGIS does not export), so the
-  # link carries one definition of every symbol
-  # and needs no such flag — which is what lets the -DALL build link under Apple
-  # ld64, not just GNU ld.
-  target_link_libraries(${MEOS_LIB_NAME}
-    pointcloud_libpc)
-  # If the pgPointCloud subtree was built --with-lazperf=DIR, the
-  # shim's pgsql_compat.c references lazperf_(un)compress_from_*compressed.
-  # Pull in liblazperf.a (and stdc++ for its C++ base) when present.
-  if(EXISTS ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a)
-    target_link_libraries(${MEOS_LIB_NAME}
-      ${CMAKE_SOURCE_DIR}/pointcloud-pg/lib/liblazperf.a stdc++)
-  endif()
+  # The object library cannot pass on what it links to
+  target_link_libraries(${MEOS_LIB_NAME} pointcloud_libpc)
 endif()
 
 # postgis (libpostgis.a) references the PROJ (proj_*) and GeographicLib
@@ -505,17 +322,30 @@ if(MEOS)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos.h" MEOS_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_internal.h" MEOS_INTERNAL_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_error.h" MEOS_ERROR_H)
+  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_alloc.h" MEOS_ALLOC_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_geo.h" MEOS_GEO_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_json.h" MEOS_JSON_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_h3.h" MEOS_H3_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgres_ext_defs.in.h" POSTGRES_EXT_DEFS_IN_H)
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgis_ext_defs.in.h" POSTGIS_EXT_DEFS_IN_H)
+  # The SRID block of the liblwgeom.h postgis/CMakeLists.txt configures, from
+  # SRID_MAXIMUM to SRID_INVALID, so the installed header states the values of
+  # this build's SRID_MAX
+  file(READ "${CMAKE_BINARY_DIR}/postgis/liblwgeom/liblwgeom.h" LIBLWGEOM_H)
+  string(REGEX MATCH "/\\*\\*\n\\* Maximum allowed SRID value[^\n]*\n.*#define SRID_INVALID [^\n]*\n"
+    LIBLWGEOM_SRID_DEFS "${LIBLWGEOM_H}")
+  if(NOT LIBLWGEOM_SRID_DEFS)
+    message(FATAL_ERROR "The configured liblwgeom.h states no SRID block")
+  endif()
+  string(REPLACE "@LIBLWGEOM_SRID_DEFS@\n" "${LIBLWGEOM_SRID_DEFS}"
+    POSTGIS_EXT_DEFS_IN_H "${POSTGIS_EXT_DEFS_IN_H}")
   file(READ "${CMAKE_SOURCE_DIR}/meos/include/h3_ext_defs.in.h" H3_EXT_DEFS_IN_H)
 
   # Generate meos_export.h
   string(REPLACE "#if MEOS\n#include \"postgres_int_defs.h\"\n#else\n#include <postgres.h>\n#include <common/pg_prng.h>\n#include <utils/date.h>\n#include <utils/timestamp.h>\n#endif" "${POSTGRES_EXT_DEFS_IN_H}" MEOS_EXP_H1 "${MEOS_H}")
   string(REPLACE "#ifndef __MEOS_ERROR_H__\n#define __MEOS_ERROR_H__\n" "" MEOS_EXP_H2 "${MEOS_EXP_H1}")
   string(REPLACE "#include \"meos_error.h\"\n" "${MEOS_ERROR_H}" MEOS_EXP_H "${MEOS_EXP_H2}")
+  string(REPLACE "#include \"meos_alloc.h\"\n" "${MEOS_ALLOC_H}" MEOS_EXP_H "${MEOS_EXP_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_export.h" "${MEOS_EXP_H}")
 
   # Generate meos_internal_export.h

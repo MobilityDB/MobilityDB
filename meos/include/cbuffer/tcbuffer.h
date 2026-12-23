@@ -45,13 +45,13 @@
 
 /* Validity functions */
 
-extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
   const Cbuffer *cb);
-extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_geo(const Temporal *temp,
   const GSERIALIZED *gs);
-extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
+pg_nodiscard extern bool ensure_valid_tcbuffer_stbox(const Temporal *temp,
   const STBox *box);
-extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
+pg_nodiscard extern bool ensure_valid_tcbuffer_tcbuffer(const Temporal *temp1,
   const Temporal *temp2);
 
 /* Interpolation functions */
@@ -60,12 +60,13 @@ extern int tcbuffersegm_intersection_value(Datum start, Datum end,
   Datum value, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tcbuffersegm_meet(Datum start, Datum end, Datum value);
-extern bool tcbuffersegm_crossing(Datum start, Datum end, Datum value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t);
-extern int tcbuffersegm_intersection(Datum start1, Datum end1, Datum start2,
-  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
-  TimestampTz *t2);
+extern bool tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2,
+  Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 
+extern void tcbufferinst_disc(const TInstant *inst, double *x, double *y,
+  double *r);
+extern void tcbuffersegm_discs(const Cbuffer *s1, const Cbuffer *e1,
+  const Cbuffer *s2, const Cbuffer *e2, double seg[4][2], double rad[4]);
 extern int tcbuffersegm_length_roots_xy(double dx0, double dy0, double dx,
   double dy, double l0, double l1, long double roots[2]);
 extern int tcbuffersegm_dwithin_turnpt(Datum start1, Datum end1, Datum start2,
@@ -95,16 +96,15 @@ extern void *tcbuffer_disc_ctx_make(const Cbuffer *cb,
   bool container_is_temporal);
 extern void tcbuffer_disc_ctx_free(void *ctx);
 extern int tcbuffer_geo_ctx_nsegs(const void *ctx);
+extern int tcbufferseg_roots_max(const void *ctx);
 extern bool tcbuffer_disc_within_ctx(const Cbuffer *cb, double dist,
   const void *ctx);
-extern int tcbufferseg_within_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
-  double dist, const void *ctx, double *outlo, double *outhi, int maxout);
 extern int tcbufferseg_within_exact_ctx(const Cbuffer *cb1,
   const Cbuffer *cb2, double dist, const void *ctxv, int64 D, int64 *lo,
   int64 *hi);
+extern int tcbufferseg_contacts_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
+  const void *ctxv, int64 D, TimestampTz lower, bool first, int64 *out);
 extern bool tcbuffer_disc_touch_ctx(const Cbuffer *cb, const void *ctx);
-extern int tcbufferseg_touch_roots(const Cbuffer *cb1, const Cbuffer *cb2,
-  const void *ctx, double *outt, int maxout);
 extern bool tcbuffer_disc_contains_ctx(const Cbuffer *cb, const void *ctx,
   bool strict);
 extern int tcbuffer_disc_seg_period(const Cbuffer *cb1, const Cbuffer *cb2,

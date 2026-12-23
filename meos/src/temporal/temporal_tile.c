@@ -71,8 +71,8 @@
  * @param[in] vorigin Origin of the bins
  * @errval INT_MAX
  */
-int
-int_get_bin(int value, int vsize, int vorigin)
+int32
+int_get_bin(int32 value, int32 vsize, int32 vorigin)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_positive(vsize))
@@ -347,7 +347,7 @@ timestamptz_get_bin(TimestampTz t, const Interval *duration,
  * @csqlfn #Value_bin()
  */
 Span *
-intspan_get_bin(int value, int vsize, int vorigin)
+intspan_get_bin(int32 value, int32 vsize, int32 vorigin)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_positive(vsize))
@@ -841,7 +841,7 @@ spanset_bins(const SpanSet *ss, Datum vsize, Datum vorigin, bool border_inc,
  * @csqlfn #Span_bins()
  */
 Span *
-intspan_bins(const Span *s, int vsize, int vorigin, bool border_inc, int *count)
+intspan_bins(const Span *s, int32 vsize, int32 vorigin, bool border_inc, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -966,7 +966,7 @@ tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin,
  * @csqlfn #Spanset_bins()
  */
 Span *
-intspanset_bins(const SpanSet *ss, int vsize, int vorigin, bool border_inc,
+intspanset_bins(const SpanSet *ss, int32 vsize, int32 vorigin, bool border_inc,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -1207,7 +1207,7 @@ tnumber_value_bins(const Temporal *temp, Datum vsize, Datum vorigin,
  * @csqlfn #Tnumber_value_bins()
  */
 Span *
-tint_value_bins(const Temporal *temp, int vsize, int vorigin, bool border_inc,
+tint_value_bins(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -1663,7 +1663,7 @@ tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration,
  * @param[in] duration Interval defining the size of the bins @nullable
  * @param[in] spantype Span type of the value dimension
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_tbox_tiles(const TBox *box, double vsize,
   const Interval *duration, MeosType spantype)
 {
@@ -2181,8 +2181,8 @@ tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
  * @csqlfn #Tnumber_value_time_boxes()
  */
 TBox *
-tint_value_time_boxes(const Temporal *temp, int vsize,
-  const Interval *duration, int vorigin, TimestampTz torigin, bool border_inc,
+tint_value_time_boxes(const Temporal *temp, int32 vsize,
+  const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2281,7 +2281,7 @@ tfloat_value_time_boxes(const Temporal *temp, double vsize,
  * @csqlfn #Tnumber_value_boxes()
  */
 TBox *
-tint_value_boxes(const Temporal *temp, int vsize, int vorigin, bool border_inc,
+tint_value_boxes(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -3433,8 +3433,8 @@ tnumber_value_time_split(const Temporal *temp, Datum vsize,
  * @csqlfn #Tnumber_value_split()
  */
 Temporal **
-tint_value_split(const Temporal *temp, int vsize, int vorigin, bool border_inc,
-  int **bins,
+tint_value_split(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc,
+  int32 **bins,
   int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -3558,8 +3558,8 @@ tfloat_value_split(const Temporal *temp, double vsize, double vorigin,
  * @csqlfn #Tnumber_value_time_split()
  */
 Temporal **
-tint_value_time_split(const Temporal *temp, int vsize, const Interval *duration,
-  int vorigin, TimestampTz torigin, bool border_inc, int **value_bins,
+tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duration,
+  int32 vorigin, TimestampTz torigin, bool border_inc, int32 **value_bins,
   TimestampTz **time_bins, int *count)
 {
   /* The out parameter is defined even when a later check fails */

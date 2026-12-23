@@ -39,6 +39,7 @@
 #include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <utils/float.h>
 #include <utils/timestamp.h>
 #include "utils/varlena.h"
 /* MEOS */
@@ -169,14 +170,12 @@ datum_sum_int64(Datum l, Datum r)
 /**
  * @brief Return the sum of the two arguments
  * @details The sum of two finite floats can exceed the largest one, which
- * raises an error (#ensure_finite_result)
+ * raises an error (#float8_pl, as #datum_add adds them)
  */
 Datum
 datum_sum_float8(Datum l, Datum r)
 {
-  double result = DatumGetFloat8(l) + DatumGetFloat8(r);
-  ensure_finite_result(result);
-  return Float8GetDatum(result);
+  return Float8GetDatum(float8_pl(DatumGetFloat8(l), DatumGetFloat8(r)));
 }
 
 /**
@@ -1216,7 +1215,7 @@ temporal_to_taggstate(const Temporal *temp)
  * @errval NULL
  * @csqlfn #Taggstate_serialize()
  */
-uint8_t *
+uint8 *
 taggstate_serialize(SkipList *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -1289,7 +1288,7 @@ taggstate_read_values(const uint8_t *bytes, size_t size, Temporal **values,
  * @csqlfn #Taggstate_deserialize()
  */
 SkipList *
-taggstate_deserialize(const uint8_t *bytes, size_t size)
+taggstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

@@ -29,20 +29,25 @@
 
 /**
  * @file
- * @brief Saving the errors of a parse instead of raising them
- * @details The twin of the ErrorSaveContext of PostgreSQL: a caller that asks
- * whether a string is a value of a type, as the item methods of a jsonpath do,
- * parses it with its errors saved and reads whether one occurred, rather than
- * having the parser raise its own error.
+ * @brief Setting the functions MEOS allocates its memory with
  */
 
-#ifndef __MEOS_ERROR_SAVE_H__
-#define __MEOS_ERROR_SAVE_H__
+#ifndef __MEOS_ALLOC_H__
+#define __MEOS_ALLOC_H__
 
 /* C */
-#include <stdbool.h>
+#include <stddef.h>
 
-extern bool *meos_error_save_begin(bool *occurred);
-extern void meos_error_save_end(bool *previous);
+/* Definition of the optional allocator hook functions. When installed, MEOS
+ * routes its working-memory allocations through these hooks so that an
+ * embedder can account for and bound them with its own memory manager. They
+ * are plain C function pointers so that JNR/cffi/cgo closures can implement
+ * them, exactly like error_handler_fn. */
+typedef void *(*meos_malloc_fn)(size_t size);
+typedef void *(*meos_realloc_fn)(void *ptr, size_t size);
+typedef void  (*meos_free_fn)(void *ptr);
 
-#endif /* __MEOS_ERROR_SAVE_H__ */
+extern void meos_initialize_allocator(meos_malloc_fn malloc_fn,
+  meos_realloc_fn realloc_fn, meos_free_fn free_fn);
+
+#endif /* __MEOS_ALLOC_H__ */

@@ -776,6 +776,10 @@ SELECT tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]' ?= tgeogpoint
 SELECT tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]' #= tgeogpoint '[Point(3 0)@2001-01-01, Point(0 0)@2001-01-02]';
 SELECT eDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', tgeogpoint '[Point(3 0)@2001-01-01, Point(0 0)@2001-01-02]', 0);
 SELECT eIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', tgeogpoint '[Point(3 0)@2001-01-01, Point(0 0)@2001-01-02]');
+-- A point one unit in the last place right of the easternmost vertex of a
+-- disk of two arcs, at its height, lies outside the disk; the vertex lies on it
+SELECT eIntersects(tgeompoint 'Point(4172.87563914993 22.371326551468442)@2001-01-01', geometry 'CurvePolygon(CircularString(4172.875639149929 22.371326551468442,4111.022978394324 149.54934492513257,3983.84496002066 87.69668416952757,4045.6976207762646 -39.481334204136445,4172.875639149929 22.371326551468442))');
+SELECT eIntersects(tgeompoint 'Point(4172.875639149929 22.371326551468442)@2001-01-01', geometry 'CurvePolygon(CircularString(4172.875639149929 22.371326551468442,4111.022978394324 149.54934492513257,3983.84496002066 87.69668416952757,4045.6976207762646 -39.481334204136445,4172.875639149929 22.371326551468442))');
 SELECT tgeogpoint '[Point(10 0)@2001-01-01, Point(10 4)@2001-01-02]' #= tgeogpoint '[Point(10 1)@2001-01-01, Point(10 2)@2001-01-02]';
 SELECT tgeogpoint '[Point(1 1)@2001-01-01, Point(2 3)@2001-01-02]' #= tgeogpoint '[Point(2 3)@2001-01-01, Point(1 1)@2001-01-02]';
 SELECT tgeogpoint '[Point(1 1)@2001-01-01, Point(2 -3)@2001-01-02]' ?= tgeogpoint '[Point(1 -1)@2001-01-01, Point(2 3)@2001-01-02]';
@@ -812,3 +816,16 @@ SELECT aDwithin(geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', tgeo
 -- On the spheroid, the default
 SELECT aDwithin(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', 50000);
 
+/* A distance of 0 is the intersection relationship, for every value, a point or a line included */
+SELECT aDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', geometry 'Linestring(0 0,2 0)', 0);
+SELECT aIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', geometry 'Linestring(0 0,2 0)');
+SELECT aDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
+SELECT aDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(1 1)@2001-01-02}', geometry 'Point(1 1)', 0);
+SELECT aDwithin(tgeompoint 'Interp=Step;[Point(0.5 0)@2001-01-01, Point(0.7 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
+/* The always quantifier reads the value over continuous time: a single instant farther than the distance makes it false */
+SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.49999999999999994);
+SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(1.6 0.5)@2001-01-02]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))', 0.5);
+SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 1);
+SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]', geometry 'CircularString(-1 0,0 1,1 0)', 0.99);

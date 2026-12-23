@@ -1,8 +1,10 @@
 # PostgreSQL Types
 
+include(CheckCSourceCompiles)
+include(CheckIncludeFile)
+include(CheckStructHasMember)
 include(CheckSymbolExists)
 include(CheckTypeSize)
-include(CheckCSourceCompiles)
 
 # ---------------------------------------------------------------------------
 # Detect whether the system declares BSD string helpers natively (macOS does,
@@ -73,6 +75,39 @@ if(HAVE_INT128)
 endif()
 
 # ---------------------------------------------------------------------------
+# Compiler and C library features. Where one is missing, PostgreSQL falls back
+# to portable code, which is slower, and checks less at compile time.
+# WORDS_BIGENDIAN comes from the root CMakeLists.txt.
+# ---------------------------------------------------------------------------
+check_c_source_compiles("int main(void) { return __builtin_bswap16(1); }"
+  HAVE__BUILTIN_BSWAP16)
+check_c_source_compiles("int main(void) { return __builtin_bswap32(1); }"
+  HAVE__BUILTIN_BSWAP32)
+check_c_source_compiles("int main(void) { return (int) __builtin_bswap64(1); }"
+  HAVE__BUILTIN_BSWAP64)
+check_c_source_compiles("int main(void) { return __builtin_clz(1u); }"
+  HAVE__BUILTIN_CLZ)
+check_c_source_compiles("int main(void) { return __builtin_ctz(1u); }"
+  HAVE__BUILTIN_CTZ)
+check_c_source_compiles("int main(void) { return __builtin_popcount(1u); }"
+  HAVE__BUILTIN_POPCOUNT)
+check_c_source_compiles("int main(void) { __builtin_unreachable(); }"
+  HAVE__BUILTIN_UNREACHABLE)
+check_c_source_compiles(
+  "int main(void) { int r; return __builtin_add_overflow(1, 1, &r); }"
+  HAVE__BUILTIN_OP_OVERFLOW)
+check_c_source_compiles(
+  "int main(void) { return __builtin_types_compatible_p(int, long); }"
+  HAVE__BUILTIN_TYPES_COMPATIBLE_P)
+check_c_source_compiles("int main(void) { _Static_assert(1, \"\"); return 0; }"
+  HAVE__STATIC_ASSERT)
+check_include_file(strings.h HAVE_STRINGS_H)
+check_symbol_exists(strtoll "stdlib.h" HAVE_STRTOLL)
+check_struct_has_member("struct tm" tm_zone "time.h" HAVE_STRUCT_TM_TM_ZONE)
+# The spelling GCC, Clang and MSVC all take, in C and in C++
+set(pg_restrict __restrict)
+
+# ---------------------------------------------------------------------------
 # PostgreSQL constants — fixed by the upstream source we've imported here.
 # Values mirror PG 18's defaults.
 # ---------------------------------------------------------------------------
@@ -99,37 +134,19 @@ include_directories(SYSTEM "${CMAKE_BINARY_DIR}/pgtypes")
 
 # Native Windows MSVC has no <dirent.h>; put the vendored win32_msvc shim header
 # on the include path so the MEOS code that includes <dirent.h> (pgfnames.c,
-# pgtz.c, fd.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
+# pgtz.c, ...) resolves it. MinGW ships its own, so this is MSVC-only.
 if(WIN32 AND MSVC)
   include_directories(SYSTEM "${CMAKE_SOURCE_DIR}/pgtypes/port/win32_msvc")
 endif()
 
-# When building the MobilityDB extension (MEOS=OFF) on Windows or macOS, the
-# pgtypes "frontend"-style files duplicate symbols that the postgres backend
-# already provides (palloc, pg_strncasecmp, pg_snprintf, enlargeStringInfo,
-# pg_strtoint32, session_timezone, etc.).
+# Some files of PostgreSQL under pgtypes/ define functions and variables that a
+# server exports as well: palloc, the string buffers, pg_strncasecmp,
+# session_timezone, and so on. Only the MEOS library compiles these files.
+# MobilityDB must use those of the server. A palloc of its own, for example,
+# would take memory from malloc that the server later frees with its own pfree.
 #
-#   * Windows: linking both yields multiple-definition errors. With my fix the
-#     duplicates are dropped and libpostgres' import stubs satisfy the calls.
-#   * macOS: link succeeds (pgtypes' definitions just live in the dylib) but
-#     unlike glibc, dyld does NOT perform symbol interposition by default, so
-#     the dylib's local palloc (which uses malloc) is used, and the backend
-#     later pfree's blocks it didn't allocate -> SIGABRT.
-#   * Linux glibc handles this via symbol interposition (RTLD_GLOBAL extension
-#     loading), so we still ship those files there.
-#
-# The few conflicting functions inside varlena.c / timestamp.c (which also host
-# unique helpers used by MobilityDB) are instead gated with `#if MEOS`: their
-# clean-named bodies are compiled only into standalone libmeos, and the
-# extension build (MEOS=OFF, all platforms) resolves them against the backend's
-# exported symbols. localtime.c's extension-only meos_ensure_timezone() stub is
-# the one body still keyed on PG_EXT_NO_BACKEND_DUPS.
-if((WIN32 OR APPLE) AND NOT MEOS)
-  set(PGTYPES_EXT_NO_BACKEND_DUPS TRUE)
-  add_definitions(-DPG_EXT_NO_BACKEND_DUPS=1)
-else()
-  set(PGTYPES_EXT_NO_BACKEND_DUPS FALSE)
-endif()
+# Where a file also has functions that the server lacks, #if MEOS encloses those
+# that it exports (varlena.c, timestamp.c, numutils.c).
 
 # The time zone database. Standalone MEOS carries its own, compiled from the
 # tzdata.zi of the PostgreSQL release it tracks (timezone/tzdata_embedded.c),
@@ -178,12 +195,8 @@ add_subdirectory(port)
 if(MEOS)
   add_subdirectory(regex)
 endif()
-# add_subdirectory(storage)
 add_subdirectory(timezone)
 add_subdirectory(utils)
-
-# Uncomment the following line to see all source files included
-# message(STATUS "PGTYPES_SOURCES ${PGTYPES_SOURCES}")
 
 # Compile the source files once, as an object library, so that the archive
 # below and a self-contained static libmeos (meos/CMakeLists.txt) can both
@@ -213,9 +226,7 @@ foreach(_pgtypes_target pgtypes_objects pgtypes)
   target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_SOURCE_DIR}/pgtypes")
   target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_BINARY_DIR}/pgtypes")
   # The pgtypes sources include the MEOS public headers (meos.h, meos_error.h,
-  # meos_tls.h); expose meos/include on the target so they resolve from any
-  # pgtypes subdirectory depth (a relative ../../meos/include path only resolved
-  # for the depth-2 files and broke the standalone -DMEOS build of the others).
+  # meos_tls.h)
   target_include_directories(${_pgtypes_target} PUBLIC "${CMAKE_SOURCE_DIR}/meos/include")
 endforeach()
 

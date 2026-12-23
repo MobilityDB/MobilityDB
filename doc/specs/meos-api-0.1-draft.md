@@ -163,6 +163,7 @@ The Doxygen tags MEOS-API consumes in v0.1:
 | `@borrowed` at the end of the `@return` entry | MEOS owns the result | A pointer result MEOS keeps and destroys itself, which C cannot state `const` because the library it is handed to takes a mutable pointer: the PROJ context `meos_proj_get_context` answers, which `meos_finalize` destroys. The caller never releases it. |
 | `@borrowed` at the end of a `@param` entry | the result reads that argument | The value the call makes stores the argument itself and reads it until it is released: the cursor `rtree_nn_cursor_open` answers reads its `rtree` until `rtree_nn_cursor_close`. The caller keeps the argument and releases it no sooner than the result. `tools/scripts/check_freed_params.py` holds the tag to the code: an argument a public function stores in a member of a value (`cursor->rtree = rtree;`) carries `@borrowed`, and a `@borrowed` argument is so stored. |
 | `@nullable` at the end of a `@param` entry | the argument accepts `NULL` | `tools/scripts/check_nullable_params.py` holds the tag to the code: an argument without it is validated not `NULL`. |
+| `@sqlname name` at the end of a field's `/**< */` comment | the field's name in SQL | A struct whose values cross into SQL as rows states the name each field has there, so a binding builds the keys of its structured value from the catalog: the fields of `PCDimensionSpec` are the columns of MobilityDB's `pointcloud_dimensions` table (`position` is `dim_no`, `scale` is `dim_scale`). |
 | `@param[in,out]` | the call modifies the argument | When the function returns a value of the argument's type, the result replaces the argument, which the call may free (`temporal_append_tinstant` with `expand`) or return itself (the transition functions of the aggregates). A function returning an argument documents it so, as `check_freed_params.py` requires. |
 | `(array length=name)` | `array.lengthFrom: name` | Length comes from another parameter of the same function. |
 | `(array zero-terminated=1)` | `array.zeroTerminated: true` | NULL-terminated array. |
@@ -194,6 +195,7 @@ Each field entry has the shape:
 | `name` ★ | string | yes | Field name. |
 | `cType` ★ | string | yes | C type as declared. |
 | `nullable` | boolean | optional | `true` if the field may legitimately be `NULL`. |
+| `sqlName` | string | optional | The field's name in SQL, from `@sqlname`. |
 | `doc` | string | optional | Per-field description. |
 
 Example:

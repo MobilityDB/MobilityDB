@@ -30,16 +30,15 @@
 /**
  * @file
  * @brief Whether a 3D pose lies on a segment whose position stands still is
- * decided exactly on its quaternion, #posesegm_locate and #ever_eq_tpose_pose
- * @details A 3D pose segment interpolates its quaternion from q1 to q2 by
- * #posesegm_interpolate, normalized linearly (NLERP) where the two are close,
- * by SLERP elsewhere, and both curves run in the plane of q1 and q2 along the
- * short arc between them. A segment whose position stands still therefore
- * takes a pose where its quaternion lies in that plane strictly between the
- * two, a question of signs of the input doubles. On a segment turning about
- * the X axis from q1 = (1, 0, 0, 0), by 0.02 (NLERP) and by 0.5 (SLERP), the
- * quaternion at half the angle is taken, while the quaternion at the same
- * angle to q1 but rotated off the plane, and the one past the end, are not.
+ * decided exactly on its quaternion, #posesegms_meet and #ever_eq_tpose_pose
+ * @details A 3D pose segment turns its quaternion from q1 to q2 about one
+ * axis at one rate by #posesegm_interpolate, at every angle. A segment whose
+ * position stands still therefore takes a pose where its quaternion turns
+ * from q1 about that axis, in its direction, by less than the segment's
+ * angle, a question of signs of the input doubles. On a segment turning about
+ * the X axis from q1 = (1, 0, 0, 0), by 0.02 and by 0.5, the quaternion at
+ * half the angle is taken, while the quaternion at the same angle to q1 but
+ * rotated off the axis, and the one past the end, are not.
  * The quaternions are the doubles of (cos a, sin a cos b, sin a sin b, 0),
  * whose norm lies within the tolerance #pose_make_3d keeps a quaternion
  * unchanged at, so the poses hold exactly these doubles.
@@ -56,6 +55,9 @@
 
 #include "pose/pose.h"
 
+/* Two days in microseconds */
+#define DAYS2 ((int64) 172800000000LL)
+
 static int failures = 0;
 static int checks = 0;
 
@@ -68,6 +70,17 @@ check(bool ok, const char *what)
     failures++;
     printf("FAIL: %s\n", what);
   }
+}
+
+/* The microsecond at which a segment of two days from the instant 0 takes a
+ * value strictly inside it, where the segment standing still at the value
+ * meets it (#posesegms_meet), or -1 */
+static int64
+locate_at(const Pose *start, const Pose *end, const Pose *value)
+{
+  TimestampTz t;
+  return posesegms_meet(&start, &end, &value, &value, 1, 0, DAYS2, &t) ?
+    t : -1;
 }
 
 /* The pose at (1 2 3) whose quaternion turns by a about an axis b off the X
@@ -90,13 +103,13 @@ check_turn(double angle, const char *name)
   Pose *past = pose_at(angle * 1.5, 0);
   snprintf(msg, sizeof(msg), "%s: the quaternion at half the angle is "
     "located", name);
-  check(posesegm_locate(start, end, half) > 0.0L, msg);
+  check(locate_at(start, end, half) > 0, msg);
   snprintf(msg, sizeof(msg), "%s: the quaternion at the same angle off the "
     "plane is not located", name);
-  check(posesegm_locate(start, end, off) < 0.0L, msg);
+  check(locate_at(start, end, off) < 0, msg);
   snprintf(msg, sizeof(msg), "%s: the quaternion past the end is not "
     "located", name);
-  check(posesegm_locate(start, end, past) < 0.0L, msg);
+  check(locate_at(start, end, past) < 0, msg);
   /* The same through the temporal pose of the segment */
   TimestampTz t0 = timestamptz_in("2001-01-01", -1);
   TimestampTz t1 = timestamptz_in("2001-01-03", -1);
@@ -118,9 +131,8 @@ main(void)
 {
   meos_initialize();
   meos_initialize_timezone("UTC");
-  /* cos(0.02) > 0.9995: the segment is interpolated by NLERP */
+  /* A small turn and a larger one, both at one rate */
   check_turn(0.02, "turn of 0.02");
-  /* cos(0.5) < 0.9995: the segment is interpolated by SLERP */
   check_turn(0.5, "turn of 0.5");
 
   /* A half turn of 180 degrees about X, from (1, 0, 0, 0) to (0, 1, 0, 0),
@@ -133,9 +145,9 @@ main(void)
   Pose *h1 = pose_make_3d(2, 0, 0, 0, 1, 0, 0, false, 0);
   Pose *hmid = pose_make_3d(1, 0, 0, c, c, 0, 0, false, 0);
   Pose *hquarter = pose_make_3d(0.5, 0, 0, c, c, 0, 0, false, 0);
-  check(posesegm_locate(h0, h1, hmid) == 0.5L, "half turn: the quaternion at "
+  check(locate_at(h0, h1, hmid) == DAYS2 / 2, "half turn: the quaternion at "
     "half the turn lies on the segment at 1/2");
-  check(posesegm_locate(h0, h1, hquarter) < 0.0L, "half turn: the same "
+  check(locate_at(h0, h1, hquarter) < 0, "half turn: the same "
     "quaternion a quarter of the way lies on no segment");
   free(h0); free(h1); free(hmid); free(hquarter);
   printf("%d/%d checks passed\n", checks - failures, checks);

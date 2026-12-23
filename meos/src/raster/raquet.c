@@ -166,7 +166,7 @@ pixtype_names(char *buf, size_t size)
 /**
  * @brief Ensure that a pixel type code is one of the supported values
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_pixtype(uint8 pixtype)
 {
   if (! pixtype_known(pixtype))
@@ -525,7 +525,7 @@ raquet_out(const Raquet *rq, size_t *size_out)
  * @csqlfn #Raquet_recv(), #Raquet_from_wkb()
  */
 Raquet *
-raquet_from_wkb(const uint8_t *wkb, size_t size)
+raquet_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -555,8 +555,8 @@ raquet_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Raquet_send(), #Raquet_as_wkb()
  */
-uint8_t *
-raquet_as_wkb(const Raquet *rq, uint8_t variant, size_t *size_out)
+uint8 *
+raquet_as_wkb(const Raquet *rq, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rq, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -573,7 +573,7 @@ raquet_as_wkb(const Raquet *rq, uint8_t variant, size_t *size_out)
  * @csqlfn #Raquet_as_hexwkb()
  */
 char *
-raquet_as_hexwkb(const Raquet *rq, uint8_t variant, size_t *size_out)
+raquet_as_hexwkb(const Raquet *rq, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rq, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -602,7 +602,7 @@ raquet_as_hexwkb(const Raquet *rq, uint8_t variant, size_t *size_out)
  */
 Raquet *
 raquet_make(Quadbin quadbin, int32 width, int32 height, MeosPixType pixtype,
-  double nodata, bool has_nodata, const uint8_t *pixels, size_t pixels_size)
+  double nodata, bool has_nodata, const uint8 *pixels, size_t pixels_size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pixels, NULL);
@@ -806,7 +806,7 @@ raquet_band_nodata_value(const Raquet *rq, double *result)
  * constructors accept
  * @csqlfn #Raquet_pixels()
  */
-uint8_t *
+uint8 *
 raquet_pixels(const Raquet *rq, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -939,7 +939,7 @@ raquet_sortkey_intl(const Raquet *rq, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 raquet_sortkey(const Raquet *rq, size_t *size)
 {
   /* Ensure the validity of the arguments */

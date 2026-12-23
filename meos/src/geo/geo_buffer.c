@@ -48,6 +48,7 @@
 /* MEOS */
 #include "meos.h"
 #include "meos_internal_geo.h"
+#include "base/meos_error_internal.h"
 #include "geo/geo_arrange.h"
 #include "geo/geo_funcs.h"
 #include "geo/geo_poly_clip.h"
@@ -2825,7 +2826,7 @@ buffer_intersections_add_all(const MeosArray *points, MeosArray *nodes)
     }
     if (found)
       continue;
-    buffer_node_index_add(&ix, (uint32_t) nodes->count, pts[i]);
+    buffer_node_index_add(&ix, (uint32) nodes->count, pts[i]);
     meos_array_add_intl(nodes, (void *) &pts[i]);
   }
   buffer_node_index_free(&ix);
@@ -4435,7 +4436,7 @@ buffer_rings_add_loops(LWCOMPOUND *ring, MeosArray *ordered, int32_t srid,
         continue;
       /* The pieces from the one starting on node k close a loop */
       MeosArray *loop = meos_array_create(sizeof(BufferSelected));
-      for (uint32_t m = k; m < depth; m++)
+      for (uint32 m = k; m < depth; m++)
         meos_array_add_intl(loop,
           meos_array_get_intl(ordered, stack[m]));
       loops[nloops++] = loop;
@@ -4984,7 +4985,7 @@ buffer_classify_rings(MeosArray *rings, int32_t srid,
     info[i].shell = parent;
   }
   /* Transfer the classification information into the generic array */
-  for (uint32_t i = 0; i < count; i++)
+  for (uint32 i = 0; i < count; i++)
     meos_array_add_intl(classified, &info[i]);
   pfree(contains); pfree(info);
   return true;
@@ -9758,17 +9759,11 @@ cert_neighbours_meet(const ArrangePiece *p, const ArrangePiece *q, double wx,
           res = -1;
         for (int k = 0; k < nm && res == 0; k++)
         {
-          double px, py;
-          if (out[k].kind == ARCSEG_AT_SEGMENT_START)
-          { px = sg->x1; py = sg->y1; }
-          else if (out[k].kind == ARCSEG_AT_SEGMENT_END)
-          { px = sg->x2; py = sg->y2; }
-          else if (out[k].kind == ARCSEG_AT_ARC_START)
-          { px = ar->x1; py = ar->y1; }
-          else if (out[k].kind == ARCSEG_AT_ARC_END)
-          { px = ar->x2; py = ar->y2; }
-          else
+          if (out[k].kind == ARCSEG_INTERIOR)
           { res = 1; break; }
+          double px, py;
+          arcsegm_meet_point(sg->x1, sg->y1, sg->x2, sg->y2, ar, &out[k],
+            &px, &py);
           if (px != wx || py != wy)
             res = 1;
         }
@@ -9893,15 +9888,17 @@ cert_ring_keeps_sense(const MeosArray *ring, int sgn)
   /* twice the bulge, with room for the rounding of each operation */
   double bb = nextafter(2.0 * bulge * (1.0 + 1e-10), INFINITY);
   /* First in doubles: each product is off by eps/2 of itself and the sum
-   * by (2n) eps of the sum of the magnitudes, a bound taken twice over */
+   * by (2n) eps of the sum of the magnitudes, a bound taken twice over, each
+   * term read with its bound by #dbl_cross2, whose DBL_MIN covers a product
+   * that underflows */
   {
     double v = 0.0, mag = 0.0;
     for (uint32_t i = 0; i < n; i++)
     {
       uint32_t j = (i + 1 == n) ? 0 : i + 1;
-      double t1 = e[i].x1 * e[j].y1, t2 = e[j].x1 * e[i].y1;
-      v += t1 - t2;
-      mag += fabs(t1) + fabs(t2);
+      double m;
+      v += dbl_cross2(e[i].x1, e[i].y1, e[j].x1, e[j].y1, &m);
+      mag += m;
     }
     double err = 4.0 * (double) (2 * n + 2) * DBL_EPSILON * mag + DBL_MIN;
     double w = (double) sgn * v;
@@ -10301,9 +10298,10 @@ buffer_cert_a(MeosArray **rings, uint32_t nrings, double scale,
       {
       /* The turn at the shared vertex is a right angle or more where
        * (P1 - W).(Q2 - W) = -(u . v) <= 0: filtered by Shewchuk's bound,
-       * exactly where it cannot tell */
-      double t1 = ux * vx, t2 = uy * vy, dot = t1 + t2;
-      double eb = k * (fabs(t1) + fabs(t2));
+       * on the magnitude of #dbl_dot2, exactly where it cannot tell */
+      double mdot;
+      double dot = dbl_dot2(ux, uy, vx, vy, &mdot);
+      double eb = k * mdot;
       int turn = (dot > eb) ? -1 : (-dot > eb) ? 1 :
         certa_sum2_sign(p->x1, p->x2, q->x2, q->x1, p->y1, p->y2, q->y2,
           q->y1);
@@ -10965,10 +10963,8 @@ buffer_curve_npoints(const LWGEOM *geom)
 static void
 buffer_walk_arc(const BufferWalkElem *w, ExactArc *ea)
 {
-  *ea = (ExactArc) {{w->p[0][0], w->p[0][1]}, {w->p[1][0], w->p[1][1]},
-    {w->p[2][0], w->p[2][1]}, w->half != 0, 0.0, 0.0, 0.0, 0.0};
   double box[4];
-  exact_arc_bound(ea, box);
+  exact_arc_set(ea, w->p[0], w->half ? NULL : w->p[1], w->p[2], box);
   return;
 }
 
@@ -12833,6 +12829,8 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   }
 
   lwg = lwgeom_from_gserialized(gs);
+  if (! lwg)
+    return NULL;
   if (! lwgeom_isfinite(lwg))
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,

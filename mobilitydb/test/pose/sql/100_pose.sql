@@ -125,6 +125,14 @@ SELECT asText(poseNormalize(pose 'Pose(Point(1 1), 0.5)'));
 -- A unit-norm 3D pose round-trips identically.
 SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 1, 0, 0, 0)'));
 SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));
+-- A quaternion some unit quaternion rounds to is stored as given, any other
+-- one as the doubles nearest to q / |q|, so two writings of a rotation that
+-- round alike are equal and a stored pose is stored unchanged when read back
+SELECT pose 'Pose(Point(1 1 1), 1.0001, 0, 0, 0)' = pose 'Pose(Point(1 1 1), 1, 0, 0, 0)';
+SELECT pose 'Pose(Point(1 1 1), 0.70710678, 0, 0, 0.70710678)' = pose 'Pose(Point(1 1 1), 0.7071067811865476, 0, 0, 0.7071067811865476)';
+SELECT pose 'Pose(Point(1 1 1), 0.7071067811865475, 0, 0, 0.7071067811865475)' = pose 'Pose(Point(1 1 1), 0.7071067811865476, 0, 0, 0.7071067811865476)';
+SELECT pose 'Pose(Point(1 1 1), 0.7071067811865476, 0, 0, 0.7071067811865475)' = pose 'Pose(Point(1 1 1), 0.7071067811865476, 0, 0, 0.7071067811865476)';
+SELECT p = poseNormalize(p) FROM (SELECT pose 'Pose(Point(1 1 1), 0.96, 0, 0, 0.28000001)' AS p) t;
 
 -- Both 3D constructors hold the unit-norm invariant: a quaternion within
 -- the accepted drift is renormalized before it is stored, whether the

@@ -93,8 +93,8 @@ Geom_convex_hull(PG_FUNCTION_ARGS)
  * Intersection matrix
  *****************************************************************************/
 
-PGDLLEXPORT Datum Geom_relate(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_relate);
+PGDLLEXPORT Datum Geo_relate(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_relate);
 /**
  * @ingroup mobilitydb_geo_base_rel
  * @brief Return the DE-9IM intersection matrix of two geometries
@@ -102,12 +102,12 @@ PG_FUNCTION_INFO_V1(Geom_relate);
  * @altsqlfn geoRelate()
  */
 Datum
-Geom_relate(PG_FUNCTION_ARGS)
+Geo_relate(PG_FUNCTION_ARGS)
 {
   size_t size_out;
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  char *str = geom_relate(gs1, gs2, &size_out);
+  char *str = geo_relate(gs1, gs2, &size_out);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   if (! str)
@@ -121,96 +121,102 @@ Geom_relate(PG_FUNCTION_ARGS)
  * Spatial relationships
  *****************************************************************************/
 
-PGDLLEXPORT Datum Geom_contains(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_contains);
+PGDLLEXPORT Datum Geo_contains(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_contains);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if the first geometry contains the second one
+ * @brief Return true if the first geometry or geography contains the second one
  * @sqlfn contains()
  * @altsqlfn geoContains()
  */
 Datum
-Geom_contains(PG_FUNCTION_ARGS)
+Geo_contains(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geom_contains(gs1, gs2);
+  bool result = geo_contains(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_covers(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_covers);
+PGDLLEXPORT Datum Geo_covers(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_covers);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if the first geometry covers the second one
+ * @brief Return true if the first geometry or geography covers the second one
  * @sqlfn covers()
  * @altsqlfn geoCovers()
  */
 Datum
-Geom_covers(PG_FUNCTION_ARGS)
+Geo_covers(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geom_covers(gs1, gs2);
+  bool result = geo_covers(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_disjoint(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_disjoint);
+PGDLLEXPORT Datum Geo_disjoint(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_disjoint);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geometries are disjoint
+ * @brief Return true if two geometries or two geographies are disjoint
  * @sqlfn disjoint()
  * @altsqlfn geoDisjoint()
  */
 Datum
-Geom_disjoint(PG_FUNCTION_ARGS)
+Geo_disjoint(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geom_disjoint(gs1, gs2);
+  bool spheroid = true;
+  if (PG_NARGS() > 2)
+    spheroid = PG_GETARG_BOOL(2);
+  bool result = geo_disjoint(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_intersects(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_intersects);
+PGDLLEXPORT Datum Geo_intersects(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_intersects);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geometries intersect
+ * @brief Return true if two geometries or two geographies intersect
  * @sqlfn intersects()
  * @altsqlfn geoIntersects()
  */
 Datum
-Geom_intersects(PG_FUNCTION_ARGS)
+Geo_intersects(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geom_intersects(gs1, gs2);
+  bool spheroid = true;
+  if (PG_NARGS() > 2)
+    spheroid = PG_GETARG_BOOL(2);
+  bool result = geo_intersects(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_touches(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_touches);
+PGDLLEXPORT Datum Geo_touches(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_touches);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geometries touch
+ * @brief Return true if two geometries or two geographies touch
  * @sqlfn touches()
  * @altsqlfn geoTouches()
  */
 Datum
-Geom_touches(PG_FUNCTION_ARGS)
+Geo_touches(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geom_touches(gs1, gs2);
+  bool result = geo_touches(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
@@ -259,132 +265,18 @@ Geo_same(PG_FUNCTION_ARGS)
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geog_contains(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_contains);
+PGDLLEXPORT Datum Geo_dwithin(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_dwithin);
 /**
  * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if the first geography contains the second one
- * @sqlfn contains()
- * @altsqlfn geoContains()
- */
-Datum
-Geog_contains(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geog_contains(gs1, gs2);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geog_covers(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_covers);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if the first geography covers the second one
- * @sqlfn covers()
- * @altsqlfn geoCovers()
- */
-Datum
-Geog_covers(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geog_covers(gs1, gs2);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geog_touches(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_touches);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geographies touch
- * @sqlfn touches()
- * @altsqlfn geoTouches()
- */
-Datum
-Geog_touches(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geog_touches(gs1, gs2);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geog_intersects(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_intersects);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geographies intersect
- * @sqlfn intersects()
- * @altsqlfn geoIntersects()
- */
-Datum
-Geog_intersects(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geog_intersects(gs1, gs2, true);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geog_disjoint(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_disjoint);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geographies are disjoint
- * @sqlfn disjoint()
- * @altsqlfn geoDisjoint()
- */
-Datum
-Geog_disjoint(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  bool result = geog_disjoint(gs1, gs2, true);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geom_dwithin(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_dwithin);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geometries are within a distance
+ * @brief Return true if two geometries or two geographies are within a
+ * distance, the one of geographies measured on the earth model of the
+ * optional fourth argument
  * @sqlfn dwithin()
  * @altsqlfn geoDwithin()
  */
 Datum
-Geom_dwithin(PG_FUNCTION_ARGS)
-{
-  GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
-  GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  double dist = PG_GETARG_FLOAT8(2);
-  bool result = geom_dwithin(gs1, gs2, dist);
-  PG_FREE_IF_COPY(gs1, 0);
-  PG_FREE_IF_COPY(gs2, 1);
-  PG_RETURN_BOOL(result);
-}
-
-PGDLLEXPORT Datum Geog_dwithin(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geog_dwithin);
-/**
- * @ingroup mobilitydb_geo_base_rel
- * @brief Return true if two geographies are within a distance, measured on
- * the model of the earth of the optional fourth argument
- * @sqlfn dwithin()
- * @altsqlfn geoDwithin()
- */
-Datum
-Geog_dwithin(PG_FUNCTION_ARGS)
+Geo_dwithin(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
@@ -392,14 +284,14 @@ Geog_dwithin(PG_FUNCTION_ARGS)
   bool spheroid = true;
   if (PG_NARGS() > 3)
     spheroid = PG_GETARG_BOOL(3);
-  bool result = geog_dwithin(gs1, gs2, dist, spheroid);
+  bool result = geo_dwithin(gs1, gs2, dist, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Geom_relate_pattern(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_relate_pattern);
+PGDLLEXPORT Datum Geo_relate_pattern(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_relate_pattern);
 /**
  * @ingroup mobilitydb_geo_base_rel
  * @brief Return true if the DE-9IM intersection matrix of two geometries
@@ -408,13 +300,13 @@ PG_FUNCTION_INFO_V1(Geom_relate_pattern);
  * @altsqlfn geoRelate()
  */
 Datum
-Geom_relate_pattern(PG_FUNCTION_ARGS)
+Geo_relate_pattern(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
   text *pattern = PG_GETARG_TEXT_P(2);
   char *patt = text_to_cstring(pattern);
-  bool result = geom_relate_pattern(gs1, gs2, patt);
+  bool result = geo_relate_pattern(gs1, gs2, patt);
   pfree(patt);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
@@ -443,7 +335,7 @@ Geo_area(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_area(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -465,7 +357,7 @@ Geo_perimeter(PG_FUNCTION_ARGS)
     spheroid = PG_GETARG_BOOL(1);
   double result = geo_perimeter(gs, spheroid);
   PG_FREE_IF_COPY(gs, 0);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -516,7 +408,7 @@ Geo_distance(PG_FUNCTION_ARGS)
   double result = geo_distance(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -546,22 +438,22 @@ Geo_shortestline(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(result);
 }
 
-PGDLLEXPORT Datum Geom_max_distance(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Geom_max_distance);
+PGDLLEXPORT Datum Geo_max_distance(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Geo_max_distance);
 /**
  * @ingroup mobilitydb_geo_base_dist
  * @brief Return the maximum distance between two geometries
  * @sqlfn maxDistance()
  */
 Datum
-Geom_max_distance(PG_FUNCTION_ARGS)
+Geo_max_distance(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  double result = geom_max_distance(gs1, gs2);
+  double result = geo_max_distance(gs1, gs2);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
-  if (result == DBL_MAX)
+  if (result < 0.0)
     PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
@@ -885,6 +777,45 @@ Geo_set_srid(PG_FUNCTION_ARGS)
   GSERIALIZED *result = geo_set_srid(gs, srid);
   PG_FREE_IF_COPY(gs, 0);
   PG_RETURN_GSERIALIZED_P(result);
+}
+
+PGDLLEXPORT Datum Srs_srid(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Srs_srid);
+/**
+ * @ingroup mobilitydb_geo_base_inout
+ * @brief Return the SRID of a coordinate reference system from its name
+ * @details Read through the public MEOS function, which raises an error for
+ * a name it does not read, as #Geopose_frame_srid reads the SRID of a frame
+ * @sqlfn srsSRID()
+ */
+Datum
+Srs_srid(PG_FUNCTION_ARGS)
+{
+  text *txt = PG_GETARG_TEXT_PP(0);
+  char *srs = text_to_cstring(txt);
+  int32_t result = srs_srid(srs);
+  pfree(srs);
+  PG_FREE_IF_COPY(txt, 0);
+  PG_RETURN_INT32(result);
+}
+
+PGDLLEXPORT Datum Srid_srs(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Srid_srs);
+/**
+ * @ingroup mobilitydb_geo_base_inout
+ * @brief Return the name of the coordinate reference system of an SRID, the
+ * short one or the OGC URN
+ * @details Written through the public MEOS function, which raises an error
+ * for an SRID without an authority in `spatial_ref_sys`, as
+ * #Geopose_frame_name writes the name of a frame
+ * @sqlfn sridSRS()
+ */
+Datum
+Srid_srs(PG_FUNCTION_ARGS)
+{
+  int32_t srid = PG_GETARG_INT32(0);
+  bool short_crs = PG_GETARG_BOOL(1);
+  PG_RETURN_TEXT_P(cstring_to_text(srid_srs(srid, short_crs)));
 }
 
 /*****************************************************************************

@@ -567,7 +567,7 @@ SELECT raquetRead(file_bytes) AS tile FROM elevation_files;
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
-{tbigint,tcell}::{tcell,tbigint}
+{tbigint,ttype}::{ttype,tbigint}
 </programlisting>
 				<para>The cast out of a cell type is a binary coercion, since every cell is an integer. The cast into a cell type checks every value as the text input of the type does and raises an error otherwise, as the MF-JSON and WKB input of the type do: an S2 value must be a cell of its grid, a QUADBIN value a well-formed index of any mode, as the <varname>quadbin</varname> type holds, and an H3 value a cell, a directed edge or a vertex, since an H3 index names all three. The <varname>h3index</varname> type and its casts to and from <varname>bigint</varname> are those of the H3 extension. The cast round trips: casting a cell to an integer and back answers the cell it started from.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1206,19 +1206,19 @@ SELECT asText(atStbox(ts2cell '47c3c@2001-01-01',
 		<para>These functions convert an ordinary (non-temporal) geometry into the cell or cell set that covers it at a given resolution, and test whether a temporal cell trajectory ever enters that cell set. The cell-set output together with the ever-intersects predicate form the cross-platform spatial prefilter used by the portable BerlinMOD queries.</para>
 
 		<itemizedlist>
-			<listitem xml:id="tcell_latLngToCell">
-				<indexterm significance="normal"><primary><varname>latLngToCell</varname></primary></indexterm>
+			<listitem xml:id="tcell_geoToH3Cell">
+				<indexterm significance="normal"><primary><varname>geoToH3Cell</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToQuadbinCell</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToS2Cell</varname></primary></indexterm>
 				<para>Return the cell of a grid that contains a point geometry at the given resolution</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-latLngToCell(geometry,resolution integer) → h3index
+geoToH3Cell(geometry,resolution integer) → h3index
 geoToQuadbinCell(geometry,integer) → quadbin
 geoToS2Cell(geography,integer) → s2cell
 </programlisting>
-				<para>The geometry must be a non-empty <varname>POINT</varname>, its longitude and latitude are interpreted in SRID 4326, and the resolution lies between 0 and 15 for H3, 0 and 26 for QUADBIN, and 0 and 30 for S2; any other argument raises an error. The H3 form takes the name of the h3-pg function <varname>h3_latlng_to_cell</varname>; QUADBIN and S2 have no host extension, and their forms keep the names MobilityDB gives them.</para>
+				<para>The geometry must be a non-empty <varname>POINT</varname>, its longitude and latitude are interpreted in SRID 4326, and the resolution lies between 0 and 15 for H3, 0 and 26 for QUADBIN, and 0 and 30 for S2; any other argument raises an error. Each form is named <varname>geoTo</varname> followed by its grid and <varname>Cell</varname>; the h3-pg counterpart of the H3 form is <varname>h3_latlng_to_cell</varname>, and QUADBIN and S2 have no host extension.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT latLngToCell(geometry 'SRID=4326;Point(4.35 50.85)', 7);
+SELECT geoToH3Cell(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- 871fa4418ffffff
 SELECT geoToQuadbinCell(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- 48a6227affffffff
@@ -1227,24 +1227,24 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 </programlisting>
 			</listitem>
 
-			<listitem xml:id="tcell_geoToH3IndexSet">
+			<listitem xml:id="tcell_geoToH3Set">
 				<indexterm significance="normal"><primary><varname>cellset</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToH3IndexSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToH3Set</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geoToQuadbinSet</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>geoToS2CellSet</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geoToS2Set</varname></primary></indexterm>
 				<para>Return the set of cells of a grid covering a geometry at the given resolution</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-geoToH3IndexSet(geometry,integer) → h3indexset
+geoToH3Set(geometry,integer) → h3indexset
 geoToQuadbinSet(geometry,integer) → quadbinset
-geoToS2CellSet(geography,integer) → s2cellset
+geoToS2Set(geography,integer) → s2cellset
 </programlisting>
-				<para>The set holds the cells that hold a point of the geometry, each point assigned to its cell as <varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname> or <varname>geoToS2Cell</varname> assigns it. It is the set a temporal cell of a trajectory takes its values from, so a cell set test against it never misses a trajectory sharing a point with the geometry. A <varname>POINT</varname> yields a single cell, a <varname>LINESTRING</varname> the cells its segments pass through, a <varname>POLYGON</varname> those of its rings together with those it encloses, and <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> values return the union of their components. A curve, a <varname>TIN</varname> or a <varname>TRIANGLE</varname>, alone or inside a collection, is refused, since a cover omitting its cells would drop a trajectory the prefilter must keep. H3 walks each segment from cell to cell across the edges of the cells, and for a polygon takes the cells holding no point of a ring whose centre the polygon holds, reading them outwards from the cells of the rings. A QUADBIN tile is bounded by two meridians and two parallels, so QUADBIN walks each segment from tile to tile and fills the rows of tiles between the boundary tiles of a polygon. An S2 cell is bounded by four arcs of great circles, the path a geodetic segment follows, so S2 walks each segment of a geography from cell to cell and reads the cube faces down the cell hierarchy for the cells a polygon encloses. This covering is the one a spatial prefilter needs, where the h3-pg function <varname>h3_polygon_to_cells</varname> answers the cells whose centre a polygon holds, which is why the name stays MobilityDB's.</para>
+				<para>The set holds the cells that hold a point of the geometry, each point assigned to its cell as <varname>geoToH3Cell</varname>, <varname>geoToQuadbinCell</varname> or <varname>geoToS2Cell</varname> assigns it. It is the set a temporal cell of a trajectory takes its values from, so a cell set test against it never misses a trajectory sharing a point with the geometry. A <varname>POINT</varname> yields a single cell, a <varname>LINESTRING</varname> the cells its segments pass through, a <varname>POLYGON</varname> those of its rings together with those it encloses, and <varname>MULTI*</varname> / <varname>GEOMETRYCOLLECTION</varname> values return the union of their components. A curve, a <varname>TIN</varname> or a <varname>TRIANGLE</varname>, alone or inside a collection, is refused, since a cover omitting its cells would drop a trajectory the prefilter must keep. H3 walks each segment from cell to cell across the edges of the cells, and for a polygon takes the cells holding no point of a ring whose centre the polygon holds, reading them outwards from the cells of the rings. A QUADBIN tile is bounded by two meridians and two parallels, so QUADBIN walks each segment from tile to tile and fills the rows of tiles between the boundary tiles of a polygon. An S2 cell is bounded by four arcs of great circles, the path a geodetic segment follows, so S2 walks each segment of a geography from cell to cell and reads the cube faces down the cell hierarchy for the cells a polygon encloses. This covering is the one a spatial prefilter needs, where the h3-pg function <varname>h3_polygon_to_cells</varname> answers the cells whose centre a polygon holds, which is why the name stays MobilityDB's.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7);
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7);
 -- {"871fa4418ffffff"}
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"48a6227affffffff"}
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10);
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </programlisting>
 			</listitem>
@@ -1263,19 +1263,19 @@ s2cellset %= ts2cell → boolean
 </programlisting>
 				<para>Combined with the cell set constructor, the ever form answers whether a trip ever passes through a region without materialising the trajectory geometry, a conservative prefilter for the exact <varname>eIntersects</varname>, and the always form whether it stays in the region. Both rest on a kernel every grid shares.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) ?=
   th3index '871fa4418ffffff@2001-01-01';
 -- t
 SELECT geoToQuadbinSet(geometry 'SRID=4326;Point(4.35 50.85)', 10) ?=
   tquadbin '48a6227affffffff@2001-01-01';
 -- t
-SELECT geoToS2CellSet(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
+SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10) ?=
   ts2cell '47c3c3@2001-01-01';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa4418ffffff@2001-01-02]';
 -- t
-SELECT geoToH3IndexSet(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
+SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
   th3index '[871fa4418ffffff@2001-01-01, 871fa44a8ffffff@2001-01-02]';
 -- f
 </programlisting>
@@ -1381,7 +1381,7 @@ coverCells(h3indexset,integer) → h3indexset
 coverCells(quadbinset,integer) → quadbinset
 coverCells(s2cellset,integer) → s2cellset
 </programlisting>
-				<para>The cover holds the cells that hold a point of the cell, each point assigned to its cell as <varname>latLngToCell</varname> assigns it, which is what <varname>geoToH3IndexSet</varname> states for a geometry. A trajectory passing through the cell therefore takes a cell of the cover there, so reading the values of a temporal cell this way states a cover of its trajectory at a resolution its values are not stored at, without reading the trajectory again. The resolution is the cell's own or a coarser one, and a finer one raises an error. A QUADBIN tile and an S2 cell are each exactly the union of their four children, so their cover at a coarser resolution is their ancestor there (<varname>cellToParent</varname>). The parent of an H3 cell is not its cover: the children of a hexagon do not tile it, so an H3 cell can reach cells other than its parent.</para>
+				<para>The cover holds the cells that hold a point of the cell, each point assigned to its cell as <varname>geoToH3Cell</varname> assigns it, which is what <varname>geoToH3Set</varname> states for a geometry. A trajectory passing through the cell therefore takes a cell of the cover there, so reading the values of a temporal cell this way states a cover of its trajectory at a resolution its values are not stored at, without reading the trajectory again. The resolution is the cell's own or a coarser one, and a finer one raises an error. A QUADBIN tile and an S2 cell are each exactly the union of their four children, so their cover at a coarser resolution is their ancestor there (<varname>cellToParent</varname>). The parent of an H3 cell is not its cover: the children of a hexagon do not tile it, so an H3 cell can reach cells other than its parent.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT cellToCover(h3index '8c1f005018733ff', 10);
 -- {"8a1f00501877fff"}
@@ -1629,7 +1629,7 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Topological operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{tstzspan,stbox,tcell} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,tcell} → boolean
+{tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Bounding-box overlap, contains, contained-by, same, and adjacent</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1686,9 +1686,9 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<indexterm significance="normal"><primary><varname>#&amp;&gt;</varname></primary></indexterm>
 				<para>Position operators</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{stbox,tcell} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tcell} → boolean
-{stbox,tcell} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tcell} → boolean
-{tstzspan,stbox,tcell} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tcell} → boolean
+{stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
+{stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
+{tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
 				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after)</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1970,7 +1970,7 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 			<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 			<para>Ever and always comparisons</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {cell,tcell} → boolean
+{base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </programlisting>
 				<para>The probe operand may be a bare <varname>cell</varname> identifier or another <varname>tcell</varname> trajectory, in either operand position. The <varname>e</varname>-prefixed forms hold when the relationship holds at at least one instant, the <varname>a</varname>-prefixed forms when it holds across the entire time span.</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1991,7 +1991,7 @@ SELECT ts2cell '[47c3c@2001-01-01,
 			<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 			<para>Temporal comparisons</para>
 			<programlisting role="syntax" xml:space="preserve" format="linespecific">
-{cell,tcell} {#=, #&lt;&gt;} {cell,tcell} → tbool
+{base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </programlisting>
 				<para>Return a temporal boolean giving the per-instant equality, or inequality, between a temporal cell and a probe</para>
 			<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2032,8 +2032,8 @@ SELECT DISTINCT tile FROM elevation_tiles;
 				<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 				<para>Hash values</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-hash({cell,cellset,tcell,raquet}) → integer
-hashExtended({cell,cellset,tcell,raquet},seed bigint) → bigint
+hash({base,cellset,ttype,raquet}) → integer
+hashExtended({base,cellset,ttype,raquet},seed bigint) → bigint
 </programlisting>
 				<para>Function <varname>hash</varname> returns a 32-bit hash value and function <varname>hashExtended</varname> a 64-bit hash value computed with the given seed, equal values having equal hash values. Over <varname>h3index</varname> they answer as the functions <varname>h3index_hash</varname> and <varname>h3index_hash_extended</varname> of the <varname>h3</varname> extension, which provides the type.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2137,7 +2137,7 @@ CREATE INDEX Trips_Cells_SPGist_Idx ON Trips USING SPGist(Cells);
 	<sect1 xml:id="tcell_h3_specific">
 		<title>H3-Specific Operations</title>
 		<para>An H3 cell is a hexagon on an icosahedron, so it has neighbours through six edges, vertices shared with them, and a base cell among the 122 the icosahedron carries. Twelve cells at each resolution are pentagons. None of that has a counterpart in a square or a spherical quadrilateral grid.</para>
-		<para>MobilityDB builds on the h3 extension (h3-pg) and reads its <varname>h3index</varname> type, so every h3-pg function stays available beside the ones below. A MobilityDB function over an H3 cell takes the name of its h3-pg counterpart without the <varname>h3_</varname> prefix, an operation the three grids share takes the name they share, and one signature answers each operation.</para>
+		<para>MobilityDB builds on the h3 extension (h3-pg) and reads its <varname>h3index</varname> type, so every h3-pg function stays available beside the ones below. A MobilityDB function over an H3 cell takes the name of its h3-pg counterpart without the <varname>h3_</varname> prefix, an operation the three grids share takes the name they share, the cell of a point takes the name <varname>geoTo</varname> followed by its grid and <varname>Cell</varname>, since its H3 and QUADBIN forms take the same arguments, and one signature answers each operation.</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
 			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
@@ -2150,7 +2150,7 @@ CREATE INDEX Trips_Cells_SPGist_Idx ON Trips USING SPGist(Cells);
 				<tbody>
 					<row>
 						<entry><varname>h3_latlng_to_cell</varname></entry>
-						<entry><varname>latLngToCell</varname></entry>
+						<entry><varname>geoToH3Cell</varname></entry>
 					</row>
 					<row>
 						<entry><varname>h3_cell_to_geometry</varname>, <varname>h3_cell_to_latlng</varname></entry>
@@ -2446,14 +2446,18 @@ SELECT isValidVertex(th3CellToVertex(th3index '871fa44a8ffffff@2001-01-01', 0));
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_h3_grid_distance">
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal grid-hop distance (number of single-cell steps) between two temporal cells</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-th3GridDistance(th3index,th3index) → tbigint
-tcell &lt;-&gt; tcell → tbigint
+tGridDistance(th3index,th3index) → tbigint
+th3index &lt;-&gt; th3index → tbigint
 </programlisting>
 				<para>Equivalently, the <varname>&lt;-&gt;</varname> operator returns the same distance.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT asText(tGridDistance(th3index '880326b885fffff@2001-01-01',
+  th3index '880326b88dfffff@2001-01-01'));
+-- 1@2001-01-01
 SELECT th3index '880326b885fffff@2001-01-01' &lt;-&gt; th3index '880326b88dfffff@2001-01-01';
 -- 1@2001-01-01
 </programlisting>
@@ -2530,16 +2534,16 @@ SELECT quadbinCellToQuadkey(quadbin '48a6227affffffff');
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_quadbin_grid_distance">
-				<indexterm significance="normal"><primary><varname>tquadbinGridDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal grid distance between two temporal QUADBIN cells</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tquadbinGridDistance(tquadbin,tquadbin) → tbigint
+tGridDistance(tquadbin,tquadbin) → tbigint
 tquadbin &lt;-&gt; tquadbin → tbigint
 </programlisting>
 				<para>The grid distance of two cells of the same zoom is the smallest radius whose <varname>gridDisk</varname> around one holds the other, the larger of the differences of their tile columns and rows. The grid has no cell beyond its edges, so the cells at the two ends of a row are a whole row apart. Equivalently, the <varname>&lt;-&gt;</varname> operator returns the same distance.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 -- [3@2001-01-02, 3@2001-01-03]
@@ -2618,16 +2622,16 @@ SELECT asText(ts2CellToToken(ts2cell '47c3c3@2001-01-01'));
 </programlisting>
 			</listitem>
 			<listitem xml:id="tcell_s2_grid_distance">
-				<indexterm significance="normal"><primary><varname>ts2GridDistance</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal grid distance between two temporal S2 cells</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-ts2GridDistance(ts2cell,ts2cell) → tbigint
+tGridDistance(ts2cell,ts2cell) → tbigint
 ts2cell &lt;-&gt; ts2cell → tbigint
 </programlisting>
 				<para>The grid distance of two cells of the same level is the number of steps between edge neighbours, those <varname>s2EdgeNeighbors</varname> returns, from one to the other, across the edges of the cube faces as within a face. Two cells on opposite faces are a path around the cube apart. Equivalently, the <varname>&lt;-&gt;</varname> operator returns the same distance.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT asText(ts2GridDistance(
+SELECT asText(tGridDistance(
   ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]'),
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 -- [1@2001-01-02, 1@2001-01-03]

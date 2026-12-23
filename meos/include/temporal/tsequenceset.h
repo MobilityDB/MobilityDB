@@ -53,7 +53,7 @@ extern double datum_distance(Datum value1, Datum value2, MeosType basetype,
   int16 flags, bool spheroid);
 extern int *ensure_valid_tinstarr_gaps(TInstant **instants, int count,
   bool merge, double maxdist, const Interval *maxt, int *nsplits);
-extern bool ensure_valid_tseqarr(TSequence **sequences, int count);
+pg_nodiscard extern bool ensure_valid_tseqarr(TSequence **sequences, int count);
 
 /* Synchronize functions */
 

@@ -616,7 +616,7 @@ stbox_tile_state_get(STboxGridState *state, STBox *box)
  * @param[in] size Size
  * @param[in] name Name of the argument, for the message
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_grid_size(double size, const char *name)
 {
   if (isfinite(size) && size >= 0)
@@ -634,7 +634,7 @@ ensure_valid_grid_size(double size, const char *name)
  * @param[in] xsize,ysize,zsize Size of the spatial dimensions
  * @param[in] duration Size of the time dimension @nullable
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_grid_sizes(double xsize, double ysize, double zsize,
   const Interval *duration)
 {
@@ -658,7 +658,7 @@ ensure_valid_grid_sizes(double xsize, double ysize, double zsize,
  * empty
  * @param[in] sorigin Origin
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_grid_origin_point(const GSERIALIZED *sorigin)
 {
   VALIDATE_NOT_NULL(sorigin, false);
@@ -677,7 +677,7 @@ ensure_valid_grid_origin_point(const GSERIALIZED *sorigin)
  * @param[in] srid SRID of the value
  * @param[in] hasz True when the value has Z
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_grid_origin(const GSERIALIZED *sorigin, int32_t srid, bool hasz)
 {
   int32_t gs_srid = gserialized_get_srid(sorigin);
@@ -699,7 +699,7 @@ ensure_valid_grid_origin(const GSERIALIZED *sorigin, int32_t srid, bool hasz)
  * @param[in] sorigin Origin of the spatial dimensions, read when `xsize` is
  * not 0
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_tspatial_grid(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin)
 {
@@ -731,7 +731,7 @@ ensure_valid_tspatial_grid(const Temporal *temp, double xsize, double ysize,
  * @param[in] sorigin Origin of the spatial dimensions, `NULL` for the
  * point at the origin of the coordinates @nullable
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_stbox_grid(const STBox *box, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin)
 {
@@ -761,7 +761,7 @@ ensure_valid_stbox_grid(const STBox *box, double xsize, double ysize,
  * @param[in] sorigin Origin of the spatial dimensions, read when `xsize` is
  * not 0
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_geo_grid(const GSERIALIZED *point, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin)
 {

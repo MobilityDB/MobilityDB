@@ -832,7 +832,7 @@ SELECT getTime(atStbox( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 
 		<para>Los valores de una distancia temporal son exactos. Cuando un cuerpo gira, la distancia entre dos instantes no varía linealmente, por lo que la distancia temporal tiene también un instante en cada mínimo y cada máximo de la distancia. Así, la distancia de aproximación más cercana y el instante de aproximación más cercana son exactos.</para>
 
-		<para>La geometría de referencia puede ser un polígono de cualquier forma, con agujeros. Se lee como un recubrimiento exacto de piezas convexas cuyos vértices son los suyos y cuya unión es su área, por lo que la distancia del cuerpo es la menor distancia de una pieza, y es 0 exactamente donde una pieza toca el otro argumento. Un polígono del otro argumento también puede tener cualquier forma y agujeros: la distancia a él es 0 mientras el cuerpo tiene un punto en él y, en otro caso, la distancia a sus anillos. Una colección de geometrías, incluidas las anidadas, se lee como sus miembros, como una multigeometría. Dos geometrías rígidas temporales pueden girar ambas en el mismo segmento, sea cual sea la forma de sus cuerpos. La distancia de una geometría rígida temporal en tres dimensiones aún no se admite, ni la distancia a una curva.</para>
+		<para>La geometría de referencia puede ser un polígono de cualquier forma, con agujeros. Se lee como un recubrimiento exacto de piezas convexas cuyos vértices son los suyos y cuya unión es su área, por lo que la distancia del cuerpo es la menor distancia de una pieza, y es 0 exactamente donde una pieza toca el otro argumento. Un polígono del otro argumento también puede tener cualquier forma y agujeros: la distancia a él es 0 mientras el cuerpo tiene un punto en él y, en otro caso, la distancia a sus anillos. Una colección de geometrías, incluidas las anidadas, se lee como sus miembros, como una multigeometría. Dos geometrías rígidas temporales pueden girar ambas en el mismo segmento, sea cual sea la forma de sus cuerpos. Una geometría rígida temporal en tres dimensiones con interpolación escalonada o discreta conserva su pose entre sus instantes, por lo que su distancia es la de los cuerpos ubicados en cada instante, leyéndose una superficie cerrada como el sólido que encierra; con interpolación lineal su distancia aún no se admite, ni la distancia a una curva.</para>
 		<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
   Pose(Point(0 0),0)@2001-01-01', geometry 'Point(7 3)');
@@ -1178,18 +1178,30 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 			</listitem>
 
 			<listitem xml:id="trgeometry_tcomp">
-				<indexterm significance="normal"><primary><varname>%=</varname></primary></indexterm>
-				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>#=</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>#&lt;&gt;</varname></primary></indexterm>
 					<para>Comparaciones temporales</para>
+					<para>Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</para>
+					<para>El valor de una geometría rígida temporal en un instante es su cuerpo colocado por su pose, por lo que dos valores con cuerpos distintos son iguales donde los cuerpos colocados son iguales: donde las poses difieren en el movimiento rígido que lleva el primer cuerpo sobre el segundo. Cuerpos que ningún movimiento rígido lleva uno sobre otro nunca son iguales. El movimiento se lee de los vértices de los cuerpos, que necesitan por ello dos vértices distintos en 2D y tres no alineados en 3D; otros cuerpos producen un error. Una geometría es un cuerpo quieto, por lo que una geometría rígida temporal y una geometría son iguales donde la pose coloca el cuerpo sobre la geometría; una geometría de otro tipo que el cuerpo, o con M, nunca es igual a ella. Las comparaciones alguna vez y siempre leen los valores de la misma manera.</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 {geometry,trgeometry} {#=, #&lt;&gt;} {geometry,trgeometry} &#8594; tbool
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
-  [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0),
-  0.0)@2001-01-02]' %= trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
-  [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]';
--- t
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
+  Pose(Point(4 1), 0)@2001-01-02]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));
+  [Pose(Point(3 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-02]}
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(2 0), 0)@2001-01-02]' #= trgeometry 'Polygon((1 0,2 0,1 1,1 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 12:00:00], (f@2001-01-01 12:00:00, f@2001-01-02]}
+SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(0 0), 2)@2001-01-02]' #= trgeometry 'Polygon((0 0,0 1,-1 0,0 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(0 0), 0)@2001-01-02]';
+-- {[f@2001-01-01, t@2001-01-01 18:50:58.401318], (f@2001-01-01 18:50:58.401318, f@2001-01-02]}
+SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
+  Pose(Point(4 1), 0)@2001-01-02]' #= geometry 'Polygon((4 2,5 3,6 2,4 2))';
+-- {[f@2001-01-01, t@2001-01-01 16:00:00], (f@2001-01-01 16:00:00, f@2001-01-02]}
 </programlisting>
 			</listitem>
 		</itemizedlist>

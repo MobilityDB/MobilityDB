@@ -194,6 +194,18 @@ SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]', 
 -- Multisurface combining a straight polygon and a curve polygon (disjoint regions the trajectory crosses in turn)
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]', geometry 'MultiSurface(Polygon((2 5, 6 5, 6 9, 2 9, 2 5)), CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0)))');
 SELECT tIntersects(geometry 'MultiSurface(CurvePolygon(CircularString(5 0, 0 5, -5 0, 0 -5, 5 0)))', tgeompoint '[Point(0 0)@2001-01-01, Point(6 8)@2001-01-05]');
+-- Two polygons of a collection that overlap: the point is in their union
+-- from where it enters the first to where it leaves the second
+SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+-- The point enters the area between two microseconds: it is in the area from
+-- the first microsecond whose position lies in it, the third, to the fourth
+SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))');
+-- The point leaves a disc an arc bounds between two microseconds
+SELECT tIntersects(tgeompoint '[Point(-3 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:00.00001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+SELECT tIntersects(tgeompoint '[Point(0 0.5)@2001-01-01 00:00:00, Point(3 0.5)@2001-01-01 00:00:03.000001]', geometry 'CurvePolygon(CircularString(1 0,-1 0,1 0))');
+-- A point at an instant 1e-7 above the inner vertex of a notched square does not intersect it, one on that vertex does
+SELECT tIntersects(tgeompoint '[Point(5 1.0000001)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
+SELECT tIntersects(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Polygon((0 0,10 0,10 10,5 1,0 10,0 0))');
 
 SELECT tIntersects(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty');
 SELECT tIntersects(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty');
@@ -305,6 +317,18 @@ SELECT tDwithin(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point(1 1)', 2);
 SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03], [Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', geometry 'Point(1 1)', 2);
+-- A point at an instant just beyond the distance of a line is not within it, one at the distance is
+SELECT tDwithin(tgeompoint '[Point(5 1e-7)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 0);
+SELECT tDwithin(tgeompoint '[Point(5 1.0000000000001)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01]', geometry 'Linestring(0 0,10 0,10 10)', 1);
+-- A point that is constant between its instants reads the distance at each one:
+-- in 3D for two arguments in 3D, and on the arcs of a curve
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02}', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;[Point(0 0 100)@2001-01-01, Point(0 0 1)@2001-01-02, Point(0 0 2)@2001-01-03]', geometry 'Linestring(0 0 0,1 0 0)', 1);
+SELECT tDwithin(tgeompoint 'Point(0 0 100)@2001-01-01', geometry 'Linestring(0 0,1 0)', 1);
+SELECT tDwithin(tgeompoint '{Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02, Point(0 0)@2001-01-03}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
+SELECT tDwithin(tgeompoint 'Interp=Step;{[Point(6 0)@2001-01-01, Point(6.5 0)@2001-01-02], [Point(0 6)@2001-01-03, Point(0 6)@2001-01-04]}', geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', 1);
 -- A point at rest whose distance to another exceeds the bound by less than half
 -- a unit in the last place of the bound, then moving away: never within, and
 -- within at the next double from the crossing before it comes to rest
@@ -315,6 +339,10 @@ SELECT tDwithin(tgeompoint 'Point(1 1)@2001-01-01', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', geometry 'Point empty', 2);
 SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03], [Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', geometry 'Point empty', 2);
+-- Two polygons of a collection that overlap: a point in their overlap is
+-- within any distance of them, and the union is grown by the distance
+SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+SELECT tDwithin(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.5);
 
 --3D
 SELECT tDwithin(geometry 'Point(1 1 1)', tgeompoint 'Point(1 1 1)@2001-01-01', 2);

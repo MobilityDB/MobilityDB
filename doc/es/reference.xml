@@ -1055,6 +1055,9 @@
 					<para><link linkend="geo_srid"><varname>SRID</varname>, <varname>setSRID</varname></link>: Devuelve o establece el identificador de referencia espacial de una geometría o una geografía</para>
 				</listitem>
 				<listitem>
+					<para><link linkend="geo_srsSRID"><varname>srsSRID</varname>, <varname>sridSRS</varname></link>: Devuelve el SRID de un sistema de referencia de coordenadas a partir de su nombre, o el nombre del sistema de referencia de coordenadas de un SRID</para>
+				</listitem>
+				<listitem>
 					<para><link linkend="geo_memsize"><varname>memSize</varname></link>: Devuelve el tamaño en bytes de una geometría o una geografía</para>
 				</listitem>
 				<listitem>
@@ -1948,7 +1951,7 @@
 						<para><link linkend="pose_geopose_frames_fn"><varname>geoPoseFrames</varname></link>: Devuelve todos los marcos que nombran el estándar y los codificadores</para>
 					</listitem>
 					<listitem>
-						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Devuelve el SRID de un marco que MEOS registra, o <varname>NULL</varname> si el marco es paramétrico (LTP, BODY)</para>
+						<para><link linkend="pose_geopose_frame_srid"><varname>geoPoseFrameSRID</varname></link>: Devuelve el SRID de un marco que MEOS registra, o 0 si el marco es paramétrico (LTP, BODY)</para>
 					</listitem>
 					<listitem>
 						<para><link linkend="pose_geopose_frame_name"><varname>geoPoseFrameName</varname></link>: Devuelve el nombre legible de un marco que MEOS registra</para>
@@ -2822,7 +2825,7 @@
 					<para><link linkend="trgeometry_ever_always_overlaps"><varname>?&amp;&amp;</varname>, <varname>%&amp;&amp;</varname></link>: Superposición alguna vez y siempre</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_tcomp"><varname>%=</varname>, <varname>%&lt;&gt;</varname></link>: Comparaciones temporales</para>
+					<para><link linkend="trgeometry_tcomp"><varname>#=</varname>, <varname>#&lt;&gt;</varname></link>: Comparaciones temporales</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -3341,10 +3344,10 @@
 			<title>Cobertura de geometrías estáticas</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="tcell_latLngToCell"><varname>latLngToCell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Devolver la celda de una cuadrícula que contiene una geometría de punto en la resolución dada</para>
+					<para><link linkend="tcell_geoToH3Cell"><varname>geoToH3Cell</varname>, <varname>geoToQuadbinCell</varname>, <varname>geoToS2Cell</varname></link>: Devolver la celda de una cuadrícula que contiene una geometría de punto en la resolución dada</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_geoToH3IndexSet"><varname>cellset</varname>, <varname>geoToH3IndexSet</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2CellSet</varname></link>: Devolver el conjunto de celdas de una cuadrícula que cubren una geometría en la resolución dada</para>
+					<para><link linkend="tcell_geoToH3Set"><varname>cellset</varname>, <varname>geoToH3Set</varname>, <varname>geoToQuadbinSet</varname>, <varname>geoToS2Set</varname></link>: Devolver el conjunto de celdas de una cuadrícula que cubren una geometría en la resolución dada</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_ever_always_set"><varname>eEqual</varname>, <varname>aEqual</varname></link>: Devolver si una trayectoria de celdas temporales toma alguna vez (siempre) una de las celdas de un conjunto de celdas</para>
@@ -3555,7 +3558,7 @@
 					<para><link linkend="tcell_h3_is_valid_vertex"><varname>isValidVertex</varname></link>: Devolver un booleano temporal que indica en cada instante si el valor es un vértice H3 válido</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_h3_grid_distance"><varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en saltos de cuadrícula (número de pasos de una sola celda) entre dos celdas temporales</para>
+					<para><link linkend="tcell_h3_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en saltos de cuadrícula (número de pasos de una sola celda) entre dos celdas temporales</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_h3_cell_to_local_ij"><varname>th3CellToLocalIj</varname>, <varname>th3LocalIjToCell</varname></link>: Convertir entre una celda temporal y un par de coordenadas locales (I, J) temporales relativas a una celda temporal de origen</para>
@@ -3575,7 +3578,7 @@
 					<para><link linkend="tcell_quadbin_cell_to_quadkey"><varname>quadbinCellToQuadkey</varname>, <varname>tquadbinCellToQuadkey</varname></link>: Emitir la cadena quadkey en base 4 de tesela deslizante de una celda</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_quadbin_grid_distance"><varname>tquadbinGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en la cuadrícula entre dos celdas QUADBIN temporales</para>
+					<para><link linkend="tcell_quadbin_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en la cuadrícula entre dos celdas QUADBIN temporales</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_quadbin_cell_to_tile"><varname>quadbinCellToTile</varname></link>: Descomponer una celda de vuelta en su terna de coordenadas de tesela, devuelta como un arreglo de enteros que contiene x, después y, después z</para>
@@ -3595,7 +3598,7 @@
 					<para><link linkend="tcell_s2_token"><varname>s2CellToToken</varname>, <varname>s2TokenToCell</varname>, <varname>ts2CellToToken</varname></link>: Convertir entre una celda S2 y su token, la forma que publican las bibliotecas de S2</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcell_s2_grid_distance"><varname>ts2GridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en la cuadrícula entre dos celdas S2 temporales</para>
+					<para><link linkend="tcell_s2_grid_distance"><varname>tGridDistance</varname>, <varname>&lt;-&gt;</varname></link>: Devolver la distancia temporal en la cuadrícula entre dos celdas S2 temporales</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_s2_common_ancestor"><varname>s2CommonAncestorLevel</varname></link>: Devolver el nivel de la celda más profunda que contiene a dos celdas S2</para>

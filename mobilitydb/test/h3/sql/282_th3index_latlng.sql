@@ -24,7 +24,7 @@ SELECT cellToPoint(th3index
 
 -- Round trip: latlng -> cell at the same resolution gives the original cell
 -- back. This holds because cellToLatLng yields the centroid, and
--- latLngToCell maps the centroid to the same cell.
+-- geoToH3Cell maps the centroid to the same cell.
 SELECT th3index(
   cellToPoint(th3index '8a2a1072b59ffff@2001-01-01'), 10)
   = th3index '8a2a1072b59ffff@2001-01-01';
@@ -57,8 +57,8 @@ WITH densified AS MATERIALIZED (
     tgeogpoint '[POINT(-73.96 40.78)@2001-01-01, POINT(2.35 48.86)@2001-01-02]',
     7) AS t
 )
-SELECT startValue(t) = latLngToCell(geometry 'SRID=4326;POINT(-73.96 40.78)', 7) AS start_cell_preserved,
-       endValue(t)   = latLngToCell(geometry 'SRID=4326;POINT(2.35 48.86)', 7)   AS end_cell_preserved,
+SELECT startValue(t) = geoToH3Cell(geometry 'SRID=4326;POINT(-73.96 40.78)', 7) AS start_cell_preserved,
+       endValue(t)   = geoToH3Cell(geometry 'SRID=4326;POINT(2.35 48.86)', 7)   AS end_cell_preserved,
        numValues(getValues(t)) > 1000 AS path_densified
 FROM densified;
 
@@ -79,8 +79,8 @@ WITH d AS (
   SELECT th3index(
     tgeompoint 'SRID=4326;[POINT(-73.96 40.78)@2001-01-01, POINT(-73.90 40.80)@2001-01-02]', 7) AS t
 )
-SELECT startValue(t) = latLngToCell(geometry 'SRID=4326;POINT(-73.96 40.78)', 7) AS start_cell_preserved,
-       endValue(t)   = latLngToCell(geometry 'SRID=4326;POINT(-73.90 40.80)', 7) AS end_cell_preserved
+SELECT startValue(t) = geoToH3Cell(geometry 'SRID=4326;POINT(-73.96 40.78)', 7) AS start_cell_preserved,
+       endValue(t)   = geoToH3Cell(geometry 'SRID=4326;POINT(-73.90 40.80)', 7) AS end_cell_preserved
 FROM d;
 
 -- The last cell holds to the end of the trajectory, so the temporal cell spans
@@ -105,7 +105,7 @@ SELECT asText(th3index(tgeogpoint
 -- position from the time it enters it until the end
 SELECT endValue(th3index(tgeompoint
   'SRID=4326;[Point(4.30 50.80)@2001-01-01, Point(4.31 50.81)@2001-01-02)', 10))
-  = latLngToCell(geometry 'SRID=4326;POINT(4.31 50.81)', 10);
+  = geoToH3Cell(geometry 'SRID=4326;POINT(4.31 50.81)', 10);
 
 -- Mismatched SRID — must error once the adapter validates
 /* Errors */

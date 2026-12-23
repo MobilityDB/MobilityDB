@@ -427,6 +427,11 @@ eaoverlaps_tgeog_stbox(const Temporal *temp, const STBox *box, bool ever)
   {
     const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(instants[i]));
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+    {
+      result = -1;
+      break;
+    }
     bool meets = false, inside = true;
     lwgeom_lonlat_box(geom, box, &meets, &inside);
     lwgeom_free(geom);

@@ -200,7 +200,7 @@ gbox_in(const char *str)
  */
 BOX3D *
 box3d_make(double xmin, double xmax, double ymin, double ymax, double zmin,
-  double zmax, int32_t srid)
+  double zmax, int32 srid)
 {
   /* Ensure the validity of the arguments: finite bounds, as #stbox_make
    * reads them */
@@ -544,7 +544,7 @@ geo_mem_size(const GSERIALIZED *gs)
  * @csqlfn #Geom_makepoint()
  */
 GSERIALIZED *
-geompoint_make2d(int32_t srid, double x, double y)
+geompoint_make2d(int32 srid, double x, double y)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y))
@@ -561,7 +561,7 @@ geompoint_make2d(int32_t srid, double x, double y)
  * @brief Return a 2D geography point constructed from the arguments
  */
 GSERIALIZED *
-geogpoint_make2d(int32_t srid, double x, double y)
+geogpoint_make2d(int32 srid, double x, double y)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y))
@@ -580,7 +580,7 @@ geogpoint_make2d(int32_t srid, double x, double y)
  * @csqlfn #Geom_makepoint3dz()
  */
 GSERIALIZED *
-geompoint_make3dz(int32_t srid, double x, double y, double z)
+geompoint_make3dz(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||
@@ -598,7 +598,7 @@ geompoint_make3dz(int32_t srid, double x, double y, double z)
  * @brief Return a 3DZ geography point constructed from the arguments
  */
 GSERIALIZED *
-geogpoint_make3dz(int32_t srid, double x, double y, double z)
+geogpoint_make3dz(int32 srid, double x, double y, double z)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_srid_valid(srid) || ! ensure_finite(x) || ! ensure_finite(y) ||
@@ -620,9 +620,10 @@ geogpoint_make3dz(int32_t srid, double x, double y, double z)
  * @ingroup meos_geo_base_srid
  * @brief Get the SRID of a geometry/geography
  * @param[in] gs Geometry
+ * @errval SRID_INVALID
  * @csqlfn #Geo_srid()
  */
-int32_t
+int32
 geo_srid(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
@@ -641,7 +642,7 @@ geo_srid(const GSERIALIZED *gs)
  * @csqlfn #Geo_set_srid()
  */
 GSERIALIZED *
-geo_set_srid(const GSERIALIZED *gs, int32_t srid)
+geo_set_srid(const GSERIALIZED *gs, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -1157,8 +1158,8 @@ lwgeom_length_lines(const LWGEOM *geom)
       for (uint32_t i = 0; i < col->ngeoms; i++)
       {
         double sub = lwgeom_length_lines(col->geoms[i]);
-        if (sub == DBL_MAX)
-          return DBL_MAX;
+        if (sub < 0.0)
+          return -1.0;
         length += sub;
       }
       return length;
@@ -1166,7 +1167,7 @@ lwgeom_length_lines(const LWGEOM *geom)
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
         "Unknown geometry type: %d", geom->type);
-      return DBL_MAX;
+      return -1.0;
   }
 }
 
@@ -1175,7 +1176,7 @@ lwgeom_length_lines(const LWGEOM *geom)
  * polygon, read on its serialized form by #geo_walk_measure, or on its
  * deserialized form when it holds a curve, as #lwgeom_length_lines and
  * #lwgeom_perimeter_2d measure it
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
@@ -1186,10 +1187,12 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
   WalkStatus status = geo_walk_measure(p, flags, measure, NULL, &result,
     &size);
   if (status == WALK_ERROR)
-    return DBL_MAX;
+    return -1.0;
   if (status == WALK_DONE)
     return result;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
   result = (measure == WALK_LENGTH) ? lwgeom_length_lines(lwgeom) :
     lwgeom_perimeter_2d(lwgeom);
   lwgeom_free(lwgeom);
@@ -1200,7 +1203,7 @@ geom_walk_measure_any(const GSERIALIZED *gs, const uint8_t *p, lwflags_t flags,
  * @brief Return the length or the perimeter of a geometry read on its
  * serialized form, a polygon by #poly_walk_measure and any other geometry by
  * #geom_walk_measure_any
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static pg_attribute_always_inline double
 geom_walk_measure(const GSERIALIZED *gs, WalkMeasure measure)
@@ -1232,7 +1235,7 @@ geom_walk_measure(const GSERIALIZED *gs, WalkMeasure measure)
  * inverse is a normal double, which brings a denormal largest coordinate
  * above 2^-52. The area scales back by the square of that power and raises
  * an error where it exceeds the largest double
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_area_curve(const GSERIALIZED *gs)
@@ -1245,14 +1248,20 @@ geom_area_curve(const GSERIALIZED *gs)
     shift = Min(500 - ilogb(mag), DBL_MAX_EXP - 2);
     scaled = geo_scale_pow2(gs, ldexp(1.0, shift));
     if (! scaled)
-      return DBL_MAX;
+      return -1.0;
   }
   LWGEOM *lwgeom = lwgeom_from_gserialized(scaled ? scaled : gs);
+  if (! lwgeom)
+  {
+    if (scaled)
+      pfree(scaled);
+    return -1.0;
+  }
   double result = ldexp(meos_area(lwgeom), -2 * shift);
   lwgeom_free(lwgeom);
   if (scaled)
     pfree(scaled);
-  return ensure_finite_result(result) ? result : DBL_MAX;
+  return ensure_finite_result(result) ? result : -1.0;
 }
 
 /**
@@ -1269,7 +1278,7 @@ geom_area_curve(const GSERIALIZED *gs)
  * the deserialized form (#geom_area_exact). An area beyond the largest double
  * raises an error (#ensure_finite_result). A geometry holding a curve is
  * measured by #geom_area_curve
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_area_walk(const GSERIALIZED *gs)
@@ -1291,16 +1300,18 @@ geom_area_walk(const GSERIALIZED *gs)
     WalkStatus status = geo_walk_measure(p, gs_walk_flags(gs), WALK_AREA,
       &acc, &result, &size);
     if (status == WALK_ERROR)
-      return DBL_MAX;
+      return -1.0;
     if (status == WALK_CURVE)
       return geom_area_curve(gs);
   }
   if (area_sum_nearest(&acc, &result))
     return result;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
   bool ok = geom_area_exact(lwgeom, &result);
   lwgeom_free(lwgeom);
-  return (ok && ensure_finite_result(result)) ? result : DBL_MAX;
+  return (ok && ensure_finite_result(result)) ? result : -1.0;
 }
 
 /**
@@ -1308,15 +1319,15 @@ geom_area_walk(const GSERIALIZED *gs)
  * @details It is walked as it is, each segment measured scaled where its
  * squares would overflow or underflow (#ring_length_2d), and raises an error
  * where it exceeds the largest double (#ensure_finite_result)
- * @errval DBL_MAX
+ * @errval -1.0
  */
 static double
 geom_measure(const GSERIALIZED *gs, WalkMeasure measure)
 {
   double length = geom_walk_measure(gs, measure);
-  if (length == DBL_MAX)
-    return DBL_MAX;
-  return ensure_finite_result(length) ? length : DBL_MAX;
+  if (length < 0.0)
+    return -1.0;
+  return ensure_finite_result(length) ? length : -1.0;
 }
 
 /**
@@ -1332,7 +1343,8 @@ geom_measure(const GSERIALIZED *gs, WalkMeasure measure)
  * of straight edges is the double nearest its exact value at every magnitude
  * of its coordinates, a tie going to the even one (#geom_area_walk).
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry encloses nothing, so its area is 0. The question has
  * an answer, and #lwgeom_area gives it
  * @note PostGIS function: @p ST_Area(PG_FUNCTION_ARGS)
@@ -1341,9 +1353,9 @@ double
 geom_area(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_area_walk(gs);
 }
@@ -1358,7 +1370,8 @@ geom_area(const GSERIALIZED *gs)
  *
  *  Uses Euclidean 3D/2D length depending on input dimensions.
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry draws no line, so its length is 0. The question has
  * an answer, and #lwgeom_length gives it
  * @note PostGIS function: @p LWGEOM_length_linestring(PG_FUNCTION_ARGS)
@@ -1367,9 +1380,9 @@ double
 geom_length(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_measure(gs, WALK_LENGTH);
 }
@@ -1383,7 +1396,8 @@ geom_length(const GSERIALIZED *gs)
  *   - perimeter(polygon) = sum of ring perimeters
  * Uses Euclidian 2D computation even if input is 3D
  * @param[in] gs Geometry
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note An empty geometry bounds no area, so its perimeter is 0. The question
  * has an answer, and #lwgeom_perimeter_2d gives it
  * @note PostGIS function: @p LWGEOM_perimeter2d_poly(PG_FUNCTION_ARGS)
@@ -1392,9 +1406,9 @@ double
 geom_perimeter(const GSERIALIZED *gs)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_not_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   return geom_measure(gs, WALK_PERIMETER);
 }
@@ -1469,6 +1483,8 @@ geom_boundary(const GSERIALIZED *gs)
 
   /* Empty.Boundary() == Empty, but of other dimension, so can't shortcut */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   /* The embedded PostGIS lwgeom_boundary does not support compound curves or
    * multisurfaces; compute their boundary natively */
   LWGEOM *lwresult;
@@ -1490,7 +1506,29 @@ geom_boundary(const GSERIALIZED *gs)
 }
 
 /**
- * @ingroup meos_geo_base_spatial
+ * @brief Read two serialized geometries as liblwgeom geometries, returning
+ * false, with neither held, where either cannot be read
+ * @param[in] gs1,gs2 Geometries
+ * @param[out] geom1,geom2 Their liblwgeom geometries, freed by the caller
+ */
+bool
+geom_lwgeom_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  LWGEOM **geom1, LWGEOM **geom2)
+{
+  *geom1 = lwgeom_from_gserialized(gs1);
+  if (! *geom1)
+    return false;
+  *geom2 = lwgeom_from_gserialized(gs2);
+  if (! *geom2)
+  {
+    lwgeom_free(*geom1);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * @ingroup meos_internal_geo_base_spatial
  * @brief Return the shortest 2D line between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p LWGEOM_shortestline2d(PG_FUNCTION_ARGS)
@@ -1503,8 +1541,9 @@ geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return NULL;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return NULL;
   LWGEOM *line = lwgeom_closest_line(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -1515,7 +1554,7 @@ geom_shortestline2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_spatial
+ * @ingroup meos_internal_geo_base_spatial
  * @brief Return the shortest line between two 3D geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p LWGEOM_shortestline3d(PG_FUNCTION_ARGS)
@@ -1528,8 +1567,9 @@ geom_shortestline3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
     return NULL;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return NULL;
   LWGEOM *line = lwgeom_closest_line_3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   GSERIALIZED *result = NULL;
@@ -1693,8 +1733,12 @@ geom_distance_seg(const POINTARRAY *pa, uint32_t k, const double **a,
 /**
  * @brief Set the box of a segment, the least and the greatest of its two ends
  * along each coordinate
- * @pre Every coordinate is finite, where a comparison answers as `fmin` and
- * `fmax` do
+ * @details Where every coordinate is finite a comparison answers as `fmin`
+ * and `fmax` do. A NaN coordinate sets NaN on one side of the box along its
+ * axis, which a test of whether two boxes lie apart reads as not apart on
+ * that side, as the dwithin walk of the curve model reads it
+ * (#geom_curve_parts_within); the distance walks prune by boxes only where
+ * every coordinate is finite
  */
 static pg_attribute_always_inline void
 geom_distance_seg_box(const double *a, const double *b, int ndims,
@@ -1708,73 +1752,9 @@ geom_distance_seg_box(const double *a, const double *b, int ndims,
   }
 }
 
-/**
- * @brief Return true where the box of a segment, given by its least and
- * greatest coordinates, and the box of another segment lie farther apart than
- * the root of a bound on the squared distance, and otherwise set @p overlap
- * to whether they overlap along every coordinate
- * @details The squared gaps are summed coordinate by coordinate, each partial
- * sum a lower bound, moved down past its rounding, and a sum below 2^-900
- * passes over nothing
- * @pre Every coordinate is finite (#geom_distance_seg_box)
- */
-static pg_attribute_always_inline bool
-geom_distance_box_beyond(const double *lo, const double *hi,
-  const double *c, const double *d, int ndims, double bound, bool *overlap)
-{
-  double sum = 0.0;
-  *overlap = true;
-  for (int i = 0; i < ndims; i++)
-  {
-    bool less = c[i] < d[i];
-    double clo = less ? c[i] : d[i], chi = less ? d[i] : c[i];
-    double g;
-    if (clo > hi[i])
-      g = clo - hi[i];
-    else if (lo[i] > chi)
-      g = lo[i] - chi;
-    else
-      continue;
-    *overlap = false;
-    sum += g * g;
-    double lb2 = sum * (1.0 - 0x1p-48);
-    if (lb2 >= 0x1p-900 && lb2 > bound)
-      return true;
-  }
-  return false;
-}
-
 /** Point arrays of a geometry whose boxes the distance walk holds on the
  * stack */
 #define GEOM_DISTANCE_BOXES 32
-
-/**
- * @brief Return true where two boxes, each its least coordinates then its
- * greatest, lie farther apart than the root of a bound on the squared
- * distance, as #geom_distance_box_beyond compares the boxes of two segments
- * @pre Every coordinate is finite
- */
-static pg_attribute_always_inline bool
-geom_distance_boxes_beyond(const double *box1, const double *box2, int ndims,
-  double bound)
-{
-  double sum = 0.0;
-  for (int i = 0; i < ndims; i++)
-  {
-    double g;
-    if (box2[i] > box1[3 + i])
-      g = box2[i] - box1[3 + i];
-    else if (box1[i] > box2[3 + i])
-      g = box1[i] - box2[3 + i];
-    else
-      continue;
-    sum += g * g;
-    double lb2 = sum * (1.0 - 0x1p-48);
-    if (lb2 >= 0x1p-900 && lb2 > bound)
-      return true;
-  }
-  return false;
-}
 
 /**
  * @brief Return true if a point lies inside the region a list of rings bounds,
@@ -1839,7 +1819,9 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
     big = fmax(big, fmax(fmax(fabs(a[k]), fabs(b[k])),
       fmax(fabs(c[k]), fabs(d[k]))));
   }
-  double margin = (big >= 0x1p-400 && big <= 0x1p400) ? 0x1p-40 * big : -1.0;
+  double margin;
+  if (! geom_distance_filter(big, &margin))
+    margin = -1.0;
   /* A segment of no length is a point, nearest the other segment at itself:
    * that one end answers the pair */
   if (point_eq(a, b, ndims))
@@ -1857,7 +1839,8 @@ geom_dwithin_segs(const double *a, const double *b, const double *c,
 }
 
 /** A pair of segments whose distance may be the least, a point being a
- * segment of no length, and its place in the walk (#GeomDistanceCands) */
+ * segment of no length, or a pair of edges one of which at least is an arc,
+ * and its place in the walk (#GeomDistanceCands) */
 typedef struct
 {
   const double *a, *b, *c, *d;   /**< The ends of the two segments */
@@ -1865,6 +1848,10 @@ typedef struct
                                       the pairs of equal distance where the
                                       walk sets the pair answering it, 0
                                       otherwise */
+  const ExactArc *p, *q;         /**< The arc of the first edge and of the
+                                      second, in place of its ends, or NULL
+                                      for a point or a segment
+                                      (#geom_curve_parts_distance) */
 } GeomDistanceCand;
 
 /**
@@ -1897,6 +1884,15 @@ typedef struct
   uint32_t count;                /**< Number of pairs read */
 } GeomDistanceCands;
 
+/**
+ * @brief Return the least of @p bound and of a distance two geometries reach,
+ * found apart from their segments and read with @p arg, as #DistCandsAnswer
+ * answers a candidate with its caller's payload (#geom_distance_walk), given
+ * the boxes of their point arrays where the walk reads them, NULL otherwise
+ */
+typedef double (*GeomDistanceUpper)(void *arg, double bound,
+  const double *boxes1, const double *boxes2);
+
 static bool geom_distance_cands_held(DistCands *t, const void *payload);
 
 /* Set up the candidates of a walk, @p minhi seeding the least upper bound */
@@ -1904,7 +1900,7 @@ static void
 geom_distance_cands_init(GeomDistanceCands *s, int ndims, double r,
   double big, double minhi)
 {
-  dist_cands_init(&s->t, sizeof(GeomDistanceCand), r, minhi);
+  dist_cands_init(&s->t, sizeof(GeomDistanceCand), DIST_MIN, r, minhi);
   s->ndims = ndims;
   s->big = big;
   s->found = false;
@@ -1920,17 +1916,19 @@ geom_distance_cands_push(GeomDistanceCands *s, const double *a,
   uint32_t idx)
 {
   GeomDistanceCand *cand = dist_cands_push(&s->t, lo, hi);
-  *cand = (GeomDistanceCand) {a, b, c, d, idx};
+  *cand = (GeomDistanceCand) {a, b, c, d, idx, NULL, NULL};
   return;
 }
 
 /* Set the point and the segment of a pair one of whose segments has no
  * length, the walk handing such a segment as its two ends at one address;
- * return false where neither is a point */
+ * return false where neither is a point, or where the pair holds an arc */
 static inline bool
 geom_distance_cand_point(const GeomDistanceCand *c, const double **p,
   const double **s0, const double **s1)
 {
+  if (c->p || c->q)
+    return false;
   if (c->a == c->b)
   {
     *p = c->a; *s0 = c->c; *s1 = c->d;
@@ -1945,15 +1943,25 @@ geom_distance_cand_point(const GeomDistanceCand *c, const double **p,
 }
 
 /* Answer exactly a pair, the double nearest its distance less the radius, a
- * point and a segment by #point_segment_distance_offset_exact and two
- * segments by #segment_distance_exact_bounded; keep it where it lowers the
- * least found, or equals it at an earlier place in the walk, and return it */
+ * point and a segment by #point_segment_distance_offset_exact, two
+ * segments by #segment_distance_exact_bounded, a point or a segment and an
+ * arc by #arc_distance_exact and two arcs by #arcarc_distance_exact, the
+ * radius then 0; keep it where it lowers the least found, or equals it at an
+ * earlier place in the walk, and return it */
 static pg_attribute_always_inline double
 geom_distance_cands_answer(GeomDistanceCands *s, const GeomDistanceCand *c)
 {
   const double *p, *s0, *s1;
   double v;
-  if (geom_distance_cand_point(c, &p, &s0, &s1))
+  if (c->p && c->q)
+    v = arcarc_distance_exact(c->p, c->q);
+  else if (c->p || c->q)
+  {
+    /* The point or the segment, its ends at one address for a point */
+    const double *e0 = c->p ? c->c : c->a, *e1 = c->p ? c->d : c->b;
+    v = arc_distance_exact(e0, (e0 == e1) ? NULL : e1, c->p ? c->p : c->q);
+  }
+  else if (geom_distance_cand_point(c, &p, &s0, &s1))
     v = point_segment_distance_offset_exact(p, s0, s1, s->ndims, s->t.r);
   else
   {
@@ -2073,7 +2081,7 @@ geom_distance_visit(const double *a, const double *b, const double *c,
    * overflow beyond 2^512 */
   if (! filter && ! keep)
   {
-    GeomDistanceCand pair = {a, b, c, d, 0};
+    GeomDistanceCand pair = {a, b, c, d, 0, NULL, NULL};
     return geom_distance_cands_answer(s, &pair) > 0.0;
   }
   if (filter && ndims == 2 && overlap && linesegm_intersect(a[0], a[1], b[0],
@@ -2176,13 +2184,21 @@ geom_distance_visit(const double *a, const double *b, const double *c,
  * by its distance, and the answer is above @p cut where none is within it. A
  * pair kept is the only one whose distance can reach @p cut, so no other is
  * read
+ * @param[in] upper,arg Where not NULL, a distance the two geometries reach
+ * found apart (#GeomDistanceUpper), read with @p arg once the pairs are
+ * bounded and before any is answered: it lowers the least upper bound of the
+ * pairs, so a pair whose lower bound lies above it is never answered, and the
+ * answer is then the double nearest the least distance of two segments where
+ * that distance is at most the distance found, and otherwise a value not
+ * below it
  * @return DBL_MAX where a list holds no point, an infinity where the distance
  * exceeds the largest double
  */
 static pg_attribute_always_inline double
 geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
   const POINTARRAY *const *arr2, uint32_t n2, int ndims,
-  const double *bounds, const double *cut, bool *within)
+  const double *bounds, const double *cut, bool *within,
+  GeomDistanceUpper upper, void *arg)
 {
   /* Two single segments, a point being one of no length, are the kernel's
    * own question */
@@ -2201,10 +2217,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
     return segment_distance_exact(a, b, c, d, ndims);
   }
 
-  /* The largest magnitude of a coordinate, which sizes the margin of the
-   * double evaluation, a NaN comparing false as `fmax` leaves it; a value
-   * less itself is 0, or NaN where it is NaN or infinite, so @p finite tells
-   * whether the boxes, read by comparisons, may prune a pair */
+  /* The largest magnitude of a coordinate and whether every one is finite
+   * (#geom_coord_scan), and the box of the two geometries */
   double big = 0.0, z = 0.0;
   double lo[3] = {INFINITY, INFINITY, INFINITY},
     hi[3] = {-INFINITY, -INFINITY, -INFINITY};
@@ -2218,17 +2232,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       for (uint32_t v = 0; v < arr[k]->npoints; v++)
       {
         const double *p = geom_pa_point(arr[k], st, v);
-        for (int dim = 0; dim < ndims; dim++)
-        {
-          double m = fabs(p[dim]);
-          if (m > big)
-            big = m;
-          if (p[dim] < lo[dim])
-            lo[dim] = p[dim];
-          if (p[dim] > hi[dim])
-            hi[dim] = p[dim];
-          z += p[dim] - p[dim];
-        }
+        geom_coord_scan(p, ndims, &big, &z);
+        geom_box_extend(lo, hi, p, ndims);
       }
     }
   }
@@ -2252,8 +2257,8 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
     if (! isfinite(ext))
       ext = 0.0;
   }
-  bool filter = big >= 0x1p-400 && big <= 0x1p400;
-  double margin = 0x1p-40 * big;
+  double margin;
+  bool filter = geom_distance_filter(big, &margin);
 
   /* With several point arrays, the box of each, its least coordinates then
    * its greatest, which passes over a pair of arrays at once */
@@ -2275,16 +2280,7 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
         }
         size_t st = geom_pa_stride(arr[k]);
         for (uint32_t v = 0; v < arr[k]->npoints; v++)
-        {
-          const double *p = geom_pa_point(arr[k], st, v);
-          for (int dim = 0; dim < ndims; dim++)
-          {
-            if (p[dim] < box[dim])
-              box[dim] = p[dim];
-            if (p[dim] > box[3 + dim])
-              box[3 + dim] = p[dim];
-          }
-        }
+          geom_box_extend(box, box + 3, geom_pa_point(arr[k], st, v), ndims);
       }
     }
 
@@ -2304,8 +2300,10 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       if (boxes[0])
       {
         double up = dist_cands_bound(&s.t);
-        if (geom_distance_boxes_beyond(&boxes[0][6 * k1], &boxes[1][6 * k2],
-            ndims, up * up * (1.0 + 0x1p-48) + 0x1p-1060))
+        /* The overlap it states is set again before each pair reads it */
+        const double *b1 = &boxes[0][6 * k1], *b2 = &boxes[1][6 * k2];
+        if (geom_distance_box_beyond(b1, b1 + 3, b2, b2 + 3, ndims,
+            geom_distance_bound_sqr(up), &overlap))
           continue;
       }
       uint32_t m1 = geom_distance_nsegs(arr1[k1]);
@@ -2327,7 +2325,7 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
           {
             double up = dist_cands_bound(&s.t);
             if (geom_distance_box_beyond(blo, bhi, c, d, ndims,
-                up * up * (1.0 + 0x1p-48) + 0x1p-1060, &overlap))
+                geom_distance_bound_sqr(up), &overlap))
               continue;
           }
           meet = ! geom_distance_visit(a, b, c, d, overlap, ndims, filter,
@@ -2357,8 +2355,18 @@ geom_distance_walk(const POINTARRAY *const *arr1, uint32_t n1,
       -INFINITY);
   }
   else
+  {
+    /* A distance the geometries reach, found apart below the least upper
+     * bound of the pairs, is the bound the pairs start from */
+    if (upper)
+    {
+      double u = upper(arg, dist_cands_bound(&s.t), boxes[0], boxes[1]);
+      if (u < s.t.minhi)
+        s.t.minhi = u;
+    }
     dist_cands_settle(&s.t, &geom_distance_cands_held,
       cut ? *cut : -INFINITY, 0.0);
+  }
   double best = s.t.best;
   dist_cands_free(&s.t);
   for (int g = 0; g < 2; g++)
@@ -2504,7 +2512,7 @@ geom_distance3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double best = geom_distance_walk(
     (const POINTARRAY *const *) faces[0].arrs, faces[0].narrs,
     (const POINTARRAY *const *) faces[1].arrs, faces[1].narrs, 3, pbounds, cut,
-    within);
+    within, NULL, NULL);
   geom_faces_free(&faces[0]);
   geom_faces_free(&faces[1]);
   return best;
@@ -2534,7 +2542,7 @@ static void
 disc_walk_narrow(DiscWalk *w, double reach)
 {
   if (w->filter)
-    w->thr2 = (reach + w->margin) * (reach + w->margin) * (1.0 + 0x1p-48);
+    w->thr2 = geom_distance_bound_sqr(reach + w->margin);
   double h = reach + 4.0 * DBL_EPSILON * (fabs(w->c[0]) + fabs(w->c[1]) +
     reach) + DBL_MIN;
   w->xl = w->c[0] - h; w->xr = w->c[0] + h;
@@ -2550,7 +2558,7 @@ disc_walk_answer(DiscWalk *w, const POINT2D *a, const POINT2D *b,
   uint32_t idx)
 {
   GeomDistanceCand c = {w->c, w->c, (const double *) a, (const double *) b,
-    idx};
+    idx, NULL, NULL};
   geom_distance_cands_answer(&w->s, &c);
   return w->s.found && w->s.bestcand.idx == idx;
 }
@@ -2805,8 +2813,7 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
   }
   else
     big = INFINITY;
-  w.filter = big >= 0x1p-400 && big <= 0x1p400;
-  w.margin = 0x1p-40 * big;
+  w.filter = geom_distance_filter(big, &w.margin);
   /* No distance found yet: the window and the threshold pass the first
    * segment, which seeds the search */
   geom_distance_cands_init(&w.s, 2, r, big, INFINITY);
@@ -2822,26 +2829,31 @@ geom_distance2d_disc_witness(const double *c, double r, const GSERIALIZED *gs,
     seg[0] = w.s.bestcand.c[0]; seg[1] = w.s.bestcand.c[1];
     seg[2] = w.s.bestcand.d[0]; seg[3] = w.s.bestcand.d[1];
   }
-  double best = w.s.t.best;
-  bool read = w.s.count > 0;
-  dist_cands_free(&w.s.t);
   /* A segment read beyond the largest double answers an infinity */
-  if (read && best == INFINITY)
+  if (w.s.count > 0 && w.s.t.best == INFINITY)
+  {
+    dist_cands_free(&w.s.t);
     return INFINITY;
-  return (best == INFINITY) ? DBL_MAX : best;
+  }
+  return dist_cands_answer(&w.s.t);
 }
 
 static bool geom_distance2d_faces(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, double *result);
 
+static bool geom_distance2d_curves(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
+
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Distance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note The answer is the double nearest the exact distance
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2855,7 +2867,7 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
   /* Two geometries of straight edges: the double nearest their distance, read
    * in place on the serialized form. A geometry collection is one where its
@@ -2917,12 +2929,14 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (type2 == POINTTYPE && (type1 == LINETYPE || type1 == POLYGONTYPE))
     return pt_linepoly_distance2d(gs2, gs1);
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
-  double mindist = lwgeom_mindistance2d(geom1, geom2);
-  lwgeom_free(geom1);
-  lwgeom_free(geom2);
-  return mindist;
+  /* Any other pair, a geometry carrying an arc among them: the double nearest
+   * their distance, read in place, with no geometry deserialized
+   * (#geom_distance2d_curves) */
+  double result = 0.0;
+  if (! geom_distance2d_curves(gs1, gs2, &result) ||
+      ! ensure_finite_result(result))
+    return -1.0;
+  return result;
 }
 
 /**
@@ -2934,8 +2948,11 @@ geom_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS function: @p ST_MaxDistance(PG_FUNCTION_ARGS)
  * @note A geometry carrying a circular arc is not supported, since the
  * underlying computation implements the maximum only for straight edges, so
- * the answer is DBL_MAX
- * @note An empty geometry has no farthest point, so the answer is DBL_MAX
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2947,12 +2964,13 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return -1.0;
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
-    DBL_MAX : lwgeom_maxdistance2d(geom1, geom2);
+    -1.0 : lwgeom_maxdistance2d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
   return maxdist;
@@ -2967,8 +2985,11 @@ geom_max_distance2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS function: @p ST_3DMaxDistance(PG_FUNCTION_ARGS)
  * @note A geometry carrying a circular arc is not supported, since the
  * underlying computation implements the maximum only for straight edges, so
- * the answer is DBL_MAX
- * @note An empty geometry has no farthest point, so the answer is DBL_MAX
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -2980,19 +3001,20 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return -1.0;
   double maxdist = (lwgeom_has_arc(geom1) || lwgeom_has_arc(geom2)) ?
-    DBL_MAX : lwgeom_maxdistance3d(geom1, geom2);
+    -1.0 : lwgeom_maxdistance3d(geom1, geom2);
   lwgeom_free(geom1);
   lwgeom_free(geom2);
   return maxdist;
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the maximum distance between two geometries
  * @details The maximum distance is measured in 3D when the geometries have Z
  * and in 2D otherwise, refusing geometries of different dimensions, as
@@ -3002,8 +3024,14 @@ geom_max_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @note PostGIS functions: @p ST_MaxDistance(PG_FUNCTION_ARGS),
  * @p ST_3DMaxDistance(PG_FUNCTION_ARGS)
  * @note Operands of different dimensions read the dimensions both have
+ * @note A geometry carrying a circular arc is not supported, since the
+ * underlying computation implements the maximum only for straight edges, so
+ * the operands have no answer
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
- * @csqlfn #Geom_max_distance()
  */
 double
 geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -3014,16 +3042,21 @@ geom_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     geom_max_distance3d(gs1, gs2) : geom_max_distance2d(gs1, gs2);
 }
 
+static bool geom_distance3d_faces(const GSERIALIZED *gs1,
+  const GSERIALIZED *gs2, double *result);
+
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the 3D distance between two geometries
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_3DDistance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note The answer is the double nearest the exact distance
  * @note A geometry with no Z has any Z, so the answer is the distance in 2D, as
  * in PostGIS
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -3038,7 +3071,7 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2))
-    return DBL_MAX;
+    return -1.0;
   if (! FLAGS_GET_Z(gs1->gflags) || ! FLAGS_GET_Z(gs2->gflags))
     return geom_distance2d(gs1, gs2);
 
@@ -3078,15 +3111,23 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return dl.distance;
   }
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  /* Two geometries of points, segments and faces lying exactly in a plane,
+   * a solid among them: the double nearest their distance */
+  double faces;
+  if (geom_distance3d_faces(gs1, gs2, &faces))
+    return ensure_finite_result(faces) ? faces : -1.0;
+
+  /* A polygon not lying in a plane, a solid inside a collection or an arc */
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return -1.0;
   double mindist = lwgeom_mindistance3d(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return mindist;
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geometries
  * @details The distance is measured in 3D when the geometries have Z and in
  * 2D otherwise, as #geo_distance_fn selects the temporal distance, which
@@ -3095,9 +3136,11 @@ geom_distance3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS functions: @p ST_Distance(PG_FUNCTION_ARGS),
  * @p ST_3DDistance(PG_FUNCTION_ARGS)
- * @note An empty geometry has no point to measure from, so the answer is
- * DBL_MAX
  * @note Operands of different dimensions read the dimensions both have
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -3222,232 +3265,239 @@ geom_dwithin3d_exact(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist
   return (nearest != dist) ? nearest < dist : within;
 }
 
-/** A point, a segment or an arc of a geometry #geom_curve_parts reads */
+/**
+ * @brief A point, a segment or an arc of a geometry read into its parts, its
+ * points referencing the serialized coordinates (#geom_curve_run_step)
+ */
 typedef struct
 {
-  int npoints;       /**< 1 for a point, 2 for a segment, 3 for an arc */
-  double a[2], b[2]; /**< The point, or the ends of the segment */
-  ExactArc arc;      /**< The arc */
-  double box[4];     /**< A box holding it: least x, least y, greatest x and
-                          greatest y (#exact_arc_bound) */
+  int npoints;          /**< 1 for a point, 2 for a segment, 3 for an arc */
+  const double *a, *b;  /**< The point, its two ends at one address, the ends
+                             of the segment, or the start and the end of the
+                             arc */
+  const double *m;      /**< The middle of an arc of three points, NULL
+                             otherwise */
+  ExactArc arc;         /**< The arc, its circle read only where
+                             #geom_curve_edge_circle reads it */
+  bool circle;          /**< Whether the circle of the arc is read */
+  double box[4];        /**< A box holding it: least x and y at @p box, greatest
+                             x and y at @p box + 2 (#geom_box_extend) */
 } GeomCurveEdge;
 
-/** A part of a geometry, the edges of a surface all of its rings */
+/**
+ * @brief A point array of a geometry read into its parts, in place: the points
+ * of a point, a line, a circular string, a triangle or a ring, or of a member
+ * of a compound curve
+ */
 typedef struct
 {
-  uint32_t first;    /**< Its first edge */
-  uint32_t n;        /**< Number of its edges */
+  const double *pts;    /**< Coordinates of its first point, on the
+                             serialized form */
+  uint32_t npoints;     /**< Number of its points, at least one */
+  uint32_t ndims;       /**< Doubles a point takes */
+  bool arcs;            /**< Whether it is a circular string */
+  double box[4];        /**< A box holding its edges, as #GeomCurveEdge holds
+                             one */
+  GeomCurveEdge *edges; /**< Its edges, NULL until stepped
+                             (#geom_curve_run_edges) */
+  uint32_t nedges;      /**< Number of its edges */
+} GeomCurveRun;
+
+/** A part of a geometry, the point arrays of a surface all of its rings */
+typedef struct
+{
+  uint32_t first;    /**< Its first point array */
+  uint32_t n;        /**< Number of its point arrays */
   bool surface;      /**< Whether it holds the region its rings bound */
+  double box[4];     /**< A box holding its point arrays */
 } GeomCurvePart;
 
-/** The edges and the parts of a geometry */
+/** The point arrays and the parts of a geometry (#geom_curve_parts_init) */
 typedef struct
 {
-  GeomCurveEdge *edges;
-  uint32_t nedges, capedges;
+  GeomCurveRun *runs;
+  uint32_t nruns, capruns;
   GeomCurvePart *parts;
   uint32_t nparts, capparts;
+  uint64_t npoints;  /**< Number of the points of its point arrays */
+  GeomCurveEdge *edges; /**< The edges of its point arrays stepped, room for
+                             as many as their points, NULL until one is
+                             (#geom_curve_run_edges) */
+  uint64_t nedges;   /**< Number of the edges stepped */
+  bool boxed;        /**< Whether their boxes are read
+                          (#geom_curve_parts_boxes) */
 } GeomCurveParts;
 
 /**
- * @brief Add an edge to the parts of a geometry
+ * @brief Set an edge to the segment from @p a to @p b, a point where its ends
+ * are one
+ */
+static inline void
+geom_curve_edge_seg(GeomCurveEdge *e, const double *a, const double *b)
+{
+  bool one = (a[0] == b[0] && a[1] == b[1]);
+  e->npoints = one ? 1 : 2;
+  e->a = a;
+  e->b = one ? a : b;
+  e->m = NULL;
+  geom_distance_seg_box(a, b, 2, e->box, e->box + 2);
+  return;
+}
+
+/**
+ * @brief Set an edge to the arc from @p s through @p m to @p e, the half
+ * circle from @p s to @p e where @p m is NULL, its circle left unread where
+ * the discs on its chords hold it (#exact_arc_chord_box) and read otherwise
+ * with the box holding it (#exact_arc_set)
+ */
+static inline void
+geom_curve_edge_arc(GeomCurveEdge *edge, const double *s, const double *m,
+  const double *e)
+{
+  edge->npoints = 3;
+  edge->a = s;
+  edge->b = e;
+  edge->m = m;
+  edge->circle = ! (m && exact_arc_chord_box(s, m, e, edge->box));
+  exact_arc_set(&edge->arc, s, m, e, edge->circle ? edge->box : NULL);
+  return;
+}
+
+/**
+ * @brief Read the circle of an arc edge in doubles, once (#exact_arc_bound)
+ */
+static inline void
+geom_curve_edge_circle(GeomCurveEdge *e)
+{
+  if (e->npoints == 3 && ! e->circle)
+  {
+    double box[4];
+    exact_arc_bound(&e->arc, box);
+    e->circle = true;
+  }
+  return;
+}
+
+/**
+ * @brief Return the number of steps of a point array, each one edge or the
+ * two edges of #geom_curve_run_step
+ */
+static inline uint32_t
+geom_curve_run_nsteps(const GeomCurveRun *r)
+{
+  if (r->npoints == 1)
+    return 1;
+  return r->arcs ? (r->npoints - 1) / 2 : r->npoints - 1;
+}
+
+/**
+ * @brief Set the edges of the step of rank @p i of a point array and return
+ * their number, one or two
+ * @details As #emit_arc_edge reads a circular string: three points returning
+ * to the first are the full circle on the diameter from the first to the
+ * second, its two halves, and three on one line are the two segments between
+ * them, the side of the middle read exactly (#cross_product_sign)
+ */
+static int
+geom_curve_run_step(const GeomCurveRun *r, uint32_t i, GeomCurveEdge *e)
+{
+  size_t nd = r->ndims;
+  if (r->npoints == 1)
+  {
+    geom_curve_edge_seg(&e[0], r->pts, r->pts);
+    return 1;
+  }
+  if (! r->arcs)
+  {
+    const double *p = r->pts + nd * i;
+    geom_curve_edge_seg(&e[0], p, p + nd);
+    return 1;
+  }
+  const double *p = r->pts + nd * 2 * i, *q = p + nd, *s = q + nd;
+  if (p[0] == s[0] && p[1] == s[1])
+  {
+    if (p[0] == q[0] && p[1] == q[1])
+    {
+      geom_curve_edge_seg(&e[0], p, q);
+      return 1;
+    }
+    geom_curve_edge_arc(&e[0], p, NULL, q);
+    geom_curve_edge_arc(&e[1], q, NULL, p);
+    return 2;
+  }
+  if (cross_product_sign(p[0], p[1], q[0], q[1], p[0], p[1], s[0], s[1]) == 0)
+  {
+    geom_curve_edge_seg(&e[0], p, q);
+    geom_curve_edge_seg(&e[1], q, s);
+    return 2;
+  }
+  geom_curve_edge_arc(&e[0], p, q, s);
+  return 1;
+}
+
+/**
+ * @brief Return the edges of a point array of a geometry, stepped once
+ * (#geom_curve_run_step) into the array of its geometry
+ * @details A point array of @p n points has at most @p n edges: one for a
+ * point, @p n - 1 for a line, and at most two for each two points after the
+ * first of a circular string, so the array of a geometry holds as many edges
+ * as its point arrays hold points
  */
 static GeomCurveEdge *
-geom_curve_edge_add(GeomCurveParts *gp, int npoints)
+geom_curve_run_edges(GeomCurveParts *gp, GeomCurveRun *r)
 {
-  if (gp->nedges == gp->capedges)
-  {
-    gp->capedges = gp->capedges ? 2 * gp->capedges : 32;
-    gp->edges = gp->edges ?
-      repalloc(gp->edges, sizeof(GeomCurveEdge) * gp->capedges) :
-      palloc(sizeof(GeomCurveEdge) * gp->capedges);
-  }
-  GeomCurveEdge *e = &gp->edges[gp->nedges++];
-  e->npoints = npoints;
-  return e;
+  if (r->edges)
+    return r->edges;
+  if (! gp->edges)
+    gp->edges = palloc(sizeof(GeomCurveEdge) * gp->npoints);
+  r->edges = gp->edges + gp->nedges;
+  uint32_t n = geom_curve_run_nsteps(r);
+  for (uint32_t i = 0; i < n; i++)
+    r->nedges += (uint32_t) geom_curve_run_step(r, i, r->edges + r->nedges);
+  gp->nedges += r->nedges;
+  assert(gp->nedges <= gp->npoints);
+  return r->edges;
 }
 
 /**
- * @brief Add a segment to the parts of a geometry, a point where its ends are
- * one
+ * @brief Add a point array of @p npoints points of @p ndims coordinates at
+ * @p coords to the parts of a geometry, none where it holds no point
+ * @details The coordinates are those of the serialized form, which stores
+ * them as doubles aligned on 8 bytes
  */
 static void
-geom_curve_add_seg(GeomCurveParts *gp, const POINT2D *a, const POINT2D *b)
+geom_curve_add_points(GeomCurveParts *gp, const void *coords,
+  uint32_t npoints, uint32_t ndims, bool arcs)
 {
-  bool one = (a->x == b->x && a->y == b->y);
-  GeomCurveEdge *e = geom_curve_edge_add(gp, one ? 1 : 2);
-  e->a[0] = a->x; e->a[1] = a->y;
-  e->b[0] = b->x; e->b[1] = b->y;
-  e->box[0] = fmin(a->x, b->x); e->box[1] = fmin(a->y, b->y);
-  e->box[2] = fmax(a->x, b->x); e->box[3] = fmax(a->y, b->y);
-  return;
-}
-
-/**
- * @brief Add a half circle to the parts of a geometry
- */
-static void
-geom_curve_add_half(GeomCurveParts *gp, const POINT2D *a, const POINT2D *b)
-{
-  GeomCurveEdge *e = geom_curve_edge_add(gp, 3);
-  e->arc.half = true;
-  e->arc.s[0] = a->x; e->arc.s[1] = a->y;
-  e->arc.e[0] = b->x; e->arc.e[1] = b->y;
-  e->arc.m[0] = e->arc.m[1] = 0.0;
-  exact_arc_bound(&e->arc, e->box);
-  return;
-}
-
-/**
- * @brief Add the edges of a point array to the parts of a geometry
- * @details As #emit_arc_edge reads a circular string: three points returning to
- * the first are a full circle on the diameter from the first to the second, and
- * three on one line are the two segments between them
- */
-static void
-geom_curve_add_points(GeomCurveParts *gp, const POINTARRAY *pa, bool arcs)
-{
-  if (pa->npoints == 1)
-  {
-    POINT2D p;
-    getPoint2d_p(pa, 0, &p);
-    geom_curve_add_seg(gp, &p, &p);
+  if (npoints == 0)
     return;
-  }
-  for (uint32_t i = 0; i + (arcs ? 2 : 1) < pa->npoints; i += arcs ? 2 : 1)
+  gp->npoints += npoints;
+  if (gp->nruns == gp->capruns)
   {
-    POINT2D p, q, r;
-    getPoint2d_p(pa, i, &p);
-    getPoint2d_p(pa, i + 1, &q);
-    if (! arcs)
-    {
-      geom_curve_add_seg(gp, &p, &q);
-      continue;
-    }
-    getPoint2d_p(pa, i + 2, &r);
-    if (p.x == r.x && p.y == r.y)
-    {
-      if (p.x == q.x && p.y == q.y)
-        geom_curve_add_seg(gp, &p, &q);
-      else
-      {
-        geom_curve_add_half(gp, &p, &q);
-        geom_curve_add_half(gp, &q, &p);
-      }
-    }
-    else if (cross_product_sign(p.x, p.y, q.x, q.y, p.x, p.y, r.x, r.y) == 0)
-    {
-      geom_curve_add_seg(gp, &p, &q);
-      geom_curve_add_seg(gp, &q, &r);
-    }
-    else
-    {
-      GeomCurveEdge *e = geom_curve_edge_add(gp, 3);
-      e->arc.half = false;
-      e->arc.s[0] = p.x; e->arc.s[1] = p.y;
-      e->arc.m[0] = q.x; e->arc.m[1] = q.y;
-      e->arc.e[0] = r.x; e->arc.e[1] = r.y;
-      exact_arc_bound(&e->arc, e->box);
-    }
+    gp->capruns = gp->capruns ? 2 * gp->capruns : 16;
+    gp->runs = gp->runs ?
+      repalloc(gp->runs, sizeof(GeomCurveRun) * gp->capruns) :
+      palloc(sizeof(GeomCurveRun) * gp->capruns);
   }
+  GeomCurveRun *r = &gp->runs[gp->nruns++];
+  r->pts = coords;
+  r->npoints = npoints;
+  r->ndims = ndims;
+  r->arcs = arcs && npoints > 1;
+  r->edges = NULL;
+  r->nedges = 0;
   return;
 }
 
 /**
- * @brief Add the edges of a curve or a ring to the parts of a geometry
- * @return False for a type that is no curve, with an error raised
+ * @brief Add a part to a geometry, its point arrays those from @p first on,
+ * none where it has none, and the box holding them
  */
-static bool
-geom_curve_add_curve(GeomCurveParts *gp, const LWGEOM *curve)
+static void
+geom_curve_part_add(GeomCurveParts *gp, uint32_t first, bool surface)
 {
-  if (lwgeom_is_empty(curve))
-    return true;
-  switch (curve->type)
-  {
-    case LINETYPE:
-      geom_curve_add_points(gp, ((const LWLINE *) curve)->points, false);
-      return true;
-    case CIRCSTRINGTYPE:
-      geom_curve_add_points(gp, ((const LWCIRCSTRING *) curve)->points, true);
-      return true;
-    case COMPOUNDTYPE:
-    {
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) curve;
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! geom_curve_add_curve(gp, coll->geoms[i]))
-          return false;
-      return true;
-    }
-    default:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown curve type: %s",
-        lwtype_name(curve->type));
-      return false;
-  }
-}
-
-/**
- * @brief Read a geometry into its parts, the members of its collections
- * @return False for a geometry holding an unknown type, with an error raised
- */
-static bool
-geom_curve_parts(GeomCurveParts *gp, const LWGEOM *geom)
-{
-  if (lwgeom_is_empty(geom))
-    return true;
-  bool surface = false;
-  uint32_t first = gp->nedges;
-  switch (geom->type)
-  {
-    case POINTTYPE:
-      geom_curve_add_points(gp, ((const LWPOINT *) geom)->point, false);
-      break;
-    case LINETYPE:
-    case CIRCSTRINGTYPE:
-    case COMPOUNDTYPE:
-      if (! geom_curve_add_curve(gp, geom))
-        return false;
-      break;
-    case POLYGONTYPE:
-    {
-      const LWPOLY *poly = (const LWPOLY *) geom;
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        geom_curve_add_points(gp, poly->rings[i], false);
-      surface = true;
-      break;
-    }
-    case CURVEPOLYTYPE:
-    {
-      const LWCURVEPOLY *poly = (const LWCURVEPOLY *) geom;
-      for (uint32_t i = 0; i < poly->nrings; i++)
-        if (! geom_curve_add_curve(gp, poly->rings[i]))
-          return false;
-      surface = true;
-      break;
-    }
-    case TRIANGLETYPE:
-      geom_curve_add_points(gp, ((const LWTRIANGLE *) geom)->points, false);
-      surface = true;
-      break;
-    case MULTIPOINTTYPE:
-    case MULTILINETYPE:
-    case MULTIPOLYGONTYPE:
-    case MULTICURVETYPE:
-    case MULTISURFACETYPE:
-    case POLYHEDRALSURFACETYPE:
-    case TINTYPE:
-    case COLLECTIONTYPE:
-    {
-      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
-      for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! geom_curve_parts(gp, coll->geoms[i]))
-          return false;
-      return true;
-    }
-    default:
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown geometry type: %s",
-        lwtype_name(geom->type));
-      return false;
-  }
+  if (gp->nruns == first)
+    return;
   if (gp->nparts == gp->capparts)
   {
     gp->capparts = gp->capparts ? 2 * gp->capparts : 8;
@@ -3457,14 +3507,231 @@ geom_curve_parts(GeomCurveParts *gp, const LWGEOM *geom)
   }
   GeomCurvePart *part = &gp->parts[gp->nparts++];
   part->first = first;
-  part->n = gp->nedges - first;
+  part->n = gp->nruns - first;
   part->surface = surface;
+  return;
+}
+
+/**
+ * @brief Read the boxes of the point arrays and of the parts of a geometry,
+ * once: a straight point array is held by the box of its points and a
+ * circular string by those of its edges, stepped (#geom_curve_run_edges)
+ */
+static void
+geom_curve_parts_boxes(GeomCurveParts *gp)
+{
+  if (gp->boxed)
+    return;
+  for (uint32_t k = 0; k < gp->nruns; k++)
+  {
+    GeomCurveRun *r = &gp->runs[k];
+    r->box[0] = r->box[1] = INFINITY;
+    r->box[2] = r->box[3] = -INFINITY;
+    if (! r->arcs)
+    {
+      for (uint32_t i = 0; i < r->npoints; i++)
+        geom_box_extend(r->box, r->box + 2, r->pts + (size_t) r->ndims * i,
+          2);
+      continue;
+    }
+    const GeomCurveEdge *e = geom_curve_run_edges(gp, r);
+    for (uint32_t i = 0; i < r->nedges; i++)
+    {
+      geom_box_extend(r->box, r->box + 2, e[i].box, 2);
+      geom_box_extend(r->box, r->box + 2, e[i].box + 2, 2);
+    }
+  }
+  for (uint32_t i = 0; i < gp->nparts; i++)
+  {
+    GeomCurvePart *part = &gp->parts[i];
+    part->box[0] = part->box[1] = INFINITY;
+    part->box[2] = part->box[3] = -INFINITY;
+    for (uint32_t k = part->first; k < part->first + part->n; k++)
+    {
+      geom_box_extend(part->box, part->box + 2, gp->runs[k].box, 2);
+      geom_box_extend(part->box, part->box + 2, gp->runs[k].box + 2, 2);
+    }
+  }
+  gp->boxed = true;
+  return;
+}
+
+/**
+ * @brief Free the point arrays and the parts of a geometry
+ */
+static void
+geom_curve_parts_free(GeomCurveParts *gp)
+{
+  if (gp->runs)
+    pfree(gp->runs);
+  if (gp->parts)
+    pfree(gp->parts);
+  if (gp->edges)
+    pfree(gp->edges);
+  return;
+}
+
+/**
+ * @brief Return true if a curve serialized at @p p, a line, a circular string
+ * or a compound curve, is read in place, adding its point arrays to the parts
+ * of a geometry (#geom_curve_add_points) and setting in @p size the bytes it
+ * takes
+ */
+static bool
+geom_curve_add_curve(GeomCurveParts *gp, const uint8_t *p, uint32_t ndims,
+  size_t *size)
+{
+  uint32_t type, num;
+  gs_part_head(p, &type, &num);
+  if (type == LINETYPE || type == CIRCSTRINGTYPE)
+  {
+    geom_curve_add_points(gp, p + 8, num, ndims, type == CIRCSTRINGTYPE);
+    *size = 8 + (size_t) num * ndims * sizeof(double);
+    return true;
+  }
+  if (type != COMPOUNDTYPE)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown curve type: %s",
+      lwtype_name(type));
+    return false;
+  }
+  size_t off = 8;
+  for (uint32_t i = 0; i < num; i++)
+  {
+    size_t sub;
+    if (! geom_curve_add_curve(gp, p + off, ndims, &sub))
+      return false;
+    off += sub;
+  }
+  *size = off;
   return true;
 }
 
 /**
+ * @brief Return true if a geometry serialized at @p p is read in place into
+ * its parts, the members of its collections, setting in @p size the bytes it
+ * takes
+ * @details A point, a line, a circular string, a compound curve, a polygon, a
+ * triangle, a curve polygon and the collections of these, a TIN and a
+ * polyhedral surface among them, every coordinate referenced on the
+ * serialized form as #geom_faces_gs_read references it; a part holding no
+ * point adds none
+ * @return False for a geometry holding an unknown type, with an error raised
+ */
+static bool
+geom_curve_parts(GeomCurveParts *gp, const uint8_t *p, uint32_t ndims,
+  size_t *size)
+{
+  uint32_t type, num;
+  gs_part_head(p, &type, &num);
+  size_t ptsize = (size_t) ndims * sizeof(double);
+  uint32_t first = gp->nruns;
+  bool surface = false;
+  switch (type)
+  {
+    case POINTTYPE:
+    case TRIANGLETYPE:
+      geom_curve_add_points(gp, p + 8, num, ndims, false);
+      *size = 8 + (size_t) num * ptsize;
+      surface = (type == TRIANGLETYPE);
+      break;
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+    case COMPOUNDTYPE:
+      if (! geom_curve_add_curve(gp, p, ndims, size))
+        return false;
+      break;
+    case POLYGONTYPE:
+    {
+      const uint8_t *pts = gs_poly_coords(p, num);
+      for (uint32_t k = 0; k < num; k++)
+      {
+        uint32_t npoints = gs_poly_ring_npoints(p, k);
+        geom_curve_add_points(gp, pts, npoints, ndims, false);
+        pts += (size_t) npoints * ptsize;
+      }
+      *size = (size_t) (pts - p);
+      surface = true;
+      break;
+    }
+    case CURVEPOLYTYPE:
+    {
+      size_t off = 8;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        size_t sub;
+        if (! geom_curve_add_curve(gp, p + off, ndims, &sub))
+          return false;
+        off += sub;
+      }
+      *size = off;
+      surface = true;
+      break;
+    }
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case MULTICURVETYPE:
+    case MULTISURFACETYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+    case COLLECTIONTYPE:
+    {
+      size_t off = 8;
+      for (uint32_t k = 0; k < num; k++)
+      {
+        size_t sub;
+        if (! geom_curve_parts(gp, p + off, ndims, &sub))
+          return false;
+        off += sub;
+      }
+      *size = off;
+      return true;
+    }
+    default:
+      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR, "Unknown geometry type: %s",
+        lwtype_name(type));
+      return false;
+  }
+  geom_curve_part_add(gp, first, surface);
+  return true;
+}
+
+/**
+ * @brief Return true if a serialized geometry is read in place into its parts
+ * (#geom_curve_parts), as #geom_faces_init reads it into its point arrays and
+ * its faces
+ * @return False for a geometry holding an unknown type, with an error raised
+ */
+static bool
+geom_curve_parts_init(GeomCurveParts *gp, const GSERIALIZED *gs)
+{
+  memset(gp, 0, sizeof(GeomCurveParts));
+  /* Room for a point array in each 40 bytes of the serialized form, a
+   * header of 8 bytes and two points of two doubles, grown where the
+   * geometry holds more (#geom_curve_add_points) */
+  gp->capruns = (uint32_t) (VARSIZE(gs) / 40) + 1;
+  gp->runs = palloc(sizeof(GeomCurveRun) * gp->capruns);
+  size_t size;
+  return geom_curve_parts(gp, gs_geometry_ptr(gs),
+    (uint32_t) FLAGS_NDIMS(gs_walk_flags(gs)), &size);
+}
+
+/**
+ * @brief Return true where two boxes lie farther apart than a distance along
+ * an axis: their gap in doubles lies above it exactly, since rounding is
+ * monotone (#geom_dwithin_segs)
+ */
+static inline bool
+geom_curve_box_apart(const double *b1, const double *b2, double dist)
+{
+  return b2[0] - b1[2] > dist || b1[0] - b2[2] > dist ||
+    b2[1] - b1[3] > dist || b1[1] - b2[3] > dist;
+}
+
+/**
  * @brief Return true if two edges of the parts of geometries are within a
- * distance, exactly
+ * distance, exactly, the circle of each arc read (#geom_curve_edge_circle)
  */
 static bool
 geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
@@ -3480,9 +3747,8 @@ geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
   {
     if (e->npoints == 3)
       return arcarc_within_exact(&e->arc, &f->arc, dist);
-    return (e->npoints == 2) ?
-      arcsegm_within_exact(e->a, e->b, &f->arc, dist) :
-      point_arc_within_exact(e->a, &f->arc, dist);
+    return arc_within_exact(e->a, (e->npoints == 2) ? e->b : NULL, &f->arc,
+      dist);
   }
   if (e->npoints == 1)
     return point_segment_offset_sign(e->a, f->a, (f->npoints == 2) ? f->b : f->a,
@@ -3491,32 +3757,82 @@ geom_curve_edges_within(const GeomCurveEdge *e, const GeomCurveEdge *f,
 }
 
 /**
- * @brief Return the first point of an edge
- */
-static inline const double *
-geom_curve_edge_first(const GeomCurveEdge *e)
-{
-  return (e->npoints == 3) ? e->arc.s : e->a;
-}
-
-/**
  * @brief Return true if a point lies inside a surface whose boundary does not
  * reach it: the crossings of a ray along every ring are odd
  */
 static bool
-geom_curve_part_holds(const GeomCurveParts *gp, const GeomCurvePart *part,
+geom_curve_part_holds(GeomCurveParts *gp, const GeomCurvePart *part,
   const double *p)
 {
+  /* The region the rings bound lies inside the box of their edges */
+  if (! (p[0] >= part->box[0] && p[0] <= part->box[2] &&
+         p[1] >= part->box[1] && p[1] <= part->box[3]))
+    return false;
+  /* An arc is read by its points alone, its circle left unread, and a line
+   * or a ring by its points in place */
   bool parity = false;
-  for (uint32_t i = 0; i < part->n; i++)
+  for (uint32_t k = part->first; k < part->first + part->n; k++)
   {
-    const GeomCurveEdge *e = &gp->edges[part->first + i];
-    if (e->npoints == 3)
-      parity ^= point_arc_ray_parity(p, &e->arc);
-    else if (e->npoints == 2)
-      parity ^= point_segm_ray_parity(p, e->a, e->b);
+    GeomCurveRun *r = &gp->runs[k];
+    if (! r->arcs)
+    {
+      for (uint32_t i = 0; i + 1 < r->npoints; i++)
+      {
+        const double *a = r->pts + (size_t) r->ndims * i;
+        parity ^= point_segm_ray_parity(p, a, a + r->ndims);
+      }
+      continue;
+    }
+    const GeomCurveEdge *e = geom_curve_run_edges(gp, r);
+    for (uint32_t i = 0; i < r->nedges; i++)
+    {
+      if (e[i].npoints == 3)
+        parity ^= point_arc_ray_parity(p, &e[i].arc);
+      else if (e[i].npoints == 2)
+        parity ^= point_segm_ray_parity(p, e[i].a, e[i].b);
+    }
   }
   return parity;
+}
+
+/**
+ * @brief Return true if the first point of a point array of one geometry lies
+ * inside a surface of the other (#geom_curve_part_holds)
+ * @details Each such point is a point of its geometry, so one inside makes the
+ * distance 0; where no edge of one meets the other, a part of one lies inside
+ * a surface of the other exactly where its first point does. The points of
+ * the geometry of more points are read first, against the surfaces of the
+ * other, whose boxes are read for it (#geom_curve_parts_boxes)
+ */
+static bool
+geom_curve_parts_inside(GeomCurveParts *g1, GeomCurveParts *g2)
+{
+  GeomCurveParts *g[2] = {g1, g2};
+  if (g2->npoints > g1->npoints)
+  {
+    g[0] = g2;
+    g[1] = g1;
+  }
+  for (int k = 0; k < 2; k++)
+  {
+    const GeomCurveParts *pts = g[k];
+    GeomCurveParts *surfs = g[1 - k];
+    bool any = false;
+    for (uint32_t j = 0; j < surfs->nparts && ! any; j++)
+      any = surfs->parts[j].surface;
+    if (! any)
+      continue;
+    geom_curve_parts_boxes(surfs);
+    for (uint32_t i = 0; i < pts->nruns; i++)
+      for (uint32_t j = 0; j < surfs->nparts; j++)
+      {
+        const GeomCurvePart *part = &surfs->parts[j];
+        if (part->surface && geom_curve_part_holds(surfs, part,
+            pts->runs[i].pts))
+          return true;
+      }
+  }
+  return false;
 }
 
 /**
@@ -3525,64 +3841,242 @@ geom_curve_part_holds(const GeomCurveParts *gp, const GeomCurvePart *part,
  * @details Where no edge of one is within the distance of an edge of the other,
  * no part of one meets a part of the other, so a part of one lies inside a
  * surface of the other exactly where its first point does
+ * (#geom_curve_parts_inside)
  */
 static bool
-geom_curve_parts_within(const GeomCurveParts *g1, const GeomCurveParts *g2,
-  double dist)
+geom_curve_parts_within(GeomCurveParts *g1, GeomCurveParts *g2, double dist)
 {
-  for (uint32_t i = 0; i < g1->nedges; i++)
+  geom_curve_parts_boxes(g1);
+  geom_curve_parts_boxes(g2);
+  for (uint32_t k1 = 0; k1 < g1->nruns; k1++)
   {
-    const GeomCurveEdge *e = &g1->edges[i];
-    for (uint32_t j = 0; j < g2->nedges; j++)
+    GeomCurveRun *r1 = &g1->runs[k1];
+    for (uint32_t k2 = 0; k2 < g2->nruns; k2++)
     {
-      const GeomCurveEdge *f = &g2->edges[j];
-      /* A gap along an axis above the distance in doubles lies above it
-       * exactly, since rounding is monotone (#geom_dwithin_segs) */
-      if (f->box[0] - e->box[2] > dist || e->box[0] - f->box[2] > dist ||
-          f->box[1] - e->box[3] > dist || e->box[1] - f->box[3] > dist)
+      GeomCurveRun *r2 = &g2->runs[k2];
+      if (geom_curve_box_apart(r1->box, r2->box, dist))
         continue;
-      if (geom_curve_edges_within(e, f, dist))
-        return true;
-    }
-  }
-  const GeomCurveParts *g[2] = {g1, g2};
-  for (int k = 0; k < 2; k++)
-    for (uint32_t i = 0; i < g[k]->nparts; i++)
-    {
-      const GeomCurvePart *pi = &g[k]->parts[i];
-      if (pi->n == 0)
-        continue;
-      const double *p = geom_curve_edge_first(&g[k]->edges[pi->first]);
-      for (uint32_t j = 0; j < g[1 - k]->nparts; j++)
+      GeomCurveEdge *e = geom_curve_run_edges(g1, r1);
+      GeomCurveEdge *f = geom_curve_run_edges(g2, r2);
+      for (uint32_t i = 0; i < r1->nedges; i++)
       {
-        const GeomCurvePart *pj = &g[1 - k]->parts[j];
-        if (pj->surface && geom_curve_part_holds(g[1 - k], pj, p))
-          return true;
+        if (geom_curve_box_apart(e[i].box, r2->box, dist))
+          continue;
+        for (uint32_t j = 0; j < r2->nedges; j++)
+        {
+          if (geom_curve_box_apart(e[i].box, f[j].box, dist))
+            continue;
+          geom_curve_edge_circle(&e[i]);
+          geom_curve_edge_circle(&f[j]);
+          if (geom_curve_edges_within(&e[i], &f[j], dist))
+            return true;
+        }
       }
     }
-  return false;
+  }
+  return geom_curve_parts_inside(g1, g2);
 }
 
 /**
  * @brief Answer whether two geometries carrying arcs are within a distance,
- * exactly
- * @param[in] geom1,geom2 Geometries, not empty
+ * exactly, read in place into their parts (#geom_curve_parts_init)
+ * @param[in] gs1,gs2 Geometries, not empty
  * @param[in] dist Distance, finite and not negative
  * @param[out] result The answer
  * @return False for a geometry holding an unknown type, with an error raised
  */
 static bool
-geom_dwithin_curves(const LWGEOM *geom1, const LWGEOM *geom2, double dist,
-  bool *result)
+geom_dwithin_curves(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double dist, bool *result)
 {
-  GeomCurveParts g1 = {0}, g2 = {0};
-  bool ok = geom_curve_parts(&g1, geom1) && geom_curve_parts(&g2, geom2);
+  GeomCurveParts g1, g2;
+  bool ok = geom_curve_parts_init(&g1, gs1);
+  ok = geom_curve_parts_init(&g2, gs2) && ok;
   if (ok)
     *result = geom_curve_parts_within(&g1, &g2, dist);
-  if (g1.edges) pfree(g1.edges);
-  if (g1.parts) pfree(g1.parts);
-  if (g2.edges) pfree(g2.edges);
-  if (g2.parts) pfree(g2.parts);
+  geom_curve_parts_free(&g1);
+  geom_curve_parts_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Set in @p pts the points of an edge that lie on it, its ends and the
+ * middle of an arc of three points, and return their number
+ */
+static inline int
+geom_curve_edge_points(const GeomCurveEdge *e, const double *pts[3])
+{
+  pts[0] = e->a;
+  pts[1] = e->b;
+  pts[2] = e->m;
+  if (e->npoints < 3)
+    return e->npoints;
+  return e->m ? 3 : 2;
+}
+
+/**
+ * @brief Return false where two edges of the parts of geometries meet, one at
+ * least an arc, and otherwise hold the pair with the bounds of its distance in
+ * doubles where its lower bound reaches the least upper bound found
+ * @details An edge and an arc are no nearer than the edge is to the circle of
+ * the arc (#arc_distance_lower), and two arcs no nearer than
+ * #arcarc_distance_lower tells; neither pair is farther than the least
+ * distance of a point of one lying on it to the other, an end or the middle
+ * of an arc. Where the lower bound is 0, whether they meet is decided exactly
+ * (#geom_curve_edges_within). Outside the range of the filter the pair is held
+ * with no bound, and answered exactly (#geom_distance_cands_answer)
+ * @param[in] e,f The edges
+ * @param[in] filter Whether the coordinates are within the range of the filter
+ * @param[in] margin The margin of the rounding of a distance in doubles
+ * @param[in] overlap Whether the boxes of the edges overlap
+ * @param[in,out] s The candidates
+ */
+static bool
+geom_curve_edges_visit(const GeomCurveEdge *e, const GeomCurveEdge *f,
+  bool filter, double margin, bool overlap, GeomDistanceCands *s)
+{
+  /* An arc of the pair and the other edge, an arc too where both are */
+  bool two = (e->npoints == 3 && f->npoints == 3);
+  const GeomCurveEdge *a = (e->npoints == 3) ? e : f;
+  const GeomCurveEdge *o = (a == e) ? f : e;
+  double lo = 0.0, hi = INFINITY;
+  if (filter)
+  {
+    double low;
+    bool bounded = two ? arcarc_distance_lower(&a->arc, &o->arc, &low) :
+      arc_distance_lower(o->a, (o->npoints == 2) ? o->b : NULL, &a->arc,
+        &low);
+    lo = bounded ? low : 0.0;
+    /* The points on the arc against the point or the segment of the other
+     * edge, or against each point on the other arc, with the margin of
+     * #geom_distance_visit */
+    const double *ap[3], *op[3];
+    int na = geom_curve_edge_points(a, ap), no = geom_curve_edge_points(o, op);
+    double d2 = INFINITY;
+    for (int i = 0; i < na; i++)
+      for (int j = 0; j < (two ? no : 1); j++)
+        d2 = ival_fmin(d2, point_segment_distance_sqr_approx(ap[i], op[j],
+          two ? op[j] : op[no - 1], 2));
+    hi = (sqrt(d2) + margin) * (1.0 + 0x1p-50);
+  }
+  if (lo == 0.0 && overlap && geom_curve_edges_within(e, f, 0.0))
+    return false;
+  if (lo > dist_cands_bound(&s->t))
+    return true;
+  GeomDistanceCand *c = dist_cands_push(&s->t, lo, hi);
+  *c = (GeomDistanceCand) {e->a, e->b, f->a, f->b, 0,
+    (e->npoints == 3) ? &e->arc : NULL, (f->npoints == 3) ? &f->arc : NULL};
+  return true;
+}
+
+/**
+ * @brief Return the double nearest the distance in 2D of two geometries read
+ * into their parts
+ * @details The geometries meet where a point of one lies inside a surface of
+ * the other (#geom_curve_parts_inside), read first, or where two of their edges
+ * meet. Otherwise their distance is the least distance of two edges, one of
+ * each, found as #geom_distance_walk finds that of two geometries of straight
+ * edges, with its candidates: first, every pair whose boxes lie no farther
+ * apart than the least upper bound found is bounded in doubles, two straight
+ * edges as the walk bounds them (#geom_distance_visit) and any other pair by
+ * #geom_curve_edges_visit, which keeps the pairs whose lower bound reaches it;
+ * then the pairs kept, by increasing lower bound, are each answered as the
+ * double nearest their distance (#geom_distance_cands_answer) while their
+ * lower bound reaches the least found. Rounding is monotone, so the least of
+ * the doubles nearest the distances of the pairs is the double nearest the
+ * least distance, and every bound only passes over pairs
+ * @return DBL_MAX where a geometry holds no point, an infinity where the
+ * distance exceeds the largest double
+ */
+static double
+geom_curve_parts_distance(GeomCurveParts *g1, GeomCurveParts *g2)
+{
+  if (g1->nruns == 0 || g2->nruns == 0)
+    return DBL_MAX;
+  if (geom_curve_parts_inside(g1, g2))
+    return 0.0;
+  geom_curve_parts_boxes(g1);
+  geom_curve_parts_boxes(g2);
+  /* The largest magnitude of a coordinate and whether every one is finite
+   * (#geom_coord_scan) */
+  double big = 0.0, z = 0.0;
+  const GeomCurveParts *g[2] = {g1, g2};
+  for (int k = 0; k < 2; k++)
+    for (uint32_t i = 0; i < g[k]->nruns; i++)
+    {
+      const GeomCurveRun *r = &g[k]->runs[i];
+      for (uint32_t v = 0; v < r->npoints; v++)
+        geom_coord_scan(r->pts + (size_t) r->ndims * v, 2, &big, &z);
+    }
+  bool finite = (z == 0.0);
+  double margin;
+  bool filter = geom_distance_filter(big, &margin) && finite;
+  GeomDistanceCands s;
+  geom_distance_cands_init(&s, 2, 0.0, big, INFINITY);
+  bool meet = false;
+  for (uint32_t k1 = 0; k1 < g1->nruns && ! meet; k1++)
+  {
+    GeomCurveRun *r1 = &g1->runs[k1];
+    for (uint32_t k2 = 0; k2 < g2->nruns && ! meet; k2++)
+    {
+      GeomCurveRun *r2 = &g2->runs[k2];
+      bool overlap = true;
+      if (finite && geom_distance_box_beyond(r1->box, r1->box + 2, r2->box,
+          r2->box + 2, 2, geom_distance_bound_sqr(dist_cands_bound(&s.t)),
+          &overlap))
+        continue;
+      GeomCurveEdge *e = geom_curve_run_edges(g1, r1);
+      GeomCurveEdge *f = geom_curve_run_edges(g2, r2);
+      for (uint32_t i = 0; i < r1->nedges && ! meet; i++)
+        for (uint32_t j = 0; j < r2->nedges && ! meet; j++)
+        {
+          overlap = true;
+          if (finite && geom_distance_box_beyond(e[i].box, e[i].box + 2,
+              f[j].box, f[j].box + 2, 2,
+              geom_distance_bound_sqr(dist_cands_bound(&s.t)), &overlap))
+            continue;
+          if (e[i].npoints < 3 && f[j].npoints < 3)
+            /* A point is a segment of no length, its two ends at one
+             * address */
+            meet = ! geom_distance_visit(e[i].a, e[i].b, f[j].a, f[j].b,
+              overlap, 2, filter, false, 0.0, margin, &s);
+          else
+          {
+            geom_curve_edge_circle(&e[i]);
+            geom_curve_edge_circle(&f[j]);
+            meet = ! geom_curve_edges_visit(&e[i], &f[j], filter, margin,
+              overlap, &s);
+          }
+        }
+    }
+  }
+  if (meet)
+    s.t.best = 0.0;
+  else
+    dist_cands_settle(&s.t, &geom_distance_cands_held, -INFINITY, 0.0);
+  double best = s.t.best;
+  dist_cands_free(&s.t);
+  return best;
+}
+
+/**
+ * @brief Return true if two geometries are read in place into their parts
+ * (#geom_curve_parts_init), setting in @p result the double nearest their
+ * distance in 2D (#geom_curve_parts_distance)
+ * @param[in] gs1,gs2 Geometries, not empty
+ * @param[out] result The distance, DBL_MAX where a geometry holds no point
+ */
+static bool
+geom_distance2d_curves(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomCurveParts g1, g2;
+  bool ok = geom_curve_parts_init(&g1, gs1);
+  ok = geom_curve_parts_init(&g2, gs2) && ok;
+  if (ok)
+    *result = geom_curve_parts_distance(&g1, &g2);
+  geom_curve_parts_free(&g1);
+  geom_curve_parts_free(&g2);
   return ok;
 }
 
@@ -3629,18 +4123,10 @@ geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
       geom_dwithin2d_exact(gs1, gs2, dist, &result))
     return result;
 
-  /* The geometry a distance reads is the one a relationship has already read,
-   * where it has: these routines take an LWGEOM and never look at an edge, so
-   * they borrow the READING and leave the edges unbuilt */
-  void *ent1, *ent2;
-  LWGEOM *made1, *made2;
-  const LWGEOM *geom1 = relate_ctx_borrow_geom(gs1, &ent1, &made1);
-  const LWGEOM *geom2 = relate_ctx_borrow_geom(gs2, &ent2, &made2);
-  if (geom1 && geom2 && ! geom_dwithin_curves(geom1, geom2, dist, &result))
+  /* Any other pair, a geometry carrying an arc among them, is read in place,
+   * with no geometry deserialized (#geom_dwithin_curves) */
+  if (! geom_dwithin_curves(gs1, gs2, dist, &result))
     result = false;
-  relate_ctx_return_geom(ent1); relate_ctx_return_geom(ent2);
-  if (made1) lwgeom_free(made1);
-  if (made2) lwgeom_free(made2);
   return result;
 }
 
@@ -3666,7 +4152,7 @@ geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are within a distance
  * @details The distance is measured in 3D when both geometries have Z and in
  * 2D otherwise, as #geo_dwithin_fn selects it for the temporal dwithin at
@@ -3676,7 +4162,6 @@ geom_dwithin2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
  * @param[in] dist Distance
  * @note PostGIS functions: @p LWGEOM_dwithin(PG_FUNCTION_ARGS),
  * @p LWGEOM_dwithin3d(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_dwithin()
  */
 bool
 geom_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
@@ -3738,13 +4223,7 @@ geom_face_box_start(GeomFace *face, int ndims)
 static pg_attribute_always_inline void
 geom_face_box_add(GeomFace *face, const double *v, int ndims)
 {
-  for (int k = 0; k < ndims; k++)
-  {
-    if (v[k] < face->lo[k])
-      face->lo[k] = v[k];
-    if (v[k] > face->hi[k])
-      face->hi[k] = v[k];
-  }
+  geom_box_extend(face->lo, face->hi, v, ndims);
   return;
 }
 
@@ -3938,6 +4417,8 @@ geom_solid_from_closed(const GSERIALIZED *gs)
       FLAGS_GET_SOLID(gserialized_get_lwflags(gs)))
     return NULL;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   GSERIALIZED *result = NULL;
   if (lwgeom_is_closed(geom))
   {
@@ -4256,7 +4737,8 @@ geom_faces_distance2d(GeomFaces *g1, GeomFaces *g2,
 {
   double best = geom_distance_walk(
     (const POINTARRAY *const *) g1->arrs, g1->narrs,
-    (const POINTARRAY *const *) g2->arrs, g2->narrs, 2, NULL, cut, within);
+    (const POINTARRAY *const *) g2->arrs, g2->narrs, 2, NULL, cut, within,
+    NULL, NULL);
   /* Where no segment meets the other geometry, a point of one inside a face
    * of the other makes the distance 0 */
   if (! (best == 0.0 || best == DBL_MAX || (cut && best < *cut)) &&
@@ -4424,24 +4906,45 @@ geom_face_inside(const GeomFace *f, const double *p, const double *q)
 }
 
 /**
+ * @brief Return true if no point of a box, its least coordinates @p lo and its
+ * greatest @p hi, has its foot on the plane of a face inside the face within a
+ * distance of it
+ * @details Across an axis the foot of a point is the point on the two other
+ * axes, outside the face where it lies outside its box; and a gap of the box
+ * to the box of the face along an axis above the distance puts every point
+ * farther than it, the gap rounded once lying above a double only where the
+ * gap does, rounding being monotone. A box of one point is that point
+ */
+static inline bool
+geom_face_box_beyond(const GeomFace *f, const double *lo, const double *hi,
+  double dist)
+{
+  for (int j = 0; j < 3; j++)
+  {
+    if (f->naxis >= 0 && j != f->naxis)
+    {
+      if (hi[j] < f->lo[j] || lo[j] > f->hi[j])
+        return true;
+    }
+    else if (f->lo[j] - hi[j] > dist || lo[j] - f->hi[j] > dist)
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return true if the foot of a point on the plane of a face lies inside
  * the face and the point lies within a distance of that plane
  * @details The point lies within the distance of the plane exactly
  * (#plane_point_offset_sign), and its foot inside the face (#geom_face_inside).
- * A gap of the point to the box of the face along an axis above the distance
- * in doubles lies above it exactly, past the rounding of the gap, which passes
- * over a far face
+ * A point beyond the face, as its box of one point reads it
+ * (#geom_face_box_beyond), is passed over
  */
-static bool
+static pg_attribute_always_inline bool
 geom_face_point_within(const GeomFace *f, const double *p, double dist)
 {
-  for (int k = 0; k < 3; k++)
-  {
-    double gap = (p[k] < f->lo[k]) ? f->lo[k] - p[k] :
-      ((p[k] > f->hi[k]) ? p[k] - f->hi[k] : 0.0);
-    if (gap > dist * (1.0 + 0x1p-50) + 0x1p-1060)
-      return false;
-  }
+  if (geom_face_box_beyond(f, p, p, dist))
+    return false;
   /* A plane across an axis reads the gap on that axis (#axis_offset_sign) */
   int s = (f->naxis >= 0) ?
     axis_offset_sign(p[f->naxis], f->a[f->naxis], dist) :
@@ -4457,7 +4960,7 @@ geom_face_point_within(const GeomFace *f, const double *p, double dist)
  * (#geom_face_inside). Boxes that do not overlap pass over the pair, a
  * comparison of coordinates
  */
-static bool
+static pg_attribute_always_inline bool
 geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
 {
   for (int k = 0; k < 3; k++)
@@ -4469,11 +4972,22 @@ geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
 }
 
 /**
- * @brief Return true if a vertex of one geometry is within a distance of a face
- * of the other, or a segment of one crosses a face of the other
+ * @brief Return true if a vertex of one geometry lies within a distance of the
+ * plane of a face of the other with its foot inside the face
+ * (#geom_face_point_within) where @p within is asked, or a segment of one
+ * crosses a face of the other strictly inside it (#geom_face_segment_cross)
+ * where @p cross is asked, each segment read at the vertex that ends it
+ * @details The walk stops at the first vertex or segment so found. The flags
+ * are constants at each caller, which the inlining specializes
+ * @param[in] g1 Geometry whose faces are read, its planes read
+ * @param[in] g2 Geometry whose vertices and segments are read
+ * @param[in] dist Distance
+ * @param[in] within Whether to read the vertices within the distance
+ * @param[in] cross Whether to read the segments crossing a face
  */
-static bool
-geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+static pg_attribute_always_inline bool
+geom_faces_walk(const GeomFaces *g1, const GeomFaces *g2, double dist,
+  bool within, bool cross)
 {
   for (uint32_t i = 0; i < g1->nfaces; i++)
   {
@@ -4485,18 +4999,157 @@ geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
       for (uint32_t v = 0; v < pa->npoints; v++)
       {
         const double *p = geom_pa_point(pa, st, v);
-        if (geom_face_point_within(f, p, dist))
+        if (within && geom_face_point_within(f, p, dist))
           return true;
-        if (v > 0)
-        {
-          const double *o = geom_pa_point(pa, st, v - 1);
-          if (geom_face_segment_cross(f, o, p))
-            return true;
-        }
+        if (cross && v > 0 &&
+            geom_face_segment_cross(f, geom_pa_point(pa, st, v - 1), p))
+          return true;
       }
     }
   }
   return false;
+}
+
+/** A vertex of one geometry and a face of the other its foot lies inside
+ * (#GeomFacesCands) */
+typedef struct
+{
+  const GeomFace *f;         /**< The face */
+  const double *p;           /**< The vertex */
+} GeomFaceCand;
+
+/**
+ * @brief The vertices of two geometries in 3D over the inside of a face of the
+ * other, the candidates of their distance that the segments do not read
+ * (#DistCands), as #GeomDistanceCands holds the pairs of segments
+ */
+typedef struct
+{
+  DistCands t;               /**< The running minimum, first */
+  const GeomFaces *g1, *g2;  /**< The geometries, their planes read */
+  bool read;                 /**< Whether the vertices are read */
+} GeomFacesCands;
+
+/**
+ * @brief Hold each vertex of one geometry whose foot on the plane of a face of
+ * the other lies inside the face (#geom_face_inside), by the bounds in doubles
+ * of its distance to the plane, where its lower bound reaches the least upper
+ * bound held
+ * @details The bounds of a face across an axis are the difference of the
+ * coordinates on that axis moved out past its rounding, and otherwise
+ * #plane_point_distance_range, and the foot is read only where the lower bound
+ * reaches the least upper bound. A point array whose box, or a vertex, lies
+ * beyond a face is passed over (#geom_face_box_beyond). A foot on the boundary
+ * of the face lies on one of its segments, at the same distance
+ * @param[in,out] u Candidates
+ * @param[in] g1 Geometry whose faces are read, its planes read
+ * @param[in] g2 Geometry whose vertices are read
+ * @param[in] boxes Boxes of the point arrays of @p g2, as #geom_distance_walk
+ * reads them, NULL where it does not
+ */
+static void
+geom_faces_vertices_hold(GeomFacesCands *u, const GeomFaces *g1,
+  const GeomFaces *g2, const double *boxes)
+{
+  for (uint32_t i = 0; i < g1->nfaces; i++)
+  {
+    const GeomFace *f = &g1->faces[i];
+    for (uint32_t k = 0; k < g2->narrs; k++)
+    {
+      if (boxes && geom_face_box_beyond(f, &boxes[6 * k], &boxes[6 * k + 3],
+          dist_cands_bound(&u->t)))
+        continue;
+      const POINTARRAY *pa = g2->arrs[k];
+      size_t st = geom_pa_stride(pa);
+      for (uint32_t v = 0; v < pa->npoints; v++)
+      {
+        const double *p = geom_pa_point(pa, st, v);
+        double up = dist_cands_bound(&u->t);
+        if (geom_face_box_beyond(f, p, p, up))
+          continue;
+        double lo = 0.0, hi = INFINITY;
+        if (f->naxis >= 0)
+        {
+          double d = fabs(p[f->naxis] - f->a[f->naxis]);
+          lo = d * (1.0 - 0x1p-50);
+          hi = d * (1.0 + 0x1p-50);
+        }
+        else if (! plane_point_distance_range(f->a, f->b, f->c, p, &lo, &hi))
+        {
+          lo = 0.0;
+          hi = INFINITY;
+        }
+        if (lo > up || ! geom_face_inside(f, p, NULL))
+          continue;
+        GeomFaceCand *c = dist_cands_push(&u->t, lo, hi);
+        *c = (GeomFaceCand) {f, p};
+      }
+    }
+  }
+  return;
+}
+
+/**
+ * @brief Hold the vertices of two geometries over the inside of a face of the
+ * other below @p bound (#geom_faces_vertices_hold), and return the least of
+ * @p bound and of their upper bounds, as #geom_distance_walk reads a
+ * #GeomDistanceUpper
+ * @param[in,out] arg Candidates, a #GeomFacesCands
+ * @param[in] bound Distance the geometries reach
+ * @param[in] boxes1,boxes2 Boxes of the point arrays of the geometries, NULL
+ * where the walk does not read them
+ */
+static double
+geom_faces_upper(void *arg, double bound, const double *boxes1,
+  const double *boxes2)
+{
+  GeomFacesCands *u = (GeomFacesCands *) arg;
+  if (bound < u->t.minhi)
+    u->t.minhi = bound;
+  geom_faces_vertices_hold(u, u->g1, u->g2, boxes2);
+  geom_faces_vertices_hold(u, u->g2, u->g1, boxes1);
+  u->read = true;
+  return u->t.minhi;
+}
+
+/**
+ * @brief Answer exactly a vertex held over a face (#GeomFaceCand), its
+ * distance to a face across an axis the difference of the coordinates on that
+ * axis, rounded once, and to any other face the double nearest its distance to
+ * the plane (#plane_point_distance_exact), as #geom_distance_cands_held answers
+ * a pair of segments (#dist_cands_settle)
+ */
+static bool
+geom_faces_cands_held(DistCands *t, const void *payload)
+{
+  const GeomFaceCand *c = payload;
+  const GeomFace *f = c->f;
+  double d = (f->naxis >= 0) ? fabs(c->p[f->naxis] - f->a[f->naxis]) :
+    plane_point_distance_exact(f->a, f->b, f->c, c->p);
+  if (d < t->best)
+    t->best = d;
+  return false;
+}
+
+/**
+ * @brief Return true if a segment of one geometry crosses a face of the other
+ * strictly inside it (#geom_faces_walk)
+ */
+static bool
+geom_faces_segments_cross(const GeomFaces *g1, const GeomFaces *g2)
+{
+  return geom_faces_walk(g1, g2, 0.0, false, true);
+}
+
+/**
+ * @brief Return true if a vertex of one geometry is within a distance of a face
+ * of the other, or a segment of one crosses a face of the other
+ * (#geom_faces_walk)
+ */
+static bool
+geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
+{
+  return geom_faces_walk(g1, g2, dist, true, true);
 }
 
 /** Directions of the rays of #geom_faces_solid_point, none along an axis */
@@ -4822,6 +5475,31 @@ geom_faces_gs_beyond(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return 1 if a part of one of two geometries lies inside a solid the
+ * other is, 0 if none does, and -1, raising an error, where no ray decides
+ * (#geom_faces_solid_contains)
+ * @param[in] gs1,gs2 Geometries, read for whether each is a solid
+ * @param[in] g1,g2 Their faces, the planes read (#geom_faces_planes)
+ */
+static int
+geom_faces_solids_contain(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  const GeomFaces *g1, const GeomFaces *g2)
+{
+  int in = 0;
+  if (geom_is_solid(gs1))
+    in = geom_faces_solid_contains(g1, g2);
+  if (in == 0 && geom_is_solid(gs2))
+    in = geom_faces_solid_contains(g2, g1);
+  if (in < 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "No ray decides whether a geometry lies inside a solid");
+    return -1;
+  }
+  return in;
+}
+
+/**
  * @brief Return true if two geometries with Z of points, segments and faces
  * lying exactly in a plane are within a distance, exactly, setting the answer
  * in the last argument, and false where a geometry is not of these
@@ -4861,7 +5539,8 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     bool within = false;
     double nearest = geom_distance_walk(
       (const POINTARRAY *const *) g1.arrs, g1.narrs,
-      (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, &dist, &within);
+      (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, &dist, &within,
+      NULL, NULL);
     if (nearest != dist)
       *result = nearest < dist;
     else
@@ -4889,21 +5568,103 @@ geom_dwithin3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     {
       if (! planes)
         ok = geom_faces_planes(&g1) && geom_faces_planes(&g2);
-      if (ok && geom_is_solid(gs1))
-        in = geom_faces_solid_contains(&g1, &g2);
-      if (ok && in == 0 && geom_is_solid(gs2))
-        in = geom_faces_solid_contains(&g2, &g1);
+      if (ok)
+        in = geom_faces_solids_contain(gs1, gs2, &g1, &g2);
     }
     if (in < 0)
     {
       geom_faces_free(&g1);
       geom_faces_free(&g2);
       *result = false;
-      meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
-        "No ray decides whether a geometry lies inside a solid");
       return true;
     }
     *result = *result || in > 0;
+  }
+  geom_faces_free(&g1);
+  geom_faces_free(&g2);
+  return ok;
+}
+
+/**
+ * @brief Return true if two geometries with Z are of points, segments and
+ * faces lying exactly in a plane, setting in the last argument the double
+ * nearest their distance, and false where a geometry is not of these
+ * (#geom_faces_init, #geom_faces_planes)
+ * @details Two such geometries are nearest at two points of their segments, at
+ * a vertex of one and its foot inside a face of the other, or meet where a
+ * segment of one crosses a face of the other, as #geom_dwithin3d_faces reads
+ * them: two points inside two faces are nearest only where the faces are
+ * parallel, and the distance is then also reached at the boundary of one of
+ * them. Rounding is monotone, so the least of the doubles nearest the
+ * distances of these pairs is the double nearest the least distance, as
+ * #geom_distance_walk reads the segments and #geom_faces_cands_held the
+ * vertices. A segment crossing a face answers 0 (#geom_faces_segments_cross).
+ * The faces are read before any pair is answered exactly: the vertices over
+ * the inside of a face are held by the bounds in doubles of their distance
+ * (#geom_faces_upper) once the pairs of segments are bounded, and the least
+ * upper bound of all is the bound their exact answers start from, so a pair
+ * or a vertex farther than it is never answered. A solid also holds what lies
+ * inside it, at a distance of 0 (#geom_faces_solids_contain)
+ * @param[in] gs1,gs2 Geometries with Z, not empty
+ * @param[out] result The double nearest their distance, -1 where an error is
+ * raised
+ */
+static bool
+geom_distance3d_faces(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  double *result)
+{
+  GeomFaces g1, g2;
+  bool ok = geom_faces_init(&g1, gs1, false);
+  ok = geom_faces_init(&g2, gs2, false) && ok;
+  if (ok)
+  {
+    /* The faces are read before any pair of segments is answered exactly: a
+     * segment crossing a face answers 0, and a vertex over the inside of a
+     * face bounds the distance, so that a pair of segments whose lower bound
+     * lies above it is never answered (#geom_faces_upper). Where a face does
+     * not lie in a plane, the segments still answer where they meet */
+    bool planes = geom_faces_planes(&g1) && geom_faces_planes(&g2);
+    double best;
+    if (planes && (geom_faces_segments_cross(&g1, &g2) ||
+        geom_faces_segments_cross(&g2, &g1)))
+      best = 0.0;
+    else
+    {
+      GeomFacesCands u = {.g1 = &g1, .g2 = &g2, .read = false};
+      dist_cands_init(&u.t, sizeof(GeomFaceCand), DIST_MIN, 0.0,
+        INFINITY);
+      best = geom_distance_walk(
+        (const POINTARRAY *const *) g1.arrs, g1.narrs,
+        (const POINTARRAY *const *) g2.arrs, g2.narrs, 3, NULL, NULL, NULL,
+        planes ? &geom_faces_upper : NULL, &u);
+      if (best > 0.0 && best != DBL_MAX)
+      {
+        ok = planes;
+        /* The vertices held, by increasing lower bound, each answered
+         * exactly while it reaches the least found */
+        if (ok)
+        {
+          if (! u.read)
+            geom_faces_upper(&u, best, NULL, NULL);
+          u.t.best = best;
+          dist_cands_settle(&u.t, &geom_faces_cands_held, -INFINITY, 0.0);
+          best = u.t.best;
+        }
+      }
+      dist_cands_free(&u.t);
+    }
+    int in = (ok && best > 0.0 && best != DBL_MAX) ?
+      geom_faces_solids_contain(gs1, gs2, &g1, &g2) : 0;
+    if (in < 0)
+    {
+      geom_faces_free(&g1);
+      geom_faces_free(&g2);
+      *result = -1.0;
+      return true;
+    }
+    if (in > 0)
+      best = 0.0;
+    *result = best;
   }
   geom_faces_free(&g1);
   geom_faces_free(&g2);
@@ -4956,8 +5717,9 @@ geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (geom_dwithin3d_faces(gs1, gs2, dist, &result))
     return result;
   /* A polygon not lying in a plane, a solid inside a collection or an arc */
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return false;
   double mindist = lwgeom_mindistance3d_tolerance(geom1, geom2, dist);
   /*empty geometries cases should be right handled since return from
    underlying functions should be DBL_MAX which causes false as answer*/
@@ -5005,6 +5767,11 @@ geo_reverse(const GSERIALIZED *gs)
    * #geo_transform */
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs1);
+  if (! geom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   lwgeom_reverse_in_place(geom);
   GSERIALIZED *result = geo_serialize(geom);
   lwgeom_free(geom);
@@ -5068,6 +5835,8 @@ geo_segmentize(const GSERIALIZED *gs, double max_seg_length)
     if (type == POINTTYPE || type == MULTIPOINTTYPE || gserialized_is_empty(gs))
       return geo_copy(gs);
     LWGEOM *geom = lwgeom_from_gserialized(gs);
+    if (! geom)
+      return NULL;
     /* The densification on the sphere refuses a length that is not positive
      * where it reads one; it is refused here, before liblwgeom builds a line
      * over the point array it does not return */
@@ -5098,6 +5867,8 @@ geo_segmentize(const GSERIALIZED *gs, double max_seg_length)
     return NULL;
   }
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   if (lwgeom_is_empty(geom))
   {
     lwgeom_free(geom);
@@ -5328,6 +6099,13 @@ geo_makeline_garray(GSERIALIZED **gsarr, int count)
         geotype != MULTIPOINTTYPE)
       continue;
     geoms[ngeoms++] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[ngeoms - 1])
+    {
+      for (int j = 0; j < ngeoms - 1; j++)
+        lwgeom_free(geoms[j]);
+      pfree(geoms);
+      return NULL;
+    }
     /* Check SRID homogeneity */
     if (ngeoms == 1)
     {
@@ -5385,6 +6163,8 @@ geo_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
   GSERIALIZED *result = geo_serialize(lwmpoint_as_lwgeom(res));
   lwgeom_free(lwgeom); lwmpoint_free(res);
@@ -5408,6 +6188,8 @@ geo_pointarr(const GSERIALIZED *gs, int *count)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
   GSERIALIZED **result = palloc(sizeof(GSERIALIZED *) * res->ngeoms);
   for (uint32_t i = 0; i < res->ngeoms; i++)
@@ -5456,6 +6238,8 @@ geo_num_geometries(const GSERIALIZED *gs)
 
   int result = 0;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1;
   if (lwgeom_is_empty(lwgeom))
     result = 0;
   else if (lwgeom_is_unitary(lwgeom))
@@ -5484,6 +6268,8 @@ geo_geometry_n(const GSERIALIZED *gs, int n)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
 
   /* Empty returns NULL */
   if (lwgeom_is_empty(lwgeom))
@@ -5545,6 +6331,8 @@ geom_centroid(const GSERIALIZED *gs)
     return NULL;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *lwresult = meos_centroid(lwgeom);
   lwgeom_free(lwgeom);
   if (! lwresult)
@@ -5775,7 +6563,14 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     }
   }
   LWGEOM *poly = lwgeom_from_gserialized(gpoly);
+  if (! poly)
+    return false;
   LWGEOM *point = lwgeom_from_gserialized(gpoint);
+  if (! point)
+  {
+    lwgeom_free(poly);
+    return false;
+  }
   IntervalTree *itree = itree_from_lwgeom(poly);
   bool result;
   if (rel == INTERSECTS)
@@ -5880,6 +6675,62 @@ relate_ctx_borrow_pair(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
+ * @brief Return true unless a serialized geometry is of a type that carries no
+ * arc, read on its type alone
+ * @details The types carrying no arc are those #lwgeom_has_arc answers false
+ * for without reading a member; a collection may hold an arc, so it is not
+ * one of them
+ */
+bool
+gserialized_may_have_arc(const GSERIALIZED *gs)
+{
+  switch (gserialized_get_type(gs))
+  {
+    case POINTTYPE:
+    case LINETYPE:
+    case POLYGONTYPE:
+    case TRIANGLETYPE:
+    case MULTIPOINTTYPE:
+    case MULTILINETYPE:
+    case MULTIPOLYGONTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case TINTYPE:
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
+ * @brief Set the box of a serialized geometry, one that holds every point of
+ * it, and return false where it has none
+ * @details The box stored with a geometry is the one the writer of the value
+ * computed, and a PostGIS host boxes an arc on its circumcentre in doubles
+ * (#lw_arc_calculate_gbox_cartesian_2d of PostGIS), which reads an arc whose
+ * cross product lies below 1e-8 as its chord and misses the top of a flat
+ * arc by the rounding of a centre far away: the arc through (0 0), (1 1e-9),
+ * (2 0) is stored with the box of its chord, below y = 0. The stored box is
+ * read for a geometry of a type that carries no arc
+ * (#gserialized_may_have_arc), whose box its vertices bound exactly, and the
+ * box of any other is computed from its arcs, as #geo_set_stbox computes it
+ * @param[in] gs Serialized geometry
+ * @param[out] box Box
+ */
+bool
+gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box)
+{
+  if (! gserialized_may_have_arc(gs))
+    return gserialized_get_gbox_p(gs, box) == LW_SUCCESS;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
+  bool result = ! lwgeom_is_empty(geom) &&
+    lwgeom_calculate_gbox(geom, box) == LW_SUCCESS;
+  lwgeom_free(geom);
+  return result;
+}
+
+/**
  * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a given spatial relationship,
  * where the function called depend on the third argument
@@ -5901,10 +6752,14 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
    * are read in place, as GEOS reads the envelope a geometry keeps
    * (`RelateNG::hasRequiredEnvelopeInteraction`); a value carries a box only
    * where it is not empty, and a geodetic one carries a geocentric box,
-   * which the test below reads instead */
-  const float *f1 = gserialized_is_geodetic(gs1) ? NULL :
+   * which the test below reads instead. The box a host stored for an arc may
+   * miss part of it (#gserialized_hold_gbox), so a value that may carry one
+   * is boxed by the test below too */
+  const float *f1 = gserialized_is_geodetic(gs1) ||
+    gserialized_may_have_arc(gs1) ? NULL :
     gserialized_get_float_box_p(gs1, NULL);
-  const float *f2 = f1 ? gserialized_get_float_box_p(gs2, NULL) : NULL;
+  const float *f2 = f1 && ! gserialized_may_have_arc(gs2) ?
+    gserialized_get_float_box_p(gs2, NULL) : NULL;
   if (f1 && f2 && (f1[0] > f2[1] || f2[0] > f1[1] || f1[2] > f2[3] ||
       f2[2] > f1[3]))
     return false;
@@ -5920,7 +6775,7 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  if (gserialized_hold_gbox(gs1, &box1) && gserialized_hold_gbox(gs2, &box2))
   {
     if (gbox_overlaps_2d(&box1, &box2) == LW_FALSE)
       return false;
@@ -5930,8 +6785,13 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * A box read from the serialized value is rounded outward to float and a
      * box peeked from a point is not, so both are rounded the same way first:
      * rounding keeps the order of the bounds, so a cover of the exact extents
-     * is a cover of the rounded ones and no true answer is lost */
-    if (rel == CONTAINS || rel == COVERS)
+     * is a cover of the rounded ones and no true answer is lost. The box of
+     * the first geometry only has to hold its extent, which any box does; the
+     * box of the second has to be its extent, which it is where its vertices
+     * are the whole of it, and is not for an arc, whose box reaches past it
+     * by a margin (#lw_arc_calculate_gbox_cartesian_2d), so the test is not
+     * taken where the second geometry may carry one */
+    if ((rel == CONTAINS || rel == COVERS) && ! gserialized_may_have_arc(gs2))
     {
       gbox_float_round(&box1);
       gbox_float_round(&box2);
@@ -5999,6 +6859,14 @@ geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2, spatialRel rel)
      * path that does, so a reading the cache spared is taken just here */
     LWGEOM *g1 = made1 ? made1 : lwgeom_from_gserialized(gs1);
     LWGEOM *g2 = made2 ? made2 : lwgeom_from_gserialized(gs2);
+    if (! g1 || ! g2)
+    {
+      if (g1 && g1 != made1) lwgeom_free(g1);
+      if (g2 && g2 != made2) lwgeom_free(g2);
+      if (made1) lwgeom_free(made1);
+      if (made2) lwgeom_free(made2);
+      return false;
+    }
     uint8_t badtype = geo_unsupported_type(g1, g2);
     if (g1 != made1) lwgeom_free(g1);
     if (g2 != made2) lwgeom_free(g2);
@@ -6025,7 +6893,7 @@ geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries intersect
  * @details The intersection is tested in 3D when both geometries have Z and
  * in 2D otherwise, as #geo_intersects_fn selects it for the temporal
@@ -6034,7 +6902,6 @@ geom_intersects2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS functions: @p ST_Intersects(PG_FUNCTION_ARGS),
  * @p ST_3DIntersects(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_intersects()
  */
 bool
 geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6046,14 +6913,13 @@ geom_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are disjoint
  * @details The relationship is tested in 3D when both geometries have Z and
  * in 2D otherwise, as #geo_disjoint_fn selects it for the temporal disjoint
  * at every instant
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Disjoint(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_disjoint()
  */
 bool
 geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6065,12 +6931,11 @@ geom_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geometry contains the second one
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS functions: @p contains(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_contains()
  */
 bool
 geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6084,12 +6949,11 @@ geom_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the two geometries intersect on a border
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS function: @p touches(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_touches()
  */
 bool
 geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6103,12 +6967,11 @@ geom_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geometry covers the second one
  * @param[in] gs1,gs2 Geometries
  * @errval false
  * @note PostGIS function: @p ST_Covers(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_covers()
  */
 bool
 geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -6122,7 +6985,7 @@ geom_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries are disjoint in 2D
  * @param[in] gs1,gs2 Geometries
  * @note PostGIS function: @p ST_Disjoint(PG_FUNCTION_ARGS)
@@ -6134,7 +6997,7 @@ geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return the DE-9IM intersection matrix of two geometries
  * @param[in] gs1,gs2 Geometries
  * @param[out] size_out Size of the result, the terminating null character
@@ -6147,7 +7010,6 @@ geom_disjoint2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @return A newly allocated string of nine characters
  * @errval NULL
  * @note PostGIS function: @p ST_Relate(geometry, geometry)
- * @csqlfn #Geom_relate()
  */
 char *
 geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
@@ -6191,7 +7053,7 @@ geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geometries satisfy a spatial relationship given
  * by a pattern
  * @param[in] gs1,gs2 Geometries
@@ -6203,7 +7065,6 @@ geom_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
  * any case as PostGIS reads it; any other length or symbol is refused, as
  * GEOS refuses it. The pattern of the caller is left as it is
  * @note PostGIS function: @p relate_pattern(PG_FUNCTION_ARGS)
- * @csqlfn #Geom_relate_pattern()
  */
 bool
 geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -6254,6 +7115,14 @@ geom_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   {
     LWGEOM *g1 = made1 ? made1 : lwgeom_from_gserialized(gs1);
     LWGEOM *g2 = made2 ? made2 : lwgeom_from_gserialized(gs2);
+    if (! g1 || ! g2)
+    {
+      if (g1 && g1 != made1) lwgeom_free(g1);
+      if (g2 && g2 != made2) lwgeom_free(g2);
+      if (made1) lwgeom_free(made1);
+      if (made2) lwgeom_free(made2);
+      return false;
+    }
     uint8_t badtype = geo_unsupported_type(g1, g2);
     if (g1 != made1) lwgeom_free(g1);
     if (g2 != made2) lwgeom_free(g2);
@@ -6378,12 +7247,12 @@ static GSERIALIZED *
 geom_areal_touching_stretches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 {
   assert(gs1); assert(gs2);
-  LWGEOM *lw1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *lw2 = lw1 ? lwgeom_from_gserialized(gs2) : NULL;
-  if (! lw1 || ! lw2 || lwgeom_has_arc(lw1) || lwgeom_has_arc(lw2))
+  LWGEOM *lw1, *lw2;
+  if (! geom_lwgeom_pair(gs1, gs2, &lw1, &lw2))
+    return NULL;
+  if (lwgeom_has_arc(lw1) || lwgeom_has_arc(lw2))
   {
-    if (lw1) lwgeom_free(lw1);
-    if (lw2) lwgeom_free(lw2);
+    lwgeom_free(lw1); lwgeom_free(lw2);
     return NULL;
   }
 
@@ -6518,7 +7387,8 @@ geo_is_multi(const GSERIALIZED *gs)
  * @brief Return the parts of a multi-part geometry, or NULL where the geometry
  * is not one or holds nothing
  * @param[in] gs Geometry
- * @param[out] count Number of parts
+ * @param[out] count Number of parts, -1 with the error set where the geometry
+ * cannot be read
  */
 static GSERIALIZED **
 geo_collection_components(const GSERIALIZED *gs, int *count)
@@ -6528,6 +7398,11 @@ geo_collection_components(const GSERIALIZED *gs, int *count)
   if (! geo_is_multi(gs))
     return NULL;
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+  {
+    *count = -1;
+    return NULL;
+  }
   const LWCOLLECTION *col = (const LWCOLLECTION *) lwgeom;
   if (col->ngeoms == 0)
   {
@@ -6624,6 +7499,8 @@ geo_collection_overlay(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     /* The difference takes its SUBJECT apart, so a collection there splits
      * first: what each component keeps is independent of the others */
     GSERIALIZED **comps = geo_collection_components(gs1, &ncomp);
+    if (ncomp < 0)
+      return NULL;
     if (comps)
     {
       GSERIALIZED **parts = palloc(sizeof(GSERIALIZED *) * ncomp);
@@ -6666,7 +7543,7 @@ geo_collection_overlay(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
    * splits and the other is read whole against each component */
   const GSERIALIZED *other = gs1;
   GSERIALIZED **comps = geo_collection_components(gs2, &ncomp);
-  if (! comps)
+  if (! comps && ncomp == 0)
   {
     comps = geo_collection_components(gs1, &ncomp);
     other = gs2;
@@ -6730,8 +7607,9 @@ static GSERIALIZED *
 geo_overlay_lifted(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   GSERIALIZED *(*overlay)(const GSERIALIZED *, const GSERIALIZED *))
 {
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return NULL;
   LWGEOM *plane1 = lwgeom_force_2d(geom1);
   LWGEOM *plane2 = lwgeom_force_2d(geom2);
   GSERIALIZED *gsplane1 = geo_serialize(plane1);
@@ -6830,6 +7708,8 @@ geom_intersection2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
         geo_every_part_bounds_area(subj))
       continue;
     LWGEOM *operand = lwgeom_from_gserialized(subj);
+    if (! operand)
+      return NULL;
     LWGEOM *lines = geo_arealess_parts_as_lines(operand);
     lwgeom_free(operand);
     if (! lines)
@@ -6850,8 +7730,9 @@ geom_intersection2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * one */
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
-    LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-    LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+    LWGEOM *geom1, *geom2;
+    if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+      return NULL;
     LWGEOM *lwresult = meos_areal_intersection(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -6987,6 +7868,8 @@ geom_difference2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       ! geo_every_part_bounds_area(gs1))
   {
     LWGEOM *subject = lwgeom_from_gserialized(gs1);
+    if (! subject)
+      return NULL;
     LWGEOM *lines = geo_arealess_parts_as_lines(subject);
     lwgeom_free(subject);
     if (lines)
@@ -7028,8 +7911,9 @@ geom_difference2d_route(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * one */
   if (geo_is_planar_areal(gs1) && geo_is_planar_areal(gs2))
   {
-    LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-    LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+    LWGEOM *geom1, *geom2;
+    if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+      return NULL;
     LWGEOM *lwresult = meos_areal_difference(geom1, geom2);
     GSERIALIZED *result = lwresult ? geo_serialize(lwresult) : NULL;
     if (lwresult)
@@ -7160,6 +8044,14 @@ union_member_pieces(GSERIALIZED **gsarr, int count, uint32_t *npieces)
     if (gserialized_is_empty(gsarr[i]))
       continue;
     LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+    if (! geom)
+    {
+      for (uint32_t j = 0; j < nmembers; j++)
+        lwgeom_free(members[j]);
+      pfree(members);
+      *npieces = 0;
+      return NULL;
+    }
     members[nmembers++] = geom;
     total += union_member_is_faces(geom) ?
       ((const LWCOLLECTION *) geom)->ngeoms : 1;
@@ -7276,8 +8168,19 @@ geom_array_linear_union(GSERIALIZED **gsarr, int count, bool geodetic)
   LWGEOM **geoms = palloc(sizeof(LWGEOM *) * count);
   int ngeoms = 0;
   for (int i = 0; i < count; i++)
-    if (! gserialized_is_empty(gsarr[i]))
-      geoms[ngeoms++] = lwgeom_from_gserialized(gsarr[i]);
+  {
+    if (gserialized_is_empty(gsarr[i]))
+      continue;
+    geoms[ngeoms] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[ngeoms])
+    {
+      for (int j = 0; j < ngeoms; j++)
+        lwgeom_free(geoms[j]);
+      pfree(geoms);
+      return NULL;
+    }
+    ngeoms++;
+  }
   if (ngeoms == 0)
   {
     pfree(geoms);
@@ -7530,14 +8433,17 @@ geom_array_mixed_union(GSERIALIZED **gsarr, int count)
  * it does not take an ordinate away from the members that do
  * @param[in] gsarr Array of geometries
  * @param[in] count Number of elements in the array
+ * @param[out] ok False where a member cannot be read, the error being raised
  * @return A new array holding the members read on their shared dimensions, or
  * @p NULL where they already share them and the array itself is what the arms
- * read. The caller releases the array and its members
+ * read, or where a member cannot be read. The caller releases the array and
+ * its members
  */
 static GSERIALIZED **
-geom_array_shared_dims(GSERIALIZED **gsarr, int count)
+geom_array_shared_dims(GSERIALIZED **gsarr, int count, bool *ok)
 {
-  assert(gsarr); assert(count > 0);
+  assert(gsarr); assert(count > 0); assert(ok);
+  *ok = true;
   bool hasz = true, hasm = true, mixed = false;
   int nonempty = 0;
   for (int i = 0; i < count; i++)
@@ -7568,6 +8474,14 @@ geom_array_shared_dims(GSERIALIZED **gsarr, int count)
   for (int i = 0; i < count; i++)
   {
     LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+    if (! geom)
+    {
+      for (int j = 0; j < i; j++)
+        pfree(result[j]);
+      pfree(result);
+      *ok = false;
+      return NULL;
+    }
     /* The two ordinates are never both dropped: they are shared unless a
      * member lacks one, and a member lacking both leaves nothing to force */
     LWGEOM *shared = hasz ? lwgeom_force_3dz(geom, 0) :
@@ -7593,7 +8507,8 @@ geom_array_shared_dims(GSERIALIZED **gsarr, int count)
  * member
  * @param[in] gsarr Array of geometries
  * @param[in] count Number of elements in the array
- * @param[out] nflat Number of elements of the array returned
+ * @param[out] nflat Number of elements of the array returned, -1 where a
+ * member cannot be read, the error being raised
  */
 static GSERIALIZED **
 union_collection_members(GSERIALIZED **gsarr, int count, int *nflat)
@@ -7609,6 +8524,11 @@ union_collection_members(GSERIALIZED **gsarr, int count, int *nflat)
         ! gserialized_is_empty(gsarr[i]))
     {
       LWGEOM *geom = lwgeom_from_gserialized(gsarr[i]);
+      if (! geom)
+      {
+        *nflat = -1;
+        return NULL;
+      }
       ncomp = (int) ((const LWCOLLECTION *) geom)->ngeoms;
       lwgeom_free(geom);
       any = true;
@@ -7651,6 +8571,8 @@ geom_array_union_shared(GSERIALIZED **gsarr, int count)
    * #geom_unary_union() reads a collection through the union of its parts */
   int nflat;
   GSERIALIZED **flat = union_collection_members(gsarr, count, &nflat);
+  if (nflat < 0)
+    return NULL;
   if (flat)
   {
     GSERIALIZED *result = (nflat > 1) ? geom_array_union_shared(flat, nflat) :
@@ -7756,7 +8678,16 @@ union_lifted(GSERIALIZED *result, GSERIALIZED **gsarr, int count)
 
   const LWGEOM **geoms = palloc(sizeof(LWGEOM *) * count);
   for (int i = 0; i < count; i++)
+  {
     geoms[i] = lwgeom_from_gserialized(gsarr[i]);
+    if (! geoms[i])
+    {
+      for (int j = 0; j < i; j++)
+        lwgeom_free((LWGEOM *) geoms[j]);
+      pfree(geoms); pfree(result);
+      return NULL;
+    }
+  }
   LWGEOM *lwresult = lwgeom_from_gserialized(result);
   LWGEOM *lifted = meos_lift_ordinates(lwresult, geoms, count);
   GSERIALIZED *answer = geo_serialize(lifted);
@@ -7804,7 +8735,10 @@ geom_array_union(GSERIALIZED **gsarr, int count)
   if (count == 1)
     return geo_copy(gsarr[0]);
 
-  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count);
+  bool ok;
+  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count, &ok);
+  if (! ok)
+    return NULL;
   GSERIALIZED **members = shared ? shared : gsarr;
   GSERIALIZED *result = union_lifted(geom_array_union_shared(members, count),
     members, count);
@@ -7860,7 +8794,10 @@ geog_array_union(GSERIALIZED **gsarr, int count)
   /* Which positions of a set are equal is read from their coordinates, and an
    * elevation none of them carries is no more available here than on the
    * plane, so the array is read on the dimensions its members share */
-  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count);
+  bool ok;
+  GSERIALIZED **shared = geom_array_shared_dims(gsarr, count, &ok);
+  if (! ok)
+    return NULL;
   if (! shared)
     return geom_array_linear_union(gsarr, count, true);
   GSERIALIZED *result = geom_array_linear_union(shared, count, true);
@@ -7988,6 +8925,8 @@ geom_unary_union(const GSERIALIZED *gs)
     return geo_copy(gs);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs) ;
+  if (! lwgeom)
+    return NULL;
   /* The native routes dissolve the PROJECTION of a geometry carrying Z or M,
    * and the ordinates it determines are read back onto the answer below */
   bool owned = FLAGS_GET_Z(lwgeom->flags) || FLAGS_GET_M(lwgeom->flags);
@@ -8104,6 +9043,8 @@ geom_is_simple(const GSERIALIZED *gs)
     return false;
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   bool result;
   bool covered = meos_is_simple(geom, &result);
   lwgeom_free(geom);
@@ -8140,7 +9081,14 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   /* Extract the elements of the arguments, if they are collections */
   int count1, count2, count = 0;
   GSERIALIZED **elems1 = geo_extract_elements(gs1, &count1);
+  if (! elems1)
+    return NULL;
   GSERIALIZED **elems2 = geo_extract_elements(gs2, &count2);
+  if (! elems2)
+  {
+    pfree_array((void *) elems1, count1);
+    return NULL;
+  }
   GSERIALIZED **res = palloc(sizeof(GSERIALIZED *) * count1 * count2);
   /* Perform the iterations for the elements in the collections if any */
   for (int i = 0; i < count1; i++)
@@ -8148,6 +9096,13 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     for (int j = 0; j < count2; j++)
     {
       GSERIALIZED *inter = geom_intersection2d(elems1[i], elems2[j]);
+      if (! inter)
+      {
+        pfree_array((void *) res, count);
+        pfree_array((void *) elems1, count1);
+        pfree_array((void *) elems2, count2);
+        return NULL;
+      }
       if (gserialized_is_empty(inter))
         pfree(inter);
       else
@@ -8184,6 +9139,62 @@ geom_intersection2d_coll(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  *****************************************************************************/
 
 /**
+ * @brief Running box of the vertices of a walk of a serialized geometry
+ */
+typedef struct
+{
+  bool found;
+  GBOX box;
+} GsVertexBox;
+
+/**
+ * @brief Grow the box of a walk of a serialized geometry by the X and Y
+ * coordinates of the points it reads (#GsWalkFn)
+ */
+static int
+gs_coords_box(uint32_t type UNUSED, const double *coords, uint32_t npoints,
+  uint32_t ndims, void *arg)
+{
+  GsVertexBox *vb = (GsVertexBox *) arg;
+  for (uint32_t i = 0; i < npoints; i++)
+  {
+    const double *p = coords + (size_t) i * ndims;
+    if (! vb->found)
+    {
+      vb->box.xmin = vb->box.xmax = p[0];
+      vb->box.ymin = vb->box.ymax = p[1];
+      vb->found = true;
+      continue;
+    }
+    vb->box.xmin = fmin(vb->box.xmin, p[0]);
+    vb->box.xmax = fmax(vb->box.xmax, p[0]);
+    vb->box.ymin = fmin(vb->box.ymin, p[1]);
+    vb->box.ymax = fmax(vb->box.ymax, p[1]);
+  }
+  return 0;
+}
+
+/**
+ * @brief Set the box of the vertices of a serialized geometry, the points
+ * defining its arcs included, read in place (#gs_walk_coords), and return
+ * false for a geometry with no point
+ * @details Every vertex of a geometry, the middle point of an arc included,
+ * is a point of it, so this box lies within its extent
+ */
+static bool
+gs_vertex_box(const GSERIALIZED *gs, GBOX *box)
+{
+  GsVertexBox vb;
+  memset(&vb, 0, sizeof(GsVertexBox));
+  size_t size;
+  if (gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
+        &gs_coords_box, &vb, &size) != 0 || ! vb.found)
+    return false;
+  *box = vb.box;
+  return true;
+}
+
+/**
  * @ingroup meos_geo_base_comp
  * @brief Return true if the geometries/geographies are equal, false otherwise
  * @param[in] gs1,gs2 Geometries/geographies
@@ -8209,12 +9220,21 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
   /*
    * Short-circuit: If gs1 and gs2 do not have the same bounding box
-   * we can return FALSE.
+   * we can return FALSE. The box of an arc is not its extent: a host stores
+   * it on a rounded circumcentre, or on the chord where the cross product of
+   * the arc lies below 1e-8 (#gserialized_hold_gbox), and
+   * #lw_arc_calculate_gbox_cartesian_2d pads it past the arc, so one arc
+   * spelled by two middle points may be stored with two boxes, and the test
+   * is not taken where either value may carry one
+   * (#gserialized_may_have_arc)
    */
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
+  bool arc1 = gserialized_may_have_arc(gs1),
+    arc2 = gserialized_may_have_arc(gs2);
+  if (! arc1 && ! arc2 &&
+      gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2))
   {
     // ORIGINAL DEFINITION: TODO verify that the generalization to 3D is OK
     // if ( gbox_same_2d_float(&box1, &box2) == LW_FALSE )
@@ -8229,11 +9249,37 @@ geo_equals(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (VARSIZE(gs1) == VARSIZE(gs2) && ! memcmp(gs1, gs2, VARSIZE(gs1)))
       return 1;
 
+  /* Where either value may carry an arc, two geometries are one point set
+   * only where the box of the vertices of each (#gs_vertex_box), which lies
+   * within its extent, lies within a box holding the other: the stored box of
+   * a value that carries no arc, read first, and the box computed from the
+   * arcs of one that may (#lw_arc_calculate_gbox_cartesian_2d), read on the
+   * geometries the matrix reads */
+  GBOX in1, in2;
+  bool refute = (arc1 || arc2) && gs_vertex_box(gs1, &in1) &&
+    gs_vertex_box(gs2, &in2);
+  if (refute &&
+      ((! arc2 && gserialized_get_gbox_p(gs2, &box2) &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (! arc1 && gserialized_get_gbox_p(gs1, &box1) &&
+        ! gbox_contains_2d(&box1, &in2))))
+    return 0;
+
   /* Two geometries are equal where their interiors meet, neither interior
    * reaches the exterior of the other and neither boundary does, which is the
    * pattern the standard gives ST_Equals */
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return -1;
+  if (refute &&
+      ((arc2 && lwgeom_calculate_gbox(geom2, &box2) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box2, &in1)) ||
+       (arc1 && lwgeom_calculate_gbox(geom1, &box1) == LW_SUCCESS &&
+        ! gbox_contains_2d(&box1, &in2))))
+  {
+    lwgeom_free(geom1); lwgeom_free(geom2);
+    return 0;
+  }
   char matrix[10];
   bool covered = meos_relate(geom1, geom2, matrix);
   uint8_t badtype = covered ? 0 : geo_unsupported_type(geom1, geom2);
@@ -8295,7 +9341,7 @@ geog_serialize(LWGEOM *lwgeom)
  * @csqlfn #Geo_transform()
  */
 GSERIALIZED *
-geo_transform(const GSERIALIZED *gs, int32_t srid_to)
+geo_transform(const GSERIALIZED *gs, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -8334,6 +9380,11 @@ geo_transform(const GSERIALIZED *gs, int32_t srid_to)
   /* now we have a geometry, and input/output PJ structs. */
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs1);
+  if (! lwgeom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   if (lwgeom_transform(lwgeom, pj) == LW_FAILURE)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
@@ -8368,7 +9419,7 @@ geo_transform(const GSERIALIZED *gs, int32_t srid_to)
  */
 GSERIALIZED *
 geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -8382,6 +9433,11 @@ geo_transform_pipeline(const GSERIALIZED *gs, const char *pipelinestr,
 
   GSERIALIZED *gs1 = geo_copy(gs);
   LWGEOM *geom = lwgeom_from_gserialized(gs1);
+  if (! geom)
+  {
+    pfree(gs1);
+    return NULL;
+  }
   int rv = lwgeom_transform_pipeline(geom, pipelinestr, is_forward);
   if (rv == LW_FAILURE)
   {
@@ -8634,6 +9690,8 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Get our geometry object loaded into memory. */
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   int32_t srid = lwgeom_get_srid(lwgeom);
 
   /* on empty input, return empty output */
@@ -8749,16 +9807,17 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return the area of a geography in square meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_area(PG_FUNCTION_ARGS)
  */
 double
 geog_area(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *lwgeom = NULL;
   GBOX gbox;
@@ -8770,6 +9829,8 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   spheroid_init_from_srid(gserialized_get_srid(gs), &s);
 
   lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
 
   /* EMPTY things have no area */
   if ( lwgeom_is_empty(lwgeom) )
@@ -8816,7 +9877,7 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_area_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return area;
@@ -8827,16 +9888,17 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return the perimeter of a geography in meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_perimeter(PG_FUNCTION_ARGS)
  */
 double
 geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   LWGEOM *lwgeom = NULL;
   double length;
@@ -8849,6 +9911,8 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
     return 0.0;
 
   lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return -1.0;
 
   /* EMPTY things have no perimeter */
   if ( lwgeom_is_empty(lwgeom) )
@@ -8876,7 +9940,7 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_perimeter_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return length;
@@ -8887,16 +9951,17 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
  * @brief Return double length in meters
  * @param[in] gs Geography
  * @param[in] use_spheroid True when using a spheroid
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @note PostGIS function: @p geography_length(PG_FUNCTION_ARGS)
  */
 double
 geog_length(const GSERIALIZED *gs, bool use_spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   if (! ensure_geodetic_geo(gs))
-    return DBL_MAX;
+    return -1.0;
 
   /* EMPTY things have no length */
   int32 geo_type = gserialized_get_type(gs);
@@ -8906,6 +9971,8 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Get our geometry object loaded into memory. */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return -1.0;
 
   /* Initialize spheroid */
   SPHEROID s;
@@ -8926,7 +9993,7 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_length_spheroid returned length < 0.0");
-    return DBL_MAX;
+    return -1.0;
   }
 
   return length;
@@ -8943,14 +10010,15 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_length()
  */
 double
 geo_length(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_length(gs, spheroid) :
     geom_length(gs);
 }
@@ -8965,14 +10033,15 @@ geo_length(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_area()
  */
 double
 geo_area(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_area(gs, spheroid) :
     geom_area(gs);
 }
@@ -8987,14 +10056,15 @@ geo_area(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs Geometry or geography
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Geo_perimeter()
  */
 double
 geo_perimeter(const GSERIALIZED *gs, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(gs, DBL_MAX);
+  VALIDATE_NOT_NULL(gs, -1.0);
   return FLAGS_GET_GEODETIC(gs->gflags) ? geog_perimeter(gs, spheroid) :
     geom_perimeter(gs);
 }
@@ -9031,6 +10101,10 @@ geo_centroid(const GSERIALIZED *gs, bool spheroid)
  * @param[in] gs1,gs2 Geometries or geographies
  * @param[in] spheroid True when measuring on the spheroid, false on the
  * sphere; read for geographies only
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  * @csqlfn #Geo_distance()
  */
@@ -9068,14 +10142,231 @@ geo_shortestline(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
 }
 
 /**
+ * @ingroup meos_geo_base_dist
+ * @brief Return the maximum distance of two geometries
+ * @details Two geometries are measured as #geom_max_distance measures them,
+ * in 3D when both have Z and in 2D otherwise. A geography has no maximum
+ * distance in PostGIS, so it is refused
+ * @param[in] gs1,gs2 Geometries
+ * @note PostGIS functions: @p ST_MaxDistance(geometry, geometry),
+ * @p ST_3DMaxDistance(geometry, geometry)
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
+ * @errval -1.0
+ * @csqlfn #Geo_max_distance()
+ */
+double
+geo_max_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return -1.0;
+  return geom_max_distance(gs1, gs2);
+}
+
+/*****************************************************************************
+ * Spatial relationships of two geometries or two geographies: each public
+ * function tests its arguments once and chooses between the geodetic
+ * computation of its geog_ twin and the planar one of its geom_ twin, the
+ * latter in 3D when both geometries have Z and in 2D otherwise
+ *****************************************************************************/
+
+/**
  * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies intersect
+ * @details Two geometries intersect as #geom_intersects decides it, in 3D
+ * when both have Z and in 2D otherwise, and two geographies as
+ * #geog_intersects decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS functions: @p ST_Intersects(geometry, geometry),
+ * @p ST_3DIntersects(geometry, geometry), @p ST_Intersects(geography,
+ * geography); on two geometries with Z the answer is that of
+ * @p ST_3DIntersects, where @p ST_Intersects answers in 2D
+ * @errval false
+ * @csqlfn #Geo_intersects()
+ */
+bool
+geo_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_intersects(gs1, gs2, spheroid) : geom_intersects(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies are disjoint
+ * @details Two geometries are disjoint as #geom_disjoint decides it, in 3D
+ * when both have Z and in 2D otherwise, and two geographies as
+ * #geog_disjoint decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS function: @p ST_Disjoint(geometry, geometry); on two
+ * geometries with Z the answer is the negation of @p ST_3DIntersects
+ * @errval false
+ * @csqlfn #Geo_disjoint()
+ */
+bool
+geo_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_disjoint(gs1, gs2, spheroid) : geom_disjoint(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies are within a
+ * distance
+ * @details Two geometries are within the distance as #geom_dwithin decides
+ * it, in 3D when both have Z and in 2D otherwise, and two geographies as
+ * #geog_dwithin decides it, on the spheroid or on the sphere
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @param[in] dist Distance
+ * @param[in] spheroid True when deciding on the spheroid, false on the
+ * sphere; read for geographies only
+ * @note PostGIS functions: @p ST_DWithin(geometry, geometry, float8),
+ * @p ST_3DDWithin(geometry, geometry, float8), @p ST_DWithin(geography,
+ * geography, float8, boolean); on two geometries with Z the answer is that of
+ * @p ST_3DDWithin
+ * @errval false
+ * @csqlfn #Geo_dwithin()
+ */
+bool
+geo_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist,
+  bool spheroid)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_finite(dist))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ?
+    geog_dwithin(gs1, gs2, dist, spheroid) : geom_dwithin(gs1, gs2, dist);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geometry or geography contains the second
+ * one
+ * @details Two geometries are decided as #geom_contains decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_contains
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS function: @p ST_Contains(geometry, geometry)
+ * @errval false
+ * @csqlfn #Geo_contains()
+ */
+bool
+geo_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_contains(gs1, gs2) :
+    geom_contains(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the first geometry or geography covers the second
+ * one
+ * @details Two geometries are decided as #geom_covers decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_covers
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS functions: @p ST_Covers(geometry, geometry),
+ * @p ST_Covers(geography, geography)
+ * @errval false
+ * @csqlfn #Geo_covers()
+ */
+bool
+geo_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_covers(gs1, gs2) :
+    geom_covers(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if two geometries or two geographies touch
+ * @details Two geometries are decided as #geom_touches decides them, in 2D,
+ * a geometry with Z being refused, and two geographies as #geog_touches
+ * decides them
+ * @param[in] gs1,gs2 Geometries or geographies
+ * @note PostGIS function: @p ST_Touches(geometry, geometry)
+ * @errval false
+ * @csqlfn #Geo_touches()
+ */
+bool
+geo_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2))
+    return false;
+  return FLAGS_GET_GEODETIC(gs1->gflags) ? geog_touches(gs1, gs2) :
+    geom_touches(gs1, gs2);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return the DE-9IM intersection matrix of two geometries
+ * @details The matrix is computed as #geom_relate computes it. The matrix of
+ * two geographies needs the planar DE-9IM, which PostGIS does not define on
+ * the ellipsoid, so a geography is refused
+ * @param[in] gs1,gs2 Geometries
+ * @param[out] size_out Size of the result
+ * @note PostGIS function: @p ST_Relate(geometry, geometry)
+ * @errval NULL
+ * @csqlfn #Geo_relate()
+ */
+char *
+geo_relate(const GSERIALIZED *gs1, const GSERIALIZED *gs2, size_t *size_out)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return NULL;
+  return geom_relate(gs1, gs2, size_out);
+}
+
+/**
+ * @ingroup meos_geo_base_rel
+ * @brief Return true if the DE-9IM intersection matrix of two geometries
+ * matches a pattern
+ * @details The pattern is matched as #geom_relate_pattern matches it. A
+ * geography is refused, as #geo_relate refuses it
+ * @param[in] gs1,gs2 Geometries
+ * @param[in] patt Pattern of nine symbols among T, F, *, 0, 1 and 2
+ * @note PostGIS function: @p ST_Relate(geometry, geometry, text)
+ * @errval false
+ * @csqlfn #Geo_relate_pattern()
+ */
+bool
+geo_relate_pattern(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  const char *patt)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_geo_geo(gs1, gs2) || ! ensure_not_geodetic_geo(gs1))
+    return false;
+  return geom_relate_pattern(gs1, gs2, patt);
+}
+
+/**
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geographies are within a distance
  * @param[in] gs1,gs2 Geographies
  * @param[in] tolerance Tolerance
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_dwithin_uncached(PG_FUNCTION_ARGS)
  * where we use the WGS84 spheroid
- * @csqlfn #Geog_dwithin()
  */
 bool
 geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
@@ -9139,12 +10430,11 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the geographies intersect
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_intersects(PG_FUNCTION_ARGS)
- * @csqlfn #Geog_intersects()
  */
 bool
 geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -9154,14 +10444,13 @@ geog_intersects(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the geographies are disjoint
  * @details The negation of #geog_intersects, which the temporal disjoint of
  * two geographies applies at every instant
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @errval false
- * @csqlfn #Geog_disjoint()
  */
 bool
 geog_disjoint(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -10677,8 +11966,9 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     *result = geog_relate_counts(count, rel);
     return true;
   }
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return false;
   LWPOINTITERATOR *it = lwpointiterator_create(geom2);
   int n = (int) lwgeom_count_vertices(geom2);
   POINT2D *pts = palloc(sizeof(POINT2D) * Max(n, 1));
@@ -10727,7 +12017,7 @@ geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
  * @param[out] empty True where one of the geographies is empty
  */
-static bool
+pg_nodiscard static bool
 ensure_geog_relate_points(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel, bool *empty)
 {
@@ -10780,7 +12070,7 @@ geog_cover_member_fn(uint32_t type, const double *coords, uint32_t npoints,
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geography covers the second one
  * @details The geography covers every position of a point or a multipoint
  * that lies on one of its points, on one of the edges of its lines, the
@@ -10793,7 +12083,6 @@ geog_cover_member_fn(uint32_t type, const double *coords, uint32_t npoints,
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Covers(geography, geography)
- * @csqlfn #Geog_covers()
  */
 bool
 geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -10827,7 +12116,7 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if the first geography contains the second one
  * @details The geography contains a point or a multipoint where none of its
  * points lies outside the geography and one lies inside it, decided exactly
@@ -10842,7 +12131,6 @@ geog_covers(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Contains(geometry, geometry)
- * @csqlfn #Geog_contains()
  */
 bool
 geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -10858,7 +12146,7 @@ geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_rel
+ * @ingroup meos_internal_geo_base_rel
  * @brief Return true if two geographies touch, meeting on a boundary with no
  * interior in common
  * @details A geography touches a point or a multipoint, in either order,
@@ -10872,7 +12160,6 @@ geog_contains(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @errval false
  * @note PostGIS function: @p ST_Touches(geometry, geometry)
- * @csqlfn #Geog_touches()
  */
 bool
 geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
@@ -10896,15 +12183,17 @@ geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 }
 
 /**
- * @ingroup meos_geo_base_dist
+ * @ingroup meos_internal_geo_base_dist
  * @brief Return the distance between two geographies
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_distance_uncached(PG_FUNCTION_ARGS).
  * We set by default the @p tolerance and initialize the spheroid to the one
  * of the SRID, as #geog_dwithin does
- * @note An empty geography has no point to measure from, so the answer is
- * DBL_MAX
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -10917,7 +12206,7 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Return NULL on empty arguments. */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2) )
-    return DBL_MAX;
+    return -1.0;
 
   double tolerance = FP_TOLERANCE;
 
@@ -10949,7 +12238,14 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   else
   {
     lwgeom1 = lwgeom_from_gserialized(gs1);
+    if (! lwgeom1)
+      return -1.0;
     lwgeom2 = lwgeom_from_gserialized(gs2);
+    if (! lwgeom2)
+    {
+      lwgeom_free(lwgeom1);
+      return -1.0;
+    }
     /* Make sure we have boxes attached */
     lwgeom_add_bbox_deep(lwgeom1, NULL);
     lwgeom_add_bbox_deep(lwgeom2, NULL);
@@ -11275,6 +12571,8 @@ geo_out(const GSERIALIZED *gs, size_t *size_out)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, WKB_EXTENDED);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11292,7 +12590,7 @@ geo_out(const GSERIALIZED *gs, size_t *size_out)
  * @param[in] srid SRID
  */
 GSERIALIZED *
-geo_from_text(const char *wkt, int32_t srid)
+geo_from_text(const char *wkt, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkt, NULL);
@@ -11388,6 +12686,8 @@ geo_as_wkt(const GSERIALIZED *gs, int maxdd, bool extended,
   assert(gs); assert(maxdd >= 0);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_wkt(geom, extended ? WKT_EXTENDED : WKT_ISO,
     maxdd, size_out);
   lwgeom_free(geom);
@@ -11482,12 +12782,14 @@ geom_from_hexewkb(const char *hexwkb)
  * @csqlfn #Geo_as_hexwkb()
  */
 char *
-geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
+geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, variant);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11507,13 +12809,15 @@ geo_as_hexwkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
  * @csqlfn #Geo_as_hexewkb()
  */
 char *
-geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
+geo_as_hexewkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
   /* Create WKB hex string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   char *result = lwgeom_to_hexwkb_buffer(geom, variant | WKB_EXTENDED);
   lwgeom_free(geom);
   return cstring_size(result, size_out);
@@ -11532,7 +12836,7 @@ geo_as_hexewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size_out)
  * @csqlfn #Geom_from_wkb()
  */
 GSERIALIZED *
-geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
+geo_from_ewkb(const uint8 *wkb, size_t wkb_size, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -11568,8 +12872,8 @@ geo_from_ewkb(const uint8_t *wkb, size_t wkb_size, int32_t srid)
  * @note PostGIS function: @p WKBFromLWGEOM(PG_FUNCTION_ARGS)
  * @csqlfn #Geo_as_ewkb()
  */
-uint8_t *
-geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
+uint8 *
+geo_as_ewkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
@@ -11577,6 +12881,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant | WKB_EXTENDED);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
@@ -11598,8 +12904,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
  * @errval NULL
  * @csqlfn #Geo_as_wkb()
  */
-uint8_t *
-geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
+uint8 *
+geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size, NULL); *size = 0;
@@ -11607,6 +12913,8 @@ geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 
   /* Create the WKB string */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
@@ -11618,36 +12926,155 @@ geo_as_wkb(const GSERIALIZED *gs, uint8_t variant, size_t *size)
 }
 
 /**
- * @brief Return the SRID of a coordinate reference system named as the GeoJSON
- * and MF-JSON representations name it
- * @details The name is the short one, as in `EPSG:3857`, or the OGC URN, as in
- * `urn:ogc:def:crs:EPSG::3857`, the two names #srid_srs writes, or an OGC name
- * of the WGS84 longitude and latitude, as in `urn:ogc:def:crs:OGC:1.3:CRS84`
- * @param[in] srs Name of the coordinate reference system
- * @return The SRID, or #SRID_INVALID with an error where the name is none of
- * these
+ * @brief Return true if a string is the code of a system followed by a
+ * closing character that ends the string, the code returned in the last
+ * argument
+ * @details The code is written as the standards write it, in decimal digits
+ * with no sign, blank or leading zero, and its value is a positive SRID
+ * @param[in] str String
+ * @param[in] close Character closing the code, `'\0'` for none
+ * @param[out] code Code
  */
-int32_t
+static bool
+srs_code(const char *str, char close, int32_t *code)
+{
+  const char *pos = str;
+  if (*pos < '1' || *pos > '9')
+    return false;
+  int64_t value = 0;
+  for (; *pos >= '0' && *pos <= '9'; pos++)
+  {
+    value = value * 10 + (*pos - '0');
+    if (value > INT32_MAX)
+      return false;
+  }
+  if (close != '\0' && *pos++ != close)
+    return false;
+  if (*pos != '\0')
+    return false;
+  *code = (int32_t) value;
+  return true;
+}
+
+/**
+ * @brief Return the length of the authority that starts a string and ends at
+ * a separator, 0 where none does
+ * @param[in] str String
+ * @param[in] sep Separator ending the authority
+ */
+static size_t
+srs_auth_len(const char *str, char sep)
+{
+  size_t len = strcspn(str, ":/[] \t\n");
+  return (len > 0 && str[len] == sep) ? len : 0;
+}
+
+/**
+ * @brief Return the length of the version that starts a string and ends at a
+ * separator, -1 where none does
+ * @param[in] str String
+ * @param[in] sep Separator ending the version
+ * @param[in] empty True if the version may be empty
+ */
+static int
+srs_version_len(const char *str, char sep, bool empty)
+{
+  size_t len = strspn(str, "0123456789.");
+  return (str[len] == sep && (empty || len > 0)) ? (int) len : -1;
+}
+
+/**
+ * @ingroup meos_geo_base_srid
+ * @brief Return the SRID of a coordinate reference system from its name
+ * @details The name states an authority and the code of the system in the
+ * authority, in one of the forms the GeoJSON and MF-JSON representations and
+ * the published OGC standards write, as for the EPSG code 3857:
+ * - the short name `EPSG:3857`, and the safe CURIE `[EPSG:3857]`;
+ * - the OGC URN `urn:ogc:def:crs:EPSG::3857`, also with a version of the
+ *   authority, as in `urn:ogc:def:crs:EPSG:9.9.1:3857`;
+ * - the URI `http://www.opengis.net/def/crs/EPSG/0/3857`, also under
+ *   `https://` and with another version, as `0` or `9.9.1`.
+ *
+ * The SRID is that of the authority and the code in `spatial_ref_sys`, from
+ * which #srid_srs writes the name of an SRID, the authority spelled as there
+ * and the code in decimal digits with no sign, blank or leading zero; the
+ * version does not change the system. The WGS 84 longitude and latitude of
+ * OGC, as `OGC:CRS84` and `http://www.opengis.net/def/crs/OGC/1.3/CRS84`, is
+ * of SRID 4326. Any other name is an error, among them a system of another
+ * dimension, as `OGC:CRS84h`
+ * @param[in] srs Name of the coordinate reference system
+ * @errval SRID_INVALID
+ * @csqlfn #Srs_srid()
+ */
+int32
 srs_srid(const char *srs)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(srs, SRID_INVALID);
-  int32_t srid = 0;
-  int len = 0;
-  /* The short name, then the OGC URN without and with a version of the code */
-  if ((sscanf(srs, "EPSG:%d%n", &srid, &len) == 1 && srs[len] == '\0') ||
-      (sscanf(srs, "urn:ogc:def:crs:EPSG::%d%n", &srid, &len) == 1 &&
-        srs[len] == '\0') ||
-      (sscanf(srs, "urn:ogc:def:crs:EPSG:%*[0-9.]:%d%n", &srid, &len) == 1 &&
-        srs[len] == '\0'))
+
+  static const char urn[] = "urn:ogc:def:crs:";
+  static const char *uris[] = {"http://www.opengis.net/def/crs/",
+    "https://www.opengis.net/def/crs/"};
+
+  /* Split the name into its authority and its code */
+  const char *auth = NULL, *code = NULL;
+  size_t authlen = 0;
+  char close = '\0';
+  if (strncmp(srs, urn, sizeof(urn) - 1) == 0)
   {
-    if (srid > 0)
-      return srid;
+    auth = srs + sizeof(urn) - 1;
+    authlen = srs_auth_len(auth, ':');
+    int vlen = authlen ? srs_version_len(auth + authlen + 1, ':', true) : -1;
+    if (vlen >= 0)
+      code = auth + authlen + 1 + vlen + 1;
   }
-  else if (strcmp(srs, "urn:ogc:def:crs:OGC:1.3:CRS84") == 0 ||
-      strcmp(srs, "urn:ogc:def:crs:OGC::CRS84") == 0 ||
-      strcmp(srs, "OGC:CRS84") == 0)
-    return WGS84_SRID;
+  else if (strncmp(srs, uris[0], strlen(uris[0])) == 0 ||
+           strncmp(srs, uris[1], strlen(uris[1])) == 0)
+  {
+    auth = strstr(srs, "/crs/") + sizeof("/crs/") - 1;
+    authlen = srs_auth_len(auth, '/');
+    int vlen = authlen ? srs_version_len(auth + authlen + 1, '/', false) : -1;
+    if (vlen >= 0)
+      code = auth + authlen + 1 + vlen + 1;
+  }
+  else
+  {
+    auth = srs;
+    if (*auth == '[')
+    {
+      auth++;
+      close = ']';
+    }
+    authlen = srs_auth_len(auth, ':');
+    if (authlen)
+      code = auth + authlen + 1;
+  }
+
+  if (code)
+  {
+    /* The WGS 84 longitude and latitude, which OGC names */
+    static const char crs84[] = "CRS84";
+    if (authlen == 3 && strncmp(auth, "OGC", 3) == 0)
+    {
+      size_t len = sizeof(crs84) - 1;
+      if (strncmp(code, crs84, len) == 0 && (close == '\0' ||
+          code[len++] == close) && code[len] == '\0')
+        return WGS84_SRID;
+    }
+    else
+    {
+      char auth_name[256];  /* the width of auth_name in spatial_ref_sys */
+      int32_t auth_srid;
+      if (authlen < sizeof(auth_name) && srs_code(code, close, &auth_srid))
+      {
+        memcpy(auth_name, auth, authlen);
+        auth_name[authlen] = '\0';
+        int32 srid = auth_srid_lookup(auth_name, auth_srid);
+        if (srid != SRID_INVALID)
+          return srid;
+      }
+    }
+  }
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Unknown coordinate reference system: %s", srs);
   return SRID_INVALID;
@@ -11767,6 +13194,8 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   }
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
   /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
    * is not null-terminated; copy exactly its length so the string does not read
@@ -11799,8 +13228,9 @@ geo_same(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   if (gserialized_get_srid(gs1) != gserialized_get_srid(gs2))
     return false;
 
-  LWGEOM *geom1 = lwgeom_from_gserialized(gs1);
-  LWGEOM *geom2 = lwgeom_from_gserialized(gs2);
+  LWGEOM *geom1, *geom2;
+  if (! geom_lwgeom_pair(gs1, gs2, &geom1, &geom2))
+    return false;
   char result = lwgeom_same(geom1, geom2);
   lwgeom_free(geom1); lwgeom_free(geom2);
   return (result == LW_TRUE);
@@ -12007,7 +13437,7 @@ geog_from_ewkt(const char *ewkt)
  * @csqlfn #Geog_from_wkb()
  */
 GSERIALIZED *
-geog_from_ewkb(const uint8_t *wkb, size_t wkb_size)
+geog_from_ewkb(const uint8 *wkb, size_t wkb_size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -12079,6 +13509,8 @@ geom_to_geog(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   if (! ensure_valid_geography(lwgeom))
   {
     lwgeom_free(lwgeom);
@@ -12122,6 +13554,8 @@ geog_to_geom(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   /* Recalculate the boxes after re-setting the geodetic bit */
   lwgeom_set_geodetic(lwgeom, false);
   lwgeom_refresh_bbox(lwgeom);
@@ -12196,6 +13630,8 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
 
   int32_t srid = gserialized_get_srid(gs);
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+  if (! lwgeom)
+    return NULL;
   LWGEOM *lwresult = lwgeom_line_interpolate_point(lwgeom, fraction, srid,
     repeat);
 
@@ -12435,166 +13871,151 @@ mec_support3(POINT2D a, POINT2D b, POINT2D c)
 }
 
 /**
- * @brief Exact sums of the circle through three points A, B and C that turn:
- * the coordinates of u = B - A, v = C - A and w = B - C, and a slot for the
- * midpoint a candidate is compared with
+ * @brief The circle of a support in the arithmetic of a tier: its centre
+ * A + (cx, cy) / w, A its first point and w positive, and r2 the square of
+ * its radius times w^2 (#tower_support_circle)
  */
 typedef struct
 {
-  ExactSum s[7];   /**< ux, uy, vx, vy, wx, wy, then the midpoint */
-  double a[2];     /**< Coordinates of A */
-  int turn;        /**< Sign of the cross product of u and v */
+  DyadicX cx, cy, w, r2;
+} MecTower;
+
+/**
+ * @brief The circle of a support of two or three points, whose questions are
+ * read through the tiers of #dyadic_prepared_run, its circle read once in
+ * each tier one of them reaches
+ */
+typedef struct
+{
+  MecSupport s;                    /**< The support */
+  DyadicPrepared prep;             /**< The question */
+  MecTower t[DYADIC_TIERS];        /**< The circle in each tier read */
 } MecExact;
 
-/* The square of the radius of the circle of #MecExact against that of m, the
- * sum it holds in its slot for the midpoint, both times G^2:
- * |u|^2 |v|^2 |w|^2 - 4 m^2 (ux vy - uy vx)^2 */
-static const PolyTerm MEC_RADIUS_TERMS[11] = {
-  { 1.0, 6, {0, 0, 2, 2, 4, 4}}, { 1.0, 6, {0, 0, 2, 2, 5, 5}},
-  { 1.0, 6, {0, 0, 3, 3, 4, 4}}, { 1.0, 6, {0, 0, 3, 3, 5, 5}},
-  { 1.0, 6, {1, 1, 2, 2, 4, 4}}, { 1.0, 6, {1, 1, 2, 2, 5, 5}},
-  { 1.0, 6, {1, 1, 3, 3, 4, 4}}, { 1.0, 6, {1, 1, 3, 3, 5, 5}},
-  {-4.0, 6, {6, 6, 0, 0, 3, 3}}, { 8.0, 6, {6, 6, 0, 3, 1, 2}},
-  {-4.0, 6, {6, 6, 1, 1, 2, 2}}};
-
-/**
- * @brief Return true where a coordinate of the centre (`which` 0 or 1) or the
- * radius (`which` 2) of the circle of #MecExact lies beyond the midpoint from
- * a double to its upper neighbour
- * @details With G = 2 (u x v), the centre is A + (Nx, Ny) / G, where
- * Nx = vy |u|^2 - uy |v|^2 and Ny = ux |v|^2 - vx |u|^2, so a coordinate of
- * it lies beyond a midpoint m where G (A - m) + N has the sign of G. The
- * radius is |u| |v| |w| / |G|, so it lies beyond a positive m where
- * |u|^2 |v|^2 |w|^2 - m^2 G^2 is positive. Both are polynomials in exact sums
- * of doubles that #polynomial_sign_exact decides. A tie is beyond when the
- * last bit of the double is odd, so the double nearest the value, a tie going
- * to the even one, is the smallest for which this is false. Mirrors
- * #point_segment_beyond
- */
-static bool
-mec_beyond(MecExact *e, int which, double c)
-{
-  double up = nextafter(c, INFINITY);
-  if (isinf(up))
-    return false;
-  double h = (up - c) / 2.0;
-  int sign;
-  if (which < 2)
-  {
-    const double t[3] = {e->a[which], -c, -h};
-    exact_sum_set(&e->s[6], t, 3);
-    /* G (A - m) + N, the factor 2 of G spelled in the coefficients */
-    static const PolyTerm x[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {3, 0, 0}},
-      { 1.0, 3, {3, 1, 1}}, {-1.0, 3, {1, 2, 2}}, {-1.0, 3, {1, 3, 3}}};
-    static const PolyTerm y[6] = {
-      { 2.0, 3, {6, 0, 3}}, {-2.0, 3, {6, 1, 2}}, { 1.0, 3, {0, 2, 2}},
-      { 1.0, 3, {0, 3, 3}}, {-1.0, 3, {2, 0, 0}}, {-1.0, 3, {2, 1, 1}}};
-    sign = e->turn * polynomial_sign_exact(e->s, which == 0 ? x : y, 6);
-  }
-  else
-  {
-    if (c < 0.0)
-      return true;
-    const double m[2] = {c, h};
-    exact_sum_set(&e->s[6], m, 2);
-    sign = polynomial_sign_exact(e->s, MEC_RADIUS_TERMS, 11);
-  }
-  uint64 bits;
-  memcpy(&bits, &c, sizeof(bits));
-  return sign > 0 || (sign == 0 && (bits & 1));
-}
-
-/**
- * @brief Return the unsigned key ordering the doubles as their values do
- * @details The bit pattern of a positive double with its sign bit set, and
- * the complement of that of a negative one, so the difference of two keys
- * never overflows
- */
-static uint64
-mec_key(double d)
-{
-  uint64 bits;
-  memcpy(&bits, &d, sizeof(bits));
-  return (bits >> 63) ? ~ bits : bits | ((uint64) 1 << 63);
-}
-
-/**
- * @brief Return the double of a key of #mec_key
- */
-static double
-mec_value(uint64 key)
-{
-  uint64 bits = (key >> 63) ? key & ~ ((uint64) 1 << 63) : ~ key;
-  double d;
-  memcpy(&d, &bits, sizeof(d));
-  return d;
-}
-
-/* The circle and the coordinate a search reads, the keys counted from that
- * of the most negative double, for #mec_nearest_beyond */
+/* One question of #MecExact: f v against the midpoint mid[0] + mid[1],
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2), f = s 2^k with s the sign read, and f2 = 4^k */
 typedef struct
 {
-  MecExact *e;     /**< Exact sums of the circle */
-  int which;       /**< Coordinate of the centre, or the radius */
-  uint64 minkey;   /**< Key of -DBL_MAX */
-} MecSearch;
+  const MecSupport *s;
+  int which;
+  double f, f2;
+  double mid[2];
+} MecAsk;
 
-/**
- * @brief Return 1 where the coordinate lies beyond the upper midpoint of the
- * double of a key, 0 where it does not: the side #mec_nearest gives
- * #monotone_search, the most negative double read as beyond
- * @note @p arg is not const, as #MonotoneSide declares it for the sides that
- * write what they read through it
- */
+/* The circle of the support of a #MecAsk, from its first point
+ * (#tower_support_circle) */
 static int
-/* cppcheck-suppress constParameterCallback */
-mec_nearest_beyond(uint64 key, void *arg)
+mec_tower_prep(DyadicCtx *ctx, const void *arg, void *state)
 {
-  const MecSearch *ms = (const MecSearch *) arg;
-  if (key == 0)
-    return 1;
-  return mec_beyond(ms->e, ms->which, mec_value(ms->minkey + key)) ? 1 : 0;
+  const MecSupport *s = ((const MecAsk *) arg)->s;
+  MecTower *t = (MecTower *) state;
+  tower_support_circle(ctx, s->p, s->n, &t->cx, &t->cy, &t->w, &t->r2);
+  return 0;
+}
+
+/* The sign of f v less the midpoint of a #MecAsk: for a coordinate of the
+ * centre A + c / w, w positive, that of f c + w (f A - mid), and for the
+ * radius, the root of r2 over w, f being 2^k, that of f2 r2 - (w mid)^2 */
+static int
+mec_tower_ask(DyadicCtx *ctx, const void *arg, const void *state)
+{
+  const MecAsk *q = (const MecAsk *) arg;
+  const MecTower *t = (const MecTower *) state;
+  DyadicX mid = dx_add(ctx, dx_val(ctx, q->mid[0]), dx_val(ctx, q->mid[1]));
+  if (q->which < 2)
+  {
+    double a = (q->which == 0) ? q->s->p[0].x : q->s->p[0].y;
+    DyadicX d = dx_sub(ctx, dx_scale(ctx, dx_val(ctx, a), q->f), mid);
+    return dx_sign(ctx, dx_add(ctx, dx_scale(ctx, (q->which == 0) ? t->cx :
+      t->cy, q->f), dx_mul(ctx, t->w, d)));
+  }
+  DyadicX wm = dx_mul(ctx, t->w, mid);
+  return dx_sign(ctx, dx_sub(ctx, dx_scale(ctx, t->r2, q->f2),
+    dx_mul(ctx, wm, wm)));
 }
 
 /**
- * @brief Return the double nearest a coordinate of the centre or the radius
- * of the circle of #MecExact, a tie going to the even one
- * @details The answer is the smallest double that is not beyond (#mec_beyond),
- * found by the one search (#monotone_search) over the keys of the signed
- * doubles (#mec_key). A zero is the positive one
- */
-static double
-mec_nearest(MecExact *e, int which, double cand)
-{
-  const uint64 maxkey = mec_key(DBL_MAX), minkey = mec_key(-DBL_MAX);
-  if (! isfinite(cand))
-    cand = 0.0;
-  MecSearch ms = {e, which, minkey};
-  uint64 key = 0;
-  (void) monotone_search(mec_key(cand) - minkey, maxkey - minkey,
-    &mec_nearest_beyond, &ms, 0, &key);
-  double result = mec_value(minkey + key);
-  return (result == 0.0) ? 0.0 : result;
-}
-
-/**
- * @brief Set the exact sums of the circle through the three points of a
- * support, and the turn they make, which the support keeps
+ * @brief Set the questions of the circle of a support of two or three
+ * points, its circle read in each tier one of them reaches
  */
 static void
 mec_exact_set(MecExact *e, const MecSupport *s)
 {
-  assert(s->n == 3 && (s->turn == 1 || s->turn == -1));
-  const POINT2D *a = &s->p[0], *b = &s->p[1], *c = &s->p[2];
-  const double terms[6][2] = {{b->x, -a->x}, {b->y, -a->y}, {c->x, -a->x},
-    {c->y, -a->y}, {b->x, -c->x}, {b->y, -c->y}};
-  for (int i = 0; i < 6; i++)
-    exact_sum_set(&e->s[i], terms[i], 2);
-  e->a[0] = a->x;
-  e->a[1] = a->y;
-  e->turn = s->turn;
+  assert(s->n == 2 || (s->n == 3 && (s->turn == 1 || s->turn == -1)));
+  e->s = *s;
+  dyadic_prepared_init(&e->prep, &mec_tower_prep, &mec_tower_ask, e->t,
+    sizeof(MecTower));
   return;
+}
+
+/**
+ * @brief Return the sign of f v less the midpoint `mid[0] + mid[1]`, exactly,
+ * where v is a coordinate of the centre (`which` 0 or 1) or the radius
+ * (`which` 2) of the circle of #MecExact (#mec_tower_ask)
+ */
+static int
+mec_exact_sign(MecExact *e, int which, double f, const double *mid)
+{
+  MecAsk q = {&e->s, which, f, f * f, {mid[0], mid[1]}};
+  return dyadic_prepared_run(&e->prep, &q);
+}
+
+/* The magnitude of a coordinate or of the radius of #MecExact and the sign of
+ * the coordinate, read by #mec_nearest_side */
+typedef struct
+{
+  MecExact *e;
+  int which;
+  double s;
+} MecSide;
+
+/**
+ * @brief The side of the magnitude of a coordinate or of the radius of
+ * #MecExact against the upper midpoint of the double of bit pattern @p bits
+ * (#NearestBitsSide)
+ * @note @p arg is not const, as #NearestBitsSide declares it for the sides
+ * that write what they read through it
+ */
+static int
+/* cppcheck-suppress constParameterCallback */
+mec_nearest_side(uint64 bits, void *arg)
+{
+  const MecSide *ms = (const MecSide *) arg;
+  double g, mid[2];
+  double c = double_bits_upper_gap(bits, &g);
+  int k = double_upper_midpoint(c, g, mid);
+  return mec_exact_sign(ms->e, ms->which, ldexp(ms->s, k), mid);
+}
+
+/**
+ * @brief Return the double nearest a coordinate of the centre (`which` 0 or
+ * 1) or the radius (`which` 2) of the circle of #MecExact, a tie going to the
+ * even one, infinity from `DBL_MAX + 2^970` on
+ * @details The sign of a coordinate is read exactly, the radius being
+ * positive, and the magnitude found by the one search for the nearest double
+ * of a signed value (#nearest_double_signed_exact). A zero is the positive
+ * one
+ */
+static double
+mec_nearest(MecExact *e, int which, double cand)
+{
+  int sign = 1;
+  if (which < 2)
+  {
+    const double zero[2] = {0.0, 0.0};
+    sign = mec_exact_sign(e, which, 1.0, zero);
+  }
+  MecSide ms = {e, which, (sign < 0) ? -1.0 : 1.0};
+  return nearest_double_signed_exact(sign, cand, &mec_nearest_side, &ms);
+}
+
+/* True where half of a double is known exact: zero, or finite and at least
+ * 2^-1021 in magnitude, so that the half is a normal double */
+static inline bool
+mec_half_exact(double x)
+{
+  return x == 0.0 || (isfinite(x) && fabs(x) >= 0x1p-1021);
 }
 
 /**
@@ -12603,11 +14024,9 @@ mec_exact_set(MecExact *e, const MecSupport *s)
  * @details The circle of a support is a rational function of the input
  * coordinates. The midpoint of a diameter is the half of the rounded sum of
  * its ends, and its radius the half of their distance rounded once
- * (#point_distance_exact), both exact halvings. The centre and the radius of
- * the circle of three points are searched from the rounded formulas by
- * #mec_nearest
- * @note Correctly rounded where no product of six coordinate differences
- * overflows or underflows
+ * (#point_distance_exact), where each halving is exact (#mec_half_exact).
+ * Every other value, and the centre and the radius of the circle of three
+ * points, is searched from the rounded formulas by #mec_nearest
  */
 static Circle
 mec_circle(const MecSupport *s)
@@ -12623,9 +14042,21 @@ mec_circle(const MecSupport *s)
   if (s->n == 2)
   {
     const double pa[2] = {a.x, a.y}, pb[2] = {b.x, b.y};
-    circ.center.x = (a.x + b.x) * 0.5;
-    circ.center.y = (a.y + b.y) * 0.5;
-    circ.radius = point_distance_exact(pa, pb, 2) * 0.5;
+    double sx = a.x + b.x, sy = a.y + b.y, d = point_distance_exact(pa, pb, 2);
+    circ.center.x = sx * 0.5;
+    circ.center.y = sy * 0.5;
+    circ.radius = d * 0.5;
+    if (mec_half_exact(sx) && mec_half_exact(sy) && mec_half_exact(d))
+      return circ;
+    MecExact e;
+    mec_exact_set(&e, s);
+    if (! mec_half_exact(sx))
+      circ.center.x = mec_nearest(&e, 0, circ.center.x);
+    if (! mec_half_exact(sy))
+      circ.center.y = mec_nearest(&e, 1, circ.center.y);
+    if (! mec_half_exact(d))
+      circ.radius = mec_nearest(&e, 2, circ.radius);
+    dyadic_prepared_free(&e.prep);
     return circ;
   }
   MecExact e;
@@ -12639,6 +14070,7 @@ mec_circle(const MecSupport *s)
   circ.center.y = mec_nearest(&e, 1, a.y + (ux * vv - vx * uu) / G);
   circ.radius = mec_nearest(&e, 2,
     sqrt(uu) * sqrt(vv) * sqrt(wx * wx + wy * wy) / fabs(G));
+  dyadic_prepared_free(&e.prep);
   return circ;
 }
 
@@ -12795,19 +14227,16 @@ mec_points(POINT2D *pts, int count)
  * where it is smaller, 0 where they are equal, 1 where it is larger, and
  * the points defining that circle
  * @details The circle is held as the points defining it (#mec_welzl_support)
- * and never constructed: a single point has radius zero, the radius of a
- * diameter from A to B is compared through |B - A|^2 - 4 r^2, and that of
- * the circle of three points through the polynomial #mec_beyond reads,
- * |u|^2 |v|^2 |w|^2 - 4 r^2 (u x v)^2, each a sign of exact sums of the
- * input doubles (#polynomial_sign_exact)
+ * and never rounded: a single point has radius zero, and the radius of a
+ * diameter or of the circle of three points is compared through the sign
+ * #mec_exact_sign reads from the circle of the support
+ * (#tower_support_circle)
  * @param[in,out] pts Points, shuffled
  * @param[in] count Number of points, at least one
  * @param[in] radius Distance, not negative
  * @param[out] support The points defining the circle: one point, the two
  * ends of a diameter, or three points that turn
  * @param[out] nsupport Number of those points
- * @note Exact where no product of six coordinate differences overflows or
- * underflows
  */
 int
 mec_radius_cmp_support(POINT2D *pts, int count, double radius,
@@ -12821,22 +14250,27 @@ mec_radius_cmp_support(POINT2D *pts, int count, double radius,
   *nsupport = S.n;
   if (S.n == 1)
     return (radius > 0.0) ? -1 : 0;
-  if (S.n == 2)
-  {
-    const double t[3][2] = {{S.p[1].x, - S.p[0].x}, {S.p[1].y, - S.p[0].y},
-      {radius, 0.0}};
-    ExactSum sums[3];
-    for (int i = 0; i < 3; i++)
-      exact_sum_set(&sums[i], t[i], 2);
-    const PolyTerm terms[3] = {{1.0, 2, {0, 0}}, {1.0, 2, {1, 1}},
-      {-4.0, 2, {2, 2}}};
-    return polynomial_sign_exact(sums, terms, 3);
-  }
   MecExact e;
   mec_exact_set(&e, &S);
-  const double m[1] = {radius};
-  exact_sum_set(&e.s[6], m, 1);
-  return polynomial_sign_exact(e.s, MEC_RADIUS_TERMS, 11);
+  const double mid[2] = {radius, 0.0};
+  int result = mec_exact_sign(&e, 2, 1.0, mid);
+  dyadic_prepared_free(&e.prep);
+  return result;
+}
+
+/**
+ * @brief Set the centre and the radius of the circle on the diameter from
+ * @p a to @p b, each the double nearest its exact value (#mec_circle)
+ */
+void
+mec_diameter(const POINT2D *a, const POINT2D *b, POINT2D *center,
+  double *radius)
+{
+  MecSupport s = {{*a, *b}, 2, 0};
+  Circle c = mec_circle(&s);
+  *center = c.center;
+  *radius = c.radius;
+  return;
 }
 
 /**
@@ -12999,6 +14433,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
   pfree(pts);
 
   LWGEOM *input = lwgeom_from_gserialized(geom);
+  if (! input)
+    return NULL;
   LWGEOM *center;
 
   if (lwgeom_is_empty(input))
@@ -13080,7 +14516,14 @@ line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
     return -1.0;
 
   lwline = lwgeom_as_lwline(lwgeom_from_gserialized(gs1));
+  if (! lwline)
+    return -1.0;
   lwpoint = lwgeom_as_lwpoint(lwgeom_from_gserialized(gs2));
+  if (! lwpoint)
+  {
+    lwline_free(lwline);
+    return -1.0;
+  }
 
   pa = lwline->points;
   lwpoint_getPoint4d_p(lwpoint, &p);
@@ -13146,6 +14589,8 @@ line_point_n(const GSERIALIZED *gs, int n)
   VALIDATE_NOT_NULL(gs, NULL);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   LWPOINT *point = NULL;
   int type = geom->type;
 
@@ -13196,6 +14641,8 @@ line_num_points(const GSERIALIZED *gs)
   VALIDATE_NOT_NULL(gs, -1);
 
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return -1;
   int count = -1;
   int type = geom->type;
   if (type == LINETYPE || type == CIRCSTRINGTYPE || type == COMPOUNDTYPE)

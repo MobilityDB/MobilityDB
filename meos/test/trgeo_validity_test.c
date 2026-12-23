@@ -43,7 +43,12 @@
  * #meos_errno and leaving the count at zero, and that a valid call still
  * answers with no error left behind. It also verifies that
  * #trgeometry_space_boxes reports a size that is not positive in the same way,
- * and that a positive size still answers.
+ * and that a positive size still answers. It verifies as well that the
+ * temporal distance of a value in three dimensions, a case the type does not
+ * yet answer, returns NULL with #meos_errno set to
+ * MEOS_ERR_FEATURE_NOT_SUPPORTED, while a value in two dimensions answers.
+ * Finally it verifies that #trgeometryinst_make and #trgeometry_in refuse an
+ * empty body and a body with M by returning NULL with #meos_errno set.
  *
  * The program can be build as follows
  * @code
@@ -57,6 +62,7 @@
 #include <stdlib.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_pose.h>
 #include <meos_rgeo.h>
 
 /* Main program */
@@ -176,6 +182,80 @@ int main(void)
   free(boxes);
   free(duration);
   free(origin);
+
+  /* The distance of a value in three dimensions is a case the type does not
+   * yet answer: the function answers NULL with the code of a feature not
+   * supported, and the same body in two dimensions answers */
+  Temporal *trgeo3d = trgeometry_in("Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));"
+    "[Pose(Point(0 0 0),1,0,0,0)@2001-01-01, "
+    "Pose(Point(5 0 0),1,0,0,0)@2001-01-02]");
+  GSERIALIZED *point3d = geom_in("Point(1 1 1)", -1);
+  assert(trgeo3d && point3d);
+  meos_errno_reset();
+  Temporal *dist = tdistance_trgeometry_geo(trgeo3d, point3d);
+  printf("tdistance_trgeometry_geo(3D value, 3D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist == NULL);
+  assert(meos_errno() == MEOS_ERR_FEATURE_NOT_SUPPORTED);
+  meos_errno_reset();
+  /* The same body in step interpolation keeps its pose between its instants,
+   * so it is at the static distance at each instant: the point lies on the
+   * square at the first instant and 4 from its edge at the second */
+  Temporal *step3d = trgeometry_in("Interp=Step;"
+    "Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));"
+    "[Pose(Point(0 0 0),1,0,0,0)@2001-01-01, "
+    "Pose(Point(5 0 0),1,0,0,0)@2001-01-02]");
+  assert(step3d);
+  dist = tdistance_trgeometry_geo(step3d, point3d);
+  printf("tdistance_trgeometry_geo(3D step value, 3D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist != NULL);
+  assert(meos_errno() == 0);
+  assert(tfloat_start_value(dist) == 0.0);
+  assert(tfloat_end_value(dist) == 4.0);
+  free(dist);
+  free(step3d);
+  meos_errno_reset();
+  GSERIALIZED *point = geom_in("Point(1 3)", -1);
+  assert(point);
+  dist = tdistance_trgeometry_geo(trgeo, point);
+  printf("tdistance_trgeometry_geo(2D value, 2D point): %s, errno %d\n",
+    dist ? "a value" : "NULL", meos_errno());
+  assert(dist != NULL);
+  assert(meos_errno() == 0);
+  free(dist);
+  free(point);
+  free(point3d);
+  free(trgeo3d);
+
+  /* An empty body and a body with M are refused by the constructor of an
+   * instant and by the parser, rather than read as a body */
+  Pose *pose = pose_make_2d(0.0, 0.0, 0.0, false, 0);
+  TimestampTz t = timestamptz_in("2001-01-01", -1);
+  const char *bodies[] = {"Polygon EMPTY",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0))"};
+  const char *values[] = {"Polygon EMPTY;Pose(Point(0 0), 0)@2001-01-01",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0));Pose(Point(0 0), 0)@2001-01-01"};
+  for (int i = 0; i < 2; i++)
+  {
+    GSERIALIZED *body = geom_in(bodies[i], -1);
+    assert(body);
+    meos_errno_reset();
+    TInstant *inst = trgeometryinst_make(body, pose, t);
+    printf("trgeometryinst_make(%s, ...): %s, errno %d\n", bodies[i],
+      inst ? "a value" : "NULL", meos_errno());
+    assert(inst == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    Temporal *val = trgeometry_in(values[i]);
+    printf("trgeometry_in(%s): %s, errno %d\n", values[i],
+      val ? "a value" : "NULL", meos_errno());
+    assert(val == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    free(body);
+  }
+  free(pose);
 
   free(trgeo);
   free(tint);

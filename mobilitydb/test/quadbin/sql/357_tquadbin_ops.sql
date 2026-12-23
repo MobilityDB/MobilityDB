@@ -493,35 +493,35 @@ pairs(o, d, k) AS (
   FROM cells o, cells d
 )
 SELECT count(*) AS pairs, max(k) AS max_distance,
-  count(*) FILTER (WHERE startValue(tquadbinGridDistance(
+  count(*) FILTER (WHERE startValue(tGridDistance(
     tquadbin(o, timestamptz '2001-01-01'),
     tquadbin(d, timestamptz '2001-01-01'))) <> k) AS mismatches
 FROM pairs;
 
 -- No column wraps at the antimeridian and no row crosses a pole, so the
 -- cells at the two ends of a row or of a column are a whole side apart
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(7, 3, 3), timestamptz '2001-01-01')));
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(3, 0, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(3, 7, 3), timestamptz '2001-01-01')));
 
 -- The distance is taken over the time the two values share
-SELECT asText(tquadbinGridDistance(
+SELECT asText(tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), tstzspan '[2001-01-01, 2001-01-03]'),
   tquadbin(quadbinTileToCell(4, 2, 3), tstzspan '[2001-01-02, 2001-01-04]')));
 
 -- The `<->` operator is the function, and the distance is symmetric
 SELECT tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01') <->
     tquadbin(quadbinTileToCell(4, 2, 3), timestamptz '2001-01-01') =
-  tquadbinGridDistance(
+  tGridDistance(
     tquadbin(quadbinTileToCell(4, 2, 3), timestamptz '2001-01-01'),
     tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01'));
 
 -- Two cells of different zooms have no grid distance
 /* Errors */
-SELECT tquadbinGridDistance(
+SELECT tGridDistance(
   tquadbin(quadbinTileToCell(1, 1, 3), timestamptz '2001-01-01'),
   tquadbin(quadbinTileToCell(1, 1, 4), timestamptz '2001-01-01'));
 

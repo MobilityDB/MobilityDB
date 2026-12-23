@@ -316,15 +316,15 @@ check_validity(const char *type, MeosType bboxtype, const char **strs,
   return bad;
 }
 
-/* The distance the operator |=| answers for two temporal or spatiotemporal
- * boxes, DBL_MAX where they share no time, and an error flagged through
- * meos_errno */
+/* The key the index orders two temporal or spatiotemporal boxes by: the
+ * distance the operator |=| answers, DBL_MAX where they share no time, and an
+ * error flagged through meos_errno */
 static double
 box_dist(const char *type, const void *a, const void *b)
 {
-  if (! strcmp(type, "stbox"))
-    return nad_stbox_stbox((const STBox *) a, (const STBox *) b, true);
-  double d = nad_tbox_tbox((const TBox *) a, (const TBox *) b);
+  double d = ! strcmp(type, "stbox") ?
+    nad_stbox_stbox((const STBox *) a, (const STBox *) b, true) :
+    nad_tbox_tbox((const TBox *) a, (const TBox *) b);
   return d < 0 ? DBL_MAX : d;
 }
 

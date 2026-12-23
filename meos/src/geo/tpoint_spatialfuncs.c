@@ -616,6 +616,27 @@ pointsegm_meet_coord(const double *start1, const double *end1,
 }
 
 /**
+ * @brief Return the fraction `F = p / q` at which coordinate @p k of the
+ * difference of two segments is 0, `p = start1 - start2` and
+ * `q = (start1 - start2) - (end1 - end2)`, exactly, its denominator positive
+ * @param[in] ar The arena of the exact numbers
+ * @param[in] start1,end1 Coordinates of the ends of the first segment
+ * @param[in] start2,end2 Coordinates of the ends of the second segment
+ * @param[in] k A coordinate that changes sign strictly
+ * (#pointsegm_meet_coord)
+ */
+WideFrac
+pointsegm_meet_frac(DyadicWideArena *ar, const double *start1,
+  const double *end1, const double *start2, const double *end2, int k)
+{
+  const DyadicWide *p = dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, start1[k]), start2[k], -1);
+  const DyadicWide *q = dyadic_wide_sub(ar, p, dyadic_wide_add_double(ar,
+    dyadic_wide_of_double(ar, end1[k]), end2[k], -1));
+  return wide_frac_make(ar, p, q);
+}
+
+/**
  * @brief Return in the last arguments the coordinates of the ends of two
  * temporal geometry point segments and their number
  */
@@ -680,27 +701,6 @@ tgeompointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
   if (k < 0)
     return false;
   return tnumbersegm_crossing(s1[k], e1[k], s2[k], e2[k], lower, upper, t);
-}
-
-/**
- * @brief Return 1 or 2 if two temporal geometry point segments intersect
- * during the period defined by the output timestamps, return 0 otherwise
- * @param[in] start1,end1 Values defining the first segment
- * @param[in] start2,end2 Values defining the second segment
- * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- */
-int
-tgeompointsegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
-{
-  assert(t1); assert(t2);
-  TimestampTz tps[2];
-  int result = tgeompointsegm_distance_turnpt(start1, end1, start2, end2,
-    (Datum) 0.0, lower, upper, tps, NULL, 2);
-  if (result)
-    *t1 = *t2 = tps[0];
-  return result;
 }
 
 /**
@@ -2966,7 +2966,7 @@ geomeas_tpointinst(const LWGEOM *geom)
  * function lwgeom_is_trajectory causes discrepancies with regression tests
  * due to the error message that varies across PostGIS versions.
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_trajectory(const LWGEOM *geom, bool hasz, bool discrete)
 {
   assert(geom->type != MULTIPOINTTYPE || geom->type != MULTILINETYPE);
@@ -3153,6 +3153,8 @@ geomeas_to_tpoint(const GSERIALIZED *gs)
   bool hasz = (bool) FLAGS_GET_Z(gs->gflags);
   bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
   Temporal *result = NULL;
   if (geom->type == POINTTYPE)
     result = (Temporal *) geomeas_tpointinst(geom);
@@ -3190,13 +3192,13 @@ tpointseq_remove_repeated_points(const TSequence *seq, double tolerance,
 
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   instants[0] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *last = DATUM_POINT2D_P(tinstant_value_p(instants[0]));
+  const POINT2D *last = tpointinst_point2d(instants[0]);
   int npoints = 1;
   for (int i = 1; i < seq->count; i++)
   {
     bool last_point = (i == seq->count - 1);
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *pt = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *pt = tpointinst_point2d(inst);
 
     /* Don't drop points if we are running short of points */
     if (seq->count - i > min_points - npoints)
@@ -3706,8 +3708,8 @@ tpoint_decouple(const Temporal *temp, int64 **timesarr, int *count)
  * @csqlfn #Tpoint_as_mvtgeom()
  */
 GSERIALIZED *
-tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32_t extent,
-  int32_t buffer, bool clip_geom, int64 **timesarr, int *count)
+tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent,
+  int32 buffer, bool clip_geom, int64 **timesarr, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -3768,16 +3770,34 @@ tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32_t extent,
 static double
 tpointseq_length_2d(const TSequence *seq)
 {
-  double result = 0.0;
-  Datum start = tinstant_value_p(TSEQUENCE_INST_N(seq, 0));
-  const POINT2D *p1 = DATUM_POINT2D_P(start);
-  for (int i = 1; i < seq->count; i++)
+  /* Four segments per iteration, then one at a time, added in their order */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, seq);
+  const POINT2D *p1 = (const POINT2D *) tpointseq_reader_point(&r, 0);
+  double x1 = p1->x, y1 = p1->y, result = 0.0;
+  int i = 1;
+  for (; i + 3 < seq->count; i += 4)
   {
-    Datum end = tinstant_value_p(TSEQUENCE_INST_N(seq, i));
-    const POINT2D *p2 = DATUM_POINT2D_P(end);
-    result += sqrt( ((p1->x - p2->x) * (p1->x - p2->x)) +
-      ((p1->y - p2->y) * (p1->y - p2->y)) );
-    p1 = p2;
+    const POINT2D *pa = (const POINT2D *) tpointseq_reader_point(&r, i);
+    const POINT2D *pb = (const POINT2D *) tpointseq_reader_point(&r, i + 1);
+    const POINT2D *pc = (const POINT2D *) tpointseq_reader_point(&r, i + 2);
+    const POINT2D *pd = (const POINT2D *) tpointseq_reader_point(&r, i + 3);
+    double xa = pa->x, ya = pa->y, xb = pb->x, yb = pb->y;
+    double xc = pc->x, yc = pc->y, xd = pd->x, yd = pd->y;
+    result += sqrt( ((x1 - xa) * (x1 - xa)) + ((y1 - ya) * (y1 - ya)) );
+    result += sqrt( ((xa - xb) * (xa - xb)) + ((ya - yb) * (ya - yb)) );
+    result += sqrt( ((xb - xc) * (xb - xc)) + ((yb - yc) * (yb - yc)) );
+    result += sqrt( ((xc - xd) * (xc - xd)) + ((yc - yd) * (yc - yd)) );
+    x1 = xd;
+    y1 = yd;
+  }
+  for (; i < seq->count; i++)
+  {
+    const POINT2D *p2 = (const POINT2D *) tpointseq_reader_point(&r, i);
+    result += sqrt( ((x1 - p2->x) * (x1 - p2->x)) +
+      ((y1 - p2->y) * (y1 - p2->y)) );
+    x1 = p2->x;
+    y1 = p2->y;
   }
   return result;
 }
@@ -3789,17 +3809,32 @@ tpointseq_length_2d(const TSequence *seq)
 static double
 tpointseq_length_3d(const TSequence *seq)
 {
-  double result = 0.0;
-  Datum start = tinstant_value_p(TSEQUENCE_INST_N(seq, 0));
-  const POINT3DZ *p1 = DATUM_POINT3DZ_P(start);
-  for (int i = 1; i < seq->count; i++)
+  /* Two segments per iteration, added in their order, as
+   * #tpointseq_length_2d adds them */
+  TPointSeqReader r;
+  tpointseq_reader_init(&r, seq);
+  const POINT3DZ *p1 = (const POINT3DZ *) tpointseq_reader_point(&r, 0);
+  double x1 = p1->x, y1 = p1->y, z1 = p1->z, result = 0.0;
+  int i = 1;
+  for (; i + 1 < seq->count; i += 2)
   {
-    Datum end = tinstant_value_p(TSEQUENCE_INST_N(seq, i));
-    const POINT3DZ *p2 = DATUM_POINT3DZ_P(end);
-    result += sqrt( ((p1->x - p2->x)*(p1->x - p2->x)) +
-      ((p1->y - p2->y)*(p1->y - p2->y)) +
-      ((p1->z - p2->z)*(p1->z - p2->z)) );
-    p1 = p2;
+    const POINT3DZ *pa = (const POINT3DZ *) tpointseq_reader_point(&r, i);
+    const POINT3DZ *pb = (const POINT3DZ *) tpointseq_reader_point(&r, i + 1);
+    double xa = pa->x, ya = pa->y, za = pa->z,
+      xb = pb->x, yb = pb->y, zb = pb->z;
+    result += sqrt( ((x1 - xa) * (x1 - xa)) + ((y1 - ya) * (y1 - ya)) +
+      ((z1 - za) * (z1 - za)) );
+    result += sqrt( ((xa - xb) * (xa - xb)) + ((ya - yb) * (ya - yb)) +
+      ((za - zb) * (za - zb)) );
+    x1 = xb;
+    y1 = yb;
+    z1 = zb;
+  }
+  if (i < seq->count)
+  {
+    const POINT3DZ *p2 = (const POINT3DZ *) tpointseq_reader_point(&r, i);
+    result += sqrt( ((x1 - p2->x) * (x1 - p2->x)) +
+      ((y1 - p2->y) * (y1 - p2->y)) + ((z1 - p2->z) * (z1 - p2->z)) );
   }
   return result;
 }
@@ -3852,7 +3887,13 @@ tpointseqset_length(const TSequenceSet *ss, bool spheroid)
   assert(MEOS_FLAGS_LINEAR_INTERP(ss->flags));
   double result = 0.0;
   for (int i = 0; i < ss->count; i++)
-    result += tpointseq_length(TSEQUENCESET_SEQ_N(ss, i), spheroid);
+  {
+    /* The length of a geography is -1.0 where it raises an error */
+    double length = tpointseq_length(TSEQUENCESET_SEQ_N(ss, i), spheroid);
+    if (length < 0.0)
+      return -1.0;
+    result += length;
+  }
   return result;
 }
 
@@ -3862,14 +3903,15 @@ tpointseqset_length(const TSequenceSet *ss, bool spheroid)
  * @param[in] temp Temporal point
  * @param[in] spheroid True when measuring a temporal geography point on the
  * spheroid, false on the sphere, as #geog_length reads it
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tpoint_length()
  */
 double
 tpoint_length(const Temporal *temp, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPOINT(temp, DBL_MAX);
+  VALIDATE_TPOINT(temp, -1.0);
 
   assert(temptype_subtype(temp->subtype));
   if (! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
@@ -5181,7 +5223,7 @@ tpointseq_linear_find_splits(const TSequence *seq, int *count)
   assert(seq->count >= 2);
   const POINT2D **points = palloc(sizeof(POINT2D *) * seq->count);
   for (int i = 0; i < seq->count; i++)
-    points[i] = DATUM_POINT2D_P(tinstant_value_p(TSEQUENCE_INST_N(seq, i)));
+    points[i] = tpointinst_point2d(TSEQUENCE_INST_N(seq, i));
   bool *result = pointarr_find_splits(points, seq->count, count);
   pfree(points);
   return result;

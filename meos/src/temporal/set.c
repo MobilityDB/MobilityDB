@@ -474,11 +474,11 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
    * incomparable. */
   if (basetype == T_PCPOINT)
   {
-    uint32_t pcid0 =
+    uint32 pcid0 =
       pcpoint_get_pcid((const Pcpoint *) DatumGetPointer(values[0]));
     for (int i = 1; i < count; i++)
     {
-      uint32_t pcid_i =
+      uint32 pcid_i =
         pcpoint_get_pcid((const Pcpoint *) DatumGetPointer(values[i]));
       if (pcid_i != pcid0)
       {
@@ -491,11 +491,11 @@ set_make_exp(const Datum *values, int count, int maxcount, MeosType basetype,
   }
   else if (basetype == T_PCPATCH)
   {
-    uint32_t pcid0 =
+    uint32 pcid0 =
       pcpatch_get_pcid((const Pcpatch *) DatumGetPointer(values[0]));
     for (int i = 1; i < count; i++)
     {
-      uint32_t pcid_i =
+      uint32 pcid_i =
         pcpatch_get_pcid((const Pcpatch *) DatumGetPointer(values[i]));
       if (pcid_i != pcid0)
       {
@@ -706,7 +706,7 @@ set_copy(const Set *s)
  * @csqlfn #Set_constructor()
  */
 Set *
-intset_make(const int *values, int count)
+intset_make(const int32 *values, int count)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(values, NULL);
@@ -901,6 +901,52 @@ dateset_to_tstzset(const Set *s)
 }
 
 /**
+ * @brief Return the origins of the days of a date set in a time zone, read
+ * at a local time or at the origin of the General Transit Feed Specification
+ * @param[in] s Set
+ * @param[in] zone Time zone
+ * @param[in] local Local time as an interval from the local midnight, or
+ * @p NULL for the local noon minus twelve hours
+ * @note The arguments are tested by #dateset_origins and
+ * #dateset_origins_interval
+ */
+static Set *
+dateset_origins_intl(const Set *s, const text *zone, const Interval *local)
+{
+  assert(s); assert(s->settype == T_DATESET); assert(zone);
+  int last_errno = meos_errno_reset();
+  Datum *values = palloc(sizeof(Datum) * s->count);
+  for (int i = 0; i < s->count; i++)
+  {
+    /* The dates of a set are finite */
+    Timestamp midnight = date_to_timestamp(DatumGetDateADT(SET_VAL_N(s, i)));
+    /* A day beyond the timestamps raises an error */
+    if (meos_errno())
+      break;
+    Timestamp clock = local ? add_timestamp_interval(midnight, local) :
+      midnight + USECS_PER_DAY / 2;
+    if (meos_errno())
+      break;
+    /* A time zone that is not known raises an error */
+    TimestampTz instant = pg_timestamp_zone(clock, zone);
+    if (meos_errno() || TIMESTAMP_NOT_FINITE(instant))
+      break;
+    values[i] = TimestampTzGetDatum(local ? instant :
+      instant - USECS_PER_DAY / 2);
+  }
+  if (meos_errno())
+  {
+    pfree(values);
+    return NULL;
+  }
+  meos_errno_restore(last_errno);
+  /* The origins of distinct days at noon are distinct and keep the order of
+   * the days; a local time of months may read two days as one instant */
+  return set_make_free(values, s->count, T_TIMESTAMPTZ,
+    local ? ORDER : ORDER_NO);
+}
+
+/**
  * @ingroup meos_setspan_conversion
  * @brief Return the origins of the days of a date set in a time zone
  * @details The origin of a day is the instant at which the clock of the time
@@ -925,32 +971,41 @@ dateset_origins(const Set *s, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_DATESET(s, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  return dateset_origins_intl(s, zone, NULL);
+}
 
-  int last_errno = meos_errno_reset();
-  Datum *values = palloc(sizeof(Datum) * s->count);
-  for (int i = 0; i < s->count; i++)
-  {
-    /* The dates of a set are finite */
-    Timestamp noon = date_to_timestamp(DatumGetDateADT(SET_VAL_N(s, i))) +
-      USECS_PER_DAY / 2;
-    /* A day beyond the timestamps, or a time zone that is not known, raises
-     * an error */
-    if (meos_errno())
-      break;
-    TimestampTz origin = pg_timestamp_zone(noon, zone);
-    if (meos_errno() || TIMESTAMP_NOT_FINITE(origin))
-      break;
-    values[i] = TimestampTzGetDatum(origin - USECS_PER_DAY / 2);
-  }
-  if (meos_errno())
-  {
-    pfree(values);
-    return NULL;
-  }
-  meos_errno_restore(last_errno);
-  /* The origins of distinct days are distinct and keep the order of the
-   * days */
-  return set_make_free(values, s->count, T_TIMESTAMPTZ, ORDER_NO);
+/**
+ * @ingroup meos_setspan_conversion
+ * @brief Return the instants at which the clock of a time zone reads a local
+ * time on the days of a date set
+ * @details The local time is an interval from the local midnight, as the
+ * schedules stated in clock times (NeTEx, TransXChange, iCalendar) state the
+ * start of a run, a time past 24:00 falling on the next day. The instant of a
+ * day is that of PostgreSQL's `(date + interval) AT TIME ZONE zone`: a local
+ * time that the clock skips or reads twice on the day of a change of the
+ * offset of the zone is read as PostgreSQL reads it. A temporal value
+ * describing a run from its start on one day is moved to another day by the
+ * difference of the two instants, and keeps its clock times there when the
+ * offset of the zone does not change during the run.
+ * @param[in] s Set
+ * @param[in] zone Time zone, read as PostgreSQL reads the zone of
+ * `AT TIME ZONE`
+ * @param[in] local Local time, an interval from the local midnight
+ * @return A set of the instants in order; two days that an interval of months
+ * reads as the same local time give one instant
+ * @errval NULL
+ * @note Built as #dateset_origins, the local time of each date added by
+ * #add_timestamp_interval
+ * @csqlfn #Dateset_origins_interval()
+ */
+Set *
+dateset_origins_interval(const Set *s, const text *zone,
+  const Interval *local)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_DATESET(s, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  VALIDATE_NOT_NULL(local, NULL);
+  return dateset_origins_intl(s, zone, local);
 }
 
 /**
@@ -1034,7 +1089,7 @@ tstzset_to_dateset(const Set *s)
  * @csqlfn #Value_to_set()
  */
 Set *
-int_to_set(int i)
+int_to_set(int32 i)
 {
   Datum v = Int32GetDatum(i);
   return set_make_exp(&v, 1, 1, T_INT4, ORDER_NO);
@@ -1236,7 +1291,7 @@ set_values(const Set *s, int *count)
  * @errval INT_MAX
  * @csqlfn #Set_start_value()
  */
-int
+int32
 intset_start_value(const Set *s)
 {
   /* Ensure the validity of the arguments */
@@ -1328,7 +1383,7 @@ tstzset_start_value(const Set *s)
  * @errval INT_MAX
  * @csqlfn #Set_end_value()
  */
-int
+int32
 intset_end_value(const Set *s)
 {
   /* Ensure the validity of the arguments */
@@ -1423,7 +1478,7 @@ tstzset_end_value(const Set *s)
  * @csqlfn #Set_value_n()
  */
 bool
-intset_value_n(const Set *s, int n, int *result)
+intset_value_n(const Set *s, int n, int32 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, false); VALIDATE_NOT_NULL(result, false);
@@ -1543,7 +1598,7 @@ tstzset_value_n(const Set *s, int n, TimestampTz *result)
  * @errval NULL
  * @csqlfn #Set_values(), #Set_unnest()
  */
-int *
+int32 *
 intset_values(const Set *s, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2085,7 +2140,7 @@ textcat_textset_text(const Set *s, const text *txt)
  * @csqlfn #Numset_shift()
  */
 Set *
-intset_shift(const Set *s, int shift)
+intset_shift(const Set *s, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2100,7 +2155,7 @@ intset_shift(const Set *s, int shift)
  * @csqlfn #Numset_scale()
  */
 Set *
-intset_scale(const Set *s, int width)
+intset_scale(const Set *s, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2116,7 +2171,7 @@ intset_scale(const Set *s, int width)
  * @csqlfn #Numset_shift_scale()
  */
 Set *
-intset_shift_scale(const Set *s, int shift, int width)
+intset_shift_scale(const Set *s, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSET(s, NULL);
@@ -2504,15 +2559,24 @@ set_hash_extended(const Set *s, uint64 seed)
  * set whose values are a prefix of the other's first
  * @param[in] s Set
  * @param[out] size Number of bytes of the key
+ * @errval NULL
  * @see #set_sortkey
  */
-uint8_t *
+uint8 *
 set_sortkey_intl(const Set *s, size_t *size)
 {
   assert(s); assert(size); assert(datum_sortkey_type(s->basetype));
   *size = 1;
   for (int i = 0; i < s->count; i++)
-    *size += datum_sortkey_len(SET_VAL_N(s, i), s->basetype);
+  {
+    size_t n = datum_sortkey_len(SET_VAL_N(s, i), s->basetype);
+    if (! n)
+    {
+      *size = 0;
+      return NULL;
+    }
+    *size += n;
+  }
   uint8_t *result = palloc(*size);
   result[0] = s->settype;
   uint8_t *out = result + 1;
@@ -2536,7 +2600,7 @@ set_sortkey_intl(const Set *s, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 set_sortkey(const Set *s, size_t *size)
 {
   /* Ensure the validity of the arguments */

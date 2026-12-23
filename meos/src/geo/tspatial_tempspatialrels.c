@@ -475,6 +475,8 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
   const Temporal *t;
   const GSERIALIZED *g;
   void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+  if (! t || ! g)
+    return NULL;
   if (flat)
   {
     Temporal *res = tinterrel_tgeo_geo(t, g, tinter);
@@ -513,6 +515,8 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+    if (! lwgeom)
+      return NULL;
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
@@ -528,7 +532,7 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
 
   /* 3D only if both arguments are 3D */
   datum_func2 func = MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags) ?
-      &datum_geom_intersects3d : &datum_geo_intersects2d;
+      &datum_geom_intersects3d : &datum_geom_intersects2d;
   return tinterrel_tspatial_base(temp, PointerGetDatum(gs), tinter, func);
 }
 
@@ -572,14 +576,18 @@ tgeo_tgeo_moving_point(const Temporal *temp1, const Temporal *temp2)
  * whose vertices coincide has no interior and is not one point. GEOS, which
  * PostGIS's ST_Contains reads, answers the same
  * @param[in] gs Geometry
+ * @return 1 if the geometry is one point and 0 otherwise
+ * @errval -1
  */
-bool
+int
 geo_is_one_point(const GSERIALIZED *gs)
 {
   if (gserialized_is_empty(gs))
-    return false;
+    return 0;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-  bool result = relate_is_one_point(geom);
+  if (! geom)
+    return -1;
+  int result = relate_is_one_point(geom) ? 1 : 0;
   lwgeom_free(geom);
   return result;
 }
@@ -596,7 +604,10 @@ geo_is_one_point(const GSERIALIZED *gs)
 static Temporal *
 tpoint_contains_geo(const Temporal *tpoint, const GSERIALIZED *gs)
 {
-  return geo_is_one_point(gs) ? tintersects_tgeo_geo(tpoint, gs) :
+  int one = geo_is_one_point(gs);
+  if (one < 0)
+    return NULL;
+  return one ? tintersects_tgeo_geo(tpoint, gs) :
     tbool_from_base_temp(false, tpoint);
 }
 
@@ -800,6 +811,8 @@ tinterrel_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2,
   {
     const Temporal *t1, *t2;
     Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+    if (! t1 || ! t2)
+      return NULL;
     if (flat)
     {
       Temporal *res = tinterrel_tspatial_tspatial(t1, t2, tinter);
@@ -829,7 +842,7 @@ tinterrel_tspatial_tspatial(const Temporal *temp1, const Temporal *temp2,
   {
     varfunc func = (MEOS_FLAGS_GET_Z(temp1->flags) &&
       MEOS_FLAGS_GET_Z(temp2->flags)) ?
-      (varfunc) &datum_geom_intersects3d : (varfunc) &datum_geo_intersects2d;
+      (varfunc) &datum_geom_intersects3d : (varfunc) &datum_geom_intersects2d;
     res = tspatialrel_tspatial_tspatial(temp1, temp2, NULL, func, 0,
       INVERT_NO);
   }
@@ -2467,16 +2480,6 @@ tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, const POINT2D *p1,
 }
 
 /**
- * @brief Return the longitude and latitude of the point of an instant of a
- * temporal geography point
- */
-static inline const POINT2D *
-tgeogpointinst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
-/**
  * @brief Return a temporal Boolean that states whether a temporal geography
  * point and a geography point, or two synchronized temporal geography points,
  * are within a distance, from the crossings of their geodetic distance
@@ -2542,8 +2545,8 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
       if (seq1->count == 1)
       {
         bool within;
-        ok = tdwithin_geogpoints_at_rest(&sp, tgeogpointinst_point2d(inst1),
-          inst2 ? tgeogpointinst_point2d(inst2) : pt, dist, &within);
+        ok = tdwithin_geogpoints_at_rest(&sp, tpointinst_point2d(inst1),
+          inst2 ? tpointinst_point2d(inst2) : pt, dist, &within);
         if (ok)
           tdwithin_run_add(&run, BoolGetDatum(within), inst1->t, inst1->t,
             true, true);
@@ -2556,17 +2559,17 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
         break;
       const TInstant *end1 = TSEQUENCE_INST_N(seq1, i + 1);
       const TInstant *end2 = seq2 ? TSEQUENCE_INST_N(seq2, i + 1) : NULL;
-      sp.s1 = *tgeogpointinst_point2d(inst1);
-      sp.e1 = linear1 ? *tgeogpointinst_point2d(end1) : sp.s1;
-      sp.s2 = inst2 ? *tgeogpointinst_point2d(inst2) : *pt;
-      sp.e2 = (inst2 && linear2) ? *tgeogpointinst_point2d(end2) : sp.s2;
+      sp.s1 = *tpointinst_point2d(inst1);
+      sp.e1 = linear1 ? *tpointinst_point2d(end1) : sp.s1;
+      sp.s2 = inst2 ? *tpointinst_point2d(inst2) : *pt;
+      sp.e2 = (inst2 && linear2) ? *tpointinst_point2d(end2) : sp.s2;
       bool upper_inc = (i == seq1->count - 2) ? seq1->period.upper_inc : false;
       /* The distance at the end of the last segment is the one of the values
        * of the two instants, which a step segment reaches only there */
       bool inend = false;
       if (upper_inc && ! tdwithin_geogpoints_at_rest(&sp,
-          tgeogpointinst_point2d(end1),
-          end2 ? tgeogpointinst_point2d(end2) : pt, dist, &inend))
+          tpointinst_point2d(end1),
+          end2 ? tpointinst_point2d(end2) : pt, dist, &inend))
       {
         meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
           "The distance of two geography points could not be decided");
@@ -3200,6 +3203,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   if (sg.sph.a == sg.sph.b)
     sg.sph.f = sg.sph.e_sq = 0.0;
   sg.geom = lwgeom_from_gserialized(gs);
+  if (! sg.geom)
+    return NULL;
   int npoints = (int) lwgeom_count_vertices(sg.geom);
   sg.vert = palloc(sizeof(POINT3D) * npoints);
   sg.pole = palloc(sizeof(POINT3D) * npoints);
@@ -3245,7 +3250,7 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
     if (seq->count == 1)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
-      sg.s = sg.e = *tgeogpointinst_point2d(inst);
+      sg.s = sg.e = *tpointinst_point2d(inst);
       tdwithin_run_add(&run, BoolGetDatum(geogsegmgeog_within(&sg, 0.0,
         dist)), inst->t, inst->t, true, true);
       tdwithin_run_flush(&run);
@@ -3255,8 +3260,8 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
       const TInstant *end = TSEQUENCE_INST_N(seq, i + 1);
-      sg.s = *tgeogpointinst_point2d(inst);
-      sg.e = *tgeogpointinst_point2d(end);
+      sg.s = *tpointinst_point2d(inst);
+      sg.e = *tpointinst_point2d(end);
       bool upper_inc = (i == seq->count - 2) ? seq->period.upper_inc : false;
       /* The end of the last segment is the value of its last instant */
       bool inend = false;
@@ -3353,29 +3358,21 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       tcomp_temporal_base(temp, PointerGetDatum(gs), &datum2_eq) :
       tdwithin_tgeogpoint_geogpoint(temp, NULL, gs, dist, spheroid);
 
-  /* For a temporal point against a non-point geometry, prefer the native
-   * within engine when the temporal geometry point has linear interpolation,
-   * is planar and 2D, and the geometry is one the clip engine supports
-   * (this includes curved geometries handled by the arc kernel).
-   * The native path solves the per-segment within-distance sub-intervals in
-   * closed form, mirroring the merged temporal circular-buffer engine
-   * specialized to a moving point. Otherwise (temporal geographies, step or
-   * discrete interpolation, 3D, TIN/polyhedral or other unsupported types)
-   * route through tIntersects on a polygonal d-expanded buffer of gs, the
-   * polygonal approximation that the always-quantifier branch of
-   * ea_dwithin_tgeo_geo also uses internally via geom_buffer. */
-  /* A temporal geography point that is constant between its instants takes the
-   * lifting below, as a temporal geography does, which reads the geodetic
-   * distance at each instant */
+  /* A temporal geometry point against a geometry that is not a point */
   if (tpoint_type(temp->temptype) && gserialized_get_type(gs) != POINTTYPE &&
       ! geodetic)
   {
-    if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
-        MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
-        ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-        ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
+    bool linear = temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags);
+    /* A point moving in 2D takes the native within engine for the geometries
+     * the clip engine supports, curves included. It solves the periods within
+     * the distance of each segment in closed form, as the engine of the
+     * temporal circular buffers does for a moving disc. */
+    if (linear && ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
     {
       LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
+      if (! lwgeom)
+        return NULL;
       bool supported = geom_meos_coverage(lwgeom) == 1;
       lwgeom_free(lwgeom);
       if (supported)
@@ -3387,11 +3384,19 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
      * relationship */
     if (dist == 0.0)
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-
-    GSERIALIZED *buffer = geom_buffer(gs, dist, "");
-    Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
-    pfree(buffer);
-    return result;
+    /* A point moving in 3D or against another geometry is within the distance
+     * where it intersects the buffer of the geometry, which is in 2D */
+    if (linear)
+    {
+      GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+      Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
+      pfree(buffer);
+      return result;
+    }
+    /* A point that is constant between its instants takes the lifting below,
+     * as #ea_dwithin_tgeo_geo_intl does: it reads the distance at each
+     * instant, in 3D for two arguments in 3D, and needs no buffer, whose
+     * exact computation is costly for curves */
   }
 
   /* Determine the distance and the turning point functions to be applied.

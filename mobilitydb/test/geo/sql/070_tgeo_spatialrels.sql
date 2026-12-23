@@ -108,6 +108,13 @@ SELECT eDisjoint(tgeometry '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, P
 SELECT eDisjoint(tgeometry '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]',  geometry 'Point Z empty');
 SELECT eDisjoint(tgeometry '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}',  geometry 'Point Z empty');
 
+-- A repeated vertex lying exactly on an arc meets it, one on its circle off
+-- the arc does not, and a segment crossing the arc meets it
+SELECT eDisjoint(tgeometry 'LineString(3 4, 3 4)@2001-01-01',  geometry 'CircularString(-5 0, 0 5, 5 0)');
+SELECT eDisjoint(tgeometry 'LineString(3 -4, 3 -4)@2001-01-01',  geometry 'CircularString(-5 0, 0 5, 5 0)');
+SELECT eDisjoint(tgeometry '[LineString(3 4, 4 3)@2001-01-01, LineString(3 -4, 4 -3)@2001-01-02]',  geometry 'CircularString(-5 0, 0 5, 5 0)');
+SELECT eDisjoint(tgeometry '[LineString(0 0, 0 9)@2001-01-01, LineString(0 0, 0 9)@2001-01-02]',  geometry 'CircularString(-5 0, 0 5, 5 0)');
+
 SELECT eDisjoint(geometry 'Point(1 1)', tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}');
 SELECT eDisjoint(geometry 'Point(1 1 1)', tgeometry '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}');
 SELECT eDisjoint(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}',  geometry 'Point(1 1)');
@@ -626,3 +633,8 @@ SELECT aTouches(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', geom
 SELECT aTouches(geometry 'Polygon EMPTY', tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
 SELECT aDwithin(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', geometry 'Polygon EMPTY', 1);
 SELECT aDwithin(geometry 'Polygon EMPTY', tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', 1);
+/* A temporal geometry that is not a point is within a distance where one of its points is */
+SELECT aDwithin(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@2001-01-02]', geometry 'Point(0.5 0)', 0);
+SELECT aIntersects(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@2001-01-02]', geometry 'Point(0.5 0)');
+SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 1);
+SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 0.5);

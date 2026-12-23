@@ -1024,7 +1024,7 @@ rt_raster_gdal_polygonize(
 	/*****************************************************
 	 * Create an OGR in-memory vector for layers
 	 *****************************************************/
-	ogr_drv = OGRGetDriverByName("Memory");
+	ogr_drv = OGRGetDriverByName(RT_OGR_MEMORY_DRIVER) /* MEOS */;
 	memdatasource = OGR_Dr_CreateDataSource(ogr_drv, "", NULL);
 	if (NULL == memdatasource) {
 		rterror("rt_raster_gdal_polygonize: Couldn't create a OGR Datasource to store pols");

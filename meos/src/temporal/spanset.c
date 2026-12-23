@@ -622,7 +622,7 @@ tstzspanset_to_datespanset(const SpanSet *ss)
  * @csqlfn #Value_to_spanset()
  */
 SpanSet *
-int_to_spanset(int i)
+int_to_spanset(int32 i)
 {
   return value_spanset(Int32GetDatum(i), T_INT4);
 }
@@ -1224,7 +1224,7 @@ spanset_spanarr(const SpanSet *ss, int *count)
  * @errval INT_MAX
  * @csqlfn #Spanset_lower()
  */
-int
+int32
 intspanset_lower(const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
@@ -1301,7 +1301,7 @@ datespanset_lower(const SpanSet *ss)
  * @errval INT_MAX
  * @csqlfn #Spanset_upper()
  */
-int
+int32
 intspanset_upper(const SpanSet *ss)
 {
   /* Ensure the validity of the arguments */
@@ -1379,7 +1379,7 @@ datespanset_upper(const SpanSet *ss)
  * @errval INT_MAX
  * @csqlfn #Numspanset_width()
  */
-int
+int32
 intspanset_width(const SpanSet *ss, bool boundspan)
 {
   /* Ensure the validity of the arguments */
@@ -1701,7 +1701,7 @@ tstzspanset_shift_scale(const SpanSet *ss, const Interval *shift,
  * @csqlfn #Numspanset_shift()
  */
 SpanSet *
-intspanset_shift(const SpanSet *ss, int shift)
+intspanset_shift(const SpanSet *ss, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -1716,7 +1716,7 @@ intspanset_shift(const SpanSet *ss, int shift)
  * @csqlfn #Numspanset_scale()
  */
 SpanSet *
-intspanset_scale(const SpanSet *ss, int width)
+intspanset_scale(const SpanSet *ss, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -1732,7 +1732,7 @@ intspanset_scale(const SpanSet *ss, int width)
  * @csqlfn #Numspanset_shift_scale()
  */
 SpanSet *
-intspanset_shift_scale(const SpanSet *ss, int shift, int width)
+intspanset_shift_scale(const SpanSet *ss, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPANSET(ss, NULL);
@@ -2338,7 +2338,7 @@ spanset_hash_extended(const SpanSet *ss, uint64 seed)
  * @param[out] size Number of bytes of the key
  * @see #spanset_sortkey
  */
-uint8_t *
+uint8 *
 spanset_sortkey_intl(const SpanSet *ss, size_t *size)
 {
   assert(ss); assert(size); assert(datum_sortkey_size(ss->basetype) > 0);
@@ -2360,7 +2360,7 @@ spanset_sortkey_intl(const SpanSet *ss, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 spanset_sortkey(const SpanSet *ss, size_t *size)
 {
   /* Ensure the validity of the arguments */

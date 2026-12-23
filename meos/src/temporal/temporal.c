@@ -688,6 +688,7 @@ const GSERIALIZED *
 temporal_geom_p(const Temporal *temp)
 {
   assert(temp);
+  (void) temp;
 #if RGEO
   if (temp->temptype == T_TRGEOMETRY)
     return trgeometry_geom_p(temp);
@@ -1222,7 +1223,7 @@ tbool_from_base_temp(bool b, const Temporal *temp)
  * @param[in] temp Temporal value
  */
 Temporal *
-tint_from_base_temp(int i, const Temporal *temp)
+tint_from_base_temp(int32 i, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); 
@@ -2557,7 +2558,7 @@ temporal_shift_scale_time(const Temporal *temp, const Interval *shift,
  * @param[in] shift Value for shifting the temporal value
  */
 Temporal *
-tint_shift_value(const Temporal *temp, int shift)
+tint_shift_value(const Temporal *temp, int32 shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -2605,7 +2606,7 @@ tfloat_shift_value(const Temporal *temp, double shift)
  * @csqlfn #Tnumber_scale_value()
  */
 Temporal *
-tint_scale_value(const Temporal *temp, int width)
+tint_scale_value(const Temporal *temp, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -2655,7 +2656,7 @@ tfloat_scale_value(const Temporal *temp, double width)
  * @csqlfn #Tnumber_shift_scale_value()
  */
 Temporal *
-tint_shift_scale_value(const Temporal *temp, int shift, int width)
+tint_shift_scale_value(const Temporal *temp, int32 shift, int32 width)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -3970,7 +3971,7 @@ tbool_unnest(const Temporal *temp, bool **values, int *count)
  * @param[in] temp Temporal value
  * @param[out] count Number of values in the output array
  */
-int *
+int32 *
 tint_values(const Temporal *temp, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -3998,7 +3999,7 @@ tint_values(const Temporal *temp, int *count)
  * @csqlfn #Temporal_unnest()
  */
 SpanSet **
-tint_unnest(const Temporal *temp, int **values, int *count)
+tint_unnest(const Temporal *temp, int32 **values, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -4207,7 +4208,7 @@ tbool_start_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_start_value()
  */
-int
+int32
 tint_start_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4283,7 +4284,7 @@ tbool_end_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_end_value()
  */
-int
+int32
 tint_end_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4345,7 +4346,7 @@ ttext_end_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_min_value()
  */
-int
+int32
 tint_min_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4407,7 +4408,7 @@ ttext_min_value(const Temporal *temp)
  * @errval INT_MAX
  * @csqlfn #Temporal_max_value()
  */
-int
+int32
 tint_max_value(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
@@ -4491,7 +4492,7 @@ tbool_value_n(const Temporal *temp, int n, bool *result)
  * @csqlfn #Temporal_value_n()
  */
 bool
-tint_value_n(const Temporal *temp, int n, int *result)
+tint_value_n(const Temporal *temp, int n, int32 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, false); VALIDATE_NOT_NULL(result, false);
@@ -4511,7 +4512,7 @@ tint_value_n(const Temporal *temp, int n, int *result)
  * @csqlfn #Temporal_value_n()
  */
 bool
-tbigint_value_n(const Temporal *temp, int64 n, int64 *result)
+tbigint_value_n(const Temporal *temp, int n, int64 *result)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, false); VALIDATE_NOT_NULL(result, false);
@@ -5048,6 +5049,7 @@ temporal_stops(const Temporal *temp, double maxdist,
  * @ingroup meos_temporal_accessor
  * @brief Return the integral (area under the curve) of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_integral()
  */
@@ -5078,6 +5080,7 @@ tnumber_integral(const Temporal *temp)
  * @ingroup meos_temporal_accessor
  * @brief Return the time-weighted average of a temporal number
  * @param[in] temp Temporal value
+ * @note Every double is an answer, so an error is read from #meos_errno
  * @errval DBL_MAX
  * @csqlfn #Tnumber_twavg()
  */
@@ -5580,6 +5583,7 @@ temporal_bbox_sortkey_put(const bboxunion *box, MeosType bboxtype,
  * @param[in] inst Temporal instant
  * @param[out] out Buffer @nullable
  * @return The number of bytes of the key
+ * @errval 0
  */
 static size_t
 tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
@@ -5587,12 +5591,15 @@ tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
   Datum value = tinstant_value_p(inst);
   MeosType basetype = temptype_basetype(inst->temptype);
   size_t tsize = datum_sortkey_size(T_TIMESTAMPTZ);
+  size_t vsize = datum_sortkey_len(value, basetype);
+  if (! vsize)
+    return 0;
   if (out)
   {
     datum_sortkey_put(TimestampTzGetDatum(inst->t), T_TIMESTAMPTZ, out);
     datum_sortkey_put(value, basetype, out + tsize);
   }
-  return tsize + datum_sortkey_len(value, basetype);
+  return tsize + vsize;
 }
 
 /**
@@ -5620,6 +5627,7 @@ tinstant_sortkey_put(const TInstant *inst, uint8_t *out)
  * @param[in] temp Temporal value
  * @param[out] out Buffer @nullable
  * @return The number of bytes of the key
+ * @errval 0
  */
 static size_t
 temporal_sortkey_put(const Temporal *temp, uint8_t *out)
@@ -5649,24 +5657,37 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
   const GSERIALIZED *geom = temporal_geom_p(temp);
   if (geom)
   {
+    size_t n = geo_sortkey_size(geom);
+    if (! n)
+      return 0;
     if (out)
       geo_sortkey_put(geom, out + result);
-    result += geo_sortkey_size(geom);
+    result += n;
   }
 
   const Temporal *utemp = temporal_unwrapped(temp);
   switch (utemp->subtype)
   {
     case TINSTANT:
-      result += tinstant_sortkey_put((const TInstant *) utemp,
+    {
+      size_t n = tinstant_sortkey_put((const TInstant *) utemp,
         out ? out + result : NULL);
+      if (! n)
+        return 0;
+      result += n;
       break;
+    }
     case TSEQUENCE:
     {
       const TSequence *seq = (const TSequence *) utemp;
       for (int i = 0; i < seq->count; i++)
-        result += tinstant_sortkey_put(TSEQUENCE_INST_N(seq, i),
+      {
+        size_t n = tinstant_sortkey_put(TSEQUENCE_INST_N(seq, i),
           out ? out + result : NULL);
+        if (! n)
+          return 0;
+        result += n;
+      }
       break;
     }
     default: /* TSEQUENCESET */
@@ -5676,8 +5697,13 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
       {
         const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
         for (int j = 0; j < seq->count; j++)
-          result += tinstant_sortkey_put(TSEQUENCE_INST_N(seq, j),
+        {
+          size_t n = tinstant_sortkey_put(TSEQUENCE_INST_N(seq, j),
             out ? out + result : NULL);
+          if (! n)
+            return 0;
+          result += n;
+        }
       }
     }
   }
@@ -5710,13 +5736,16 @@ temporal_sortkey_put(const Temporal *temp, uint8_t *out)
  * when #temporal_eq holds; #temporal_sortkey_put states the fields of the key
  * @param[in] temp Temporal value
  * @param[out] size Number of bytes of the key
+ * @errval NULL
  * @see #temporal_sortkey
  */
-uint8_t *
+uint8 *
 temporal_sortkey_intl(const Temporal *temp, size_t *size)
 {
   assert(temp); assert(size); assert(temporal_sortkey_type(temp->temptype));
   *size = temporal_sortkey_put(temp, NULL);
+  if (! *size)
+    return NULL;
   uint8_t *result = palloc(*size);
   temporal_sortkey_put(temp, result);
   return result;
@@ -5735,7 +5764,7 @@ temporal_sortkey_intl(const Temporal *temp, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 temporal_sortkey(const Temporal *temp, size_t *size)
 {
   /* Ensure the validity of the arguments */

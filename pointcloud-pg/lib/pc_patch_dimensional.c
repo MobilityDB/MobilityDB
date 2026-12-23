@@ -284,6 +284,36 @@ PCPATCH *pc_patch_dimensional_from_wkb(const PCSCHEMA *schema,
   npoints = wkb_get_npoints(wkb);
   ndims = schema->ndims;
 
+  /* Each dimension holds its compression byte, its size and its bytes, which
+   * hold what the compression reads for the points, and the dimensions end
+   * the WKB, so that no bytes are read beyond it */
+  buf = wkb + hdrsz;
+  for (i = 0; i < ndims; i++)
+  {
+    size_t off = buf - wkb;
+    size_t dimsize;
+    if (wkbsize < off || wkbsize - off < 1 + 4)
+    {
+      pcerror("%s: dimension %d is truncated", __func__, i);
+      return NULL;
+    }
+    dimsize = (uint32_t)wkb_get_int32(buf + 1, swap_endian);
+    if (dimsize > wkbsize - off - 1 - 4 ||
+        !pc_bytes_wkb_valid(buf + 1 + 4, dimsize, buf[0],
+                            schema->dims[i]->size, npoints,
+                            swap_endian))
+    {
+      pcerror("%s: invalid dimension %d", __func__, i);
+      return NULL;
+    }
+    buf += 1 + 4 + dimsize;
+  }
+  if ((size_t)(buf - wkb) != wkbsize)
+  {
+    pcerror("%s: trailing bytes after the dimensions", __func__);
+    return NULL;
+  }
+
   patch = pcalloc(sizeof(PCPATCH_DIMENSIONAL));
   patch->type = PC_DIMENSIONAL;
   patch->readonly = PC_FALSE;

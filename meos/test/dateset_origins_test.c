@@ -37,7 +37,9 @@
  * America/New_York (-05 and -04), in UTC, and at a fixed offset, where the
  * origin of a change day is not the local midnight; it checks that a day
  * beyond the timestamps and a time zone that is not known answer NULL with
- * one error under a handler that returns.
+ * one error under a handler that returns. It then reads the instants at which
+ * the clock reads a local time on the same days, each the answer of
+ * PostgreSQL 18 to `(date + interval) AT TIME ZONE zone`.
  */
 
 #include <stdio.h>
@@ -45,6 +47,7 @@
 #include <string.h>
 #include <meos.h>
 #include <pg_text.h>
+#include <pg_timestamp.h>
 
 /* A handler of a host: it counts the errors */
 static int errors = 0;
@@ -80,6 +83,32 @@ check(const char *dates, const char *zone, const char *expected)
   meos_errno_reset();
 }
 
+static void
+check_local(const char *dates, const char *zone, const char *local,
+  const char *expected)
+{
+  cases++;
+  Set *s = dateset_in(dates);
+  text *z = cstring_to_text(zone);
+  Interval *l = local ? interval_in(local, -1) : NULL;
+  Set *res = dateset_origins_interval(s, z, l);
+  size_t size;
+  char *out = res ? set_out(res, 15, &size) : NULL;
+  bool ok = expected ?
+    (res && errors == 0 && strcmp(out, expected) == 0) :
+    (! res && errors == 1 && meos_errno() != 0);
+  if (! ok)
+  {
+    printf("  dateset_origins_interval(%s, %s, %s): %s, %d error(s)\n"
+      "  expected %s\n", dates, zone, local ? local : "NULL",
+      out ? out : "NULL", errors, expected ? expected : "NULL");
+    failures++;
+  }
+  free(s); free(z); free(l); free(res); free(out);
+  errors = 0;
+  meos_errno_reset();
+}
+
 int
 main(void)
 {
@@ -105,6 +134,34 @@ main(void)
   /* A day beyond the timestamps and a time zone that is not known */
   check("{2026-07-15, 300000-01-01}", "Europe/Zurich", NULL);
   check("{2026-07-15}", "Not/AZone", NULL);
+
+  /* Spring change on 2026-03-29: 02:30 is skipped and read with the offset
+   * of winter */
+  check_local("{2026-03-28, 2026-03-29, 2026-03-30}", "Europe/Zurich",
+    "02:30", "{\"2026-03-28 01:30:00+00\", \"2026-03-29 01:30:00+00\", "
+    "\"2026-03-30 00:30:00+00\"}");
+  /* Autumn change on 2026-10-25: 02:30 is read twice and read with the
+   * offset of winter */
+  check_local("{2026-10-24, 2026-10-25, 2026-10-26}", "Europe/Zurich",
+    "02:30", "{\"2026-10-24 00:30:00+00\", \"2026-10-25 01:30:00+00\", "
+    "\"2026-10-26 01:30:00+00\"}");
+  /* A time past 24:00 falls on the next day, a negative one on the day
+   * before */
+  check_local("{2026-07-15}", "Europe/Zurich", "25:10",
+    "{\"2026-07-15 23:10:00+00\"}");
+  check_local("{2026-07-15}", "UTC", "-01:00",
+    "{\"2026-07-14 23:00:00+00\"}");
+  check_local("{2026-07-15}", "America/New_York", "08:00",
+    "{\"2026-07-15 12:00:00+00\"}");
+  check_local("{2026-07-15}", "+05", "08:00", "{\"2026-07-15 13:00:00+00\"}");
+  /* An interval of months reads two days as one instant */
+  check_local("{2026-01-30, 2026-01-31}", "UTC", "1 month",
+    "{\"2026-02-28 00:00:00+00\"}");
+  /* A day beyond the timestamps, a time zone that is not known and no local
+   * time */
+  check_local("{2026-07-15, 300000-01-01}", "Europe/Zurich", "08:00", NULL);
+  check_local("{2026-07-15}", "Not/AZone", "08:00", NULL);
+  check_local("{2026-07-15}", "Europe/Zurich", NULL, NULL);
 
   printf("%d of %d case(s) failed\n", failures, cases);
   meos_finalize();

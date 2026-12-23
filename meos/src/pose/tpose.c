@@ -47,6 +47,7 @@
 #include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/spanset.h"
+#include "temporal/tsequence.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -112,32 +113,25 @@ ensure_valid_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Return 1 or 0 if a temporal pose segment intersects a pose during the
- * period defined by the output timestamps, return 0 otherwise
+ * @brief Return 1 if a temporal pose segment takes a pose strictly inside its
+ * period, at the microsecond nearest to the instant it takes it, return 0
+ * otherwise
+ * @details A segment meets a value as it meets the segment standing still at
+ * that value (#tposesegm_intersection), decided exactly: the nearest
+ * microsecond, a tie going to the even timestamp, and an instant whose
+ * nearest microsecond is a bound belonging to the bound. The base values are
+ * those of a temporal pose or of a temporal rigid geometry
  * @param[in] start,end Base values defining the segment
  * @param[in] value Base value
- * @param[in] lower,upper Timestamps defining the segments
- * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
+ * @param[in] lower,upper Timestamps defining the segment
+ * @param[out] t1,t2 Timestamps defining the resulting period, equal
  */
 int
 tposesegm_intersection_value(Datum start, Datum end, Datum value,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
-  assert(lower < upper); assert(t1); assert(t2);
-  const Pose *pose1 = DatumGetPoseP(start);
-  const Pose *pose2 = DatumGetPoseP(end);
-  const Pose *pose = DatumGetPoseP(value);
-  /* Locate the value in the segment accounting for both position and
-   * rotation; this handles the case where pose1 and pose2 share the same
-   * point but differ in rotation. */
-  long double fraction = posesegm_locate(pose1, pose2, pose);
-  if (fraction < 0.0)
-    return 0;
-  double duration = (double) (upper - lower);
-  *t1 = lower + (TimestampTz) (duration * (double) fraction);
-  if (t2)
-    *t2 = *t1;
-  return 1;
+  return tposesegm_intersection(start, end, value, value, lower, upper, t1,
+    t2);
 }
 
 /**
@@ -147,25 +141,23 @@ tposesegm_intersection_value(Datum start, Datum end, Datum value,
  * @param[in] start2,end2 Temporal instants defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
  * @param[out] t1,t2 Timestamps defining the resulting period, may be equal
- * @note The candidate instant is derived from the position component by
- * delegating to #tgeompointsegm_intersection; the lifting infrastructure
- * verifies full pose equality (position + rotation) at the returned
- * timestamp.
+ * @details Two pose segments meet where their positions and their
+ * orientations are one, decided exactly and dated at the microsecond nearest
+ * to it, the angles of 2D poses and the rotations of 3D poses
+ * (#posesegms_meet), so the lifting reads the one pose they take there
+ * (#tsegment_meet_decided)
  */
 int
 tposesegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
   TimestampTz lower, TimestampTz upper, TimestampTz *t1, TimestampTz *t2)
 {
   assert(lower < upper); assert(t1); assert(t2);
-  GSERIALIZED *gs1 = pose_to_point(DatumGetPoseP(start1));
-  GSERIALIZED *gs2 = pose_to_point(DatumGetPoseP(end1));
-  GSERIALIZED *gs3 = pose_to_point(DatumGetPoseP(start2));
-  GSERIALIZED *gs4 = pose_to_point(DatumGetPoseP(end2));
-  int result = tgeompointsegm_intersection(PointerGetDatum(gs1),
-    PointerGetDatum(gs2), PointerGetDatum(gs3), PointerGetDatum(gs4),
-    lower, upper, t1, t2);
-  pfree(gs1); pfree(gs2); pfree(gs3); pfree(gs4);
-  return result;
+  const Pose *p1 = DatumGetPoseP(start1), *p2 = DatumGetPoseP(end1),
+    *p3 = DatumGetPoseP(start2), *p4 = DatumGetPoseP(end2);
+  if (! posesegms_meet(&p1, &p2, &p3, &p4, 1, lower, upper, t1))
+    return 0;
+  *t2 = *t1;
+  return 1;
 }
 
 /*****************************************************************************
@@ -1043,10 +1035,10 @@ tposeseqset_angular_speed(const TSequenceSet *ss)
  * @brief Return the angular speed of a temporal pose (radians per unit
  * time) as a step-interpolated temporal float
  * @details For 2D poses this is the per-segment shortest-arc theta delta
- * divided by the segment duration. For 3D poses this is the SLERP arc
- * angle @p 2 · acos(|q1 · q2|) divided by the segment duration; SLERP is
- * by construction constant-angular-velocity over a segment so the
- * resulting tfloat is step-interpolated.
+ * divided by the segment duration. For 3D poses this is the angle by which
+ * the segment turns (#pose_angular_distance) divided by the segment
+ * duration; a segment turns about one axis at one rate, so the resulting
+ * tfloat is step-interpolated.
  * @param[in] temp Temporal pose with linear interpolation
  * @note An instantaneous tpose spans no duration to turn over, so it has no
  * angular speed and the answer is NULL

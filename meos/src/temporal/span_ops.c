@@ -117,7 +117,7 @@ span_max_value(Datum l, Datum r, MeosType type)
  * @csqlfn #Contains_span_value()
  */
 bool
-contains_span_int(const Span *s, int i)
+contains_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -298,7 +298,7 @@ contained_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Contained_value_span()
  */
 bool
-contained_int_span(int i, const Span *s)
+contained_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -496,7 +496,7 @@ adjacent_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Adjacent_span_value()
  */
 bool
-adjacent_span_int(const Span *s, int i)
+adjacent_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -573,7 +573,7 @@ adjacent_span_timestamptz(const Span *s, TimestampTz t)
  * @csqlfn #Adjacent_value_span()
  */
 bool
-adjacent_int_span(int i, const Span *s)
+adjacent_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -764,7 +764,7 @@ lfnadj_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Left_value_span()
  */
 bool
-left_int_span(int i, const Span *s)
+left_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -843,7 +843,7 @@ before_timestamptz_span(TimestampTz t, const Span *s)
  * @csqlfn #Left_span_value()
  */
 bool
-left_span_int(const Span *s, int i)
+left_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -975,7 +975,7 @@ right_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Right_value_span()
  */
 bool
-right_int_span(int i, const Span *s)
+right_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1054,7 +1054,7 @@ after_timestamptz_span(TimestampTz t, const Span *s)
  * @csqlfn #Right_span_value()
  */
 bool
-right_span_int(const Span *s, int i)
+right_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1197,7 +1197,7 @@ overleft_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Overleft_value_span()
  */
 bool
-overleft_int_span(int i, const Span *s)
+overleft_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1276,7 +1276,7 @@ overbefore_timestamptz_span(TimestampTz t, const Span *s)
  * @csqlfn #Overleft_span_value()
  */
 bool
-overleft_span_int(const Span *s, int i)
+overleft_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1415,7 +1415,7 @@ overright_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Overright_value_span()
  */
 bool
-overright_int_span(int i, const Span *s)
+overright_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1494,7 +1494,7 @@ overafter_timestamptz_span(TimestampTz t, const Span *s)
  * @csqlfn #Overright_span_value()
  */
 bool
-overright_span_int(const Span *s, int i)
+overright_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, false);
@@ -1674,7 +1674,7 @@ union_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Union_span_value()
  */
 SpanSet *
-union_span_int(const Span *s, int i)
+union_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -1689,7 +1689,7 @@ union_span_int(const Span *s, int i)
  * @csqlfn #Union_value_span()
  */
 SpanSet *
-union_int_span(int i, const Span *s)
+union_int_span(int32 i, const Span *s)
 {
   return union_span_int(s, i);
 }
@@ -1894,7 +1894,7 @@ intersection_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Intersection_span_value()
  */
 Span *
-intersection_span_int(const Span *s, int i)
+intersection_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -1909,7 +1909,7 @@ intersection_span_int(const Span *s, int i)
  * @csqlfn #Intersection_value_span()
  */
 Span *
-intersection_int_span(int i, const Span *s)
+intersection_int_span(int32 i, const Span *s)
 {
   return intersection_span_int(s, i);
 }
@@ -2210,7 +2210,7 @@ minus_span_span(const Span *s1, const Span *s2)
  * @csqlfn #Minus_value_span()
  */
 SpanSet *
-minus_int_span(int i, const Span *s)
+minus_int_span(int32 i, const Span *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -2289,7 +2289,7 @@ minus_timestamptz_span(TimestampTz t, const Span *s)
  * @csqlfn #Minus_span_value()
  */
 SpanSet *
-minus_span_int(const Span *s, int i)
+minus_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, NULL);
@@ -2653,8 +2653,8 @@ distance_span_span_double(const Span *s1, const Span *s2)
  * @errval -1
  * @csqlfn #Distance_span_value() #Distance_value_span()
  */
-int
-distance_span_int(const Span *s, int i)
+int32
+distance_span_int(const Span *s, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_INTSPAN(s, -1);
@@ -2737,7 +2737,7 @@ distance_span_timestamptz(const Span *s, TimestampTz t)
  * @errval -1
  * @csqlfn #Distance_span_span()
  */
-int
+int32
 distance_intspan_intspan(const Span *s1, const Span *s2)
 {
   /* Ensure the validity of the arguments */

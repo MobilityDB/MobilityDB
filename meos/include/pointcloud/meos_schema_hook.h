@@ -113,7 +113,7 @@ extern meos_pc_parse_xml_fn_t meos_pc_parse_xml_fn;
  * here needs the schema, and with no facility to resolve one there is
  * nothing to report but the absence.
  */
-extern PCSCHEMA *meos_pc_schema(uint32_t pcid);
+extern PCSCHEMA *meos_pc_schema(uint32 pcid);
 
 /**
  * @brief Resolve a parsed PCSCHEMA by pcid, answering @p NULL on a miss
@@ -138,7 +138,7 @@ extern PCSCHEMA *meos_pc_schema_lookup(uint32_t pcid);
  * they intend to use; PG backends typically don't need to call it
  * directly — the hook impl handles registration.
  */
-extern void meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema);
+extern void meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema);
 
 /**
  * @brief Variant of @ref meos_pc_schema_register that also caches the
@@ -151,7 +151,7 @@ extern void meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema);
  * @p xml_text to register a parse-only entry — equivalent to
  * @ref meos_pc_schema_register.
  */
-extern void meos_pc_schema_register_xml(uint32_t pcid, PCSCHEMA *schema,
+extern void meos_pc_schema_register_xml(uint32 pcid, PCSCHEMA *schema,
   const char *xml_text);
 
 /**
@@ -172,17 +172,21 @@ extern void meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
  * Callers must NOT free the returned pointer — it is owned by the
  * cache.
  */
-extern const char *meos_pc_schema_xml(uint32_t pcid);
+extern const char *meos_pc_schema_xml(uint32 pcid);
 
 /**
- * @brief Drop every entry from the MEOS schema cache.
- *
- * Does NOT free the cached PCSCHEMA values themselves — they belong
- * to whoever passed them in (the PG hook caller pallocs into
- * CacheMemoryContext; standalone callers track lifetime via their
- * own allocator).  Call when shutting MEOS down or when invalidating
- * after a schema change.
+ * @brief Drop every schema the program registered as its dimensions and
+ * free every entry of the schema cache of this thread, the cache owning the
+ * PCSCHEMA values it holds. Every other thread drops the schemas registered
+ * as their dimensions at its next lookup.
  */
 extern void meos_pc_schema_clear(void);
+
+/**
+ * @brief Free every entry of the schema cache of this thread, which
+ * #meos_finalize calls; the schemas registered as their dimensions stay for
+ * every thread.
+ */
+extern void pcschema_destroy_cache(void);
 
 #endif /* __MEOS_SCHEMA_HOOK_H__ */

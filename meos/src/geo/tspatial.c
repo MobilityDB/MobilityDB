@@ -287,8 +287,8 @@ spatialset_as_ewkt(const Set *s, int maxdd, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Spatialset_as_ewkb()
  */
-uint8_t *
-spatialset_as_ewkb(const Set *s, uint8_t variant, size_t *size_out)
+uint8 *
+spatialset_as_ewkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -307,7 +307,7 @@ spatialset_as_ewkb(const Set *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Spatialset_as_hexewkb()
  */
 char *
-spatialset_as_hexewkb(const Set *s, uint8_t variant, size_t *size_out)
+spatialset_as_hexewkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -459,8 +459,8 @@ tspatial_as_ewkt(const Temporal *temp, int maxdd, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Tspatial_as_ewkb()
  */
-uint8_t *
-tspatial_as_ewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+uint8 *
+tspatial_as_ewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -479,7 +479,7 @@ tspatial_as_ewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
  * @csqlfn #Tspatial_as_hexewkb()
  */
 char *
-tspatial_as_hexewkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+tspatial_as_hexewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSPATIAL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -716,8 +716,9 @@ distance_spatialset_value(const Set *s, Datum value, bool spheroid)
   assert(s); assert(type_bboxtype(s->settype) == T_STBOX);
   STBox box1, box2;
   spatialset_set_stbox(s, &box1);
+  /* A value with no box, an empty geometry, has no distance */
   if (! spatial_set_stbox(value, s->basetype, &box2))
-    return Float8GetDatum(DBL_MAX);
+    return Float8GetDatum(-1.0);
   return Float8GetDatum(nad_stbox_stbox(&box1, &box2, spheroid));
 }
 

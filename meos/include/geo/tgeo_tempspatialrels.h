@@ -61,7 +61,7 @@ typedef enum
 
 /*****************************************************************************/
 
-extern bool geo_is_one_point(const GSERIALIZED *gs);
+extern int geo_is_one_point(const GSERIALIZED *gs);
 extern bool tgeo_tgeo_moving_point(const Temporal *temp1,
   const Temporal *temp2);
 extern Temporal *tspatialrel_tgeo_tpoint_stretch(const Temporal *temp1,

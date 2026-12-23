@@ -330,7 +330,7 @@ stbox_as_text(const STBox *bbox, int maxdd, size_t *size_out)
  * @csqlfn #Stbox_recv(), #Stbox_from_wkb()
  */
 STBox *
-stbox_from_wkb(const uint8_t *wkb, size_t size)
+stbox_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -364,8 +364,8 @@ stbox_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Stbox_send(), #Stbox_as_wkb()
  */
-uint8_t *
-stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+stbox_as_wkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -382,7 +382,7 @@ stbox_as_wkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Stbox_as_hexwkb()
  */
 char *
-stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+stbox_as_hexwkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -400,8 +400,8 @@ stbox_as_hexwkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Stbox_as_ewkb()
  */
-uint8_t *
-stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+stbox_as_ewkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -420,7 +420,7 @@ stbox_as_ewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Stbox_as_hexewkb()
  */
 char *
-stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
+stbox_as_hexewkb(const STBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -447,7 +447,7 @@ stbox_as_hexewkb(const STBox *bbox, uint8_t variant, size_t *size_out)
  *   #Geodstbox_constructor_z(), #Geodstbox_constructor_zt()
  */
 STBox *
-stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
+stbox_make(bool hasx, bool hasz, bool geodetic, int32 srid, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax,
   const Span *s)
 {
@@ -483,7 +483,7 @@ stbox_make(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
  * @note This function is equivalent to #stbox_make without memory allocation
  */
 void
-stbox_set(bool hasx, bool hasz, bool geodetic, int32_t srid, double xmin,
+stbox_set(bool hasx, bool hasz, bool geodetic, int32 srid, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax,
   const Span *s, STBox *result)
 {
@@ -553,7 +553,11 @@ geo_timestamptz_to_stbox(const GSERIALIZED *gs, TimestampTz t)
     return NULL;
 
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t), true, true,
     T_TIMESTAMPTZ, T_TSTZSPAN, &result->period);
   MEOS_FLAGS_SET_T(result->flags, true);
@@ -577,7 +581,11 @@ geo_tstzspan_to_stbox(const GSERIALIZED *gs, const Span *s)
     return NULL;
 
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   memcpy(&result->period, s, sizeof(Span));
   MEOS_FLAGS_SET_T(result->flags, true);
   return result;
@@ -819,7 +827,7 @@ stbox_to_tstzspan(const STBox *bbox)
  * @param[out] result Spatiotemporal box
  */
 void
-gbox_set_stbox(const GBOX *bbox, int32_t srid, STBox *result)
+gbox_set_stbox(const GBOX *bbox, int32 srid, STBox *result)
 {
   assert(bbox);
   bool hasz = (bool) FLAGS_GET_Z(bbox->flags);
@@ -975,16 +983,19 @@ lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
  * (#lwgeom_extend_lonlat_box)
  * @param[in] gs Geometry/geography
  * @param[out] result Spatiotemporal box
+ * @return False for an empty geometry, and with the error set for a geometry
+ * that cannot be read
  */
 bool
 geo_set_stbox(const GSERIALIZED *gs, STBox *result)
 {
   assert(gs); assert(result);
+  /* Note: zero-fill is required here, just as in heap tuples, and is made
+   * first so that a refused geometry leaves a box that can be read */
+  memset(result, 0, sizeof(STBox));
   if (gserialized_is_empty(gs))
     return false;
 
-  /* Note: zero-fill is required here, just as in heap tuples */
-  memset(result, 0, sizeof(STBox));
   bool hasz = (bool) FLAGS_GET_Z(gs->gflags);
   bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
   result->srid = gserialized_get_srid(gs);
@@ -996,7 +1007,7 @@ geo_set_stbox(const GSERIALIZED *gs, STBox *result)
   /* Short-circuit the case where the geometry/geography is a point */
   if (gserialized_get_type(gs) == POINTTYPE)
   {
-    double x, y, z;
+    double x, y, z = 0.0;
     point_get_coords(gs, hasz, &x, &y, &z);
     result->xmin = result->xmax = x;
     result->ymin = result->ymax = y;
@@ -1007,6 +1018,8 @@ geo_set_stbox(const GSERIALIZED *gs, STBox *result)
 
   /* General case for arbitrary geometry/geography */
   LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
   GBOX gbox;
   memset(&gbox, 0, sizeof(GBOX));
   /* We are sure that the geometry/geography is not empty
@@ -1041,7 +1054,11 @@ geo_stbox(const GSERIALIZED *gs)
   /* Ensure the validity of the arguments */
   assert(gs); assert(! gserialized_is_empty(gs));
   STBox *result = palloc(sizeof(STBox));
-  geo_set_stbox(gs, result);
+  if (! geo_set_stbox(gs, result))
+  {
+    pfree(result);
+    return NULL;
+  }
   return result;
 }
 
@@ -1693,16 +1710,17 @@ geodstbox_perimeter(const STBox *box, const SPHEROID *sph, bool spheroid)
  * ellipsoid of its SRID or the sphere of its mean radius (#geodstbox_area)
  * @param[in] spheroid True for the ellipsoid of the SRID of a geodetic box,
  * false for its sphere, read for geodetic boxes only
- * @errval DBL_MAX
+ * @note An area is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_area()
  */
 double
 stbox_area(const STBox *bbox, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags))
-    return DBL_MAX;
+    return -1.0;
 
   if (! MEOS_FLAGS_GET_GEODETIC(bbox->flags))
   {
@@ -1714,12 +1732,12 @@ stbox_area(const STBox *bbox, bool spheroid)
     double result = (isfinite(dx) && isfinite(dy)) ? dx * dy :
       4.0 * ((bbox->xmax / 2.0 - bbox->xmin / 2.0) *
         (bbox->ymax / 2.0 - bbox->ymin / 2.0));
-    return ensure_finite_result(result) ? result : DBL_MAX;
+    return ensure_finite_result(result) ? result : -1.0;
   }
 
   SPHEROID s;
   if (! geodstbox_spheroid(bbox, &s))
-    return DBL_MAX;
+    return -1.0;
   return geodstbox_area(bbox->xmin, bbox->xmax, bbox->ymin, bbox->ymax, &s,
     spheroid);
 }
@@ -1728,17 +1746,18 @@ stbox_area(const STBox *bbox, bool spheroid)
  * @ingroup meos_geo_box_accessor
  * @brief Return the volume of a 3D spatiotemporal box
  * @param[in] bbox Spatiotemporal box
- * @errval DBL_MAX
+ * @note A volume is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_volume()
  */
 double
 stbox_volume(const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags) ||
       ! ensure_has_Z(T_STBOX, bbox->flags) || ! ensure_not_geodetic(bbox->flags))
-    return DBL_MAX;
+    return -1.0;
   /* The halves of the bounds where an extent exceeds the largest double, as
    * #stbox_area reads them */
   double dx = bbox->xmax - bbox->xmin, dy = bbox->ymax - bbox->ymin,
@@ -1748,7 +1767,7 @@ stbox_volume(const STBox *bbox)
     8.0 * ((bbox->xmax / 2.0 - bbox->xmin / 2.0) *
       (bbox->ymax / 2.0 - bbox->ymin / 2.0) *
       (bbox->zmax / 2.0 - bbox->zmin / 2.0));
-  return ensure_finite_result(result) ? result : DBL_MAX;
+  return ensure_finite_result(result) ? result : -1.0;
 }
 
 /**
@@ -1757,22 +1776,23 @@ stbox_volume(const STBox *bbox)
  * @param[in] bbox Spatiotemporal box
  * @param[in] spheroid When true, the calculation uses the WGS 84 spheroid,
  * otherwise it uses a faster spherical calculation
- * @errval DBL_MAX
+ * @note A perimeter is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Stbox_perimeter()
  */
 double
 stbox_perimeter(const STBox *bbox, bool spheroid)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(bbox, DBL_MAX); 
+  VALIDATE_NOT_NULL(bbox, -1.0); 
   if (! ensure_has_X(T_STBOX, bbox->flags))
-    return DBL_MAX;
+    return -1.0;
 
   if (MEOS_FLAGS_GET_GEODETIC(bbox->flags))
   {
     SPHEROID s;
     if (! geodstbox_spheroid(bbox, &s))
-      return DBL_MAX;
+      return -1.0;
     return geodstbox_perimeter(bbox, &s, spheroid);
   }
   GSERIALIZED *geo = stbox_geo(bbox);
@@ -2058,9 +2078,10 @@ stbox_expand_time(const STBox *bbox, const Interval *interv)
  * @ingroup meos_geo_box_srid
  * @brief Return the SRID of a spatiotemporal box
  * @param[in] bbox Spatiotemporal box
+ * @errval SRID_INVALID
  * @csqlfn #Stbox_srid()
  */
-int32_t
+int32
 stbox_srid(const STBox *bbox)
 {
   /* Ensure the validity of the arguments */
@@ -2080,7 +2101,7 @@ stbox_srid(const STBox *bbox)
  * @csqlfn #Stbox_set_srid()
  */
 STBox *
-stbox_set_srid(const STBox *bbox, int32_t srid)
+stbox_set_srid(const STBox *bbox, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
@@ -2155,7 +2176,7 @@ stbox_transf_pj(const STBox *box, int32_t srid_to, const LWPROJ *pj)
  * @csqlfn #Stbox_transform()
  */
 STBox *
-stbox_transform(const STBox *bbox, int32_t srid_to)
+stbox_transform(const STBox *bbox, int32 srid_to)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
@@ -2187,7 +2208,7 @@ stbox_transform(const STBox *bbox, int32_t srid_to)
  */
 STBox *
 stbox_transform_pipeline(const STBox *bbox, const char *pipelinestr,
-  int32_t srid, bool is_forward)
+  int32 srid, bool is_forward)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -4171,7 +4192,7 @@ stbox_sortkey_put(const STBox *box, uint8_t *out)
  * @param[out] size Number of bytes of the key
  * @see #stbox_sortkey
  */
-uint8_t *
+uint8 *
 stbox_sortkey_intl(const STBox *bbox, size_t *size)
 {
   assert(bbox); assert(size);
@@ -4189,7 +4210,7 @@ stbox_sortkey_intl(const STBox *bbox, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 stbox_sortkey(const STBox *bbox, size_t *size)
 {
   /* Ensure the validity of the arguments */

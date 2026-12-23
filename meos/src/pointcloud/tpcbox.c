@@ -100,7 +100,7 @@ tpcbox_pcid_is_same(const TPCBox *box1, const TPCBox *box2)
  * #ensure_valid_tpcbox_tpcbox is what lets a box holding no coordinates meet a
  * box of any schema.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);
@@ -117,7 +117,7 @@ ensure_same_pcid_tpcbox(const TPCBox *box1, const TPCBox *box2)
  * @note The reference systems are compared as they are stated, which is the
  * same strict equality #ensure_same_srid applies to the spatiotemporal box.
  */
-static bool
+pg_nodiscard static bool
 ensure_same_srid_tpcbox(const TPCBox *box1, const TPCBox *box2)
 {
   assert(box1); assert(box2);
@@ -523,7 +523,7 @@ tpcbox_wkt_out(const TPCBox *box, bool extended, int maxdd, size_t *size_out)
  * @csqlfn #Tpcbox_recv(), #Tpcbox_from_wkb()
  */
 TPCBox *
-tpcbox_from_wkb(const uint8_t *wkb, size_t size)
+tpcbox_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -557,8 +557,8 @@ tpcbox_from_hexwkb(const char *hexwkb)
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_send(), #Tpcbox_as_wkb()
  */
-uint8_t *
-tpcbox_as_wkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+tpcbox_as_wkb(const TPCBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -576,7 +576,7 @@ tpcbox_as_wkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Tpcbox_as_hexwkb()
  */
 char *
-tpcbox_as_hexwkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
+tpcbox_as_hexwkb(const TPCBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -594,8 +594,8 @@ tpcbox_as_hexwkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Tpcbox_as_ewkb()
  */
-uint8_t *
-tpcbox_as_ewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+tpcbox_as_ewkb(const TPCBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -614,7 +614,7 @@ tpcbox_as_ewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Tpcbox_as_hexewkb()
  */
 char *
-tpcbox_as_hexewkb(const TPCBox *bbox, uint8_t variant, size_t *size_out)
+tpcbox_as_hexewkb(const TPCBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCBOX(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -685,7 +685,7 @@ tpcbox_srid_make(bool hasx, bool hasz, bool hast, bool geodetic,
  *   #Tpcbox_constructor_t(), #Tpcbox_constructor_xt(), #Tpcbox_constructor_zt()
  */
 TPCBox *
-tpcbox_make(bool hasx, bool hasz, bool geodetic, uint32_t pcid, double xmin,
+tpcbox_make(bool hasx, bool hasz, bool geodetic, uint32 pcid, double xmin,
   double xmax, double ymin, double ymax, double zmin, double zmax,
   const Span *period)
 {
@@ -1077,26 +1077,28 @@ tpcbox_tmax_inc(const TPCBox *bbox, bool *result)
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the SRID of a TPCBox
+ * @errval SRID_INVALID
  * @csqlfn #Tpcbox_srid()
  */
-int32_t
+int32
 tpcbox_srid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, SRID_INVALID);
   return bbox->srid;
 }
 
 /**
  * @ingroup meos_pointcloud_box_accessor
  * @brief Return the pgPointCloud schema id (pcid) of a TPCBox
+ * @errval UINT32_MAX
  * @csqlfn #Tpcbox_pcid()
  */
-uint32_t
+uint32
 tpcbox_pcid(const TPCBox *bbox)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCBOX(bbox, 0);
+  VALIDATE_TPCBOX(bbox, UINT32_MAX);
   return bbox->pcid;
 }
 
@@ -1202,7 +1204,7 @@ tpcbox_round(const TPCBox *bbox, int maxdd)
  * @csqlfn #Tpcbox_transform()
  */
 TPCBox *
-tpcbox_transform(const TPCBox *bbox, uint32_t pcid)
+tpcbox_transform(const TPCBox *bbox, uint32 pcid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCBOX(bbox, NULL);
@@ -1657,7 +1659,7 @@ tpcbox_sortkey_intl(const TPCBox *box, size_t *size)
  * @param[out] size Number of bytes of the key
  * @errval NULL
  */
-uint8_t *
+uint8 *
 tpcbox_sortkey(const TPCBox *bbox, size_t *size)
 {
   /* Ensure the validity of the arguments */

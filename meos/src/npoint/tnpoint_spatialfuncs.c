@@ -206,6 +206,9 @@ tnpointseq_length(const TSequence *seq)
   const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
   const Npoint *np1 = DatumGetNpointP(tinstant_value_p(inst));
   double length = route_length(np1->rid);
+  /* The length of the route is -1.0 where it raises an error */
+  if (length < 0.0)
+    return -1.0;
   double fraction = 0;
   for (int i = 1; i < seq->count; i++)
   {
@@ -225,7 +228,13 @@ tnpointseqset_length(const TSequenceSet *ss)
 {
   double result = 0.0;
   for (int i = 0; i < ss->count; i++)
-    result += tnpointseq_length(TSEQUENCESET_SEQ_N(ss, i));
+  {
+    /* The length of a sequence is -1.0 where it raises an error */
+    double length = tnpointseq_length(TSEQUENCESET_SEQ_N(ss, i));
+    if (length < 0.0)
+      return -1.0;
+    result += length;
+  }
   return result;
 }
 
@@ -233,14 +242,15 @@ tnpointseqset_length(const TSequenceSet *ss)
  * @ingroup meos_npoint_accessor
  * @brief Length traversed by a temporal network point
  * @param[in] temp Temporal point
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  * @csqlfn #Tnpoint_length()
  */
 double
 tnpoint_length(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TNPOINT(temp, DBL_MAX);
+  VALIDATE_TNPOINT(temp, -1.0);
 
   assert(temptype_subtype(temp->subtype));
   if (! MEOS_FLAGS_LINEAR_INTERP(temp->flags))

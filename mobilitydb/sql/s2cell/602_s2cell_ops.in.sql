@@ -131,7 +131,7 @@ CREATE FUNCTION geoToS2Cell(geography, integer)
   AS 'MODULE_PATHNAME', 'S2cell_point_to_cell'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION geoToS2CellSet(geography, integer)
+CREATE FUNCTION geoToS2Set(geography, integer)
   RETURNS s2cellset
   AS 'MODULE_PATHNAME', 'Geo_to_s2cellset'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

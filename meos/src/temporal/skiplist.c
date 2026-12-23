@@ -640,6 +640,8 @@ keyval_skiplist_merge(SkipList *list, void **keys1, void **values1,
  * - average: O(count*log(n))
  * - worst case: O(n + count*log(n)) (when period spans the whole list so
  *   everything has to be deleted)
+ * New values of a subtype or an interpolation other than those of the list
+ * are refused, the error reported, and the list keeps its values
  * @param[in,out] list Skiplist
  * @param[in] keys Array of keys
  * @param[in] values Array of values
@@ -690,6 +692,10 @@ skiplist_splice(SkipList *list, void **keys, void **values, int count,
     spliced_count = temporal_skiplist_common(list, values, count, &lower,
       &upper, update);
 #endif /* MEOS */
+    /* Values #temporal_skiplist_common refuses leave the list as it is, the
+     * error reported, for an error handler that returns */
+    if (spliced_count < 0)
+      return;
     /* Delete spliced-out elements (if any) but save their keys and values for later */
     if (spliced_count != 0)
     {

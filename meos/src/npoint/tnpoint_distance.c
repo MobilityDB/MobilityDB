@@ -237,6 +237,10 @@ nai_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2)
  * @param[in] temp Temporal point
  * @param[in] gs Geometry
  * @csqlfn #NAD_tnpoint_geo() #NAD_geo_tnpoint()
+ * @note An empty geometry has no point to measure from, so the operands have
+ * no distance
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -248,7 +252,7 @@ nad_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs)
   /* An empty geometry has no point to measure from, so the operands have no
    * distance, which is an answer */
   if (gserialized_is_empty(gs))
-    return DBL_MAX;
+    return -1.0;
 
   GSERIALIZED *traj = tnpoint_trajectory(temp);
   double result = geom_distance2d(traj, gs);
@@ -263,6 +267,10 @@ nad_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal point
  * @param[in] bbox Spatiotemporal box
  * @csqlfn #NAD_tnpoint_stbox() #NAD_stbox_tnpoint()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -281,12 +289,12 @@ nad_tnpoint_stbox(const Temporal *temp, const STBox *bbox)
   {
     temporal_set_tstzspan(temp, &p);
     if (! inter_span_span(&p, &bbox->period, &inter))
-      return DBL_MAX;
+      return -1.0;
     temp1 = temporal_restrict_tstzspan(temp, &inter, REST_AT);
     /* The two spans meet while no value lies inside the intersection, which a
      * discrete or a step value can do */
     if (! temp1)
-      return DBL_MAX;
+      return -1.0;
   }
 
   GSERIALIZED *gs = stbox_geo(bbox);
@@ -332,6 +340,10 @@ nad_tnpoint_npoint(const Temporal *temp, const Npoint *np)
  * temporal geometry points they travel.
  * @param[in] temp1,temp2 Temporal points
  * @csqlfn #NAD_tnpoint_tnpoint()
+ * @note A nearest approach is measured over the time the operands share, so
+ * operands whose time frames do not intersect have none
+ * @note Where the operands have no answer the function answers -1.0 and
+ * leaves #meos_errno unset, while an error sets it
  * @errval -1.0
  */
 double
@@ -342,7 +354,7 @@ nad_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2)
     return -1.0;
 
   if (! temporal_time_overlaps(temp1, temp2))
-    return DBL_MAX;
+    return -1.0;
 
   Temporal *tpoint1 = tnpoint_to_tgeompoint(temp1);
   Temporal *tpoint2 = tpoint1 ? tnpoint_to_tgeompoint(temp2) : NULL;

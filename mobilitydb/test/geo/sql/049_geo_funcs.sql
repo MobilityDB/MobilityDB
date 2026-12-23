@@ -18,6 +18,16 @@ SELECT ST_AsText(round(orientedEnvelope(geometry 'Polygon((0 0,3 4,-1 7,-4 3,0 0
 SELECT ST_AsText(orientedEnvelope(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'));
 SELECT round(ST_Area(orientedEnvelope(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'))::numeric, 6);
 
+-- Each side of the envelope of a circle whose tangents are not doubles lies
+-- at or past the double nearest its tangent on the outside, so no point of
+-- the circle lies outside it
+SELECT ST_XMin(e) <= 0.0036493406780965685::float8 AND
+  ST_YMin(e) <= 0.003744340678096568::float8 AND
+  ST_XMax(e) >= 0.009836659321903432::float8 AND
+  ST_YMax(e) >= 0.009931659321903432::float8
+FROM (SELECT orientedEnvelope(geometry
+  'Circularstring(0.003765 0.006,0.009721 0.007676,0.003765 0.006)') AS e) t;
+
 -- The hull of a point is that point, and of collinear points their segment
 SELECT ST_AsText(round(convexHull(geometry 'Point(1 2)'), 6));
 SELECT ST_AsText(round(convexHull(geometry 'Multipoint(0 0,1 1,2 2)'), 6));
@@ -316,6 +326,16 @@ SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Polygon((0 0,
 SELECT relate(geometry 'Multipolygon(((0 0,0 1,1 1,0 0)),((0 0,1 1,1 0,0 0)))',
   geometry 'Linestring(0 0,2 2)');
 SELECT relate(geometry 'Polygon((0 0,0 1,1 1,1 0,0 0))', geometry 'Linestring(0 0,2 2)');
+-- A line of straight edges holds no stretch of a circle, however small
+SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
+    geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
+  relate(geometry 'Linestring(0 -1,4 -1)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- and a piece of a circle holds no stretch of a straight side, the square
+-- of the extent of a circle pulled in at its bottom by one unit in the last
+-- place cutting the circle drawn as a closed curve
+SELECT relate(geometry 'Polygon((1021 -514.9999999999999,1027 -514.9999999999999,1027 -509,1021 -509,1021 -514.9999999999999))',
+  geometry 'Circularstring(1021 -512,1024 -509,1027 -512,1024 -515,1021 -512)');
 
 -- A TIN covers what its triangles cover written any other way
 SELECT relate(geometry 'Tin Z (((0 0 0,0 1 0,1 1 0,0 0 0)),((0 0 0,1 1 0,1 0 0,0 0 0)))',
@@ -342,6 +362,12 @@ SELECT relate(geometry 'Point(1 1)', geometry 'Point(2 2)', 't*fff*ff*');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FF*F');
 SELECT relate(geometry 'Point(1 1)', geometry 'Point(1 1)', 'T*FFF*FFX');
+-- The boundary of a surface lies off a line crossing one of its arcs at the
+-- middle point the arc is drawn through, beside a square the line crosses
+SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))',
+    geometry 'Linestring(2 -3,2 3)'),
+  relate(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Linestring(2 -3,2 3)');
 
 -------------------------------------------------------------------------------
 
@@ -444,6 +470,113 @@ SELECT dwithin(geometry 'Point(0 0 0)',
   dwithin(geometry 'Point(4.5 4.5 1)',
     geometry 'Polygon((0 0 0,9 0 0,9 9 0,0 9 0,0 0 0),(3 3 0,6 3 0,6 6 0,3 6 0,3 3 0))',
     1.8027756377319946);
+-- A product of the normal of a face below the doubles is read within the bound
+-- of the first test in doubles, so a point or a segment far along the face
+-- lies on its exact side: the face (0 0 0, 2^1000 2^-74 0, 0 0 2^-1001), whose
+-- normal has the product 2^-74 2^-1001, and the points (2^999 +-2^-75 2^-1003)
+-- at the distances 0 and 2^-74 of its plane, read at the distance 1.5 2^-75
+SELECT dwithin(geometry 'Triangle((0 0 0,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 2.6469779601696886e-23 1.1665795231290236e-302)', 3.970466940254533e-23),
+  dwithin(geometry 'Triangle((0 0 0,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 -2.6469779601696886e-23 1.1665795231290236e-302)', 3.970466940254533e-23),
+  intersects(geometry 'Triangle((0 0 0,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 2.6469779601696886e-23 1.1665795231290236e-302)'),
+  intersects(geometry 'Triangle((0 0 0,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 -2.6469779601696886e-23 1.1665795231290236e-302)');
+SELECT dwithin(geometry 'Triangle((0 0 0,4 1 0,0 0 4,0 0 0))', geometry 'Point(2 0.5 1)', 0.75),
+  dwithin(geometry 'Triangle((0 0 0,4 1 0,0 0 4,0 0 0))', geometry 'Point(2 -0.5 1)', 0.75),
+  intersects(geometry 'Triangle((0 0 0,4 1 0,0 0 4,0 0 0))', geometry 'Point(2 0.5 1)'),
+  intersects(geometry 'Triangle((0 0 0,4 1 0,0 0 4,0 0 0))', geometry 'Point(2 -0.5 1)');
+-- A segment with both ends on one side of a face meets it nowhere, the side of
+-- each end read on the bound of every product: over the face above; over the
+-- face (0 0 0, 2^1000 -2^-50 0, 0 2^-600 2^-50), whose orientation of the end
+-- (0.5 0 2^-500) holds the product 2^-600 2^-500; beside two faces at unit
+-- scale; and over the face (0 0 0, 2^551 2^-99 0, 0 0 2^-1001), whose normal
+-- holds the product 2^-99 2^-1001, which the end (2^450 2^-201 0) of the
+-- segment to (2^450 -1 0) scales to 2^-650, twice the other term of its side
+SELECT intersects(geometry 'Triangle((0 0 0,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Linestring(5.357543035931337e+300 9.926167350636332e-24 1.1665795231290236e-302,5.357543035931337e+300 -2.6469779601696886e-23 1.1665795231290236e-302)'),
+  intersects(geometry 'Triangle((0 0 0,1.0715086071862673e+301 -8.881784197001252e-16 0,0 2.409919865102884e-181 8.881784197001252e-16,0 0 0))',
+    geometry 'Linestring(0.5 0 3.054936363499605e-151,0.5 -1 3.054936363499605e-151)'),
+  dwithin(geometry 'Triangle((0 0 0,1.0715086071862673e+301 -8.881784197001252e-16 0,0 2.409919865102884e-181 8.881784197001252e-16,0 0 0))',
+    geometry 'Linestring(0.5 0 3.054936363499605e-151,0.5 -1 3.054936363499605e-151)', 0),
+  intersects(geometry 'Triangle((0 0 0,4 1 0,0 0 4,0 0 0))', geometry 'Linestring(2 0.375 1,2 -0.5 1)'),
+  intersects(geometry 'Triangle((0 0 0,4 -1 0,0 1 1,0 0 0))', geometry 'Linestring(0.5 0 0.5,0.5 -1 0.5)'),
+  intersects(geometry 'Triangle((0 0 0,7.371020360979573e+165 1.5777218104420236e-30 0,0 0 4.6663180925160944e-302,0 0 0))',
+    geometry 'Linestring(2.9073548971824276e+135 3.111507638930571e-61 0,2.9073548971824276e+135 -1 0)');
+-- A face of four vertices whose normal holds a product below the doubles is
+-- read on the orientation of its vertices: the face above as the polygon
+-- (0 0 0, 0 0 2^-1001, 2^1000 2^-74 2^-1001, 2^1000 2^-74 0), beside the same
+-- polygon at unit scale
+SELECT dwithin(geometry 'Polygon((0 0 0,0 0 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 2.6469779601696886e-23 1.1665795231290236e-302)', 3.970466940254533e-23),
+  dwithin(geometry 'Polygon((0 0 0,0 0 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 -2.6469779601696886e-23 1.1665795231290236e-302)', 3.970466940254533e-23),
+  intersects(geometry 'Polygon((0 0 0,0 0 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 2.6469779601696886e-23 1.1665795231290236e-302)'),
+  intersects(geometry 'Polygon((0 0 0,0 0 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 4.6663180925160944e-302,1.0715086071862673e+301 5.293955920339377e-23 0,0 0 0))',
+    geometry 'Point(5.357543035931337e+300 -2.6469779601696886e-23 1.1665795231290236e-302)');
+SELECT dwithin(geometry 'Polygon((0 0 0,0 0 4,4 1 4,4 1 0,0 0 0))', geometry 'Point(2 0.5 1)', 0.75),
+  dwithin(geometry 'Polygon((0 0 0,0 0 4,4 1 4,4 1 0,0 0 0))', geometry 'Point(2 -0.5 1)', 0.75),
+  intersects(geometry 'Polygon((0 0 0,0 0 4,4 1 4,4 1 0,0 0 0))', geometry 'Point(2 0.5 1)'),
+  intersects(geometry 'Polygon((0 0 0,0 0 4,4 1 4,4 1 0,0 0 0))', geometry 'Point(2 -0.5 1)');
+-- The magnitude of the normal of a face carries the squares of its
+-- components below the doubles, so a distance far above them is read on
+-- their bound: the face (0 0 0, 2^-270 0 0, 0 2^-270 2^-270), whose normal
+-- (0, -2^-540, 2^-540) squares below the doubles, and the point
+-- (2^-271, -2^400, 2^400) at the distance 2^400 sqrt(2), asked within
+-- (1 + 2^-10) and (1 - 2^-10) of it, beside the same face at unit scale
+SELECT dwithin(geometry 'Triangle((0 0 0,5.271098971615262e-82 0 0,0 5.271098971615262e-82 5.271098971615262e-82,0 0 0))',
+    geometry 'Point(2.635549485807631e-82 -2.5822498780869086e+120 2.5822498780869086e+120)', 3.655419061525827e+120),
+  dwithin(geometry 'Triangle((0 0 0,5.271098971615262e-82 0 0,0 5.271098971615262e-82 5.271098971615262e-82,0 0 0))',
+    geometry 'Point(2.635549485807631e-82 -2.5822498780869086e+120 2.5822498780869086e+120)', 3.648286536527728e+120),
+  dwithin(geometry 'Triangle((0 0 0,1 0 0,0 1 1,0 0 0))', geometry 'Point(0.5 -1 1)', 1.4155946303051001),
+  dwithin(geometry 'Triangle((0 0 0,1 0 0,0 1 1,0 0 0))', geometry 'Point(0.5 -1 1)', 1.4128324944410902);
+-- A point at exactly a distance of the plane of a face, its foot strictly
+-- inside the face, lies within that distance where the squares of the normal
+-- round below the doubles: the face (0 0 0, 2^86 3 2^84 0, 0 0 3 2^-622),
+-- whose normal (9 2^-538, -12 2^-538, 0) squares below the doubles, and the
+-- point (2^86, -13 2^82, 3 2^-624) at 5 2^84 of it, asked at that distance and
+-- at the double below it, beside the same shape at unit scale
+SELECT dwithin(geometry 'Triangle((0 0 0,7.737125245533627e+25 5.80284393415022e+25 0,0 0 1.7237090099593764e-187,0 0 0))',
+    geometry 'Point(7.737125245533627e+25 -6.286414261996072e+25 4.309272524898441e-188)', 9.671406556917033e+25),
+  dwithin(geometry 'Triangle((0 0 0,7.737125245533627e+25 5.80284393415022e+25 0,0 0 1.7237090099593764e-187,0 0 0))',
+    geometry 'Point(7.737125245533627e+25 -6.286414261996072e+25 4.309272524898441e-188)', 9.671406556917032e+25),
+  dwithin(geometry 'Triangle((0 0 0,4 3 0,0 0 3,0 0 0))', geometry 'Point(4 -3.25 0.75)', 5),
+  dwithin(geometry 'Triangle((0 0 0,4 3 0,0 0 3,0 0 0))', geometry 'Point(4 -3.25 0.75)', 4.999999999999999);
+-- A point at rest lies within a distance of a segment throughout only where
+-- the square of its distance to the segment, read with the bound of a product
+-- that underflows, lies below the square of the distance: the origin against
+-- the segment from (0x1.8af9e0p-534, 0x1.5922e0p-534) to (1, 1), its first end
+-- just past the distance 0x1.064308c165d8ep-533, beside the end (0.75, 1) at
+-- 1.25 and at the double below it
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]',
+    geometry 'Linestring(2.743551640021856e-161 2.3973580501209758e-161,1 1)', 3.643405168512892e-161),
+  tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]',
+    geometry 'Linestring(0.75 1,2 2)', 1.25),
+  tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]',
+    geometry 'Linestring(0.75 1,2 2)', 1.2499999999999998);
+-- The circle of an arc is read in doubles only where the squares of its chords
+-- from the middle point lie in the doubles, so an arc whose first chord squares
+-- below them, nearly on one line, holds its own end: the arc from
+-- (-0x1.bd602195f298ep-555, -0x1.f91ccb1b18cd1p-556) through the origin to
+-- (0x1.710be45e5df19p-259, 0x1.62e47d877bd45p-259), beside an arc at unit scale
+SELECT dwithin(geometry 'CircularString(-1.4751588063925795e-167 -8.365088488082335e-168,0 0,1.556224304705825e-78 1.4965389638906835e-78)',
+    geometry 'Point(1.556224304705825e-78 1.4965389638906835e-78)', 0),
+  intersects(geometry 'CircularString(-1.4751588063925795e-167 -8.365088488082335e-168,0 0,1.556224304705825e-78 1.4965389638906835e-78)',
+    geometry 'Point(1.556224304705825e-78 1.4965389638906835e-78)'),
+  dwithin(geometry 'CircularString(-1 -0.5,0 0,4 3)', geometry 'Point(4 3)', 0),
+  intersects(geometry 'CircularString(-1 -0.5,0 0,4 3)', geometry 'Point(4 3)');
+-- Two segments whose common normal squares below the doubles are read on the
+-- bound of the square: the segments (0 0 0, 2^-269 0 0) and
+-- (2^-270 -2^-270 2^400, 2^-270 2^-270 2^400), whose nearest points are
+-- interior to both at the distance 2^400
+SELECT dwithin(geometry 'Linestring(0 0 0,1.0542197943230523e-81 0 0)',
+    geometry 'Linestring(5.271098971615262e-82 -5.271098971615262e-82 2.5822498780869086e+120,5.271098971615262e-82 5.271098971615262e-82 2.5822498780869086e+120)', 2.584771606483478e+120),
+  dwithin(geometry 'Linestring(0 0 0,1.0542197943230523e-81 0 0)',
+    geometry 'Linestring(5.271098971615262e-82 -5.271098971615262e-82 2.5822498780869086e+120,5.271098971615262e-82 5.271098971615262e-82 2.5822498780869086e+120)', 2.5797281496903393e+120),
+  dwithin(geometry 'Linestring(0 0 0,2 0 0)', geometry 'Linestring(1 -1 1,1 1 1)', 1.0009765625),
+  dwithin(geometry 'Linestring(0 0 0,2 0 0)', geometry 'Linestring(1 -1 1,1 1 1)', 0.9990234375);
 SELECT dwithin(geometry 'Point(1 1)', geometry 'CircularString(5 0,3 4,0 5)', 3.5857864376269046),
   dwithin(geometry 'Point(1 1)', geometry 'CircularString(5 0,3 4,0 5)', 3.585786437626905),
   dwithin(geometry 'Point(3.0000000000000004 4)', geometry 'CircularString(5 0,3 4,0 5)', 0);
@@ -672,6 +805,52 @@ SELECT distance(geometry 'Triangle((0 0,4 0,0 4,0 0))',
   distance(geometry 'PolyhedralSurface(((0 0,4 0,0 4,0 0)))',
     geometry 'Polygon((3 3,5 3,5 5,3 5,3 3))') = sqrt(2);
 
+-- Faces lying in a plane are measured as the double nearest the exact
+-- distance: 1/sqrt(3) to a face, 3 between two parallel faces, and 0 where a
+-- segment crosses a face
+SELECT distance(geometry 'Point(0 0 0)',
+    geometry 'Triangle((1 0 0,0 1 0,0 0 1,1 0 0))') = float8 '0.5773502691896257',
+  distance(geometry 'Polygon((0 0 0,9 0 0,9 9 0,0 9 0,0 0 0))',
+    geometry 'Triangle((-1 -1 3,20 -1 3,-1 20 3,-1 -1 3))') = 3,
+  distance(geometry 'Linestring(1e60 1e60 -1e60,1e60 1e60 4e60)',
+    geometry 'Polygon((0 0 0,0 2e60 0,2e60 2e60 0,2e60 0 0,0 0 0))') = 0;
+
+-- A vertex over the inside of a face, nearer than every pair of segments,
+-- answers the distance, 3 above the triangle; a segment beyond the face is
+-- nearest to its corner, sqrt(2) away, a pair of segments answering
+SELECT distance(geometry 'Linestring(1 1 3,1 1 10)',
+    geometry 'Triangle((0 0 0,4 0 0,0 3 0,0 0 0))') = 3,
+  distance(geometry 'Linestring(5 -1 1,5 4 1)',
+    geometry 'Triangle((0 0 0,4 0 0,0 3 0,0 0 0))') = sqrt(2);
+-- A vertex over a face whose normal holds a product below the doubles is
+-- bounded in doubles on the bound of every product: the face
+-- (0 0 0, 2^700 2^-700 2^-374, 2^700 -2^-700 2^-375), whose normal has the
+-- product 2^-700 2^-375, holds the point (2^699 0 1.5 2^-376), and the point
+-- (2^699 0 1.3125 2^-376) lies 1.5 2^-703 from it; beside it the shape at
+-- unit scale
+SELECT distance(geometry 'Triangle((0 0 0,5.260135901548374e+210 1.90109156629516e-211 2.598852441411225e-113,5.260135901548374e+210 -1.90109156629516e-211 1.2994262207056124e-113,0 0 0))',
+    geometry 'MultiPoint((2.630067950774187e+210 0 9.745696655292093e-114),(2.630067950774187e+210 0 8.527484573380581e-114))') = 0,
+  distance(geometry 'Triangle((0 0 0,5.260135901548374e+210 1.90109156629516e-211 2.598852441411225e-113,5.260135901548374e+210 -1.90109156629516e-211 1.2994262207056124e-113,0 0 0))',
+    geometry 'Point(2.630067950774187e+210 0 8.527484573380581e-114)') = 3.5645466868034247e-212,
+  distance(geometry 'Triangle((0 0 0,4 1 2,4 -1 1,0 0 0))',
+    geometry 'MultiPoint((2 0 0.75),(2 0 0.625))') = 0;
+
+-- Points, segments, triangles, polygons, TINs and polyhedral surfaces, each
+-- shape at scales from 2^-40 to 2^200, answer the double nearest their exact
+-- distance, which CGAL computes
+\getenv srcdir MOBILITYDB_SOURCE_DIR
+CREATE TEMPORARY TABLE tbl_geom3d_faces_dist (
+  k integer,
+  g1 geometry,
+  g2 geometry,
+  d float8
+);
+\set filename :srcdir '/mobilitydb/test/geo/data/tbl_geom3d_faces_dist.data'
+COPY tbl_geom3d_faces_dist (k, g1, g2, d) FROM :'filename';
+SELECT count(*), count(*) FILTER (WHERE distance(g1, g2) <> d)
+FROM tbl_geom3d_faces_dist;
+DROP TABLE tbl_geom3d_faces_dist;
+
 -- A geometry collection of points, lines and polygons, nested ones included,
 -- is at the distance of the same members written as a multi-geometry, the
 -- double nearest the exact distance
@@ -861,6 +1040,98 @@ SELECT ST_AsText(geoUnion(ARRAY[geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
   'Polygon((1 1,3 1,3 3,1 3,1 1))']));
 SELECT ST_AsText(unaryUnion(geometry
   'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 1,3 1,3 3,1 3,1 1)))'));
+-- The ordinate a vertex holds is compared with the one a segment holds
+-- through it on the bound of every product, so a vertex on a segment with
+-- the ordinate the segment holds there keeps it, whose squares round below
+-- the doubles: the vertex (7 2^-540, 0, 2^799) on the segment (0 0 0,
+-- 7 2^-539 0 2^800), and two segments crossing at the origin, each holding
+-- the elevation 0 there, read at the vertex a third line puts at the
+-- crossing, beside the same lines at unit scale and a crossing at two
+-- elevations
+SELECT ST_NDims(geoUnion(ARRAY[geometry 'Linestring(0 0 0,3.8898278115988856e-162 0 6.668014432879854e+240)',
+    'Linestring(1.9449139057994428e-162 0 3.334007216439927e+240,1.9449139057994428e-162 1.9449139057994428e-162 0)'])),
+  ST_NDims(geoUnion(ARRAY[geometry 'Linestring(-9.724569528997214e-163 1.9449139057994428e-162 -1.6279332111523082e+237,9.724569528997214e-163 -1.9449139057994428e-162 1.6279332111523082e+237)',
+    'Linestring(-4.16767265528452e-163 -1.3892242184281734e-163 -8.335018041099818e+239,4.16767265528452e-163 1.3892242184281734e-163 8.335018041099818e+239)',
+    'Linestring(0 0 0,0 1.9449139057994428e-162 0)'])),
+  ST_NDims(geoUnion(ARRAY[geometry 'Linestring(0 0 0,2 0 2)', 'Linestring(1 0 1,1 1 0)'])),
+  ST_NDims(geoUnion(ARRAY[geometry 'Linestring(0 0 0,2 0 2)', 'Linestring(1 0 5,1 1 0)'])),
+  ST_NDims(geoUnion(ARRAY[geometry 'Linestring(-1 -1 -1,1 1 1)', 'Linestring(-1 1 -2,1 -1 2)',
+    'Linestring(0 0 0,0 1 0)'])),
+  ST_NDims(geoUnion(ARRAY[geometry 'Linestring(-1 -1 -1,1 1 1)', 'Linestring(-1 1 -2,1 -1 4)',
+    'Linestring(0 0 0,0 1 0)']));
+-- A side of a rectangle crossing a circle twice within the rounding of a
+-- touch, its half length 1e5 times the radius, and the corner of a square
+-- just inside a circle: part of the boundary of each polygon lies in the disc
+SELECT relate(geometry 'Polygon((-199998 -1.9999999999999998,200002 -1.9999999999999998,200002 2,-199998 2,-199998 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((2.999999999999943 3.999999999999943,4 3.999999999999943,4 5,2.999999999999943 5,2.999999999999943 3.999999999999943))',
+    geometry 'Curvepolygon(Circularstring(5 0,0 5,-5 0,0 -5,5 0))');
+-- The orientation of a thin shell whose products round below the doubles is
+-- read on the bound of every product, as the members of a collection sharing
+-- a vertex are read about it: a line leaving that vertex where neither member
+-- lies, beside the same geometries at unit scale
+SELECT relate(geometry 'MultiPolygon(((0 0,5.001207186341424e-162 1.9726983901680063e-161,3.8898278115988856e-162 1.5837156090081177e-161,3.334138124227616e-162 1.3336552496910465e-161,0 0)),((0 0,0 -8.89103499794031e-162,-8.89103499794031e-162 -8.89103499794031e-162,-8.89103499794031e-162 0,0 0)))',
+    geometry 'Linestring(0 0,-1e-161 1e-161)'),
+  relate(geometry 'MultiPolygon(((0 0,2.25 8.875,1.75 7.125,1.5 6,0 0)),((0 0,0 -4,-4 -4,-4 0,0 0)))',
+    geometry 'Linestring(0 0,-1 1)');
+-- The side of an edge a vertex lies on is read on the bound of the products,
+-- so a tip lying below an edge by less than the doubles round its products
+-- to is not read as crossing it: the tip (2^-515 (1 - 5 2^-40), 0x1.a7ecp-561)
+-- below the edge from (2^-500, 0) to (0, 0x1.a7ef4fde9fbd3p-561), beside a
+-- tip below and a tip above an edge at unit scale
+SELECT relate(geometry 'Polygon((3.054936363499605e-151 0,0.0 2.1939743627215183e-169,0.0 3.054936363499605e-151,3.054936363499605e-151 0))',
+    geometry 'Polygon((9.322925913957863e-156 2.1939074079375e-169,9.031584479145355e-156 -2.913414348125081e-157,9.61426734877037e-156 -2.913414348125081e-157,9.322925913957863e-156 2.1939074079375e-169))'),
+  relate(geometry 'Polygon((4 0,0 1,0 4,4 0))', geometry 'Polygon((2 0.4,1 -1,3 -1,2 0.4))'),
+  relate(geometry 'Polygon((4 0,0 1,0 4,4 0))', geometry 'Polygon((2 0.6,1 -1,3 -1,2 0.6))');
+-- A side crossing an arc twice within the rounding of a touch splits the arc
+-- at both crossings: the square pulled in at its bottom by one unit in the
+-- last place leaves the bottom of the circle outside, and so does a long
+-- side, whose two crossings lie within the rounding of one point of the
+-- quadratic in doubles, beside the square the circle touches
+SELECT relate(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((-1998 -1.9999999999999998,2002 -1.9999999999999998,2002 2,-1998 2,-1998 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- and a line at that height cuts through the disc, beside the line it touches
+SELECT relate(geometry 'Linestring(0 -1.9999999999999998,4 -1.9999999999999998)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  relate(geometry 'Linestring(0 -2,4 -2)',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The square of the extent of a circle covers it and contains it, though the
+-- box of an arc reaches past its extent, beside the square pulled in at its
+-- bottom by one unit in the last place, which does neither
+SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  contains(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
+  covers(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
+    geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
+-- touches the arc at that one point, its interior apart from the curve
+-- polygon's
+SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+-- A rectangle across an arc whose height over its chord, 1e-9, lies far below
+-- the unit in the last place of the centre of its circle meets it, the arc as
+-- a curve polygon and as a line, and the rectangle the next double above the
+-- top of the arc does not
+SELECT intersects(geometry 'Polygon((0.5 5e-10,1.5 5e-10,1.5 1,0.5 1,0.5 5e-10))',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-9,2 0),(2 0,0 0)))'),
+  intersects(geometry 'Polygon((0.5 5e-10,1.5 5e-10,1.5 1,0.5 1,0.5 5e-10))',
+    geometry 'Circularstring(0 0,1 1e-9,2 0)'),
+  intersects(geometry 'Polygon((0.5 1.0000000000000003e-09,1.5 1.0000000000000003e-09,1.5 1,0.5 1,0.5 1.0000000000000003e-09))',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-9,2 0),(2 0,0 0)))');
+-- One arc of the circle of radius 1105 / 2^20 centred at (0, -1071 / 2^20),
+-- spelled by its top and by a point near its end, equals itself, and not the
+-- arc whose end is moved
+SELECT geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(-0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,0.0002593994140625 0)'),
+  geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,-0.0002593994140625 0)'),
+  geoEquals(geometry 'Circularstring(-0.0002593994140625 0,0 3.24249267578125e-05,0.0002593994140625 0)',
+    geometry 'Circularstring(-0.0002593994140625 0,0.00025177001953125 1.9073486328125e-06,0.000259399414062 0)');
 SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
 
 -- A geography answers its SRID, size and emptiness, and the union of an array
@@ -874,6 +1145,53 @@ SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)']));
 -- invalid SRID is refused
 SELECT SRID(setSRID(geometry 'Point(1 1)', -1));
 SELECT setSRID(geometry 'Point(1 1)', 1000001);
+
+-- The SRID of a coordinate reference system is read from its authority and
+-- its code in spatial_ref_sys, in each form the GeoJSON and MF-JSON
+-- representations and the published OGC standards write, of any version
+SELECT name, srsSRID(name) FROM (VALUES ('EPSG:3857'),
+  ('urn:ogc:def:crs:EPSG::3857'), ('urn:ogc:def:crs:EPSG:9.9.1:3857'),
+  ('http://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('https://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('http://www.opengis.net/def/crs/EPSG/9.9.1/3857'), ('[EPSG:3857]'),
+  ('ESRI:102001'), ('[ESRI:102001]'),
+  ('http://www.opengis.net/def/crs/ESRI/0/102001'),
+  ('OGC:CRS84'), ('[OGC:CRS84]'), ('urn:ogc:def:crs:OGC::CRS84'),
+  ('urn:ogc:def:crs:OGC:1.3:CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('https://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/0/CRS84')) AS t(name);
+-- Any other name is refused: another dimension, case or authority, an empty
+-- version, a sign, a blank, a leading zero, a code beyond an SRID or absent
+-- from spatial_ref_sys, an unclosed CURIE, a URN without its version, and a
+-- bare code
+SELECT srsSRID('[OGC:CRS84h]');
+SELECT srsSRID('http://www.opengis.net/def/crs/OGC/0/CRS84h');
+SELECT srsSRID('http://www.opengis.net/def/crs/EPSG//3857');
+SELECT srsSRID('HTTP://www.opengis.net/def/crs/EPSG/0/3857');
+SELECT srsSRID('http://www.opengis.net/def/crs/epsg/0/3857');
+SELECT srsSRID('epsg:3857');
+SELECT srsSRID('EPSG:+3857');
+SELECT srsSRID('EPSG: 3857');
+SELECT srsSRID('EPSG:03857');
+SELECT srsSRID('EPSG:0');
+SELECT srsSRID('EPSG:2147483648');
+SELECT srsSRID('EPSG:999999');
+SELECT srsSRID('FOO:3857');
+SELECT srsSRID('[EPSG:3857');
+SELECT srsSRID('[EPSG:3857]x');
+SELECT srsSRID('urn:ogc:def:crs:EPSG:x:3857');
+SELECT srsSRID('urn:ogc:def:crs:EPSG:3857');
+SELECT srsSRID('3857');
+SELECT srsSRID('');
+-- The names of the system of an SRID, the short one and the OGC URN, read
+-- back as the SRID
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+SELECT srid, srsSRID(sridSRS(srid, true)) = srid AS short,
+  srsSRID(sridSRS(srid, false)) = srid AS long
+FROM (VALUES (4326), (3857), (3812), (2154), (4258), (4979), (25831),
+  (32631), (102001), (102003), (900913)) AS t(srid);
+SELECT sridSRS(123456, true);
 -- The union of an empty array is NULL
 SELECT geoUnion(ARRAY[]::geometry[]);
 -- The union of an empty geometry is that geometry, as ST_UnaryUnion answers it

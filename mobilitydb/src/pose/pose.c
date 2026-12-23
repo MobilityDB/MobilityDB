@@ -34,7 +34,6 @@
 
 /* C */
 #include <assert.h>
-#include <float.h>
 #include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
@@ -373,11 +372,7 @@ Geopose_frames(PG_FUNCTION_ARGS)
   values[1] = PointerGetDatum(cstring_to_text(f->authority));
   values[2] = PointerGetDatum(cstring_to_text(f->code));
   values[3] = PointerGetDatum(cstring_to_text(f->name));
-  /* A frame parameterised at runtime states no reference system */
-  if (f->srid == 0)
-    isnull[4] = true;
-  else
-    values[4] = Int32GetDatum(f->srid);
+  values[4] = Int32GetDatum(f->srid);
   values[5] = BoolGetDatum(f->is_geographic);
   values[6] = PointerGetDatum(cstring_to_text(f->description));
   HeapTuple tuple = heap_form_tuple(funcctx->tuple_desc, values, isnull);
@@ -389,7 +384,7 @@ PG_FUNCTION_INFO_V1(Geopose_frame_srid);
 /**
  * @ingroup mobilitydb_pose_base_inout
  * @brief Return the spatial reference system of a frame of the OGC GeoPose
- *   registry, NULL for a frame parameterised at runtime
+ *   registry, 0 (`SRID_UNKNOWN`) for a frame parameterised at runtime
  * @details The frames are the rows #Geopose_frames emits, and the answer is
  * the one its `srid` column states; a frame the registry does not state
  * raises an error
@@ -399,11 +394,7 @@ Datum
 Geopose_frame_srid(PG_FUNCTION_ARGS)
 {
   int32 frame_id = PG_GETARG_INT32(0);
-  int32_t result = geopose_frame_srid(frame_id);
-  /* A frame parameterised at runtime states no reference system */
-  if (result == 0)
-    PG_RETURN_NULL();
-  PG_RETURN_INT32(result);
+  PG_RETURN_INT32(geopose_frame_srid(frame_id));
 }
 
 PGDLLEXPORT Datum Geopose_frame_name(PG_FUNCTION_ARGS);
@@ -774,8 +765,6 @@ Pose_yaw(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_yaw(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -792,8 +781,6 @@ Pose_pitch(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_pitch(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 
@@ -810,8 +797,6 @@ Pose_roll(PG_FUNCTION_ARGS)
   Pose *pose = PG_GETARG_POSE_P(0);
   double result = pose_roll(pose);
   PG_FREE_IF_COPY(pose, 0);
-  if (result == DBL_MAX)
-    PG_RETURN_NULL();
   PG_RETURN_FLOAT8(result);
 }
 

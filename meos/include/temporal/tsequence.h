@@ -199,6 +199,11 @@ extern TSequence *tsequence_join(const TSequence *seq1, const TSequence *seq2,
   bool removelast, bool removefirst);
 extern TInstant **tinstarr_normalize(TInstant **instants, interpType interp,
   int count, int *newcount);
+extern bool tinstarr_normalize_runs(const TInstant *inst, interpType interp);
+extern void tinstarr_normalize_grow(size_t *insts_size, int *maxcount,
+  int newcount);
+extern void tinstarr_normalize_free(TInstant **norminsts, int newcount,
+  TInstant **instants, int count);
 
 /* General functions */
 
@@ -207,7 +212,7 @@ extern int tdiscseq_find_timestamptz(const TSequence *seq, TimestampTz t);
 extern TSequence **tseqarr2_to_tseqarr(TSequence ***sequences, int *countseqs,
   int count, int totalseqs);
 
-extern bool ensure_valid_tinstarr_common(TInstant **instants, int count,
+pg_nodiscard extern bool ensure_valid_tinstarr_common(TInstant **instants, int count,
   bool lower_inc, bool upper_inc, interpType interp);
 extern TSequence *tsequence_make_exp1(TInstant **instants, int count,
   int maxcount, bool lower_inc, bool upper_inc, interpType interp,
@@ -227,6 +232,7 @@ extern int tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
 extern int tsegment_intersection_value(Datum start, Datum end, Datum value,
   MeosType temptype, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
+extern bool tsegment_meet_decided(MeosType temptype);
 extern int tsegment_intersection(Datum start1, Datum end1, Datum start2,
   Datum end2, MeosType temptype, TimestampTz lower, TimestampTz upper,
   TimestampTz *t1, TimestampTz *t2);
@@ -252,10 +258,10 @@ extern char *tsequence_to_string(const TSequence *seq, int maxdd,
 
 /* Constructor functions */
 
-extern bool ensure_increasing_timestamps(const TInstant *inst1,
+pg_nodiscard extern bool ensure_increasing_timestamps(const TInstant *inst1,
   const TInstant *inst2, bool strict);
 extern void bbox_expand(const void *box1, void *box2, MeosType temptype);
-extern bool ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
+pg_nodiscard extern bool ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
   interpType interp);
 extern bool tsequence_make_valid(TInstant **instants, int count,
   bool lower_inc, bool upper_inc, interpType interp);

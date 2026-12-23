@@ -48,6 +48,7 @@
 
 /*****************************************************************************/
 
+extern void point_coords_get(Datum point, int ndims, double *c);
 extern bool point3d_min_dist(const POINT3DZ *p1, const POINT3DZ *p2,
   const POINT3DZ *p3, const POINT3DZ *p4, double *fraction);
 
@@ -168,14 +169,16 @@ typedef struct
   RTree *rtree; /**< Generic R-tree (relationship path) @nullable */
   MeosArray *edges; /**< Array of the extracted edges, which @p segs reads
                          until the buckets copy them in their own order, then
-                         NULL */
+                         NULL @nullable */
   int *face;        /**< Face each edge bounds, in the order of @p segs, or -1
                          for an edge bounding no region; NULL when the region
-                         edges bound one face */
+                         edges bound one face @nullable */
   int nfaces;       /**< Number of faces */
   uint8 *state;     /**< Scratch parity and seen flag of each face, read by
                          #dist_geom_point_inside */
   int *touched;     /**< Scratch list of the faces a point crosses */
+  Edge one;         /**< The edge of a point, which @p segs reads */
+  DistBucket onebk; /**< The bucket of a point, which @p bks reads */
 } DistGeom;
 
 /**
@@ -194,6 +197,8 @@ extern TInstant *nai_value_of(const Temporal *temp, TInstant *inst);
 extern bool dist_geom_build(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);
+extern void dist_geom_collect(const LWGEOM *lw, MeosArray *edges,
+  MeosArray *faces, int *nfaces);
 extern void dist_arc_power_coefs(double cx1, double cy1, double dcx,
   double dcy, const Edge *e, double *b, double *c);
 extern int dist_arc_crossings(double cx1, double cy1, double dcx, double dcy,
@@ -223,6 +228,23 @@ dist_point_quad_coefs(double cx1, double cy1, double dcx, double dcy,
 {
   *b = 2.0 * ((cx1 - px) * dcx + (cy1 - py) * dcy);
   *c = (cx1 - px) * (cx1 - px) + (cy1 - py) * (cy1 - py);
+}
+
+/**
+ * @brief Return the squared distance between two axis-aligned boxes, zero when
+ * they overlap
+ * @details A box contains what it bounds, so this is a lower bound on the
+ * distance between the two bounded objects; the square is compared with a
+ * squared distance, the square root being monotonic and both values
+ * non-negative
+ */
+static inline double
+box2d_distance_sqr(double axmin, double aymin, double axmax, double aymax,
+  double bxmin, double bymin, double bxmax, double bymax)
+{
+  double dx = fmax(fmax(axmin - bxmax, bxmin - axmax), 0.0);
+  double dy = fmax(fmax(aymin - bymax, bymin - aymax), 0.0);
+  return dx * dx + dy * dy;
 }
 
 extern int dist_stationary_roots(double A, double B, double C, double DR,
@@ -261,8 +283,6 @@ extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_nad_init(DistCands *n);
 extern void dist_nad_settle(DistCands *n, double floor);
-extern void dist_segm_nad(const DistUnit *u, const DistGeom *g,
-  DistCands *n);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
 extern double dist_nad_exact(DistCands *n);

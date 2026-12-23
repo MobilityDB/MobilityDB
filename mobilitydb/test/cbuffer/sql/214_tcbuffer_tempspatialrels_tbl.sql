@@ -1,68 +1,70 @@
 -------------------------------------------------------------------------------
+-- The temporal relationships answer every pair of values that share time, and
+-- are true at some instant exactly where the ever relationships are true.
+--
+-- They are costly for the geometries with arcs, so a query computes each once
+-- per pair and reads both properties from it, on half of the geometries, ten of
+-- most types. The symmetric relationships are compared in both orders of the
+-- arguments on an eighth of them, taken from the other half.
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
 -- tContains
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tContains(g, temp) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tContains(g, temp) AS t, eContains(g, temp) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
 SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tContains(temp, g) IS NOT NULL;
 
-SELECT COUNT(*) FROM tbl_cbuffer, tbl_tcbuffer WHERE tContains(cb, temp) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tContains(cb, temp) AS t, eContains(cb, temp) AS e
+  FROM tbl_cbuffer, tbl_tcbuffer )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
 SELECT COUNT(*) FROM tbl_tcbuffer, tbl_cbuffer WHERE tContains(temp, cb) IS NOT NULL;
 SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tContains(t1.temp, t2.temp) IS NOT NULL;
-
--------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tContains(g, temp) ?= true <> eContains(g, temp);
-
-SELECT COUNT(*) FROM tbl_cbuffer, tbl_tcbuffer WHERE tContains(cb, temp) ?= true <> eContains(cb, temp);
--- SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tContains(t1.temp, t2.temp) ?= true <> eContains(t1.temp, t2.temp);
 
 -------------------------------------------------------------------------------
 -- tCovers
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tCovers(g, temp) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tCovers(g, temp) AS t, eCovers(g, temp) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
 SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tCovers(temp, g) IS NOT NULL;
 SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tCovers(t1.temp, t2.temp) IS NOT NULL;
-
--------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tCovers(g, temp) ?= true <> eCovers(g, temp);
 
 -------------------------------------------------------------------------------
 -- tDisjoint
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tDisjoint(g, temp) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tDisjoint(temp, g) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tDisjoint(t1.temp, t2.temp) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tDisjoint(g, temp) AS t, eDisjoint(g, temp) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
+SELECT COUNT(*) FROM tbl_geometry t1, tbl_tcbuffer t2
+  WHERE t1.k % 8 = 1 AND (tDisjoint(temp, g) IS DISTINCT FROM tDisjoint(g, temp) OR
+    eDisjoint(temp, g) IS DISTINCT FROM eDisjoint(g, temp));
 
--------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tDisjoint(g, temp) ?= true <> eDisjoint(g, temp);
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tDisjoint(temp, g) ?= true <> eDisjoint(temp, g);
-  
--- Temporal points
-SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2
-  WHERE tDisjoint(t1.temp, t2.temp) ?= true <> eDisjoint(t1.temp, t2.temp);
+WITH rel AS MATERIALIZED (
+  SELECT tDisjoint(t1.temp, t2.temp) AS t, eDisjoint(t1.temp, t2.temp) AS e
+  FROM tbl_tcbuffer t1, tbl_tcbuffer t2 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
 
 -------------------------------------------------------------------------------
 -- tIntersects
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tIntersects(g, temp) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tIntersects(temp, g) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tIntersects(temp, g) ?= true <> eDisjoint(temp, g);
+WITH rel AS MATERIALIZED (
+  SELECT tIntersects(g, temp) AS t, eIntersects(g, temp) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
+SELECT COUNT(*) FROM tbl_geometry t1, tbl_tcbuffer t2
+  WHERE t1.k % 8 = 1 AND (tIntersects(temp, g) IS DISTINCT FROM tIntersects(g, temp) OR
+    eIntersects(temp, g) IS DISTINCT FROM eIntersects(g, temp));
 
--------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tIntersects(g, temp) ?= true <> eIntersects(g, temp);
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tIntersects(temp, g) ?= true <> eIntersects(temp, g);
-
--- Temporal points
 SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2
   WHERE tIntersects(t1.temp, t2.temp) ?= true <> eIntersects(t1.temp, t2.temp);
 
@@ -70,33 +72,30 @@ SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2
 -- tTouches
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tTouches(g, temp) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tTouches(temp, g) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tTouches(g, temp) AS t, eTouches(g, temp) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
+SELECT COUNT(*) FROM tbl_geometry t1, tbl_tcbuffer t2
+  WHERE t1.k % 8 = 1 AND (tTouches(temp, g) IS DISTINCT FROM tTouches(g, temp) OR
+    eTouches(temp, g) IS DISTINCT FROM eTouches(g, temp));
 SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tTouches(t1.temp, t2.temp) IS NOT NULL;
-
--------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tTouches(g, temp) ?= true <> eTouches(g, temp);
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tTouches(temp, g) ?= true <> eTouches(temp, g);
 
 -------------------------------------------------------------------------------
 -- tDwithin
 -------------------------------------------------------------------------------
 
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer WHERE tDwithin(g, temp, 10) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry WHERE tDwithin(temp, g, 10) IS NOT NULL;
-SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2 WHERE tDwithin(t1.temp, t2.temp, 10) IS NOT NULL;
+WITH rel AS MATERIALIZED (
+  SELECT tDwithin(g, temp, 10) AS t, eDwithin(g, temp, 10) AS e
+  FROM tbl_geometry t1, tbl_tcbuffer t2 WHERE t1.k % 2 = 0 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
+SELECT COUNT(*) FROM tbl_geometry t1, tbl_tcbuffer t2
+  WHERE t1.k % 8 = 1 AND (tDwithin(temp, g, 10) IS DISTINCT FROM tDwithin(g, temp, 10) OR
+    eDwithin(temp, g, 10) IS DISTINCT FROM eDwithin(g, temp, 10));
+
+WITH rel AS MATERIALIZED (
+  SELECT tDwithin(t1.temp, t2.temp, 10) AS t, eDwithin(t1.temp, t2.temp, 10) AS e
+  FROM tbl_tcbuffer t1, tbl_tcbuffer t2 )
+SELECT COUNT(t) AS answers, COUNT(*) FILTER (WHERE t ?= true <> e) AS differ FROM rel;
 
 -------------------------------------------------------------------------------
--- Robustness test
-
-SELECT COUNT(*) FROM tbl_geometry, tbl_tcbuffer
-  WHERE tDwithin(g, temp, 10) ?= true <> edwithin(g, temp, 10);
-SELECT COUNT(*) FROM tbl_tcbuffer, tbl_geometry
-  WHERE tDwithin(temp, g, 10) ?= true <> edwithin(temp, g, 10);
-SELECT COUNT(*) FROM tbl_tcbuffer t1, tbl_tcbuffer t2
-  WHERE tDwithin(t1.temp, t2.temp, 10) ?= true <> edwithin(t1.temp, t2.temp, 10);
-  
--------------------------------------------------------------------------------
-

@@ -22,7 +22,7 @@
 minDistSimplify({tfloat,tgeo},mindist float) → {tfloat,tgeo}
 minTimeDeltaSimplify({tfloat,tgeo},mint interval) → {tfloat,tgeo}
 </programlisting>
-				<para>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
+				<para>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente. Para un punto temporal geográfico <varname>minDistSimplify</varname> genera un error, ya que la distancia sobre el esferoide no tiene una respuesta exacta: el punto se transforma a un sistema de coordenadas plano antes de simplificarlo. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT minDistSimplify(tfloat '[1@2001-01-01,2@2001-01-02,3@2001-01-04,4@2001-01-05]', 1);
 -- [1@2001-01-01, 3@2001-01-04, 4@2001-01-05]
@@ -53,7 +53,7 @@ maxDistSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
 douglasPeuckerSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
   syncdist boolean=true) → {tfloat,tgeompoint,tgeometry}
 </programlisting>
-				<para>La diferencia entre las dos funciones es que <varname>maxDistSimplify</varname> usa una versión del algoritmo de un solo recorrido, mientras que <varname>douglasPeuckerSimplify</varname> usa el algoritmo recursivo estándar. La función elimina los valores or los puntos cuya distancia es menor que la distancia pasada como segundo argumento. En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. El tercer argumento se aplica solo a puntos temporales y especifica si se utiliza la distancia espacial o la distancia  sincronizada. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
+				<para>La diferencia entre las dos funciones es que <varname>maxDistSimplify</varname> usa una versión del algoritmo de un solo recorrido, mientras que <varname>douglasPeuckerSimplify</varname> usa el algoritmo recursivo estándar. La función elimina los valores o los puntos cuya distancia es menor o igual que la distancia pasada como segundo argumento. En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente y, entre los valores a la misma distancia máxima, se mantiene el primero. El tercer argumento se aplica solo a puntos temporales y especifica si se utiliza la distancia espacial o la distancia sincronizada. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 -- Only synchronous distance for temporal floats
 SELECT maxDistSimplify(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 3@2001-01-04,
@@ -76,7 +76,7 @@ SELECT asText(douglasPeuckerSimplify(tgeompoint '[Point(1 1)@2001-01-01,
 -- [POINT(1 1)@2001-01-01, POINT(6 1)@2001-01-06, POINT(7 4)@2001-01-07]
 </programlisting>
 				<para>
-					La diferencia entre la distancia espacial y la distancia sincronizada se ilustra en los dos últimos ejemplos anteriores y en la <xref linkend="dist_vs_sed" />. En el primer ejemplo, que usa la distancia espacial, se elimina el segundo instante ya que la distancia perperdicular entre <varname>POINT(2 2)</varname> y la línea definida por <varname>POINT(1 1)</varname> y <varname>POINT(7 4)</varname> es igual a 2.23. Por el contrario, en el segundo ejemplo se mantiene el segundo instante dado que la proyección de <varname>Point(6 2)</varname> en la marca de tiempo <varname >2001-01-06</varname> sobre el segmento de línea temporal da como resultado <varname>Point(6 3.5)</varname> y la distancia entre el punto original y su proyección es 2.5.
+					La diferencia entre la distancia espacial y la distancia sincronizada se ilustra en los dos últimos ejemplos anteriores y en la <xref linkend="dist_vs_sed" />. En el primer ejemplo, que usa la distancia espacial, se elimina el segundo instante ya que la distancia perpendicular entre <varname>POINT(6 1)</varname> y la línea definida por <varname>POINT(1 1)</varname> y <varname>POINT(7 4)</varname> es igual a 2.24. Por el contrario, en el segundo ejemplo se mantiene el segundo instante dado que la proyección de <varname>POINT(6 1)</varname> en la marca de tiempo <varname>2001-01-06</varname> sobre el segmento de línea temporal da como resultado <varname>POINT(6 3.5)</varname> y la distancia entre el punto original y su proyección es 2.5.
 				</para>
 				<figure xml:id="dist_vs_sed">
 					<title>Diferencia entre la distancia espacial y la distancia sincronizada.</title>
@@ -280,41 +280,42 @@ frechetDistancePath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
 dynTimeWarpPath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
 </programlisting>
 				<para>El resultado es un conjunto de pares <varname>(i,j)</varname>. Esta función requiere ubicar en memoria una matriz de distancias cuyo tamaño es cuadrático en el número de instantes de los valores temporales. Por tanto, la función fallará para valores temporales con gran número de instantes dependiendo de la memoria disponible. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</para>
+				<para>En cada par, <varname>i</varname> es el índice de un instante del primer valor temporal y <varname>j</varname> el índice de un instante del segundo, ambos a partir de 0. Los pares se devuelven desde <varname>(0,0)</varname> hasta el par de los últimos instantes.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT frechetDistancePath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
--- (1,0)
--- (2,1)
--- (3,2)
--- (4,2)
+-- (0,1)
+-- (1,2)
+-- (2,3)
+-- (2,4)
 SELECT frechetDistancePath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
   Point(1 1)@2001-01-05]',
   tgeompoint '[Point(1.1 1.1)@2001-01-01, Point(2.5 2.5)@2001-01-02,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]');
 -- (0,0)
 -- (1,1)
--- (2,1)
--- (3,1)
--- (4,2)
+-- (1,2)
+-- (1,3)
+-- (2,4)
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT dynTimeWarpPath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
--- (1,0)
--- (2,1)
--- (3,2)
--- (4,2)
+-- (0,1)
+-- (1,2)
+-- (2,3)
+-- (2,4)
 SELECT dynTimeWarpPath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
   Point(1 1)@2001-01-05]',
   tgeompoint '[Point(1.1 1.1)@2001-01-01, Point(2.5 2.5)@2001-01-02,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]');
 -- (0,0)
 -- (1,1)
--- (2,1)
--- (3,1)
--- (4,2)
+-- (1,2)
+-- (1,3)
+-- (2,4)
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -904,12 +905,12 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 					<para>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
-bins(datespans,duration interval,torigin date='2000-01-01',
+bins(datespans,duration interval,torigin date='2000-01-03',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='2000-01-03',
   borderInc boolean=true) → span[]
 </programlisting>
-					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores, en sábado 1 de enero de 2000 para rangos de fechas y en lunes 3 de enero de 2000 para rangos de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
+					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en lunes 3 de enero de 2000 para rangos de fechas y de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}

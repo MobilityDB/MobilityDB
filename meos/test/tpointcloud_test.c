@@ -131,7 +131,7 @@ int main(void)
   double nad = nad_tpcpoint_geo(tpcpoint, line);
   bool inter = eintersects_tpcpoint_geo(tpcpoint, line);
   printf("nad_tpcpoint_geo: %g, eintersects_tpcpoint_geo: %d\n", nad, inter);
-  assert(nad != DBL_MAX && meos_errno() == 0);
+  assert(nad >= 0.0 && meos_errno() == 0);
   Temporal *pcseq_tgp = tpcpoint_to_tgeompoint(pcseq);
   assert(pcseq_tgp != NULL);
   double seqnad = nad_tpcpoint_geo(pcseq, line);
@@ -364,7 +364,7 @@ int main(void)
   assert(nad_boxes == 5.0);
   assert(nad_point_box > 6.9282 && nad_point_box < 6.9283);
   assert(nad_points > 3.4641 && nad_points < 3.4642);
-  assert(nad_tpcbox_tpcbox(near1, later) == DBL_MAX);
+  assert(nad_tpcbox_tpcbox(near1, later) == -1.0 && meos_errno() == 0);
   free(near1); free(near2); free(later); free(cube); free(at1); free(at3);
 
   /* A box built from a pcid takes the SRID the schema of the pcid states;
@@ -478,10 +478,10 @@ int main(void)
   assert(meos_errno() == 0);
 
   /* A value of the other temporal point cloud type is refused */
-  assert(tpcpoint_pcid(tpcpatch) == INT_MAX);
+  assert(tpcpoint_pcid(tpcpatch) == UINT32_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  assert(tpcpatch_start_num_points(tpcpoint) == INT_MAX);
+  assert(tpcpatch_start_num_points(tpcpoint) == UINT32_MAX);
   assert(meos_errno() != 0);
   meos_errno_reset();
   assert(tpcpatch_num_points(tpcpoint) == -1);
@@ -534,14 +534,22 @@ int main(void)
     "016100000001000000030000000315000000789C4B6160603801C43A8C0C0C13801800"
     "135A01EB0315000000789C4B6160603801C43A8C0C0C13801800135A01EB"
   };
+  /* The constructor from HexWKB refuses them as a WKB input error, as
+   * temporal_from_hexwkb does, and the text input of the type, which reads
+   * the same hex, as a text input error */
   int nrefused = 0;
   for (int i = 0; i < 7; i++)
   {
     Pcpatch *pb = pcpatch_from_hexwkb(bound_bad[i]);
-    if (pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT)
-      nrefused++;
+    bool wkb_refused = pb == NULL && meos_errno() == MEOS_ERR_WKB_INPUT;
     free(pb);
     meos_errno_reset();
+    pb = pcpatch_hex_in(bound_bad[i]);
+    bool text_refused = pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT;
+    free(pb);
+    meos_errno_reset();
+    if (wkb_refused && text_refused)
+      nrefused++;
   }
   printf("patches whose dimensions hold other bytes than they read refused: "
     "%d of 7\n", nrefused);

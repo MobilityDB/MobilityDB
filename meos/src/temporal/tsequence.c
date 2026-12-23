@@ -280,14 +280,6 @@ datumsegm_locate(Datum value1, Datum value2, Datum value, MeosType basetype)
     case T_FLOAT8:
       return floatsegm_locate(DatumGetFloat8(value1), DatumGetFloat8(value2),
         DatumGetFloat8(value));
-#if POSE
-    case T_POSE:
-      return posesegm_locate(DatumGetPoseP(value1), DatumGetPoseP(value2),
-        DatumGetPoseP(value));
-    case T_POSECHAIN:
-      return posechainsegm_locate(DatumGetPoseChainP(value1),
-        DatumGetPoseChainP(value2), DatumGetPoseChainP(value));
-#endif
     default: /* Error! */
       meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
         "Unknown locate function for type: %s", meostype_name(basetype));
@@ -753,6 +745,155 @@ tsequence_norm_test(Datum value1, Datum value2, Datum value3, MeosType basetype,
     return false;
 }
 
+#if POSE
+/**
+ * @brief Return the instants of a linear sequence of poses with every
+ * uniform rotation stated by its minimal equal split
+ * @details A temporal pose is a function of time, so the instants it stores
+ * depend on that function alone. A run of consecutive segments making one
+ * uniform motion (#pose_uniform), its position moving linearly and its
+ * orientation turning about one axis at one rate, turns by `theta` in total,
+ * and is stated by its minimal equal split: `n = floor(theta / pi) + 1`
+ * segments, each turning strictly less than half a turn, whose middle
+ * instants are at `t1 + k (t2 - t1) / n`. Each one is dated to the
+ * microsecond nearest to it, the crossing of the value `k` by a float segment
+ * from 0 to `n`, decided exactly by #tfloatsegm_crossing, a tie going to the
+ * even timestamp, and states the pose of the exact event (#pose_split_run). A
+ * run where an instant of the split would be dated on a bound or on the
+ * instant before it, or whose values cannot be stated or would turn the
+ * other way round, is kept as recorded: an instant is never nudged
+ * @param[in] instants Array of normalized instants
+ * @param[in] count Number of elements in the input array, at least two
+ * @param[out] newcount Number of elements in the output array
+ * @return Array whose instants are those of @p instants and the instants of
+ * the splits, which the caller frees (#tinstarr_normalize_free)
+ */
+static TInstant **
+tposeinstarr_split_runs(TInstant **instants, int count, int *newcount)
+{
+  /* A split has at most one segment more than the run it states, since each
+   * step turns by at most half a turn */
+  TInstant **result = palloc(sizeof(TInstant *) * 2 * count);
+  const Pose **poses = palloc(sizeof(Pose *) * count);
+  Pose **values = palloc(sizeof(Pose *) * count);
+  result[0] = instants[0];
+  int ninsts = 1;
+  int i = 0;
+  while (i < count - 1)
+  {
+    /* The run of uniform segments from the instant i to the instant j */
+    int j = i + 1;
+    while (j < count - 1 && pose_uniform(
+        DatumGetPoseP(tinstant_value_p(instants[j - 1])),
+        DatumGetPoseP(tinstant_value_p(instants[j])),
+        DatumGetPoseP(tinstant_value_p(instants[j + 1])),
+        instants[j - 1]->t, instants[j]->t, instants[j + 1]->t))
+      j++;
+    const TInstant *first = instants[i], *last = instants[j];
+    int n = 0;
+    if (j > i + 1)
+    {
+      for (int m = i; m <= j; m++)
+        poses[m - i] = DatumGetPoseP(tinstant_value_p(instants[m]));
+      n = pose_split_run(poses, j - i + 1, values);
+    }
+    bool split = n > 0;
+    /* The instants of the split, dated exactly */
+    int first_new = ninsts;
+    TimestampTz prev = first->t;
+    for (int k = 1; k < n && split; k++)
+    {
+      TimestampTz t;
+      split = tfloatsegm_crossing(0.0, (double) n, (double) k, first->t,
+        last->t, &t) && t > prev;
+      if (split)
+      {
+        result[ninsts++] = tinstant_make(PointerGetDatum(values[k - 1]),
+          first->temptype, t);
+        prev = t;
+      }
+    }
+    for (int k = 1; k < n; k++)
+      pfree(values[k - 1]);
+    if (! split)
+    {
+      for (int m = first_new; m < ninsts; m++)
+        pfree(result[m]);
+      ninsts = first_new;
+      for (int m = i + 1; m < j; m++)
+        result[ninsts++] = instants[m];
+    }
+    result[ninsts++] = instants[j];
+    i = j;
+  }
+  pfree(poses);
+  pfree(values);
+  *newcount = ninsts;
+  return result;
+}
+#endif /* POSE */
+
+/**
+ * @brief Return true if the normalization of a sequence of an instant's type
+ * restates whole runs of instants (#tposeinstarr_split_runs), so that keeping
+ * a sequence normal takes its whole normalization and not a test of three
+ * instants (#tsequence_norm_test)
+ * @param[in] inst Instant of the sequence
+ * @param[in] interp Interpolation of the sequence
+ */
+bool
+tinstarr_normalize_runs(const TInstant *inst, interpType interp)
+{
+#if POSE
+  return interp == LINEAR && temptype_basetype(inst->temptype) == T_POSE;
+#else
+  (void) inst;
+  (void) interp;
+  return false;
+#endif /* POSE */
+}
+
+/**
+ * @brief Grow the estimated size @p insts_size of the instants of a sequence
+ * and its maximum number of instants @p maxcount to hold the @p newcount
+ * instants of its normal form, which a split of a uniform rotation may make
+ * one more than it replaces (#tposeinstarr_split_runs)
+ */
+void
+tinstarr_normalize_grow(size_t *insts_size, int *maxcount, int newcount)
+{
+  if (*maxcount >= newcount)
+    return;
+  *insts_size = DOUBLE_PAD((size_t) ((double) *insts_size * newcount /
+    *maxcount));
+  *maxcount = newcount;
+  return;
+}
+
+/**
+ * @brief Free the array of instants #tinstarr_normalize returns, with the
+ * instants it creates
+ * @param[in] norminsts,newcount Array of normalized instants and its count
+ * @param[in] instants,count Array of input instants and its count
+ */
+void
+tinstarr_normalize_free(TInstant **norminsts, int newcount,
+  TInstant **instants, int count)
+{
+  /* Both arrays are in increasing order of time, so an instant of the
+   * normalized array that is not the input instant at its timestamp is one
+   * the normalization created */
+  int j = 0;
+  for (int i = 0; i < newcount; i++)
+  {
+    while (j < count && instants[j]->t < norminsts[i]->t)
+      j++;
+    if (j == count || instants[j] != norminsts[i])
+      pfree(norminsts[i]);
+  }
+  pfree(norminsts);
+}
+
 /**
  * @brief Normalize the array of temporal instants
  * @param[in] instants Array of input instants
@@ -761,8 +902,9 @@ tsequence_norm_test(Datum value1, Datum value2, Datum value3, MeosType basetype,
  * @param[out] newcount Number of elements in the output array
  * @return Array of normalized temporal instants
  * @pre The input array has at least two elements
- * @note The function does not create new instants, it creates an array of
- * pointers to a subset of the input instants
+ * @note The array points to a subset of the input instants, and to the
+ * instants of the minimal equal splits of the uniform rotations of poses
+ * (#tposeinstarr_split_runs), which #tinstarr_normalize_free frees with it
  */
 TInstant **
 tinstarr_normalize(TInstant **instants, interpType interp, int count,
@@ -795,6 +937,15 @@ tinstarr_normalize(TInstant **instants, interpType interp, int count,
     }
   }
   result[ninsts++] = inst2;
+#if POSE
+  /* A uniform rotation of poses is stated by its minimal equal split */
+  if (ninsts > 2 && tinstarr_normalize_runs(inst1, interp))
+  {
+    TInstant **split = tposeinstarr_split_runs(result, ninsts, &ninsts);
+    pfree(result);
+    result = split;
+  }
+#endif /* POSE */
   *newcount = ninsts;
   return result;
 }
@@ -970,6 +1121,15 @@ tsequence_drop_junctions(const TSequence *seq, const TimestampTz *junctions,
     pfree(instants);
     return (TSequence *) seq;
   }
+  /* A run of poses turning uniformly is restated whole by the normalization
+   * (#tinstarr_normalize_runs) */
+  if (tinstarr_normalize_runs(instants[0], LINEAR))
+  {
+    TSequence *split = tsequence_make((TInstant **) instants, ninsts,
+      seq->period.lower_inc, seq->period.upper_inc, LINEAR, NORMALIZE);
+    pfree(instants);
+    return split;
+  }
   TSequence *result = tsequence_make((TInstant **) instants, ninsts,
     seq->period.lower_inc, seq->period.upper_inc, LINEAR, NORMALIZE_NO);
   pfree(instants);
@@ -1115,9 +1275,12 @@ tsequence_join(const TSequence *seq1, const TSequence *seq2,
   bboxunion bbox;
   memcpy(&bbox, TSEQUENCE_BBOX_PTR(seq1), bboxsize);
   bbox_expand(TSEQUENCE_BBOX_PTR(seq2), &bbox, seq1->temptype);
+  /* A join keeps the sequence normal by its junction alone, unless the
+   * normalization restates whole runs (#tinstarr_normalize_runs) */
+  interpType interp = MEOS_FLAGS_GET_INTERP(seq1->flags);
   TSequence *result = tsequence_make_exp1(instants, count, count,
-    seq1->period.lower_inc, seq2->period.upper_inc,
-    MEOS_FLAGS_GET_INTERP(seq1->flags), NORMALIZE_NO, &bbox);
+    seq1->period.lower_inc, seq2->period.upper_inc, interp,
+    tinstarr_normalize_runs(instants[0], interp), &bbox);
   pfree(instants);
   return result;
 }
@@ -1438,6 +1601,7 @@ tsequence_make_exp1(TInstant **instants, int count, int maxcount,
     insts_size = DOUBLE_PAD((size_t) ((double) insts_size * maxcount / count));
   else
     maxcount = newcount;
+  tinstarr_normalize_grow(&insts_size, &maxcount, newcount);
   /* Total size of the struct */
   size_t pdata = DOUBLE_PAD(sizeof(TSequence)) + bboxsize_extra +
     sizeof(size_t) * maxcount;
@@ -1489,7 +1653,7 @@ tsequence_make_exp1(TInstant **instants, int count, int maxcount,
   if (memsize > pdata + pos)
     memset(((char *) result) + pdata + pos, 0, memsize - pdata - pos);
   if (interp != DISCRETE && normalize && count > 1)
-    pfree(norminsts);
+    tinstarr_normalize_free(norminsts, newcount, instants, count);
   return result;
 }
 
@@ -1807,7 +1971,7 @@ tsequence_make_free(TInstant **instants, int count, bool lower_inc,
  */
 TSequence *
 tpointseq_make_coords(const double *xcoords, const double *ycoords,
-  const double *zcoords, const TimestampTz *times, int count, int32_t srid,
+  const double *zcoords, const TimestampTz *times, int count, int32 srid,
   bool geodetic, bool lower_inc, bool upper_inc, interpType interp,
   bool normalize)
 {
@@ -3430,7 +3594,12 @@ intersection_tcontseq_tdiscseq(const TSequence *seq1, const TSequence *seq2,
     if (DatumGetTimestampTz(seq1->period.upper) < inst->t)
       break;
   }
-  assert(ninsts > 0);
+  /* The periods may overlap while no instant lies in the continuous sequence */
+  if (ninsts == 0)
+  {
+    pfree(instants1); pfree(instants2);
+    return false;
+  }
   *inter1 = tsequence_make_free(instants1, ninsts, true, true, DISCRETE,
     MERGE_NO);
   *inter2 = tsequence_make(instants2, ninsts, true, true, DISCRETE, MERGE_NO);
@@ -3498,8 +3667,11 @@ tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
  * that value. A float crossing and its instant are decided exactly
  * (#tfloatsegm_crossing), a planar point meeting likewise
  * (#tgeompointsegm_crossing), and a geography point meets the value where
- * the doubles of the ends prove it (#tgeogpointsegm_crossing), each dated at
- * the microsecond nearest to it. The other types locate the value on the
+ * the doubles of the ends prove it (#tgeogpointsegm_crossing), a pose, the
+ * pose of a rigid geometry included, where the segment standing still at it
+ * meets the segment (#posesegms_meet), and a pose chain link by link
+ * (#posechainsegm_meet), each decided exactly and dated at the
+ * microsecond nearest to it. The other types locate the value on the
  * segment (#datumsegm_locate) and date it by the fraction of the period
  * truncated to the microsecond; an instant that is a bound belongs to the
  * bound, where the callers compare the values of the segment, as
@@ -3542,28 +3714,37 @@ tsegment_intersection_value(Datum start, Datum end, Datum value,
    * radius does */
   if (temptype == T_TCBUFFER)
   {
-    if (! tcbuffersegm_crossing(start, end, value, lower, upper, t1))
+    if (! tcbuffersegm_crossing(start, end, value, value, lower, upper, t1))
       return 0;
     *t2 = *t1;
     return 1;
   }
 #endif /* CBUFFER */
 #if NPOINT
-  /* A network point moves its position linearly along the route of its
-   * segment, so it meets a value of that route where its position crosses
-   * the value's, as a float does */
+  /* A network point meets the value where the segment standing still at it
+   * meets the segment, on one route where their positions cross
+   * (#tnpointsegm_crossing) */
   if (temptype == T_TNPOINT)
   {
-    const Npoint *np1 = DatumGetNpointP(start);
-    const Npoint *np2 = DatumGetNpointP(end);
-    const Npoint *np = DatumGetNpointP(value);
-    if (np->rid != np1->rid || ! tfloatsegm_crossing(np1->pos, np2->pos,
-        np->pos, lower, upper, t1))
+    if (! tnpointsegm_crossing(start, end, value, value, lower, upper, t1))
       return 0;
     *t2 = *t1;
     return 1;
   }
 #endif /* NPOINT */
+#if POSE
+  /* A pose, of a temporal pose or of a temporal rigid geometry, meets the
+   * value where the segment standing still at it meets the segment
+   * (#posesegms_meet) */
+  if (basetype == T_POSE)
+    return tposesegm_intersection_value(start, end, value, lower, upper, t1,
+      t2);
+  /* A pose chain meets the value where the segment standing still at it
+   * meets the segment, every link at once (#posechainsegm_meet) */
+  if (temptype == T_TPOSECHAIN)
+    return tposechainsegm_intersection_value(start, end, value, lower, upper,
+      t1, t2);
+#endif /* POSE */
 #if POINTCLOUD
   /* A point cloud point meets the value where the segment standing still at
    * it meets the segment, every dimension of the schema at once */
@@ -3636,6 +3817,47 @@ tnumbersegm_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
 }
 
 /**
+ * @brief Return true where #tsegment_intersection decides that two segments
+ * of a temporal type take one value at the instant it returns, so that the
+ * function reads that one value there
+ * @details Two float segments cross where their values are one
+ * (#floatsegm_crossing), two point segments meet where their positions are
+ * one (#tgeompointsegm_meet, #tgeogpointsegm_intersection), two circular
+ * buffer segments where their centres and radii are one
+ * (#tcbuffersegm_crossing), two network point segments where their routes
+ * are one and their positions cross (#tnpointsegm_crossing), two point cloud
+ * point segments where every dimension of their schema is one
+ * (#tpcpointsegm_crossing), two pose segments where their positions and
+ * orientations are one (#posesegms_meet), and two pose chain segments where
+ * every pair of their links is (#posechainsegm_meet), each decided exactly;
+ * the values interpolated at the microsecond dating it differ by their
+ * rounding
+ */
+bool
+tsegment_meet_decided(MeosType temptype)
+{
+  if (temptype == T_TFLOAT || tpoint_type(temptype))
+    return true;
+#if CBUFFER
+  if (temptype == T_TCBUFFER)
+    return true;
+#endif
+#if NPOINT
+  if (temptype == T_TNPOINT)
+    return true;
+#endif
+#if POINTCLOUD
+  if (temptype == T_TPCPOINT)
+    return true;
+#endif
+#if POSE
+  if (temptype_basetype(temptype) == T_POSE || temptype == T_TPOSECHAIN)
+    return true;
+#endif
+  return false;
+}
+
+/**
  * @brief Return 1 or 2 if two temporal segments intersect during the period 
  * defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment
@@ -3687,15 +3909,27 @@ tsegment_intersection(Datum start1, Datum end1, Datum start2, Datum end2,
         upper, t1, t2);
       break;
 #if CBUFFER
+    /* The buffers meet where their centres and their radii meet, decided
+     * exactly and dated by the microsecond nearest to it
+     * (#tcbuffersegm_crossing) */
     case T_TCBUFFER:
-      result = tcbuffersegm_intersection(start1, end1, start2, end2, lower,
-        upper, t1, t2);
+      if (tcbuffersegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if NPOINT
+    /* The network points meet where their routes are one and their
+     * positions cross, decided exactly and dated by the microsecond nearest
+     * to it (#tnpointsegm_crossing) */
     case T_TNPOINT:
-      result = tnpointsegm_intersection(start1, end1, start2, end2, lower,
-        upper, t1, t2);
+      if (tnpointsegm_crossing(start1, end1, start2, end2, lower, upper, t1))
+      {
+        *t2 = *t1;
+        result = 1;
+      }
       break;
 #endif
 #if POINTCLOUD

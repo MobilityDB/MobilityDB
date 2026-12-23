@@ -69,6 +69,7 @@ typedef struct schema_entry {
   int32_t srid;      /* cached so callers need not dereference PCSCHEMA */
   char *xml_text;    /* NULL if registered without XML */
   bool embedded;     /* carried in by a value, which no catalog states */
+  bool recorded;     /* stated as its dimensions, in the record of them */
 } schema_entry;
 
 /* Small dynamic array; linear scan.  Workloads rarely exceed a handful
@@ -83,6 +84,43 @@ static MEOS_TLS int cache_cap = 0;
  * every lookup */
 static MEOS_TLS bool schemas_xml_read = false;
 
+/**
+ * @brief Schema stated as its dimensions, which the program keeps for every
+ *   thread
+ * @details A schema registered through #meos_pc_schema_register_dims comes
+ *   from one call on one thread, so no other thread can fetch it the way it
+ *   reads the schemas document or the catalog of a host. The program keeps
+ *   every such schema in the order of the calls, and each thread registers in
+ *   its own cache the ones it has not yet taken, as every thread takes the
+ *   zone the program names last (#meos_initialize_timezone) and reads the ways
+ *   file #meos_set_ways_csv names last. #meos_pc_schema_clear empties the
+ *   record, and every thread drops the schemas it took from it at its next
+ *   lookup. The record is changed and read under a lock, the lock-free idiom
+ *   of the zone of the program, and its generation, which counts the
+ *   changes, is read with one atomic load, so a thread holding the record as
+ *   it stands takes no lock.
+ */
+typedef struct pcschema_record
+{
+  uint32_t pcid;
+  int32_t srid;
+  char *compression;      /* NULL for none */
+  PCDimensionSpec *dims;
+  int ndims;
+} pcschema_record;
+
+static pcschema_record *record_buf = NULL;  /* MEOS: shared by every thread */
+static int record_cap = 0;
+static int record_count = 0;
+static unsigned int record_clears = 0;      /* the times the record emptied */
+static unsigned int record_gen = 1;         /* read with __atomic_load_n */
+static int32 record_lock = 0;               /* 0 free / 1 held */
+/* The record as the cache of this thread holds it: its generation, the times
+ * it was emptied and the number of its schemas registered here */
+static MEOS_TLS unsigned int record_gen_taken = 0;
+static MEOS_TLS unsigned int record_clears_taken = 0;
+static MEOS_TLS int record_taken = 0;
+
 meos_pc_schema_fn_t meos_pc_schema_fn = NULL;
 meos_pc_schema_expired_fn_t meos_pc_schema_expired_fn = NULL;
 meos_pc_parse_xml_fn_t meos_pc_parse_xml_fn = NULL;
@@ -91,6 +129,9 @@ meos_pc_parse_xml_fn_t meos_pc_parse_xml_fn = NULL;
  * entries below answer nothing, so a caller that must know reads this */
 static bool schema_register(uint32_t pcid, PCSCHEMA *schema,
   const char *xml_text);
+static bool schema_register_dims(uint32_t pcid, PCSCHEMA *schema);
+static void cache_expire(void);
+static void cache_drop(bool recorded_only);
 
 /*****************************************************************************
  * Public API
@@ -116,6 +157,125 @@ copy_xml_long_lived(const char *xml)
   MemoryContextSwitchTo(oldctx);
 #endif
   return out;
+}
+
+/**
+ * @brief Internal helper — allocate @p size bytes in long-lived memory
+ * @return palloc'd memory (TopMemoryContext on PG, malloc on standalone)
+ */
+static void *
+alloc_long_lived(size_t size)
+{
+#if ! MEOS
+  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
+#endif
+  void *out = palloc(size);
+#if ! MEOS
+  MemoryContextSwitchTo(oldctx);
+#endif
+  return out;
+}
+
+/* Acquire the lock of the record, as #program_tz_lock_acquire in pgtz.c */
+static void
+record_lock_acquire(void)
+{
+  int32 expected = 0;
+  while (! __atomic_compare_exchange_n(&record_lock, &expected, 1,
+      false, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+    expected = 0;
+}
+
+/* Release the lock of the record, as #program_tz_lock_release in pgtz.c */
+static void
+record_lock_release(void)
+{
+  __atomic_store_n(&record_lock, 0, __ATOMIC_RELEASE);
+}
+
+/* Count a change of the record, as #meos_initialize_timezone counts the
+ * namings of the zone of the program; the caller holds the lock */
+static void
+record_changed(void)
+{
+  /* The generation is odd, wrapping included, so it is never the 0 of a
+   * thread holding nothing */
+  __atomic_store_n(&record_gen, record_gen + 2, __ATOMIC_RELEASE);
+}
+
+/**
+ * @brief Internal helper — append a schema stated as its dimensions to the
+ *   record every thread reads
+ * @details The calling thread holds the schema already, so it counts the
+ *   appended one as taken when it holds the record as it stood
+ */
+static void
+record_append(uint32_t pcid, int32_t srid, const char *compression,
+  const PCDimensionSpec *dims, int ndims)
+{
+  PCDimensionSpec *copy = alloc_long_lived(sizeof(PCDimensionSpec) * ndims);
+  for (int i = 0; i < ndims; i++)
+  {
+    copy[i] = dims[i];
+    copy[i].name = copy_xml_long_lived(dims[i].name);
+    copy[i].description = copy_xml_long_lived(dims[i].description);
+    copy[i].interpretation = copy_xml_long_lived(dims[i].interpretation);
+  }
+  char *comp = copy_xml_long_lived(compression);
+
+  record_lock_acquire();
+  if (record_count == record_cap)
+  {
+    int new_cap = record_cap ? record_cap * 2 : 8;
+    pcschema_record *new_buf = alloc_long_lived(sizeof(pcschema_record) *
+      new_cap);
+    if (record_buf)
+    {
+      memcpy(new_buf, record_buf, sizeof(pcschema_record) * record_count);
+      pfree(record_buf);
+    }
+    record_buf = new_buf;
+    record_cap = new_cap;
+  }
+  pcschema_record *rec = &record_buf[record_count];
+  rec->pcid = pcid;
+  rec->srid = srid;
+  rec->compression = comp;
+  rec->dims = copy;
+  rec->ndims = ndims;
+  bool held = record_gen_taken == record_gen;
+  record_count++;
+  record_changed();
+  if (held)
+  {
+    record_taken = record_count;
+    record_gen_taken = record_gen;
+  }
+  record_lock_release();
+}
+
+/* Free the schemas of the record, as #meos_pc_schema_clear frees those of
+ * the cache; the caller holds the lock */
+static void
+record_empty(void)
+{
+  for (int i = 0; i < record_count; i++)
+  {
+    pcschema_record *rec = &record_buf[i];
+    for (int j = 0; j < rec->ndims; j++)
+    {
+      pfree((char *) rec->dims[j].name);
+      if (rec->dims[j].description)
+        pfree((char *) rec->dims[j].description);
+      pfree((char *) rec->dims[j].interpretation);
+    }
+    pfree(rec->dims);
+    if (rec->compression)
+      pfree(rec->compression);
+  }
+  record_count = 0;
+  record_clears++;
+  record_changed();
 }
 
 /**
@@ -176,7 +336,7 @@ pcschema_registrable(uint32_t pcid, const PCSCHEMA *schema)
  * @brief Register a parsed PCSCHEMA in the MEOS-owned cache
  */
 void
-meos_pc_schema_register(uint32_t pcid, PCSCHEMA *schema)
+meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema)
 {
   meos_pc_schema_register_xml(pcid, schema, NULL);
 }
@@ -213,7 +373,7 @@ pcschema_string_copy(const char *str)
  *   point and the width of a point are the ones that library computes
  */
 PCSCHEMA *
-meos_pc_schema_from_dims(uint32_t pcid, int32_t srid,
+meos_pc_schema_from_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims)
 {
   /* Ensure the validity of the arguments */
@@ -311,23 +471,30 @@ meos_pc_schema_from_dims(uint32_t pcid, int32_t srid,
  * @param[in] ndims Number of elements in the array
  * @return True when the schema is registered
  * @errval false
+ * @note Every thread of the program reads the schema from its next lookup
+ *   on, and a later registration of the pcid on any thread replaces it, as
+ *   every thread reads the ways file #meos_set_ways_csv names last
  * @sqlfn pointCloudSchemaRegister()
  */
 bool
-meos_pc_schema_register_dims(uint32_t pcid, int32_t srid,
+meos_pc_schema_register_dims(uint32 pcid, int32 srid,
   const char *compression, const PCDimensionSpec *dims, int ndims)
 {
   PCSCHEMA *schema = meos_pc_schema_from_dims(pcid, srid, compression, dims,
     ndims);
   if (! schema)
     return false;
+  /* The schemas registered earlier on other threads come first, so this one
+   * stays the last registration of its pcid */
+  cache_expire();
   /* Registration refuses a schema the library does not accept, and nothing
    * else owns one it refused */
-  if (! schema_register(pcid, schema, NULL))
+  if (! schema_register_dims(pcid, schema))
   {
     pc_schema_free(schema);
     return false;
   }
+  record_append(pcid, srid, compression, dims, ndims);
   return true;
 }
 
@@ -350,8 +517,13 @@ schema_register(uint32_t pcid, PCSCHEMA *schema, const char *xml_text)
   {
     if (cache_buf[i].pcid == pcid)
     {
+      /* The cache owns the schema it replaces, as #cache_drop frees those it
+       * drops; a lookup registering the schema it holds passes the same one */
+      if (cache_buf[i].schema && cache_buf[i].schema != schema)
+        pc_schema_free(cache_buf[i].schema);
       cache_buf[i].schema = schema;
       cache_buf[i].srid = srid;
+      cache_buf[i].recorded = false;
       if (xml_text)
       {
         if (cache_buf[i].xml_text)
@@ -367,26 +539,106 @@ schema_register(uint32_t pcid, PCSCHEMA *schema, const char *xml_text)
   cache_buf[cache_count].srid = srid;
   cache_buf[cache_count].xml_text = copy_xml_long_lived(xml_text);
   cache_buf[cache_count].embedded = false;
+  cache_buf[cache_count].recorded = false;
   cache_count++;
   return true;
 }
 
 /**
- * @brief Drop and free every schema the host's catalog states once the host
- * answers that they may no longer be the ones it states
- * @details A schema a value carried in stays, no catalog stating it to fetch
- *   it from again. The others are fetched again at their next lookup, so a
- *   schema whose rows change reaches the values read after the change
+ * @brief Register a schema stated as its dimensions, answering whether the
+ *   cache took it
+ * @details A schema stated as its dimensions has no document, so the one an
+ *   earlier registration of its pcid kept leaves with that registration and
+ *   #meos_pc_schema_xml renders one from the dimensions
+ */
+static bool
+schema_register_dims(uint32_t pcid, PCSCHEMA *schema)
+{
+  if (! schema_register(pcid, schema, NULL))
+    return false;
+  for (int i = 0; i < cache_count; i++)
+  {
+    if (cache_buf[i].pcid != pcid)
+      continue;
+    if (cache_buf[i].xml_text)
+    {
+      pfree(cache_buf[i].xml_text);
+      cache_buf[i].xml_text = NULL;
+    }
+    cache_buf[i].recorded = true;
+  }
+  return true;
+}
+
+/**
+ * @brief Register in the cache of this thread the schemas of the record it
+ *   has not yet taken
+ * @details One atomic load finds that the thread holds the record as it
+ *   stands, as #meos_ensure_timezone finds the zone of the program unchanged.
+ *   Once the record was emptied, the thread drops what it took from it with
+ *   every schema it can fetch again. Each schema of the record was accepted
+ *   when it was registered, so building it again answers the same schema
+ */
+static void
+cache_take_records(void)
+{
+  if (record_gen_taken == __atomic_load_n(&record_gen, __ATOMIC_ACQUIRE))
+    return;
+  record_lock_acquire();
+  if (record_clears_taken != record_clears)
+  {
+    cache_drop(true);
+    record_taken = 0;
+    record_clears_taken = record_clears;
+  }
+  for (int i = record_taken; i < record_count; i++)
+  {
+    const pcschema_record *rec = &record_buf[i];
+    PCSCHEMA *schema = meos_pc_schema_from_dims(rec->pcid, rec->srid,
+      rec->compression, rec->dims, rec->ndims);
+    if (schema && ! schema_register_dims(rec->pcid, schema))
+      pc_schema_free(schema);
+  }
+  record_taken = record_count;
+  record_gen_taken = record_gen;
+  record_lock_release();
+}
+
+/**
+ * @brief Bring the cache of this thread up to the schemas the program states
+ * @details Once the host answers that the schemas its catalog states may no
+ *   longer be the ones it states, every schema is dropped and freed but those
+ *   a value carried in, no catalog stating them to fetch them from again. The
+ *   others are fetched again at their next lookup, so a schema whose rows
+ *   change reaches the values read after the change. The schemas registered
+ *   as their dimensions on any thread are then registered again from the
+ *   record the program keeps
  */
 static void
 cache_expire(void)
 {
-  if (! meos_pc_schema_expired_fn || ! meos_pc_schema_expired_fn())
-    return;
+  if (meos_pc_schema_expired_fn && meos_pc_schema_expired_fn())
+  {
+    cache_drop(false);
+    /* The record is taken again from its first schema */
+    record_taken = 0;
+    record_gen_taken = 0;
+  }
+  cache_take_records();
+}
+
+/**
+ * @brief Drop and free the schemas of the cache of this thread that the
+ *   record states, or with @p recorded_only false every one but those a value
+ *   carried in
+ */
+static void
+cache_drop(bool recorded_only)
+{
   int kept = 0;
   for (int i = 0; i < cache_count; i++)
   {
-    if (cache_buf[i].embedded)
+    if (cache_buf[i].embedded || (recorded_only && ! cache_buf[i].recorded))
     {
       cache_buf[kept++] = cache_buf[i];
       continue;
@@ -405,9 +657,12 @@ cache_expire(void)
  *   a schema is stated by
  */
 void
-meos_pc_schema_register_xml(uint32_t pcid, PCSCHEMA *schema,
+meos_pc_schema_register_xml(uint32 pcid, PCSCHEMA *schema,
   const char *xml_text)
 {
+  /* The schemas registered earlier as their dimensions come first, so this
+   * one stays the last registration of its pcid */
+  cache_expire();
   (void) schema_register(pcid, schema, xml_text);
 }
 
@@ -419,6 +674,8 @@ void
 meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
   const char *xml_text)
 {
+  /* As #meos_pc_schema_register_xml */
+  cache_expire();
   if (! schema_register(pcid, schema, xml_text))
     return;
   for (int i = 0; i < cache_count; i++)
@@ -497,7 +754,7 @@ pc_schema_as_xml(const PCSCHEMA *schema)
  * @return On a pcid no schema is registered for return @p NULL
  */
 const char *
-meos_pc_schema_xml(uint32_t pcid)
+meos_pc_schema_xml(uint32 pcid)
 {
   cache_expire();
   for (int i = 0; i < cache_count; i++)
@@ -521,11 +778,13 @@ meos_pc_schema_xml(uint32_t pcid)
 }
 
 /**
- * @ingroup meos_pointcloud_schema_cache
- * @brief Drop every entry from the MEOS schema cache
+ * @brief Free every schema the cache of this thread holds, as
+ *   #formatting_destroy_cache frees the format pictures of this thread
+ * @details The schemas of the record stay for the other threads, and this
+ *   thread takes them again at its next lookup
  */
 void
-meos_pc_schema_clear(void)
+pcschema_destroy_cache(void)
 {
   if (cache_buf)
   {
@@ -545,19 +804,44 @@ meos_pc_schema_clear(void)
   /* The schemas the document states left with the cache, so a later miss
    * reads it again */
   schemas_xml_read = false;
+  /* So did the schemas of the record, which the next lookup takes again */
+  record_taken = 0;
+  record_gen_taken = 0;
+  record_clears_taken = 0;
 }
 
 /**
  * @ingroup meos_pointcloud_schema_cache
- * @brief Return the cached SRID for a pcid (SRID_INVALID on miss)
+ * @brief Drop every schema the program registered as its dimensions and
+ *   every entry of the schema cache of this thread
+ * @details Every other thread drops the schemas registered as their
+ *   dimensions at its next lookup, as every thread takes the ways file
+ *   #meos_set_ways_csv names last
+ */
+void
+meos_pc_schema_clear(void)
+{
+  pcschema_destroy_cache();
+  record_lock_acquire();
+  record_empty();
+  /* This thread holds the record as it stands, empty */
+  record_clears_taken = record_clears;
+  record_gen_taken = record_gen;
+  record_lock_release();
+}
+
+/**
+ * @ingroup meos_pointcloud_schema_cache
+ * @brief Return the cached SRID for a pcid, a miss being an error
  * @details The SRID is extracted from the PCSCHEMA at registration time so
  * callers (e.g. spatial_srid in tspatial_srid.c) do not need the full PCSCHEMA
  * struct definition.
  * @sqlfn pointCloudSchemaSRID()
+ * @errval SRID_INVALID
  * @csqlfn #Pointcloud_schema_srid()
  */
-int32_t
-meos_pc_schema_srid(uint32_t pcid)
+int32
+meos_pc_schema_srid(uint32 pcid)
 {
   cache_expire();
   /* Cache hit */
@@ -597,7 +881,7 @@ meos_pc_schema_srid(uint32_t pcid)
  * @csqlfn #Pointcloud_schema_compression()
  */
 const char *
-meos_pc_schema_compression(uint32_t pcid)
+meos_pc_schema_compression(uint32 pcid)
 {
   const PCSCHEMA *s = meos_pc_schema_lookup(pcid);
   return s ? pc_compression_name((int) s->compression) : NULL;
@@ -607,7 +891,8 @@ meos_pc_schema_compression(uint32_t pcid)
  * @ingroup meos_pointcloud_schema_cache
  * @brief Return the number of active dimensions a point cloud schema states
  * @param[in] pcid Identifier of the schema
- * @return On a pcid no schema is registered for return -1
+ * @note A pcid no schema is registered for is an error
+ * @errval -1
  * @details The ACTIVE dimensions are counted, which is what the SQL function
  *   of the same name answers. The @p ndims field of the schema is the width
  *   of its layout: an inactive dimension still occupies a slot and still
@@ -616,8 +901,8 @@ meos_pc_schema_compression(uint32_t pcid)
  * @sqlfn pointCloudSchemaNDims()
  * @csqlfn #Pointcloud_schema_ndims()
  */
-int32_t
-meos_pc_schema_ndims(uint32_t pcid)
+int32
+meos_pc_schema_ndims(uint32 pcid)
 {
   const PCSCHEMA *s = meos_pc_schema_lookup(pcid);
   if (! s)
@@ -728,7 +1013,7 @@ read_pointcloud_schemas_xml(void)
           {
             schema->pcid = (uint32_t) atoi((const char *) pcid_str);
             schema->srid = srid_str ?
-              (uint32_t) atoi((const char *) srid_str) : 0;
+              (uint32) atoi((const char *) srid_str) : 0;
             meos_pc_schema_register(schema->pcid, schema);
           }
           xmlFree(text);
@@ -798,7 +1083,7 @@ meos_pc_schema_lookup(uint32_t pcid)
  * could not be looked up at all, and a caller needing the schema is stuck.
  */
 PCSCHEMA *
-meos_pc_schema(uint32_t pcid)
+meos_pc_schema(uint32 pcid)
 {
   PCSCHEMA *result = meos_pc_schema_lookup(pcid);
   if (! result && ! meos_pc_schema_fn)
@@ -807,6 +1092,29 @@ meos_pc_schema(uint32_t pcid)
       "installed — pre-populate via meos_pc_schema_register, or "
       "(in a PG backend) ensure mobilitydb_init has run", pcid);
   return result;
+}
+
+/* The handlers reporting an error and a notice of liblwgeom through the MEOS
+ * error channel (meos/src/temporal/meos.c), whose signature the point cloud
+ * library's handlers share */
+extern void meos_lwerror_handler(const char *fmt, va_list ap);
+extern void meos_lwnotice_handler(const char *fmt, va_list ap);
+
+/* Bound for a formatted information message of the point cloud library, the
+ * bound of the shared handlers */
+#define MEOS_PC_MSG_MAXLEN 256
+
+/**
+ * @brief Report an information message of the point cloud library at level
+ * @p INFO, as the PG backend's @c pg_info reports it
+ */
+static void
+meos_pcinfo_handler(const char *fmt, va_list ap)
+{
+  char msg[MEOS_PC_MSG_MAXLEN + 1];
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  msg[MEOS_PC_MSG_MAXLEN] = '\0';
+  meos_error(INFO, MEOS_SUCCESS, "%s", msg);
 }
 
 /**
@@ -818,14 +1126,21 @@ meos_pc_schema(uint32_t pcid)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. Installing the default system allocator/message
- *   handlers here makes a standalone MEOS process symmetric with the PG
- *   backend. Called from @c meos_initialize under @c #if POINTCLOUD.
+ *   handler and crashes. The allocators are the library's defaults, and
+ *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   routes those of the raster core: errors and warnings through
+ *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
+ *   installs for liblwgeom, and information messages at level INFO. The
+ *   library answers its failure value after an error report where a site
+ *   would otherwise go on, the sites marked MEOS in pointcloud-pg/lib.
+ *   Called from @c meos_initialize under @c #if POINTCLOUD.
  */
 void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
+  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+    meos_lwnotice_handler);
 }
 
 /*****************************************************************************/

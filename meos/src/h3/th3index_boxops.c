@@ -137,8 +137,12 @@ th3index_cell_bounds(H3Index cell, double *bounds)
   if (! h3_cell_outline(cell, &o))
   {
     /* The error the library gives an index that is not a cell */
-    double lons[H3_BOUNDARY_MAX], lats[H3_BOUNDARY_MAX];
-    h3_cell_boundary_lonlat(cell, lons, lats);
+    CellBoundary bnd;
+    if (! ensure_h3_success(cellToBoundary(cell, &bnd)))
+      return false;
+    /* An index the library reads that is not a cell, a directed edge, a
+     * vertex or the null index, which a set or a temporal value carries
+     * (#h3index_set_stbox), has no box of a cell */
     return false;
   }
   /* A cell holding a pole reaches it and spans every longitude, which its

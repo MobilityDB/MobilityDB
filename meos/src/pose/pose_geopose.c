@@ -223,7 +223,7 @@ geopose_frames(int *count)
  * @param[in] frame_id Identifier of the frame
  */
 const GeoPoseFrame *
-geopose_frame(int32_t frame_id)
+geopose_frame(int32 frame_id)
 {
   int count = (int) (sizeof(GEOPOSE_FRAME_REGISTRY) /
     sizeof(GEOPOSE_FRAME_REGISTRY[0]));
@@ -259,7 +259,7 @@ geopose_frame_registered(int32_t frame_id)
  * @csqlfn #Geopose_frame_name()
  */
 char *
-geopose_frame_name(int32_t frame_id, size_t *size_out)
+geopose_frame_name(int32 frame_id, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
@@ -270,15 +270,15 @@ geopose_frame_name(int32_t frame_id, size_t *size_out)
 /**
  * @ingroup meos_pose_base_geopose
  * @brief Return the spatial reference system of a frame of the OGC GeoPose
- * registry, 0 for a frame parameterised at runtime
- * @details The SQL function answers NULL where this function answers 0; an
- * unknown frame answers `SRID_INVALID`, the miss value of #meos_pc_schema_srid
+ * registry, 0 (`SRID_UNKNOWN`) for a frame parameterised at runtime
+ * @details An unknown frame is an error, stated by the error value of
+ * #meos_pc_schema_srid
  * @param[in] frame_id Identifier of the frame
  * @errval SRID_INVALID
  * @csqlfn #Geopose_frame_srid()
  */
-int32_t
-geopose_frame_srid(int32_t frame_id)
+int32
+geopose_frame_srid(int32 frame_id)
 {
   const GeoPoseFrame *frame = geopose_frame_registered(frame_id);
   return frame ? frame->srid : SRID_INVALID;
@@ -293,7 +293,7 @@ geopose_frame_srid(int32_t frame_id)
  * @csqlfn #Geopose_frame_is_geographic()
  */
 bool
-geopose_frame_is_geographic(int32_t frame_id)
+geopose_frame_is_geographic(int32 frame_id)
 {
   const GeoPoseFrame *frame = geopose_frame_registered(frame_id);
   return frame ? frame->is_geographic : false;
@@ -708,9 +708,8 @@ pose_from_geopose_object(json_object *root)
     double W, X, Y, Z;
     if (! geopose_quaternion_from_json(jq, &W, &X, &Y, &Z))
       return NULL;
-    /* Note: any reasonable client emits a unit quaternion. We keep the
-     * input verbatim — the canonicalization/normalization pass is a
-     * separate phase. */
+    /* The quaternion is stored as the unit quaternion and representative a
+     * pose stores (#pose_make_3d) */
     result = pose_make_3d(lon, lat, h, W, X, Y, Z, true,
       GEOPOSE_GEOGRAPHIC_SRID);
   }
@@ -955,60 +954,6 @@ geopose_geodetic_to_ecef(double lat_rad, double lon_rad, double h,
 }
 
 /**
- * @brief Recover the ellipsoidal height once the latitude is known
- * @details Uses whichever of the two equivalent expressions is better
- * conditioned: @p p / cos φ degenerates at the poles, @p Z / sin φ at the
- * equator. The switch is at |φ| = 45°, where both are equally conditioned.
- */
-static double
-geopose_ecef_height(double p, double Z, double lat_rad, double N)
-{
-  double s = sin(lat_rad);
-  if (fabs(s) > M_SQRT1_2)
-    return Z / s - N * (1.0 - GEOPOSE_WGS84_E2);
-  return p / cos(lat_rad) - N;
-}
-
-/**
- * @brief Convert Earth-Centred Earth-Fixed Cartesian coordinates to WGS-84
- * geographic coordinates
- * @details Fixed-point iteration on (φ, h) seeded with the spherical
- * approximation. The iteration count is fixed rather than
- * convergence-tested so that every language binding computes exactly the
- * same result from the same input, which this project requires of any
- * value that reaches a serialization.
- */
-static void
-geopose_ecef_to_geodetic(double X, double Y, double Z,
-  double *lat_rad, double *lon_rad, double *h)
-{
-  double p = sqrt(X * X + Y * Y);
-  if (p == 0.0)
-  {
-    /* On the polar axis the longitude is undefined; report it as zero. */
-    double b = GEOPOSE_WGS84_A * sqrt(1.0 - GEOPOSE_WGS84_E2);
-    *lon_rad = 0.0;
-    *lat_rad = (Z >= 0.0) ? M_PI_2 : -M_PI_2;
-    *h = fabs(Z) - b;
-    return;
-  }
-  *lon_rad = atan2(Y, X);
-  double lat = atan2(Z, p * (1.0 - GEOPOSE_WGS84_E2));
-  double N = GEOPOSE_WGS84_A;
-  for (int i = 0; i < 8; i++)
-  {
-    double s = sin(lat);
-    N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
-    double height = geopose_ecef_height(p, Z, lat, N);
-    lat = atan2(Z, p * (1.0 - GEOPOSE_WGS84_E2 * N / (N + height)));
-  }
-  double s = sin(lat);
-  N = prime_vertical_radius(GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2, s);
-  *lat_rad = lat;
-  *h = geopose_ecef_height(p, Z, lat, N);
-}
-
-/**
  * @brief The outer frame of a Composite Sequence: an LTP-ENU frame anchored at
  * a tangent point, cached with everything the per-instant conversions need
  */
@@ -1062,20 +1007,24 @@ geopose_anchor_translation(const GeoPoseAnchor *anchor, double lat_rad,
 }
 
 /**
- * @brief Return the geographic coordinates of a translation expressed in the
- * anchor's LTP-ENU frame
- * @details Inverse of @p geopose_anchor_translation.
+ * @brief Return in @p lon, @p lat and @p h the geographic coordinates in
+ * degrees and metres of a translation expressed in the anchor's LTP-ENU
+ * frame and true, or false where the position is refused, raising the error
+ * @details Inverse of @p geopose_anchor_translation: the geocentric position
+ * is read back on the ellipsoid #geopose_geodetic_to_ecef maps with, each
+ * coordinate the double nearest its exact value (#ecef_geodetic_nearest)
  */
-static void
+static bool
 geopose_anchor_position(const GeoPoseAnchor *anchor, double e, double n,
-  double u, double *lat_rad, double *lon_rad, double *h)
+  double u, double *lon, double *lat, double *h)
 {
   double sl = sin(anchor->lon_rad), cl = cos(anchor->lon_rad);
   double sp = sin(anchor->lat_rad), cp = cos(anchor->lat_rad);
   double X = anchor->X - sl * e - sp * cl * n + cp * cl * u;
   double Y = anchor->Y + cl * e - sp * sl * n + cp * sl * u;
   double Z = anchor->Z + cp * n + sp * u;
-  geopose_ecef_to_geodetic(X, Y, Z, lat_rad, lon_rad, h);
+  return ecef_geodetic_nearest(X, Y, Z, GEOPOSE_WGS84_A, GEOPOSE_WGS84_E2,
+    lon, lat, h);
 }
 
 /**
@@ -1558,15 +1507,16 @@ geopose_pose_from_inner_frame(const GeoPoseAnchor *anchor, json_object *frame)
       "'translation' and a 4-element 'rotation'");
     return NULL;
   }
-  double lat_rad, lon_rad, h;
-  geopose_anchor_position(anchor, t[0], t[1], t[2], &lat_rad, &lon_rad, &h);
+  double lon, lat, h;
+  if (! geopose_anchor_position(anchor, t[0], t[1], t[2], &lon, &lat, &h))
+    return NULL;
+  double lat_rad = lat * (M_PI / 180.0), lon_rad = lon * (M_PI / 180.0);
   /* Undo the tangent-plane convergence rotation applied on output. */
   double rw, rx, ry, rz, W, X, Y, Z;
   geopose_anchor_rotation(anchor, lat_rad, lon_rad, &rw, &rx, &ry, &rz);
   pose_quaternion_mul(rw, -rx, -ry, -rz, r[0], r[1], r[2], r[3],
     &W, &X, &Y, &Z);
-  return pose_make_3d(GEOPOSE_RAD2DEG(lon_rad), GEOPOSE_RAD2DEG(lat_rad), h,
-    W, X, Y, Z, true, GEOPOSE_GEOGRAPHIC_SRID);
+  return pose_make_3d(lon, lat, h, W, X, Y, Z, true, GEOPOSE_GEOGRAPHIC_SRID);
 }
 
 /**

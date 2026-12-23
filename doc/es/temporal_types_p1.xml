@@ -1347,18 +1347,22 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 weekdays(datespan,integer) → dateset
 origins(dateset,zone text) → tstzset
+origins(dateset,zone text,interval) → tstzset
 occurrence(ttype,ref timestamptz,origin timestamptz) → ttype
 occurrenceOrigins(ttype,ref timestamptz,origins tstzset,period tstzspan) → tstzset
 occurrences(ttype,ref timestamptz,origins tstzset,period tstzspan) →
   {(timestamptz,ttype)}
 </programlisting>
-				<para>Un fenómeno periódico, como un viaje de un horario que se realiza en muchos días, es un valor temporal que describe una realización a partir de un origen de referencia, su plantilla, junto con el conjunto de orígenes en los que se realiza de nuevo. La función <varname>weekdays</varname> devuelve las fechas de un intervalo de fechas que caen en los días de la semana dados como una máscara, el bit 0 para el lunes hasta el bit 6 para el domingo como los numera ISO 8601, de modo que 31 es de lunes a viernes y 96 el fin de semana, o NULL cuando ninguna fecha lo hace: es la regla semanal de un horario, a la que las fechas añadidas y suprimidas se aplican como la unión y la diferencia de conjuntos de fechas. La función <varname>origins</varname> devuelve los orígenes de un conjunto de días de servicio en una zona horaria: el origen de un día es su mediodía local menos doce horas, como la General Transit Feed Specification mide los horarios de un día de servicio, que es la medianoche local salvo en los días de un cambio de horario de verano. La función <varname>occurrence</varname> devuelve la plantilla desplazada por la duración transcurrida desde el origen de referencia hasta un origen, de modo que cada instante conserva su distancia al origen. La función <varname>occurrenceOrigins</varname> devuelve los orígenes cuya ocurrencia tiene un período que se superpone al período dado, encontrados por búsqueda binaria, o NULL cuando no hay ninguno, y la función de tabla <varname>occurrences</varname> devuelve esas ocurrencias con sus orígenes, sin construir ninguna otra ocurrencia.</para>
+				<para>Un fenómeno periódico, como un viaje de un horario que se realiza en muchos días, es un valor temporal que describe una realización a partir de un origen de referencia, su plantilla, junto con el conjunto de orígenes en los que se realiza de nuevo. La función <varname>weekdays</varname> devuelve las fechas de un intervalo de fechas que caen en los días de la semana dados como una máscara, el bit 0 para el lunes hasta el bit 6 para el domingo como los numera ISO 8601, de modo que 31 es de lunes a viernes y 96 el fin de semana, o NULL cuando ninguna fecha lo hace: es la regla semanal de un horario, a la que las fechas añadidas y suprimidas se aplican como la unión y la diferencia de conjuntos de fechas. La función <varname>origins</varname> devuelve los orígenes de un conjunto de días de servicio en una zona horaria: el origen de un día es su mediodía local menos doce horas, como la General Transit Feed Specification mide los horarios de un día de servicio, que es la medianoche local salvo en los días de un cambio de horario de verano. Dada una hora local, un intervalo desde la medianoche local, devuelve en cambio los instantes en que el reloj de la zona marca esa hora en cada día, como lo hace <varname>(date + interval) AT TIME ZONE zone</varname>, para los horarios que dan los inicios de sus realizaciones en horas de reloj: una hora posterior a las 24:00 cae en el día siguiente, una hora que el reloj salta o marca dos veces en el día de un cambio se lee como la lee PostgreSQL, y dos días que un intervalo de meses lee como la misma hora dan un solo instante. En el día de un cambio las dos formas pueden situar una realización con una hora de diferencia: un conjunto de datos de la General Transit Feed Specification cuyo productor escribe las horas de reloj de su horario las conserva tomando los orígenes de cada realización a partir de su hora local de inicio. La función <varname>occurrence</varname> devuelve la plantilla desplazada por la duración transcurrida desde el origen de referencia hasta un origen, de modo que cada instante conserva su distancia al origen. La función <varname>occurrenceOrigins</varname> devuelve los orígenes cuya ocurrencia tiene un período que se superpone al período dado, encontrados por búsqueda binaria, o NULL cuando no hay ninguno, y la función de tabla <varname>occurrences</varname> devuelve esas ocurrencias con sus orígenes, sin construir ninguna otra ocurrencia.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SET timezone TO 'UTC';
 SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
 -- {2026-12-26, 2026-12-27, 2027-01-02, 2027-01-03}
 SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich');
 -- {"2026-03-27 23:00:00+00", "2026-03-28 22:00:00+00", "2026-03-29 22:00:00+00"}
+SELECT origins(dateset '{2026-03-28, 2026-03-29, 2026-03-30}', 'Europe/Zurich',
+  '02:30');
+-- {"2026-03-28 01:30:00+00", "2026-03-29 01:30:00+00", "2026-03-30 00:30:00+00"}
 SELECT occurrence(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
   '2026-01-14 23:00:00', '2026-03-28 22:00:00');
 -- [1@2026-03-28 22:30:00+00, 2@2026-03-28 23:30:00+00]
@@ -1371,6 +1375,24 @@ SELECT * FROM occurrences(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
   2026-01-16 23:00:00}', tstzspan '[2026-01-15 00:00:00, 2026-01-16 00:00:00]');
 /* 2026-01-14 23:00:00+00 | [1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]
    2026-01-15 23:00:00+00 | [1@2026-01-15 23:30:00+00, 2@2026-01-16 00:30:00+00] */
+</programlisting>
+				<para>La plantilla y sus orígenes se miden como un horario mide sus viajes. La General Transit Feed Specification expresa los tiempos de un viaje como duraciones transcurridas desde el origen de su día de servicio, de modo que la plantilla construida para un día de servicio, desplazada al origen de otro, es la realización programada de ese día, incluido el día de un cambio de horario de verano. En el segundo ejemplo, un viaje del 2026-03-27 se realiza de 00:30 a 01:30 en Zúrich y ocurre el 2026-03-29, el día en que los relojes se adelantan a las 02:00, de nuevo de 00:30 a 01:30: los dos orígenes distan 47 horas, y un desplazamiento por días enteros de 24 horas situaría esa ocurrencia con una hora de error. Los orígenes no tienen que ser comienzos de días: los viajes que comparten sus paradas y los tiempos transcurridos entre ellas comparten una plantilla, cuyos orígenes son los comienzos de los viajes. La regla semanal de un calendario, sus fechas añadidas y sus fechas suprimidas dan las fechas de servicio como una expresión sobre conjuntos de fechas, como en el primer ejemplo, donde los domingos de dos semanas ganan el 1 de abril y pierden el 5 de abril, y <varname>origins</varname> los convierte en orígenes una sola vez, de modo que ninguna regla de calendario se evalúa al consultar las ocurrencias. Cuando sus argumentos son constantes, el planificador estima las filas de <varname>occurrences</varname> como el número de sus ocurrencias, al menos una, y cuando los orígenes se leen de una columna, a partir de las estadísticas de esa columna. Una máscara de días fuera de 0 a 127 es un valor de parámetro no válido, SQLSTATE 22023, y una zona horaria desconocida es un error.</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SET timezone TO 'UTC';
+SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
+  dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
+-- {"2026-03-28 22:00:00+00", "2026-03-31 22:00:00+00"}
+SELECT * FROM occurrences(
+  tfloat '[1@2026-03-26 23:30:00, 2@2026-03-27 00:30:00]',
+  startValue(origins(dateset '{2026-03-27}', 'Europe/Zurich')),
+  origins(dateset '{2026-03-27, 2026-03-29}', 'Europe/Zurich'),
+  tstzspan '[2026-03-01 00:00:00, 2026-04-01 00:00:00]');
+/* 2026-03-26 23:00:00+00 | [1@2026-03-26 23:30:00+00, 2@2026-03-27 00:30:00+00]
+   2026-03-28 22:00:00+00 | [1@2026-03-28 22:30:00+00, 2@2026-03-28 23:30:00+00] */
+SELECT weekdays(datespan '[2026-01-01, 2026-02-01)', 128);
+-- ERROR:  The days of the week must be a mask from 0 to 127: 128
+SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
+-- ERROR:  time zone "Not/AZone" not recognized
 </programlisting>
 			</listitem>
 			<listitem xml:id="ttype_unnest">

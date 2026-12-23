@@ -421,7 +421,7 @@ sptree_kind_is_valid(SPTreeKind kind)
  * @details The check belongs to the constructors a user calls
  * @param[in] kind Kind of tree
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_sptree_kind(SPTreeKind kind)
 {
   if (sptree_kind_is_valid(kind))
@@ -793,7 +793,7 @@ sptree_part(SPTree *sptree, const void *box)
  * @param[in] op Search operation
  * @param[in] query Query box, or a box stored in another SPTree index
  */
-static bool
+pg_nodiscard static bool
 ensure_sptree_op_box(const SPTree *sptree, IndexSearchOp op,
   const void *query)
 {

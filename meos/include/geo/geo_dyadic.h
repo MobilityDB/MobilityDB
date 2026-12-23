@@ -45,6 +45,7 @@
 #include <stdlib.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <port/pg_bitutils.h>
 #include <meos_error.h>
 /* PostGIS */
 #include <liblwgeom.h>
@@ -94,6 +95,10 @@ extern int plane_cross_dot_sign(const double *a, const double *b,
 
 extern int plane_point_offset_sign(const double *a, const double *b,
   const double *c, const double *p, double d);
+extern double plane_point_distance_exact(const double *a,
+  const double *b, const double *c, const double *p);
+extern bool plane_point_distance_range(const double *a, const double *b,
+  const double *c, const double *p, double *lo, double *hi);
 
 /* A sum of up to EXACT_SUM_MAXTERMS doubles held exactly as an expansion,
  * with the double nearest to it and a bound on the error of that double */
@@ -127,16 +132,106 @@ extern int incircle_sign(double ax, double ay, double bx, double by,
   double cx, double cy, double dx, double dy);
 
 /**
+ * @brief Return the cross product of two vectors in the plane in doubles
+ * @details The value is `u x v`, and @p mag is set to the sum of the
+ * magnitudes of its two products plus DBL_MIN. A product rounds within a unit
+ * of DBL_EPSILON of its magnitude where it is normal and errs by at most
+ * 2^-1075 where it underflows, which DBL_EPSILON DBL_MIN covers, so a filter
+ * bounding the value by a multiple of DBL_EPSILON @p mag covers an underflow,
+ * and a later factor scaling the value scales that bound with it
+ */
+static inline double
+dbl_cross2(double ux, double uy, double vx, double vy, double *mag)
+{
+  *mag = fabs(ux * vy) + fabs(uy * vx) + DBL_MIN;
+  return ux * vy - uy * vx;
+}
+
+/**
+ * @brief Return the dot product of two vectors in the plane in doubles
+ * @details The value is `u . v`, and @p mag is set to the sum of the
+ * magnitudes of its two products plus DBL_MIN, as #dbl_cross2 bounds a cross
+ * product
+ */
+static inline double
+dbl_dot2(double ux, double uy, double vx, double vy, double *mag)
+{
+  *mag = fabs(ux * vx) + fabs(uy * vy) + DBL_MIN;
+  return ux * vx + uy * vy;
+}
+
+/**
+ * @brief Return the sign of a cross product in the plane where doubles tell it
+ * @details The operands are differences of input coordinates, each rounded
+ * once. The value and its bound are read by #dbl_cross2, and Shewchuk's bound,
+ * `(3 + 16 DBL_EPSILON) DBL_EPSILON` of it, covers the rounding of the two
+ * differences, of the two products and of their difference, the DBL_MIN of
+ * the bound a product that underflows
+ * @return 1 or -1 for the sign of the exact cross product of the differences,
+ * 0 where the bound does not tell it
+ */
+static inline int
+dbl_cross2_sign(double ux, double uy, double vx, double vy)
+{
+  double mag;
+  double det = dbl_cross2(ux, uy, vx, vy, &mag);
+  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag;
+  if (det > bound)
+    return 1;
+  if (det < - bound)
+    return -1;
+  return 0;
+}
+
+/**
+ * @brief Set the cross product of two vectors in 3D in doubles
+ * @details Each component is set with its bound, the sum of the magnitudes of
+ * its two products plus DBL_MIN (#dbl_cross2). Where each vector is the
+ * difference of two points rounded once, a component lies within 2^-50 of its
+ * bound for any finite doubles below the overflow: the roundings of its
+ * products and of its difference stay within 4 DBL_EPSILON of the bound, and a
+ * product that underflows errs by at most 2^-1075, which 2^-50 DBL_MIN covers,
+ * as #ddb_mul covers it by DDB_TINY, so a later product that scales the
+ * component scales its bound with it
+ * @param[in] u,v Vectors, three coordinates each
+ * @param[out] x,mx Components and their bounds
+ */
+static inline void
+dbl_cross3_of(const double *u, const double *v, double *x, double *mx)
+{
+  x[0] = dbl_cross2(u[1], u[2], v[1], v[2], &mx[0]);
+  x[1] = dbl_cross2(u[2], u[0], v[2], v[0], &mx[1]);
+  x[2] = dbl_cross2(u[0], u[1], v[0], v[1], &mx[2]);
+  return;
+}
+
+/**
+ * @brief Set the cross product of two differences of points in 3D in doubles
+ * @details Each difference is rounded once and the cross product is read on
+ * them with its bounds (#dbl_cross3_of)
+ * @param[in] a0,a1 Ends of the first vector, three coordinates each
+ * @param[in] b0,b1 Ends of the second vector, three coordinates each
+ * @param[out] x,mx Components and their bounds
+ */
+static inline void
+dbl_cross3(const double *a0, const double *a1, const double *b0,
+  const double *b1, double *x, double *mx)
+{
+  const double u[3] = {a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]};
+  const double v[3] = {b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]};
+  dbl_cross3_of(u, v, x, mx);
+  return;
+}
+
+/**
  * @brief Return the sign of the cross product of the vectors B - A and D - C
  * @details The operands are coordinates of input vertices, and every double is
  * an exact rational, so the sign has one answer. A filter gives it where the
- * double evaluation carries it: Shewchuk's bound on the rounding of a
- * difference of two products of rounded differences, computed from the
- * operands. The bound is relative, so it holds where the products lie clear
- * of the subnormal range, whose rounding is absolute; a product of two
- * nonzero differences can also underflow to zero. Two products each with a
- * zero difference need no more: a rounded difference is zero only where the
- * two coordinates are equal. Where the filter cannot tell otherwise,
+ * double evaluation carries it (#dbl_cross2_sign): Shewchuk's bound on the
+ * rounding of a difference of two products of rounded differences, computed
+ * from the operands, with DBL_MIN for a product that underflows. Two products
+ * each with a zero difference need no more: a rounded difference is zero only
+ * where the two coordinates are equal. Where the filter cannot tell otherwise,
  * #cross_product_sign_exact decides the same cross product exactly, for any
  * finite coordinates. With C = A the sign is the side of the line AB that D
  * lies on
@@ -147,17 +242,9 @@ cross_product_sign(double ax, double ay, double bx, double by, double cx,
   double cy, double dx, double dy)
 {
   double l1 = bx - ax, l2 = dy - cy, r1 = by - ay, r2 = dx - cx;
-  double left = l1 * l2, right = r1 * r2;
-  double mag = fabs(left) + fabs(right);
-  double bound = (3.0 + 16.0 * DBL_EPSILON) * DBL_EPSILON * mag;
-  if (mag >= 0x1p-969)
-  {
-    double det = left - right;
-    if (det > bound)
-      return 1;
-    if (det < - bound)
-      return -1;
-  }
+  int sign = dbl_cross2_sign(l1, r1, r2, l2);
+  if (sign != 0)
+    return sign;
   if ((l1 == 0.0 || l2 == 0.0) && (r1 == 0.0 || r2 == 0.0))
     return 0;
   return cross_product_sign_exact(ax, ay, bx, by, cx, cy, dx, dy);
@@ -272,6 +359,10 @@ extern int dyadic_wide_cmp_fixed(DyadicWideArena *ar, const DyadicWide *mid,
 
 extern void wide_cross3(DyadicWideArena *ar, DyadicWide *const *u,
   DyadicWide *const *v, DyadicWide **r);
+extern void wide_cross4(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, DyadicWide *const *c, DyadicWide **w);
+extern void wide_quat_mul(DyadicWideArena *ar, DyadicWide *const *a,
+  DyadicWide *const *b, bool conj, DyadicWide **r);
 
 /**
  * @brief Return the sum of two values, exactly
@@ -375,6 +466,29 @@ wide_sign(const DyadicWide *a)
   return a->sign;
 }
 
+/**
+ * @brief Return the weight of the bit above the highest one of a value that
+ * is not 0
+ */
+static inline int
+dyadic_wide_top(const DyadicWide *a)
+{
+  return a->exp + 64 * (a->len - 1) +
+    pg_leftmost_one_pos64(a->limb[a->len - 1]) + 1;
+}
+
+/**
+ * @brief Return true if the @p ndims components of an exact vector are 0
+ */
+static inline bool
+wide_vec_is_zero(DyadicWide *const *a, int ndims)
+{
+  for (int k = 0; k < ndims; k++)
+    if (wide_sign(a[k]) != 0)
+      return false;
+  return true;
+}
+
 extern int wide_limbs_divmod(const uint64 *u, int nu, const uint64 *v,
   int nv, uint64 *q, uint64 *r, int *nr);
 
@@ -390,6 +504,7 @@ extern double nearest_double_exact(double c, NearestSide side,
   const void *arg);
 
 extern bool ddb_vector_lon_nearest(const int64 *v, double *result);
+extern bool ddb_point_lon_nearest(double x, double y, double *result);
 
 extern bool ddb_vector_lat_nearest(const int64 *v, double *result);
 
@@ -417,7 +532,13 @@ typedef struct
 #define DDB_TINY 0x1p-1060
 
 /* The least magnitude of a product of two doubles that #two_product splits
- * exactly: below it the part that rounding leaves out may itself round */
+ * exactly: below it the part that rounding leaves out may itself round. It is
+ * a sufficient test, kept beside #two_product_exact, which reads the lowest set
+ * bits: over 8 million pairs of doubles placing the product from 2^-1180 to
+ * 2^-900, half of them within two binades of this bound, neither test reads an
+ * inexact split as exact, and this one declines about 936 thousand of each 4
+ * million exact splits that #two_product_exact accepts, which the next tier
+ * decides, for one comparison where #two_product_exact takes two bit scans */
 #define DDB_EXACT_PRODUCT 0x1p-969
 
 /**
@@ -429,6 +550,53 @@ typedef int (*NearestBitsSide)(uint64 bits, void *arg);
 
 /* The bit pattern of infinity, above that of every double */
 #define NEAREST_INF_BITS UINT64CONST(0x7FF0000000000000)
+
+static inline int double_lowest_bit(double a);
+
+/**
+ * @brief Return the double of bit pattern @p bits, setting in @p gap the gap
+ * to the double above it
+ * @details The bits are those of a candidate of #nearest_double_search or
+ * #nearest_double_search_exact or of a computed estimate a certificate
+ * checks, both not negative, so the gap is the unit in the last place of the
+ * double (#double_lowest_bit). At the largest double it is 2^971, the gap
+ * below it, so the upper midpoint of the largest double is where a value
+ * rounds to infinity. Defined here so that every side and certificate
+ * expands it
+ */
+static inline double
+double_bits_upper_gap(uint64 bits, double *gap)
+{
+  double c;
+  memcpy(&c, &bits, sizeof(c));
+  *gap = ldexp(1.0, double_lowest_bit(c));
+  return c;
+}
+
+/**
+ * @brief Set in @p mid the upper midpoint of the double @p c times 2^k, as
+ * two doubles whose sum is exact, and return k
+ * @details @p g is the gap above @p c (#double_bits_upper_gap), a power of
+ * two, whose half is a double but for the least gap, 2^-1074: its half,
+ * 2^-1075, no double holds. There the midpoint is read at twice its value,
+ * `2 c + g`, and k is 1; @p c is then below 2^-1021 in magnitude, so `2 c` is
+ * exact. Elsewhere it is `c + g / 2`, and k is 0. A reader of #DyadicWide
+ * halves the sum by its exponent; a reader of exact sums of doubles reads its
+ * polynomial at twice the midpoint
+ */
+static inline int
+double_upper_midpoint(double c, double g, double *mid)
+{
+  if (g == 0x1p-1074)
+  {
+    mid[0] = 2.0 * c;
+    mid[1] = g;
+    return 1;
+  }
+  mid[0] = c;
+  mid[1] = g / 2.0;
+  return 0;
+}
 
 #define NEAREST_ASK(b, res) \
   do { \
@@ -564,7 +732,7 @@ typedef struct
                          as #ArcsegFilter reads them: one component and
                          the bound in its @p err, so a sign the bound cannot
                          tell marks the arena unsafe */
-  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise */
+  DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise @nullable */
 } ArcsegArena;
 
 /* An exact value: an expansion whose last component carries its sign, and a
@@ -575,17 +743,40 @@ typedef struct
   int n;
   double *e;
   double err;
-  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise */
+  DyadicWide *w;     /**< The value in a wide arena, NULL otherwise @nullable */
 } ArcsegExact;
+
+/* The filter value a value of a filter arena holds */
+static inline ArcsegFilter
+arcseg_x_as_filter(ArcsegExact a)
+{
+  ArcsegFilter f;
+  f.v = a.e[0];
+  f.e = a.err;
+  return f;
+}
+
+/* Whether an interval of half width @p half about the double @p c holds it
+ * to a few units in its last place, the width at which a coordinate read in
+ * doubles is written as it reads */
+static inline bool
+coord_few_ulps(double c, double half)
+{
+  return half <= 8.0 * DBL_EPSILON * fabs(c) + DBL_MIN;
+}
 
 /* The arithmetic the numbers of a tower are computed in: expansions in
  * @p arena, or #DyadicWide in @p warena where @p wide is set: the numbers of
  * a tower spread over a number of bits that grows with the squarings of its
  * recursion, which no capacity fixed beforehand bounds for any finite
- * coordinates, so each takes the limbs it holds */
+ * coordinates, so each takes the limbs it holds. The arena is its own
+ * (#dyadic_ctx_init) or the arena of a caller, whose arithmetic the
+ * expansions then follow, as a filter, expansions or #DyadicWide
+ * (#dyadic_ctx_of_arena) */
 typedef struct
 {
-  ArcsegArena arena;
+  ArcsegArena own;     /**< The arena #dyadic_ctx_init sets */
+  ArcsegArena *arena;  /**< The arena the expansions are taken from */
   bool wide;
   bool filter;         /**< Doubles carrying a bound on their error, a sign
                             the bound cannot tell marking the arena unsafe */
@@ -607,6 +798,45 @@ typedef union
 /* A question about meetings, answered in the arithmetic of @p ctx: its
  * answer, or 2 where it is not told there */
 typedef int (*DyadicPred)(DyadicCtx *ctx, const void *arg);
+
+/* The part of a question asked many times of one witness that the asks share:
+ * it reads what does not change into @p state in the arithmetic of @p ctx,
+ * and answers 2 where that tier cannot read it */
+typedef int (*DyadicPrepFn)(DyadicCtx *ctx, const void *arg, void *state);
+
+/* The rest of the question, read from @p state in the same arithmetic: its
+ * answer, or 2 where it is not told there */
+typedef int (*DyadicAskFn)(DyadicCtx *ctx, const void *arg,
+  const void *state);
+
+/* Number of tiers of #dyadic_pred_run: doubles, pairs of doubles,
+ * expansions and #DyadicWide */
+#define DYADIC_TIERS 4
+
+/** @brief A point the arenas of a #DyadicCtx reached, which a release
+ * returns them to */
+typedef struct
+{
+  int used;               /**< Doubles taken of the buffer of the expansions */
+  int nblocks;            /**< Blocks of the expansions in use */
+  DyadicWideMark wmark;   /**< Point of the wide arena */
+} DyadicCtxMark;
+
+/**
+ * @brief A question asked many times of one witness through the tiers of
+ * #dyadic_pred_run, the part the asks share read once in each tier one of
+ * them reaches and kept there, each ask releasing what it takes
+ */
+typedef struct
+{
+  DyadicPrepFn prep;
+  DyadicAskFn ask;
+  DyadicCtx *ctx[DYADIC_TIERS];  /**< The arithmetic of each tier read */
+  int read[DYADIC_TIERS];        /**< 0 not read, 1 read, 2 declined */
+  DyadicCtxMark mark[DYADIC_TIERS]; /**< Point its arenas reached */
+  char *states;                  /**< The shared parts, @p size bytes each */
+  size_t size;
+} DyadicPrepared;
 
 /* A polynomial in exact sums, the question #polynomial_sign_pred reads */
 typedef struct
@@ -640,18 +870,85 @@ typedef struct
   const DyadicWide *p, *q;
 } WideFrac;
 
+/**
+ * @brief A polynomial of degree at most 4, its coefficients exact, the
+ * lowest first, @p deg -1 for the zero polynomial
+ */
+typedef struct
+{
+  int deg;
+  const DyadicWide *c[5];
+} WidePoly;
+
+extern const DyadicWide *wide_poly_value_at(DyadicWideArena *ar,
+  const WidePoly *p, const WideFrac *x);
+extern int wide_poly_sign_at(DyadicWideArena *ar, const WidePoly *p,
+  const WideFrac *x);
+
+/**
+ * @brief The foot of the normal from a point (x, y, z) to an ellipsoid of
+ * semi-major axis a and squared eccentricity e^2, read in w = p tan(lat),
+ * p = sqrt(x^2 + y^2): the root w >= |z| of the quartic
+ * f(w) = (w - |z|)^2 (p^2 + (1 - e^2) w^2) - a^2 e^4 w^2, every coefficient
+ * exact, and a bracket of that root, f(lo) <= 0 <= f(hi)
+ * @details For w > |z| > 0, f(w) / w^2 = (1 - |z| / w)^2 (p^2 + (1 - e^2) w^2)
+ * - a^2 e^4 rises strictly from -a^2 e^4, so the root is unique there,
+ * inside the evolute too, and it is the foot in the quadrant of the point
+ */
+typedef struct
+{
+  DyadicWideArena *ar;      /**< The memory of the values below */
+  const DyadicWide *p2;     /**< x^2 + y^2 */
+  const DyadicWide *z;      /**< |z| */
+  const DyadicWide *k;      /**< 1 - e^2 */
+  const DyadicWide *a2e4;   /**< a^2 e^4 */
+  WidePoly quartic;         /**< The quartic, expanded */
+  const DyadicWide *lo, *hi; /**< The bracket of the root */
+  bool newton;              /**< Whether the next narrowing steps by Newton */
+} EcefFoot;
+
+extern void ecef_foot_init(DyadicWideArena *ar, double x, double y,
+  double z, double a, double e2, EcefFoot *f);
+extern int ecef_foot_sign(EcefFoot *f, const DyadicWide *w);
+extern void ecef_foot_narrow(EcefFoot *f);
+extern bool ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z,
+  double a, double e2, double *result);
+extern bool ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
+  double *result);
+extern bool ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2,
+  double a, double *result);
+
 /* -1, 0 or 1 where a < b, a = b or a > b */
 static inline int
 wide_frac_cmp(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
 {
   return dyadic_wide_product_cmp(ar, a->p, b->q, b->p, a->q);
 }
+
+/* True where a fraction lies strictly inside (lo, hi) (#wide_frac_cmp) */
+static inline bool
+wide_frac_inside(DyadicWideArena *ar, const WideFrac *f, const WideFrac *lo,
+  const WideFrac *hi)
+{
+  return wide_frac_cmp(ar, f, lo) > 0 && wide_frac_cmp(ar, f, hi) < 0;
+}
+extern bool
+frac_convergent_find(long double approx, int64 qmax,
+  bool (*test)(const void *arg, int64 h, int64 k), const void *arg,
+  int64 *p, int64 *q);
 extern bool
 wide_frac_small_denominator(DyadicWideArena *ar, const WideFrac *t,
   long double approx, int64 qmax, int64 *p, int64 *q);
+extern WideFrac wide_frac_of_int64(DyadicWideArena *ar, int64 p, int64 q);
+extern WideFrac wide_frac_make(DyadicWideArena *ar, const DyadicWide *p,
+  const DyadicWide *q);
+extern WideFrac wide_frac_offset(DyadicWideArena *ar, int64 m, double half,
+  int64 d);
 extern double dyadic_wide_approx_bound(const DyadicWide *a, double *err);
 extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
   const uint64 *mag, int nlimbs, int exp);
+extern bool dyadic_wide_sqrt_exact(DyadicWideArena *ar, const DyadicWide *a,
+  DyadicWide **r);
 extern bool ddb_of_wide(const DyadicWide *a, DDBound *r);
 extern bool ddb_set_int64(int64 x, DDBound *r);
 
@@ -659,6 +956,7 @@ extern double
 dyadic_wide_frexp(const DyadicWide *a, int *exp);
 extern double
 dyadic_wide_approx(const DyadicWide *a);
+extern double wide_frac_approx(const WideFrac *x);
 extern DyadicWide *
 square_products_wide(DyadicWideArena *ar, const double *left,
   const double *right, const double *factor, int n);
@@ -777,6 +1075,11 @@ ddb_triple3_points(const double *a, const double *b, const double *c,
   const double *d, DDBound *r);
 extern bool
 ddb_nearest_root(DDBound n, DDBound d, double *result);
+extern void plane_point_ddb_values(const double *a, const double *b,
+  const double *c, const double *p, DDBound *en, DDBound *nn);
+extern void plane_point_wide_values(DyadicWideArena *ar, const double *a,
+  const double *b, const double *c, const double *p, DyadicWide **en,
+  DyadicWide **nn);
 extern int
 segment_square_cmp(const ExactSum *sums, const SegmentSquare *s1,
   const SegmentSquare *s2);
@@ -806,19 +1109,27 @@ extern void
 dyadic_ctx_init(DyadicCtx *ctx, bool wide);
 extern void
 dyadic_ctx_free(DyadicCtx *ctx);
+extern void
+dyadic_ctx_of_arena(DyadicCtx *ctx, ArcsegArena *arena);
 extern int
 dx_sign(DyadicCtx *ctx, DyadicX a);
 extern ArcsegFilter
 dx_filter(const DyadicCtx *ctx, DyadicX a);
 extern int
 dyadic_pred_run(DyadicPred fn, const void *arg);
+extern void
+dyadic_prepared_init(DyadicPrepared *p, DyadicPrepFn prep, DyadicAskFn ask,
+  void *states, size_t size);
+extern int
+dyadic_prepared_run(DyadicPrepared *p, const void *arg);
+extern void
+dyadic_prepared_free(DyadicPrepared *p);
 extern DyadicWide *
 dyadic_wide_sum(DyadicWideArena *ar, const double *t, int k);
 
 static inline void two_product(double a, double b, double *x, double *y);
 static inline int grow_expansion(int elen, const double *e, double b,
   double *h);
-static inline int double_lowest_bit(double a);
 static inline int double_lowest_set_bit(double a);
 static inline int double_lowest_set_bit(double a);
 
@@ -1135,28 +1446,13 @@ ddb_sign(DDBound a)
 }
 
 /**
- * @brief Set the cross product of two vectors in doubles and the sum of the
- * magnitudes of the two products of each component, which bounds the error
- * of the component a filter reads
- */
-static inline void
-dbl_cross3_of(const double *u, const double *v, double *x, double *mx)
-{
-  x[0] = u[1] * v[2] - u[2] * v[1];
-  x[1] = u[2] * v[0] - u[0] * v[2];
-  x[2] = u[0] * v[1] - u[1] * v[0];
-  mx[0] = fabs(u[1] * v[2]) + fabs(u[2] * v[1]);
-  mx[1] = fabs(u[2] * v[0]) + fabs(u[0] * v[2]);
-  mx[2] = fabs(u[0] * v[1]) + fabs(u[1] * v[0]);
-}
-
-/**
  * @brief Return the sign of det[u, v, w] of three vectors in doubles where its
  * evaluation in doubles decides it, 0 where it does not
  * @details Shewchuk's bound: of coordinates each rounded once at most, the
  * determinant in doubles lies within 2^-48 of its permanent, the sum of the
- * magnitudes of its six products, where none of them leaves the normal
- * doubles, inside 2^-900 and 2^900; @p extra is added to that bound for
+ * magnitudes of its six products and of DBL_MIN for each component of
+ * `v x w`, which covers a product that underflows (#dbl_cross3_of), where that
+ * permanent lies inside 2^-900 and 2^900; @p extra is added to that bound for
  * coordinates known only within an error of their own
  */
 static inline int
@@ -1174,6 +1470,12 @@ triple_product_filter(const double *u, const double *v, const double *w,
 }
 
 extern bool ddb_sqrt(DDBound a, DDBound *r);
+extern double ddb_mag_up(DDBound a);
+extern double ddb_low(DDBound a);
+extern bool ddb_div(DDBound a, DDBound b, DDBound *r);
+extern bool ddb_nearest_double(DDBound a, double *result);
+extern bool ddb_sincos_degrees_fraction(DDBound deg, int num, int den,
+  DDBound *s, DDBound *c);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
 
 /**
@@ -1194,7 +1496,10 @@ static inline int
 polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
   int nterms)
 {
-  /* The value in doubles and a bound on its error */
+  /* The value in doubles and a bound on its error. A product that underflows
+   * errs by at most 2^-1075, which the absolute term DBL_MIN of each product
+   * covers, and a later factor scales that term with the product, as
+   * #dbl_cross2 bounds its products */
   double val = 0.0, err = 0.0;
   for (int i = 0; i < nterms; i++)
   {
@@ -1204,7 +1509,7 @@ polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
       const ExactSum *s = &sums[terms[i].sum[k]];
       double nv = v * s->approx;
       e = fabs(v) * s->err + fabs(s->approx) * e + e * s->err +
-        DBL_EPSILON * fabs(nv);
+        DBL_EPSILON * fabs(nv) + DBL_MIN;
       v = nv;
     }
     double nval = val + v;
@@ -1212,7 +1517,9 @@ polynomial_sign_filter(const ExactSum *sums, const PolyTerm *terms,
     val = nval;
   }
   /* The bound itself is computed in doubles, hence the margin; the absolute
-   * term covers a product that underflows */
+   * term covers the products of the bound that underflow, whose sums are exact
+   * where they are subnormal, as the DBL_MIN of each term covers the
+   * products of the value */
   double bound = err * (1.0 + 1e-6) + DBL_MIN;
   if (isfinite(val) && isfinite(bound) && fabs(val) > bound)
     return (val > 0.0) ? 1 : -1;
@@ -1527,6 +1834,30 @@ nearest_double_search_exact(double c, NearestBitsSide side, void *arg)
   return result;
 }
 
+/**
+ * @brief Return the double nearest a value of sign @p sign whose magnitude
+ * @p side reads exactly, a tie going to the even double
+ * @details A sign 0 is the positive zero. Otherwise the magnitude is searched
+ * from that of the candidate (#nearest_double_search_exact), a candidate that
+ * is not a number read as the largest double, and given the sign; a
+ * magnitude that rounds to zero is the positive zero
+ * @param[in] sign Sign of the value
+ * @param[in] c Candidate
+ * @param[in] side,arg The side of the magnitude and its argument
+ */
+static inline double
+nearest_double_signed_exact(int sign, double c, NearestBitsSide side,
+  void *arg)
+{
+  if (sign == 0)
+    return 0.0;
+  c = isnan(c) ? DBL_MAX : fabs(c);
+  double result = nearest_double_search_exact(c, side, arg);
+  if (result == 0.0)
+    return 0.0;
+  return (sign < 0) ? - result : result;
+}
+
 /* A value 0 of an arena with room for @p n limbs */
 static inline DyadicWide *
 dyadic_wide_alloc(DyadicWideArena *ar, int n)
@@ -1790,13 +2121,18 @@ arcseg_f_mul(ArcsegFilter a, ArcsegFilter b)
   return r;
 }
 
-/* Multiplied by a power of two, which scales the error without a rounding */
+/* Multiplied by a power of two, which scales the value and the error without
+ * a rounding but below the range of normal doubles, where a power below one
+ * loses less than DBL_MIN to each, which the bound then carries, unless the
+ * value is exactly zero, as #arcseg_f_mul reads it */
 static inline ArcsegFilter
 arcseg_f_scale(ArcsegFilter a, double k)
 {
   ArcsegFilter r;
   r.v = a.v * k;
   r.e = a.e * fabs(k);
+  if (fabs(k) < 1.0 && ! (a.v == 0.0 && a.e == 0.0))
+    r.e += 4.0 * DBL_MIN;
   return r;
 }
 
@@ -1816,7 +2152,7 @@ arcseg_f_sign(ArcsegFilter a)
 static inline bool
 dyadic_ctx_unsafe(const DyadicCtx *ctx)
 {
-  return ! ctx->wide && ctx->arena.unsafe;
+  return ! ctx->wide && ctx->arena->unsafe;
 }
 
 /* The difference of two doubles, exactly */
@@ -1840,7 +2176,7 @@ dx_diff(DyadicCtx *ctx, double a, double b)
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_diff(&ctx->arena, a, b);
+    r.x = arcseg_x_diff(ctx->arena, a, b);
     return r;
   }
   r.w = dyadic_wide_sub(&ctx->warena, dyadic_wide_of_double(&ctx->warena, a),
@@ -1893,7 +2229,7 @@ dx_add(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_add(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_add(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_add(&ctx->warena, a.w, b.w);
@@ -1915,11 +2251,16 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
     r.d.hi = a.d.hi * k;
     r.d.lo = a.d.lo * k;
     r.d.e = a.d.e * fabs(k);
+    /* A power below one may round below the range of normal doubles, an
+     * absolute loss the bound carries as #ddb_mul carries its own, an exact
+     * zero excepted */
+    if (fabs(k) < 1.0 && ! ddb_is_zero(a.d))
+      r.d.e += DDB_TINY;
     return r;
   }
   if (! ctx->wide)
   {
-    r.x = arcseg_x_scale(&ctx->arena, a.x, k);
+    r.x = arcseg_x_scale(ctx->arena, a.x, k);
     return r;
   }
   int e;
@@ -1964,7 +2305,7 @@ dx_mul(DyadicCtx *ctx, DyadicX a, DyadicX b)
   {
     if (dx_spent(ctx))
       return a;
-    r.x = arcseg_x_mul(&ctx->arena, a.x, b.x);
+    r.x = arcseg_x_mul(ctx->arena, a.x, b.x);
     return r;
   }
   r.w = dyadic_wide_mul(&ctx->warena, a.w, b.w);

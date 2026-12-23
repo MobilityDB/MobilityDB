@@ -888,7 +888,7 @@ tbool_at_value(const Temporal *temp, bool b)
  * @csqlfn #Temporal_at_value()
  */
 Temporal *
-tint_at_value(const Temporal *temp, int i)
+tint_at_value(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -968,7 +968,7 @@ tbool_minus_value(const Temporal *temp, bool b)
  * @csqlfn #Temporal_minus_value()
  */
 Temporal *
-tint_minus_value(const Temporal *temp, int i)
+tint_minus_value(const Temporal *temp, int32 i)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); 
@@ -1096,7 +1096,7 @@ tbool_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict,
  */
 bool
 tint_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict,
-  int *value)
+  int32 *value)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, false); VALIDATE_NOT_NULL(value, false);
@@ -3012,6 +3012,11 @@ tcontseq_make_cut(TInstant **instants, int count, bool lower_inc,
   if (count < 3)
     return tsequence_make(instants, count, lower_inc, upper_inc, interp,
       NORMALIZE_NO);
+  /* A cut changes the runs the normalization restates, not only the triples
+   * at its ends (#tinstarr_normalize_runs) */
+  if (tinstarr_normalize_runs(instants[0], interp))
+    return tsequence_make(instants, count, lower_inc, upper_inc, interp,
+      NORMALIZE);
 
   MeosType basetype = temptype_basetype(instants[0]->temptype);
   TInstant **norminsts = palloc(sizeof(TInstant *) * count);

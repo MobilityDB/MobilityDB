@@ -268,7 +268,8 @@ Set_constructor(PG_FUNCTION_ARGS)
   MeosType basetype = settype_basetype(settype);
   int count;
   Datum *values = datumarr_extract(array, &count);
-  ensure_not_empty_array(count);
+  if (! ensure_not_empty_array(count))
+    PG_RETURN_NULL();
   Set *result = set_make_free(values, count, basetype, ORDER);
   PG_FREE_IF_COPY(array, 0);
   PG_RETURN_SET_P(result);
@@ -362,6 +363,26 @@ Dateset_origins(PG_FUNCTION_ARGS)
   Set *s = PG_GETARG_SET_P(0);
   text *zone = PG_GETARG_TEXT_P(1);
   Set *result = dateset_origins(s, zone);
+  PG_FREE_IF_COPY(s, 0);
+  PG_FREE_IF_COPY(zone, 1);
+  PG_RETURN_SET_P(result);
+}
+
+PGDLLEXPORT Datum Dateset_origins_interval(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Dateset_origins_interval);
+/**
+ * @ingroup mobilitydb_setspan_conversion
+ * @brief Return the instants at which the clock of a time zone reads a local
+ * time on the days of a date set
+ * @sqlfn origins()
+ */
+Datum
+Dateset_origins_interval(PG_FUNCTION_ARGS)
+{
+  Set *s = PG_GETARG_SET_P(0);
+  text *zone = PG_GETARG_TEXT_P(1);
+  Interval *local = PG_GETARG_INTERVAL_P(2);
+  Set *result = dateset_origins_interval(s, zone, local);
   PG_FREE_IF_COPY(s, 0);
   PG_FREE_IF_COPY(zone, 1);
   PG_RETURN_SET_P(result);

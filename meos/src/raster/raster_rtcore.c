@@ -86,39 +86,11 @@
  * raster/rt_pg/rtpostgis.c, as MEOS_LW_MSG_MAXLEN of meos.c is liblwgeom's */
 #define MEOS_RT_MSG_MAXLEN 256
 
-/**
- * @brief Report an error of the raster core through the MEOS error channel
- * @details The raster core reports through the handlers its embedder installs,
- * and its own default writes the message to @c stdout and returns, so the
- * message never reaches the caller, who reads only the error the MEOS function
- * raises once the raster core has answered @p NULL. The error reaches the
- * caller the way every other MEOS error does: the installed error handler
- * decides what follows, and in a PostgreSQL backend it raises, as PostGIS's
- * own handler of the raster core does.
- */
-static void
-meos_rterror_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_RT_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_RT_MSG_MAXLEN] = '\0';
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "%s", msg);
-}
-
-/**
- * @brief Report a warning of the raster core through the MEOS error channel
- * @details A warning accompanies an answer, so it is reported at level
- * @p NOTICE with no error code, as PostGIS reports it, and the handler returns
- * as the raster core expects. The error number is left as it is.
- */
-static void
-meos_rtwarn_handler(const char *fmt, va_list ap)
-{
-  char msg[MEOS_RT_MSG_MAXLEN + 1];
-  vsnprintf(msg, sizeof(msg), fmt, ap);
-  msg[MEOS_RT_MSG_MAXLEN] = '\0';
-  meos_error(NOTICE, MEOS_SUCCESS, "%s", msg);
-}
+/* The handlers reporting an error and a notice of liblwgeom through the MEOS
+ * error channel (meos/src/temporal/meos.c), whose signature the raster core's
+ * handlers share */
+extern void meos_lwerror_handler(const char *fmt, va_list ap);
+extern void meos_lwnotice_handler(const char *fmt, va_list ap);
 
 /**
  * @brief Report an information message of the raster core
@@ -144,15 +116,21 @@ meos_rtinfo_handler(const char *fmt, va_list ap)
  * @brief Install the message handlers of the raster core
  * @details The allocators stay the raster core's own, which every MEOS
  * function releases through rtdealloc() or the destroy functions of the
- * raster core. Called from @c meos_initialize in a MEOS program and from
+ * raster core. The raster core's own default handlers write a message to
+ * @c stdout and return, so the message never reaches the caller; its errors
+ * and warnings reach the MEOS error channel instead through
+ * #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
+ * installs for liblwgeom, at the levels ERROR and NOTICE, as PostGIS reports
+ * them, and as #meos_initialize_pointcloud routes those of the point cloud
+ * library. Called from @c meos_initialize in a MEOS program and from
  * @c mobilitydb_init in a PostgreSQL backend.
  */
 void
 meos_initialize_raster(void)
 {
   rt_set_handlers(default_rt_allocator, default_rt_reallocator,
-    default_rt_deallocator, meos_rterror_handler, meos_rtinfo_handler,
-    meos_rtwarn_handler);
+    default_rt_deallocator, meos_lwerror_handler, meos_rtinfo_handler,
+    meos_lwnotice_handler);
 }
 
 /*****************************************************************************
@@ -232,7 +210,7 @@ raster_serialize_destroy(rt_raster raster)
  * @csqlfn #Raster_from_wkb()
  */
 Raster *
-raster_from_wkb(const uint8_t *wkb, size_t size)
+raster_from_wkb(const uint8 *wkb, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(wkb, NULL);
@@ -451,8 +429,8 @@ raster_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
  * @errval NULL
  * @csqlfn #Raster_as_wkb()
  */
-uint8_t *
-raster_as_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
+uint8 *
+raster_as_wkb(const Raster *rast, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -472,7 +450,7 @@ raster_as_wkb(const Raster *rast, uint8_t variant, size_t *size_out)
  * @csqlfn #Raster_as_hexwkb()
  */
 char *
-raster_as_hexwkb(const Raster *rast, uint8_t variant, size_t *size_out)
+raster_as_hexwkb(const Raster *rast, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -591,9 +569,9 @@ raster_gdal_unlink_files(const char *dir, const char *base)
  * @errval NULL
  * @csqlfn #Raster_as_gdal()
  */
-uint8_t *
+uint8 *
 raster_as_gdal(const Raster *rast, const char *format, text **options,
-  int count, int32_t srid, size_t *size_out)
+  int count, int32 srid, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(format, NULL);
@@ -767,8 +745,8 @@ raster_as_gdal(const Raster *rast, const char *format, text **options,
  * @errval NULL
  * @csqlfn #Raster_as_tiff()
  */
-uint8_t *
-raster_as_tiff(const Raster *rast, text **options, int count, int32_t srid,
+uint8 *
+raster_as_tiff(const Raster *rast, text **options, int count, int32 srid,
   size_t *size_out)
 {
   return raster_as_gdal(rast, "GTiff", options, count, srid, size_out);
@@ -787,7 +765,7 @@ raster_as_tiff(const Raster *rast, text **options, int count, int32_t srid,
  * @errval NULL
  * @csqlfn #Raster_as_png()
  */
-uint8_t *
+uint8 *
 raster_as_png(const Raster *rast, text **options, int count,
   size_t *size_out)
 {
@@ -807,7 +785,7 @@ raster_as_png(const Raster *rast, text **options, int count,
  * @errval NULL
  * @csqlfn #Raster_as_jpeg()
  */
-uint8_t *
+uint8 *
 raster_as_jpeg(const Raster *rast, text **options, int count,
   size_t *size_out)
 {
@@ -829,7 +807,7 @@ raster_as_jpeg(const Raster *rast, text **options, int count,
  * @csqlfn #Raster_from_gdal()
  */
 Raster *
-raster_from_gdal(const uint8_t *data, size_t size, int32_t srid)
+raster_from_gdal(const uint8 *data, size_t size, int32 srid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(data, NULL);
@@ -1119,7 +1097,7 @@ raster_height(const Raster *rast)
  * @errval SRID_INVALID
  * @csqlfn #Raster_srid()
  */
-int32_t
+int32
 raster_srid(const Raster *rast)
 {
   /* Ensure the validity of the arguments */
@@ -1816,7 +1794,7 @@ raster_warp(const Raster *rast, int32_t srid, const char *coord_op,
  * @csqlfn #Raster_transform()
  */
 Raster *
-raster_transform(const Raster *rast, int32_t srid, const char *algorithm,
+raster_transform(const Raster *rast, int32 srid, const char *algorithm,
   double max_err, double scale_x, double scale_y)
 {
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(algorithm, NULL);
@@ -2030,7 +2008,7 @@ raster_coord_op(const char *pipelinestr, bool is_forward, int32_t src_srid,
  */
 Raster *
 raster_transform_pipeline(const Raster *rast, const char *pipelinestr,
-  int32_t srid, bool is_forward, const char *algorithm, double max_err,
+  int32 srid, bool is_forward, const char *algorithm, double max_err,
   double scale_x, double scale_y)
 {
   VALIDATE_NOT_NULL(rast, NULL); VALIDATE_NOT_NULL(pipelinestr, NULL);
@@ -2525,7 +2503,7 @@ raster_pixels_swap(uint8_t *data, size_t count, int size)
  * @param[in] height Height in pixels
  * @param[in] min Least value of each dimension
  */
-static bool
+pg_nodiscard static bool
 ensure_valid_raster_dims(int width, int height, int min)
 {
   if (width < min || height < min || width > UINT16_MAX ||
@@ -2580,7 +2558,7 @@ raster_georef_new(int width, int height, double upperleftx, double upperlefty,
 Raster *
 raster_make_empty(int width, int height, double upperleftx,
   double upperlefty, double scalex, double scaley, double skewx, double skewy,
-  int32_t srid)
+  int32 srid)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_finite(upperleftx) || ! ensure_finite(upperlefty) ||
@@ -2626,9 +2604,9 @@ raster_make_empty(int width, int height, double upperleftx,
  */
 Raster *
 raster_make(int width, int height, double upperleftx, double upperlefty,
-  double scalex, double scaley, double skewx, double skewy, int32_t srid,
+  double scalex, double scaley, double skewx, double skewy, int32 srid,
   const char *pixeltype, double nodataval, bool has_nodata,
-  const uint8_t *pixels, size_t size)
+  const uint8 *pixels, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pixeltype, NULL); VALIDATE_NOT_NULL(pixels, NULL);
@@ -2830,7 +2808,7 @@ raster_add_band_raster(const Raster *torast, const Raster *fromrast,
  * @errval NULL
  * @csqlfn #Raster_band_pixels()
  */
-uint8_t *
+uint8 *
 raster_band_pixels(const Raster *rast, int band, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -4435,7 +4413,7 @@ raster_same_alignment_finalfn(RasterAlignState *state)
  * @errval NULL
  * @csqlfn #Rasteralignstate_serialize()
  */
-uint8_t *
+uint8 *
 rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -4462,7 +4440,7 @@ rasteralignstate_serialize(const RasterAlignState *state, size_t *size_out)
  * @csqlfn #Rasteralignstate_deserialize()
  */
 RasterAlignState *
-rasteralignstate_deserialize(const uint8_t *bytes, size_t size)
+rasteralignstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);
@@ -4507,7 +4485,7 @@ raster_arithop(const Raster *rast1, const Raster *rast2, double d,
 {
   /* A division by a number is tested once, before any pixel is read, as a
    * temporal number divided by a number is */
-  if (! rast2 && oper == DIV && ! invert && fabs(d) < MEOS_EPSILON)
+  if (! rast2 && oper == DIV && ! invert && d == 0.0)
   {
     meos_error(ERROR, MEOS_ERR_DIVISION_BY_ZERO, "Division by zero");
     return NULL;
@@ -6203,7 +6181,7 @@ raster_union_combinefn(RasterUnionState *state1,
  * parts as PostGIS's `RASTER_union_finalfn` computes them. The state is
  * freed, as #raster_same_alignment_finalfn frees its own. A NULL state, an
  * aggregate over no raster, answers NULL
- * @param[in] state Aggregate state @nullable
+ * @param[in] state Aggregate state @nullable @freed
  * @errval NULL
  * @csqlfn #Raster_union_finalfn()
  */
@@ -6292,7 +6270,7 @@ raster_union_finalfn(RasterUnionState *state)
  * @errval NULL
  * @csqlfn #Rasterunionstate_serialize()
  */
-uint8_t *
+uint8 *
 rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -6349,7 +6327,7 @@ rasterunionstate_serialize(const RasterUnionState *state, size_t *size_out)
  * @csqlfn #Rasterunionstate_deserialize()
  */
 RasterUnionState *
-rasterunionstate_deserialize(const uint8_t *bytes, size_t size)
+rasterunionstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);
@@ -6704,7 +6682,7 @@ raster_summary_stats_finalfn(RasterStatsState *state)
  * @errval NULL
  * @csqlfn #Rasterstatsstate_serialize()
  */
-uint8_t *
+uint8 *
 rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
@@ -6739,7 +6717,7 @@ rasterstatsstate_serialize(const RasterStatsState *state, size_t *size_out)
  * @csqlfn #Rasterstatsstate_deserialize()
  */
 RasterStatsState *
-rasterstatsstate_deserialize(const uint8_t *bytes, size_t size)
+rasterstatsstate_deserialize(const uint8 *bytes, size_t size)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bytes, NULL);

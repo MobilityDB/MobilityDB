@@ -367,7 +367,7 @@ coordinates_as_mfjson_sb(stringbuffer_t *sb, const TInstant *inst, int maxdd)
   }
   else
   {
-    const POINT2D *pt = DATUM_POINT2D_P(tinstant_value_p(inst));
+    const POINT2D *pt = tpointinst_point2d(inst);
     stringbuffer_append_double(sb, pt->x, maxdd);
     stringbuffer_append_char(sb, ',');
     stringbuffer_append_double(sb, pt->y, maxdd);
@@ -1002,6 +1002,8 @@ trgeo_geom_as_geojson(const GSERIALIZED *gs, int maxdd, size_t *size_out)
   if (gserialized_get_type(gs) != POLYHEDRALSURFACETYPE)
     return geo_as_geojson(gs, 0, maxdd, NULL, size_out);
   LWPSURFACE *psurf = (LWPSURFACE *) lwgeom_from_gserialized(gs);
+  if (! psurf)
+    return NULL;
   LWMPOLY *mpoly = lwmpoly_construct_empty(psurf->srid,
     FLAGS_GET_Z(psurf->flags), FLAGS_GET_M(psurf->flags));
   for (uint32_t i = 0; i < psurf->ngeoms; i++)
@@ -1098,6 +1100,8 @@ tinstant_as_mfjson_sb(stringbuffer_t *sb, const TInstant *inst,
     stringbuffer_append_len(sb, "\"geometry\":", 11);
     char *str = trgeo_geom_as_geojson(trgeoinst_geom_p(inst), maxdd,
       &size_out);
+    if (! str)
+      return false;
     stringbuffer_aprintf(sb, "%s,", str);
     pfree(str);
     stringbuffer_append_len(sb, "\"values\":[", 10);
@@ -1161,6 +1165,8 @@ tsequence_as_mfjson_sb(stringbuffer_t *sb, const TSequence *seq,
     stringbuffer_append_len(sb, "\"geometry\":", 11);
     char *str = trgeo_geom_as_geojson(trgeoseq_geom_p(seq), maxdd,
       &size_out);
+    if (! str)
+      return false;
     stringbuffer_aprintf(sb, "%s,\"values\":[", str);
     pfree(str);
   }
@@ -1285,6 +1291,8 @@ tsequenceset_as_mfjson_sb(stringbuffer_t *sb, const TSequenceSet *ss,
     stringbuffer_append_len(sb, "\"geometry\":", 11);
     char *str = trgeo_geom_as_geojson(trgeoseqset_geom_p(ss), maxdd,
       &size_out);
+    if (! str)
+      return false;
     stringbuffer_aprintf(sb, "%s,", str);
     pfree(str);
   }
@@ -1533,6 +1541,7 @@ spatial_wkb_needs_srid(int32_t srid, uint8_t variant)
  * @note Since the geo is embedded in a container such as a set or a temporal
  * value, the SRID value (if any) is only output for the container, as
  * #cbuffer_to_wkb_size leaves it out of a component circular buffer
+ * @errval SIZE_MAX
  */
 static size_t
 geo_to_wkb_size(const GSERIALIZED *gs, uint8_t variant)
@@ -1541,6 +1550,8 @@ geo_to_wkb_size(const GSERIALIZED *gs, uint8_t variant)
    * without the SRID; the extended path already carries both. */
   uint8_t v = (variant & WKB_EXTENDED) ? variant : (variant | (uint8_t) WKB_ISO);
   LWGEOM *geo = lwgeom_from_gserialized(gs);
+  if (! geo)
+    return SIZE_MAX;
   /* The container states the SRID, which the reader gives the geo back */
   lwgeom_set_srid(geo, SRID_UNKNOWN);
   size_t result = lwgeom_to_wkb_size(geo, v);
@@ -1831,6 +1842,7 @@ base_to_wkb_size(Datum value, MeosType basetype, uint8_t variant)
 /**
  * @brief Return the size in bytes of a set in the Well-Known Binary
  * (WKB) representation
+ * @errval SIZE_MAX
  */
 static size_t
 set_to_wkb_size(const Set *set, uint8_t variant)
@@ -1843,7 +1855,13 @@ set_to_wkb_size(const Set *set, uint8_t variant)
     result += MEOS_WKB_INT4_SIZE;
   /* Compute the size of the values which may be of variable length*/
   for (int i = 0; i < set->count; i++)
-    result += base_to_wkb_size(SET_VAL_N(set, i), set->basetype, variant);
+  {
+    size_t size = base_to_wkb_size(SET_VAL_N(set, i), set->basetype,
+      variant);
+    if (size == SIZE_MAX)
+      return SIZE_MAX;
+    result += size;
+  }
   return result;
 }
 
@@ -1950,6 +1968,7 @@ tpcbox_to_wkb_size(const TPCBox *box, uint8_t variant)
 /**
  * @brief Return the maximum size in bytes of an array of temporal instants
  * in the Well-Known Binary (WKB) representation
+ * @errval SIZE_MAX
  */
 static size_t
 tinstarr_to_wkb_size(TInstant **instants, int count, uint8_t variant)
@@ -1959,7 +1978,10 @@ tinstarr_to_wkb_size(TInstant **instants, int count, uint8_t variant)
   for (int i = 0; i < count; i++)
   {
     Datum value = tinstant_value_p(instants[i]);
-    result += base_to_wkb_size(value, basetype, variant);
+    size_t size = base_to_wkb_size(value, basetype, variant);
+    if (size == SIZE_MAX)
+      return SIZE_MAX;
+    result += size;
   }
   /* size of the TInstant array */
   result += count * MEOS_WKB_TIMESTAMP_SIZE;
@@ -1969,6 +1991,7 @@ tinstarr_to_wkb_size(TInstant **instants, int count, uint8_t variant)
 /**
  * @brief Return the maximum size in bytes of the temporal instant in the
  * Well-Known Binary (WKB) representation
+ * @errval SIZE_MAX
  */
 static size_t
 tinstant_to_wkb_size(const TInstant *inst, uint8_t variant)
@@ -1980,13 +2003,14 @@ tinstant_to_wkb_size(const TInstant *inst, uint8_t variant)
       spatial_wkb_needs_srid(tspatial_srid((Temporal *) inst), variant))
     result += MEOS_WKB_INT4_SIZE;
   /* TInstant */
-  result += tinstarr_to_wkb_size((TInstant **) &inst, 1, variant);
-  return result;
+  size_t size = tinstarr_to_wkb_size((TInstant **) &inst, 1, variant);
+  return (size == SIZE_MAX) ? SIZE_MAX : result + size;
 }
 
 /**
  * @brief Return the maximum size in bytes of the temporal sequence in the
  * Well-Known Binary (WKB) representation
+ * @errval SIZE_MAX
  */
 static size_t
 tsequence_to_wkb_size(const TSequence *seq, uint8_t variant)
@@ -2002,14 +2026,16 @@ tsequence_to_wkb_size(const TSequence *seq, uint8_t variant)
   int ninsts;
   const TInstant **instants = tsequence_insts_p(seq, &ninsts);
   /* Include the TInstant array */
-  result += tinstarr_to_wkb_size((TInstant **) instants, seq->count, variant);
+  size_t size = tinstarr_to_wkb_size((TInstant **) instants, seq->count,
+    variant);
   pfree(instants);
-  return result;
+  return (size == SIZE_MAX) ? SIZE_MAX : result + size;
 }
 
 /**
  * @brief Return the maximum size in bytes of the temporal sequence set in the
  * Well-Known Binary (WKB) representation
+ * @errval SIZE_MAX
  */
 static size_t
 tsequenceset_to_wkb_size(const TSequenceSet *ss, uint8_t variant)
@@ -2027,15 +2053,16 @@ tsequenceset_to_wkb_size(const TSequenceSet *ss, uint8_t variant)
   /* Include all the instants of all the sequences */
   int ninsts;
   const TInstant **instants = tsequenceset_insts_p(ss, &ninsts);
-  result += tinstarr_to_wkb_size((TInstant **) instants, ss->totalcount,
+  size_t size = tinstarr_to_wkb_size((TInstant **) instants, ss->totalcount,
     variant);
   pfree(instants);
-  return result;
+  return (size == SIZE_MAX) ? SIZE_MAX : result + size;
 }
 
 /**
  * @brief Return the maximum size in bytes of the temporal value in the
  * Well-Known Binary (WKB) representation
+ * @errval SIZE_MAX
  */
 #if POINTCLOUD
 static size_t pcschema_header_to_wkb_size(const Temporal *temp);
@@ -2047,25 +2074,30 @@ temporal_to_wkb_size(const Temporal *temp, uint8_t variant)
   size_t result = 0;
 #if RGEO
   if (temp->temptype == T_TRGEOMETRY)
-    result += geo_to_wkb_size(trgeometry_geom_p(temp), variant);
+  {
+    result = geo_to_wkb_size(trgeometry_geom_p(temp), variant);
+    if (result == SIZE_MAX)
+      return SIZE_MAX;
+  }
 #endif /* RGEO */
 #if POINTCLOUD
   result += pcschema_header_to_wkb_size(temp);
 #endif /* POINTCLOUD */
 
   assert(temptype_subtype(temp->subtype));
+  size_t size;
   switch (temp->subtype)
   {
     case TINSTANT:
-      result += tinstant_to_wkb_size((TInstant *) temp, variant);
+      size = tinstant_to_wkb_size((TInstant *) temp, variant);
       break;
     case TSEQUENCE:
-      result += tsequence_to_wkb_size((TSequence *) temp, variant);
+      size = tsequence_to_wkb_size((TSequence *) temp, variant);
       break;
     default: /* TSEQUENCESET */
-      result += tsequenceset_to_wkb_size((TSequenceSet *) temp, variant);
+      size = tsequenceset_to_wkb_size((TSequenceSet *) temp, variant);
   }
-  return result;
+  return (size == SIZE_MAX) ? SIZE_MAX : result + size;
 }
 
 /*****************************************************************************/
@@ -3730,7 +3762,7 @@ datum_as_hexwkb(Datum value, MeosType type, uint8_t variant, size_t *size)
  * `"ndr"` (little-endian) or `"xdr"` (big-endian) @nullable
  * @errval 0
  */
-uint8_t
+uint8
 wkb_variant_from_endian(const char *endian)
 {
   if (! endian || strlen(endian) == 0)
@@ -3738,7 +3770,7 @@ wkb_variant_from_endian(const char *endian)
   if (pg_strncasecmp(endian, "ndr", 3) == 0)
     return (uint8_t) WKB_NDR;
   if (pg_strncasecmp(endian, "xdr", 3) == 0)
-    return (uint8_t) WKB_XDR;
+    return (uint8) WKB_XDR;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "Invalid value for endian flag");
   return 0;
@@ -3756,8 +3788,8 @@ wkb_variant_from_endian(const char *endian)
  * @param[out] size_out Size of the output
  * @csqlfn #Set_send(), #Set_as_wkb()
  */
-uint8_t *
-set_as_wkb(const Set *s, uint8_t variant, size_t *size_out)
+uint8 *
+set_as_wkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3774,7 +3806,7 @@ set_as_wkb(const Set *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Set_as_hexwkb()
  */
 char *
-set_as_hexwkb(const Set *s, uint8_t variant, size_t *size_out)
+set_as_hexwkb(const Set *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3792,8 +3824,8 @@ set_as_hexwkb(const Set *s, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Span_send(), #Span_as_wkb()
  */
-uint8_t *
-span_as_wkb(const Span *s, uint8_t variant, size_t *size_out)
+uint8 *
+span_as_wkb(const Span *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3810,7 +3842,7 @@ span_as_wkb(const Span *s, uint8_t variant, size_t *size_out)
  * @csqlfn #Span_as_hexwkb()
  */
 char *
-span_as_hexwkb(const Span *s, uint8_t variant, size_t *size_out)
+span_as_hexwkb(const Span *s, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(s, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3828,8 +3860,8 @@ span_as_hexwkb(const Span *s, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Spanset_send(), #Spanset_as_wkb()
  */
-uint8_t *
-spanset_as_wkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
+uint8 *
+spanset_as_wkb(const SpanSet *ss, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3846,7 +3878,7 @@ spanset_as_wkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
  * @csqlfn #Spanset_as_hexwkb()
  */
 char *
-spanset_as_hexwkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
+spanset_as_hexwkb(const SpanSet *ss, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ss, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3866,8 +3898,8 @@ spanset_as_hexwkb(const SpanSet *ss, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Tbox_send(), #Tbox_as_wkb()
  */
-uint8_t *
-tbox_as_wkb(const TBox *bbox, uint8_t variant, size_t *size_out)
+uint8 *
+tbox_as_wkb(const TBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3885,7 +3917,7 @@ tbox_as_wkb(const TBox *bbox, uint8_t variant, size_t *size_out)
  * @csqlfn #Tbox_as_hexwkb()
  */
 char *
-tbox_as_hexwkb(const TBox *bbox, uint8_t variant, size_t *size_out)
+tbox_as_hexwkb(const TBox *bbox, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3905,8 +3937,8 @@ tbox_as_hexwkb(const TBox *bbox, uint8_t variant, size_t *size_out)
  * @param[out] size_out Size of the output
  * @csqlfn #Temporal_send(), #Temporal_as_wkb(), #Trgeometry_send()
  */
-uint8_t *
-temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+uint8 *
+temporal_as_wkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);
@@ -3924,7 +3956,7 @@ temporal_as_wkb(const Temporal *temp, uint8_t variant, size_t *size_out)
  * @csqlfn #Temporal_as_hexwkb()
  */
 char *
-temporal_as_hexwkb(const Temporal *temp, uint8_t variant, size_t *size_out)
+temporal_as_hexwkb(const Temporal *temp, uint8 variant, size_t *size_out)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(size_out, NULL);

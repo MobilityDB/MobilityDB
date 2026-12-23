@@ -308,15 +308,6 @@ tquadbin_entry_append(TInstant ***instants, int *count, int *size,
 }
 
 /**
- * @brief Return the position of a temporal point instant
- */
-static const POINT2D *
-tpointinst_point2d(const TInstant *inst)
-{
-  return GSERIALIZED_POINT2D_P(DatumGetGserializedP(tinstant_value_p(inst)));
-}
-
-/**
  * @brief Return true when the position where a trajectory crosses from a cell
  * into the next belongs to the next one
  * @details A tile holds the lower bounds of its tile coordinates, the column

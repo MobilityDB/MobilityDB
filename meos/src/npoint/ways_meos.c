@@ -482,18 +482,24 @@ route_line_bound(int64 rid, double *bound, const double **fracs)
  * @brief Access the edge table to return the route length from the
  * corresponding route identifier
  * @param[in] rid Route identifier
- * @errval DBL_MAX
+ * @note A length is never negative, so -1.0 states an error
+ * @errval -1.0
  */
 double
 route_length(int64 rid)
 {
   ways_record rec;
   if (route_lookup(rid, false, &rec) == LW_FAILURE)
-    return DBL_MAX;
+    return -1.0;
   return rec.length;
 }
 
-int32_t
+/**
+ * @ingroup meos_npoint_base_srid
+ * @brief Return the SRID of the routes in the ways table
+ * @errval SRID_INVALID
+ */
+int32
 get_srid_ways(void)
 {
   ways_record rec;

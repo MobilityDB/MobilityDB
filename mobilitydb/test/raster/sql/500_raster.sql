@@ -1174,8 +1174,15 @@ SELECT raquetRead('raquet_file_form.tif'::text, quadbin '4817ffffffffffff')::tex
        AS file_form_equals_constructor;
 
 -- The setting PostGIS states for a band stored outside the database decides
--- a file read, and so do the GDAL drivers it enables.
+-- a file read, also of a statement prepared before it, and so do the GDAL
+-- drivers it enables.
+PREPARE raster_file AS SELECT rasterValue(
+  tgeompoint 'SRID=4326;{POINT(1.5 1.5)@2001-01-01}',
+  'raster_file_forms.tif'::text);
+EXECUTE raster_file;
 SET postgis.enable_outdb_rasters = false;
+EXECUTE raster_file;
+DEALLOCATE raster_file;
 SELECT rasterValue(tgeompoint 'SRID=4326;{POINT(1.5 1.5)@2001-01-01}',
   'raster_file_forms.tif'::text);
 SELECT raquetRead('raquet_file_form.tif'::text, quadbin '4817ffffffffffff');
@@ -2493,6 +2500,13 @@ WITH rast AS (
     '32BF'::text, 1.0::float8, NULL::float8) AS r
 )
 SELECT r / 0 FROM rast;
+-- A divisor of a magnitude below 1e-6 is not zero
+WITH rast AS (
+  SELECT ST_AddBand(
+    ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326),
+    '64BF'::text, 1.0::float8, NULL::float8) AS r
+)
+SELECT ST_DumpValues(r / 0.5e-6, 1) FROM rast;
 WITH rast AS (
   SELECT ST_AddBand(
     ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326),

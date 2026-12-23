@@ -421,14 +421,14 @@ tpcpoint_minus_value(const Temporal *temp, const Pcpoint *pt)
  * @details Every instant of the value carries the same pcid, which its
  * constructors enforce, so the pcid of the start instant is read in place
  * @param[in] temp Temporal value
- * @errval INT_MAX
+ * @errval UINT32_MAX
  * @csqlfn #Tpcpoint_pcid()
  */
-uint32_t
+uint32
 tpcpoint_pcid(const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TPCPOINT(temp, INT_MAX);
+  VALIDATE_TPCPOINT(temp, UINT32_MAX);
   const TInstant *inst = temporal_start_inst(temp);
   return DatumGetPcpointP(tinstant_value_p(inst))->pcid;
 }

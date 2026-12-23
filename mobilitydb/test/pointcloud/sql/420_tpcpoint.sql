@@ -432,6 +432,27 @@ SELECT pcpointFromHexWKB(asHexWKB(pcpoint(1, 1.0, 2.0, 3.0))) =
 /* Errors */
 SELECT pcpointFromHexWKB('020100000064000000C80000002C010000');
 SELECT pcpointFromHexWKB('010100000064000000C8000000');
+-- An invalid WKB is an invalid binary representation to the constructors from
+-- WKB and HexWKB, and its hex an invalid text representation to the input of
+-- the temporal type
+DO $$
+BEGIN
+  BEGIN
+    PERFORM pcpointFromHexWKB('010100000064000000C8000000');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpointFromHexWKB: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM pcpointFromBinary('\x010100000064000000c8000000'::bytea);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'pcpointFromBinary: %', SQLSTATE;
+  END;
+  BEGIN
+    PERFORM '010100000064000000C8000000@2024-01-01'::tpcpoint;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'tpcpoint input: %', SQLSTATE;
+  END;
+END $$;
 
 -- asBinary and asHexWKB write the WKB of pgPointCloud in the byte order the
 -- endian argument states, the big-endian one being the one pgPointCloud
