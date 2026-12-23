@@ -506,6 +506,21 @@ tinterrel_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool tinter)
     return result;
   }
 
+  /* In 3D, a point with linear interpolation intersects a geometry where it is
+   * within a distance of zero of it. The operands both have Z here or neither
+   * does */
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *res = tpoint_linear_dwithin_geom3d(temp, gs, 0.0);
+    if (! res || tinter)
+      return res;
+    Temporal *result = tnot_tbool(res);
+    pfree(res);
+    return result;
+  }
+
   /* Native fast path for a temporal geometry point with linear interpolation
    * over a geometry the clip engine supports, avoiding the intersection of the
    * trajectory with the geometry (#geom_intersection2d) done by the general

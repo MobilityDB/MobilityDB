@@ -5959,6 +5959,11 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  *
  * A solid also holds its inside. In a gap that is left, the point does not
  * cross the surface, and one microsecond tells here as well.
+ *
+ * At a distance of zero, the point meets the geometry, often at one instant
+ * between two microseconds. It is dated at the first of the two, as
+ * #tpoint_linear_inter_geom does in 2D. At any other distance, such an instant
+ * is left out, as #motion_edges_dwithin_periods does in 2D.
  * @param[in] ctx Geometry (#geom_motion3d_make)
  * @param[in] c0,c1 Point at the start and at the end
  * @param[in] dist Distance
@@ -5969,13 +5974,13 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * @note Where the vertices of a face do not lie exactly in one plane, its edges
  * lie off the plane that is read, and the answer near them is as approximate as
  * that plane
- * @pre The distance is finite and positive and `D > 0`
+ * @pre The distance is finite and not negative and `D > 0`
  */
 int64 *
 geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   const double *c1, double dist, int64 D, int *count)
 {
-  assert(ctx); assert(dist > 0.0); assert(D > 0);
+  assert(ctx); assert(dist >= 0.0); assert(D > 0);
   const GeomMotion3D *g = (const GeomMotion3D *) ctx;
   PeriodList list = {NULL, 0, 0};
   int64 n1, n2;
@@ -6018,9 +6023,22 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
       continue;
     const double *a = f->fitted ? f->point : f->face->a;
     const double *nrm = f->fitted ? f->nrm : NULL;
-    if (! point_motion_plane_dwithin_period_exact(c0, c1, a, f->face->b,
-          f->face->c, nrm, dist, D, &n1, &n2))
+    int within = point_motion_plane_dwithin_period_exact(c0, c1, a,
+      f->face->b, f->face->c, nrm, dist, D, &n1, &n2);
+    if (! within)
       continue;
+    /* A point that crosses the plane is on it at one instant, which may lie
+     * between two microseconds, so the line it follows tells whether it
+     * crosses the face there */
+    if (dist == 0.0 && within == 1)
+    {
+      if (f->fitted ?
+            point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
+              f->axis, f->face->rings, f->face->nrings) :
+            geom_face_inside(f->face, c0, c1))
+        period_list_add(&list, n1, n2);
+      continue;
+    }
     /* The period holds no whole microsecond, so it is left out in the end, but
      * the point may cross the surface of a solid during it. It is added to
      * split the gap around it */
@@ -6061,15 +6079,17 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     period_list_merge(&list);
   }
 
-  /* Leave out the periods that hold no whole microsecond */
+  /* Date the periods that hold no whole microsecond or leave them out */
   int n = 0;
   for (int i = 0; i < list.count; i++)
-    if (list.p[i][0] <= list.p[i][1])
+    if (dist == 0.0 || list.p[i][0] <= list.p[i][1])
     {
-      list.p[n][0] = list.p[i][0];
+      list.p[n][0] = Min(list.p[i][0], list.p[i][1]);
       list.p[n++][1] = list.p[i][1];
     }
-  *count = n;
+  list.count = n;
+  period_list_merge(&list);
+  *count = list.count;
   return (int64 *) list.p;
 }
 
