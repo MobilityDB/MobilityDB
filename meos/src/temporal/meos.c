@@ -667,13 +667,16 @@ extern void meos_initialize_raster(void);
 void
 meos_initialize(void)
 {
-  /* Install the default (libc) allocator before anything else can allocate */
-  meos_initialize_allocator(NULL, NULL, NULL);
+  /* The allocator stays the one the program installs before this call, the
+   * C library's by default, so every block MEOS holds comes from it */
   meos_initialize_error_handler(NULL);
-  /* Route liblwgeom's messages into the MEOS error channel, symmetric with the
-   * PG backend's mobilitydb_init. The allocators stay liblwgeom's own: a
-   * backend passes palloc, a standalone program keeps malloc. */
-  lwgeom_set_handlers(NULL, NULL, NULL, meos_lwerror_handler,
+  /* Route liblwgeom's allocations and messages through MEOS, symmetric with
+   * the PG backend's mobilitydb_init. liblwgeom builds the geometries MEOS
+   * answers, which the caller frees with meos_free, and MEOS frees with pfree
+   * the objects liblwgeom builds, so liblwgeom allocates with palloc, repalloc
+   * and pfree, which call the allocator meos_initialize_allocator installs,
+   * libc malloc by default. */
+  lwgeom_set_handlers(palloc, repalloc, pfree, meos_lwerror_handler,
     meos_lwnotice_handler);
   meos_initialize_timezone(NULL);
   /* Initialize collation */

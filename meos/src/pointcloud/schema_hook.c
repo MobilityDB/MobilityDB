@@ -940,6 +940,8 @@ char *POINTCLOUD_SCHEMAS_XML = NULL;
 /**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Set the file the point cloud schemas are read from
+ * @details The function keeps a copy of the path and frees the copy it kept
+ * for an earlier call, as #meos_set_spatial_ref_sys_csv does.
  * @param[in] path Location of the document @nullable
  */
 void
@@ -951,6 +953,7 @@ meos_set_pointcloud_schemas_xml(const char *path)
   if (! copy)
     return;
   strcpy(copy, path);
+  free(POINTCLOUD_SCHEMAS_XML);
   POINTCLOUD_SCHEMAS_XML = copy;
   /* A path named after a lookup already missed is still read */
   schemas_xml_read = false;
@@ -1125,8 +1128,11 @@ meos_pcinfo_handler(const char *fmt, va_list ap)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. The allocators are the library's defaults, and
- *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   handler and crashes. The library allocates with palloc, repalloc and
+ *   pfree, as liblwgeom does (#meos_initialize) and as @c mobilitydb_init
+ *   installs them in a backend, so the blocks it builds and the blocks MEOS
+ *   hands it come from the allocator of the program; its messages reach the
+ *   MEOS error channel, as #meos_initialize_raster
  *   routes those of the raster core: errors and warnings through
  *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
  *   installs for liblwgeom, and information messages at level INFO. The
@@ -1138,7 +1144,8 @@ void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
-  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+  pc_set_handlers((pc_allocator) palloc, (pc_reallocator) repalloc,
+    (pc_deallocator) pfree, meos_lwerror_handler, meos_pcinfo_handler,
     meos_lwnotice_handler);
 }
 

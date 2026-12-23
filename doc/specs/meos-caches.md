@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.1.0 |
+| Version | v1.2.0 |
 | Scope | The data MEOS keeps between two calls, the thread it belongs to, and what frees it |
 | Reference | `meos/src/temporal/meos.c` (`meos_initialize`, `meos_finalize`), `meos/include/meos_tls.h` (`MEOS_TLS`) |
 
@@ -52,7 +52,10 @@ empties it. Every such call is made by `meos_finalize`.
    setting the time zone empties them; a later lookup fills them again under the new zone.
 4. **Settings and handlers are per process.** The allocator, the error
    handler, the paths of the data files and the date and interval styles are
-   set once for the process, and every thread reads them.
+   set once for the process, and every thread reads them. The allocator is
+   installed before `meos_initialize` and kept until after `meos_finalize`,
+   so the caches are allocated and freed by the same allocator
+   ([Memory](meos-memory.md)).
 5. **The time zone a thread names is the zone of the program.** A thread
    naming none takes the zone the program named last, by whichever thread,
    and the zone of the machine while the program names none. Every function
@@ -102,8 +105,8 @@ empties it. Every such call is made by `meos_finalize`.
    every thread from its next lookup, and `meos_pc_schema_clear`, which
    empties the record, drops the schemas of the record on every thread.
 
-A program using MEOS from several threads therefore calls `meos_initialize`
-once for the process, then, on each thread before its first MEOS call,
+A program using MEOS from several threads therefore installs its allocator,
+if it has one, then calls `meos_initialize` once for the process, then, on each thread before its first MEOS call,
 `meos_initialize_collation`, and `meos_initialize_timezone` where the thread
 names a zone of its own, and on each thread before it ends, `meos_finalize`.
 
@@ -239,6 +242,8 @@ each thread.
 
 - `meos/include/meos_tls.h`: the `MEOS_TLS` qualifier.
 - `meos/src/temporal/meos.c`: `meos_initialize` and `meos_finalize`.
+- [Memory](meos-memory.md): the allocator that serves and frees the memory
+  of every cache.
 - `meos/test/threaded_test.c`: the program the MEOS workflow runs under the
   thread sanitizer.
 - `meos/test/pcschema_thread_test.c`: the program that reads on one thread

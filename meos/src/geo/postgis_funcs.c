@@ -271,7 +271,7 @@ box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out)
   len += lwprint_double(bbox->zmax, maxdd, buf + len);
   buf[len++] = ')';
   buf[len] = '\0';
-  return cstring_size(strdup(buf), size_out);
+  return cstring_size(pstrdup(buf), size_out);
 }
 
 /**

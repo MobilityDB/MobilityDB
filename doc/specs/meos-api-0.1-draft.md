@@ -70,7 +70,7 @@ A function entry describes one public function. Required fields are marked `★`
 | `params` ★ | array | yes | Ordered array of parameter entries. Empty array if the function takes no parameters (the C `(void)` declaration). |
 | `ownership` | string | optional | `"caller"` for a pointer result the caller owns, `"borrowed"` for a `const` one or one whose `@return` entry ends with `@borrowed`, which is never released. Read from the C return type and the `@return` entry (§5). |
 | `releasedBy` | string | optional | The function releasing a caller-owned result when MEOS states one: the public `void` function whose only pointer argument of that type is `@freed` (§5). |
-| `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `"free"` when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
+| `release` | string | optional | What releases a caller-owned result whole, the one field a binding releases it by: `releasedBy` when that function takes the pointer alone; otherwise `meos_free`, the public `void` function whose `void *` argument is `@freed`, which frees with the allocator `meos_initialize_allocator` installs (`"free"` for a library that has no such function), when the value is one allocation, a struct none of whose members is a pointer (its body read from the MEOS sources, which may declare it opaque in the installed headers) or a type the `typedefs` resolve to a varlena or a C scalar. Absent for a result holding pointers, a struct with no body, a type MEOS states nothing of, a `void *`, an array (`**` or `shape.arrayReturn`) and a releaser taking a count: no rule releases those whole (§5). |
 | `nullable` | boolean | optional | `true` if the return value may legitimately be `NULL`. From the `(nullable)` annotation on the return type. |
 | `doc` | string | optional | The free-form description from the Doxygen block, with annotation tags stripped. |
 
@@ -139,7 +139,7 @@ guessing from function names:
 
 | Situation | Example | What the binding does | Stated by |
 |---|---|---|---|
-| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with `free` or the function named by `release` | a pointer result without `const` (no tag) |
+| The result is a new value the caller owns | `tfloat_in` | releases it once its object is gone, with the function named by `release`: `meos_free`, or the releaser of its type | a pointer result without `const` (no tag) |
 | MEOS keeps the result itself | `meos_proj_get_context` | never releases it | `const`, or `@borrowed` on the `@return` entry |
 | The call frees an argument | `spanset_union_finalfn` frees its state | stops owning the argument after the call | `@freed` on the `@param` entry |
 | The result replaces an argument | `temporal_append_tinstant` | moves ownership from the argument to the result | `@param[in,out]` with a result of the same type |
