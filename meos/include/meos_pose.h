@@ -180,6 +180,7 @@ extern Pose *pose_make_point3d_ypr(const GSERIALIZED *gs, double yaw, double pit
 extern GSERIALIZED *pose_to_geog(const Pose *pose);
 extern GSERIALIZED *pose_to_point(const Pose *pose);
 extern STBox *pose_to_stbox(const Pose *pose);
+extern GSERIALIZED *posearr_points(const Pose **posearr, int count);
 
 /* Accessor functions */
 

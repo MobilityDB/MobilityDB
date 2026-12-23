@@ -2817,16 +2817,21 @@ datum_pose_geopoint(Datum pose)
 /*****************************************************************************/
 
 /**
- * @ingroup meos_internal_pose_conversion
+ * @ingroup meos_pose_base_conversion
  * @brief Return a geometry multipoint converted from an array of poses
+ * @details A single pose answers its own point
  * @param[in] posearr Array of poses
  * @param[in] count Number of elements in the input array
- * @pre The argument @p count is greater than 1
+ * @errval NULL
  */
 GSERIALIZED *
-posearr_points(Pose **posearr, int count)
+posearr_points(const Pose **posearr, int count)
 {
-  assert(posearr); assert(count > 1);
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(posearr, NULL);
+  if (! ensure_positive(count))
+    return NULL;
+
   GSERIALIZED **geoms = palloc(sizeof(GSERIALIZED *) * count);
   /* SRID of the first element of the array */
   int32_t srid = pose_srid(posearr[0]);
