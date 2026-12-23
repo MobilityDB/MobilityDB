@@ -1759,9 +1759,54 @@ raster_warp(const Raster *rast, int32_t srid, const char *coord_op,
     }
   }
 
-  rt_raster result = rt_raster_gdal_warp(raster, src_srs, dst_srs, scale_x,
-    scale_y, NULL, NULL, NULL, NULL, grid_x, grid_y, skew_x, skew_y, alg,
-    max_err, coord_op);
+  /* GDAL interpolates a band without a nodata value differently when another
+   * band of the raster has one. If only some of the bands have a nodata value,
+   * these are warped as one raster and the others as a second one */
+  int nbands = rt_raster_get_num_bands(raster), count[2] = {0, 0};
+  uint32_t *bands[2] = {palloc(sizeof(uint32_t) * (nbands + 1)),
+    palloc(sizeof(uint32_t) * (nbands + 1))};
+  for (int i = 0; i < nbands; i++)
+  {
+    int k = rt_band_get_hasnodata_flag(rt_raster_get_band(raster, i)) ? 0 : 1;
+    bands[k][count[k]++] = i;
+  }
+  bool split = count[0] > 0 && count[1] > 0;
+  rt_raster warped[2] = {NULL, NULL};
+  for (int k = 0; k < (split ? 2 : 1); k++)
+  {
+    rt_raster part = split ?
+      rt_raster_from_band(raster, bands[k], count[k]) : raster;
+    if (! part)
+      break;
+    warped[k] = rt_raster_gdal_warp(part, src_srs, dst_srs, scale_x, scale_y,
+      NULL, NULL, NULL, NULL, grid_x, grid_y, skew_x, skew_y, alg, max_err,
+      coord_op);
+    if (split)
+      raster_destroy(part);
+  }
+  rt_raster result = warped[0];
+  if (split)
+  {
+    /* Put the bands together in their order */
+    bool ok = warped[0] && warped[1];
+    result = ok ? rt_raster_clone(warped[0], 0) : NULL;
+    ok = result != NULL;
+    int next[2] = {0, 0};
+    for (int i = 0; ok && i < nbands; i++)
+    {
+      int k = (next[0] < count[0] && bands[0][next[0]] == (uint32_t) i) ? 0 : 1;
+      ok = rt_raster_copy_band(result, warped[k], next[k]++, i) >= 0;
+    }
+    for (int k = 0; k < 2; k++)
+      if (warped[k])
+        raster_destroy(warped[k]);
+    if (! ok && result)
+    {
+      raster_destroy(result);
+      result = NULL;
+    }
+  }
+  pfree(bands[0]); pfree(bands[1]);
   if (src_srs) pfree(src_srs);
   if (dst_srs) pfree(dst_srs);
   raster_destroy(raster);

@@ -194,6 +194,7 @@ rt_raster rt_raster_gdal_warp(
 	rt_pixtype pt = PT_END;
 	GDALDataType gdal_pt = GDT_Unknown;
 	double nodata = 0.0;
+	int nodata_count = 0; /* MEOS */
 
 	double _gt[6] = {0};
 	double dst_extent[4];
@@ -831,6 +832,7 @@ rt_raster rt_raster_gdal_warp(
 
 		/* set nodata */
 		if (rt_band_get_hasnodata_flag(rtband) != FALSE) {
+			nodata_count++; /* MEOS */
 			rt_band_get_nodata(rtband, &nodata);
 			if (GDALSetRasterNoDataValue(band, nodata) != CE_None)
 				rtwarn("rt_raster_gdal_warp: Could not set nodata value for band %d", i);
@@ -901,8 +903,14 @@ rt_raster rt_raster_gdal_warp(
 	* because that makes sense (any warped raster is likely to have
 	* empty corners on output, and those corners need to be filled with
 	* some kind of NODATA value).
+	*
+	* MEOS: Do this only if the bands have a nodata value, as PostGIS does since
+	* version 3.6.5. Without the mapping, the empty corners are 0. With it, they
+	* are -123456.789 in a band without a nodata value, where nothing marks them
+	* as missing. The bands have either all a nodata value or none
+	* (raster_warp() in raster_rtcore.c).
 	*/
-	{
+	if (nodata_count > 0) {
 		RASTER_DEBUG(3, "Setting nodata mapping");
 		arg->wopts->padfSrcNoDataReal = (double *) CPLMalloc(numBands * sizeof(double));
 		arg->wopts->padfDstNoDataReal = (double *) CPLMalloc(numBands * sizeof(double));

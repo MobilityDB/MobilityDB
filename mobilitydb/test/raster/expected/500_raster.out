@@ -2588,6 +2588,45 @@ WITH rast AS (
 )
 SELECT transform(r, 0) FROM rast;
 ERROR:  The target of a reprojection cannot be an unknown SRID
+-- The pixels of the result that lie outside the raster are 0 in a band without a
+-- nodata value.
+WITH rast AS (
+  SELECT ST_SetValues(
+    ST_AddBand(
+      ST_MakeEmptyRaster(3, 2, -20.0, 50.0, 1.0, -1.0, 0.0, 0.0, 4326),
+      '32BF'::text, 0.0::float8, NULL::float8),
+    1, 1, 1, ARRAY[ARRAY[11,12,13], ARRAY[21,22,23]]::float8[][]
+  ) AS r
+)
+SELECT ST_BandNoDataValue(transform(r, 3035), 1) AS nodata,
+  ST_DumpValues(transform(r, 3035), 1) AS values
+FROM rast;
+ nodata |              values              
+--------+----------------------------------
+        | {{0,11,0},{21,12,13},{21,22,23}}
+(1 row)
+
+-- A band is resampled as it is alone, whether the other bands have a nodata
+-- value or not.
+WITH rast AS (
+  SELECT ST_SetValues(ST_SetValues(
+    ST_AddBand(ST_AddBand(
+      ST_MakeEmptyRaster(3, 2, 0.0, 50.0, 1.0, -1.0, 0.0, 0.0, 4326),
+      '32BF'::text, 0.0::float8, -9999::float8),
+      '32BF'::text, 0.0::float8, NULL::float8),
+    1, 1, 1, ARRAY[ARRAY[10,-9999,30], ARRAY[40,50,60]]::float8[][]),
+    2, 1, 1, ARRAY[ARRAY[1,2,3], ARRAY[4,5,6]]::float8[][]) AS r
+)
+SELECT b AS band, ST_BandNoDataValue(rescale(r, 0.5, -0.5, 'Bilinear'), b) AS nodata,
+  ST_DumpValues(rescale(r, 0.5, -0.5, 'Bilinear'), b) =
+    ST_DumpValues(rescale(ST_Band(r, b), 0.5, -0.5, 'Bilinear'), 1) AS as_alone
+FROM rast, generate_series(1, 2) b;
+ band | nodata | as_alone 
+------+--------+----------
+    1 |  -9999 | t
+    2 |        | t
+(2 rows)
+
 -- A pixel size stated for the result fixes its grid, as ST_Transform reads it,
 -- and a raster to align to hands over its reference system, its pixel size,
 -- its grid origin and its skew, so every pixel of the result coincides with a
