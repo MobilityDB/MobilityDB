@@ -1374,10 +1374,8 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * boxes keeps the pairs the boxes separate off the paths below, which is
    * what a join over a geometry column pays on most of its pairs, and is the
    * prefilter #ea_dwithin_tgeo_geo carries before its own native path.
-   * Restricted to planar 2D operands on both sides: this relationship is 2D
-   * for a temporal point, which resolves it through a 2D covers, whereas the
-   * box comparison runs on every dimension the two boxes share and would
-   * answer on a Z separation the relationship ignores. */
+   * Restricted to planar 2D operands on both sides, as the box comparison
+   * runs on every dimension the two boxes share. */
   if (! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
       ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
@@ -1386,6 +1384,19 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     if (geo_set_stbox(gs, &box_geom) &&
         ! overlaps_stbox_stbox(&box_geom, &box_temp))
       return 1;
+  }
+
+  /* Temporal point case in 3D: the covers of the case below is in 2D, so the
+   * intersection at each instant is read instead */
+  if (tpoint_type(temp->temptype) && MEOS_FLAGS_GET_Z(temp->flags) &&
+      FLAGS_GET_Z(gs->gflags))
+  {
+    Temporal *inter = tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
+    if (! inter)
+      return -1;
+    result = ever_eq_temporal_base(inter, BoolGetDatum(false));
+    pfree(inter);
+    return result;
   }
 
   /* Temporal point case: "ever disjoint" reduces to "not always covered". */
