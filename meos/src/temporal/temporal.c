@@ -2706,8 +2706,6 @@ tfloat_shift_scale_value(const Temporal *temp, double shift, double width)
  * Accessor functions
  *****************************************************************************/
 
-#define MEOS_INTERP_STR_MAXLEN 9
-
 /**
  * @ingroup meos_temporal_accessor
  * @brief Return the size in bytes of a temporal value
