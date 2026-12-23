@@ -31,25 +31,21 @@ set(MOBILITYDB_MODULE_PATHNAME "$libdir/lib${MOBILITYDB_LIB_NAME}")
 
 configure_file(mobilitydb.in.control ${CMAKE_BINARY_DIR}/mobilitydb.control)
 
-# Copy a source into the directory the script is assembled from
-macro(process_file f srcdir bindir)
-  configure_file(${srcdir}/${f}.in.sql ${bindir}/${f}.sql COPYONLY)
-endmacro()
-
-add_subdirectory(temporal)
-add_subdirectory(geo)
-foreach(_family ${FAMILIES})
-  add_subdirectory(${_family})
-endforeach()
+# The sources are the .in.sql files in the directory of each module of the build
+set(_modules temporal geo ${FAMILIES})
 if(POSE)
-  add_subdirectory(posechain)
+  list(APPEND _modules posechain)
 endif()
+foreach(_module ${_modules})
+  file(GLOB _files CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/${_module}/*.in.sql)
+  list(APPEND PROJECT_SQL_FILES ${_files})
+endforeach()
 
 # Load order is significant: types must be created before the operators over
-# them, and 999_oid_cache must come last. It is encoded in the numeric filename
-# prefixes, with a disjoint range per module, and every module stages into the
-# same directory, so sorting the paths orders the sources by that prefix.
-list(SORT PROJECT_SQL_FILES)
+# them, and 999_oid_cache must come last. It is encoded in the numeric prefixes
+# of the file names, with a disjoint range per module.
+list(SORT PROJECT_SQL_FILES COMPARE FILE_BASENAME)
 
 if (PROJECT_VERBOSE)
   message(STATUS "PROJECT_SQL_FILES=${PROJECT_SQL_FILES}")
@@ -60,5 +56,7 @@ configure_file(header.in.sql ${CMAKE_CURRENT_BINARY_DIR}/header.sql @ONLY)
 assemble_extension_sql(
   OUTPUT ${CMAKE_BINARY_DIR}/${MOBILITYDB_EXTENSION_FILE}
   HEADER ${CMAKE_CURRENT_BINARY_DIR}/header.sql
-  BASE_DIR ${CMAKE_BINARY_DIR}/mobilitydb/sql
+  BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}
   SOURCES ${PROJECT_SQL_FILES})
+
+add_sql_configure_depends(${PROJECT_SQL_FILES})
