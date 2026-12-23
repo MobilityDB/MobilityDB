@@ -924,7 +924,6 @@ extern bool contained_value_spanset(Datum value, const SpanSet *ss);
 extern bool contains_set_value(const Set *s, Datum value);
 extern bool contains_span_value(const Span *s, Datum value);
 extern bool contains_spanset_value(const SpanSet *ss, Datum value);
-extern bool ovadj_span_span(const Span *s1, const Span *s2);
 
 /*****************************************************************************/
 
@@ -936,7 +935,6 @@ extern bool left_spanset_value(const SpanSet *ss, Datum value);
 extern bool left_value_set(Datum value, const Set *s);
 extern bool left_value_span(Datum value, const Span *s);
 extern bool left_value_spanset(Datum value, const SpanSet *ss);
-extern bool lfnadj_span_span(const Span *s1, const Span *s2);
 extern bool overleft_set_value(const Set *s, Datum value);
 extern bool overleft_span_value(const Span *s, Datum value);
 extern bool overleft_spanset_value(const SpanSet *ss, Datum value);
@@ -1001,7 +999,9 @@ extern bool span_contained(const Span *s1, const Span *s2);
 extern bool span_overlaps(const Span *s1, const Span *s2);
 extern bool span_same(const Span *s1, const Span *s2);
 extern bool span_adjacent(const Span *s1, const Span *s2);
+extern bool span_contiguous(const Span *s1, const Span *s2);
 extern bool span_left(const Span *s1, const Span *s2);
+extern bool span_left_gap(const Span *s1, const Span *s2);
 extern bool span_right(const Span *s1, const Span *s2);
 extern bool span_overleft(const Span *s1, const Span *s2);
 extern bool span_overright(const Span *s1, const Span *s2);

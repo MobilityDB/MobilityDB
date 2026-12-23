@@ -1670,13 +1670,13 @@ union_spanset_span(const SpanSet *ss, const Span *s)
   {
     const Span *s1 = SPANSET_SP_N(ss, i);
     /* If the i-th component span is to the left of the argument span */
-    if (lfnadj_span_span(s1, s))
+    if (span_left_gap(s1, s))
     {
       spans[nspans++] = *s1;
       i++;
     }
     /* If the i-th component span is to the right of the argument span */
-    else if (lfnadj_span_span(s, s1))
+    else if (span_left_gap(s, s1))
     {
       spans[nspans++] = *s;
       j++;
@@ -1697,7 +1697,7 @@ union_spanset_span(const SpanSet *ss, const Span *s)
       while (i < ss->count)
       {
         s1 = SPANSET_SP_N(ss, i);
-        if (ovadj_span_span(s1, &s2))
+        if (span_contiguous(s1, &s2))
         {
           span_expand(s1, &s2);
           i++;
@@ -1758,12 +1758,12 @@ union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
     const Span *s1 = SPANSET_SP_N(ss1, i);
     const Span *s2 = SPANSET_SP_N(ss2, j);
     /* The spans do not overlap, copy the earliest span */
-    if (lfnadj_span_span(s1, s2))
+    if (span_left_gap(s1, s2))
     {
       spans[nspans++] = *s1;
       i++;
     }
-    else if (lfnadj_span_span(s2, s1))
+    else if (span_left_gap(s2, s1))
     {
       spans[nspans++] = *s2;
       j++;
@@ -1787,7 +1787,7 @@ union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
         if (i < ss1->count)
         {
           s1 = SPANSET_SP_N(ss1, i);
-          if (ovadj_span_span(s1, &s))
+          if (span_contiguous(s1, &s))
           {
             span_expand(s1, &s);
             i++; k++;
@@ -1796,7 +1796,7 @@ union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2)
         if (j < ss2->count)
         {
           s2 = SPANSET_SP_N(ss2, j);
-          if (ovadj_span_span(s2, &s))
+          if (span_contiguous(s2, &s))
           {
             span_expand(s2, &s);
             j++; k++;
@@ -2149,7 +2149,7 @@ mi_span_spanset(const Span *s, const SpanSet *ss, int from, int to,
   {
     const Span *s1 = SPANSET_SP_N(ss, i);
     /* If the remaining spans are to the left of the current span */
-    if (lfnadj_span_span(&curr, s1))
+    if (span_left_gap(&curr, s1))
     {
       result[nspans++] = curr;
       break;
