@@ -26307,16 +26307,6 @@ relate_points_equal(double x1, double y1, double x2, double y2, bool vertex)
 }
 
 /**
- * @brief Return true if a point is an endpoint of an edge
- */
-static inline bool
-relate_point_is_edge_endpoint(double x, double y, const Edge *e)
-{
-  return relate_same_point(x, y, e->x1, e->y1) ||
-         relate_same_point(x, y, e->x2, e->y2);
-}
-
-/**
  * @brief Return true if a point occurs an odd number of times among the
  * endpoints of a linear geometry
  * @details This implements the endpoint parity rule used for the boundary of
