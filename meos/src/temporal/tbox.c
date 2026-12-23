@@ -2062,6 +2062,30 @@ adjacent_tbox_tbox(const TBox *box1, const TBox *box2)
   return tbox_adjacent(box1, box2);
 }
 
+/**
+ * @ingroup meos_internal_box_bbox_topo
+ * @brief Return true if the union of two temporal boxes is contiguous
+ * @param[in] box1,box2 Temporal boxes
+ * @note In every common dimension the boxes must overlap or meet at a value
+ * that at least one of them includes. The second case is not the one of
+ * #tbox_adjacent, which does not read the inclusive flags: the boxes (1,2) and
+ * (2,3) are adjacent, but their union leaves out the value 2
+ */
+bool
+tbox_contiguous(const TBox *box1, const TBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_tbox_tbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  bool hasx, hast;
+  tbox_tbox_flags(box1, box2, &hasx, &hast);
+  if (hasx && ! span_contiguous(&box1->span, &box2->span))
+    return false;
+  if (hast && ! span_contiguous(&box1->period, &box2->period))
+    return false;
+  return true;
+}
+
 
 /*****************************************************************************
  * Position operators
@@ -3341,7 +3365,7 @@ overbefore_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
  * @ingroup meos_box_set
  * @brief Return the union of two temporal boxes
  * @param[in] box1,box2 Temporal boxes
- * @param[in] strict True when the boxes must overlap
+ * @param[in] strict True when the union must be contiguous
  * @csqlfn #Union_tbox_tbox()
  */
 TBox *
@@ -3354,8 +3378,8 @@ union_tbox_tbox(const TBox *box1, const TBox *box2, bool strict)
         ! ensure_same_span_type(&box1->span, &box2->span)))
     return NULL;
 
-  /* The union of boxes that do not intersect cannot be represented by a box */
-  if (strict && ! overlaps_tbox_tbox(box1, box2))
+  /* A union that is not contiguous cannot be represented by a box */
+  if (strict && ! tbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");
