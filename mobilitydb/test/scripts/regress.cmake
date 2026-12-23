@@ -68,18 +68,78 @@ foreach(dir ${TEST_DIRS})
 endforeach()
 
 # A regular expression in the environment variable MOBILITYDB_TESTS limits the
-# run to the tests whose names match it, after the setup scripts, e.g.,
+# run to the tests whose names match it, after the setup scripts they need, e.g.,
 #   MOBILITYDB_TESTS=tcbuffer ctest -R regress
+# A test needs the setup scripts of its module and those that create a table it
+# names, which are read from the text of the scripts and of the test
 set(schedule ${REGRESS_DIR}/schedule)
 if(DEFINED ENV{MOBILITYDB_TESTS})
+  # The tests that match, and their text
   file(STRINGS ${schedule} lines)
+  set(selected "")
+  set(text "")
+  foreach(line ${lines})
+    string(REGEX REPLACE "^test: *" "" names "${line}")
+    separate_arguments(names)
+    foreach(name ${names})
+      if(name MATCHES "$ENV{MOBILITYDB_TESTS}")
+        list(APPEND selected ${name})
+        file(READ ${REGRESS_DIR}/sql/${name}.sql content)
+        string(APPEND text "${content}\n")
+      endif()
+    endforeach()
+  endforeach()
+  if(NOT selected)
+    message(FATAL_ERROR "No test matches $ENV{MOBILITYDB_TESTS}")
+  endif()
+
+  # The modules of these tests
+  set(selected_dirs "")
+  foreach(dir ${TEST_DIRS})
+    foreach(name ${selected})
+      if(EXISTS ${dir}/sql/${name}.sql)
+        list(APPEND selected_dirs ${dir})
+        break()
+      endif()
+    endforeach()
+  endforeach()
+
+  # The setup scripts they need
+  set(needed "")
+  foreach(setup ${SETUPS})
+    set(found FALSE)
+    foreach(dir ${selected_dirs})
+      if(EXISTS ${dir}/sql/${setup}.sql)
+        set(found TRUE)
+      endif()
+    endforeach()
+    if(NOT found)
+      file(READ ${REGRESS_DIR}/sql/${setup}.sql content)
+      string(REGEX MATCHALL "CREATE TABLE [A-Za-z0-9_]+" tables "${content}")
+      foreach(table ${tables})
+        string(REPLACE "CREATE TABLE " "" table "${table}")
+        # Searching the text for the name first is much faster
+        string(FIND "${text}" "${table}" position)
+        if(NOT position EQUAL -1 AND "${text}" MATCHES
+            "(^|[^A-Za-z0-9_])${table}([^A-Za-z0-9_]|$)")
+          set(found TRUE)
+          break()
+        endif()
+      endforeach()
+    endif()
+    if(found)
+      list(APPEND needed ${setup})
+    endif()
+  endforeach()
+
+  # The schedule without the other tests
   set(filtered "")
   foreach(line ${lines})
     string(REGEX REPLACE "^test: *" "" names "${line}")
     separate_arguments(names)
     set(keep "")
     foreach(name ${names})
-      if(name IN_LIST SETUPS OR name MATCHES "$ENV{MOBILITYDB_TESTS}")
+      if(name IN_LIST needed OR name IN_LIST selected)
         list(APPEND keep ${name})
       endif()
     endforeach()

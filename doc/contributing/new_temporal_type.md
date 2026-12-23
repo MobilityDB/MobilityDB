@@ -118,8 +118,9 @@ MOBILITYDB_TESTS=foo ctest --test-dir build -R regress --output-on-failure   # r
 
 The suite is one ctest test, `regress`, which runs pg_regress. The regular
 expression in `MOBILITYDB_TESTS` limits it to the tests whose names match,
-`'^NN0_foo$'` for a single one; the setup scripts that load the tables always
-run first. pg_regress writes the output of each test to
+`'^NN0_foo$'` for a single one. The setup scripts that load the tables run
+first: those of the module of each test, and those of the other modules that
+create a table the test names. pg_regress writes the output of each test to
 `build/mobilitydb/test/regress/results/<name>.out` and the differences to
 `build/mobilitydb/test/regress/regression.diffs`.
 
