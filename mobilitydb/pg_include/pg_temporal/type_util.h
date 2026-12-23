@@ -65,8 +65,6 @@
 
 extern Datum call_input(Oid typid, char *str, bool end);
 extern char *call_output(Oid typid, Datum value);
-extern Datum call_recv(MeosType type, StringInfo buf);
-extern bytea *call_send(MeosType type, Datum value);
 
 extern Datum call_function1(PGFunction func, Datum arg1);
 

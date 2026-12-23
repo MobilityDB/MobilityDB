@@ -73,56 +73,6 @@ extern Datum multirange_out(PG_FUNCTION_ARGS);
  *****************************************************************************/
 
 /**
- * @brief Call receive function of the base type
- */
-Datum
-call_recv(MeosType type, StringInfo buf)
-{
-  if (type == T_DOUBLE2)
-    return PointerGetDatum(double2_recv(buf));
-  if (type == T_DOUBLE3)
-    return PointerGetDatum(double3_recv(buf));
-  if (type == T_DOUBLE4)
-    return PointerGetDatum(double4_recv(buf));
-
-  Oid typid = meostype_oid(type);
-  if (typid == 0)
-    elog(ERROR, "Unknown type when calling receive function: %s",
-      meostype_name(type));
-  Oid recvfunc;
-  Oid basetypid;
-  FmgrInfo recvfuncinfo;
-  getTypeBinaryInputInfo(typid, &recvfunc, &basetypid);
-  fmgr_info(recvfunc, &recvfuncinfo);
-  return ReceiveFunctionCall(&recvfuncinfo, buf, basetypid, -1);
-}
-
-/**
- * @brief Call send function of the base type
- */
-bytea *
-call_send(MeosType type, Datum value)
-{
-  if (type == T_DOUBLE2)
-    return double2_send(DatumGetDouble2P(value));
-  if (type == T_DOUBLE3)
-    return double3_send(DatumGetDouble3P(value));
-  if (type == T_DOUBLE4)
-    return double4_send(DatumGetDouble4P(value));
-
-  Oid typid = meostype_oid(type);
-  if (typid == 0)
-    elog(ERROR, "Unknown type when calling send function: %s",
-      meostype_name(type));
-  Oid sendfunc;
-  bool isvarlena;
-  FmgrInfo sendfuncinfo;
-  getTypeBinaryOutputInfo(typid, &sendfunc, &isvarlena);
-  fmgr_info(sendfunc, &sendfuncinfo);
-  return SendFunctionCall(&sendfuncinfo, value);
-}
-
-/**
  * @brief Call PostgreSQL function with 1 argument
  */
 Datum
