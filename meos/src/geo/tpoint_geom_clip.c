@@ -118,9 +118,9 @@ clip_meet_add(double t, double x, double y)
  * entries carry
  * @details A query box is admitted by #rtree_search only where its SRID
  * matches the tree's, so reading the SRID off the TREE is what keeps a query
- * from disagreeing with the index it reads. A caller cannot always know the
- * value -- #point_in_polygon_index is handed a tree it did not build -- and a
- * caller that guesses wrong gets INT_MAX back rather than a count.
+ * from disagreeing with the index it reads. A caller that is handed a tree it
+ * did not build cannot always know the value, and one that guesses wrong gets
+ * INT_MAX back rather than a count.
  * An empty tree admits any query, so its SRID is immaterial
  */
 static inline int32_t
@@ -353,38 +353,10 @@ point_in_polygon_vertex(double x, double y, Edge **edges, int nedges)
 
 /**
  * @brief Return true if a point is located in a polygon, reading the edges the
- * ray from it can meet out of an index
- * @param[in] x,y Point
- * @param[in] edges,nedges Edges the index is built over, in its own order
- * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
- * @param[in] xmax Greatest x the edges reach, which bounds the ray
- */
-int
-point_in_polygon_index(double x, double y, Edge **edges, int nedges,
-  const RTree *rtree, double xmax)
-{
-  if (! rtree)
-    return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      false, NULL, NULL, NULL);
-  /* The ids are collected into an array this call owns. The per-thread array
-   * of the clip context lives only as long as the context that makes it, and
-   * the memory an array is allocated in may be released once the call that
-   * allocated it returns, so an array kept past that call is read after it is
-   * released */
-  MeosArray *results = index_result_create();
-  int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, false, NULL, NULL, NULL);
-  meos_array_destroy(results);
-  return result;
-}
-
-/**
- * @brief Return true if a point is located in a polygon, reading the edges the
  * ray from it can meet out of an index into an array the caller owns
- * @details The answer is the one #point_in_polygon_index gives, or
- * #point_in_polygon_index_vertex for an input vertex. A caller asking many
- * points of one index holds one array for all of them, made and released with
- * the index
+ * @details The answer is the one #point_in_polygon gives, or
+ * #point_in_polygon_vertex for an input vertex. A caller asking many points of
+ * one index holds one array for all of them, made and released with the index
  * @param[in] x,y Point
  * @param[in] edges,nedges Edges the index is built over, in its own order
  * @param[in] rtree Index over the boxes of those edges, or @p NULL to scan @nullable
@@ -406,27 +378,6 @@ point_in_polygon_index_into(double x, double y, Edge **edges, int nedges,
       vertex, NULL, NULL, NULL);
   return point_in_polygon_impl(x, y, edges, nedges, NULL, xmax, reach,
     results, vertex, index, NULL, 0);
-}
-
-/**
- * @brief Return true if an input vertex is located in a polygon, reading the
- * edges the ray from it can meet out of an index
- * @details The answer is the one #point_in_polygon_vertex gives, and the ids
- * are collected into an array this call owns, as #point_in_polygon_index
- * collects them
- */
-int
-point_in_polygon_index_vertex(double x, double y, Edge **edges, int nedges,
-  const RTree *rtree, double xmax)
-{
-  if (! rtree)
-    return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      true, NULL, NULL, NULL);
-  MeosArray *results = index_result_create();
-  int result = point_in_polygon_impl(x, y, edges, nedges, rtree, xmax, 0.0,
-    results, true, NULL, NULL, NULL);
-  meos_array_destroy(results);
-  return result;
 }
 
 /**
@@ -1477,7 +1428,8 @@ arc_cut_cmp(const void *a, const void *b)
  * #arc_point_parameter, and the stretches between consecutive crossings are
  * decided by where their midpoint stands. Two arcs of ONE circle share a
  * stretch rather than a pair of points, which is the case a crossing count
- * cannot see and #arcarc_intersect_points reports separately
+ * cannot see and #arc_same_circle answers before #relate_arc_arc_points
+ * places the points two arcs of distinct circles meet at
  * @param[in] arc The arc being clipped
  * @param[in] edges,nedges The edges of the geometry to clip against
  * @param[in] all_edges,nall,rtree,xmax,face,par What locating a point
@@ -1503,9 +1455,7 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
     int n = 0;
     if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
     {
-      bool same_circle;
-      n = arcarc_intersect_points(arc, e, ix, iy, &same_circle);
-      if (same_circle)
+      if (arc_same_circle(arc, e))
       {
         /* The two run along one another, so the other's ends standing in
          * THIS arc's span are what bound the stretch they share */
@@ -1518,6 +1468,8 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
         }
         continue;
       }
+      bool overlap;
+      n = relate_arc_arc_points(arc, e, ix, iy, &overlap);
     }
     else if (e->etype == EDGE_POINT)
     {
@@ -2331,11 +2283,12 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
    * planar (2D) predicate, so the reject must ignore Z; use the same canonical
    * 2D box overlap #geom_spatialrel applies before reading the edges, rather
    * than #overlaps_stbox_stbox which compares Z for a 3D/3D pair and would
-   * wrongly reject geometries whose X/Y overlap but whose Z ranges are disjoint */
+   * wrongly reject geometries whose X/Y overlap but whose Z ranges are disjoint.
+   * A box holding an arc is computed from it (#gserialized_hold_gbox) */
   GBOX box1, box2;
   memset(&box1, 0, sizeof(GBOX));
   memset(&box2, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs1, &box1) && gserialized_get_gbox_p(gs2, &box2) &&
+  if (gserialized_hold_gbox(gs1, &box1) && gserialized_hold_gbox(gs2, &box2) &&
       gbox_overlaps_2d(&box1, &box2) == LW_FALSE)
     return false;
   /* A (multi)polygon covering a (multi)point is resolved by the native
@@ -2814,6 +2767,106 @@ tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs,
     return NULL;
   Temporal *result = tpoint_linear_dwithin_geom_ctx(temp, ctx, dist);
   geo_edge_ctx_free(ctx);
+  return result;
+}
+
+/* Add to an array of spans the periods during which a temporal point in 3D
+ * with linear interpolation is within a distance of a geometry */
+static void
+tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
+  MeosArray *spans)
+{
+  const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
+  bool lower_inc = seq->period.lower_inc;
+  /* A sequence of one instant is the point at rest over one microsecond, whose
+   * start is read */
+  for (int i = 1; i <= Max(seq->count - 1, 1); i++)
+  {
+    const TInstant *inst2 = (seq->count == 1) ? inst1 :
+      TSEQUENCE_INST_N(seq, i);
+    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
+    const POINT3DZ *a = DATUM_POINT3DZ_P(tinstant_value_p(inst1));
+    const POINT3DZ *b = DATUM_POINT3DZ_P(tinstant_value_p(inst2));
+    int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
+    int count;
+    int64 *periods = geom_motion3d_dwithin_periods(ctx, (const double *) a,
+      (const double *) b, dist, D, &count);
+    for (int j = 0; j < count; j++)
+    {
+      int64 lo = periods[2 * j], hi = periods[2 * j + 1];
+      if (seq->count == 1)
+      {
+        if (lo != 0)
+          continue;
+        hi = 0;
+      }
+      /* A single instant on an exclusive bound is not in the sequence */
+      if (lo == hi && ((lo == 0 && ! lower_inc) || (hi == D && ! upper_inc)))
+        continue;
+      Span s;
+      span_set(TimestampTzGetDatum(inst1->t + lo),
+        TimestampTzGetDatum(inst1->t + hi), true, true, T_TIMESTAMPTZ,
+        T_TSTZSPAN, &s);
+      meos_array_add_intl(spans, &s);
+    }
+    if (periods)
+      pfree(periods);
+    inst1 = inst2;
+    lower_inc = true;
+  }
+  return;
+}
+
+/**
+ * @ingroup meos_internal_geo
+ * @brief Return a temporal Boolean that states whether a temporal geometric
+ * point with linear interpolation is within a distance of a geometry, both in
+ * 3D
+ * @details The periods during which each segment of the temporal point is
+ * within the distance are those of #geom_motion3d_dwithin_periods. At a distance
+ * of zero, this states where the temporal point intersects the geometry. A
+ * geometry with an arc raises an error, as #geom_dwithin3d does
+ * @pre The arguments have the same SRID and have Z, they are planar, the
+ * geometry is not empty and the distance is not negative. This is verified by
+ * the caller
+ */
+Temporal *
+tpoint_linear_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
+  double dist)
+{
+  assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
+  assert(temp->temptype == T_TGEOMPOINT); assert(dist >= 0.0);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
+  MeosArray *spans = meos_array_create(sizeof(Span));
+  /* Boxes farther apart than the distance answer false throughout */
+  if (tpoint_geom_box_apart(temp, gs, dist) == 0)
+  {
+    void *ctx = geom_motion3d_make(gs);
+    if (! ctx)
+    {
+      meos_array_destroy(spans);
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "The distance in 3D to a geometry of type %s is not supported",
+        lwtype_name(gserialized_get_type(gs)));
+      return NULL;
+    }
+    if (temp->subtype == TSEQUENCE)
+      tpointseq_dwithin_geom3d((const TSequence *) temp, ctx, dist, spans);
+    else /* TSEQUENCESET */
+    {
+      const TSequenceSet *ss = (const TSequenceSet *) temp;
+      for (int i = 0; i < ss->count; i++)
+        tpointseq_dwithin_geom3d(TSEQUENCESET_SEQ_N(ss, i), ctx, dist, spans);
+    }
+    geom_motion3d_free(ctx);
+  }
+  SpanSet *ss = spans->count ? spanset_make_exp(spans->elems, spans->count,
+    spans->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
+    pfree(ss);
+  meos_array_destroy(spans);
   return result;
 }
 

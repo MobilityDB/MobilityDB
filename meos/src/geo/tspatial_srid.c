@@ -74,12 +74,6 @@
   #include "rgeo/trgeo.h"
 #endif
 
-/*
- * Maximum length of an ESPG string to lookup
- * SRID_MAXIMUM is defined by PostGIS as 999999
- */
-#define MAX_AUTH_SRID_STR 12 /* EPSG:999999 */
-
 /*****************************************************************************
  * Generic functions
  *****************************************************************************/

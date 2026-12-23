@@ -29,20 +29,35 @@
 
 /**
  * @file
- * @brief Saving the errors of a parse instead of raising them
- * @details The twin of the ErrorSaveContext of PostgreSQL: a caller that asks
- * whether a string is a value of a type, as the item methods of a jsonpath do,
- * parses it with its errors saved and reads whether one occurred, rather than
- * having the parser raise its own error.
+ * @brief Expandable arrays
  */
 
-#ifndef __MEOS_ERROR_SAVE_H__
-#define __MEOS_ERROR_SAVE_H__
+#ifndef __MEOS_ARRAY_H__
+#define __MEOS_ARRAY_H__
 
-/* C */
-#include <stdbool.h>
+/* MobilityDB exports the functions declared below, as those of meos.h */
+#if defined(__GNUC__) && ! defined(_WIN32) && ! defined(__CYGWIN__)
+#pragma GCC visibility push(default)
+#endif
 
-extern bool *meos_error_save_begin(bool *occurred);
-extern void meos_error_save_end(bool *previous);
+/**
+ * Structure for expandable arrays
+ */
+typedef struct MeosArray MeosArray;
 
-#endif /* __MEOS_ERROR_SAVE_H__ */
+/* MeosArray functions */
+
+extern MeosArray *meos_array_create(int elem_size);
+extern void meos_array_add(MeosArray *array, void *value);
+extern void *meos_array_get(const MeosArray *array, int n);
+extern int meos_array_count(const MeosArray *array);
+extern void meos_array_reset(MeosArray *array);
+extern void meos_array_reset_free(MeosArray *array);
+extern void meos_array_destroy(MeosArray *array);
+extern void meos_array_destroy_free(MeosArray *array);
+
+#if defined(__GNUC__) && ! defined(_WIN32) && ! defined(__CYGWIN__)
+#pragma GCC visibility pop
+#endif
+
+#endif /* __MEOS_ARRAY_H__ */

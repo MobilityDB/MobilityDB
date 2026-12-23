@@ -108,6 +108,7 @@ extern LWGEOM *box2d_to_lwgeom(GBOX *box, int32_t srid);
 extern LWGEOM *box3d_to_lwgeom(BOX3D *box);
 
 extern bool gserialized_may_have_arc(const GSERIALIZED *gs);
+extern bool gserialized_hold_gbox(const GSERIALIZED *gs, GBOX *box);
 extern bool geom_spatialrel(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   spatialRel rel);
 extern bool geom_intersects3d_intl(const GSERIALIZED *gs1,
@@ -116,6 +117,10 @@ extern bool geom_dwithin2d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
 extern bool geom_dwithin3d_intl(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   double dist);
+extern void *geom_motion3d_make(const GSERIALIZED *gs);
+extern void geom_motion3d_free(void *ctx);
+extern int64 *geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
+  const double *c1, double dist, int64 D, int *count);
 extern double geom_distance2d_disc_witness(const double *c, double r,
   const GSERIALIZED *gs, double *seg, bool *inside);
 extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);

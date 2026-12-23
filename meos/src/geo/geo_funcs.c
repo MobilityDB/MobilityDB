@@ -43,7 +43,6 @@
 /* PostgreSQL */
 #include "postgres.h"
 #include <utils/float.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <common/hashfn.h>
 #include <common/int128.h>
 #include <pgtypes.h>
@@ -467,6 +466,43 @@ static bool arc_hull_box(const Edge *arc, double hull[4]);
 static void exact_arc_edge_box(const Edge *e, ExactArc *arc,
   double box[4]);
 
+/* Set the box of an arc read from its defining points, after #arc_set_bbox
+ * and #arc_hull_box, to one holding every point of the arc. #arc_set_bbox
+ * reads the extremes of the circle on its centre and radius in doubles, each
+ * a few units in its last place from the exact one (#arc_circle_nearest),
+ * which on a circle of a large radius is more than the height of the arc over
+ * its chord. The box grows by the one #arc_hull_box sets, which bounds that
+ * error; where that one is not finite, past #ARC_FILTER_MAX or below
+ * #ARC_FILTER_MIN, by the box of the whole circle moved out by the bound of
+ * the error of its centre and its radius (#coord_few_ulps) and of the
+ * rounding of their sums */
+static void
+arc_edge_hold(Edge *e)
+{
+  double box[4];
+  if (e->hulled && isfinite(e->hull[0]) && isfinite(e->hull[1]) &&
+      isfinite(e->hull[2]) && isfinite(e->hull[3]))
+    memcpy(box, e->hull, sizeof(box));
+  else
+  {
+    double px = 16.0 * DBL_EPSILON * (fabs(e->cx) + e->radius) +
+      4.0 * DBL_MIN;
+    double py = 16.0 * DBL_EPSILON * (fabs(e->cy) + e->radius) +
+      4.0 * DBL_MIN;
+    /* A side past the largest double is held by it, as no point of a finite
+     * plane lies further */
+    box[0] = fmax(e->cx - e->radius - px, -DBL_MAX);
+    box[1] = fmax(e->cy - e->radius - py, -DBL_MAX);
+    box[2] = fmin(e->cx + e->radius + px, DBL_MAX);
+    box[3] = fmin(e->cy + e->radius + py, DBL_MAX);
+  }
+  e->xmin = Min(e->xmin, box[0]);
+  e->ymin = Min(e->ymin, box[1]);
+  e->xmax = Max(e->xmax, box[2]);
+  e->ymax = Max(e->ymax, box[3]);
+  return;
+}
+
 /**
  * @brief Add to the dynamic array in the last argument the edge obtained from
  * three consecutive points of a circular string
@@ -519,6 +555,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
       arc_set_bbox(&e);
       edge_set_tolerance(&e);
       e.hulled = arc_hull_box(&e, e.hull);
+      arc_edge_hold(&e);
       edge_array_add(edges, &e);
     }
     return;
@@ -586,6 +623,7 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   arc_set_bbox(&e);
   edge_set_tolerance(&e);
   e.hulled = arc_hull_box(&e, e.hull);
+  arc_edge_hold(&e);
   edge_array_add(edges, &e);
   return;
 }
@@ -6492,25 +6530,49 @@ segm_line_terms(DyadicWideArena *ar, const double *c0, const double *c1,
  * where `k(f)^2 - l2 L(f)^2 = A f^2 + 2 B f + C` is not positive, with
  * `u = b - a`, `l2 = |u|^2`, `k(f) = u x (c(f) - a)` and `L(f)` the radius
  * plus the distance, and its foot lies on the segment where the projection
- * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar
+ * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar.
+ * In 3D, `k(f)` is a vector and its squared length is read without its
+ * coordinates, `|k|^2 = l2 |c(f) - a|^2 - ((c(f) - a) . u)^2`
  * @param[in] ar Arena of the values set
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[out] A,B,C Coefficients of the quadratic
  * @param[out] s0,s1,l2 Coefficients of the projection and its upper bound
  */
 static void
 segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d,
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
   DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **s0,
   const DyadicWide **s1, const DyadicWide **l2)
 {
   /* k0 = u x w0, k1 = u x dc, s0 = w0 . u, s1 = dc . u, l2 = u . u */
-  const DyadicWide *k0, *k1, *L0, *dL, *sq;
+  const DyadicWide *L0, *dL, *sq;
   DyadicWide *l2L;
-  segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+  /* A = k1 . k1, B = k0 . k1, C = k0 . k0 */
+  if (ndims == 2)
+  {
+    const DyadicWide *k0, *k1;
+    segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+    *A = dyadic_wide_mul(ar, k1, k1);
+    *B = dyadic_wide_mul(ar, k0, k1);
+    *C = dyadic_wide_mul(ar, k0, k0);
+  }
+  else
+  {
+    DyadicWide *u[3], *w0[3], *dc[3];
+    point_segment_wide_dot(ar, c0, a, b, 3, NULL, u, w0, s0, l2);
+    wide_diff(ar, c1, c0, dc, 3);
+    *s1 = wide_dot(ar, dc, u, 3);
+    *A = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, dc, dc, 3)),
+      dyadic_wide_mul(ar, *s1, *s1));
+    *B = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, dc, 3)),
+      dyadic_wide_mul(ar, *s0, *s1));
+    *C = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, w0, 3)),
+      dyadic_wide_mul(ar, *s0, *s0));
+  }
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -6519,17 +6581,14 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   dL = dyadic_wide_add_double(ar, dL, r1, 1);
   dL = dyadic_wide_add_double(ar, dL, r0, -1);
   /* A = k1^2 - l2 dL^2, B = k0 k1 - l2 L0 dL, C = k0^2 - l2 L0^2 */
-  *A = dyadic_wide_mul(ar, k1, k1);
   sq = dyadic_wide_mul(ar, dL, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *A = dyadic_wide_add(ar, *A, l2L);
-  *B = dyadic_wide_mul(ar, k0, k1);
   sq = dyadic_wide_mul(ar, L0, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *B = dyadic_wide_add(ar, *B, l2L);
-  *C = dyadic_wide_mul(ar, k0, k0);
   sq = dyadic_wide_mul(ar, L0, L0);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
@@ -6545,7 +6604,7 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
 static pg_noinline int
 segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
-  double d, int64 D, int64 *n1, int64 *n2)
+  int ndims, double d, int64 D, int64 *n1, int64 *n2)
 {
   SegmWithinGrid s;
   s.ar = ar;
@@ -6553,17 +6612,18 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   int64 lo[3], hi[3];
   int k[3];
   /* The ends */
-  point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qa, A, B, C, D);
   k[0] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[0], &hi[0]);
-  point_motion_dwithin_coeffs(c0, c1, b, b, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, b, b, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
   k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
   /* The line and the projection (#segm_line_coeffs) */
   const DyadicWide *s0, *l2, *wD;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, d, &A, &B, &C, &s0, &s.s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, d, &A, &B, &C, &s0, &s.s1,
+    &l2);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
   k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection, held times D where read */
@@ -6648,15 +6708,20 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
  * the margin covers */
 static bool
 motion_segm_beyond(const double *c0, const double *c1, const double *a,
-  const double *b, double reach)
+  const double *b, int ndims, double reach)
 {
-  const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
-  const double ev[2] = {b[0] - a[0], b[1] - a[1]};
+  double pu[3] = {0}, ev[3] = {0}, pu2 = 0.0, ev2 = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    pu[i] = c1[i] - c0[i];
+    ev[i] = b[i] - a[i];
+    pu2 += pu[i] * pu[i];
+    ev2 += ev[i] * ev[i];
+  }
   double lo2, hi2;
   double reach2 = geom_distance_bound_sqr(reach);
-  return isfinite(reach2) && segment_distance_range(c0, pu,
-    pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1], 2,
-    0.0, &lo2, &hi2) && lo2 > reach2;
+  return isfinite(reach2) && segment_distance_range(c0, pu, pu2, a, ev, ev2,
+    ndims, 0.0, &lo2, &hi2) && lo2 > reach2;
 }
 
 /**
@@ -6673,10 +6738,11 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  * bound of the interval is dated from it, by a search on the exact sign
  * (#grid_sign_within), as #point_motion_dwithin_period_exact dates its own:
  * a period holding no whole microsecond is answered 1 with the empty range
- * `n1 = n2 + 1`
+ * `n1 = n2 + 1`. In 3D, the disc is a ball
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[in] D Duration of the segment in microseconds
  * @param[out] n1,n2 Bounds of the period in microseconds from the start
@@ -6684,22 +6750,162 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  */
 int
 point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d, int64 D,
-  int64 *n1, int64 *n2)
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
+  int64 D, int64 *n1, int64 *n2)
 {
-  assert(D > 0);
+  assert(D > 0); assert(ndims == 2 || ndims == 3);
   assert(r0 >= 0.0 && r1 >= 0.0 && d >= 0.0);
-  if (point_eq(a, b, 2))
-    return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
+  if (point_eq(a, b, ndims))
+    return point_motion_dwithin_period_exact(c0, c1, a, a, ndims, r0, r1, 0.0,
       0.0, d, D, n1, n2);
-  if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1) + d))
+  if (motion_segm_beyond(c0, c1, a, b, ndims, Max(r0, r1) + d))
     return 0;
   DyadicWideArena arena;
   dyadic_wide_arena_init(&arena);
-  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, d, D,
-    n1, n2);
+  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, ndims, d,
+    D, n1, n2);
   dyadic_wide_arena_free(&arena);
   return result;
+}
+
+/* The normal of a plane in 3D, exactly: the vector @p nrm where it is not
+ * NULL, and the cross product of b - a and c - a otherwise */
+static void
+plane_normal_wide(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *nrm, DyadicWide **n)
+{
+  if (nrm)
+  {
+    wide_vec_of_double(ar, nrm, n, 3);
+    return;
+  }
+  DyadicWide *u[3], *v[3];
+  wide_diff(ar, b, a, u, 3);
+  wide_diff(ar, c, a, v, 3);
+  for (int k = 0; k < 3; k++)
+  {
+    int i = (k + 1) % 3, j = (k + 2) % 3;
+    n[k] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, u[i], v[j]),
+      dyadic_wide_mul(ar, u[j], v[i]));
+  }
+  return;
+}
+
+/**
+ * @brief Return 2, 1 or 0 where a point moving linearly in 3D over a segment
+ * of @p D microseconds is within a distance of a plane during a period of it,
+ * at a single instant of it, or never
+ * @details With `n` the normal of the plane, the point at the fraction f of
+ * the segment is at the distance `|h(f)| / |n|` of it, `h(f) = n . (c(f) - a)`,
+ * so it is within where `h(f)^2 - |n|^2 d^2` is not positive. This is a
+ * quadratic of the form #dwithin_quadratic_segment reads, and the period is
+ * dated as #point_motion_dwithin_period_exact dates it
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a Point of the plane
+ * @param[in] b,c Two other points of the plane that span it with @p a, not
+ * read where @p nrm is not NULL
+ * @param[in] nrm Normal of the plane @nullable
+ * @param[in] d Distance
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ * @pre The distance is finite and not negative and `D > 0`
+ */
+int
+point_motion_plane_dwithin_period_exact(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  double d, int64 D, int64 *n1, int64 *n2)
+{
+  assert(D > 0); assert(d >= 0.0);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3], *w0[3], *dc[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c0, a, w0, 3);
+  wide_diff(ar, c1, c0, dc, 3);
+  /* h(f) = h0 + f h1 */
+  const DyadicWide *h0 = wide_dot(ar, n, w0, 3), *h1 = wide_dot(ar, n, dc, 3);
+  const DyadicWide *wd = dyadic_wide_of_double(ar, d);
+  const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
+    dyadic_wide_mul(ar, wd, wd));
+  int result = dwithin_quadratic_segment(ar, dyadic_wide_mul(ar, h1, h1),
+    dyadic_wide_mul(ar, h0, h1),
+    dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2), D, n1, n2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if the foot of a point moving linearly in 3D on the plane
+ * of a face lies inside the face at the microsecond @p m of its segment of
+ * @p D microseconds, decided exactly
+ * @details The point is `P / D` with `P = D c0 + m (c1 - c0)`, a rational
+ * point, so every sign is read on `D u - P` for a vertex `u`. The edges are
+ * counted as #geom_face_inside counts them, against the plane that holds the
+ * normal `n` through the point and the axis @p axis: the side of `u` is the
+ * sign of `det(n, e, u - p)`, and that of an edge `uv` which crosses it the
+ * sign of `det(n, u - p, v - p)`. A foot on the boundary may be read either way
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D,m Duration of the segment and microsecond read
+ * @param[in] a,b,c,nrm Plane of the face, as
+ * #point_motion_plane_dwithin_period_exact reads it
+ * @param[in] axis An axis the normal is not parallel to
+ * @param[in] rings,nrings Rings of the face, holes included
+ */
+bool
+point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wD = dyadic_wide_of_int64(ar, D),
+    *wm = dyadic_wide_of_int64(ar, m);
+  DyadicWide *n[3], *dc[3], *P[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c1, c0, dc, 3);
+  for (int k = 0; k < 3; k++)
+    P[k] = dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, c0[k]), wD),
+      dyadic_wide_mul(ar, dc[k], wm));
+  int i1 = (axis + 1) % 3, i2 = (axis + 2) % 3, count = 0;
+  for (uint32_t r = 0; r < nrings; r++)
+  {
+    const POINTARRAY *pa = rings[r];
+    const double *u = NULL;
+    int su = 0;
+    for (uint32_t i = 0; i < pa->npoints; i++)
+    {
+      const double *v = (const double *) getPoint2d_cp(pa, i);
+      DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+      DyadicWide *V[3];
+      for (int k = 0; k < 3; k++)
+        V[k] = dyadic_wide_sub(ar,
+          dyadic_wide_mul(ar, dyadic_wide_of_double(ar, v[k]), wD), P[k]);
+      /* det(n, e, V), with e the unit vector of the axis */
+      int sv = dyadic_wide_cmp(dyadic_wide_mul(ar, n[i2], V[i1]),
+        dyadic_wide_mul(ar, n[i1], V[i2]));
+      bool up = (u && su <= 0 && sv > 0), down = (u && sv <= 0 && su > 0);
+      if (up || down)
+      {
+        DyadicWide *U[3], *x[3];
+        for (int k = 0; k < 3; k++)
+          U[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, dyadic_wide_of_double(ar, u[k]), wD), P[k]);
+        for (int k = 0; k < 3; k++)
+          x[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, U[(k + 1) % 3], V[(k + 2) % 3]),
+            dyadic_wide_mul(ar, U[(k + 2) % 3], V[(k + 1) % 3]));
+        const DyadicWide *o = wide_dot(ar, n, x, 3);
+        if ((up && o->sign > 0) || (down && o->sign < 0))
+          count++;
+      }
+      dyadic_wide_arena_release(ar, mark);
+      u = v;
+      su = sv;
+    }
+  }
+  dyadic_wide_arena_free(ar);
+  return (count & 1) != 0;
 }
 
 /* Whether the ray to the right of the centre `P / D` crosses the segment
@@ -7122,7 +7328,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     }
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
     int64 n1, n2;
-    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, d, D,
+    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, 2, d, D,
         &n1, &n2) > 0)
     {
       per[2 * np] = n1;
@@ -9570,35 +9776,6 @@ segment_interior_certify(const double *est, double *result)
     return true;
   }
   return false;
-}
-
-/**
- * @brief Return 1 where the nearest points of the lines of two segments in 3D
- * certainly lie inside both, setting in @p lo and @p hi bounds of their
- * distance, -1 where they certainly do not, and 0 where the evaluation in
- * doubles of #segment_interior_signs cannot tell
- * @details A walk over pairs of segments reads it to bound a pair: inside,
- * the distance is that of the lines; outside, an end of one of the segments
- * is nearest
- * @param[in] a,b The two ends of the first segment, three coordinates each
- * @param[in] c,d The two ends of the second segment, three coordinates each
- * @param[out] lo,hi Bounds of the distance where the function returns 1
- */
-int
-segment_interior_range(const double *a, const double *b, const double *c,
-  const double *d, double *lo, double *hi)
-{
-  int q[4];
-  double est[4];
-  segment_interior_signs(a, b, c, d, q, est);
-  if (q[0] < 0 || q[1] > 0 || q[2] < 0 || q[3] > 0)
-    return -1;
-  if (! SEGMENT_INSIDE(1, q[0], q[1], q[2], q[3]) ||
-      ! segment_interior_bounds(est, lo, hi))
-    return 0;
-  if (*lo < 0.0)
-    *lo = 0.0;
-  return 1;
 }
 
 /* The value `|e . n| / sqrt(n . n)` that #nearest_double_exact searches */
@@ -15348,10 +15525,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   int np = 0;
   int64 n1, n2;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
 
@@ -15832,7 +16009,8 @@ segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
   n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
   DyadicWide *A, *B, *C;
   const DyadicWide *s0, *s1, *l2;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 0.0, &A, &B, &C, &s0, &s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 2, 0.0, &A, &B, &C, &s0, &s1,
+    &l2);
   /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
   WideRoot jl = *f0, jh = *f1;
   if (s1->sign == 0)
@@ -16081,7 +16259,7 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
     }
     /* A segment the path of the centre stays farther from than the larger
      * radius is never met (#motion_segm_beyond) */
-    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
+    if (motion_segm_beyond(c0, c1, a, b, 2, Max(r0, r1)))
       continue;
     ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, f0, f1,
       &ms->sp[ms->nsp]);
@@ -16383,7 +16561,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_segm_within_ends(q0, d - err, q1, d - err, e))
       return 1;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    if (apart && ! motion_segm_beyond(q0, q1, a, b, err))
+    if (apart && ! motion_segm_beyond(q0, q1, a, b, 2, err))
       apart = false;
   }
   if (! arcs && apart && region &&
@@ -16402,7 +16580,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_edge_out_of_box(e, sbox))
       continue;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    beyond = motion_segm_beyond(qm, qm, a, b, d + em);
+    beyond = motion_segm_beyond(qm, qm, a, b, 2, d + em);
   }
   if (beyond && ! (region && motion_point_inside_segms(c0, c1, D, m, NULL, me)))
     return 0;
@@ -20028,15 +20206,6 @@ point2d_cmp(const POINT2D *pa, const POINT2D *pb)
 #define ST_DECLARE
 #define ST_DEFINE
 #include "port/sort_template.h"
-
-/**
- * @brief Cross product of AB and AC
- */
-static inline double
-cross_product(const POINT2D *a, const POINT2D *b, const POINT2D *c)
-{
-  return (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
-}
 
 /**
  * @brief Add a point to an array
@@ -25087,21 +25256,6 @@ circle_type(const GSERIALIZED *gs)
   return result;
 }
 
-/**
- * @brief Ensure that the geometry/geography is a circle
- */
-bool
-ensure_circle_type(const GSERIALIZED *gs)
-{
-  if (! circle_type(gs))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Only circle polygons accepted");
-    return false;
-  }
-  return true;
-}
-
 /*****************************************************************************
  * Point classification
  *****************************************************************************/
@@ -25610,24 +25764,6 @@ typedef struct
 #define DE9IM_ALL 0x1FF
 
 /**
- * @brief Return the cells of the matrix of the reversed pair that answer the
- * cells named for the pair
- * @details Row @p r column @p c of the matrix is row @p c column @p r of the
- * matrix of the reversed pair, which is its transpose
- * @param[in] want Cells, as the #DE9IM_II bits
- */
-static inline int
-de9im_transpose_cells(int want)
-{
-  int result = 0;
-  for (int r = 0; r < 3; r++)
-    for (int c = 0; c < 3; c++)
-      if (want & (1 << (3 * r + c)))
-        result |= 1 << (3 * c + r);
-  return result;
-}
-
-/**
  * @brief The question a caller asks of a DE-9IM matrix: one or more patterns,
  * any of which matching answers it
  * @details A relationship reads a handful of the nine cells, and the patterns
@@ -25859,15 +25995,10 @@ relate_operand_own(const RelateOperand *op)
     /* The edges of an operand a context lends live as long as the context,
      * so they are read into the memory that keeps the context, never into
      * the caller's, as #relate_edges_init_kept reads the index */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->ownkept = geom_extract_edges(op->geom);
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->ownkept;
 }
@@ -25880,16 +26011,11 @@ relate_operand_arr(const RelateOperand *op)
     MeosArray *own = relate_operand_own(op);
     /* The union of an operand a context lends lives as long as the context,
      * as its own edges do (#relate_operand_own) */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->kept = relate_reads_union(op->geom) ?
       relate_union_edges(op->geom, own) : own;
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->kept;
 }
@@ -26300,16 +26426,6 @@ static inline bool
 relate_points_equal(double x1, double y1, double x2, double y2, bool vertex)
 {
   return vertex ? (x1 == x2 && y1 == y2) : relate_same_point(x1, y1, x2, y2);
-}
-
-/**
- * @brief Return true if a point is an endpoint of an edge
- */
-static inline bool
-relate_point_is_edge_endpoint(double x, double y, const Edge *e)
-{
-  return relate_same_point(x, y, e->x1, e->y1) ||
-         relate_same_point(x, y, e->x2, e->y2);
 }
 
 /**
@@ -27085,22 +27201,32 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
     return n;
   }
 
-  double dx = b->cx - a->cx;
-  double dy = b->cy - a->cy;
+  /* The centres and radii are read in the unit 2^e of the largest of them,
+   * a scaling by a power of two, which is exact: the squares and the cubic
+   * term of the rounding bound stay within the doubles at every size, where
+   * read as given they leave it past 2^341, the bound turning infinite and
+   * every two secant circles reading as tangent, and the half-chord and its
+   * offset are read back in the units of the input */
+  int e;
+  frexp(fmax(fmax(fmax(fabs(a->cx), fabs(a->cy)),
+    fmax(fabs(b->cx), fabs(b->cy))), fmax(a->radius, b->radius)), &e);
+  double dx = ldexp(b->cx, -e) - ldexp(a->cx, -e);
+  double dy = ldexp(b->cy, -e) - ldexp(a->cy, -e);
   double d = hypot(dx, dy);
   /* Two circles about one centre never meet */
   if (d == 0.0)
     return 0;
-  double aa = (d * d + a->radius * a->radius - b->radius * b->radius) /
-    (2.0 * d);
-  double h2 = a->radius * a->radius - aa * aa;
+  double r1 = ldexp(a->radius, -e), r2 = ldexp(b->radius, -e);
+  double aa = (d * d + r1 * r1 - r2 * r2) / (2.0 * d);
+  double h2 = r1 * r1 - aa * aa;
   /* The square of the half-chord read against the rounding of its own terms:
    * below it the circles are separate or nested, within it tangent */
-  double bound = arc_half_chord_rounding(d, a->radius, b->radius, aa);
+  double bound = arc_half_chord_rounding(d, r1, r2, aa);
   if (h2 < - bound)
     return 0;
   bool tangent = h2 <= bound;
-  double h = tangent ? 0.0 : sqrt(h2);
+  double h = tangent ? 0.0 : ldexp(sqrt(h2), e);
+  aa = ldexp(aa, e);
   double ux = dx / d;
   double uy = dy / d;
   double mx = a->cx + aa * ux;
@@ -28775,6 +28901,17 @@ relate_area_edge_intersection(const Edge *a, const Edge *b, double ix[2],
   return 0;
 }
 
+/* The middle of `a` and `b` where a double holds it exactly: their sum
+ * rounded with no error (#two_sum), and halved with none */
+static bool
+relate_middle_exact(double a, double b, double *m)
+{
+  double s, err;
+  two_sum(a, b, &s, &err);
+  *m = s * 0.5;
+  return err == 0.0 && isfinite(s) && *m * 2.0 == s;
+}
+
 /**
  * @brief Test whether an open portion of one area boundary lies in the interior
  * of another area
@@ -28782,23 +28919,37 @@ relate_area_edge_intersection(const Edge *a, const Edge *b, double ix[2],
  *   BI = boundary(A) / interior(B)
  *   IB = interior(A) / boundary(B)
  * as one-dimensional intersections.
+ * One point of the edge strictly inside the area proves it, and the point
+ * read is one located exactly, as an input vertex is
+ * (#relate_point_in_area_index): the middle of a segment where a double holds
+ * it, and the point between its ends an arc is defined by. Any other point of
+ * the edge is constructed, and a point of an arc constructed on its rounded
+ * circle stands off the arc by the rounding of its centre, which outgrows the
+ * band of the boundary as the arc flattens: the top of an arc rising 1e-6 over
+ * a chord of 2 stands 7.6e-12 above it, inside a rectangle the arc only
+ * touches. Such an edge is not read here, and the routes after this one
+ * answer the interiors
  */
 static bool
 relate_area_edge_inside_area(const Edge *edge, const RelateEdges *area)
 {
   double x, y;
-  /* Midpoint of a straight boundary edge */
   if (edge->etype == EDGE_POLYSEG)
   {
-    x = (edge->x1 + edge->x2) * 0.5;
-    y = (edge->y1 + edge->y2) * 0.5;
+    if (edge->cut || edge->from ||
+        ! relate_middle_exact(edge->x1, edge->x2, &x) ||
+        ! relate_middle_exact(edge->y1, edge->y2, &y))
+      return false;
   }
   else
   {
-    /* Midpoint of the circular arc */
-    relate_area_edge_point(edge, 0.5, &x, &y);
+    if (edge->centred || edge->diameter || edge->offset || edge->cut ||
+        edge->from || ! relate_arc_ends_defined(edge))
+      return false;
+    x = edge->mx;
+    y = edge->my;
   }
-  return relate_point_in_area_index(x, y, area, false) == 0;
+  return relate_point_in_area_index(x, y, area, true) == 0;
 }
 
 /* Where the start of a boundary edge that was not cut stands in the exterior
@@ -29930,13 +30081,9 @@ relate_edges_init_kept(RelateEdges *re, Edge **edges, int nedges,
   {
     /* The index lives as long as the context, so it is read into the memory
      * that keeps the context, never into the caller's */
-#if ! MEOS
-    MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     *kept = relate_edges_index(edges, nedges);
-#if ! MEOS
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   re->index = *kept;
   re->results = index_result_create();
@@ -31223,7 +31370,9 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
       {
         piece.theta0 = atan2(piece.y1 - piece.cy, piece.x1 - piece.cx);
         piece.theta1 = atan2(piece.y2 - piece.cy, piece.x2 - piece.cx);
+        /* The hull of the arc holds the piece, which its box grows by */
         arc_set_bbox(&piece);
+        arc_edge_hold(&piece);
       }
       else
       {
@@ -32142,19 +32291,28 @@ relate_edge_inside_area(const Edge *e, const RelateEdges *other)
    * extent of the other geometry lies inside none of its surfaces */
   if (relate_edges_apart(other, e->xmin, e->xmax, e->ymin, e->ymax, 0.0))
     return false;
+  /* The edges read are a geometry's own, which end at its input vertices
+   * (#relate_edges_share_point), and no curve of the other geometry meets
+   * them, so the start of an edge answers for it as any point of it does. An
+   * input vertex lies in a surface exactly where its coordinates say so
+   * (#point_in_polygon_vertex), where a constructed point, the middle of a
+   * segment or of an arc read on its centre and radius in doubles, may lie
+   * within the tolerance of a curve it is apart from, or off the arc by more
+   * than the height of the arc over its chord. The start of a centred arc,
+   * the circle of a buffer, and of an arc whose ends are not the points it
+   * is defined by (#relate_arc_ends_defined) is constructed, and its middle
+   * is read */
   double x, y;
-  if (e->etype == EDGE_POINT)
+  bool arc = (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC);
+  bool vertex = relate_edge_is_point(e) || ! arc ||
+    (! e->centred && relate_arc_ends_defined(e));
+  if (vertex)
   {
     x = e->x1;
     y = e->y1;
   }
   else
     relate_edge_point(e, 0.5, &x, &y);
-  /* A point edge, and a segment of no length, whose middle is its vertex, is
-   * an input vertex, which lies in a surface exactly where its coordinates
-   * say so (#point_in_polygon_vertex); the middle of any other edge is a
-   * constructed point */
-  bool vertex = relate_edge_is_point(e);
   if (! other->index)
     return (vertex ?
       point_in_polygon_vertex(x, y, other->edges, other->nedges) :
@@ -32984,6 +33142,19 @@ typedef struct
 
 /* Global variable to hold the contexts cache */
 static MEOS_TLS RelateCtxCache *MEOS_RELATE_CTX_CACHE = NULL;
+/* Global variable to hold the place where the cache and its entries live */
+static MEOS_TLS MeosMemory *MEOS_RELATE_CTX_MEMORY = NULL;
+
+/**
+ * @brief Return the place where the cache and its entries live
+ */
+MeosMemory *
+relate_ctx_memory(void)
+{
+  if (! MEOS_RELATE_CTX_MEMORY)
+    MEOS_RELATE_CTX_MEMORY = meos_memory_create("geometries");
+  return MEOS_RELATE_CTX_MEMORY;
+}
 
 /**
  * @brief Return true if two serialized geometries are the same one
@@ -33197,13 +33368,9 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
    * second time. */
   if (seen && seen->geom && ! seen->busy)
   {
-#if ! MEOS
-    MemoryContext oldc = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     void *c = seen->ctx = relate_ctx_make(seen->geom);
-#if ! MEOS
-    MemoryContextSwitchTo(oldc);
-#endif
+    meos_memory_switch(previous);
     if (c)
     {
       seen->hits++;
@@ -33213,9 +33380,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
     }
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33274,9 +33439,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
     else
       relate_ctx_cache_clear_entry(e);
   }
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 
   if (*entry)
     return ctx;
@@ -33327,9 +33490,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     return held->geom;
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33355,26 +33516,20 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     if (! e->geom)
     {
       relate_ctx_cache_clear_entry(e);
-#if ! MEOS
-      MemoryContextSwitchTo(oldctx);
-#endif
+      meos_memory_switch(previous);
       return NULL;
     }
     e->hits = 1;
     e->busy = 1;
     *entry = e;
-#if ! MEOS
-    /* EVERY exit restores the caller's context. The one that did not left the
-     * backend allocating into TopMemoryContext for the rest of the query, so
+    /* EVERY exit restores the caller's memory. The one that did not left the
+     * backend allocating for the whole session for the rest of the query, so
      * the next per-tuple reset freed chunks that were never in it */
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
     return e->geom;
   }
   /* No entry holds this value, which the caller reads for this call alone */
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return NULL;
 }
 
@@ -33407,13 +33562,9 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   /* No entry holds this value, so the caller is handed its own reading and
    * releases it. It is read under the context the kept ones are read under,
    * since liblwgeom attaches boxes to what it measures */
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   *made = geom;
   return geom;
 }
@@ -36366,6 +36517,8 @@ geo_walk_magnitude(const GSERIALIZED *gs)
  * hole lying outside it escapes, and a float bound saturates at FLT_MAX and
  * rounds outward to the float range below FLT_MIN, so a geometry that may
  * hold a polygon, or whose bound lies beyond either, is read from its points.
+ * The box of a geometry that may carry an arc is the one computed from its
+ * arcs, which holds every point of each (#gserialized_hold_gbox).
  * No function of the geometry layer answers it; #geom_distance_walk reads the
  * same largest coordinate from the points it walks
  * @param[in] gs Geometry
@@ -36396,7 +36549,7 @@ geo_magnitude(const GSERIALIZED *gs)
   }
   GBOX box;
   memset(&box, 0, sizeof(GBOX));
-  if (gserialized_get_gbox_p(gs, &box) != LW_SUCCESS)
+  if (! gserialized_hold_gbox(gs, &box))
     return 0.0;
   double result = Max(Max(fabs(box.xmin), fabs(box.xmax)),
     Max(fabs(box.ymin), fabs(box.ymax)));

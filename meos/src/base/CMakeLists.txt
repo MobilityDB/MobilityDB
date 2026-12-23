@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 #
 # This MobilityDB code is provided under The PostgreSQL License.
 # Copyright (c) 2016-2026, Université libre de Bruxelles and MobilityDB
@@ -26,20 +25,15 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-set -Eeo pipefail
-# shellcheck disable=SC2043
-
-# mobilitydb local build matrix
-for mobilitydb_ver in develop ; do
-  for pg_major in 16 15 14 13 12 ; do
-    for postgis_ver in 3.4 ; do
-        docker build --pull --progress=plain  \
-            --build-arg POSTGRES_VERSION=$pg_major \
-            --build-arg POSTGIS_VERSION=$postgis_ver \
-            --build-arg MOBILITYDB_TAG=$mobilitydb_ver \
-            -t testmobilitydb:${pg_major}-${postgis_ver}-${mobilitydb_ver} \
-            -f docker/Dockerfile\
-            .
-    done
-  done
-done
+# What the rest of MEOS and the libraries vendored in it are built on. It needs
+# only the C library.
+add_library(meos_base OBJECT
+  meos_alloc.c
+  meos_array.c
+  meos_ensure.c
+  meos_error.c
+  )
+# This library needs only the C library, so it sees neither the headers of
+# PostgreSQL and PostGIS nor the macros of the families
+target_include_directories(meos_base PRIVATE
+  "${CMAKE_SOURCE_DIR}/meos/include")

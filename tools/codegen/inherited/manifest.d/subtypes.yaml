@@ -51,8 +51,10 @@ subtypes:
 
   # ---- h3: convert the hand-written inherited surface to generated (mirror tquadbin) ----
   - temp:  th3index
-    # the axes of the th3index index classes and of the (stbox, th3index) members
-    boxmembers: [topo, x, y, t]
+    # the axes of the th3index index classes and of the (stbox, th3index) members;
+    # no x: longitudes wrap at the antimeridian, so a geodetic box is never left or
+    # right of another
+    boxmembers: [topo, y, t]
     # the splits of its multi-entry classes (mobilitydb_mest), by the
     # extraction methods of the stbox box type
     mestsplits: [equi, seg, merge, linear, adapt]
@@ -99,8 +101,9 @@ subtypes:
 
   # ---- s2: the third cell index, geodetic like h3 ----
   - temp:  ts2cell
-    # the axes of the ts2cell index classes and of the (stbox, ts2cell) members
-    boxmembers: [topo, x, y, t]
+    # the axes of the ts2cell index classes and of the (stbox, ts2cell) members;
+    # no x, as th3index
+    boxmembers: [topo, y, t]
     # the splits of its multi-entry classes (mobilitydb_mest), by the
     # extraction methods of the stbox box type
     mestsplits: [equi, seg, merge, linear, adapt]

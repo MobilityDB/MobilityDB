@@ -113,20 +113,6 @@ ensure_valid_tquadbin_quadbin(const Temporal *temp, Quadbin cell)
   return true;
 }
 
-/**
- * @brief Ensure that a (tquadbin, tgeompoint) pair is valid
- */
-bool
-ensure_valid_tquadbin_tgeompoint(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_TQUADBIN(temp1, false);
-  if (! ensure_not_null((void *) temp2) ||
-      ! ensure_temporal_isof_type((Temporal *) temp2, T_TGEOMPOINT))
-    return false;
-  return true;
-}
-
 /*****************************************************************************
  * Input / output
  *

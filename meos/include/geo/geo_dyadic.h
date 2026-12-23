@@ -251,22 +251,6 @@ cross_product_sign(double ax, double ay, double bx, double by, double cx,
 }
 
 /**
- * @brief Return the sign of the dot product of two vectors
- * @details The coordinates are exact rationals, so the sign has one answer,
- * that of `(p - 0) . (q - 0)`, which #point_segment_dot_sign_inputs gives
- * exactly for any finite doubles. With `p` the normal of a plane the sign is
- * the side of that plane `q` lies on
- * @return 1 or -1, 0 exactly where the vectors are orthogonal
- */
-static inline int
-dot_product_sign(const POINT3D *p, const POINT3D *q)
-{
-  const double origin[3] = {0.0, 0.0, 0.0};
-  const double pc[3] = {p->x, p->y, p->z}, qc[3] = {q->x, q->y, q->z};
-  return point_segment_dot_sign_inputs(pc, origin, origin, qc, 3);
-}
-
-/**
  * @brief Return the sign of the triple product `<p, q x r>` of three vectors
  * @details The coordinates are exact rationals, so the sign has one answer,
  * that of the determinant `(p - 0) . ((q - 0) x (r - 0))`, which

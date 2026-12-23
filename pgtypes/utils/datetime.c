@@ -29,8 +29,8 @@
 #include "utils/tzparser.h"
 #include "pgtypes.h"  /* meos_strtod */
 
-#include "../../meos/include/meos_error.h"
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "meos_error.h"
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
 
 // #include "access/htup_details.h"
 // #include "access/xact.h"
@@ -79,6 +79,14 @@ static bool DetermineTimeZoneAbbrevOffsetInternal(pg_time_t t,
   const char *abbr, pg_tz *tzp, int *offset, int *isdst);
 static pg_tz *FetchDynamicTimeZone(TimeZoneAbbrevTable *tbl, const datetkn *tp,
   DateTimeErrorExtra *extra);
+
+#if MEOS
+/* MEOS: the settings a server defines in globals.c, with its defaults. The
+ * functions that set them are in meos/src/temporal/meos.c */
+int DateStyle = USE_ISO_DATES;
+int DateOrder = DATEORDER_MDY;
+int IntervalStyle = INTSTYLE_POSTGRES;
+#endif /* MEOS */
 
 const int  day_tab[2][13] =
 {

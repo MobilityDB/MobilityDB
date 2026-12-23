@@ -81,8 +81,8 @@
 #include "utils/varlena.h"
 #include "utils/mb/pg_wchar.h"
 #include "utils/palloc.h"  /* MEOS: MemoryContext + MemoryContextSwitchTo (backend build) */
-#include "../../meos/include/meos_tls.h"  /* MEOS: MEOS_TLS */
-#include "../../meos/include/temporal/meos_error_save.h"  /* MEOS: soft parse */
+#include "meos_tls.h"  /* MEOS: MEOS_TLS */
+#include "base/meos_error_internal.h"  /* MEOS: soft parse */
 
 /* MEOS: the vendored memutils.h omits this backend global; declare it locally,
  * as dynahash.c and pg_locale.c do, so the extension can pin the static

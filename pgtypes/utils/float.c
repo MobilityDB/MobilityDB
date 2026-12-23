@@ -30,7 +30,7 @@
 #include "utils/float.h"
 
 #include "pgtypes.h"
-#include "../../meos/include/meos_error.h"
+#include "meos_error.h"
 
 /*****************************************************************************
  * Definitions taken from the file liblwgeom_internal.h

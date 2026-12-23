@@ -51,4 +51,11 @@ find_package_handle_standard_args(JSON-C
 
 if(JSON-C_FOUND)
   mark_as_advanced(JSON-C_INCLUDE_DIRS JSON-C_LIBRARIES)
+  # MEOS includes <json-c/json.h>, the layout json-c installs, and the
+  # vendored liblwgeom includes <json.h>, so the directory holding json-c/ is
+  # on the include path beside the one holding json.h
+  get_filename_component(_json_c_parent "${JSON-C_INCLUDE_DIRS}" DIRECTORY)
+  if(EXISTS "${_json_c_parent}/json-c/json.h")
+    set(JSON-C_INCLUDE_DIRS "${_json_c_parent};${JSON-C_INCLUDE_DIRS}")
+  endif()
 endif()

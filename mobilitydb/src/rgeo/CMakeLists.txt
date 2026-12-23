@@ -36,3 +36,4 @@ add_library(pg_rgeo OBJECT
   trgeo_tile.c
   trgeo_spatialrels.c
   )
+target_link_libraries(pg_rgeo PRIVATE mobilitydb_headers)
