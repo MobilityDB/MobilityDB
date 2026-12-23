@@ -84,6 +84,7 @@ $(function() {
 <p>Memory allocation of MEOS and of the libraries vendored in it.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;stddef.h&gt;</code><br />
+<code>#include &quot;<a class="el" href="meos__alloc_8h_source.html">meos_alloc.h</a>&quot;</code><br />
 </div>
 <p><a href="meos__alloc__internal_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -110,9 +111,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a2e458711256d0c61964589e668716411"><td class="memItemLeft" align="right" valign="top">void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__alloc__internal_8h_a2e458711256d0c61964589e668716411.html#a2e458711256d0c61964589e668716411">meos_alloc_noexit</a> (size_t size)</td></tr>
 <tr class="memdesc:a2e458711256d0c61964589e668716411"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate memory, or return NULL when there is none.  <a href="meos__alloc__internal_8h_a2e458711256d0c61964589e668716411.html#a2e458711256d0c61964589e668716411">More...</a><br /></td></tr>
 <tr class="separator:a2e458711256d0c61964589e668716411"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af0db43d5a368c02bf6324bf97889b973"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__alloc__internal_8h_af0db43d5a368c02bf6324bf97889b973.html#af0db43d5a368c02bf6324bf97889b973">meos_free</a> (void *ptr)</td></tr>
-<tr class="memdesc:af0db43d5a368c02bf6324bf97889b973"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free allocated memory.  <a href="meos__alloc__internal_8h_af0db43d5a368c02bf6324bf97889b973.html#af0db43d5a368c02bf6324bf97889b973">More...</a><br /></td></tr>
-<tr class="separator:af0db43d5a368c02bf6324bf97889b973"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af092d2117aadc74355143009b674494e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos__alloc__internal_8h_af092d2117aadc74355143009b674494e.html#af092d2117aadc74355143009b674494e">meos_initialize_memory</a> (<a class="el" href="meos__alloc__internal_8h_a9bddbee6e39ff84be4598378d79e2f25.html#a9bddbee6e39ff84be4598378d79e2f25">meos_memory_create_fn</a> create_fn, <a class="el" href="meos__alloc__internal_8h_af85f71d312925146243dd1b326949905.html#af85f71d312925146243dd1b326949905">meos_memory_aggregate_fn</a> aggregate_fn, <a class="el" href="meos__alloc__internal_8h_a007e9f82cf4258a4d0953134737185d5.html#a007e9f82cf4258a4d0953134737185d5">meos_memory_switch_fn</a> switch_fn)</td></tr>
 <tr class="memdesc:af092d2117aadc74355143009b674494e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Install the functions that manage where the memory lives.  <a href="meos__alloc__internal_8h_af092d2117aadc74355143009b674494e.html#af092d2117aadc74355143009b674494e">More...</a><br /></td></tr>
 <tr class="separator:af092d2117aadc74355143009b674494e"><td class="memSeparator" colspan="2">&#160;</td></tr>

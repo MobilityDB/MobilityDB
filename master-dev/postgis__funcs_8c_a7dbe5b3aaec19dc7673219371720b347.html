@@ -520,7 +520,7 @@ $(function() {
 <p >A multi-geometry stands for its members and a general collection for its components, so the answer is assembled from those rather than from the wrapper. ⛔ The test is the TYPE, not #lwgeom_is_collection(), which answers true for a curve polygon and a compound curve as well &ndash; their rings and pieces are sub-geometries, so reading THEM as components takes a surface apart into its own boundary </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">geom</td><td>Geometry </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">comps</td><td>Newly allocated array of components, which the geometry keeps ownership of and which the caller releases with <code><a class="el" href="allocator__test_8c_aeaa51be2edf47468d51a0c6881d5f818.html#aeaa51be2edf47468d51a0c6881d5f818">pfree()</a></code> </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">comps</td><td>Newly allocated array of components, which the geometry keeps ownership of and which the caller releases with <code>pfree()</code> </td></tr>
   </table>
   </dd>
 </dl>
