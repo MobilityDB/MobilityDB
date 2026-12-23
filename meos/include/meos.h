@@ -2170,6 +2170,7 @@ extern Temporal *ttext_lower(const Temporal *temp);
  * Distance functions for temporal types
  *****************************************************************************/
 
+extern Temporal *tdistance_tbigint_bigint(const Temporal *temp, int64 i);
 extern Temporal *tdistance_tfloat_float(const Temporal *temp, double d);
 extern Temporal *tdistance_tint_int(const Temporal *temp, int i);
 extern Temporal *tdistance_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);

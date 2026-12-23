@@ -209,6 +209,23 @@ tdistance_tint_int(const Temporal *temp, int i)
 
 /**
  * @ingroup meos_temporal_dist
+ * @brief Return the temporal distance between a temporal big integer and a
+ * big integer
+ * @param[in] temp Temporal value
+ * @param[in] i Value
+ * @errval NULL
+ * @csqlfn #Tdistance_tnumber_number() #Tdistance_number_tnumber()
+ */
+Temporal *
+tdistance_tbigint_bigint(const Temporal *temp, int64 i)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TBIGINT(temp, NULL);
+  return tdistance_tnumber_number(temp, Int64GetDatum(i));
+}
+
+/**
+ * @ingroup meos_temporal_dist
  * @brief Return the temporal distance between a temporal float and a float
  * @param[in] temp Temporal value
  * @param[in] d Value
