@@ -96,6 +96,7 @@ $(function() {
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__internal_8h_source.html">meos_internal.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__pointcloud_8h_source.html">meos_pointcloud.h</a>&gt;</code><br />
+<code>#include &quot;<a class="el" href="meos__alloc__internal_8h_source.html">base/meos_alloc_internal.h</a>&quot;</code><br />
 <code>#include &quot;temporal/temporal.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="meos__schema__hook_8h_source.html">pointcloud/meos_schema_hook.h</a>&quot;</code><br />
 </div><table class="memberdecls">
@@ -219,6 +220,9 @@ Functions</h2></td></tr>
 <tr class="separator:a383c2ed2aa5c3624b17884981ea0eebb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a824ecbd994a853fdd84a61b176f95da8"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_a824ecbd994a853fdd84a61b176f95da8.html#a824ecbd994a853fdd84a61b176f95da8">record_lock_release</a> (void)</td></tr>
 <tr class="separator:a824ecbd994a853fdd84a61b176f95da8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a46b9081e05150158e3c8f62aa66d7ece"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="meos__alloc__internal_8h_acd9a96b2da763651e88d2be958673fee.html#acd9a96b2da763651e88d2be958673fee">MeosMemory</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_a46b9081e05150158e3c8f62aa66d7ece.html#a46b9081e05150158e3c8f62aa66d7ece">schema_memory</a> (void)</td></tr>
+<tr class="memdesc:a46b9081e05150158e3c8f62aa66d7ece"><td class="mdescLeft">&#160;</td><td class="mdescRight">Internal helper — return the place where the cache lives.  <a href="schema__hook_8c_a46b9081e05150158e3c8f62aa66d7ece.html#a46b9081e05150158e3c8f62aa66d7ece">More...</a><br /></td></tr>
+<tr class="separator:a46b9081e05150158e3c8f62aa66d7ece"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8dec3ce315e92a88f5d98c77611e073b"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_a8dec3ce315e92a88f5d98c77611e073b.html#a8dec3ce315e92a88f5d98c77611e073b">schema_register</a> (uint32_t pcid, <a class="el" href="meos__pointcloud_8h_a2ddd866faf8fced9f7400b1810bf8b69.html#a2ddd866faf8fced9f7400b1810bf8b69">PCSCHEMA</a> *schema, const char *xml_text)</td></tr>
 <tr class="memdesc:a8dec3ce315e92a88f5d98c77611e073b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Register a schema, answering whether the cache took it.  <a href="schema__hook_8c_a8dec3ce315e92a88f5d98c77611e073b.html#a8dec3ce315e92a88f5d98c77611e073b">More...</a><br /></td></tr>
 <tr class="separator:a8dec3ce315e92a88f5d98c77611e073b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -234,6 +238,8 @@ Variables</h2></td></tr>
 <tr class="separator:a01b2e5b33a925919e5027311a6da6a32"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa30be40e36a1703c0cf3360c38d58753"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="meos__tls_8h_a4f938531e64b0b1babd66b9a29301ff6.html#a4f938531e64b0b1babd66b9a29301ff6">MEOS_TLS</a> int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_aa30be40e36a1703c0cf3360c38d58753.html#aa30be40e36a1703c0cf3360c38d58753">cache_count</a> = 0</td></tr>
 <tr class="separator:aa30be40e36a1703c0cf3360c38d58753"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a562ba719b621a1cc334945db697ba07a"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="meos__tls_8h_a4f938531e64b0b1babd66b9a29301ff6.html#a4f938531e64b0b1babd66b9a29301ff6">MEOS_TLS</a> <a class="el" href="meos__alloc__internal_8h_acd9a96b2da763651e88d2be958673fee.html#acd9a96b2da763651e88d2be958673fee">MeosMemory</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_a562ba719b621a1cc334945db697ba07a.html#a562ba719b621a1cc334945db697ba07a">cache_memory</a> = NULL</td></tr>
+<tr class="separator:a562ba719b621a1cc334945db697ba07a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:afdde9b40b0a41feb707de56790bb1c91"><td class="memItemLeft" align="right" valign="top"><a class="el" href="meos__schema__hook_8h_a969fc78f5fb470bf12f99e1dbb3c8de7.html#a969fc78f5fb470bf12f99e1dbb3c8de7">meos_pc_parse_xml_fn_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="schema__hook_8c_afdde9b40b0a41feb707de56790bb1c91.html#afdde9b40b0a41feb707de56790bb1c91">meos_pc_parse_xml_fn</a> = NULL</td></tr>
 <tr class="memdesc:afdde9b40b0a41feb707de56790bb1c91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process-global hook pointer for XML parsing.  <a href="schema__hook_8c_afdde9b40b0a41feb707de56790bb1c91.html#afdde9b40b0a41feb707de56790bb1c91">More...</a><br /></td></tr>
 <tr class="separator:afdde9b40b0a41feb707de56790bb1c91"><td class="memSeparator" colspan="2">&#160;</td></tr>
