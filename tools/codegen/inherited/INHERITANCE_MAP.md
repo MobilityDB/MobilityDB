@@ -256,7 +256,7 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   through `NAD_tposechain_tposechain`, `tnpoint` the 7 of
   `tnpoint_distance.c` from `NAD_geo_tnpoint` through `NAD_tnpoint_tnpoint`,
   and `trgeometry` the 7 of `trgeo_distance.c` from `NAD_trgeometry_geo`
-  through `NAD_trgeometry_trgeometry`, each storing `fcinfo` under `nadfcinfo:`.
+  through `NAD_trgeometry_trgeometry`.
   `tpcbox` writes the 4 wrappers of `tpc_boxops.c` from `NAD_tpcbox_tpcbox`
   through `NAD_tpointcloud_tpointcloud` over its one side `tpointcloud`.
   A box type or family listing `distfns:` has its other distance functions
