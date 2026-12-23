@@ -4161,3 +4161,41 @@ ERROR:  The stbox must have T dimension
 SELECT tgeompoint 'Point(1 1 1)@2001-01-01' #&> stbox 'STBOX X((1.0,1.0),(2.0,2.0))';
 ERROR:  The stbox must have T dimension
 -------------------------------------------------------------------------------
+-- The latitudes of a geodetic value are ordered: the box of a great-circle arc
+-- holds the latitudes the arc rises to, here 67.79 between two positions at 60
+SELECT tgeogpoint 'Point(45 65)@2001-01-01' |>> tgeogpoint '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tgeogpoint 'Point(45 70)@2001-01-01' |>> tgeogpoint '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tgeogpoint '[Point(0 60)@2001-01-01, Point(90 60)@2001-01-02]' &<| tgeogpoint 'Point(45 65)@2001-01-01';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tgeogpoint '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]' |>> tgeogpoint '[Point(179 0)@2001-01-01, Point(179.5 1)@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT stbox 'GEODSTBOX X((179,0),(179.5,1))' <<| tgeogpoint '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT tgeogpoint '[Point(-179.5 2)@2001-01-01, Point(-179 3)@2001-01-02]' |&> stbox 'GEODSTBOX X((179,0),(179.5,1))';
+ ?column? 
+----------
+ t
+(1 row)
+
