@@ -114,17 +114,6 @@ ensure_valid_th3index_h3index(const Temporal *temp, H3Index cell)
   return true;
 }
 
-/**
- * @brief Ensure that a (th3index, tgeogpoint) pair is valid
- */
-bool
-ensure_valid_th3index_tgeogpoint(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_TH3INDEX(temp1, false); VALIDATE_TGEOGPOINT(temp2, false);
-  return true;
-}
-
 /*****************************************************************************
  * Input / output
  *

@@ -112,20 +112,6 @@ ensure_valid_ts2cell_s2cell(const Temporal *temp, S2CellId cell)
   return true;
 }
 
-/**
- * @brief Ensure that a (ts2cell, tgeogpoint) pair is valid
- */
-bool
-ensure_valid_ts2cell_tgeogpoint(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_TS2CELL(temp1, false);
-  if (! ensure_not_null((void *) temp2) ||
-      ! ensure_temporal_isof_type((Temporal *) temp2, T_TGEOGPOINT))
-    return false;
-  return true;
-}
-
 /*****************************************************************************
  * Input and output
  *
