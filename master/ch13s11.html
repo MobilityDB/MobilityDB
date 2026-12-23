@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Modifications</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s10.html" title="Transformations"><link rel="next" href="ch13s12.html" title="Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Modifications</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_modifications"></a>Modifications</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_appendInstant"></a><a class="indexterm" name="id11549"></a><a class="indexterm" name="id11552"></a><p>Append a temporal instant or a temporal sequence</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Modifications</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s10.html" title="Transformations"><link rel="next" href="ch13s12.html" title="Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Modifications</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_modifications"></a>Modifications</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_appendInstant"></a><a class="indexterm" name="id11580"></a><a class="indexterm" name="id11583"></a><p>Append a temporal instant or a temporal sequence</p><pre class="programlisting">
 appendInstant(ttype,{tposeInst,tposechainInst}) → ttype
 appendSequence(ttype,{tposeSeq,tposechainSeq}) → ttype
 </pre><pre class="programlisting">
@@ -8,7 +8,7 @@ SELECT asText(appendInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01',
 SELECT asText(appendSequence(tpose '[Pose(Point(1 1), 0.5)@2001-01-01]',
   '[Pose(Point(2 2), 1)@2001-01-02]'));
 -- {[Pose(POINT(1 1),0.5)@2001-01-01], [Pose(POINT(2 2),1)@2001-01-02]}
-</pre></li><li class="listitem"><a name="tpose_merge"></a><a class="indexterm" name="id11559"></a><p>Merge the temporal poses</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tpose_merge"></a><a class="indexterm" name="id11590"></a><p>Merge the temporal poses</p><pre class="programlisting">
 merge(ttype,ttype) → ttype
 merge(ttype[]) → ttype
 merge(ttype) → ttype
@@ -36,7 +36,7 @@ SELECT asText(merge(temp)) FROM (VALUES
   (tposechain 'PoseChain(Pose(Point(2 2), 0.2))@2001-01-02')) t(temp);
 /* {PoseChain(Pose(POINT(1 1),0.1))@2001-01-01,
    PoseChain(Pose(POINT(2 2),0.2))@2001-01-02} */
-</pre></li><li class="listitem"><a name="tposechain_insert"></a><a class="indexterm" name="id11568"></a><a class="indexterm" name="id11571"></a><a class="indexterm" name="id11574"></a><p>Insert or update the second temporal pose chain into the first one, or delete a time value from it</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tposechain_insert"></a><a class="indexterm" name="id11599"></a><a class="indexterm" name="id11602"></a><a class="indexterm" name="id11605"></a><p>Insert or update the second temporal pose chain into the first one, or delete a time value from it</p><pre class="programlisting">
 insert(ttype,ttype,connect boolean=true) → ttype
 update(ttype,ttype,connect boolean=true) → ttype
 deleteTime(ttype,times,connect boolean=true) → ttype

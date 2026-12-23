@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s17.html" title="Spatiotemporal Relationships"><link rel="next" href="ch13s19.html" title="Aggregations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s17.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s19.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_comparisons"></a>Comparisons</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_comp"></a><a class="indexterm" name="id11845"></a><p>Traditional comparisons</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s17.html" title="Spatiotemporal Relationships"><link rel="next" href="ch13s19.html" title="Aggregations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s17.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s19.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_comparisons"></a>Comparisons</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_comp"></a><a class="indexterm" name="id11876"></a><p>Traditional comparisons</p><pre class="programlisting">
 tpose {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tpose → boolean
 </pre><pre class="programlisting">
 SELECT tpose '{[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.3)@2001-01-02),
@@ -11,7 +11,7 @@ SELECT tpose '{[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-
 SELECT tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]' &lt;
   tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.6)@2001-01-03]';
 -- true
-</pre></li><li class="listitem"><a name="tpose_ever_always"></a><a class="indexterm" name="id11852"></a><a class="indexterm" name="id11855"></a><a class="indexterm" name="id11858"></a><a class="indexterm" name="id11861"></a><p>Ever and always comparisons</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tpose_ever_always"></a><a class="indexterm" name="id11883"></a><a class="indexterm" name="id11886"></a><a class="indexterm" name="id11889"></a><a class="indexterm" name="id11892"></a><p>Ever and always comparisons</p><pre class="programlisting">
 tpose {?=, ?&lt;&gt;, %=, %&lt;&gt;} tpose → boolean
 </pre><pre class="programlisting">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
@@ -20,7 +20,7 @@ SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(1 1), 0.2)@2001-01-04)' &amp;= Pose(Point(1 1), 0.2);
 -- true
-</pre></li><li class="listitem"><a name="tpose_ever_always_overlaps"></a><a class="indexterm" name="id11868"></a><a class="indexterm" name="id11871"></a><p>Ever and always overlaps</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tpose_ever_always_overlaps"></a><a class="indexterm" name="id11899"></a><a class="indexterm" name="id11902"></a><p>Ever and always overlaps</p><pre class="programlisting">
 {stbox,tpose} {?&amp;&amp;, %&amp;&amp;} {stbox,tpose} → boolean
 tposechain {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tposechain → boolean
@@ -47,7 +47,7 @@ SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-0
 SELECT tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-01' ?&amp;&amp;
   stbox 'STBOX X((-1,-1),(1,1))';
 -- true
-</pre></li><li class="listitem"><a name="tpose_tcomp"></a><a class="indexterm" name="id11884"></a><p>Temporal comparisons</p><p>Two temporal poses are equal at an instant where their positions are equal and their orientations are equal: the angles of 2D poses, each angle turning along its shortest arc, across the cut of the angles too, and the rotations of 3D poses, each quaternion turning along its shortest arc. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two temporal pose chains are equal at an instant where they have the same number of links and every pair of links is equal there, so two of their segments meet where every pair of links meets at one instant. Two 3D segments that stand at one position throughout and turn about two axes meet where both turns reach the one rotation they share at one fraction of the period; where the two fractions cannot be told apart and are not one fraction with a denominator up to 2<sup>20</sup>, an error is raised.</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tpose_tcomp"></a><a class="indexterm" name="id11915"></a><p>Temporal comparisons</p><p>Two temporal poses are equal at an instant where their positions are equal and their orientations are equal: the angles of 2D poses, each angle turning along its shortest arc, across the cut of the angles too, and the rotations of 3D poses, each quaternion turning along its shortest arc. Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant. Two temporal pose chains are equal at an instant where they have the same number of links and every pair of links is equal there, so two of their segments meet where every pair of links meets at one instant. Two 3D segments that stand at one position throughout and turn about two axes meet where both turns reach the one rotation they share at one fraction of the period; where the two fractions cannot be told apart and are not one fraction with a denominator up to 2<sup>20</sup>, an error is raised.</p><pre class="programlisting">
 ttype {#=, #&lt;&gt;} ttype → tbool
 </pre><pre class="programlisting">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
@@ -60,7 +60,7 @@ SELECT tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.8)@2001-01-03)' #&lt;&gt;
   tpose '[Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.7)@2001-01-03)';
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03)}
-</pre></li><li class="listitem"><a name="tposechain_eq"></a><a class="indexterm" name="id11893"></a><p>Compare two temporal pose chains, or a temporal pose chain and a pose chain</p><pre class="programlisting">
+</pre></li><li class="listitem"><a name="tposechain_eq"></a><a class="indexterm" name="id11924"></a><p>Compare two temporal pose chains, or a temporal pose chain and a pose chain</p><pre class="programlisting">
 eEqual({base,ttype},{base,ttype}) → boolean
 </pre><pre class="programlisting">
 SELECT tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01' =
