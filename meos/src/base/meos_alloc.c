@@ -165,8 +165,12 @@ meos_realloc(void *ptr, size_t size)
 }
 
 /**
- * @brief Free allocated memory
- * @param[in] ptr Memory. As with free(), NULL does nothing
+ * @ingroup meos_setup
+ * @brief Free memory that MEOS allocated
+ * @details A value, string or array that a MEOS function returns to its
+ * caller is freed with this function, which calls the free function of the
+ * allocator installed by #meos_initialize_allocator
+ * @param[in] ptr Memory to free, where NULL does nothing @nullable @freed
  */
 void
 meos_free(void *ptr)
