@@ -10815,6 +10815,26 @@ arc_circle_side(const Edge *e, double qx, double qy)
 }
 
 /**
+ * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
+ * to, decided exactly: 1 on the left, -1 on the right
+ * @details An arc given by three points bulges to the side its middle stands
+ * on (#cross_product_sign); half of a whole circle, to the right of its
+ * diameter turning counterclockwise and to the left turning clockwise. The
+ * second half of a whole circle is read from its own start
+ * (#arcseg_answered_arc). A point of the circle other than an end lies on
+ * the arc exactly where it stands on this side of the chord
+ * @param[in] e Arc edge, not centred
+ */
+static int
+arc_chord_side(const Edge *e)
+{
+  if (e->diameter)
+    return e->ccw ? -1 : 1;
+  return cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
+    e->my);
+}
+
+/**
  * @brief Return true if two arcs lie on one circle, decided exactly
  * @details Three input points fix a circle, so an arc defined by three lies on
  * the circle of another exactly where its three points do
@@ -11394,9 +11414,7 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   {
     int ch1 = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, ax, ay,
       bx, by);
-    int cside = arc->diameter ? (arc->ccw ? -1 : 1) :
-      cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
-        arc->sy, arc->mx, arc->my);
+    int cside = arc_chord_side(arc);
     if (cside != 0 && ch1 != 0 && (ashared ? ch1 : - ch1) != cside)
     {
       out[0].kind = (a_start || b_start) ? ARCSEG_AT_ARC_START :
@@ -12244,9 +12262,7 @@ arcarc_meet_exact_ctx(ArcsegArena *arena, const Edge *p, const Edge *q,
       arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
         arcseg_x_mul(arena, u, u),
         arcseg_x_mul(arena, arcseg_x_mul(arena, w, w), h)));
-    int want = e->diameter ? (e->ccw ? -1 : 1) :
-      cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
-        e->my);
+    int want = arc_chord_side(e);
     for (int r = 0; r < 2; r++)
     {
       int sigma = (r == 0) ? -1 : 1;
@@ -27318,17 +27334,93 @@ relate_add_parameter(double t, double *params, int *nparams, int maxparams)
 }
 
 /**
+ * @brief Return where a point of the circle of an arc lies against the arc,
+ * decided exactly: 1 strictly within it, 0 at one of its ends, -1 outside it
+ * @details The arc ends at the points it is defined by
+ * (#relate_arc_ends_defined), and the point lies on its circle, as an input
+ * point of an arc of the same circle does (#arc_same_circle). A point of the
+ * circle other than an end lies within the arc where it stands on the side of
+ * the chord from its start to its end that the arc bulges to
+ * (#arc_chord_side), the rule #arcsegm_meet_exact reads for a constructed
+ * point, the second half of a whole circle read from its own start
+ * (#arcseg_answered_arc). A point of the circle on
+ * the line of the chord is one of the ends, and every point of a whole circle
+ * lies within it
+ * @param[in] e Arc edge
+ * @param[in] qx,qy Coordinates of a point of its circle
+ */
+static int
+relate_arc_point_side(const Edge *e, double qx, double qy)
+{
+  if ((qx == e->x1 && qy == e->y1) || (qx == e->x2 && qy == e->y2))
+    return 0;
+  if (e->centred)
+    return 1;
+  Edge half;
+  const Edge *arc = arcseg_answered_arc(e, &half);
+  int side = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
+    arc->sy, qx, qy);
+  return (side != 0 && side == arc_chord_side(arc)) ? 1 : -1;
+}
+
+/**
+ * @brief Return true if an arc, leaving a point of it in the sense it turns,
+ * enters another arc of its circle
+ * @details The point lies on the other arc strictly within it, or at an end
+ * the other leaves in the same sense or reaches in the opposite one. Both arcs
+ * end at the points they are defined by, and the sense each turns is the one
+ * its input points make (#emit_arc_edge)
+ * @param[in] a Arc left
+ * @param[in] b Arc of the same circle
+ * @param[in] x,y Coordinates of a point of @p a, an input point
+ */
+static bool
+relate_arc_enters(const Edge *a, const Edge *b, double x, double y)
+{
+  int side = relate_arc_point_side(b, x, y);
+  if (side != 0)
+    return side > 0;
+  bool start = (x == b->x1 && y == b->y1);
+  return start == (a->ccw == b->ccw);
+}
+
+/**
  * @brief Return true if two circular arcs overlap in a non-zero-length portion
- * @details  The arcs must lie on the same supporting circle.
- * We use the endpoints of both arcs as candidate split points and test
- * whether an interval between consecutive candidates belongs to both
- * arcs. No polygonization is involved.
+ * @details The arcs must lie on the same supporting circle. Arcs ending at the
+ * points they are defined by share a stretch exactly where an end of one lies
+ * strictly within the other (#relate_arc_point_side), or where they share both
+ * ends and bulge to one side, a middle of one within the other; a whole circle
+ * shares a stretch with every arc of it. Other arcs read their ends and the
+ * middles of the pieces between them in doubles
  */
 static bool
 relate_arcs_overlap(const Edge *a, const Edge *b)
 {
   if (! arc_same_circle(a, b))
     return false;
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b))
+  {
+    if (a->centred || b->centred)
+      return true;
+    if (relate_arc_point_side(a, b->x1, b->y1) > 0 ||
+        relate_arc_point_side(a, b->x2, b->y2) > 0 ||
+        relate_arc_point_side(b, a->x1, a->y1) > 0 ||
+        relate_arc_point_side(b, a->x2, a->y2) > 0)
+      return true;
+    bool same = a->x1 == b->x1 && a->y1 == b->y1 && a->x2 == b->x2 &&
+      a->y2 == b->y2;
+    bool reversed = a->x1 == b->x2 && a->y1 == b->y2 && a->x2 == b->x1 &&
+      a->y2 == b->y1;
+    if (! same && ! reversed)
+      return false;
+    if (! a->diameter)
+      return relate_arc_point_side(b, a->mx, a->my) > 0;
+    if (! b->diameter)
+      return relate_arc_point_side(a, b->mx, b->my) > 0;
+    /* Two halves of one circle on one diameter: one half where they leave
+     * one end turning the same way */
+    return same == (a->ccw == b->ccw);
+  }
 
   /* Collect the four endpoint parameters of b with respect to a.
    * If an endpoint is inside a, it provides a candidate boundary of
@@ -27527,14 +27619,18 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
     }
 
     /* They may touch at one or more common endpoints without having
-     * a one-dimensional overlap. */
+     * a one-dimensional overlap: arcs ending at the points they are defined
+     * by meet only at an end of both, which #relate_arc_point_side reads */
+    bool exact = relate_arc_ends_defined(a) && relate_arc_ends_defined(b);
     int n = 0;
-    if (point_on_arc(a->x1, a->y1, b))
+    if (exact ? relate_arc_point_side(b, a->x1, a->y1) == 0 :
+        point_on_arc(a->x1, a->y1, b))
     {
       x[n] = a->x1;
       y[n++] = a->y1;
     }
-    if (n < 2 && point_on_arc(a->x2, a->y2, b) &&
+    if (n < 2 && (exact ? relate_arc_point_side(b, a->x2, a->y2) == 0 :
+        point_on_arc(a->x2, a->y2, b)) &&
         ! relate_same_point(a->x1, a->y1, a->x2, a->y2))
     {
       x[n] = a->x2;
@@ -27882,18 +27978,30 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
        * boundary */
       m->ib = 1;
       /* Split at the endpoints of both arcs. This is sufficient
-       * to classify the remaining portions of the linear edge. */
-      if (point_on_arc(boundary->x1, boundary->y1, line))
-        relate_add_parameter(
-          relate_arc_parameter(line, boundary->x1, boundary->y1),
-          params, nparams, maxparams);
-      if (point_on_arc(boundary->x2, boundary->y2, line))
-        relate_add_parameter(
-          relate_arc_parameter(line, boundary->x2, boundary->y2),
-          params, nparams, maxparams);
-      if (point_on_arc(line->x1, line->y1, boundary))
+       * to classify the remaining portions of the linear edge. Arcs ending
+       * at the points they are defined by place an end of one on the other
+       * exactly (#relate_arc_point_side), an end of the boundary at an end
+       * of the line standing at that end */
+      bool exact = relate_arc_ends_defined(line) &&
+        relate_arc_ends_defined(boundary);
+      const double bx[2] = {boundary->x1, boundary->x2};
+      const double by[2] = {boundary->y1, boundary->y2};
+      for (int k = 0; k < 2; k++)
+      {
+        int side = exact ? relate_arc_point_side(line, bx[k], by[k]) :
+          (point_on_arc(bx[k], by[k], line) ? 1 : -1);
+        if (side > 0)
+          relate_add_parameter(relate_arc_parameter(line, bx[k], by[k]),
+            params, nparams, maxparams);
+        else if (side == 0)
+          relate_add_parameter((bx[k] == line->x1 && by[k] == line->y1) ?
+            0.0 : 1.0, params, nparams, maxparams);
+      }
+      if (exact ? relate_arc_point_side(boundary, line->x1, line->y1) >= 0 :
+          point_on_arc(line->x1, line->y1, boundary))
         relate_add_parameter(0.0, params, nparams, maxparams);
-      if (point_on_arc(line->x2, line->y2, boundary))
+      if (exact ? relate_arc_point_side(boundary, line->x2, line->y2) >= 0 :
+          point_on_arc(line->x2, line->y2, boundary))
         relate_add_parameter(1.0, params, nparams, maxparams);
       return;
     }
@@ -28112,7 +28220,16 @@ relate_intervals_cover(RelateInterval *intervals, int count)
  * @brief Return the parameter intervals of an arc covered by another arc
  * @details Two arcs of the same circle can overlap in two disjoint pieces,
  * for example when both sweep more than half of the circle, so every piece
- * is reported separately instead of being merged into one enclosing interval
+ * is reported separately instead of being merged into one enclosing interval.
+ * Where both arcs end at the points they are defined by, @p a is cut at the
+ * ends of @p b strictly within it (#relate_arc_point_side), taken in the
+ * order @p a runs through them, which is the turn the start of @p a makes
+ * with them: three points of a circle in the order an arc meets them turn the
+ * way it does. A piece between two cuts holds no end of @p b, so it lies in
+ * @p b exactly where @p a, leaving its first point, enters @p b
+ * (#relate_arc_enters); the cuts are then placed on @p a by their parameter
+ * (#relate_arc_parameter), held in their order. Other arcs read the middles
+ * of the pieces in doubles
  * @param[in] a,b Arc edges
  * @param[out] out Covered intervals, expressed on @p a, at most three
  * @return Number of intervals reported
@@ -28122,6 +28239,47 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
 {
   if (! arc_same_circle(a, b))
     return 0;
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b) &&
+      ! a->centred)
+  {
+    if (b->centred)
+    {
+      out[0].t0 = 0.0;
+      out[0].t1 = 1.0;
+      return 1;
+    }
+    double cx[4] = {a->x1}, cy[4] = {a->y1}, ct[4] = {0.0};
+    int nc = 1;
+    if (relate_arc_point_side(a, b->x1, b->y1) > 0)
+    {
+      cx[nc] = b->x1; cy[nc++] = b->y1;
+    }
+    if (relate_arc_point_side(a, b->x2, b->y2) > 0)
+    {
+      cx[nc] = b->x2; cy[nc++] = b->y2;
+    }
+    if (nc == 3 && cross_product_sign(a->x1, a->y1, cx[1], cy[1], a->x1,
+        a->y1, cx[2], cy[2]) != (a->ccw ? 1 : -1))
+    {
+      double sx = cx[1], sy = cy[1];
+      cx[1] = cx[2]; cy[1] = cy[2];
+      cx[2] = sx; cy[2] = sy;
+    }
+    for (int i = 1; i < nc; i++)
+      ct[i] = fmin(fmax(relate_arc_parameter(a, cx[i], cy[i]), ct[i - 1]),
+        1.0);
+    ct[nc] = 1.0;
+    int count = 0;
+    for (int i = 0; i < nc; i++)
+    {
+      if (! relate_arc_enters(a, b, cx[i], cy[i]))
+        continue;
+      out[count].t0 = ct[i];
+      out[count].t1 = fmax(ct[i + 1], ct[i]);
+      count++;
+    }
+    return count;
+  }
 
   /* Candidate interval bounds: the ends of a, plus the ends of b that lie
    * on a, all expressed in the parameter space of a */
@@ -32361,14 +32519,6 @@ relate_edges_boxes_overlap(Edge **e1, int n1, Edge **e2, int n2)
 }
 
 /**
- * @brief Return true if the curves two edges draw meet
- * @details #relate_any_edge_intersection answers the ISOLATED points at which
- * they meet, which is nothing where the two run along each other: two equal
- * segments and two arcs of one circle sharing a span both report no point.
- * Meeting is the weaker question, so it reads the intersection type rather
- * than a count
- */
-/**
  * @brief Return true if the ends of an arc are the points it is defined by,
  * the arcs #arcarc_meet_exact answers
  * @details A centred arc is its whole circle; the second half of a whole
@@ -32386,6 +32536,14 @@ relate_arc_ends_defined(const Edge *e)
     e->x2 == e->sx && e->y2 == e->sy;
 }
 
+/**
+ * @brief Return true if the curves two edges draw meet
+ * @details #relate_any_edge_intersection answers the ISOLATED points at which
+ * they meet, which is nothing where the two run along each other: two equal
+ * segments and two arcs of one circle sharing a span both report no point.
+ * Meeting is the weaker question, so it reads the intersection type rather
+ * than a count
+ */
 static bool
 relate_edges_meet(const Edge *a, const Edge *b)
 {
