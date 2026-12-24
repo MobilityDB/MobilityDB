@@ -153,15 +153,12 @@ ts2cell_from_mfjson(const char *mfjson)
  * @ingroup meos_internal_s2cell_inout
  * @brief Return a temporal S2 cell instant from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TInstant *
 ts2cellinst_in(const char *str)
 {
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(ts2cell_in(str), TINSTANT);
 }
 
 /**
@@ -171,31 +168,25 @@ ts2cellinst_in(const char *str)
  * @details A ts2cell sequence always carries step interpolation, S2 cells
  * being discrete; the @p interp argument is accepted for signature parity with
  * the generic API and discarded.
+ * @errval NULL
  */
 TSequence *
 ts2cellseq_in(const char *str, interpType interp)
 {
   (void) interp;
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(ts2cell_in(str), TSEQUENCE);
 }
 
 /**
  * @ingroup meos_internal_s2cell_inout
  * @brief Return a temporal S2 cell sequence set from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TSequenceSet *
 ts2cellseqset_in(const char *str)
 {
-  Temporal *temp = ts2cell_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(ts2cell_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

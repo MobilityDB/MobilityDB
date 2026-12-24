@@ -47,6 +47,7 @@
 #include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/spanset.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -60,15 +61,12 @@
  * @brief Return a temporal geometry point instant from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tgeompointinst_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOMPOINT);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tgeompoint_in(str), TINSTANT);
 }
 
 /**
@@ -76,15 +74,12 @@ tgeompointinst_in(const char *str)
  * @brief Return a temporal instant geography point from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tgeogpointinst_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOGPOINT);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tgeogpoint_in(str), TINSTANT);
 }
 
 /**
@@ -92,15 +87,12 @@ tgeogpointinst_in(const char *str)
  * @brief Return a temporal geometry instant from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tgeometryinst_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tspatial_parse(&str, T_TGEOMETRY);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tgeometry_in(str), TINSTANT);
 }
 
 /**
@@ -108,15 +100,12 @@ tgeometryinst_in(const char *str)
  * @brief Return a temporal geography instant from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tgeographyinst_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tspatial_parse(&str, T_TGEOGRAPHY);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tgeography_in(str), TINSTANT);
 }
 
 /*****************************************************************************/
@@ -127,17 +116,12 @@ tgeographyinst_in(const char *str)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tgeompointseq_in(const char *str, interpType interp UNUSED)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOMPOINT);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tgeompoint_in(str), TSEQUENCE);
 }
 
 /**
@@ -146,17 +130,12 @@ tgeompointseq_in(const char *str, interpType interp UNUSED)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tgeogpointseq_in(const char *str, interpType interp UNUSED)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOGPOINT);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tgeogpoint_in(str), TSEQUENCE);
 }
 
 /**
@@ -165,17 +144,12 @@ tgeogpointseq_in(const char *str, interpType interp UNUSED)
  * representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tgeometryseq_in(const char *str, interpType interp UNUSED)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tspatial_parse(&str, T_TGEOMETRY);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tgeometry_in(str), TSEQUENCE);
 }
 
 /**
@@ -184,17 +158,12 @@ tgeometryseq_in(const char *str, interpType interp UNUSED)
  * representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tgeographyseq_in(const char *str, interpType interp UNUSED)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tspatial_parse(&str, T_TGEOGRAPHY);
-  if (! temp)
-    return NULL;
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tgeography_in(str), TSEQUENCE);
 }
 
 /*****************************************************************************/
@@ -204,15 +173,13 @@ tgeographyseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal geometry point sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tgeompointseqset_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOMPOINT);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tgeompoint_in(str),
+    TSEQUENCESET);
 }
 
 /**
@@ -220,15 +187,13 @@ tgeompointseqset_in(const char *str)
  * @brief Return a temporal geography point sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tgeogpointseqset_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOGPOINT);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tgeogpoint_in(str),
+    TSEQUENCESET);
 }
 
 /**
@@ -236,15 +201,12 @@ tgeogpointseqset_in(const char *str)
  * @brief Return a temporal geometry sequence set from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tgeometryseqset_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tspatial_parse(&str, T_TGEOMETRY);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tgeometry_in(str), TSEQUENCESET);
 }
 
 /**
@@ -252,15 +214,13 @@ tgeometryseqset_in(const char *str)
  * @brief Return a temporal geography sequence set from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tgeographyseqset_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function */
-  Temporal *temp = tpoint_parse(&str, T_TGEOGRAPHY);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tgeography_in(str),
+    TSEQUENCESET);
 }
 
 /*****************************************************************************
