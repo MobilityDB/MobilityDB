@@ -102,11 +102,7 @@ tpcpoint_from_mfjson(const char *mfjson)
 TInstant *
 tpcpointinst_in(const char *str)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  /* Parse the WKT into a TInstant, telling the parser this is a pgpointcloud
-   * point instant */
-  return tinstant_parse(&str, T_TPCPOINT, true);
+  return (TInstant *) temporal_in_subtype(tpcpoint_in(str), TINSTANT);
 }
 
 /**
@@ -115,16 +111,12 @@ tpcpointinst_in(const char *str)
  * Text (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 inline TSequence *
 tpcpointseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  /* Call the superclass function */
-  Temporal *temp = temporal_parse(&str, T_TPCPOINT);
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tpcpoint_in(str), TSEQUENCE);
 }
 
 /**
@@ -132,16 +124,12 @@ tpcpointseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal pgpointcloud point sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tpcpointseqset_in(const char *str)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  /* Call the superclass function */
-  Temporal *temp = temporal_parse(&str, T_TPCPOINT);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tpcpoint_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************/

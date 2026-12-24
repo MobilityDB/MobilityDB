@@ -101,7 +101,7 @@ main(void)
     check(geom_contains(dup, one) && geom_contains(one, dup), "contains",
       DUPS[i]);
     check(geom_covers(dup, one) && geom_covers(one, dup), "covers", DUPS[i]);
-    free(m1); free(m2);
+    meos_free(m1); meos_free(m2);
     for (size_t k = 0; k < sizeof(OTHERS) / sizeof(OTHERS[0]); k++)
     {
       GSERIALIZED *o = geom_in(OTHERS[k], -1);
@@ -110,11 +110,11 @@ main(void)
       check(r1 && d1 && strcmp(r1, d1) == 0 && r2 && d2 &&
         strcmp(r2, d2) == 0, "against another square as written once",
         DUPS[i]);
-      free(r1); free(r2); free(d1); free(d2); free(o);
+      meos_free(r1); meos_free(r2); meos_free(d1); meos_free(d2); meos_free(o);
     }
-    free(dup);
+    meos_free(dup);
   }
-  free(one);
+  meos_free(one);
   printf("%d of %d checks pass\n", checks - failures, checks);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

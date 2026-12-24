@@ -102,7 +102,7 @@ int main(void)
     GSERIALIZED *gs = geompoint_make2d(5676, value, value);
 #endif
     instants[i] = tpointinst_make(gs, t);
-    free(gs);
+    meos_free(gs);
   }
 
   printf("\nAssembing the instants ...\n");
@@ -115,9 +115,9 @@ int main(void)
     temporal_num_instants(seq), tpoint_length(seq, true));
 
   /* Free memory */
-  free(seq); free(oneday);
+  meos_free(seq); meos_free(oneday);
   for (i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Calculate the elapsed time */
   time = clock() - time;

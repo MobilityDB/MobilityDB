@@ -188,7 +188,7 @@ main(int argc, char **argv)
       char *temp_out = tsequence_out(trips[j].trip, 15, NULL);
       fprintf(file_out, "%ld, %s\n",trips[j].MMSI, temp_out);
       /* Free memory */
-      free(temp_out);
+      meos_free(temp_out);
       num_writes++;
       printf("*");
       fflush(stdout);
@@ -207,13 +207,13 @@ main(int argc, char **argv)
      */
     GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
     TInstant *inst = tpointinst_make(gs, rec.T);
-    free(gs);
+    meos_free(gs);
     if (! trips[j].trip)
       trips[j].trip = tsequence_make_exp(&inst, 1, NUM_INSTS_BATCH, true,
       true, LINEAR, false);
     else
       tsequence_append_tinstant(trips[j].trip, inst, 0.0, NULL, true);
-    free(inst);
+    meos_free(inst);
   } while (! feof(file_in));
 
   printf("\n%d records read\n%d incomplete records ignored\n"
@@ -235,7 +235,7 @@ cleanup:
 
  /* Free memory */
   for (i = 0; i < num_ships; i++)
-    free(trips[i].trip);
+    meos_free(trips[i].trip);
 
   /* Finalize MEOS */
   meos_finalize();

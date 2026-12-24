@@ -310,13 +310,15 @@ make
 sudo make install
 </programlisting>
 			<para>
-				Cuando cambia la configuración
+				Para cambiar la configuración, ejecute de nuevo <varname>cmake</varname> en el mismo directorio con las opciones que cambian y vuelva a construir. Por ejemplo, para construir para otra instalación de PostgreSQL y con todas las familias opcionales
 			</para>
 			<programlisting language="bash" xml:space="preserve" format="linespecific">
-rm -rf build
+cmake -DPOSTGRESQL_BIN=/usr/lib/postgresql/18/bin -DALL=ON ..
+make
+sudo make install
 </programlisting>
 			<para>
-				e inicie el proceso de construcción como se mencionó anteriormente.
+				Las demás opciones conservan sus valores. No es necesario eliminar el directorio <varname>build</varname>.
 			</para>
 		</sect2>
 

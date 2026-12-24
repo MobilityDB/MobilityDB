@@ -107,7 +107,7 @@ expect_value(void *res, const char *call)
   printf("%s: %s, errno %d\n", call, res ? "a value" : "NULL", meos_errno());
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 }
 
 /**
@@ -123,7 +123,7 @@ expect_text(char *out, const char *want, const char *call)
   assert(out != NULL);
   assert(strcmp(out, want) == 0);
   assert(meos_errno() == 0);
-  free(out);
+  meos_free(out);
 }
 
 /* Main program */
@@ -262,7 +262,7 @@ int main(void)
   assert(back != NULL);
   assert(set_eq(back, jsonbset));
   assert(meos_errno() == 0);
-  free(textset); free(textset_str); free(back);
+  meos_free(textset); meos_free(textset_str); meos_free(back);
   nh = nullhandletype_from_string("return_null");
   printf("nullhandletype_from_string(return_null): %d, errno %d\n", (int) nh,
     meos_errno());
@@ -375,55 +375,55 @@ int main(void)
   s = jsonbset_object_field(sobj, key, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"\\\"km/h\\\"\"}",
     "jsonbset_object_field(jsonbset, units)");
-  free(s);
+  meos_free(s);
   s = jsonbset_object_field_text(sobj, key, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"km/h\"}",
     "jsonbset_object_field_text(jsonbset, units)");
-  free(s);
+  meos_free(s);
   s = jsonbset_array_element(sarr, 1, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"\\\"La Bourse\\\"\"}",
     "jsonbset_array_element(jsonbset, 1)");
-  free(s);
+  meos_free(s);
   s = jsonbset_array_element_text(sarr, 1, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"La Bourse\"}",
     "jsonbset_array_element_text(jsonbset, 1)");
-  free(s);
+  meos_free(s);
   s = jsonbset_extract_path(sobj, path, 1, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"\\\"km/h\\\"\"}",
     "jsonbset_extract_path(jsonbset, {units})");
-  free(s);
+  meos_free(s);
   s = jsonbset_extract_path_text(sobj, path, 1, NULL_JSON_NULL);
   expect_text(set_out(s, 0, &size_out), "{\"km/h\"}",
     "jsonbset_extract_path_text(jsonbset, {units})");
-  free(s);
+  meos_free(s);
   t = tjson_object_field(tobjtxt, key, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"\\\"km/h\\\"\"@2001-01-01 00:00:00+00",
     "tjson_object_field(ttext, units)");
-  free(t);
+  meos_free(t);
   t = tjsonb_object_field(tobj, key, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"\\\"km/h\\\"\"@2001-01-01 00:00:00+00",
     "tjsonb_object_field(tjsonb, units)");
-  free(t);
+  meos_free(t);
   t = tjsonb_object_field_text(tobj, key, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"km/h\"@2001-01-01 00:00:00+00",
     "tjsonb_object_field_text(tjsonb, units)");
-  free(t);
+  meos_free(t);
   t = tjsonb_array_element(tarr, 1, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"\\\"La Bourse\\\"\"@2001-01-01 00:00:00+00",
     "tjsonb_array_element(tjsonb, 1)");
-  free(t);
+  meos_free(t);
   t = tjsonb_array_element_text(tarr, 1, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"La Bourse\"@2001-01-01 00:00:00+00",
     "tjsonb_array_element_text(tjsonb, 1)");
-  free(t);
+  meos_free(t);
   t = tjsonb_extract_path(tobj, path, 1, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"\\\"km/h\\\"\"@2001-01-01 00:00:00+00",
     "tjsonb_extract_path(tjsonb, {units})");
-  free(t);
+  meos_free(t);
   t = tjsonb_extract_path_text(tobj, path, 1, NULL_JSON_NULL);
   expect_text(temporal_out(t, 0, &size_out), "\"km/h\"@2001-01-01 00:00:00+00",
     "tjsonb_extract_path_text(tjsonb, {units})");
-  free(t);
+  meos_free(t);
 
   /* The replacements of the value at a path, one function taking a value and
    * one treating a null value, as jsonb_set and jsonb_set_lax */
@@ -443,13 +443,13 @@ int main(void)
   expect_text(set_out(ss, 0, &size_out),
     "{\"{\\\"speed\\\": 10, \\\"units\\\": \\\"mph\\\"}\"}",
     "jsonbset_set(jsonbset, {units}, mph)");
-  free(ss);
+  meos_free(ss);
   t = tjsonb_set_lax(tobj, path, 1, NULL, true, delete_key);
   expect_text(temporal_out(t, 0, &size_out),
     "\"{\\\"speed\\\": 10}\"@2001-01-01 00:00:00+00",
     "tjsonb_set_lax(tjsonb, {units}, NULL, delete_key)");
-  free(t);
-  free(mph); free(delete_key);
+  meos_free(t);
+  meos_free(mph); meos_free(delete_key);
 
   /* The ever and always comparisons of two temporal JSONB report a null value
    * and a value of another type by answering -1, and compare two temporal
@@ -484,9 +484,9 @@ int main(void)
     assert(r == eaother[i]); assert(meos_errno() == 0);
   }
 
-  free(tobj); free(tobjtxt); free(tarr); free(sobj); free(sarr); free(key);
-  free(tjsonb); free(tjson); free(jsonbset); free(tjsonbb); free(tint);
-  free(intset);
+  meos_free(tobj); meos_free(tobjtxt); meos_free(tarr); meos_free(sobj); meos_free(sarr); meos_free(key);
+  meos_free(tjsonb); meos_free(tjson); meos_free(jsonbset); meos_free(tjsonbb); meos_free(tint);
+  meos_free(intset);
 
   /* Finalize MEOS */
   meos_finalize();

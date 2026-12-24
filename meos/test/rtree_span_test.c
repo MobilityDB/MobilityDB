@@ -115,8 +115,8 @@ test_intspan_rtree(void)
   check("(ii) no false positives vs brute-force overlap", extra == 0);
 
   for (int i = 0; i < NUM_SPANS; i++)
-    free(spans[i]);
-  free(spans); free(query); free(in_index);
+    meos_free(spans[i]);
+  free(spans); meos_free(query); free(in_index);
   meos_array_destroy(result);
   rtree_free(rtree);
 }
@@ -165,8 +165,8 @@ test_floatspan_rtree(void)
   check("(ii) no false positives vs brute-force overlap", extra == 0);
 
   for (int i = 0; i < NUM_SPANS; i++)
-    free(spans[i]);
-  free(spans); free(query); free(in_index);
+    meos_free(spans[i]);
+  free(spans); meos_free(query); free(in_index);
   meos_array_destroy(result);
   rtree_free(rtree);
 }
@@ -224,8 +224,8 @@ test_id_width(void)
   }
 
   for (int i = 0; i < nids; i++)
-    free(spans[i]);
-  free(spans); free(query);
+    meos_free(spans[i]);
+  free(spans); meos_free(query);
   meos_array_destroy(result);
   rtree_free(rtree);
 }

@@ -74,7 +74,7 @@ geojson(const char *ewkt, int option, const char *srs)
   GSERIALIZED *gs = geom_in(ewkt, -1);
   assert(gs);
   char *result = geo_as_geojson(gs, option, 9, srs, &size_out);
-  free(gs);
+  meos_free(gs);
   return result;
 }
 
@@ -87,7 +87,7 @@ mfjson(Temporal *temp, int option)
   size_t size_out;
   assert(temp);
   char *result = temporal_as_mfjson(temp, option, 0, 6, NULL, &size_out);
-  free(temp);
+  meos_free(temp);
   return result;
 }
 
@@ -101,34 +101,34 @@ main(void)
   /* The guess of the default option names every system but WGS 84 */
   char *s = geojson("SRID=3857;Point(1 1)", 8, NULL);
   assert(s && strstr(s, SHORT_3857));
-  free(s);
+  meos_free(s);
   s = geojson("SRID=4326;Point(1 1)", 8, NULL);
   assert(s && ! strstr(s, "\"crs\""));
-  free(s);
+  meos_free(s);
 
   /* The short and the long names */
   s = geojson("SRID=4326;Point(1 1)", 2, NULL);
   assert(s && strstr(s, SHORT_4326));
-  free(s);
+  meos_free(s);
   s = geojson("SRID=3857;Point(1 1)", 4, NULL);
   assert(s && strstr(s, LONG_3857));
-  free(s);
+  meos_free(s);
 
   /* No option and no SRID state no system, and a name given is stated */
   s = geojson("SRID=3857;Point(1 1)", 0, NULL);
   assert(s && ! strstr(s, "\"crs\""));
-  free(s);
+  meos_free(s);
   s = geojson("Point(1 1)", 2, NULL);
   assert(s && ! strstr(s, "\"crs\""));
-  free(s);
+  meos_free(s);
   s = geojson("SRID=3857;Point(1 1)", 2, "EPSG:2154");
   assert(s && strstr(s, "\"name\":\"EPSG:2154\"") && ! strstr(s, "3857"));
-  free(s);
+  meos_free(s);
 
   /* A second call reads the name from the PROJ cache */
   s = geojson("SRID=3857;Point(1 1)", 8, NULL);
   assert(s && strstr(s, SHORT_3857));
-  free(s);
+  meos_free(s);
 
   /* An SRID absent from spatial_ref_sys.csv is an error */
   s = geojson("SRID=123456;Point(1 1)", 8, NULL);
@@ -139,13 +139,13 @@ main(void)
    * and a temporal float name none */
   s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), 0);
   assert(s && strstr(s, "\"properties\":{\"name\":\"EPSG:3857\"}"));
-  free(s);
+  meos_free(s);
   s = mfjson(tgeompoint_in("Point(1 1)@2001-01-01"), 0);
   assert(s && ! strstr(s, "\"crs\""));
-  free(s);
+  meos_free(s);
   s = mfjson(tfloat_in("1.5@2001-01-01"), 0);
   assert(s && ! strstr(s, "\"crs\""));
-  free(s);
+  meos_free(s);
   s = mfjson(tgeompoint_in("SRID=123456;Point(1 1)@2001-01-01"), 0);
   assert(s == NULL && meos_errno() != 0);
   meos_errno_reset();
@@ -155,16 +155,16 @@ main(void)
   s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), 4);
   assert(s && strstr(s,
     "\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::3857\"}"));
-  free(s);
+  meos_free(s);
   s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), 6);
   assert(s && strstr(s, "\"properties\":{\"name\":\"EPSG:3857\"}"));
-  free(s);
+  meos_free(s);
   s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), 1);
   assert(s && strstr(s, "\"bbox\""));
-  free(s);
+  meos_free(s);
   s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), 0);
   assert(s && ! strstr(s, "\"bbox\""));
-  free(s);
+  meos_free(s);
 
   /* A reader takes the SRID of the system a GeoJSON value names, the short
    * name, the OGC URN without and with a version, and an OGC name of WGS 84,
@@ -182,14 +182,14 @@ main(void)
       names[i][0]);
     GSERIALIZED *gs = geo_from_geojson(json);
     assert(gs && geo_srid(gs) == atoi(names[i][1]));
-    free(gs);
+    meos_free(gs);
     gs = geom_in(json, -1);
     assert(gs && geo_srid(gs) == atoi(names[i][1]));
-    free(gs);
+    meos_free(gs);
   }
   GSERIALIZED *gs = geo_from_geojson("{\"type\":\"Point\",\"coordinates\":[1,1]}");
   assert(gs && geo_srid(gs) == 4326);
-  free(gs);
+  meos_free(gs);
 
   /* The SRID of a system is read from its authority and its code in each
    * form the published OGC standards write, of any version, and from no
@@ -252,13 +252,13 @@ main(void)
   s = geojson("SRID=3857;Point(1 1)", 4, NULL);
   gs = geo_from_geojson(s);
   assert(gs && geo_srid(gs) == 3857);
-  free(gs); free(s);
+  meos_free(gs); meos_free(s);
   for (int option = 0; option <= 4; option += 4)
   {
     s = mfjson(tgeompoint_in("SRID=3857;Point(1 1)@2001-01-01"), option);
     Temporal *temp = tgeompoint_from_mfjson(s);
     assert(temp && tspatial_srid(temp) == 3857);
-    free(temp); free(s);
+    meos_free(temp); meos_free(s);
   }
 
   meos_finalize();

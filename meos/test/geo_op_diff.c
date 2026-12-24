@@ -181,7 +181,7 @@ geos_oriented_envelope(const GSERIALIZED *gs)
   if (result)
   {
     GSERIALIZED *located = geo_set_srid(result, geo_srid(gs));
-    free(result);
+    meos_free(result);
     result = located;
   }
   return result;
@@ -541,7 +541,7 @@ main(int argc, char **argv)
             got ? "true" : "false");
         }
       }
-      free(gs1);
+      meos_free(gs1);
       continue;
     }
 
@@ -552,14 +552,14 @@ main(int argc, char **argv)
     if (! gs || ! expected)
     {
       fprintf(stderr, "PARSE %.90s\n", line);
-      free(gs); free(expected);
+      meos_free(gs); meos_free(expected);
       continue;
     }
     if (is_envelope && ! geo_is_finite(expected))
     {
       nnoreference++;
       printf("NOREFERENCE %.90s\n", line);
-      free(gs); free(expected);
+      meos_free(gs); meos_free(expected);
       continue;
     }
     double distance = is_buffer ? atof(arg) : 0.0;
@@ -569,7 +569,7 @@ main(int argc, char **argv)
     {
       nunsupported++;
       printf("UNSUPPORTED %.90s\n", line);
-      free(gs); free(expected);
+      meos_free(gs); meos_free(expected);
       continue;
     }
     nchecked++;
@@ -590,11 +590,11 @@ main(int argc, char **argv)
         printf("       %s\n", reason);
       printf("       expected %.100s\n", we);
       printf("       actual   %.100s\n", wa);
-      free(wa); free(we);
+      meos_free(wa); meos_free(we);
     }
-    free(actual); free(gs); free(expected);
+    meos_free(actual); meos_free(gs); meos_free(expected);
   }
-  free(line);
+  meos_free(line);
   if (nnoreference)
     printf("%d records carry no reference, GEOS overflowing on their coordinates\n",
       nnoreference);

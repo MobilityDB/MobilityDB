@@ -134,7 +134,7 @@ int main(void)
       meos_finalize();
       /* Free memory */
       for (int j = 0; j < i; j++)
-        free(trips[j].trip);
+        meos_free(trips[j].trip);
       return EXIT_FAILURE;
     }
     if (read != 5)
@@ -144,7 +144,7 @@ int main(void)
       meos_finalize();
       /* Free memory */
       for (int j = 0; j < i; j++)
-        free(trips[j].trip);
+        meos_free(trips[j].trip);
       return EXIT_FAILURE;
     }
 
@@ -199,12 +199,12 @@ int main(void)
       TInstant *inst = temporal_instant_n(trips[i].trip, curr_inst[i]);
       if (min_inst->t > inst->t)
       {
-        free(min_inst);
+        meos_free(min_inst);
         min_inst = inst;
         min_trip = i;
       }
       else
-        free(inst);
+        meos_free(inst);
     }
 
     /* Write line in the CSV file */
@@ -214,7 +214,7 @@ int main(void)
     char *time_str = timestamptz_out(min_inst->t, &size_out);
     fprintf(file,"%d,%d,%s,%d,%s,%s\n", trips[min_trip].tripid,
       trips[min_trip].vehid, date_str, trips[min_trip].seq, geom_str, time_str);
-    free(date_str); free(geom_str); free(time_str); free(min_inst);
+    meos_free(date_str); meos_free(geom_str); meos_free(time_str); meos_free(min_inst);
     records_out++;
 
     /* Advance the current instant of the trip */
@@ -236,7 +236,7 @@ int main(void)
 
   /* Free memory */
   for (i = 0; i < records_in; i++)
-    free(trips[i].trip);
+    meos_free(trips[i].trip);
 
   /* Finalize MEOS */
   meos_finalize();

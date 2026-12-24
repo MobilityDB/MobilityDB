@@ -168,7 +168,7 @@ compare(const char *text, bool geodetic, interpType interp)
     "arrays answered", text);
   if (! xs || ! ys || ! times)
   {
-    free(temp);
+    meos_free(temp);
     return;
   }
 
@@ -195,7 +195,7 @@ compare(const char *text, bool geodetic, interpType interp)
       /* An instant repeating the last one of the previous sequence */
       if (last && i == 0 && temporal_eq(last, inst))
       {
-        free(inst);
+        meos_free(inst);
         continue;
       }
       if (n < count)
@@ -203,25 +203,25 @@ compare(const char *text, bool geodetic, interpType interp)
         Temporal *x = tpoint_get_x(inst), *y = tpoint_get_y(inst);
         same &= xs[n] == tfloat_start_value(x);
         same &= ys[n] == tfloat_start_value(y);
-        free(x); free(y);
+        meos_free(x); meos_free(y);
         if (hasz)
         {
           Temporal *z = tpoint_get_z(inst);
           same &= zs[n] == tfloat_start_value(z);
-          free(z);
+          meos_free(z);
         }
         same &= times[n] == temporal_start_timestamptz(inst);
       }
-      free(last);
+      meos_free(last);
       last = inst;
       n++;
     }
-    free(insts);
+    meos_free(insts);
     if (seqs)
-      free(seqs[s]);
+      meos_free(seqs[s]);
   }
-  free(last);
-  free(seqs);
+  meos_free(last);
+  meos_free(seqs);
   check(n == count, "number of instants", text);
   check(same, "coordinates and timestamps", text);
 
@@ -232,9 +232,9 @@ compare(const char *text, bool geodetic, interpType interp)
       tspatial_srid(temp), geodetic, true, true, interp, false);
     check(seq && temporal_eq((Temporal *) seq, temp),
       "the sequence made again from its arrays", text);
-    free(seq);
+    meos_free(seq);
   }
-  free(xs); free(ys); free(zs); free(times); free(temp);
+  meos_free(xs); meos_free(ys); meos_free(zs); meos_free(times); meos_free(temp);
 }
 
 int
@@ -272,7 +272,7 @@ main(void)
   check(count == 3 && xs[0] == 5 && ys[0] == 6 && xs[2] == 1 && ys[2] == 2 &&
     zs == NULL && times[0] < times[1] && times[1] < times[2],
     "the order of the instants", "Point(5 6), Point(3 4), Point(1 2)");
-  free(xs); free(ys); free(times); free(temp);
+  meos_free(xs); meos_free(ys); meos_free(times); meos_free(temp);
 
   /* The errors: no temporal value, a temporal value that is not a point, and
    * no place for an array or the count */
@@ -300,7 +300,7 @@ main(void)
   check(! tpoint_coords(temp, &ys, &zs, &times, NULL) &&
     meos_errno() != 0, "no place for the count", "NULL");
   meos_errno_reset();
-  free(temp);
+  meos_free(temp);
 
   printf("tpoint_coords_test: %d checks, %d failed\n", checks, failures);
   meos_finalize();

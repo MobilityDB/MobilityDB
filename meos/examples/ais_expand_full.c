@@ -284,7 +284,7 @@ int main(void)
     {
       GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
       inst = tpointinst_make(gs, rec.T);
-      free(gs);
+      meos_free(gs);
       /* Ensure there is still space for storing the temporal point instant */
       if (! trips[j].trip)
       {
@@ -303,7 +303,7 @@ int main(void)
       last = TSEQUENCE_INST_N(trips[j].trip, trips[j].trip->count - 1);
       if (last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         /* Uncomment the next lines to display a marker each time a Trip
          * observation has the same timestamp as the previous one */
         // printf("T");
@@ -321,7 +321,7 @@ int main(void)
           // printf("Trip %d -> %d ", new_seq->maxcount / 2, new_seq->maxcount);
           // fflush(stdout);
         // }
-        free(inst);
+        meos_free(inst);
         trips[j].trip = new_seq;
         trips[j].num_trip_instants++;
       }
@@ -354,7 +354,7 @@ int main(void)
       last = TSEQUENCE_INST_N(trips[j].SOG, trips[j].SOG->count - 1);
       if (last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         // Uncomment the next lines to display a marker each time a SOG
         // observation has the same timestamp as the previous one
         // printf("S");
@@ -372,7 +372,7 @@ int main(void)
           // printf("SOG %d -> %d ", new_seq->maxcount / 2, new_seq->maxcount);
           // fflush(stdout);
         // }
-        free(inst);
+        meos_free(inst);
         trips[j].SOG = new_seq;
         trips[j].num_SOG_instants++;
       }
@@ -423,8 +423,8 @@ cleanup:
  /* Free memory */
   for (i = 0; i < num_ships; i++)
   {
-    free(trips[i].trip);
-    free(trips[i].SOG);
+    meos_free(trips[i].trip);
+    meos_free(trips[i].SOG);
   }
 
   /* Finalize MEOS */

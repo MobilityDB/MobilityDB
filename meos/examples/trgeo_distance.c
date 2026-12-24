@@ -191,16 +191,16 @@ make_pose_from_ais(double lon, double lat, double heading_deg)
   GSERIALIZED *gs_wgs = geom_in(wgs_pt, -1);
   if (! gs_wgs) return NULL;
   GSERIALIZED *gs_utm = geo_transform(gs_wgs, 25832);
-  free(gs_wgs);
+  meos_free(gs_wgs);
   if (! gs_utm) return NULL;
   char *gs_utm_wkt = geo_as_text(gs_utm, 3, &size_out);
-  free(gs_utm);
+  meos_free(gs_utm);
   double xm = 0, ym = 0;
   if (! gs_utm_wkt || sscanf(gs_utm_wkt, "POINT(%lf %lf)", &xm, &ym) != 2) {
-    free(gs_utm_wkt);
+    meos_free(gs_utm_wkt);
     return NULL;
   }
-  free(gs_utm_wkt);
+  meos_free(gs_utm_wkt);
 
   /* Heading → theta */
   double theta = (90.0 - heading_deg) * M_PI / 180.0;
@@ -291,14 +291,14 @@ main(int argc, char **argv)
     GSERIALIZED *refgeom = geom_in(ref_with_srid, -1);
     if (! refgeom) continue;
     Pose *pose = make_pose_from_ais(lon, lat, heading_deg);
-    if (! pose) { free(refgeom); continue; }
+    if (! pose) { meos_free(refgeom); continue; }
     TInstant *inst = trgeometryinst_make(refgeom, pose, t);
-    free(refgeom); free(pose);
+    meos_free(refgeom); meos_free(pose);
     if (! inst) continue;
 
     /* Drop instants that don't strictly advance time. */
     if (trips[slot].n_inst > 0 && t <= trips[slot].t_end) {
-      free(inst);
+      meos_free(inst);
       continue;
     }
     trips[slot].insts[trips[slot].n_inst++] = inst;
@@ -328,7 +328,7 @@ main(int argc, char **argv)
      * reference-geometry pointer (the generic tsequence_make does not). */
     trips[i].trgeo = (Temporal *) trgeometryseq_make(refgeom, trips[i].insts,
       trips[i].n_inst, true, true, LINEAR, true);
-    free(refgeom);
+    meos_free(refgeom);
     fprintf(stderr,
       "  trip mmsi=%ld n_inst=%d  hull %dx%d m  (A=%d B=%d C=%d D=%d)\n",
       trips[i].mmsi, trips[i].n_inst, trips[i].a + trips[i].b,
@@ -366,16 +366,16 @@ main(int argc, char **argv)
       if (dat_min) {
         TimestampTz tmin = temporal_start_timestamptz(dat_min);
         tmin_str = timestamptz_out(tmin, &size_out);
-        free(dat_min);
+        meos_free(dat_min);
       }
     }
     printf("%-12ld %-12ld %8d %14.2f %20s %8.4f s\n",
       trips[i].mmsi, trips[j].mmsi, n_marks, dmin,
       tmin_str ? tmin_str : "-", secs);
-    free(tmin_str);
+    meos_free(tmin_str);
     total_marks += n_marks;
     total_secs  += secs;
-    if (d) free(d);
+    if (d) meos_free(d);
   }
 
   printf("\n%d trip(s), %d pair(s) total, %d overlapping.\n",

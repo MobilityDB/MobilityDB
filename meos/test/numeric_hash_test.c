@@ -76,7 +76,7 @@ int main(void)
     assert((uint32_t) numeric_hash_extended(num, 0) == numeric_hash(num));
     printf("numeric_hash_extended(%s, 7): %016llx\n", values[i],
       (unsigned long long) numeric_hash_extended(num, 7));
-    free(num);
+    meos_free(num);
   }
 
   /* A JSONB value hashes its numbers through the same function */
@@ -84,7 +84,7 @@ int main(void)
   assert(jsonb_hash_extended(jb, 7) == 0x5414c9c89847c67aULL);
   printf("jsonb_hash_extended({\"a\": 1}, 7): %016llx\n",
     (unsigned long long) jsonb_hash_extended(jb, 7));
-  free(jb);
+  meos_free(jb);
 
   /* Finalize MEOS */
   meos_finalize();

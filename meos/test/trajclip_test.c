@@ -61,15 +61,16 @@ run_case(const char *name, const char *traj_in, const char *poly_in,
     return 1;
   }
   Temporal *clipped = tgeo_at_geom(traj, poly);
-  char *got = clipped ? tspatial_as_text(clipped, 6, &size_out) : strdup("(empty)");
+  char *text = clipped ? tspatial_as_text(clipped, 6, &size_out) : NULL;
+  const char *got = text ? text : "(empty)";
   int pass = expect_out ? (strcmp(got, expect_out) == 0) : (clipped == NULL);
   printf("%s %s\n  in:       %s\n  poly:     %s\n  expected: %s\n  got:      %s\n",
     pass ? "[PASS]" : "[FAIL]", name, traj_in, poly_in,
     expect_out ? expect_out : "(empty)", got);
-  free(got);
-  if (clipped) free(clipped);
-  free(traj);
-  free(poly);
+  meos_free(text);
+  if (clipped) meos_free(clipped);
+  meos_free(traj);
+  meos_free(poly);
   return pass ? 0 : 1;
 }
 

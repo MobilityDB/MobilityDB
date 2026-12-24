@@ -146,7 +146,7 @@ main(void)
       x, y, x + 20, y + 20);
     STBox *b = stbox_in(buf);
     memcpy(&boxes[i], b, sizeof(STBox));
-    free(b);
+    meos_free(b);
     ids[i] = (int64) i;
   }
 
@@ -202,7 +202,7 @@ main(void)
         wrong_kd++;
       free(got); meos_array_destroy(r);
 
-      free(want); free(query);
+      free(want); meos_free(query);
     }
     if (wrong_rt || wrong_quad || wrong_kd)
     {
@@ -279,7 +279,7 @@ main(void)
       snprintf(buf, sizeof(buf), "[%d,%d)", i * 10, (i + 1) * 10);
       Span *sp = intspan_in(buf);
       chain[i] = *sp;
-      free(sp);
+      meos_free(sp);
       chain_ids[i] = i;
     }
     const Span *query = &chain[NADJ / 2];
@@ -389,7 +389,7 @@ main(void)
 
     meos_array_destroy(res); meos_array_destroy(narrow);
     rtree_free(irt); sptree_free(iquad); sptree_free(ikd);
-    free(b);
+    meos_free(b);
   }
 
   rtree_free(rt);

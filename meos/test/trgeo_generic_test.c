@@ -111,7 +111,7 @@ check(const char *name, int input, const Temporal *trgeo,
     GSERIALIZED *g1 = trgeometry_geom(trgeo), *g2 = trgeometry_geom(answer);
     char *s1 = geo_as_text(g1, 6, &n), *s2 = geo_as_text(g2, 6, &n);
     same_geom = strcmp(s1, s2) == 0;
-    free(g1); free(g2); free(s1); free(s2);
+    meos_free(g1); meos_free(g2); meos_free(s1); meos_free(s2);
   }
   if (! same_poses || ! same_geom)
   {
@@ -120,17 +120,17 @@ check(const char *name, int input, const Temporal *trgeo,
       same_geom ? "" : ", reference geometry changed");
     failures++;
   }
-  free(expected); free(got); free(poses);
+  meos_free(expected); meos_free(got); meos_free(poses);
 }
 
 /*
  * Check that a generic writer writes what the writer of the rigid geometry
  * writes, as #check compares the poses of two answers, with its counters and
  * its message; the two strings carry the same timestamps, so that no time
- * zone moves one without the other, and are freed
+ * zone moves one without the other, and the caller frees them
  */
 static void
-check_text(const char *name, int input, char *got, char *expected)
+check_text(const char *name, int input, const char *got, const char *expected)
 {
   checks++;
   if (! got || ! expected || strcmp(got, expected) != 0)
@@ -139,7 +139,6 @@ check_text(const char *name, int input, char *got, char *expected)
       got ? got : "NULL", expected ? expected : "NULL");
     failures++;
   }
-  free(got); free(expected);
 }
 
 /* The same check for each element of two arrays */
@@ -182,88 +181,91 @@ main(void)
 
     a = (Temporal *) temporal_start_instant(t);
     b = (Temporal *) temporal_start_instant(p);
-    check("temporal_start_instant", i, t, a, b); free(a); free(b);
+    check("temporal_start_instant", i, t, a, b); meos_free(a); meos_free(b);
     a = (Temporal *) temporal_end_instant(t);
     b = (Temporal *) temporal_end_instant(p);
-    check("temporal_end_instant", i, t, a, b); free(a); free(b);
+    check("temporal_end_instant", i, t, a, b); meos_free(a); meos_free(b);
     a = (Temporal *) temporal_instant_n(t, 2);
     b = (Temporal *) temporal_instant_n(p, 2);
-    check("temporal_instant_n", i, t, a, b); free(a); free(b);
+    check("temporal_instant_n", i, t, a, b); meos_free(a); meos_free(b);
     aa = (Temporal **) temporal_instants(t, &c1);
     bb = (Temporal **) temporal_instants(p, &c2);
     check_array("temporal_instants", i, t, aa, c1, bb, c2);
-    for (int k = 0; k < c1; k++) free(aa[k]);
-    for (int k = 0; k < c2; k++) free(bb[k]);
-    free(aa); free(bb);
+    for (int k = 0; k < c1; k++) meos_free(aa[k]);
+    for (int k = 0; k < c2; k++) meos_free(bb[k]);
+    meos_free(aa); meos_free(bb);
 
     a = (Temporal *) temporal_start_sequence(t);
     b = (Temporal *) temporal_start_sequence(p);
-    check("temporal_start_sequence", i, t, a, b); free(a); free(b);
+    check("temporal_start_sequence", i, t, a, b); meos_free(a); meos_free(b);
     a = (Temporal *) temporal_end_sequence(t);
     b = (Temporal *) temporal_end_sequence(p);
-    check("temporal_end_sequence", i, t, a, b); free(a); free(b);
+    check("temporal_end_sequence", i, t, a, b); meos_free(a); meos_free(b);
     a = (Temporal *) temporal_sequence_n(t, 1);
     b = (Temporal *) temporal_sequence_n(p, 1);
-    check("temporal_sequence_n", i, t, a, b); free(a); free(b);
+    check("temporal_sequence_n", i, t, a, b); meos_free(a); meos_free(b);
     aa = (Temporal **) temporal_sequences(t, &c1);
     bb = (Temporal **) temporal_sequences(p, &c2);
     check_array("temporal_sequences", i, t, aa, c1, bb, c2);
-    for (int k = 0; k < c1; k++) free(aa[k]);
-    for (int k = 0; k < c2; k++) free(bb[k]);
-    free(aa); free(bb);
+    for (int k = 0; k < c1; k++) meos_free(aa[k]);
+    for (int k = 0; k < c2; k++) meos_free(bb[k]);
+    meos_free(aa); meos_free(bb);
     aa = (Temporal **) temporal_segments(t, &c1);
     bb = (Temporal **) temporal_segments(p, &c2);
     check_array("temporal_segments", i, t, aa, c1, bb, c2);
-    for (int k = 0; k < c1; k++) free(aa[k]);
-    for (int k = 0; k < c2; k++) free(bb[k]);
-    free(aa); free(bb);
+    for (int k = 0; k < c1; k++) meos_free(aa[k]);
+    for (int k = 0; k < c2; k++) meos_free(bb[k]);
+    meos_free(aa); meos_free(bb);
 
     a = temporal_delete_tstzset(t, tset, true);
     b = temporal_delete_tstzset(p, tset, true);
-    check("temporal_delete_tstzset", i, t, a, b); free(a); free(b);
+    check("temporal_delete_tstzset", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_delete_tstzspan(t, tspan, true);
     b = temporal_delete_tstzspan(p, tspan, true);
-    check("temporal_delete_tstzspan", i, t, a, b); free(a); free(b);
+    check("temporal_delete_tstzspan", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_delete_tstzspanset(t, tss, true);
     b = temporal_delete_tstzspanset(p, tss, true);
-    check("temporal_delete_tstzspanset", i, t, a, b); free(a); free(b);
+    check("temporal_delete_tstzspanset", i, t, a, b); meos_free(a); meos_free(b);
 
     a = temporal_after_timestamptz(t, ts, false);
     b = temporal_after_timestamptz(p, ts, false);
-    check("temporal_after_timestamptz", i, t, a, b); free(a); free(b);
+    check("temporal_after_timestamptz", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_before_timestamptz(t, ts, false);
     b = temporal_before_timestamptz(p, ts, false);
-    check("temporal_before_timestamptz", i, t, a, b); free(a); free(b);
+    check("temporal_before_timestamptz", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_at_tstzset(t, tset);
     b = temporal_at_tstzset(p, tset);
-    check("temporal_at_tstzset", i, t, a, b); free(a); free(b);
+    check("temporal_at_tstzset", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_minus_tstzset(t, tset);
     b = temporal_minus_tstzset(p, tset);
-    check("temporal_minus_tstzset", i, t, a, b); free(a); free(b);
+    check("temporal_minus_tstzset", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_at_tstzspan(t, tspan);
     b = temporal_at_tstzspan(p, tspan);
-    check("temporal_at_tstzspan", i, t, a, b); free(a); free(b);
+    check("temporal_at_tstzspan", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_minus_tstzspanset(t, tss);
     b = temporal_minus_tstzspanset(p, tss);
-    check("temporal_minus_tstzspanset", i, t, a, b); free(a); free(b);
+    check("temporal_minus_tstzspanset", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_round(t, 1);
     b = temporal_round(p, 1);
-    check("temporal_round", i, t, a, b); free(a); free(b);
+    check("temporal_round", i, t, a, b); meos_free(a); meos_free(b);
     a = temporal_set_interp(t, DISCRETE);
     b = temporal_set_interp(p, DISCRETE);
-    check("temporal_set_interp", i, t, a, b); free(a); free(b);
+    check("temporal_set_interp", i, t, a, b); meos_free(a); meos_free(b);
 
     /* The writers: a generic writer writes the reference geometry before the
      * poses, as the writer of the rigid geometry does; the output writes the
      * poses with the number of decimal digits it is given, as the output of
      * the temporal pose does, and reads back as the value */
     size_t n;
-    check_text("temporal_out", i, temporal_out(t, 6, &n),
-      trgeometry_out(t, 6, &n));
-    check_text("tspatial_as_text", i, tspatial_as_text(t, 6, &n),
-      trgeometry_as_text(t, 6, &n));
-    check_text("tspatial_as_ewkt", i, tspatial_as_ewkt(t, 6, &n),
-      trgeometry_as_ewkt(t, 6, &n));
+    char *gen = temporal_out(t, 6, &n), *own = trgeometry_out(t, 6, &n);
+    check_text("temporal_out", i, gen, own);
+    meos_free(gen); meos_free(own);
+    gen = tspatial_as_text(t, 6, &n); own = trgeometry_as_text(t, 6, &n);
+    check_text("tspatial_as_text", i, gen, own);
+    meos_free(gen); meos_free(own);
+    gen = tspatial_as_ewkt(t, 6, &n); own = trgeometry_as_ewkt(t, 6, &n);
+    check_text("tspatial_as_ewkt", i, gen, own);
+    meos_free(gen); meos_free(own);
     /* The interpolation of a value in step interpolation precedes its
      * reference geometry, where the parser reads it, so it is compared apart
      * from the poses that follow the reference geometry */
@@ -275,9 +277,9 @@ main(void)
     bool step2 = poses1 && strncmp(poses1, step, steplen) == 0;
     const char *semi = out1 ? strchr(out1 + (step1 ? steplen : 0), ';') : NULL;
     check_text("trgeometry_out digits", i,
-      strdup(semi && step1 == step2 ? semi + 1 : "NULL"),
-      strdup(poses1 ? poses1 + (step2 ? steplen : 0) : "NULL"));
-    free(out1); free(poses1);
+      semi && step1 == step2 ? semi + 1 : "NULL",
+      poses1 ? poses1 + (step2 ? steplen : 0) : "NULL");
+    meos_free(out1); meos_free(poses1);
     char *out = temporal_out(t, 15, &n);
     a = out ? trgeometry_in(out) : NULL;
     checks++;
@@ -287,12 +289,12 @@ main(void)
         out ? out : "NULL");
       failures++;
     }
-    free(out); free(a);
+    meos_free(out); meos_free(a);
 
-    free(t); free(p);
+    meos_free(t); meos_free(p);
   }
 
-  free(tset); free(tspan); free(tss);
+  meos_free(tset); meos_free(tspan); meos_free(tss);
 
   /* The reference geometry is rounded as the poses are, a polyhedral surface
    * included */
@@ -315,7 +317,7 @@ main(void)
         "against %s\n", s2 ? s2 : "NULL", s1 ? s1 : "NULL");
       failures++;
     }
-    free(t); free(r); free(g); free(gr); free(rg); free(s1); free(s2);
+    meos_free(t); meos_free(r); meos_free(g); meos_free(gr); meos_free(rg); meos_free(s1); meos_free(s2);
   }
 
   meos_finalize();

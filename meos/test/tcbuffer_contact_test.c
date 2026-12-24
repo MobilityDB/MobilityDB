@@ -90,7 +90,7 @@ at_instant(Temporal *t)
 {
   assert(t != NULL);
   bool v = tbool_start_value(t);
-  free(t);
+  meos_free(t);
   return v;
 }
 
@@ -108,7 +108,7 @@ relate(double x, double y, double r, bool *contains, bool *covers,
   *contains = at_instant(tcontains_geo_tcbuffer(gs, temp));
   *covers = at_instant(tcovers_geo_tcbuffer(gs, temp));
   *touches = at_instant(ttouches_tcbuffer_geo(temp, gs));
-  free(gs); free(temp);
+  meos_free(gs); meos_free(temp);
 }
 
 /* Contains, covers and touches of a disc at rest against the geometry of
@@ -126,7 +126,7 @@ relate_geo(const char *wkt, double x, double y, double r, bool *contains,
   *contains = at_instant(tcontains_geo_tcbuffer(gs, temp));
   *covers = at_instant(tcovers_geo_tcbuffer(gs, temp));
   *touches = at_instant(ttouches_tcbuffer_geo(temp, gs));
-  free(gs); free(temp);
+  meos_free(gs); meos_free(temp);
 }
 
 /* Contains, covers and touches of a disc of radius 0 against the geometry of
@@ -145,7 +145,7 @@ relate_zero(const char *wkt, double x, double y, bool *contains, bool *covers,
   *contains = at_instant(tcontains_geo_tcbuffer(gs, temp));
   *covers = at_instant(tcovers_geo_tcbuffer(gs, temp));
   *touches = at_instant(ttouches_tcbuffer_geo(temp, gs));
-  free(gs); free(temp);
+  meos_free(gs); meos_free(temp);
 }
 
 int
@@ -248,7 +248,7 @@ main(void)
   assert(outer != NULL && inner != NULL);
   assert(at_instant(tcontains_cbuffer_tcbuffer(outer, inner)));
   assert(at_instant(tcovers_cbuffer_tcbuffer(outer, inner)));
-  free(outer); free(inner);
+  meos_free(outer); meos_free(inner);
 
   /* A disc of radius 1/8 crossing the square [0, 1/2]^2 along y = 1/4 from
    * x = -3/8 to x = 7/8 over ten days is externally tangent to it at
@@ -271,7 +271,7 @@ main(void)
       &b));
     assert(b == expect[i]);
   }
-  free(tt); free(small); free(moving);
+  meos_free(tt); meos_free(small); meos_free(moving);
 
   printf("tcbuffer_contact_test: every contact answered as its closed form\n");
   meos_finalize();

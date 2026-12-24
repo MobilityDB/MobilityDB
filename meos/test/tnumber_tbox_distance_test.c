@@ -56,7 +56,7 @@ restrict_to_box(const Temporal *temp, const TBox *box)
     return temporal_copy(temp);
   Span *p = tbox_to_tstzspan(box);
   Temporal *result = temporal_at_tstzspan(temp, p);
-  free(p);
+  meos_free(p);
   return result;
 }
 
@@ -78,7 +78,7 @@ int main(void)
   TBox *fbelow = tbox_in("TBOXFLOAT X([-5,-4])");
   printf("nad_tfloat_tbox(0..5, [-5,-4]): %g\n", nad_tfloat_tbox(f05, fbelow));
   assert(nad_tfloat_tbox(f05, fbelow) == 4.0);
-  free(t05); free(below); free(above); free(f05); free(fbelow);
+  meos_free(t05); meos_free(below); meos_free(above); meos_free(f05); meos_free(fbelow);
 
   /* The grid */
   const char *seqs[] = {"[%d@2001-01-01, %d@2001-01-03]",
@@ -132,10 +132,10 @@ int main(void)
               }
               apart += (ei != 0);
               n += 3;
-              free(xi); free(xb); free(xf);
-              free(ri); free(rb); free(rf);
+              meos_free(xi); meos_free(xb); meos_free(xf);
+              meos_free(ri); meos_free(rb); meos_free(rf);
             }
-            free(ti); free(tb); free(tf); free(bi); free(bb); free(bf);
+            meos_free(ti); meos_free(tb); meos_free(tf); meos_free(bi); meos_free(bb); meos_free(bf);
           }
   printf("tnumber_tbox_distance_test: %ld answers, %ld with the operands "
     "apart, %ld cases disagreeing with the distance of the boxes\n", n,

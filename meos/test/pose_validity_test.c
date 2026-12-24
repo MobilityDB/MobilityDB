@@ -43,7 +43,10 @@
  * poses hash to the same value with no error left behind. It also verifies
  * that #ever_eq_tpose_pose, #teq_tpose_pose and #tpose_at_pose report a 2D
  * temporal pose of step interpolation and a 3D pose by setting #meos_errno
- * to MEOS_ERR_INVALID_ARG_VALUE (#ensure_valid_tpose_pose).
+ * to MEOS_ERR_INVALID_ARG_VALUE (#ensure_valid_tpose_pose), and that
+ * #posearr_points reports a null array and a count that is not positive, as
+ * #cbufferarr_to_geom does, and answers the point of a single pose and the
+ * points of two.
  *
  * The program can be built as follows
  * @code
@@ -57,6 +60,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <meos.h>
+#include <meos_geo.h>
 #include <meos_pose.h>
 
 /* Main program */
@@ -90,7 +94,7 @@ int main(void)
   assert(a == b); assert(meos_errno() == 0);
   assert(pose_hash(pose1) == pose_hash(pose2)); assert(meos_errno() == 0);
 
-  free(pose1); free(pose2);
+  meos_free(pose1); meos_free(pose2);
 
   /* A 2D temporal pose and a 3D pose are of different dimensions, which the
    * comparisons report whatever the interpolation, as the restriction does */
@@ -114,7 +118,35 @@ int main(void)
     at ? "a value" : "NULL", meos_errno());
   assert(! at); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(step); free(pose3d);
+  meos_free(step); meos_free(pose3d);
+
+  /* The points of an array of poses */
+  Pose *p1 = pose_in("Pose(Point(1 1),0.5)");
+  Pose *p2 = pose_in("Pose(Point(5 5),1)");
+  assert(p1); assert(p2);
+  const Pose *posearr[] = { p1, p2 };
+  GSERIALIZED *points = posearr_points(NULL, 2);
+  printf("posearr_points(NULL, 2): %s, errno %d\n",
+    points ? "a geometry" : "NULL", meos_errno());
+  assert(! points); assert(meos_errno() == MEOS_ERR_INVALID_ARG);
+  meos_errno_reset();
+  points = posearr_points(posearr, 0);
+  printf("posearr_points(posearr, 0): %s, errno %d\n",
+    points ? "a geometry" : "NULL", meos_errno());
+  assert(! points); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_errno_reset();
+  points = posearr_points(posearr, 1);
+  GSERIALIZED *point = pose_to_point(p1);
+  printf("posearr_points(posearr, 1): %s, errno %d\n",
+    points ? "a geometry" : "NULL", meos_errno());
+  assert(points && geo_same(points, point)); assert(meos_errno() == 0);
+  free(points); free(point);
+  points = posearr_points(posearr, 2);
+  printf("posearr_points(posearr, 2): %d geometries, errno %d\n",
+    points ? geo_num_geometries(points) : -1, meos_errno());
+  assert(points && geo_num_geometries(points) == 2);
+  assert(meos_errno() == 0);
+  free(points); free(p1); free(p2);
 
   /* Finalize MEOS */
   meos_finalize();

@@ -69,9 +69,13 @@ else()
   endif()
 endif()
 
-message(STATUS "Looking for postgis.control file in ${POSTGRESQL_SHARE_DIR}/extension")
-find_file(POSTGIS_CONTROL postgis.control
-  PATHS "${POSTGRESQL_SHARE_DIR}/extension")
+# The control file of this server, without find_file, which would keep that of
+# the server found first
+set(POSTGIS_CONTROL "${POSTGRESQL_SHARE_DIR}/extension/postgis.control")
+if(NOT EXISTS "${POSTGIS_CONTROL}")
+  message(STATUS "There is no ${POSTGIS_CONTROL}")
+  set(POSTGIS_CONTROL "POSTGIS_CONTROL-NOTFOUND")
+endif()
 
 if(POSTGIS_CONTROL)
   file(READ ${POSTGIS_CONTROL} control_contents)
@@ -91,7 +95,7 @@ find_package_handle_standard_args(POSTGIS
   FAIL_MESSAGE "Could NOT find PostGIS")
 
 if(POSTGIS_FOUND)
-  mark_as_advanced(POSTGIS_LIBRARY POSTGIS_CONTROL POSTGIS_VERSION POSTGIS_VERSION_STR)
+  mark_as_advanced(POSTGIS_LIBRARY POSTGIS_VERSION POSTGIS_VERSION_STR)
 endif()
 
 message(STATUS "POSTGRESQL_SHARE_DIR: ${POSTGRESQL_SHARE_DIR}")

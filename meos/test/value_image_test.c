@@ -93,7 +93,7 @@ static const char *raster_one_band =
     assert(memcmp(result, value, (size_t) size) == 0);                       \
     assert(mem_size(result) == size);                                        \
     assert(meos_errno() == 0);                                               \
-    free(image); free(result);                                               \
+    free(image); meos_free(result);                                          \
     assert(mem_size(NULL) == INT_MAX);                                       \
     assert(meos_errno() == MEOS_ERR_INVALID_ARG);                            \
     meos_errno_reset();                                                      \
@@ -111,7 +111,7 @@ jsonpath_same(const JsonPath *jp1, const JsonPath *jp2)
   char *str1 = jsonpath_out(jp1, &size_out);
   char *str2 = jsonpath_out(jp2, &size_out);
   bool result = strcmp(str1, str2) == 0;
-  free(str1); free(str2);
+  meos_free(str1); meos_free(str2);
   return result;
 }
 
@@ -124,7 +124,7 @@ raster_same(const Raster *rast1, const Raster *rast2)
   char *hex1 = raster_as_hexwkb(rast1, 0, &size1);
   char *hex2 = raster_as_hexwkb(rast2, 0, &size2);
   bool result = size1 == size2 && strcmp(hex1, hex2) == 0;
-  free(hex1); free(hex2);
+  meos_free(hex1); meos_free(hex2);
   return result;
 }
 
@@ -148,20 +148,20 @@ int main(void)
   CHECK_IMAGE(Set, "set", set, set_mem_size, set_copy, set_eq);
   CHECK_IMAGE(SpanSet, "spanset", spanset, spanset_mem_size, spanset_copy,
     spanset_eq);
-  free(temp); free(set); free(spanset);
+  meos_free(temp); meos_free(set); meos_free(spanset);
 
   /* Geometries */
   GSERIALIZED *gs = geom_in("SRID=4326;Linestring(1 1, 2 2, 3 1)", -1);
   assert(gs);
   CHECK_IMAGE(GSERIALIZED, "geo", gs, geo_mem_size, geo_copy, geo_same);
-  free(gs);
+  meos_free(gs);
 
   /* Circular buffers */
   Cbuffer *cb = cbuffer_in("Cbuffer(Point(1 1), 0.5)");
   assert(cb);
   CHECK_IMAGE(Cbuffer, "cbuffer", cb, cbuffer_mem_size, cbuffer_copy,
     cbuffer_eq);
-  free(cb);
+  meos_free(cb);
 
   /* JSONB values and JSON paths */
   Jsonb *jb = jsonb_in("{\"a\": 1, \"b\": [true, \"x\"]}");
@@ -170,7 +170,7 @@ int main(void)
   CHECK_IMAGE(Jsonb, "jsonb", jb, jsonb_mem_size, jsonb_copy, jsonb_eq);
   CHECK_IMAGE(JsonPath, "jsonpath", jp, jsonpath_mem_size, jsonpath_copy,
     jsonpath_same);
-  free(jb); free(jp);
+  meos_free(jb); meos_free(jp);
 
   /* Point cloud points and patches of a registered schema */
   PCDimensionSpec dims[3] = {
@@ -190,7 +190,7 @@ int main(void)
     pcpoint_eq);
   CHECK_IMAGE(Pcpatch, "pcpatch", pa, pcpatch_mem_size, pcpatch_copy,
     pcpatch_eq);
-  free(pt1); free(pt2); free(pa);
+  meos_free(pt1); meos_free(pt2); meos_free(pa);
   meos_pc_schema_clear();
 
   /* Poses and pose chains */
@@ -201,7 +201,7 @@ int main(void)
   CHECK_IMAGE(Pose, "pose", pose, pose_mem_size, pose_copy, pose_eq);
   CHECK_IMAGE(PoseChain, "posechain", pc, posechain_mem_size, posechain_copy,
     posechain_eq);
-  free(pose); free(pc);
+  meos_free(pose); meos_free(pc);
 
   /* Raquet tiles and rasters */
   Temporal *tpoint = tgeompoint_in(
@@ -218,7 +218,7 @@ int main(void)
   CHECK_IMAGE(Raquet, "raquet", rq, raquet_mem_size, raquet_copy, raquet_eq);
   CHECK_IMAGE(Raster, "raster", rast, raster_mem_size, raster_copy,
     raster_same);
-  free(tpoint); free(ttiles); free(tiles); free(rq); free(rast);
+  meos_free(tpoint); meos_free(ttiles); meos_free(tiles); meos_free(rq); meos_free(rast);
 
   /* A network point and a network segment have the size of their structure,
    * and their copy holds the same bytes */
@@ -241,7 +241,7 @@ int main(void)
   assert(nsegment_copy(NULL) == NULL);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
   meos_errno_reset();
-  free(np); free(ns); free(npcopy); free(nscopy);
+  meos_free(np); meos_free(ns); meos_free(npcopy); meos_free(nscopy);
 
   /* Finalize MEOS */
   meos_finalize();

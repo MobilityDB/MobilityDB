@@ -69,8 +69,8 @@ int main()
   printf("Float span set converted to integer span: %s\n", fss_conv_out);
 
   /* Clean up allocated objects */
-  free(iss); free(iss_out); free(iss_conv); free(iss_conv_out);
-  free(fss); free(fss_out); free(fss_conv); free(fss_conv_out);
+  meos_free(iss); meos_free(iss_out); meos_free(iss_conv); meos_free(iss_conv_out);
+  meos_free(fss); meos_free(fss_out); meos_free(fss_conv); meos_free(fss_conv_out);
 
   /* Finalize MEOS */
   meos_finalize();

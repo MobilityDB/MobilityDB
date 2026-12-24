@@ -40,6 +40,12 @@
 
 /*****************************************************************************/
 
+/* Input functions */
+
+extern TInstant *tposeinst_in(const char *str);
+extern TSequence *tposeseq_in(const char *str, interpType interp);
+extern TSequenceSet *tposeseqset_in(const char *str);
+
 /* Validity functions */
 
 pg_nodiscard extern bool ensure_valid_tpose_geo(const Temporal *temp,

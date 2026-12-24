@@ -121,8 +121,8 @@ int main(void)
     bad += wrong;
     apart += ! shares;
     n += 6;
-    free(ti1); free(ti2); free(tb1); free(tb2); free(tf1); free(tf2);
-    free(bi); free(bb); free(bf);
+    meos_free(ti1); meos_free(ti2); meos_free(tb1); meos_free(tb2); meos_free(tf1); meos_free(tf2);
+    meos_free(bi); meos_free(bb); meos_free(bf);
   }
   printf("tnumber_distance_no_answer_test: %ld answers, %ld pairs of operands "
     "apart in time, %ld answers wrong\n", n, apart, bad);

@@ -156,15 +156,12 @@ tquadbin_from_mfjson(const char *mfjson)
  * @ingroup meos_internal_quadbin_inout
  * @brief Parse a temporal quadbin cell instant from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TInstant *
 tquadbininst_in(const char *str)
 {
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tquadbin_in(str), TINSTANT);
 }
 
 /**
@@ -174,31 +171,25 @@ tquadbininst_in(const char *str)
  * @details tquadbin sequences always carry step interpolation (quadbin cells
  * are discrete); the `interp` argument is accepted for signature parity with
  * the generic API and discarded.
+ * @errval NULL
  */
 TSequence *
 tquadbinseq_in(const char *str, interpType interp)
 {
   (void) interp;
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tquadbin_in(str), TSEQUENCE);
 }
 
 /**
  * @ingroup meos_internal_quadbin_inout
  * @brief Parse a temporal quadbin cell sequence set from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TSequenceSet *
 tquadbinseqset_in(const char *str)
 {
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tquadbin_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

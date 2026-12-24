@@ -97,7 +97,7 @@ check(const char *geog, const char *point, int econ, int acon, int etou,
     point, ec, ac, c, et, at, t);
   if (! ok)
     failures++;
-  free(tc); free(tt); free(tt2); free(temp); free(gs);
+  meos_free(tc); meos_free(tt); meos_free(tt2); meos_free(temp); meos_free(gs);
 }
 
 /* Whether a call is refused with an error */
@@ -164,13 +164,13 @@ main(void)
   Temporal *temp = tgeogpoint_in(
     "SRID=4326;[Point(-5 5)@2001-01-01, Point(5 5)@2001-01-02]");
   check_refused("econtains_tgeo_geo", econtains_tgeo_geo(temp, gs));
-  free(gs);
+  meos_free(gs);
   /* A line has no region whose boundary a point crosses; the restriction to
    * it is refused, and so are its contains and touches */
   gs = geog_in("SRID=4326;LINESTRING(0 0,0 10)", -1);
   check_refused("etouches_geo_tpoint of a line", etouches_geo_tpoint(gs, temp));
   check_refused("econtains_geo_tgeo of a line", econtains_geo_tgeo(gs, temp));
-  free(gs); free(temp);
+  meos_free(gs); meos_free(temp);
   /* The body of a temporal geography that is not a point shares with a
    * geography a region bounded where great-circle arcs meet: its covers,
    * contains and touches are refused, in the ever and the temporal forms */
@@ -189,9 +189,9 @@ main(void)
     Temporal *res = tfn[i](gs, temp);
     check_refused("the temporal relationship of a tgeography",
       res ? 0 : -1);
-    free(res);
+    meos_free(res);
   }
-  free(gs); free(temp);
+  meos_free(gs); meos_free(temp);
 
   printf("tgeogpoint_contains_touches_test: %d failure(s)\n", failures);
   meos_finalize();

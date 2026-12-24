@@ -71,7 +71,7 @@ check_matrix(const char *what, double s, double e, const GSERIALIZED *a,
     printf("FAIL %-24s scale %-10g width %-10g got %s, expected %s\n", what, s,
       e, m ? m : "NULL", expected);
   }
-  free(m);
+  meos_free(m);
   return;
 }
 
@@ -97,9 +97,9 @@ main(void)
       GSERIALIZED *b = geom_in(wkt, -1);
       check_matrix("square against sliver", s, e, a, b, "212101212");
       check_matrix("sliver against square", s, e, b, a, "212101212");
-      free(b);
+      meos_free(b);
     }
-    free(a);
+    meos_free(a);
   }
   printf("%d of %d checks pass\n", checks - failures, checks);
   meos_finalize();

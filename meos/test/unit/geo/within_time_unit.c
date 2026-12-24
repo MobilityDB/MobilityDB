@@ -97,7 +97,7 @@ check_period(const char *name, double s, const Temporal *temp,
     TimestampTz t0 = temporal_start_timestamptz(temp);
     got_lo = (long long) (tstzspan_lower(sp) - t0);
     got_hi = (long long) (tstzspan_upper(sp) - t0);
-    free(sp);
+    meos_free(sp);
   }
   if (n != 1 || got_lo != lo || got_hi != hi)
   {
@@ -105,7 +105,7 @@ check_period(const char *name, double s, const Temporal *temp,
     printf("FAIL %-44s scale %-8g got %d period(s) [%lld, %lld], expected "
       "[%lld, %lld]\n", name, s, n, got_lo, got_hi, lo, hi);
   }
-  free(ss);
+  meos_free(ss);
   return;
 }
 
@@ -126,7 +126,7 @@ check_periods(const char *name, double s, const Temporal *temp,
     Span *sp = spanset_span_n(ss, i + 1);
     ok = (long long) (tstzspan_lower(sp) - t0) == lo[i] &&
       (long long) (tstzspan_upper(sp) - t0) == hi[i];
-    free(sp);
+    meos_free(sp);
   }
   if (! ok)
   {
@@ -137,11 +137,11 @@ check_periods(const char *name, double s, const Temporal *temp,
       Span *sp = spanset_span_n(ss, i);
       printf(" [%lld, %lld]", (long long) (tstzspan_lower(sp) - t0),
         (long long) (tstzspan_upper(sp) - t0));
-      free(sp);
+      meos_free(sp);
     }
     printf(", expected %d\n", n);
   }
-  free(ss);
+  meos_free(ss);
   return;
 }
 
@@ -183,18 +183,18 @@ arc_cases(double s)
   r = tdwithin_tgeo_geo(up6, right, s, false);
   check_periods("point grazing the outside of an arc", s, up6, r, 1, graze,
     graze);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(up6, left, s, false);
   check_periods("point passing the gap of an arc", s, up6, r, 0, NULL, NULL);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(upy, half, s, false);
   check_periods("point crossing the band of an arc", s, upy, r, 1, band_lo,
     band_hi);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(chord, half25, 12 * s, false);
   check_periods("point twice in the band of an arc", s, chord, r, 2, two_lo,
     two_hi);
-  free(r);
+  meos_free(r);
 #if CBUFFER
   snprintf(wkt, sizeof(wkt), "[Cbuffer(Point(%.17g %.17g),%.17g)@2001-01-01 "
     "00:00:00+00, Cbuffer(Point(%.17g %.17g),%.17g)@2001-01-01 00:00:20+00]",
@@ -203,12 +203,12 @@ arc_cases(double s)
   r = tdwithin_tcbuffer_geo(disc, half25, 10 * s);
   check_periods("disc twice in the band of an arc", s, disc, r, 2, two_lo,
     two_hi);
-  free(r);
-  free(disc);
+  meos_free(r);
+  meos_free(disc);
 #endif
 
-  free(up6); free(upy); free(chord);
-  free(right); free(left); free(half); free(half25);
+  meos_free(up6); meos_free(upy); meos_free(chord);
+  meos_free(right); meos_free(left); meos_free(half); meos_free(half25);
   return;
 }
 
@@ -243,13 +243,13 @@ region_cases(double s)
   Temporal *r;
   r = tdwithin_tgeo_geo(alongx, disc, s, false);
   check_periods("point through a disc", s, alongx, r, 1, disc_lo, disc_hi);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(alongx, annulus, s, false);
   check_periods("point through an annulus", s, alongx, r, 2, ann_lo, ann_hi);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(upy, halfdisc, s, false);
   check_periods("point through a half disc", s, upy, r, 1, half_lo, half_hi);
-  free(r);
+  meos_free(r);
 #if CBUFFER
   snprintf(wkt, sizeof(wkt), "[Cbuffer(Point(%.17g 0),%.17g)@2001-01-01 "
     "00:00:00+00, Cbuffer(Point(%.17g 0),%.17g)@2001-01-01 00:00:20+00]",
@@ -257,12 +257,12 @@ region_cases(double s)
   Temporal *cdisc = tcbuffer_in(wkt);
   r = tdwithin_tcbuffer_geo(cdisc, annulus, 0.5 * s);
   check_periods("disc through an annulus", s, cdisc, r, 2, ann_lo, ann_hi);
-  free(r);
-  free(cdisc);
+  meos_free(r);
+  meos_free(cdisc);
 #endif
 
-  free(alongx); free(upy);
-  free(disc); free(annulus); free(halfdisc);
+  meos_free(alongx); meos_free(upy);
+  meos_free(disc); meos_free(annulus); meos_free(halfdisc);
   return;
 }
 
@@ -279,12 +279,12 @@ microsecond_cases(void)
   const long long lo[] = {2}, hi[] = {3};
   Temporal *r = tdwithin_tgeo_geo(p, end, 1.5, false);
   check_periods("entering between two microseconds", 1.0, p, r, 1, lo, hi);
-  free(r);
+  meos_free(r);
   /* Within 0.25 of (1.5, 0) from 1.25 to 1.75 microseconds: no whole one */
   r = tdwithin_tgeo_geo(p, mid, 0.25, false);
   check_periods("within between two microseconds", 1.0, p, r, 0, NULL, NULL);
-  free(r);
-  free(p); free(end); free(mid);
+  meos_free(r);
+  meos_free(p); meos_free(end); meos_free(mid);
   return;
 }
 
@@ -314,14 +314,14 @@ geodetic_microsecond_cases(void)
      * 2 and 3 */
     Temporal *r = tdwithin_tgeo_geo(p, end, arc[i] / 2.0, i == 1);
     check_periods(name[i][0], 1.0, p, r, 1, lo, hi);
-    free(r);
+    meos_free(r);
     /* Within a twelfth of the arc of its middle from 1.25 to 1.75
      * microseconds: no whole one */
     r = tdwithin_tgeo_geo(p, mid, arc[i] / 12.0, i == 1);
     check_periods(name[i][1], 1.0, p, r, 0, NULL, NULL);
-    free(r);
+    meos_free(r);
   }
-  free(p); free(end); free(mid);
+  meos_free(p); meos_free(end); meos_free(mid);
   return;
 }
 
@@ -352,7 +352,7 @@ within_cases(double s)
   r = tdwithin_tgeo_geo(point, seg, 1.25 * s, false);
   check_period("point within 5/4 of the segment", s, point, r, 8000000,
     12000000);
-  free(r);
+  meos_free(r);
 #if CBUFFER
   /* The disc of radius 1/4 along the same motion, where circular buffers
    * are built */
@@ -363,22 +363,22 @@ within_cases(double s)
   r = tdwithin_tcbuffer_geo(disc, seg, s);
   check_period("disc within 1 of the segment", s, disc, r, 8000000,
     12000000);
-  free(r);
-  free(disc);
+  meos_free(r);
+  meos_free(disc);
 #endif
   r = tdwithin_tgeo_geo(point, end, s, false);
   check_period("point grazing the end of a segment", s, point, r, 14000000,
     14000000);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(point, square, 0.25 * s, false);
   check_period("point through the square", s, point, r, 8750000, 11250000);
-  free(r);
+  meos_free(r);
   r = tdwithin_tgeo_geo(leaving, square, 0.25 * s, false);
   check_period("point leaving the square", s, leaving, r, 0, 1250000);
-  free(r);
+  meos_free(r);
 
-  free(point); free(leaving);
-  free(seg); free(end); free(square);
+  meos_free(point); meos_free(leaving);
+  meos_free(seg); meos_free(end); meos_free(square);
   return;
 }
 

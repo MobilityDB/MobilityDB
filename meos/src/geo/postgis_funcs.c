@@ -11948,6 +11948,16 @@ geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
   return geog_locate_covers(geog_poly_locate_in(poly, &box, &grown, &q)) == 1;
 }
 
+/* The size in bytes of the block of a cover (#geog_poly_cover_make_box), but
+ * for the closing vertex of each ring, which only the block has room for */
+static size_t
+geog_poly_cover_size(const GeogPolyCover *pc)
+{
+  size_t n = (size_t) pc->start[pc->nrings];
+  return sizeof(GeogPolyCover) + n * (10 * sizeof(double) + sizeof(POINT2D) +
+    1) + ((size_t) pc->nrings + 1) * sizeof(int);
+}
+
 /* The release of a cover an entry of the relate cache keeps */
 static void
 geog_poly_cover_release(void *pc)
@@ -12097,7 +12107,8 @@ geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
       pc = geog_poly_cover_make_box(poly, &box, &grown);
       meos_memory_switch(previous);
       if (pc)
-        relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
+        relate_ctx_keep_cover(ent, pc, geog_poly_cover_size(pc),
+          geog_poly_cover_release);
     }
     if (pc)
       result = geog_poly_locate_at(pc, &q);

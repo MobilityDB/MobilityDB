@@ -305,8 +305,8 @@ free_stringlist(_stringlist **listhead)
     return;
   if ((*listhead)->next)
     free_stringlist(&((*listhead)->next));
-  free((*listhead)->str);
-  free(*listhead);
+  pfree((*listhead)->str);
+  pfree(*listhead);
   *listhead = NULL;
 }
 
@@ -324,7 +324,7 @@ split_to_stringlist(const char *s, const char *delim, _stringlist **listhead)
     add_stringlist_item(listhead, token);
     token = strtok(NULL, delim);
   }
-  free(sc);
+  pfree(sc);
 }
 
 /***************************************************************************
@@ -667,9 +667,10 @@ extern void meos_initialize_raster(void);
 void
 meos_initialize(void)
 {
-  /* The allocator stays the one the program installs before this call, the
-   * C library's by default, so every block MEOS holds comes from it */
-  meos_initialize_error_handler(NULL);
+  /* The allocator and the error handler stay the ones the program installs
+   * before this call, the C library's allocator and the default handler when
+   * it installs none, so every block MEOS holds comes from that allocator and
+   * every message it raises reaches that handler */
   /* Route liblwgeom's allocations and messages through MEOS, symmetric with
    * the PG backend's mobilitydb_init. liblwgeom builds the geometries MEOS
    * answers, which the caller frees with meos_free, and MEOS frees with pfree

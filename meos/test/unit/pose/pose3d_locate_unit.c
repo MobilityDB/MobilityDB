@@ -122,8 +122,8 @@ check_turn(double angle, const char *name)
   snprintf(msg, sizeof(msg), "%s: tpose: the quaternion off the plane is no "
     "value it takes", name);
   check(ever_eq_tpose_pose(seq, off) == 0, msg);
-  free(seq); free(inst[0]); free(inst[1]);
-  free(start); free(end); free(half); free(off); free(past);
+  meos_free(seq); meos_free(inst[0]); meos_free(inst[1]);
+  meos_free(start); meos_free(end); meos_free(half); meos_free(off); meos_free(past);
 }
 
 int
@@ -149,7 +149,7 @@ main(void)
     "half the turn lies on the segment at 1/2");
   check(locate_at(h0, h1, hquarter) < 0, "half turn: the same "
     "quaternion a quarter of the way lies on no segment");
-  free(h0); free(h1); free(hmid); free(hquarter);
+  meos_free(h0); meos_free(h1); meos_free(hmid); meos_free(hquarter);
   printf("%d/%d checks passed\n", checks - failures, checks);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

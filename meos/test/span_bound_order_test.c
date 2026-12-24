@@ -97,7 +97,7 @@ int main(void)
         printf("FAILED: span_upper_cmp(%s, %s) %d, span_cmp %d\n",
           span_out(ua, 1, &sz), span_out(ub, 1, &sz), got, want);
       }
-      free(la); free(lb); free(ua); free(ub);
+      meos_free(la); meos_free(lb); meos_free(ua); meos_free(ub);
     }
   meos_finalize();
   printf("span_bound_order_test: %d cases, %d failed\n", cases, failed);

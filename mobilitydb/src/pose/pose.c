@@ -886,6 +886,7 @@ PG_FUNCTION_INFO_V1(Posearr_round);
  * @brief Return an array of poses with the precision of the values set to a
  * number of decimal places
  * @sqlfn round()
+ * @altsqlfn poseRound()
  */
 Datum
 Posearr_round(PG_FUNCTION_ARGS)

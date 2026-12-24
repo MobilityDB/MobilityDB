@@ -133,7 +133,7 @@ make_tbox(int vlo, int vspan)
   Span *v = floatspan_make(vlo / 10.0, (vlo + vspan) / 10.0, true, false);
   Span *t = constant_period();
   TBox *box = tbox_make(v, t);
-  free(v); free(t);
+  meos_free(v); meos_free(t);
   return box;
 }
 
@@ -198,7 +198,7 @@ test_answers(SPTreeKind kind, const char *kindname, TBox **boxes,
         (ngrown && memcmp(l, g, sizeof(int64) * (size_t) ngrown) != 0))
       disagree++;
     total_hits += nwant;
-    free(want); free(l); free(g); free(query);
+    free(want); free(l); free(g); meos_free(query);
   }
   if (wrong)
   {
@@ -259,7 +259,7 @@ test_answers(SPTreeKind kind, const char *kindname, TBox **boxes,
     }
   }
 
-  free(got); free(whole); free(flat);
+  free(got); meos_free(whole); free(flat);
   sptree_free(grown);
   sptree_free(loaded);
   return failures;
@@ -350,7 +350,7 @@ test_contract(SPTreeKind kind, const char *kindname, TBox **boxes,
   }
   free(m);
 
-  free(whole); free(flat);
+  meos_free(whole); free(flat);
   sptree_free(empty);
   sptree_free(single);
   sptree_free(rebuilt);
@@ -386,7 +386,7 @@ test_stbox(SPTreeKind kind, const char *kindname)
       x, y, x + 20, y + 20);
     STBox *box = stbox_in(buf);
     memcpy(&boxes[i], box, sizeof(STBox));
-    free(box);
+    meos_free(box);
     ids[i] = (int64) i + ID_BASE;
   }
 
@@ -422,7 +422,7 @@ test_stbox(SPTreeKind kind, const char *kindname)
         (nwant && memcmp(got, want, sizeof(int64) * (size_t) nwant) != 0))
       wrong++;
     total_hits += nwant;
-    free(got); free(want); free(query);
+    free(got); free(want); meos_free(query);
   }
   if (wrong)
   {
@@ -493,13 +493,13 @@ main(void)
         kindnames[k], NUM_BOXES, nchain);
       failures++;
     }
-    free(c); free(whole); free(flat);
+    free(c); meos_free(whole); free(flat);
     sptree_free(chain);
   }
 
   for (int i = 0; i < NUM_BOXES; i++)
   {
-    free(shuffled[i]); free(ordered[i]); free(tied[i]);
+    meos_free(shuffled[i]); meos_free(ordered[i]); meos_free(tied[i]);
   }
   free(shuffled); free(ordered); free(tied); free(ids);
 

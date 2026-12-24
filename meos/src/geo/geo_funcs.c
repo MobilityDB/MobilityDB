@@ -19965,6 +19965,22 @@ enum
 } MEOS_SEG_INTER_TYPE;
 
 /**
+ * @brief Set the range two closed intervals share, each given by its two
+ * ends in either order; it is empty where @p lo exceeds @p hi
+ * @param[in] a1,a2 Ends of the first interval
+ * @param[in] b1,b2 Ends of the second interval
+ * @param[out] lo,hi The shared range
+ */
+static inline void
+seg_range_overlap(double a1, double a2, double b1, double b2, double *lo,
+  double *hi)
+{
+  *lo = Max(Min(a1, a2), Min(b1, b2));
+  *hi = Min(Max(a1, a2), Max(b1, b2));
+  return;
+}
+
+/**
  * @brief Find the *unique* intersection point @p p between two closed
  * collinear segments @p ab and @p cd
  * @details Return @p p and a @p MEOS_SEG_INTER_TYPE value.
@@ -19978,10 +19994,9 @@ parseg2d_intersection(const POINT2D *a, const POINT2D *b, const POINT2D *c,
   const POINT2D *d, POINT2D *p)
 {
   /* Compute the intersection of the bounding boxes */
-  double xmin = Max(Min(a->x, b->x), Min(c->x, d->x));
-  double xmax = Min(Max(a->x, b->x), Max(c->x, d->x));
-  double ymin = Max(Min(a->y, b->y), Min(c->y, d->y));
-  double ymax = Min(Max(a->y, b->y), Max(c->y, d->y));
+  double xmin, xmax, ymin, ymax;
+  seg_range_overlap(a->x, b->x, c->x, d->x, &xmin, &xmax);
+  seg_range_overlap(a->y, b->y, c->y, d->y, &ymin, &ymax);
   /* If the intersection of the bounding boxes is not a point */
   if (xmin < xmax || ymin < ymax )
     return MEOS_SEG_OVERLAP;
@@ -25545,6 +25560,19 @@ edge_index_make(Edge **edges, int nedges)
 }
 
 /**
+ * @brief Return the size in bytes of an index over the boxes of an edge array
+ */
+size_t
+edge_index_size(const EdgeIndex *index)
+{
+  assert(index);
+  /* Each edge stands once along each axis, with the side of its box unless it
+   * is kept apart */
+  return sizeof(EdgeIndex) + 2 * (size_t) index->nedges * sizeof(uint32_t) +
+    ((size_t) index->nbyy + (size_t) index->nbyx) * sizeof(double);
+}
+
+/**
  * @brief Release an index over the boxes of an edge array
  */
 void
@@ -26012,12 +26040,9 @@ static MeosArray *relate_extract_edges(const LWGEOM *geom);
 static bool relate_reads_union(const LWGEOM *geom);
 static MeosArray *relate_union_edges(const LWGEOM *geom, MeosArray *all);
 static bool relate_area_boundary_edge(const Edge *e);
-static void relate_area_edge_point(const Edge *e, double t, double *x,
-  double *y);
-static double relate_area_edge_parameter(const Edge *e, double x, double y);
-static void relate_area_add_parameter(double t, double *params, int *nparams,
+static void relate_add_parameter(double t, double *params, int *nparams,
   int maxparams);
-static int relate_area_parameter_cmp(const void *a, const void *b);
+static int relate_parameter_cmp(const void *a, const void *b);
 static int relate_segarc_points(const Edge *seg, const Edge *arc,
   double ix[2], double iy[2]);
 static bool relate_arc_ends_defined(const Edge *e);
@@ -26026,6 +26051,8 @@ static int relate_area_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2], bool *overlap);
 static bool relate_point_on_edge(double x, double y, const Edge *e,
   bool vertex);
+static void relate_input_segment(double x1, double y1, double x2, double y2,
+  Edge *out);
 
 /**
  * @brief One operand of a relationship, together with the edges it draws
@@ -26447,6 +26474,21 @@ relate_dimension(const LWGEOM *geom)
  *****************************************************************************/
 
 /**
+ * @brief Return how far from a coordinate another one can stand and still
+ * compare equal to it, as #relate_points_equal compares
+ * @details An input vertex equals only itself; a constructed coordinate
+ * equals no other farther than twice its rounding, the first bound
+ * #relate_same_coordinate refuses past
+ * @param[in] c Coordinate
+ * @param[in] vertex True if the coordinate is one of an input vertex
+ */
+static inline double
+relate_same_coordinate_reach(double c, bool vertex)
+{
+  return vertex ? 0.0 : 2.0 * coordinate_rounding(c, c);
+}
+
+/**
  * @brief Return true if two coordinates of constructed points differ by at
  * most #coordinate_rounding
  * @details That rounding grows with the larger magnitude, which is at most the
@@ -26460,10 +26502,10 @@ static inline bool
 relate_same_coordinate(double c1, double c2)
 {
   double d = fabs(c1 - c2);
-  double r1 = coordinate_rounding(c1, c1);
-  if (d > 2.0 * r1)
+  double reach = relate_same_coordinate_reach(c1, false);
+  if (d > reach)
     return false;
-  if (d <= r1)
+  if (d <= 0.5 * reach)
     return true;
   return d <= coordinate_rounding(c1, c2);
 }
@@ -26630,12 +26672,111 @@ relate_linear_ends_sort(RelateLinearEnds *ends)
 }
 
 /**
+ * @brief Return the first of the sorted endpoints of a linear geometry whose
+ * x is not below a value, sorting them on the first question
+ * @param[in] ends Endpoints
+ * @param[in] x Least x asked
+ */
+static int
+relate_linear_ends_from(RelateLinearEnds *ends, double x)
+{
+  if (! ends->points)
+    relate_linear_ends_sort(ends);
+  int lo = 0, hi = ends->count;
+  while (lo < hi)
+  {
+    int mid = lo + (hi - lo) / 2;
+    if (ends->points[mid].x < x)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * @brief Return an edge as the input curve it lies on
+ * @details A segment is read as its input segment (#relate_input_segment),
+ * the one a cut piece lies on, whose ends are input vertices; an arc reads its
+ * circle on its input points whatever piece of it the edge is
+ * (#point_on_arc_circle)
+ * @param[in] e Edge
+ * @param[out] buf Storage for the input segment of a segment
+ */
+static const Edge *
+relate_input_edge(const Edge *e, Edge *buf)
+{
+  if (e->etype != EDGE_LINESEG && e->etype != EDGE_POLYSEG)
+    return e;
+  if (e->cut)
+    relate_input_segment(e->sx, e->sy, e->ex, e->ey, buf);
+  else
+    relate_input_segment(e->x1, e->y1, e->x2, e->y2, buf);
+  return buf;
+}
+
+/**
+ * @brief Return true if the input vertex (px, py) is the point @p xy and lies
+ * on the input curves given
+ * @details The point is compared as #relate_points_equal compares, exactly
+ * for an input vertex. Two curves meet at an input vertex exactly where it
+ * lies on both, a question on its own coordinates (#relate_point_on_edge).
+ * Two segments meet at one point at most, so that is the answer; an arc and
+ * another curve meet at two, and their constructed meeting @p xy is the
+ * vertex where it is the one next to it. Read on the rounded meeting alone, a
+ * crossing a hair from the end of a curve is taken for its end, and the
+ * curves then share neither the crossing nor the end
+ * @param[in] xy Coordinates of the point, or NULL for the one meeting of two
+ * segments
+ * @param[in] vertex True if @p xy is an input vertex
+ * @param[in] px,py Coordinates of the input vertex
+ * @param[in] a,b Input curves (#relate_input_edge) it must lie on, or NULL
+ */
+static bool
+relate_meeting_is_vertex(const double *xy, bool vertex, double px, double py,
+  const Edge *a, const Edge *b)
+{
+  return (! xy || relate_points_equal(xy[0], xy[1], px, py, vertex)) &&
+    (! a || relate_point_on_edge(px, py, a, true)) &&
+    (! b || relate_point_on_edge(px, py, b, true));
+}
+
+/**
+ * @brief Return true if an odd number of the sorted endpoints of a linear
+ * geometry pass #relate_meeting_is_vertex
+ * @details The endpoints asked are those that can pass: the ones as far from
+ * the point @p xy as the comparison admits (#relate_same_coordinate_reach),
+ * or, with no point, the ones over the x range given
+ * @param[in] ends Sorted endpoints
+ * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
+ * @param[in] xmin,xmax The x range where @p xy is NULL
+ */
+static bool
+relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
+  const Edge *a, const Edge *b, double xmin, double xmax)
+{
+  if (xy)
+  {
+    double reach = relate_same_coordinate_reach(xy[0], vertex);
+    xmin = xy[0] - reach;
+    xmax = xy[0] + reach;
+  }
+  int count = 0;
+  for (int i = relate_linear_ends_from(ends, xmin);
+       i < ends->count && ends->points[i].x <= xmax; i++)
+    if (relate_meeting_is_vertex(xy, vertex, ends->points[i].x,
+          ends->points[i].y, a, b))
+      count++;
+  return (count & 1) != 0;
+}
+
+/**
  * @brief Return true if a point is on the Mod-2 boundary of a linear geometry,
  * read from its sorted endpoints
  * @details The answer is the one #relate_point_on_linear_boundary gives: the
- * endpoints the point equals are counted, exactly for an input vertex and
- * within the MEOS tolerance on each coordinate for a constructed point, and
- * those endpoints lie in the run of x values the tolerance admits
+ * endpoints the point equals (#relate_points_equal) are counted, and those
+ * endpoints lie in the run of x values that comparison admits
+ * (#relate_same_coordinate_reach)
  * @param[in] ends Sorted endpoints
  * @param[in] x,y Coordinates of the point
  * @param[in] vertex True if the point is an input vertex
@@ -26644,24 +26785,37 @@ static bool
 relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
   bool vertex)
 {
-  if (! ends->points)
-    relate_linear_ends_sort(ends);
-  double tol = vertex ? 0.0 : MEOS_GEOM_TOLERANCE;
-  int lo = 0, hi = ends->count;
-  while (lo < hi)
-  {
-    int mid = lo + (hi - lo) / 2;
-    if (ends->points[mid].x < x - tol)
-      lo = mid + 1;
-    else
-      hi = mid;
-  }
-  int count = 0;
-  for (int i = lo; i < ends->count && ends->points[i].x <= x + tol; i++)
-    if (relate_points_equal(x, y, ends->points[i].x, ends->points[i].y,
-          vertex))
-      count++;
-  return (count & 1) != 0;
+  const double xy[2] = {x, y};
+  return relate_linear_ends_odd(ends, xy, vertex, NULL, NULL, 0.0, 0.0);
+}
+
+/**
+ * @brief Classify the point where an edge of a linear geometry meets a
+ * boundary edge of an area with respect to the complete linear geometry
+ * @details The point is in the boundary where an odd number of the ends of
+ * the edges of the linear geometry are that meeting, a question on input
+ * vertices (#relate_meeting_is_vertex): the meeting is in general no pair of
+ * doubles, so it is not located by a rounded construction of it. The ends
+ * asked are the sorted ones within reach (#relate_linear_ends_odd): those
+ * the rounding of a constructed meeting admits, or for two segments those
+ * over the x range both cover
+ * @param[in] xy Coordinates of the constructed meeting, or NULL where the
+ * two edges are segments, which meet at one point
+ * @param[in] line,boundary Edges that meet there
+ * @param[in] ends Sorted ends of the linear geometry
+ * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
+ */
+static int
+relate_meeting_in_linear(const double *xy, const Edge *line,
+  const Edge *boundary, RelateLinearEnds *ends)
+{
+  Edge bufl, bufb;
+  const Edge *la = relate_input_edge(line, &bufl);
+  const Edge *lb = relate_input_edge(boundary, &bufb);
+  /* Two segments meet at one point, over the x range both cover */
+  double xmin, xmax;
+  seg_range_overlap(la->x1, la->x2, lb->x1, lb->x2, &xmin, &xmax);
+  return relate_linear_ends_odd(ends, xy, false, la, lb, xmin, xmax) ? 1 : 0;
 }
 
 /**
@@ -26674,10 +26828,10 @@ relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
  * point part of the geometry boundary. Endpoint parity is evaluated over the
  * complete linear geometry.
  *
- * Whether an input vertex lies on a straight edge is a question on three
- * input vertices, decided exactly (#point_on_segment_exact); a constructed
- * point is rounded and is located within the tolerance its coordinates call
- * for (#point_on_segment)
+ * Whether a point lies on an edge is read as #relate_point_on_edge reads it:
+ * an input vertex lies on a segment or an arc exactly where its coordinates
+ * say so, and a constructed point is rounded and is located within the
+ * tolerance its coordinates call for
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edges of the linear geometry
  * @param[in] vertex True if the point is an input vertex rather than a point
@@ -26693,13 +26847,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
     const Edge *e = edges[i];
     if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
       continue;
-    bool on = false;
-    if (e->etype == EDGE_LINESEG)
-      on = vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
-        point_on_segment(x, y, e->x1, e->y1, e->x2, e->y2);
-    else if (e->etype == EDGE_LINEARC)
-      on = point_on_arc(x, y, e);
-    if (on)
+    if (relate_point_on_edge(x, y, e, vertex))
     {
       found = true;
       break;
@@ -26712,6 +26860,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
     return 1;
   return 0;
 }
+
 
 /**
  * @brief Return the points of a point geometry
@@ -27143,28 +27292,29 @@ relate_edge_point(const Edge *e, double t, double *x, double *y)
 }
 
 /**
- * @brief Add an intersection parameter to an array
+ * @brief Add the parameter of a point where an edge is met to the cuts of
+ * that edge
+ * @details The point lies on the edge, so a parameter rounded past an end
+ * stands at that end. A parameter already held is the same cut, as where two
+ * boundary edges meet the edge at the vertex they share, and is added once;
+ * any other parameter, however near, is a cut of its own, the stretch
+ * between the two a piece of the edge
  */
 static void
 relate_add_parameter(double t, double *params, int *nparams, int maxparams)
 {
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
   if (t < 0.0)
     t = 0.0;
   if (t > 1.0)
     t = 1.0;
-
-  /* Avoid inserting the same intersection several times. This is
-   * particularly important at polygon vertices where two boundary
-   * edges meet. */
   for (int i = 0; i < *nparams; i++)
   {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
+    if (params[i] == t)
       return;
   }
   if (*nparams < maxparams)
     params[(*nparams)++] = t;
+  return;
 }
 
 /**
@@ -27560,11 +27710,9 @@ relate_segments_intersect(const Edge *a, const Edge *b)
   if (! a->cut && ! b->cut)
     return linesegm_intersect(a->x1, a->y1, a->x2, a->y2, b->x1, b->y1,
       b->x2, b->y2);
-  Edge la, lb;
-  relate_input_segment(a->cut ? a->sx : a->x1, a->cut ? a->sy : a->y1,
-    a->cut ? a->ex : a->x2, a->cut ? a->ey : a->y2, &la);
-  relate_input_segment(b->cut ? b->sx : b->x1, b->cut ? b->sy : b->y1,
-    b->cut ? b->ex : b->x2, b->cut ? b->ey : b->y2, &lb);
+  Edge bufa, bufb;
+  const Edge la = *relate_input_edge(a, &bufa);
+  const Edge lb = *relate_input_edge(b, &bufb);
   int oc = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
     lb.x1, lb.y1);
   int od = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
@@ -27644,52 +27792,6 @@ relate_segments_intersect(const Edge *a, const Edge *b)
 }
 
 /**
- * @brief Classify the point where a straight linear edge crosses a straight
- * boundary edge with respect to the complete linear geometry
- * @details The point is the one the two input segments determine
- * (#relate_segments_intersect), in general no pair of doubles, so it is not
- * located by a rounded construction of it. It lies on the linear geometry, on
- * @p line, and is in its boundary where an odd number of the endpoints
- * #relate_point_on_linear_boundary counts are that point. The two segments
- * meet at that one point, so an endpoint is that point exactly where it lies
- * on both input segments, a question on input vertices
- * (#point_on_segment_exact)
- * @param[in] line,boundary Edges whose input segments cross at one point
- * @param[in] edges,nedges Edges of the linear geometry
- * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
- */
-static int
-relate_crossing_in_linear(const Edge *line, const Edge *boundary,
-  Edge **edges, int nedges)
-{
-  Edge la, lb;
-  relate_input_segment(line->cut ? line->sx : line->x1,
-    line->cut ? line->sy : line->y1, line->cut ? line->ex : line->x2,
-    line->cut ? line->ey : line->y2, &la);
-  relate_input_segment(boundary->cut ? boundary->sx : boundary->x1,
-    boundary->cut ? boundary->sy : boundary->y1,
-    boundary->cut ? boundary->ex : boundary->x2,
-    boundary->cut ? boundary->ey : boundary->y2, &lb);
-  int count = 0;
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
-      continue;
-    if (! relate_edge_nonempty(e))
-      continue;
-    for (int k = 0; k < 2; k++)
-    {
-      double x = k == 0 ? e->x1 : e->x2, y = k == 0 ? e->y1 : e->y2;
-      if (point_on_segment_exact(x, y, la.x1, la.y1, la.x2, la.y2) &&
-          point_on_segment_exact(x, y, lb.x1, lb.y1, lb.x2, lb.y2))
-        count++;
-    }
-  }
-  return count & 1;
-}
-
-/**
  * @brief Process the intersection between one linear edge and one polygon
  * boundary edge
  * @details Updates the DE-9IM cells corresponding to the intersection between
@@ -27698,7 +27800,7 @@ relate_crossing_in_linear(const Edge *line, const Edge *boundary,
  */
 static void
 relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
-  Edge **all_lines, int nlines, MeosDE9IM *m, double *params, int *nparams,
+  RelateLinearEnds *ends, MeosDE9IM *m, double *params, int *nparams,
   int maxparams)
 {
   /* Line / Poly */
@@ -27718,7 +27820,7 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     }
 
     /* Point intersection */
-    if (relate_crossing_in_linear(line, boundary, all_lines, nlines) == 0)
+    if (relate_meeting_in_linear(NULL, line, boundary, ends) == 0)
       de9im_add(&m->ib, 0);
     else
       m->bb = 0;
@@ -27735,7 +27837,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     {
       double x = ix[i], y = iy[i];
       double t = relate_any_edge_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27755,7 +27858,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     {
       double x = ix[i], y = iy[i];
       double t = relate_arc_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27796,8 +27900,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
 
     for (int i = 0; i < n; i++)
     {
-      int lloc = relate_point_in_linear(ix[i], iy[i], all_lines, nlines,
-        false);
+      const double xy[2] = {ix[i], iy[i]};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27828,12 +27932,9 @@ static bool
 relate_line_piece_on_boundary(const Edge *line, double tm,
   const RelateEdges *ra)
 {
-  double lx1 = line->cut ? line->sx : line->x1;
-  double ly1 = line->cut ? line->sy : line->y1;
-  double lx2 = line->cut ? line->ex : line->x2;
-  double ly2 = line->cut ? line->ey : line->y2;
-  double dx = line->x2 - line->x1, dy = line->y2 - line->y1;
-  bool alongx = fabs(dx) >= fabs(dy);
+  Edge buf;
+  const Edge *in = relate_input_edge(line, &buf);
+  double lx1 = in->x1, ly1 = in->y1, lx2 = in->x2, ly2 = in->y2;
   for (int i = 0; i < ra->nedges; i++)
   {
     const Edge *b = ra->edges[i];
@@ -27842,8 +27943,8 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
     if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x1, b->y1) != 0 ||
         cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x2, b->y2) != 0)
       continue;
-    double t1 = alongx ? (b->x1 - line->x1) / dx : (b->y1 - line->y1) / dy;
-    double t2 = alongx ? (b->x2 - line->x1) / dx : (b->y2 - line->y1) / dy;
+    double t1 = relate_any_edge_parameter(line, b->x1, b->y1);
+    double t2 = relate_any_edge_parameter(line, b->x2, b->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -27866,8 +27967,6 @@ static void
 relate_linear_area_interval(const Edge *line, double t0, double t1,
   const RelateEdges *ra, MeosDE9IM *m)
 {
-  if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-    return;
   double tm = (t0 + t1) * 0.5;
   double x, y;
   relate_edge_point(line, tm, &x, &y);
@@ -27994,19 +28093,19 @@ relate_intervals_cover(RelateInterval *intervals, int count)
     return false;
   qsort(intervals, (size_t) count, sizeof(RelateInterval),
     relate_interval_cmp);
-  if (intervals[0].t0 > MEOS_GEOM_TOLERANCE)
+  if (intervals[0].t0 > 0.0)
     return false;
   double reach = intervals[0].t1;
   for (int i = 1; i < count; i++)
   {
-    if (reach >= 1.0 - MEOS_GEOM_TOLERANCE)
+    if (reach >= 1.0)
       break;
-    if (intervals[i].t0 > reach + MEOS_GEOM_TOLERANCE)
+    if (intervals[i].t0 > reach)
       return false;
     if (intervals[i].t1 > reach)
       reach = intervals[i].t1;
   }
-  return reach >= 1.0 - MEOS_GEOM_TOLERANCE;
+  return reach >= 1.0;
 }
 
 /**
@@ -28301,15 +28400,19 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
         continue;
       }
       int np = relate_linear_edge_points(a, b, points);
+      Edge bufa, bufb;
+      const Edge *ia = relate_input_edge(a, &bufa);
+      const Edge *ib = relate_input_edge(b, &bufb);
       for (int k = 0; k < np; k++)
       {
         bool on_b1 = false, on_b2 = false;
+        const double xy[2] = {points[k].x, points[k].y};
         for (int p = 0; p < nb1 && ! on_b1; p++)
-          on_b1 = relate_same_point(points[k].x, points[k].y, b1[p].x,
-            b1[p].y);
+          on_b1 = relate_meeting_is_vertex(xy, false, b1[p].x, b1[p].y, ia,
+            ib);
         for (int p = 0; p < nb2 && ! on_b2; p++)
-          on_b2 = relate_same_point(points[k].x, points[k].y, b2[p].x,
-            b2[p].y);
+          on_b2 = relate_meeting_is_vertex(xy, false, b2[p].x, b2[p].y, ia,
+            ib);
         if (! on_b1 && ! on_b2)
           de9im_add(&m->ii, 0);
       }
@@ -28405,7 +28508,7 @@ relate_linear_area_stop(const MeosDE9IM *m, int want, const RelateQuery *q,
  * boundary edge exactly where the two lie on one line, a sign of cross
  * products of input coordinates (#cross_product_sign), and the piece lies
  * between its ends: the boundary is split at the parameters of those ends
- * (#relate_area_edge_parameter), so the parameter @p tm of the middle of a
+ * (#relate_any_edge_parameter), so the parameter @p tm of the middle of a
  * piece lies within that stretch or outside it, read on the same doubles. A
  * circular linear edge is read at the middle of the piece within its band
  * (#point_on_arc)
@@ -28417,17 +28520,16 @@ static bool
 relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
   int nlines)
 {
-  double bx1 = boundary->cut ? boundary->sx : boundary->x1;
-  double by1 = boundary->cut ? boundary->sy : boundary->y1;
-  double bx2 = boundary->cut ? boundary->ex : boundary->x2;
-  double by2 = boundary->cut ? boundary->ey : boundary->y2;
+  Edge buf;
+  const Edge *in = relate_input_edge(boundary, &buf);
+  double bx1 = in->x1, by1 = in->y1, bx2 = in->x2, by2 = in->y2;
   for (int i = 0; i < nlines; i++)
   {
     const Edge *e = lines[i];
     if (e->etype == EDGE_LINEARC)
     {
       double x, y;
-      relate_area_edge_point(boundary, tm, &x, &y);
+      relate_edge_point(boundary, tm, &x, &y);
       if (point_on_arc(x, y, e))
         return true;
       continue;
@@ -28437,8 +28539,8 @@ relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
     if (cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x1, e->y1) != 0 ||
         cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x2, e->y2) != 0)
       continue;
-    double t1 = relate_area_edge_parameter(boundary, e->x1, e->y1);
-    double t2 = relate_area_edge_parameter(boundary, e->x2, e->y2);
+    double t1 = relate_any_edge_parameter(boundary, e->x1, e->y1);
+    double t2 = relate_any_edge_parameter(boundary, e->x2, e->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -28548,33 +28650,24 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         int n = relate_area_edge_intersection(boundary, &le, ix, iy,
           &overlap);
         for (int k = 0; k < n; k++)
-          relate_area_add_parameter(relate_area_edge_parameter(boundary,
+          relate_add_parameter(relate_any_edge_parameter(boundary,
             ix[k], iy[k]), bparams, &nbparams, maxbparams);
         /* A linear edge running along the boundary edge ends somewhere on
          * it, and the boundary is split there as well; an end that is an
-         * input vertex lies on a straight boundary edge exactly where it
-         * lies on it (#point_on_segment_exact) */
+         * input vertex lies on a straight or curved boundary edge exactly
+         * where it lies on it (#relate_point_on_edge) */
         for (int endpoint = 0; endpoint < 2; endpoint++)
         {
           double x = endpoint == 0 ? line->x1 : line->x2;
           double y = endpoint == 0 ? line->y1 : line->y2;
-          bool on = boundary->etype == EDGE_POLYARC ?
-            point_on_arc(x, y, boundary) :
-            (line->cut ?
-              point_on_segment(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2) :
-              point_on_segment_exact(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2));
-          if (on)
-            relate_area_add_parameter(relate_area_edge_parameter(boundary, x,
+          if (relate_point_on_edge(x, y, boundary, ! line->cut))
+            relate_add_parameter(relate_any_edge_parameter(boundary, x,
               y), bparams, &nbparams, maxbparams);
         }
       }
-      qsort(bparams, nbparams, sizeof(double), relate_area_parameter_cmp);
+      qsort(bparams, nbparams, sizeof(double), relate_parameter_cmp);
       for (int k = 0; k < nbparams - 1; k++)
       {
-        if (bparams[k + 1] - bparams[k] <= MEOS_GEOM_TOLERANCE)
-          continue;
         double tm = (bparams[k] + bparams[k + 1]) * 0.5;
         if (boundary->etype == EDGE_POLYSEG)
         {
@@ -28594,7 +28687,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           cocircular = lines[i]->etype == EDGE_LINEARC &&
             arc_same_circle(boundary, lines[i]);
         double x, y;
-        relate_area_edge_point(boundary, tm, &x, &y);
+        relate_edge_point(boundary, tm, &x, &y);
         if (! cocircular || relate_point_in_linear(x, y, lines, nl, false) == 2)
         {
           m->eb = 1;
@@ -28659,7 +28752,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[INDEX_RESULT_ID_N(candidates, c)];
         if (boundary->etype != EDGE_POLYSEG)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
@@ -28670,25 +28763,15 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[j];
         if (boundary->etype != EDGE_POLYSEG && boundary->etype != EDGE_POLYARC)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
 
-    /* Sort and remove duplicate parameters. */
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
-    int nuniq = 0;
-    for (int j = 0; j < nparams; j++)
-    {
-      if (nuniq == 0 || fabs(params[j] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-      {
-        params[nuniq++] = params[j];
-      }
-    }
-
     /* Classify every open portion between consecutive boundary
-     * intersections. */
-    for (int j = 0; j < nuniq - 1; j++)
+     * intersections, the cuts held once each (#relate_add_parameter) */
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+    for (int j = 0; j < nparams - 1; j++)
     {
       relate_linear_area_interval(line, params[j], params[j + 1], &ra, m);
     }
@@ -28936,94 +29019,6 @@ relate_area_edges_cross(const Edge *e1, const Edge *e2)
       return arcarc_cross(e1, e2);
   }
   return false;
-}
-
-/**
- * @brief Compute a point on an areal boundary edge
- * @details 
- *   t = 0 -> first endpoint
- *   t = 1 -> second endpoint
- * Circular arcs are evaluated exactly.
- */
-static void
-relate_area_edge_point(const Edge *e, double t, double *x, double *y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    *x = e->x1 + t * (e->x2 - e->x1);
-    *y = e->y1 + t * (e->y2 - e->y1);
-    return;
-  }
-
-  /* Circular polygon boundary */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
-  double theta = e->ccw ?
-    e->theta0 + t * sweep :
-    e->theta0 - t * sweep;
-  *x = e->cx + e->radius * cos(theta);
-  *y = e->cy + e->radius * sin(theta);
-  return;
-}
-
-/**
- * @brief Return the parameter of a point on a polygon boundary edge
- * @details The parameter is read along the coordinate the edge advances most
- * along. The ends of a segment are input vertices, so it has no direction
- * exactly where they are equal, and any other segment, however short, gives
- * each point along it a parameter of its own
- */
-static double
-relate_area_edge_parameter(const Edge *e, double x, double y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    double dx = e->x2 - e->x1;
-    double dy = e->y2 - e->y1;
-    if (fabs(dx) >= fabs(dy))
-      return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
-    return (y - e->y1) / dy;
-  }
-  return relate_arc_parameter(e, x, y);
-}
-
-/**
- * @brief Add an intersection parameter to an array
- */
-static void
-relate_area_add_parameter(double t, double *params, int *nparams,
-  int maxparams)
-{
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
-  if (t < 0.0)
-    t = 0.0;
-  if (t > 1.0)
-    t = 1.0;
-  for (int i = 0; i < *nparams; i++)
-  {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
-      return;
-  }
-  if (*nparams < maxparams)
-    params[(*nparams)++] = t;
-  return;
-}
-
-/**
- * @brief Sort area-edge parameters
- */
-static int
-relate_area_parameter_cmp(const void *a, const void *b)
-{
-  const double da = *(const double *) a;
-  const double db = *(const double *) b;
-  if (da < db)
-    return -1;
-  if (da > db)
-    return 1;
-  return 0;
 }
 
 /**
@@ -29746,21 +29741,21 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
        * for the classification of the remaining portions. */
       if (relate_point_on_edge(oedge->x1, oedge->y1, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x1,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x1,
           oedge->y1), params, &nparams, maxparams);
       }
 
       if (relate_point_on_edge(oedge->x2, oedge->y2, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x2,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x2,
           oedge->y2), params, &nparams, maxparams);
       }
       /* Keep the stretch itself, not only its ends: a point of the edge inside
        * it lies ON the other boundary, and no parity test can say so */
       if (nshared < maxparams)
       {
-        double ta = relate_area_edge_parameter(edge, oedge->x1, oedge->y1);
-        double tb = relate_area_edge_parameter(edge, oedge->x2, oedge->y2);
+        double ta = relate_any_edge_parameter(edge, oedge->x1, oedge->y1);
+        double tb = relate_any_edge_parameter(edge, oedge->x2, oedge->y2);
         double lo = fmax(0.0, fmin(ta, tb));
         double hi = fmin(1.0, fmax(ta, tb));
         if (hi > lo)
@@ -29774,30 +29769,19 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
     }
     for (int k = 0; k < n; k++)
     {
-      double t = relate_area_edge_parameter(edge, ix[k], iy[k]);
-      relate_area_add_parameter(t, params, &nparams, maxparams);
+      double t = relate_any_edge_parameter(edge, ix[k], iy[k]);
+      relate_add_parameter(t, params, &nparams, maxparams);
     }
   }
 
-  qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
-  /* Remove duplicates */
-  int nuniq = 0;
-  for (int i = 0; i < nparams; i++)
+  /* Classify each open interval between consecutive cuts, held once each
+   * (#relate_add_parameter) */
+  qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+  for (int i = 0; i < nparams - 1; i++)
   {
-    if (nuniq == 0 || fabs(params[i] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-    {
-      params[nuniq++] = params[i];
-    }
-  }
-
-  /* Classify each open interval */
-  for (int i = 0; i < nuniq - 1; i++)
-  {
-    if (params[i + 1] - params[i] <= MEOS_GEOM_TOLERANCE)
-      continue;
     double t = (params[i] + params[i + 1]) * 0.5;
     double x, y;
-    relate_area_edge_point(edge, t, &x, &y);
+    relate_edge_point(edge, t, &x, &y);
     /* Every point at which this edge meets the other boundary is one of the
      * parameters it was split at, so the OPEN interval between two consecutive
      * ones touches that boundary nowhere -- unless the edge runs along it,
@@ -29961,7 +29945,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
       return false;
     /* Take the midpoint of the edge */
     double px, py;
-    relate_area_edge_point(e, 0.5, &px, &py);
+    relate_edge_point(e, 0.5, &px, &py);
     /* Estimate a local tangent, and read the size of the edge the witness
      * steps off: its length, or the length of the arc */
     double tx, ty, size;
@@ -30708,7 +30692,7 @@ relate_portion_inside_union(const Edge *e, double t, const RelateComp *comps,
   int ncomp)
 {
   double x, y;
-  relate_area_edge_point(e, t, &x, &y);
+  relate_edge_point(e, t, &x, &y);
   /* A portion is interior to the union only where components MEET: the point
    * lies on the boundary of the component it belongs to, so some OTHER
    * component has to cover a neighbourhood of it, and that component's extent
@@ -30765,8 +30749,8 @@ relate_same_portion(const Edge *a, const Edge *b)
      * circle is read as carry the same pair and bow to opposite sides, so a
      * portion is told from its complement by a point strictly inside it */
     double amx, amy, bmx, bmy;
-    relate_area_edge_point(a, 0.5, &amx, &amy);
-    relate_area_edge_point(b, 0.5, &bmx, &bmy);
+    relate_edge_point(a, 0.5, &amx, &amy);
+    relate_edge_point(b, 0.5, &bmx, &bmy);
     if (! relate_same_point(amx, amy, bmx, bmy))
       return false;
   }
@@ -31355,17 +31339,17 @@ typedef struct
 
 /**
  * @brief Sort the cuts of an edge by their parameter, as
- * #relate_area_parameter_cmp sorts the parameters
+ * #relate_parameter_cmp sorts the parameters
  */
 static int
 relate_cut_cmp(const void *a, const void *b)
 {
-  return relate_area_parameter_cmp(&((const RelateCut *) a)->t,
+  return relate_parameter_cmp(&((const RelateCut *) a)->t,
     &((const RelateCut *) b)->t);
 }
 
 /**
- * @brief Add a parameter to the cuts of an edge, as #relate_area_add_parameter
+ * @brief Add a parameter to the cuts of an edge, as #relate_add_parameter
  * adds it, recording what cuts the edge there where it is added
  */
 static void
@@ -31373,7 +31357,7 @@ relate_union_add_cut(double t, RelateCutKind kind, const Edge *by,
   double *params, RelateCut *cuts, int *nparams, int maxparams)
 {
   int n = *nparams;
-  relate_area_add_parameter(t, params, nparams, maxparams);
+  relate_add_parameter(t, params, nparams, maxparams);
   if (*nparams > n)
   {
     cuts[n].t = params[n];
@@ -31411,10 +31395,10 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
       piece->crosser[end][1] = cut->by->y1;
       piece->crosser[end][2] = cut->by->x2;
       piece->crosser[end][3] = cut->by->y2;
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
     case RELATE_CUT_ROUNDED:
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
   }
   return;
@@ -31536,11 +31520,11 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
          * is where the other one starts and ends, not the two points an
          * intersection reports for a pair that merely crosses */
         if (relate_point_on_edge(other->x1, other->y1, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x1,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x1,
             other->y1), RELATE_CUT_VERTEX1, other, params, cuts, &nparams,
             maxparams);
         if (relate_point_on_edge(other->x2, other->y2, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x2,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x2,
             other->y2), RELATE_CUT_VERTEX2, other, params, cuts, &nparams,
             maxparams);
         continue;
@@ -31551,7 +31535,7 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
         other->etype == EDGE_POLYSEG && ! other->cut) ?
         RELATE_CUT_CROSSING : RELATE_CUT_ROUNDED;
       for (int k = 0; k < n; k++)
-        relate_union_add_cut(relate_area_edge_parameter(e, ix[k], iy[k]),
+        relate_union_add_cut(relate_any_edge_parameter(e, ix[k], iy[k]),
           kind, other, params, cuts, &nparams, maxparams);
     }
     qsort(cuts, nparams, sizeof(RelateCut), relate_cut_cmp);
@@ -31559,8 +31543,6 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
     for (int k = 0; k < nparams - 1; k++)
     {
       double t0 = cuts[k].t, t1 = cuts[k + 1].t;
-      if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-        continue;
       if (relate_portion_inside_union(e, (t0 + t1) * 0.5, comps, ncomp))
         continue;
       /* The portion lies on the boundary of the union, so it is kept. An end
@@ -31799,11 +31781,11 @@ relate_stratum_iter(const LWGEOM *geom, int dim, LWGEOM **comps, int *ncomp)
 
 /**
  * @brief Return the parameter at which a point lies on an edge of any type
- * @details The area helpers read every edge that is not a straight boundary
- * as an arc, so a linear edge reaches them with no arc to read. A straight
- * edge is read as #relate_area_edge_parameter reads one: it has no direction
- * exactly where its ends are equal, and any other, however short, gives each
- * point along it a parameter of its own
+ * @details An arc, of an area or of a line, is read along its sweep
+ * (#relate_arc_parameter). A straight edge is read along the coordinate it
+ * advances most along: it has no direction exactly where its ends are equal,
+ * and any other, however short, gives each point along it a parameter of
+ * its own
  */
 static double
 relate_any_edge_parameter(const Edge *e, double x, double y)
@@ -31884,14 +31866,12 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
         double ix[2], iy[2];
         int nint = relate_any_edge_intersection(e, comps[c].edges[j], ix, iy);
         for (int k = 0; k < nint; k++)
-          relate_area_add_parameter(relate_any_edge_parameter(e, ix[k],
+          relate_add_parameter(relate_any_edge_parameter(e, ix[k],
             iy[k]), params, &nparams, maxparams);
       }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_in_area_union(x, y, comps, ncomp);
@@ -32795,25 +32775,23 @@ relate_edges_cover(const RelateEdges *r1, Edge **e2, int n2)
       double ix[2], iy[2];
       int nint = relate_any_edge_intersection(e, o, ix, iy);
       for (int k = 0; k < nint; k++)
-        relate_area_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
+        relate_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
           params, &nparams, maxparams);
       /* Where the two run along each other no isolated point is found, and
        * the stretch they share ends at an end of the other edge */
       if (o->etype != EDGE_POINT)
       {
         if (relate_point_on_edge(o->x1, o->y1, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
             params, &nparams, maxparams);
         if (relate_point_on_edge(o->x2, o->y2, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
             params, &nparams, maxparams);
       }
     }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_point_in_edges(x, y, r1, false);
@@ -33286,6 +33264,9 @@ typedef struct
                           the positions it covers, kept as the edges are
                           (#relate_ctx_keep_cover) */
   void (*cover_free)(void *);  /**< Its release */
+  size_t cover_size; /**< Its size in bytes */
+  size_t size;       /**< Bytes that the entry holds, as counted when it was
+                          last given back (#relate_ctx_entry_size) */
 } RelateCtxCacheEntry;
 
 /* Entries the cache holds. The working set of a walk is the DISTINCT
@@ -33298,6 +33279,13 @@ typedef struct
  * exactly the small-geometry corpora whose reuse is highest. */
 #define RELATE_CTX_CACHE_SIZE 256
 
+/* Bytes that the entries may hold together. The edges of a geometry take over
+ * 20 times as much memory as its serialized form, and those of the union of a
+ * collection come on top, so 256 detailed geometries could take gigabytes,
+ * which a connection would keep until it closes. This holds 256 polygons of
+ * 1,400 points each. */
+#define RELATE_CTX_CACHE_MEMORY ((size_t) 128 * 1024 * 1024)
+
 /* AN ENTRY IS FILLED BY THE SECOND QUESTION ABOUT A VALUE, NEVER THE FIRST.
  * What a kept reading saves is the readings of the calls that FOLLOW it, so a
  * value asked about once pays the copy, the reading and the entry for nothing,
@@ -33307,8 +33295,9 @@ typedef struct
  * record a value the FIRST time it is asked about and admit it the next, so
  * such a walk fills no entry and scans none, while a value that comes back is
  * kept as it is without them, one question later. The table is read at the
- * signature itself, so it costs one slot whatever it holds */
-#define RELATE_CTX_SEEN 4096
+ * slot of the signature, so it costs one slot whatever it holds */
+#define RELATE_CTX_SEEN_BITS 12
+#define RELATE_CTX_SEEN (1 << RELATE_CTX_SEEN_BITS)
 
 /**
  * @brief A value the cache has been asked about, and the entry holding it
@@ -33331,10 +33320,16 @@ typedef struct
   /* The geometries the cache holds, keyed by their SERIALIZED value, so a hit
    * is decided without reading anything out of them */
   RelateCtxCacheEntry entries[RELATE_CTX_CACHE_SIZE];
-  uint32_t count;
-  /* The entry a full cache gives way at next, which walks round the entries so
-   * that admitting a value costs one of them rather than a pass over all */
+  /* The entry a value is filled into next, which walks round the entries so
+   * that admitting a value costs one of them rather than a pass over all. The
+   * oldest entries are the first ones after it */
   uint32_t next;
+  /* Bytes that the entries hold */
+  size_t size;
+  /* The two entries given back last, which hold the geometries of the last
+   * question. They are never dropped: a query often asks about the same
+   * geometry on every row, and that one may be larger than the limit */
+  const RelateCtxCacheEntry *last[2];
   /* Where a value is looked up and where it is admitted from */
   RelateCtxSeen seen[RELATE_CTX_SEEN];
 } RelateCtxCache;
@@ -33401,6 +33396,17 @@ relate_ctx_signature(const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Return the slot of a signature
+ * @details The low bits of a signature are the same for many geometries whose
+ * coordinates are round numbers, so they cannot serve as the slot
+ */
+static inline uint32_t
+relate_ctx_slot(uint64_t sig)
+{
+  return (uint32_t) MEOS_CACHE_SLOT(sig, RELATE_CTX_SEEN_BITS);
+}
+
+/**
  * @brief Return the entry holding a value, where the cache holds it
  * @details The slot the signature names says which entry to ask, so the
  * question costs one slot and one comparison of the value against that entry.
@@ -33416,7 +33422,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 {
   if (! cache)
     return NULL;
-  const RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  const RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig != sig || slot->at < 0)
     return NULL;
   RelateCtxCacheEntry *e = &cache->entries[slot->at];
@@ -33438,7 +33444,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 static bool
 relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 {
-  RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig == sig)
     return true;
   slot->sig = sig;
@@ -33447,24 +33453,31 @@ relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 }
 
 /**
- * @brief Return the entry a value is filled into, or NULL where every one of
- * them is being read
- * @details An empty entry is taken while the cache has one. Once it is full
- * the entries give way in turn, each admission costing the one the turn
- * reaches rather than a pass over all of them; an entry a call is READING is
- * never displaced, and the turn moves on to the next
+ * @brief Return true if an entry may be dropped: no call is reading it, and it
+ * does not hold a geometry of the last question
+ */
+static inline bool
+relate_ctx_droppable(const RelateCtxCache *cache, const RelateCtxCacheEntry *e)
+{
+  return ! e->busy && e != cache->last[0] && e != cache->last[1];
+}
+
+/**
+ * @brief Return the entry a value is filled into, or NULL where none of them
+ * may be dropped
+ * @details The entries give way in turn, each admission costing the one the
+ * turn reaches rather than a pass over all of them. Where that one may not be
+ * dropped (#relate_ctx_droppable), the turn moves on to the next
  * @param[in] cache Cache of the geometries asked about
  */
 static RelateCtxCacheEntry *
 relate_ctx_victim(RelateCtxCache *cache)
 {
-  if (cache->count < RELATE_CTX_CACHE_SIZE)
-    return &cache->entries[cache->count++];
   for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
   {
     RelateCtxCacheEntry *e = &cache->entries[cache->next];
     cache->next = (cache->next + 1) % RELATE_CTX_CACHE_SIZE;
-    if (! e->busy)
+    if (relate_ctx_droppable(cache, e))
       return e;
   }
   return NULL;
@@ -33478,7 +33491,7 @@ relate_ctx_victim(RelateCtxCache *cache)
 static void
 relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
 {
-  RelateCtxSeen *slot = &cache->seen[e->sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(e->sig)];
   slot->sig = e->sig;
   slot->at = (int32_t) (e - cache->entries);
   return;
@@ -33488,7 +33501,7 @@ relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
  * @brief Release the context and the key an entry holds
  */
 static void
-relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
+relate_ctx_cache_clear_entry(RelateCtxCache *cache, RelateCtxCacheEntry *e)
 {
   if (e->ctx)
     relate_ctx_free(e->ctx);
@@ -33501,10 +33514,80 @@ relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
   e->ctx = NULL;
   e->cover = NULL;
   e->cover_free = NULL;
+  e->cover_size = 0;
   e->geom = NULL;
   e->key = NULL;
   e->hits = 0;
   e->busy = 0;
+  cache->size -= e->size;
+  e->size = 0;
+  return;
+}
+
+/**
+ * @brief Return the bytes that an array holds
+ */
+static inline size_t
+relate_ctx_array_size(const MeosArray *array)
+{
+  return array ? array->capacity * array->elem_size : 0;
+}
+
+/**
+ * @brief Return the bytes that an entry holds
+ * @details Only what grows with the geometry is counted: the serialized value,
+ * the structures of the members of a collection, the edges, their union, their
+ * index and the cover
+ */
+static size_t
+relate_ctx_entry_size(const RelateCtxCacheEntry *e)
+{
+  size_t result = e->cover_size;
+  if (e->key)
+    result += VARSIZE(e->key);
+  const LWCOLLECTION *coll = e->geom ? lwgeom_as_lwcollection(e->geom) : NULL;
+  if (coll)
+    result += coll->ngeoms *
+      (sizeof(LWGEOM *) + sizeof(LWPOINT) + sizeof(POINTARRAY));
+  const struct RelateCtx *ctx = (const struct RelateCtx *) e->ctx;
+  if (ctx)
+  {
+    result += relate_ctx_array_size(ctx->op.own);
+    if (ctx->op.arr != ctx->op.own)
+      result += relate_ctx_array_size(ctx->op.arr);
+    if (ctx->index)
+      result += edge_index_size(ctx->index);
+  }
+  return result;
+}
+
+/**
+ * @brief Give an entry back after a question
+ * @details The edges are read while a question is answered, so this is where
+ * the size of the entry is known. Where the entries hold more than
+ * #RELATE_CTX_CACHE_MEMORY together, the oldest ones are dropped
+ */
+static void
+relate_ctx_give_back(RelateCtxCacheEntry *e)
+{
+  RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
+  e->busy--;
+  if (cache->last[0] != e)
+  {
+    cache->last[1] = cache->last[0];
+    cache->last[0] = e;
+  }
+  size_t size = relate_ctx_entry_size(e);
+  cache->size += size - e->size;
+  e->size = size;
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE &&
+    cache->size > RELATE_CTX_CACHE_MEMORY; i++)
+  {
+    RelateCtxCacheEntry *old =
+      &cache->entries[(cache->next + i) % RELATE_CTX_CACHE_SIZE];
+    if (old->key && relate_ctx_droppable(cache, old))
+      relate_ctx_cache_clear_entry(cache, old);
+  }
   return;
 }
 
@@ -33520,8 +33603,8 @@ meos_finalize_relate(void)
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   if (! cache)
     return;
-  for (uint32_t i = 0; i < cache->count; i++)
-    relate_ctx_cache_clear_entry(&cache->entries[i]);
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
+    relate_ctx_cache_clear_entry(cache, &cache->entries[i]);
   pfree(cache);
   MEOS_RELATE_CTX_CACHE = NULL;
   return;
@@ -33602,7 +33685,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   {
     e = relate_ctx_victim(cache);
     if (e && (e->key || e->ctx || e->geom))
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
 
   void *ctx = NULL;
@@ -33636,7 +33719,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
       *entry = e;
     }
     else
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
   meos_memory_switch(previous);
 
@@ -33706,7 +33789,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     /* Read from the entry's OWN copy, for the reason #relate_ctx_borrow
      * states: a geometry is a view over the bytes it was read from */
     if (e->key || e->ctx || e->geom)
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
     e->key = palloc(VARSIZE(gs));
     memcpy(e->key, gs, VARSIZE(gs));
     e->sig = sig;
@@ -33714,7 +33797,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     e->geom = lwgeom_from_gserialized(e->key);
     if (! e->geom)
     {
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
       meos_memory_switch(previous);
       return NULL;
     }
@@ -33777,7 +33860,7 @@ void
 relate_ctx_return_geom(void *entry)
 {
   if (entry)
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
   return;
 }
 
@@ -33817,15 +33900,18 @@ relate_ctx_cover(const void *entry)
  * #relate_ctx_borrow builds the edges
  * @param[in] entry Entry #relate_ctx_borrow_geom answered
  * @param[in] cover Cover, which the entry owns from now on
+ * @param[in] size Its size in bytes
  * @param[in] cover_free Its release
  */
 void
-relate_ctx_keep_cover(void *entry, void *cover, void (*cover_free)(void *))
+relate_ctx_keep_cover(void *entry, void *cover, size_t size,
+  void (*cover_free)(void *))
 {
   RelateCtxCacheEntry *e = (RelateCtxCacheEntry *) entry;
   if (e->cover && e->cover != cover)
     e->cover_free(e->cover);
   e->cover = cover;
+  e->cover_size = size;
   e->cover_free = cover_free;
   return;
 }
@@ -33840,7 +33926,7 @@ relate_ctx_return(void *ctx, void *entry)
 {
   if (entry)
   {
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
     return;
   }
   relate_ctx_free(ctx);

@@ -254,7 +254,7 @@ run_arm(const char *type, const char *tree, const char **axes, int naxes,
               gerr ? " with error" : "");
         }
         free(truth);
-        free(q);
+        meos_free(q);
       }
   if (rt)
     rtree_free(rt);
@@ -262,7 +262,7 @@ run_arm(const char *type, const char *tree, const char **axes, int naxes,
     sptree_free(sp);
   meos_array_destroy(res);
   for (int i = 0; i < NBOX; i++)
-    free(boxes[i]);
+    meos_free(boxes[i]);
   return bad;
 }
 
@@ -311,7 +311,7 @@ check_validity(const char *type, MeosType bboxtype, const char **strs,
             valid ? "valid" : "invalid");
         }
       }
-      free(box); free(query);
+      meos_free(box); meos_free(query);
     }
   return bad;
 }
@@ -412,10 +412,10 @@ run_knn_arm(const char *type, const char *tree, const char **axes, int naxes)
           axes[a], raised ? "raise, " : "", nexp, gerr ? "raises, " : "",
           ngot);
       }
-      free(q);
+      meos_free(q);
     }
   for (int i = 0; i < NBOX; i++)
-    free(boxes[i]);
+    meos_free(boxes[i]);
   if (rt)
     rtree_free(rt);
   else
@@ -446,7 +446,7 @@ check_distance_validity(const char *type, MeosType bboxtype,
           strs[i], strs[j], raised ? "raises" : "answers",
           valid ? "valid" : "invalid");
       }
-      free(box); free(query);
+      meos_free(box); meos_free(query);
     }
   return bad;
 }

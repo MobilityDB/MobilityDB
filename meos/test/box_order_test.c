@@ -157,9 +157,9 @@ int main(void)
   check_order("TBox", TBOXES, NUM_TBOXES, cmp, eq);
 
   for (int i = 0; i < NUM_STBOXES; i++)
-    free(stboxes[i]);
+    meos_free(stboxes[i]);
   for (int i = 0; i < NUM_TBOXES; i++)
-    free(tboxes[i]);
+    meos_free(tboxes[i]);
 
   if (failures == 0)
     printf("Box order test: all tests passed\n");

@@ -289,7 +289,7 @@ int main(void)
     {
       GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
       inst = tpointinst_make(gs, rec.T);
-      free(gs);
+      meos_free(gs);
       /* Ensure there is still space for storing the temporal point instant */
       if (trips[j].free_trip_instants == 0)
       {
@@ -316,7 +316,7 @@ int main(void)
         trips[j].trip_instants[trips[j].num_trip_instants - 1] : NULL;
       if (last && last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         /* Uncomment the next lines to display a marker each time a Trip
          * observation has the same timestamp as the previous one */
         // printf("T");
@@ -358,7 +358,7 @@ int main(void)
         trips[j].SOG_instants[trips[j].num_SOG_instants - 1] : NULL;
       if (last && last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
         // Uncomment the next lines to display a marker each time a SOG
         // observation has the same timestamp as the previous one
         // printf("S");
@@ -388,7 +388,7 @@ int main(void)
       Temporal *trip = (Temporal *) tsequence_make(trips[i].trip_instants,
         trips[i].num_trip_instants, true, true, LINEAR, true);
       printf(" %15.6lf |", tpoint_length(trip, true));
-      free(trip);
+      meos_free(trip);
     }
     else
       printf("        ---      |");
@@ -398,7 +398,7 @@ int main(void)
       Temporal *SOG = (Temporal *) tsequence_make(trips[i].SOG_instants,
         trips[i].num_SOG_instants, true, true, LINEAR, true);
       printf(" %13.6lf |\n", tnumber_twavg(SOG));
-      free(SOG);
+      meos_free(SOG);
     }
     else
       printf("       ---     |\n");
@@ -424,10 +424,10 @@ cleanup:
   for (i = 0; i < num_ships; i++)
   {
     for (j = 0; j < trips[i].num_trip_instants; j++)
-      free(trips[i].trip_instants[j]);
+      meos_free(trips[i].trip_instants[j]);
     free(trips[i].trip_instants);
     for (j = 0; j < trips[i].num_SOG_instants; j++)
-      free(trips[i].SOG_instants[j]);
+      meos_free(trips[i].SOG_instants[j]);
     free(trips[i].SOG_instants);
   }
 
