@@ -98,6 +98,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ad685ebef5e6cecac66bd737dd705be8c.html#ad685ebef5e6cecac66bd737dd705be8c">arc_carries_input_point</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_abfabcdfe4765a837a2afad999e0e0c35.html#abfabcdfe4765a837a2afad999e0e0c35">arc_centre_y_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a981183e2a4aff05c142b7fb9e13836af.html#a981183e2a4aff05c142b7fb9e13836af">arc_centre_y_side_pred</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a8be6ea4e4de5e4e3c33d090465bbf463.html#a8be6ea4e4de5e4e3c33d090465bbf463">arc_chord_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9e8e16d34461d0cb0f0876ba889e8f41.html#a9e8e16d34461d0cb0f0876ba889e8f41">arc_circle_doubles</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9dab383a1a1389e0b79c1c1bda421d55.html#a9dab383a1a1389e0b79c1c1bda421d55">arc_circle_filter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0e4da5f0e25bd18d1a1c9da0c9084e11.html#a0e4da5f0e25bd18d1a1c9da0c9084e11">arc_circle_gap</a></td></tr>
@@ -742,8 +743,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a53dd67ea99aeba4e9e7bf12ebb444598.html#a53dd67ea99aeba4e9e7bf12ebb444598">relate_arc_arc_points</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a3ef5d57476815aa06ca2de75d2dd5fb4.html#a3ef5d57476815aa06ca2de75d2dd5fb4">relate_arc_arc_points_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6fb0790ebd05de3440e7663534453a1f.html#a6fb0790ebd05de3440e7663534453a1f">relate_arc_ends_defined</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aad7fd4ea7c21862afd38347bb42d0f28.html#aad7fd4ea7c21862afd38347bb42d0f28">relate_arc_enters</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a1c94c233566709bb87daf74cc6a281f6.html#a1c94c233566709bb87daf74cc6a281f6">relate_arc_overlap_ranges</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a94c1beafa2baa755c527a031061709b8.html#a94c1beafa2baa755c527a031061709b8">relate_arc_parameter</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ab5a0e10f7b6d74ceb7b2e4f10985016f.html#ab5a0e10f7b6d74ceb7b2e4f10985016f">relate_arc_point_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a46769ca8ba5fab45ee55cdb981c43a0f.html#a46769ca8ba5fab45ee55cdb981c43a0f">relate_arcs_overlap</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9dcf974524c68a7157df8602b30e17d5.html#a9dcf974524c68a7157df8602b30e17d5">relate_area_area</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac79ddb3472db8a0ed4cdbc2794aedf58.html#ac79ddb3472db8a0ed4cdbc2794aedf58">relate_area_boundaries_cross</a></td></tr>
@@ -1193,7 +1196,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return true if the curves two members draw meet only at points that end them both. </p>
-<p >A multi-curve is simple when each member is and the members meet only on their boundaries, which is the rule <a class="el" href="meos_2src_2geo_2geo__funcs_8c_aedcbdfe3386611d956ea481282796f63.html#aedcbdfe3386611d956ea481282796f63" title="Return true if the lines of a multiline are each simple and meet one another only where they end.">lwmline_is_simple</a> applies to straight members through <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac1bdc24701fea9de48925518d2a680f4.html#ac1bdc24701fea9de48925518d2a680f4" title="Return true if two polylines meet only at a point that ends both of them.">pointarrs_meet_at_ends</a>. Two members running along one another share a span rather than a point, and report no isolated point to read, so that case is asked of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a926cc2cd57fda69304cd840cf7506122.html#a926cc2cd57fda69304cd840cf7506122">relate_edges_meet</a> </p>
+<p >A multi-curve is simple when each member is and the members meet only on their boundaries, which is the rule <a class="el" href="meos_2src_2geo_2geo__funcs_8c_aedcbdfe3386611d956ea481282796f63.html#aedcbdfe3386611d956ea481282796f63" title="Return true if the lines of a multiline are each simple and meet one another only where they end.">lwmline_is_simple</a> applies to straight members through <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac1bdc24701fea9de48925518d2a680f4.html#ac1bdc24701fea9de48925518d2a680f4" title="Return true if two polylines meet only at a point that ends both of them.">pointarrs_meet_at_ends</a>. Two members running along one another share a span rather than a point, and report no isolated point to read, so that case is asked of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a926cc2cd57fda69304cd840cf7506122.html#a926cc2cd57fda69304cd840cf7506122" title="Return true if the curves two edges draw meet.">relate_edges_meet</a> </p>
 
 </div>
 </div>
