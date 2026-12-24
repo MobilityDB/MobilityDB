@@ -263,18 +263,27 @@ endif()
 if(MEOS)
   # Customize the meos.in.h and meos_internal.in.h files for external include with MEOS library
 
+  # Read a header into a variable. A change of the header runs CMake again, so
+  # that make install does not install the text of before the change.
+  function(read_header _var _file)
+    file(READ "${CMAKE_SOURCE_DIR}/meos/include/${_file}" _text)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+      "${CMAKE_SOURCE_DIR}/meos/include/${_file}")
+    set(${_var} "${_text}" PARENT_SCOPE)
+  endfunction()
+
   # Read files
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos.h" MEOS_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_internal.h" MEOS_INTERNAL_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_error.h" MEOS_ERROR_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_alloc.h" MEOS_ALLOC_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_array.h" MEOS_ARRAY_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/base/meos_array_internal.h" MEOS_ARRAY_INTERNAL_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_geo.h" MEOS_GEO_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_json.h" MEOS_JSON_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/meos_h3.h" MEOS_H3_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgres_ext_defs.in.h" POSTGRES_EXT_DEFS_IN_H)
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/postgis_ext_defs.in.h" POSTGIS_EXT_DEFS_IN_H)
+  read_header(MEOS_H meos.h)
+  read_header(MEOS_INTERNAL_H meos_internal.h)
+  read_header(MEOS_ERROR_H meos_error.h)
+  read_header(MEOS_ALLOC_H meos_alloc.h)
+  read_header(MEOS_ARRAY_H meos_array.h)
+  read_header(MEOS_ARRAY_INTERNAL_H base/meos_array_internal.h)
+  read_header(MEOS_GEO_H meos_geo.h)
+  read_header(MEOS_JSON_H meos_json.h)
+  read_header(MEOS_H3_H meos_h3.h)
+  read_header(POSTGRES_EXT_DEFS_IN_H postgres_ext_defs.in.h)
+  read_header(POSTGIS_EXT_DEFS_IN_H postgis_ext_defs.in.h)
   # The SRID block of the liblwgeom.h postgis/CMakeLists.txt configures, from
   # SRID_MAXIMUM to SRID_INVALID, so the installed header states the values of
   # this build's SRID_MAX
@@ -286,7 +295,7 @@ if(MEOS)
   endif()
   string(REPLACE "@LIBLWGEOM_SRID_DEFS@\n" "${LIBLWGEOM_SRID_DEFS}"
     POSTGIS_EXT_DEFS_IN_H "${POSTGIS_EXT_DEFS_IN_H}")
-  file(READ "${CMAKE_SOURCE_DIR}/meos/include/h3_ext_defs.in.h" H3_EXT_DEFS_IN_H)
+  read_header(H3_EXT_DEFS_IN_H h3_ext_defs.in.h)
 
   # Generate meos_export.h
   string(REPLACE "#if MEOS\n#include \"postgres_int_defs.h\"\n#else\n#include <postgres.h>\n#include <common/pg_prng.h>\n#include <utils/date.h>\n#include <utils/timestamp.h>\n#endif" "${POSTGRES_EXT_DEFS_IN_H}" MEOS_EXP_H1 "${MEOS_H}")

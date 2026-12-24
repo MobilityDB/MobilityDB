@@ -262,6 +262,7 @@ endif()
 
 # Get the MobilityDB major/minor/micro versions from the text file
 file(READ mobdb_version.txt ver)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS mobdb_version.txt)
 string(REGEX MATCH "MOBILITYDB_MAJOR_VERSION=([0-9]+)" _ ${ver})
 set(MOBILITYDB_MAJOR_VERSION ${CMAKE_MATCH_1})
 string(REGEX MATCH "MOBILITYDB_MINOR_VERSION=([0-9]+)" _ ${ver})
