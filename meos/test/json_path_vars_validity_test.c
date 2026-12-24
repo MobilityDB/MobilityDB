@@ -81,7 +81,7 @@ expect_value(void *res, const char *call)
   printf("%s: %s, errno %d\n", call, res ? "a value" : "NULL", meos_errno());
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 }
 
 /* Main program */
@@ -153,7 +153,7 @@ int main(void)
   printf("jsonb_path_query_all(vars): %d item(s), errno %d\n", count,
     meos_errno());
   assert(all && count == 1 && meos_errno() == 0);
-  free(all[0]); free(all);
+  meos_free(all[0]); meos_free(all);
   expect_value(jsonbset_path_exists(set, query, vars, false, false, &count),
     "jsonbset_path_exists(vars)");
   expect_value(jsonbset_path_match(set, pred, vars, false, false, &count),
@@ -171,7 +171,7 @@ int main(void)
   expect_value(tjsonb_path_query_first(temp, query, vars, false, false),
     "tjsonb_path_query_first(vars)");
 
-  free(jb); free(set); free(temp); free(query); free(pred); free(vars);
+  meos_free(jb); meos_free(set); meos_free(temp); meos_free(query); meos_free(pred); meos_free(vars);
   meos_finalize();
   return EXIT_SUCCESS;
 }

@@ -153,7 +153,7 @@ main(void)
           continue;
         Pose *pose = posesegm_interpolate(poses[s], poses[s + 1], t);
         bool meets = placed_edge_meets(pose, a, b, square);
-        free(pose);
+        meos_free(pose);
         if (in)
           nin++;
         else
@@ -165,7 +165,7 @@ main(void)
           nbad++;
         }
       }
-      free(iv);
+      meos_free(iv);
     }
   }
   /* An edge that leaves a rectangle one unit wide and enters it again within
@@ -210,11 +210,11 @@ main(void)
       Pose *pose = posesegm_interpolate(q1, q2, t);
       if (in != placed_edge_meets(pose, &a, &b, rect))
         nbad++;
-      free(pose);
+      meos_free(pose);
     }
-    free(iv);
-    free(q1);
-    free(q2);
+    meos_free(iv);
+    meos_free(q1);
+    meos_free(q2);
     lwpoly_free(rect);
   }
 
@@ -223,7 +223,7 @@ main(void)
 
   lwpoly_free(square);
   for (int i = 0; i < NPOSES; i++)
-    free(poses[i]);
+    meos_free(poses[i]);
   meos_finalize();
   /* Both sides must be sampled, or the comparison proves nothing */
   return (nbad == 0 && nin > 0 && nout > 0) ? EXIT_SUCCESS : EXIT_FAILURE;

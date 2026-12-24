@@ -127,11 +127,11 @@ every_entry(double px, double py, double qx, double qy, double d, int expected)
   /* Neither point moves, so the walk answers one value over the whole period */
   assert(count == 1);
   assert(values[0] == (expected ? true : false));
-  free(values);
-  free(res);
-  free(gs);
-  free(p);
-  free(q);
+  meos_free(values);
+  meos_free(res);
+  meos_free(gs);
+  meos_free(p);
+  meos_free(q);
 }
 
 /* Main program */

@@ -250,8 +250,8 @@ main(int argc, char **argv)
       "without exactly one owner\n", level, edges.count, verts.count,
       bad_edges, bad_verts);
     failures += bad_edges + bad_verts;
-    free(edges.key); free(edges.owners);
-    free(verts.key); free(verts.owners);
+    meos_free(edges.key); meos_free(edges.owners);
+    meos_free(verts.key); meos_free(verts.owners);
   }
   meos_finalize();
   printf("%d failures\n", failures);

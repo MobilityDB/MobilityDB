@@ -141,7 +141,7 @@ int main(void)
   assert(meos_errno() == 0);
   assert(seqnad == nad_tgeo_geo(pcseq_tgp, line, false));
   assert(seqinter == (eintersects_tgeo_geo(pcseq_tgp, line) == 1));
-  free(pcseq_tgp);
+  meos_free(pcseq_tgp);
   const Temporal *refused[2] = { tgp, tpcpatch };
   for (int i = 0; i < 2; i++)
   {
@@ -152,7 +152,7 @@ int main(void)
     assert(meos_errno() != 0);
     meos_errno_reset();
   }
-  free(line); free(tgp); free(pcseq);
+  meos_free(line); meos_free(tgp); meos_free(pcseq);
 
   /* The point (1,2,3) is to the left of, below, in front of and before a box
    * spanning 5 to 6 on each axis at a later time, the box answers the
@@ -213,7 +213,7 @@ int main(void)
     assert(temp_temp == posops[i].self);
     assert(meos_errno() == 0);
   }
-  free(far);
+  meos_free(far);
 
   /* The schema is cleared again, the state a value read earlier meets when
    * its schema is gone */
@@ -252,8 +252,8 @@ int main(void)
   printf("tpcbox_as_wkb read back with no schema: %s\n", from_wkb_out);
   printf("tpcbox_as_ewkb read back with no schema: %s\n", from_ewkb_out);
   assert(meos_errno() == 0);
-  free(wkb); free(ewkb); free(from_wkb); free(from_ewkb);
-  free(from_wkb_out); free(from_ewkb_out);
+  meos_free(wkb); meos_free(ewkb); meos_free(from_wkb); meos_free(from_ewkb);
+  meos_free(from_wkb_out); meos_free(from_ewkb_out);
 
   /* The extent of two boxes of one schema expands a copy of the first */
   TPCBox *box2 = tpcbox_in("TPCBOX(XT(((2,2),(5,5)),[2024-01-02,2024-01-03]), 1)");
@@ -263,7 +263,7 @@ int main(void)
   char *ext_out = tpcbox_out(ext, 6, &size_out);
   printf("tpcbox_extent_transfn: %s\n", ext_out);
   assert(meos_errno() == 0);
-  free(ext); free(ext_out); free(box2);
+  meos_free(ext); meos_free(ext_out); meos_free(box2);
 
   /* With a schema registered, a patch built from its points answers which
    * point stands at a given position */
@@ -295,7 +295,7 @@ int main(void)
   TPCBox *pabox = pcpatch_to_tpcbox(pa);
   assert(ptbox != NULL && pabox != NULL);
   assert(tpcbox_srid(ptbox) == 4326 && tpcbox_srid(pabox) == 4326);
-  free(ptbox); free(pabox);
+  meos_free(ptbox); meos_free(pabox);
 
   /* A temporal point cloud point projects onto the temporal geometry point
    * of its coordinates, in the SRID its schema states */
@@ -315,8 +315,8 @@ int main(void)
   assert(tpcbox_srid(pinstbox) == 4326);
   assert(overlaps_tpointcloud_tpcbox((Temporal *) pinst, pinstbox));
   assert(same_tpointcloud_tpcbox((Temporal *) pinst, pinstbox));
-  free(pinstbox);
-  free(pinst); free(proj_exp); free(proj); free(proj_out);
+  meos_free(pinstbox);
+  meos_free(pinst); meos_free(proj_exp); meos_free(proj); meos_free(proj_out);
 
   /* A coordinate is the stored value of its dimension scaled by the schema,
    * so a finite value a schema scales beyond the doubles reads back as no
@@ -340,7 +340,7 @@ int main(void)
   assert(wide_inst != NULL);
   Temporal *wide_in = tpcpoint_to_tgeompoint((Temporal *) wide_inst);
   assert(wide_in != NULL && meos_errno() == 0);
-  free(wide_in); free(wide_inst); free(pin);
+  meos_free(wide_in); meos_free(wide_inst); meos_free(pin);
 
   /* The nearest approach distance of two boxes of a schema is the one of
    * their spatial extents over the time they share, two boxes sharing no time
@@ -365,7 +365,7 @@ int main(void)
   assert(nad_point_box > 6.9282 && nad_point_box < 6.9283);
   assert(nad_points > 3.4641 && nad_points < 3.4642);
   assert(nad_tpcbox_tpcbox(near1, later) == -1.0 && meos_errno() == 0);
-  free(near1); free(near2); free(later); free(cube); free(at1); free(at3);
+  meos_free(near1); meos_free(near2); meos_free(later); meos_free(cube); meos_free(at1); meos_free(at3);
 
   /* A box built from a pcid takes the SRID the schema of the pcid states;
    * pcid 0 names no schema and states SRID 0, and a box with no spatial
@@ -383,7 +383,7 @@ int main(void)
   assert(tpcbox_srid(mkbox) == 4326 && tpcbox_srid(mkbox0) == 0 &&
     tpcbox_srid(tbox7) == 0);
   assert(meos_errno() == 0);
-  free(mkbox); free(mkbox0); free(tbox7);
+  meos_free(mkbox); meos_free(mkbox0); meos_free(tbox7);
 
   /* A box with a spatial dimension built from a pcid naming no registered
    * schema is an error rather than a box with an assumed SRID */
@@ -392,7 +392,7 @@ int main(void)
   printf("errno building a box of a pcid with no schema: %d\n", meos_errno());
   assert(unknown == NULL && meos_errno() != 0);
   meos_errno_reset();
-  free(period);
+  meos_free(period);
 
   /* The position is one-based, and a negative one counts from the end, which
    * is the indexing pgPointCloud defines for PC_PointN */
@@ -423,12 +423,12 @@ int main(void)
   {
     Pcpoint *nth = pcpatch_point_n(pa, i + 1);
     assert(pcpoint_eq(points[i], nth));
-    free(nth); free(points[i]);
+    meos_free(nth); meos_free(points[i]);
   }
   printf("a patch of %d points answers each of them by its position\n", count);
-  free(points);
-  free(first); free(last); free(last_from_end); free(first_from_end);
-  free(p1); free(p2); free(p3); free(pa);
+  meos_free(points);
+  meos_free(first); meos_free(last); meos_free(last_from_end); meos_free(first_from_end);
+  meos_free(p1); meos_free(p2); meos_free(p3); meos_free(pa);
 
   /* The point count and density aggregates sum the patches instant by
    * instant */
@@ -444,7 +444,7 @@ int main(void)
   char *dens_out = temporal_out(dens, 6, &size_out);
   printf("tpcpatch_tdensity_transfn: %s\n", dens_out);
   assert(meos_errno() == 0);
-  free(np); free(np_out); free(dens); free(dens_out);
+  meos_free(np); meos_free(np_out); meos_free(dens); meos_free(dens_out);
 
   /* The pcid of a temporal value is the pcid of its values, and the point
    * counts of a temporal patch are those of its start and end values and
@@ -511,7 +511,7 @@ int main(void)
   {
     Pcpatch *pb = pcpatch_from_hexwkb(bound_ok[i]);
     assert(pb != NULL && pcpatch_num_points(pb) == 3 && meos_errno() == 0);
-    free(pb);
+    meos_free(pb);
   }
   const char *bound_bad[7] = {
     /* a run covering one point */
@@ -542,11 +542,11 @@ int main(void)
   {
     Pcpatch *pb = pcpatch_from_hexwkb(bound_bad[i]);
     bool wkb_refused = pb == NULL && meos_errno() == MEOS_ERR_WKB_INPUT;
-    free(pb);
+    meos_free(pb);
     meos_errno_reset();
     pb = pcpatch_hex_in(bound_bad[i]);
     bool text_refused = pb == NULL && meos_errno() == MEOS_ERR_TEXT_INPUT;
-    free(pb);
+    meos_free(pb);
     meos_errno_reset();
     if (wkb_refused && text_refused)
       nrefused++;
@@ -567,12 +567,12 @@ int main(void)
   printf("errno reading the pcid and point counts with no schema "
     "registered: %d\n", meos_errno());
   assert(meos_errno() == 0);
-  free(pinsts[0]); free(pinsts[1]); free(pseq);
-  free(pa2); free(pa3); free(p1); free(p2); free(p3);
+  meos_free(pinsts[0]); meos_free(pinsts[1]); meos_free(pseq);
+  meos_free(pa2); meos_free(pa3); meos_free(p1); meos_free(p2); meos_free(p3);
 
-  free(tpcpoint); free(tpcpoint2); free(tpcpoint_out);
-  free(tpcpatch); free(tpcpatch2); free(tpcpatch_out);
-  free(box);
+  meos_free(tpcpoint); meos_free(tpcpoint2); meos_free(tpcpoint_out);
+  meos_free(tpcpatch); meos_free(tpcpatch2); meos_free(tpcpatch_out);
+  meos_free(box);
 
   /* Finalize MEOS */
   meos_finalize();

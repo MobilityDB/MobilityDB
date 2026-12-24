@@ -73,8 +73,8 @@ check(const GSERIALIZED *square, double lon, double lat, bool covered,
     kept ? "kept" : "not kept");
   if (! ok)
     failures++;
-  free(at);
-  free(inst);
+  meos_free(at);
+  meos_free(inst);
 }
 
 int
@@ -93,7 +93,7 @@ main(void)
   check(square, 5.0, 10.03742304591071, true, "one ulp under the arc");
   check(square, 5.0, 10.037423045910714, false, "one ulp above the arc");
   check(square, 5.0, 10.037423045910717, false, "three ulps above the arc");
-  free(square);
+  meos_free(square);
   printf("geog_covers_test: %d failure(s)\n", failures);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

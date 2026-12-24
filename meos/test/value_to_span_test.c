@@ -62,8 +62,8 @@ check(const char *what, void *result, char *out, const char *expected)
       expected);
     failures++;
   }
-  free(result);
-  free(out);
+  meos_free(result);
+  meos_free(out);
 }
 
 int

@@ -71,7 +71,7 @@ check(const char *call, Temporal *result, bool expected, int errcode)
   assert((result != NULL) == expected);
   assert(meos_errno() == errcode);
   meos_errno_reset();
-  free(result);
+  meos_free(result);
 }
 
 int main(void)
@@ -152,8 +152,8 @@ int main(void)
     tpcpatch_at_tpcbox_fine(tint, box1, true), false,
     MEOS_ERR_INVALID_ARG_TYPE);
 
-  free(pt); free(pa); free(tint); free(box1); free(box2); free(box3);
-  free(box4);
+  meos_free(pt); meos_free(pa); meos_free(tint); meos_free(box1); meos_free(box2); meos_free(box3);
+  meos_free(box4);
   meos_finalize();
   printf("tpcbox_restrict_validity_test: OK\n");
   return EXIT_SUCCESS;

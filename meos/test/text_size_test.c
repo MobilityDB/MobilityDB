@@ -109,7 +109,7 @@ check(const char *call, char *str, size_t size)
       expected, str);
     failures++;
   }
-  free(str);
+  meos_free(str);
 }
 
 /* Call a text output with &size as its last argument and check the size */
@@ -292,7 +292,7 @@ main(void)
 
   printf("%d text outputs checked, %d failures\n", checked, failures);
   for (int i = 0; i < nkept; i++)
-    free(kept[i]);
+    meos_free(kept[i]);
   meos_finalize();
   return failures ? 1 : 0;
 }

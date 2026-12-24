@@ -153,8 +153,8 @@ worker(void *arg)
       Temporal *t2 = temporal_from_wkb(wkb, wkb_size);
       if (! t2 || temporal_num_instants(t2) != 2)
         atomic_fetch_add(&w->errors, 1);
-      free(t2);
-      free(wkb);
+      meos_free(t2);
+      meos_free(wkb);
     }
 
     /* Temporal → geometry conversion path: tpoint_trajectory builds the
@@ -167,10 +167,10 @@ worker(void *arg)
       /* The trajectory must intersect itself. */
       if (! geom_intersects2d(traj, traj))
         atomic_fetch_add(&w->errors, 1);
-      free(traj);
+      meos_free(traj);
     }
 
-    free(t);
+    meos_free(t);
 
     /* Per-thread errno marker. */
     int marker = w->id * 1000003 + i;
@@ -180,8 +180,8 @@ worker(void *arg)
     meos_errno_reset();
   }
 
-  free(poly);
-  free(pt);
+  meos_free(poly);
+  meos_free(pt);
   meos_finalize();
   return NULL;
 }

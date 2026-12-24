@@ -136,7 +136,7 @@ stated_check(void)
       bad++;
     }
     meos_errno_reset();
-    free(a); free(b);
+    meos_free(a); meos_free(b);
     pairs++;
   }
   printf("trgeometry: %ld stated pairs, %ld answered otherwise than stated\n",
@@ -187,7 +187,7 @@ main(void)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != c)
         unordered++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   for (int i = 0; i < n; i++)
@@ -216,7 +216,7 @@ main(void)
   failures += inconsistent + asymmetric + refused + unordered + intransitive;
 
   for (int i = 0; i < n; i++)
-    free(v[i]);
+    meos_free(v[i]);
   meos_finalize();
   printf("%ld failure(s)\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

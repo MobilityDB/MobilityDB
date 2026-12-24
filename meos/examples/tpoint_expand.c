@@ -123,7 +123,7 @@ int main(void)
     else
       seq = temporal_append_tinstant((Temporal *) seq, inst, LINEAR, 0.0, 
         NULL, EXPAND);
-    free(inst); free(time_str);
+    meos_free(inst); meos_free(time_str);
   }
 
   /* Print information about the sequence */
@@ -131,7 +131,7 @@ int main(void)
     temporal_num_instants(seq), tpoint_length(seq, true));
 
   /* Free memory */
-  free(seq); free(oneday);
+  meos_free(seq); meos_free(oneday);
 
   /* Calculate the elapsed time */
   time = clock() - time;

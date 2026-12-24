@@ -74,7 +74,7 @@ check(const char *what, void *value)
       value ? "a value" : "NULL", errors, err);
     failures++;
   }
-  free(value);
+  meos_free(value);
   errors = 0;
   meos_errno_reset();
 }

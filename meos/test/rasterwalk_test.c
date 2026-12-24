@@ -172,7 +172,7 @@ segment(int32 srid, double x1, double y1, double x2, double y2)
   insts[1] = tpointinst_make(g2, SEGMENT_USECS);
   Temporal *result = (Temporal *) tsequence_make(insts, 2, true, true, LINEAR,
     false);
-  free(insts[0]); free(insts[1]); free(g1); free(g2);
+  meos_free(insts[0]); meos_free(insts[1]); meos_free(g1); meos_free(g2);
   return result;
 }
 
@@ -192,12 +192,12 @@ dense_sequence(int32 srid, double x1, double y1, double x2, double y2,
     GSERIALIZED *gs = geompoint_make2d(srid, x1 + f * (x2 - x1),
       y1 + f * (y2 - y1));
     insts[k] = tpointinst_make(gs, times[k]);
-    free(gs);
+    meos_free(gs);
   }
   Temporal *result = (Temporal *) tsequence_make(insts, DENSE_POSITIONS + 1,
     true, true, DISCRETE, false);
   for (int k = 0; k <= DENSE_POSITIONS; k++)
-    free(insts[k]);
+    meos_free(insts[k]);
   free(insts);
   return result;
 }
@@ -252,8 +252,8 @@ check_segment(const Grid *g, double x1, double y1, double x2, double y2,
     if (! near_instant(stimes, nt, times[k]))
       (*wrong)++;
   }
-  free(dvals); free(svals); free(stimes);
-  free(vseg); free(vdense); free(seg); free(dense); free(times);
+  meos_free(dvals); meos_free(svals); meos_free(stimes);
+  meos_free(vseg); meos_free(vdense); meos_free(seg); meos_free(dense); free(times);
   return;
 }
 
@@ -326,11 +326,11 @@ int main(void)
     printf("%-18s runs %d\n", "nodata strip", nruns);
     if (nruns != 6)
       failures++;
-    free(runs); free(seg); free(rast);
+    meos_free(runs); meos_free(seg); meos_free(rast);
   }
 
-  free(aligned); free(rotated); free(cells); free(tcells); free(tinst);
-  free(tpos);
+  meos_free(aligned); meos_free(rotated); meos_free(cells); meos_free(tcells); meos_free(tinst);
+  meos_free(tpos);
   free(tpix);
   if (failures > 0)
   {

@@ -70,7 +70,7 @@ disc_point_distance(double x1, double y1, double r, double x2, double y2)
   GSERIALIZED *gs = geom_in(buf, -1);
   assert(cb != NULL && gs != NULL);
   double d = distance_cbuffer_geo(cb, gs);
-  free(cb); free(gs);
+  meos_free(cb); meos_free(gs);
   return d;
 }
 

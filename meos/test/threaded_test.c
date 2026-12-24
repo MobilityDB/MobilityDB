@@ -174,9 +174,9 @@ worker(void *arg)
     if (! tproj)
       atomic_fetch_add(&w->errors, 1);
     else
-      free(tproj);
+      meos_free(tproj);
 
-    free(t);
+    meos_free(t);
 
     /* Parse a float, whose C-locale handle (meos_strtod) every thread
      * shares, and read it back. */
@@ -184,7 +184,7 @@ worker(void *arg)
     Temporal *tf = tfloat_in(wkt);
     if (! tf || tfloat_start_value(tf) != i + 0.5)
       atomic_fetch_add(&w->errors, 1);
-    free(tf);
+    meos_free(tf);
 
     /* Read a timestamp through the abbreviation table every thread shares */
     if (timestamptz_in("2001-01-15 12:00:00 MSK", -1) != msk_utc)

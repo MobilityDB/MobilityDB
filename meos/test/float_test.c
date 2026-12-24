@@ -150,7 +150,7 @@ int main(void)
   /* char *float4_out(float num); */
   char_result = float4_out(float4_in1);
   printf("float4_out(%f): %s\n", float4_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* float float4_smaller(float num1, float num2); */
   float4_result = float4_smaller(float4_in1, float4_in2);
@@ -307,7 +307,7 @@ int main(void)
   /* char *float8_out(double num, int maxdd, size_t *size_out); */
   char_result = float8_out(float8_in1, 6, &size_out);
   printf("float8_out(%lf, 6): %s\n", float8_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* double float8_pi(void); */
   float8_result = float8_pi();

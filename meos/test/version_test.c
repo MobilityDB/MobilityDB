@@ -53,7 +53,7 @@ check_version(const char *fn, char *version)
   assert(version);
   assert(strncmp(version, "MEOS ", strlen("MEOS ")) == 0);
   printf("%s: %s\n", fn, version);
-  free(version);
+  meos_free(version);
 }
 
 /* Main program */

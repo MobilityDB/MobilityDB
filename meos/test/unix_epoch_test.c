@@ -166,7 +166,7 @@ check_interval(const char *text, int32 months, int32 days, int64 us)
       (long long) us);
     failures++;
   }
-  free(iv); free(back);
+  meos_free(iv); meos_free(back);
   meos_errno_reset();
 }
 
@@ -206,7 +206,7 @@ check_timetz(const char *text, int64 us, int32 offset)
       offset);
     failures++;
   }
-  free(t); free(back);
+  meos_free(t); meos_free(back);
   meos_errno_reset();
 }
 
@@ -334,7 +334,7 @@ int main(void)
   Interval *inf = interval_in("infinity", -1);
   interval_to_parts(inf, &m, &m, &u);
   check_error("interval_to_parts(infinity)", DT);
-  free(inf);
+  meos_free(inf);
   interval_from_parts(INT32_MAX, INT32_MAX, INT64_MAX);
   check_error("interval_from_parts(INT32_MAX, INT32_MAX, INT64_MAX)", DT);
   interval_from_parts(INT32_MIN, INT32_MIN, INT64_MIN);
@@ -386,11 +386,11 @@ int main(void)
     }
     if (gs)
     {
-      free(gs); free(timesarr);
+      meos_free(gs); meos_free(timesarr);
     }
-    free(temp);
+    meos_free(temp);
   }
-  free(bounds);
+  meos_free(bounds);
 
   meos_finalize();
   printf("%d failure(s)\n", failures);

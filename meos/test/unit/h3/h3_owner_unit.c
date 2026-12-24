@@ -247,7 +247,7 @@ main(int argc, char **argv)
           }
         }
       }
-      free(cells);
+      meos_free(cells);
     }
     printf("res %d: %ld edges and %ld vertices read from each side, %ld of "
       "them extra vertices; %ld edges held; sense checked on %ld edges\n",

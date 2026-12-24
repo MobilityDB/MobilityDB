@@ -88,7 +88,7 @@ int main(void)
   seq = (Temporal *) tsequence_make(instants, MAX_NUM_INSTS, true, true, STEP,
     true);
   for (i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Print information about the sequence */
   printf("Number of generated instants: %d, Time-weighted average: %f\n",
@@ -101,8 +101,8 @@ int main(void)
   printf("It accumulates the generated instants and constructs the ouput sequence at the end\n");
 
   /* Free memory */
-  free(oneday);
-  free(seq);
+  meos_free(oneday);
+  meos_free(seq);
 
   /* Finalize MEOS */
   meos_finalize();

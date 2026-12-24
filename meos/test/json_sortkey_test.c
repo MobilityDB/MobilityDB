@@ -143,7 +143,7 @@ stated_check(void)
         (a && b) ? order_sign(jsonb_cmp(a, b)) : 9, STATED[i].order);
       bad++;
     }
-    free(a); free(b);
+    meos_free(a); meos_free(b);
     pairs++;
   }
   printf("jsonb: %ld stated pairs, %ld answered otherwise than stated\n",
@@ -216,7 +216,7 @@ set_check(Set **sets, int n)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("jsonbset: %ld set pairs, %ld without a key, %ld ordered or equated "
@@ -244,7 +244,7 @@ temporal_check(Temporal **temps, int n)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("tjsonb: %ld temporal pairs, %ld without a key, %ld ordered or "
@@ -309,7 +309,7 @@ main(void)
   }
   set_check(sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
 
   /* Temporal values of one and of two instants, step interpolation */
   Temporal *temps[MAXV];
@@ -322,7 +322,7 @@ main(void)
     TInstant *inst2 = tjsonbinst_make(values[(i * 7 + 5) % nvalues], t2);
     if (! inst1 || ! inst2)
     {
-      free(inst1); free(inst2);
+      meos_free(inst1); meos_free(inst2);
       meos_errno_reset();
       continue;
     }
@@ -332,14 +332,14 @@ main(void)
     if (seq)
       temps[ntemps++] = (Temporal *) seq;
     meos_errno_reset();
-    free(inst2);
+    meos_free(inst2);
   }
   temporal_check(temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
 
   for (int i = 0; i < nvalues; i++)
-    free(values[i]);
+    meos_free(values[i]);
   meos_finalize();
   printf("%ld failure(s)\n", failures);
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

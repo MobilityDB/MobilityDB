@@ -68,7 +68,7 @@ check(const char *zone, const char *input, const char *expected)
   }
   else
     printf("ok: %s in %s gives %s\n", input, zone, out);
-  free(out);
+  meos_free(out);
 }
 
 int

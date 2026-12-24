@@ -79,7 +79,7 @@ int main(void)
   printf("----------------------------\n");
   printf(" Original trip in SRID 4326\n");
   printf("----------------------------\n%s\n", str_out);
-  free(str_out);
+  meos_free(str_out);
 
   Temporal *trip_out = tspatial_transform(trip, 25832);
   str_out = tspatial_as_ewkt(trip_out, 6, &size_out);
@@ -88,7 +88,7 @@ int main(void)
   printf("--------------------------------\n%s\n", str_out);
 
   /* Clean up */
-  free(str_out); free(trip); free(trip_out);
+  meos_free(str_out); meos_free(trip); meos_free(trip_out);
 
   /* Finalize MEOS */
   meos_finalize();

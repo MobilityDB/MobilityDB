@@ -192,7 +192,7 @@ int main(void)
     char *point_str = geo_out(geom[i], &size_out);
     fprintf(output_file,"%s,%d,%s,%d\n", name[i], pop_max[i],
       point_str, cluster[i]);
-    free(point_str);
+    meos_free(point_str);
   }
 
   /* Close the output files */
@@ -213,10 +213,10 @@ cleanup:
  /* Free memory */
   for (i = 0; i < count; i++)
   {
-    free(geom[i]);
+    meos_free(geom[i]);
     free(name[i]);
   }
-  free(cluster);
+  meos_free(cluster);
   
   /* Finalize MEOS */
   meos_finalize();
