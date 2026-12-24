@@ -33272,8 +33272,9 @@ typedef struct
  * record a value the FIRST time it is asked about and admit it the next, so
  * such a walk fills no entry and scans none, while a value that comes back is
  * kept as it is without them, one question later. The table is read at the
- * signature itself, so it costs one slot whatever it holds */
-#define RELATE_CTX_SEEN 4096
+ * slot of the signature, so it costs one slot whatever it holds */
+#define RELATE_CTX_SEEN_BITS 12
+#define RELATE_CTX_SEEN (1 << RELATE_CTX_SEEN_BITS)
 
 /**
  * @brief A value the cache has been asked about, and the entry holding it
@@ -33366,6 +33367,17 @@ relate_ctx_signature(const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Return the slot of a signature
+ * @details The low bits of a signature are the same for many geometries whose
+ * coordinates are round numbers, so they cannot serve as the slot
+ */
+static inline uint32_t
+relate_ctx_slot(uint64_t sig)
+{
+  return (uint32_t) MEOS_CACHE_SLOT(sig, RELATE_CTX_SEEN_BITS);
+}
+
+/**
  * @brief Return the entry holding a value, where the cache holds it
  * @details The slot the signature names says which entry to ask, so the
  * question costs one slot and one comparison of the value against that entry.
@@ -33381,7 +33393,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 {
   if (! cache)
     return NULL;
-  const RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  const RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig != sig || slot->at < 0)
     return NULL;
   RelateCtxCacheEntry *e = &cache->entries[slot->at];
@@ -33403,7 +33415,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 static bool
 relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 {
-  RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig == sig)
     return true;
   slot->sig = sig;
@@ -33443,7 +33455,7 @@ relate_ctx_victim(RelateCtxCache *cache)
 static void
 relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
 {
-  RelateCtxSeen *slot = &cache->seen[e->sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(e->sig)];
   slot->sig = e->sig;
   slot->at = (int32_t) (e - cache->entries);
   return;
