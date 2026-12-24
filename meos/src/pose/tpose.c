@@ -48,6 +48,7 @@
 #include "temporal/span.h"
 #include "temporal/spanset.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -186,14 +187,12 @@ tpose_in(const char *str)
  * @brief Return a temporal pose instant from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tposeinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tpose_in(str), TINSTANT);
 }
 
 /**
@@ -202,14 +201,12 @@ tposeinst_in(const char *str)
  * representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tposeseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tpose_in(str), TSEQUENCE);
 }
 
 /**
@@ -217,14 +214,12 @@ tposeseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal pose sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tposeseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tpose_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tpose_in(str), TSEQUENCESET);
 }
 
 /**

@@ -47,6 +47,7 @@
 #include "temporal/spanset.h"
 #include "temporal/temporal_boxops.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -254,14 +255,12 @@ tnpoint_from_mfjson(const char *mfjson)
  * @brief Return a temporal network point instant from its Well-Known Text 
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tnpointinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tnpoint_in(str), TINSTANT);
 }
 
 /**
@@ -270,14 +269,12 @@ tnpointinst_in(const char *str)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tnpointseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tnpoint_in(str), TSEQUENCE);
 }
 
 /**
@@ -285,14 +282,12 @@ tnpointseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal network point sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tnpointseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tnpoint_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

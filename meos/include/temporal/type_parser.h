@@ -74,6 +74,7 @@ extern TSequence *tcontseq_parse(const char **str, MeosType temptype,
 extern TSequenceSet *tsequenceset_parse(const char **str, MeosType temptype,
   interpType interp);
 extern Temporal *temporal_parse(const char **str, MeosType temptype);
+extern Temporal *temporal_in_subtype(Temporal *temp, tempSubtype subtype);
 
 /*****************************************************************************/
 
