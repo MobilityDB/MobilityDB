@@ -635,6 +635,61 @@ SELECT tan(tfloat '[0@2001-01-01, 3@2001-01-02]');
 		</itemizedlist>
 	</sect1>
 
+	<sect1 xml:id="tnumber_distance">
+		<title>Distance Operations</title>
+		<para>A distance between numbers is a difference, so it is expressed in the type of the difference of their values: the base type of the temporal number. Both operands have the same base type.</para>
+
+		<itemizedlist>
+			<listitem xml:id="tnumber_tDistance">
+				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>
+				<para>Return the temporal distance</para>
+				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+{number,tnumber} &lt;-&gt; {number,tnumber} → tnumber
+tDistance({number,tnumber},{number,tnumber}) → tnumber
+</programlisting>
+				<para>The result is defined over the time both operands share, and is <varname>NULL</varname> when two temporal numbers share no time. With linear interpolation, the result has, in each segment, the instants at which the two values cross, where the distance is zero.</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' &lt;-&gt; 2;
+-- [1@2001-01-01, 2@2001-01-03]
+SELECT tbigint '{10000000000@2001-01-01, 10000000005@2001-01-02}' &lt;-&gt; bigint '10000000002';
+-- {2@2001-01-01, 3@2001-01-02}
+SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' &lt;-&gt; 2.5;
+-- [1.5@2001-01-01, 0@2001-01-02 12:00:00, 0.5@2001-01-03]
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' &lt;-&gt; tint '[3@2001-01-02, 5@2001-01-04]';
+-- [2@2001-01-02, 1@2001-01-03]
+SELECT tDistance(tfloat '[1@2001-01-01, 3@2001-01-03]', tfloat '[3@2001-01-01, 1@2001-01-03]');
+-- [2@2001-01-01, 0@2001-01-02, 2@2001-01-03]
+</programlisting>
+			</listitem>
+
+			<listitem xml:id="tnumber_nearestApproachDistance">
+				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>
+				<para>Return the smallest distance ever</para>
+				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+tnumber |=| {number,numspan,tbox,tnumber} → float
+{number,numspan,tbox} |=| tnumber → float
+tbox |=| {numspan,tbox} → float
+numspan |=| tbox → float
+nearestApproachDistance({number,numspan,tbox,tnumber},{number,numspan,tbox,tnumber}) → float
+</programlisting>
+				<para>The result is a float whatever the base type, because the operator <varname>|=|</varname> orders nearest neighbor searches through a GiST or an SP-GiST index (see <xref linkend="ttype_indexing"/>): the index holds the bounding box of each value, so the distance it computes is a lower bound checked again on the value, and PostgreSQL orders such a search only by a float. The result is <varname>NULL</varname> when two temporal values, or a temporal value and a box with a time dimension, share no time.</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' |=| 2.5;
+-- 0
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' |=| tint '[3@2001-01-02, 5@2001-01-04]';
+-- 1
+SELECT tbigint '{10000000000@2001-01-01, 10000000005@2001-01-02}' |=| bigint '10000000007';
+-- 2
+SELECT nearestApproachDistance(tfloat '[1@2001-01-01, 3@2001-01-03]',
+  tfloat '[3@2001-01-01, 1@2001-01-03]');
+-- 0
+</programlisting>
+			</listitem>
+		</itemizedlist>
+	</sect1>
+
 	<sect1 xml:id="temporal_types_text">
 		<title>Text Operations</title>
 

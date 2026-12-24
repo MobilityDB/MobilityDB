@@ -118,10 +118,12 @@ MOBILITYDB_TESTS=foo ctest --test-dir build -R regress --output-on-failure   # r
 
 The suite is one ctest test, `regress`, which runs pg_regress. The regular
 expression in `MOBILITYDB_TESTS` limits it to the tests whose names match,
-`'^NN0_foo$'` for a single one; the setup scripts that load the tables always
-run first. pg_regress writes the output of each test to
+`'^NN0_foo$'` for a single one. The setup scripts that load the tables run
+first: those of the module of each test, and those of the other modules that
+create a table the test names. pg_regress writes the output of each test to
 `build/mobilitydb/test/regress/results/<name>.out` and the differences to
-`build/mobilitydb/test/regress/regression.diffs`.
+`build/mobilitydb/test/regress/regression.diffs`. In the build directory,
+`make check TESTS=foo` does the same.
 
 For a MEOS-only change (no PG):
 
@@ -317,7 +319,7 @@ A test that must change a table other tests read, such as a catalog table of an 
 
 #### 3.9.1 Test data fixture (`load_foo.sql`)
 
-Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it.
+Every type must ship a setup script that creates the standard family of test tables. The schedule runs the setup scripts of every module before the tests; all `_tbl` tests depend on it. The setup scripts run at the same time, so a script uses no table, function or other object that another one creates.
 
 **Required tables** (all in the `public` schema):
 
@@ -337,7 +339,7 @@ Every type must ship a setup script that creates the standard family of test tab
 2. Each row must have a distinct timestamp so that range-based index operators (`&&`, `<@`, `#>>`, …) produce non-trivial, reproducible counts. Use `make_interval(days := k - 1)` or an equivalent deterministic formula.
 3. Use a small set of known-valid base values, cycling with `(k-1) % N` to keep the SQL readable.
 
-**Data files**: the script creates each table and loads it from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
+**Data files**: the script creates each table, loads it and analyzes it, so that the tests read it with its statistics. It loads the table from a plain data file in the text format of COPY, one row per line, which the setup scripts of the other modules show:
 
 ```sql
 CREATE TABLE tbl_foo (
@@ -346,6 +348,7 @@ CREATE TABLE tbl_foo (
 );
 \set filename :srcdir '/mobilitydb/test/foo/data/tbl_foo.data'
 COPY tbl_foo (k, i) FROM :'filename';
+ANALYZE tbl_foo;
 ```
 
 `\getenv srcdir MOBILITYDB_SOURCE_DIR` at the top of the script reads the source directory, which the test runner sets. The file of a table can be written from a database holding it with `\copy tbl_foo TO 'tbl_foo.data'`.

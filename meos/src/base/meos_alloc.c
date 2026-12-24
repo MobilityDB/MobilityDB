@@ -54,8 +54,12 @@
  * A cache creates its own place with #meos_memory_create(). The state of an
  * aggregate function lives in #meos_memory_aggregate().
  *
- * In the MEOS library, liblwgeom keeps its own allocator, and the settings that
- * last as long as the program come from malloc().
+ * In the MEOS library, liblwgeom allocates with palloc(), repalloc() and pfree()
+ * (#meos_initialize), so the geometries it builds come from the same allocator.
+ * A string MEOS frees with pfree() or returns to its caller is copied with
+ * pstrdup(), never strdup(). The settings that last as long as the program, the
+ * paths of the data files, come from malloc() and go back with free(), as the
+ * tables of the C library's locale that PostgreSQL keeps do.
  */
 
 /* C */
@@ -78,6 +82,15 @@ static meos_free_fn MEOS_FREE = &free;
 /**
  * @ingroup meos_setup
  * @brief Install the memory allocator hooks used by MEOS
+ * @details A program installs its allocator before #meos_initialize and keeps
+ * it until after #meos_finalize, so that every block MEOS holds, its caches
+ * included, comes from that allocator and goes back to it, and every value MEOS
+ * returns is freed by #meos_free. A null function is the one of the C library.
+ * @param[in] malloc_fn Function allocating memory
+ * @param[in] realloc_fn Function resizing memory, which allocates for a null
+ * pointer
+ * @param[in] free_fn Function freeing memory, which does nothing for a null
+ * pointer
  */
 void
 meos_initialize_allocator(meos_malloc_fn malloc_fn, meos_realloc_fn realloc_fn,

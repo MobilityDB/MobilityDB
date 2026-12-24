@@ -48,6 +48,7 @@ CREATE TABLE tbl_pcpoint (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_pcpoint.data'
 COPY tbl_pcpoint (k, pt) FROM :'filename';
+ANALYZE tbl_pcpoint;
 
 CREATE TABLE tbl_pcpatch (
     k integer,
@@ -55,6 +56,7 @@ CREATE TABLE tbl_pcpatch (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_pcpatch.data'
 COPY tbl_pcpatch (k, pa) FROM :'filename';
+ANALYZE tbl_pcpatch;
 
 CREATE TABLE tbl_pcpointset (
     k integer,
@@ -62,6 +64,7 @@ CREATE TABLE tbl_pcpointset (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_pcpointset.data'
 COPY tbl_pcpointset (k, s) FROM :'filename';
+ANALYZE tbl_pcpointset;
 
 CREATE TABLE tbl_pcpatchset (
     k integer,
@@ -69,6 +72,7 @@ CREATE TABLE tbl_pcpatchset (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_pcpatchset.data'
 COPY tbl_pcpatchset (k, s) FROM :'filename';
+ANALYZE tbl_pcpatchset;
 
 CREATE TABLE tbl_tpcbox (
     k integer,
@@ -76,6 +80,7 @@ CREATE TABLE tbl_tpcbox (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcbox.data'
 COPY tbl_tpcbox (k, b) FROM :'filename';
+ANALYZE tbl_tpcbox;
 
 CREATE TABLE tbl_tpcpoint_inst (
     k integer,
@@ -83,6 +88,7 @@ CREATE TABLE tbl_tpcpoint_inst (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpoint_inst.data'
 COPY tbl_tpcpoint_inst (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpoint_inst;
 
 CREATE TABLE tbl_tpcpoint_discseq (
     k integer,
@@ -90,6 +96,7 @@ CREATE TABLE tbl_tpcpoint_discseq (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpoint_discseq.data'
 COPY tbl_tpcpoint_discseq (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpoint_discseq;
 
 CREATE TABLE tbl_tpcpoint_contseq (
     k integer,
@@ -97,6 +104,7 @@ CREATE TABLE tbl_tpcpoint_contseq (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpoint_contseq.data'
 COPY tbl_tpcpoint_contseq (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpoint_contseq;
 
 CREATE TABLE tbl_tpcpoint_seqset (
     k integer,
@@ -104,6 +112,7 @@ CREATE TABLE tbl_tpcpoint_seqset (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpoint_seqset.data'
 COPY tbl_tpcpoint_seqset (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpoint_seqset;
 
 CREATE TABLE tbl_tpcpoint (
     k integer,
@@ -111,6 +120,7 @@ CREATE TABLE tbl_tpcpoint (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpoint.data'
 COPY tbl_tpcpoint (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpoint;
 
 CREATE TABLE tbl_tpcpatch_inst (
     k integer,
@@ -118,6 +128,7 @@ CREATE TABLE tbl_tpcpatch_inst (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpatch_inst.data'
 COPY tbl_tpcpatch_inst (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpatch_inst;
 
 CREATE TABLE tbl_tpcpatch_discseq (
     k integer,
@@ -125,6 +136,7 @@ CREATE TABLE tbl_tpcpatch_discseq (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpatch_discseq.data'
 COPY tbl_tpcpatch_discseq (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpatch_discseq;
 
 CREATE TABLE tbl_tpcpatch_contseq (
     k integer,
@@ -132,6 +144,7 @@ CREATE TABLE tbl_tpcpatch_contseq (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpatch_contseq.data'
 COPY tbl_tpcpatch_contseq (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpatch_contseq;
 
 CREATE TABLE tbl_tpcpatch_seqset (
     k integer,
@@ -139,6 +152,7 @@ CREATE TABLE tbl_tpcpatch_seqset (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpatch_seqset.data'
 COPY tbl_tpcpatch_seqset (k, temp) FROM :'filename';
+ANALYZE tbl_tpcpatch_seqset;
 
 CREATE TABLE tbl_tpcpatch (
     k integer,
@@ -146,8 +160,4 @@ CREATE TABLE tbl_tpcpatch (
 );
 \set filename :srcdir '/mobilitydb/test/pointcloud/data/tbl_tpcpatch.data'
 COPY tbl_tpcpatch (k, temp) FROM :'filename';
-
-ANALYZE tbl_pcpoint, tbl_pcpatch, tbl_pcpointset, tbl_pcpatchset, tbl_tpcbox,
-  tbl_tpcpoint_inst, tbl_tpcpoint_discseq, tbl_tpcpoint_contseq,
-  tbl_tpcpoint_seqset, tbl_tpcpoint, tbl_tpcpatch_inst, tbl_tpcpatch_discseq,
-  tbl_tpcpatch_contseq, tbl_tpcpatch_seqset, tbl_tpcpatch;
+ANALYZE tbl_tpcpatch;
