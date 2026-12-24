@@ -343,58 +343,47 @@ if(MEOS)
     file(WRITE "${CMAKE_BINARY_DIR}/meos_json_export.h" "${MEOS_JSON_H}")
   endif()
 
-  # Files from ${CMAKE_BINARY_DIR}
-  install(FILES "${CMAKE_BINARY_DIR}/meos_export.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-    RENAME "meos.h")
+  # The headers generated above
+  foreach(_header meos meos_internal meos_geo)
+    install(
+      FILES "${CMAKE_BINARY_DIR}/${_header}_export.h"
+      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+      RENAME "${_header}.h")
+  endforeach()
+
+  # The headers installed as they are. Those of pgtypes hold the base types every
+  # other header here is written against, and which the spliced <meos.h> reads as
+  # well
   install(
-    FILES "${CMAKE_BINARY_DIR}/meos_internal_export.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-    RENAME "meos_internal.h")
-  install(
-    FILES "${CMAKE_BINARY_DIR}/meos_geo_export.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-    RENAME "meos_geo.h")
-  install(
-    FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_tls.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(
-    FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_cellindex.h"
+    FILES
+      "${CMAKE_SOURCE_DIR}/meos/include/meos_cellindex.h"
+      "${CMAKE_SOURCE_DIR}/meos/include/meos_internal_geo.h"
+      "${CMAKE_SOURCE_DIR}/meos/include/meos_tls.h"
+      "${CMAKE_SOURCE_DIR}/meos/include/temporal/meos_catalog.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_basetypes.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_bool.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_date.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_float.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_int.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_interval.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_json.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_numeric.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_text.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_time.h"
+      "${CMAKE_SOURCE_DIR}/pgtypes/pg_timestamp.h"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 
-  # Files from ${CMAKE_SOURCE_DIR}
-
-  # The base types every other header here is written against, and which the
-  # spliced <meos.h> reads as well
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_basetypes.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_bool.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_date.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_float.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_int.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_interval.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_numeric.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_text.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_time.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_timestamp.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-  install(FILES "${CMAKE_SOURCE_DIR}/pgtypes/pg_json.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-
-  install(
-    FILES "${CMAKE_SOURCE_DIR}/meos/include/meos_internal_geo.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+  # The data files
   install(
     FILES "${CMAKE_SOURCE_DIR}/meos/src/geo/spatial_ref_sys.csv"
     DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
+  if(NPOINT)
+    install(
+      FILES
+        "${CMAKE_SOURCE_DIR}/meos/examples/data/ways.csv"
+        "${CMAKE_SOURCE_DIR}/meos/examples/data/ways1000.csv"
+      DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
+  endif()
   if(POINTCLOUD)
     install(
       FILES "${CMAKE_SOURCE_DIR}/meos/src/pointcloud/pointcloud_schemas.xml"
@@ -413,14 +402,6 @@ if(MEOS)
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
       RENAME "meos_${_family}.h")
   endforeach()
-  if(NPOINT)
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways.csv"
-      DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
-    install(
-      FILES "${CMAKE_SOURCE_DIR}/meos/examples/data/ways1000.csv"
-      DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}")
-  endif()
   if(POINTCLOUD)
     # The pgPointCloud serialization shim header is part of the public
     # point-cloud surface a standalone consumer needs to build a patch
@@ -441,9 +422,6 @@ if(MEOS)
       DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/pointcloud")
   endif()
 
-  install(
-    FILES "${CMAKE_SOURCE_DIR}/meos/include/temporal/meos_catalog.h"
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
   install(TARGETS ${MEOS_LIB_NAME} DESTINATION "${CMAKE_INSTALL_LIBDIR}")
   message(STATUS "Building MEOS:")
   message(STATUS "  Install prefix: '${CMAKE_INSTALL_PREFIX}'")

@@ -25375,9 +25375,9 @@ circle_type(const GSERIALIZED *gs)
 
 /**
  * @brief Scan the boundary edges of an array for one that carries a point
- * @details An input vertex lies on a boundary segment or on the circle of a
- * boundary arc exactly where its coordinates say so (#point_on_segment_exact,
- * #point_on_arc_circle); a constructed point is read within the rounding its
+ * @details An input vertex lies on a boundary segment or a boundary arc
+ * exactly where its coordinates say so (#point_on_segment_exact,
+ * #point_on_arc_vertex); a constructed point is read within the rounding its
  * edge carries
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edge array
@@ -25400,10 +25400,7 @@ relate_point_on_boundary_scan(double x, double y, Edge **edges, int nedges,
           return true;
         break;
       case EDGE_POLYARC:
-        if (vertex ?
-            (point_on_arc_circle(e, x, y) &&
-              arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-            point_on_arc(x, y, e))
+        if (vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e))
           return true;
         break;
       case EDGE_POINT:
@@ -27361,6 +27358,29 @@ relate_arc_point_side(const Edge *e, double qx, double qy)
   int side = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
     arc->sy, qx, qy);
   return (side != 0 && side == arc_chord_side(arc)) ? 1 : -1;
+}
+
+/**
+ * @brief Return true if an input vertex lies on an arc, decided exactly
+ * @details The vertex lies on the circle of the arc where its coordinates say
+ * so (#point_on_arc_circle). On an arc ending at the points it is defined by
+ * (#relate_arc_ends_defined), a point of its circle lies on the arc where it
+ * is an end or stands on the side of the chord the arc bulges to
+ * (#relate_arc_point_side). An arc whose ends are constructed, cut from an
+ * input one or centred, reads the angular span its ends were rounded into
+ * (#arc_contains_angle). A point the engine constructs is read within the
+ * rounding of its coordinates instead (#point_on_arc)
+ * @param[in] x,y Coordinates of an input vertex
+ * @param[in] e Arc edge
+ */
+bool
+point_on_arc_vertex(double x, double y, const Edge *e)
+{
+  if (! point_on_arc_circle(e, x, y))
+    return false;
+  if (! e->centred && relate_arc_ends_defined(e))
+    return relate_arc_point_side(e, x, y) >= 0;
+  return arc_contains_angle(e, atan2(y - e->cy, x - e->cx));
 }
 
 /**
@@ -32444,9 +32464,9 @@ meos_relate(const LWGEOM *g1, const LWGEOM *g2, char result[10])
  * part of a geometry that edge bounds
  * @details #relate_point_on_boundary answers the same question of an areal
  * boundary alone, and a shared point is a question about the curves. An input
- * vertex lies on a point, a segment or the circle of an arc exactly where its
- * coordinates say so (#relate_points_equal, #point_on_segment_exact,
- * #point_on_arc_circle), and a constructed point
+ * vertex lies on a point, a segment or an arc exactly where its coordinates
+ * say so (#relate_points_equal, #point_on_segment_exact,
+ * #point_on_arc_vertex), and a constructed point
  * within the rounding of its coordinates. The ends of an edge that another one
  * runs along are read with the rounding the overlap was found with, as a
  * constructed point is
@@ -32463,11 +32483,7 @@ relate_point_on_edge(double x, double y, const Edge *e, bool vertex)
       return relate_points_equal(x, y, e->x1, e->y1, vertex);
     case EDGE_LINEARC:
     case EDGE_POLYARC:
-      /* Where on the circle an input vertex stands, the span decides */
-      return vertex ?
-        (point_on_arc_circle(e, x, y) &&
-          arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-        point_on_arc(x, y, e);
+      return vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e);
     case EDGE_LINESEG:
     case EDGE_POLYSEG:
       return vertex ?

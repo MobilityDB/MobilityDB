@@ -39,6 +39,7 @@
 # and following variables are set:
 #    PROJ_INCLUDE_DIRS
 #    PROJ_LIBRARIES
+#    PROJ_VERSION, and its parts PROJ_VERSION_MAJOR, _MINOR and _PATCH
 
 # FIND_PATH and FIND_LIBRARY normally search standard locations
 # before the specified paths. To search non-standard paths first,
@@ -53,63 +54,46 @@ if(APPLE)
   if(CMAKE_FIND_FRAMEWORK MATCHES "FIRST"
       OR CMAKE_FRAMEWORK_PATH MATCHES "ONLY"
       OR NOT CMAKE_FIND_FRAMEWORK)
-    SET (CMAKE_FIND_FRAMEWORK_save ${CMAKE_FIND_FRAMEWORK} CACHE STRING "" FORCE)
-    SET (CMAKE_FIND_FRAMEWORK "ONLY" CACHE STRING "" FORCE)
-    #FIND_PATH(PROJ_INCLUDE_DIRS PROJ/proj_api.h)
-    FIND_LIBRARY(PROJ_LIBRARIES PROJ)
+    set(CMAKE_FIND_FRAMEWORK_save ${CMAKE_FIND_FRAMEWORK} CACHE STRING "" FORCE)
+    set(CMAKE_FIND_FRAMEWORK "ONLY" CACHE STRING "" FORCE)
+    find_library(PROJ_LIBRARIES PROJ)
     if(PROJ_LIBRARIES)
       # FIND_PATH doesn't add "Headers" for a framework
-      SET (PROJ_INCLUDE_DIRS ${PROJ_LIBRARIES}/Headers CACHE PATH "Path to a file.")
+      set(PROJ_INCLUDE_DIRS ${PROJ_LIBRARIES}/Headers CACHE PATH "Path to a file.")
     endif()
-    SET (CMAKE_FIND_FRAMEWORK ${CMAKE_FIND_FRAMEWORK_save} CACHE STRING "" FORCE)
+    set(CMAKE_FIND_FRAMEWORK ${CMAKE_FIND_FRAMEWORK_save} CACHE STRING "" FORCE)
   endif()
 endif()
 
-FIND_PATH(PROJ_INCLUDE_DIRS proj_api.h
+find_path(PROJ_INCLUDE_DIRS proj.h
   "$ENV{INCLUDE}"
   "$ENV{LIB_DIR}/include"
   )
 
-if(NOT PROJ_INCLUDE_DIRS)
-  FIND_PATH(PROJ_INCLUDE_DIRS proj.h
-    "$ENV{INCLUDE}"
-    "$ENV{LIB_DIR}/include"
-    )
-endif()
-
-FIND_LIBRARY(PROJ_LIBRARIES NAMES proj_i proj PATHS
+find_library(PROJ_LIBRARIES NAMES proj_i proj PATHS
   "$ENV{LIB}"
   "$ENV{LIB_DIR}/lib"
   )
 
 if(PROJ_INCLUDE_DIRS)
-   if(EXISTS ${PROJ_INCLUDE_DIRS}/proj.h AND EXISTS ${PROJ_INCLUDE_DIRS}/proj_experimental.h)
-     file(READ ${PROJ_INCLUDE_DIRS}/proj.h proj_version)
-     string(REGEX REPLACE "^.*PROJ_VERSION_MAJOR +([0-9]+).*$" "\\1" PROJ_VERSION_MAJOR "${proj_version}")
-     string(REGEX REPLACE "^.*PROJ_VERSION_MINOR +([0-9]+).*$" "\\1" PROJ_VERSION_MINOR "${proj_version}")
-     string(REGEX REPLACE "^.*PROJ_VERSION_PATCH +([0-9]+).*$" "\\1" PROJ_VERSION_PATCH "${proj_version}")
-     string(CONCAT PROJ_VERSION_STR "(" ${PROJ_VERSION_MAJOR} "." ${PROJ_VERSION_MINOR} "." ${PROJ_VERSION_PATCH} ")")
-   else()
-     file(READ ${PROJ_INCLUDE_DIRS}/proj_api.h proj_version)
-     string(REGEX REPLACE "^.*PJ_VERSION ([0-9]+).*$" "\\1" PJ_VERSION "${proj_version}")
-
-     # This will break if 4.10.0 ever will be released (highly unlikely)
-     string(REGEX REPLACE "([0-9])([0-9])([0-9])" "\\1" PROJ_VERSION_MAJOR "${PJ_VERSION}")
-     string(REGEX REPLACE "([0-9])([0-9])([0-9])" "\\2" PROJ_VERSION_MINOR "${PJ_VERSION}")
-     string(REGEX REPLACE "([0-9])([0-9])([0-9])" "\\3" PROJ_VERSION_PATCH "${PJ_VERSION}")
-     string(CONCAT PROJ_VERSION_STR "(" ${PROJ_VERSION_MAJOR} "." ${PROJ_VERSION_MINOR} "." ${PROJ_VERSION_PATCH} ")")
-   endif()
- endif()
+  file(READ "${PROJ_INCLUDE_DIRS}/proj.h" _proj_h)
+  foreach(_part MAJOR MINOR PATCH)
+    string(REGEX MATCH "#define PROJ_VERSION_${_part} +([0-9]+)" _ "${_proj_h}")
+    set(PROJ_VERSION_${_part} "${CMAKE_MATCH_1}")
+  endforeach()
+  set(PROJ_VERSION
+    "${PROJ_VERSION_MAJOR}.${PROJ_VERSION_MINOR}.${PROJ_VERSION_PATCH}")
+endif()
 
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(PROJ
   FOUND_VAR PROJ_FOUND
   REQUIRED_VARS PROJ_INCLUDE_DIRS PROJ_LIBRARIES
-  VERSION_VAR PROJ_VERSION_STR
+  VERSION_VAR PROJ_VERSION
   FAIL_MESSAGE "Could NOT find proj")
 
-if (PROJ_FOUND)
-  MESSAGE(STATUS "Found PROJ: ${PROJ_LIBRARIES} (${PROJ_VERSION_MAJOR}.${PROJ_VERSION_MINOR}.${PROJ_VERSION_PATCH})")
-  MESSAGE(STATUS "PROJ_INCLUDE_DIRS: ${PROJ_INCLUDE_DIRS}")
+if(PROJ_FOUND)
+  message(STATUS "Found PROJ: ${PROJ_LIBRARIES} (${PROJ_VERSION})")
+  message(STATUS "PROJ_INCLUDE_DIRS: ${PROJ_INCLUDE_DIRS}")
   mark_as_advanced(PROJ_INCLUDE_DIRS PROJ_LIBRARIES)
 endif()
