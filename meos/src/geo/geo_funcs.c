@@ -23417,7 +23417,32 @@ lwpoly_is_simple(const LWPOLY *poly)
 static bool relate_edges_meet(const Edge *a, const Edge *b);
 static int relate_any_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2]);
-static bool relate_same_point(double x1, double y1, double x2, double y2);
+static inline bool relate_points_equal(double x1, double y1, double x2,
+  double y2, bool vertex);
+static inline bool relate_vertex_ends_edge(double x, double y, const Edge *e);
+
+/**
+ * @brief Return true if two edges meet only at the vertices given, each an
+ * end of both
+ * @details A vertex that ends both edges is a meeting of the two, so they meet
+ * nowhere else exactly where they meet at no more points than those vertices
+ * number. The number of meetings is decided on the input coordinates
+ * (#relate_any_edge_intersection), whatever the rounding of the points it
+ * places, which a meeting a hair from a vertex shares. Two edges meeting at
+ * no isolated point while sharing a vertex run along one another, and two
+ * sharing none meet nowhere at all (#relate_edges_meet)
+ * @param[in] a,b Edges
+ * @param[in] nshared Number of distinct vertices ending both edges
+ */
+static bool
+meos_edges_meet_only_at_shared(const Edge *a, const Edge *b, int nshared)
+{
+  if (nshared == 0)
+    return ! relate_edges_meet(a, b);
+  double ix[2], iy[2];
+  int n = relate_any_edge_intersection(a, b, ix, iy);
+  return n > 0 && n <= nshared;
+}
 
 /**
  * @brief Return true if the edges one curve draws meet only where consecutive
@@ -23426,9 +23451,8 @@ static bool relate_same_point(double x1, double y1, double x2, double y2);
  * ends of a closed one excepted. Consecutive edges share a vertex by
  * construction, so for them the question is whether they meet ANYWHERE ELSE:
  * a second isolated point, or a span they run along together. Every other
- * pair meets nowhere at all. #relate_edges_meet reads the intersection type
- * rather than a count, so two arcs of one circle sharing a span answer here,
- * which is what a segment intersection cannot see. Two edges meet only where
+ * pair meets nowhere at all (#meos_edges_meet_only_at_shared). Two edges
+ * meet only where
  * their boxes do, so only the pairs whose boxes meet are asked
  * (#arr_box_pairs over the boxes of #arr_box, which hold an arc's rounded
  * extremes)
@@ -23456,37 +23480,10 @@ meos_curve_edges_simple(Edge **edges, int nedges)
       /* The vertices the two legitimately share. Consecutive edges share the
        * one between them, and the two ends of a closed curve share where it
        * closes -- a closed curve of two edges is BOTH, and shares two */
-      double sx[2], sy[2];
-      int nshared = 0;
-      if (j == i + 1)
-      {
-        sx[nshared] = edges[i]->x2; sy[nshared++] = edges[i]->y2;
-      }
+      int nshared = (j == i + 1) ? 1 : 0;
       if (closed && i == 0 && j == nedges - 1)
-      {
-        sx[nshared] = edges[0]->x1; sy[nshared++] = edges[0]->y1;
-      }
-      if (nshared == 0)
-      {
-        result = ! relate_edges_meet(edges[i], edges[j]);
-        continue;
-      }
-      double ix[2], iy[2];
-      int n = relate_any_edge_intersection(edges[i], edges[j], ix, iy);
-      if (n == 0)
-      {
-        /* Running along one another leaves no isolated point to read, so a
-         * meeting the points do not account for is a span they share */
-        result = ! relate_edges_meet(edges[i], edges[j]);
-        continue;
-      }
-      for (int k = 0; k < n && result; k++)
-      {
-        bool shared = false;
-        for (int m = 0; m < nshared && ! shared; m++)
-          shared = relate_same_point(ix[k], iy[k], sx[m], sy[m]);
-        result = shared;
-      }
+        nshared++;
+      result = meos_edges_meet_only_at_shared(edges[i], edges[j], nshared);
     }
   pfree(pairs); pfree(box);
   return result;
@@ -23497,9 +23494,9 @@ meos_curve_edges_simple(Edge **edges, int nedges)
  * end them both
  * @details A multi-curve is simple when each member is and the members meet
  * only on their boundaries, which is the rule #lwmline_is_simple applies to
- * straight members through #pointarrs_are_simple. Two members running along
- * one another share a span rather than a point, and report no isolated point
- * to read, so that case is asked of #relate_edges_meet. Only the pairs whose
+ * straight members through #pointarrs_are_simple: two edges of the two
+ * members meet only at the input vertices that end both members and both
+ * edges (#meos_edges_meet_only_at_shared). Only the pairs whose
  * boxes meet are asked (#arr_box_pairs over the boxes of #arr_box)
  */
 static bool
@@ -23511,6 +23508,19 @@ meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
   double ax1 = ea[na - 1]->x2, ay1 = ea[na - 1]->y2;
   double bx0 = eb[0]->x1, by0 = eb[0]->y1;
   double bx1 = eb[nb - 1]->x2, by1 = eb[nb - 1]->y2;
+  /* The ends of the first member that end the second as well, each once */
+  double sx[2], sy[2];
+  int ncommon = 0;
+  for (int k = 0; k < 2; k++)
+  {
+    double x = k ? ax1 : ax0, y = k ? ay1 : ay0;
+    if ((relate_points_equal(x, y, bx0, by0, true) ||
+         relate_points_equal(x, y, bx1, by1, true)) &&
+        (ncommon == 0 || ! relate_points_equal(x, y, sx[0], sy[0], true)))
+    {
+      sx[ncommon] = x; sy[ncommon++] = y;
+    }
+  }
   /* The edges of both members in one sweep, those of the first before those
    * of the second; a pair within one member is not asked */
   double (*box)[4] = palloc(sizeof(double[4]) * (na + nb));
@@ -23528,21 +23538,14 @@ meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
       int j = (int) Max(pairs[pk].i, pairs[pk].j) - na;
       if (i >= na || j < 0)
         continue;
-      double ix[2], iy[2];
-      int n = relate_any_edge_intersection(ea[i], eb[j], ix, iy);
-      if (n == 0)
-      {
-        result = ! relate_edges_meet(ea[i], eb[j]);
-        continue;
-      }
-      for (int k = 0; k < n && result; k++)
-      {
-        bool ends_a = relate_same_point(ix[k], iy[k], ax0, ay0) ||
-          relate_same_point(ix[k], iy[k], ax1, ay1);
-        bool ends_b = relate_same_point(ix[k], iy[k], bx0, by0) ||
-          relate_same_point(ix[k], iy[k], bx1, by1);
-        result = ends_a && ends_b;
-      }
+      /* A common end lies on an edge of a simple member where it ends that
+       * edge */
+      int nshared = 0;
+      for (int k = 0; k < ncommon; k++)
+        if (relate_vertex_ends_edge(sx[k], sy[k], ea[i]) &&
+            relate_vertex_ends_edge(sx[k], sy[k], eb[j]))
+          nshared++;
+      result = meos_edges_meet_only_at_shared(ea[i], eb[j], nshared);
     }
   pfree(pairs); pfree(box);
   return result;
@@ -26653,6 +26656,18 @@ relate_points_equal(double x1, double y1, double x2, double y2, bool vertex)
 }
 
 /**
+ * @brief Return true if an input vertex ends an edge
+ * @details The ends of an edge are input vertices, so an input vertex is one
+ * of them exactly where it is one point with either (#relate_points_equal)
+ */
+static inline bool
+relate_vertex_ends_edge(double x, double y, const Edge *e)
+{
+  return relate_points_equal(x, y, e->x1, e->y1, true) ||
+    relate_points_equal(x, y, e->x2, e->y2, true);
+}
+
+/**
  * @brief Return true if a point occurs an odd number of times among the
  * endpoints of a linear geometry
  * @details This implements the endpoint parity rule used for the boundary of
@@ -27436,7 +27451,7 @@ relate_add_parameter(double t, double *params, int *nparams, int maxparams)
 static int
 relate_arc_point_side(const Edge *e, double qx, double qy)
 {
-  if ((qx == e->x1 && qy == e->y1) || (qx == e->x2 && qy == e->y2))
+  if (relate_vertex_ends_edge(qx, qy, e))
     return 0;
   if (e->centred)
     return 1;
