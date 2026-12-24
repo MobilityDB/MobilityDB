@@ -5,7 +5,7 @@ var searchData=
   ['lift_5farc_2',['LIFT_ARC',['../meos_2src_2geo_2geo__funcs_8c_afb670a132f1f71ebec65dab239ceeace.html#afb670a132f1f71ebec65dab239ceeace',1,'geo_funcs.c']]],
   ['lift_5fsegment_3',['LIFT_SEGMENT',['../meos_2src_2geo_2geo__funcs_8c_a589311c8a015f6c8d32bdf7d266753ef.html#a589311c8a015f6c8d32bdf7d266753ef',1,'geo_funcs.c']]],
   ['lift_5fvertex_4',['LIFT_VERTEX',['../meos_2src_2geo_2geo__funcs_8c_abe9cb70256fa01784de4d85494833f4d.html#abe9cb70256fa01784de4d85494833f4d',1,'geo_funcs.c']]],
-  ['limit_5',['LIMIT',['../quadbin__point__unit_8c_a5977928b042d0a4b2ce93baa979e5f5c.html#a5977928b042d0a4b2ce93baa979e5f5c',1,'quadbin_point_unit.c']]],
+  ['limit_5',['LIMIT',['../relate__cache__unit_8c_a5977928b042d0a4b2ce93baa979e5f5c.html#a5977928b042d0a4b2ce93baa979e5f5c',1,'LIMIT():&#160;relate_cache_unit.c'],['../quadbin__point__unit_8c_a5977928b042d0a4b2ce93baa979e5f5c.html#a5977928b042d0a4b2ce93baa979e5f5c',1,'LIMIT():&#160;quadbin_point_unit.c']]],
   ['limit_5fratio_6',['LIMIT_RATIO',['../bbox__index_8h_a447ebdddb8fd2f64a52e7e2fea2ba992.html#a447ebdddb8fd2f64a52e7e2fea2ba992',1,'bbox_index.h']]],
   ['linear_5fside_5fmaxterms_7',['LINEAR_SIDE_MAXTERMS',['../meos_2src_2geo_2geo__funcs_8c_a09d600cd4b5f083746039d36bd9885cb.html#a09d600cd4b5f083746039d36bd9885cb',1,'geo_funcs.c']]],
   ['linear_5fsum_5fmax_5ffuncs_8',['LINEAR_SUM_MAX_FUNCS',['../meos_2src_2geo_2geo__funcs_8c_add55e902e2a32f9931c686db3337ad79.html#add55e902e2a32f9931c686db3337ad79',1,'geo_funcs.c']]],

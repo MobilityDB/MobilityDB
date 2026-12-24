@@ -14,6 +14,7 @@ var searchData=
   ['h3indexgetdatum_11',['H3IndexGetDatum',['../h3index_8h_a31cbe6bea3979c7f0aa264b8caffe8e1.html#a31cbe6bea3979c7f0aa264b8caffe8e1',1,'h3index.h']]],
   ['h3neighborrotations_12',['h3NeighborRotations',['../h3lib__names_8h_a1b105560eab2183568d450030b77dd15.html#a1b105560eab2183568d450030b77dd15',1,'h3lib_names.h']]],
   ['hausdorff_5fdensify_5ffraction_13',['HAUSDORFF_DENSIFY_FRACTION',['../geo__op__diff_8c_a3c9c41bed9298048c6be2fa40caf1006.html#a3c9c41bed9298048c6be2fa40caf1006',1,'geo_op_diff.c']]],
-  ['header_5fsize_14',['HEADER_SIZE',['../raquet__wkb__validity__test_8c_a49999be01380f41cc0d0f1f1406fb277.html#a49999be01380f41cc0d0f1f1406fb277',1,'raquet_wkb_validity_test.c']]],
-  ['height_5foffset_15',['HEIGHT_OFFSET',['../raquet__wkb__validity__test_8c_abeaed8ebfced11028a9e1e4521a7a1bd.html#abeaed8ebfced11028a9e1e4521a7a1bd',1,'raquet_wkb_validity_test.c']]]
+  ['head_14',['HEAD',['../relate__cache__unit_8c_a110f3b6cdacd45daee818b3e5965f6da.html#a110f3b6cdacd45daee818b3e5965f6da',1,'relate_cache_unit.c']]],
+  ['header_5fsize_15',['HEADER_SIZE',['../raquet__wkb__validity__test_8c_a49999be01380f41cc0d0f1f1406fb277.html#a49999be01380f41cc0d0f1f1406fb277',1,'raquet_wkb_validity_test.c']]],
+  ['height_5foffset_16',['HEIGHT_OFFSET',['../raquet__wkb__validity__test_8c_abeaed8ebfced11028a9e1e4521a7a1bd.html#abeaed8ebfced11028a9e1e4521a7a1bd',1,'raquet_wkb_validity_test.c']]]
 ];

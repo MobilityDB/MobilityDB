@@ -166,6 +166,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a2f26ce3a8b36a98f2c28f34fbcf4384e.html#a2f26ce3a8b36a98f2c28f34fbcf4384e">edge_index_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_aa3afd22bae4ee21607ce7d48a28b3bea.html#aa3afd22bae4ee21607ce7d48a28b3bea">edge_index_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_ad437891663192c0541c052e14a28f43e.html#ad437891663192c0541c052e14a28f43e">edge_index_query</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a0aebc3e5abb8313510c8e2d7c8b45fc8.html#a0aebc3e5abb8313510c8e2d7c8b45fc8">edge_index_size</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a0e3cd9e336f9a1e7e2bf4f37291dc741.html#a0e3cd9e336f9a1e7e2bf4f37291dc741">edge_set_point</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_af4428992fd22684ae6c47800270ee44f.html#af4428992fd22684ae6c47800270ee44f">edge_set_tolerance</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a08ee2587fbeaa4a0ed5e9d9891b3925c.html#a08ee2587fbeaa4a0ed5e9d9891b3925c">EdgeEvent</a></td></tr>
@@ -384,7 +385,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a2cd89fbb48cd3e72525212af2f64c0a2.html#a2cd89fbb48cd3e72525212af2f64c0a2">relate_ctx_borrow_kept</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a9d777f1c6f3ccb184ef83b1cdbac3d5a.html#a9d777f1c6f3ccb184ef83b1cdbac3d5a">relate_ctx_cover</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a1735a0debf7487b606e964192e1ba587.html#a1735a0debf7487b606e964192e1ba587">relate_ctx_free</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_a9954415fe05ee7e536b440fe05ecaded.html#a9954415fe05ee7e536b440fe05ecaded">relate_ctx_keep_cover</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__funcs_8h_aa02d463b48b960a49734d022482326be.html#aa02d463b48b960a49734d022482326be">relate_ctx_keep_cover</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a233a6be8421102c31ba191861b90209f.html#a233a6be8421102c31ba191861b90209f">relate_ctx_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a8edf3912357d0ef96fe3919611a62415.html#a8edf3912357d0ef96fe3919611a62415">relate_ctx_memory</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__funcs_8h_a37d09ac06b8797db8429dc6bc7dc72c2.html#a37d09ac06b8797db8429dc6bc7dc72c2">relate_ctx_return</a></td></tr>
@@ -460,8 +461,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a9954415fe05ee7e536b440fe05ecaded" name="a9954415fe05ee7e536b440fe05ecaded"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9954415fe05ee7e536b440fe05ecaded">&#9670;&#160;</a></span>relate_ctx_keep_cover()</h2>
+<a id="aa02d463b48b960a49734d022482326be" name="aa02d463b48b960a49734d022482326be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa02d463b48b960a49734d022482326be">&#9670;&#160;</a></span>relate_ctx_keep_cover()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -477,6 +478,12 @@ $(function() {
           <td></td>
           <td class="paramtype">void *&#160;</td>
           <td class="paramname"><em>cover</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t&#160;</td>
+          <td class="paramname"><em>size</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -497,6 +504,7 @@ $(function() {
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">entry</td><td>Entry <a class="el" href="meos_2src_2geo_2geo__funcs_8c_abb01a8d62fd79e9b77f29f1cb9ae5bb7.html#abb01a8d62fd79e9b77f29f1cb9ae5bb7" title="Borrow the GEOMETRY a serialized value reads as, without reading its edges.">relate_ctx_borrow_geom</a> answered </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cover</td><td>Cover, which the entry owns from now on </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">size</td><td>Its size in bytes </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cover_free</td><td>Its release </td></tr>
   </table>
   </dd>
