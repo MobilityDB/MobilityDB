@@ -1143,6 +1143,7 @@ extern int point_motion_gap_zero_exact(const double *a0, const double *a1,
   double rb0, double rb1, int *s0, int *s1);
 
 extern bool point_on_arc_circle(const Edge *e, double qx, double qy);
+extern bool point_on_arc_vertex(double x, double y, const Edge *e);
 extern int arc_circle_side(const Edge *e, double qx, double qy);
 extern bool arc_same_circle(const Edge *a, const Edge *b);
 extern void arc_circle_filter(const Edge *e, double *ox, double *oy,
