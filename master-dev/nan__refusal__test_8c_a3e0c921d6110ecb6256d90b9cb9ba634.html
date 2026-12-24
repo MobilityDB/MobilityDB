@@ -162,9 +162,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_a08e7833d3543a60ef06fc78d45b11544.html#a08e7833d3543a60ef06fc78d45b11544">tpose_text</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_ab0b749086eabd243f248b194dedb062d.html#ab0b749086eabd243f248b194dedb062d">trgeo_text</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_a6d4389e436ebaec673fef1a47224edac.html#a6d4389e436ebaec673fef1a47224edac">value_tile_far</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_ad023e6fa77b47bce4a034b919ea49a49.html#ad023e6fa77b47bce4a034b919ea49a49">WKB_CASES</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_a82da25817e548b6753fa445b7903af7b.html#a82da25817e548b6753fa445b7903af7b">WKB_CASES</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_a36b2e25f313812889cf2f7683e8583b6.html#a36b2e25f313812889cf2f7683e8583b6">WKB_CASES</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_ae02ab49646d5621dc90b04c57ff82a18.html#ae02ab49646d5621dc90b04c57ff82a18">WKB_CASES</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="nan__refusal__test_8c_ab1a8cfc1ef216434e4d1bb04151761a7.html#ab1a8cfc1ef216434e4d1bb04151761a7">WKB_CASES</a></td></tr>
         </table>
       </div>
    </td>
@@ -205,9 +205,9 @@ $(function() {
 <div class="line">    <a class="code hl_struct" href="structTemporal.html">Temporal</a> *<a class="code hl_variable" href="trgeo__distance_8txt_abb5993ac027732cab8badd32f1507f44.html#abb5993ac027732cab8badd32f1507f44">t</a> = reader##_in(literal); \</div>
 <div class="line">    <span class="keywordtype">size_t</span> size; \</div>
 <div class="line">    <span class="keywordtype">char</span> *doc = <a class="code hl_function" href="group__meos__temporal__inout_gac6f305231bc9f2ea626a99d32afb5534.html#gac6f305231bc9f2ea626a99d32afb5534">temporal_as_mfjson</a>(<a class="code hl_variable" href="trgeo__distance_8txt_abb5993ac027732cab8badd32f1507f44.html#abb5993ac027732cab8badd32f1507f44">t</a>, 0, 0, 15, NULL, &amp;size); \</div>
-<div class="line">    free(<a class="code hl_variable" href="trgeo__distance_8txt_abb5993ac027732cab8badd32f1507f44.html#abb5993ac027732cab8badd32f1507f44">t</a>); \</div>
+<div class="line">    meos_free(<a class="code hl_variable" href="trgeo__distance_8txt_abb5993ac027732cab8badd32f1507f44.html#abb5993ac027732cab8badd32f1507f44">t</a>); \</div>
 <div class="line">    <span class="keywordtype">int</span> r = <a class="code hl_function" href="nan__refusal__test_8c_af18bd7a53a221be20552dbfe7c30ed2a.html#af18bd7a53a221be20552dbfe7c30ed2a">patch_json</a>(&amp;doc, token) ? <a class="code hl_function" href="nan__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a>(reader##_from_mfjson(doc)) : 3; \</div>
-<div class="line">    free(doc); \</div>
+<div class="line">    meos_free(doc); \</div>
 <div class="line">    <span class="keywordflow">return</span> r; \</div>
 <div class="line">  } \</div>
 <div class="line">  <span class="keyword">static</span> <span class="keywordtype">int</span> <a class="code hl_variable" href="meos_2src_2temporal_2meos__catalog_8c_a8f8f80d37794cde9472343e4487ba3eb.html#a8f8f80d37794cde9472343e4487ba3eb">name</a>##_mfjson_nan(<span class="keywordtype">void</span>) { <span class="keywordflow">return</span> <a class="code hl_variable" href="meos_2src_2temporal_2meos__catalog_8c_a8f8f80d37794cde9472343e4487ba3eb.html#a8f8f80d37794cde9472343e4487ba3eb">name</a>##_mfjson(<span class="stringliteral">&quot;NaN&quot;</span>); } \</div>
