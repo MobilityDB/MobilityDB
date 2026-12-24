@@ -484,6 +484,43 @@ SELECT n FROM (VALUES
     geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', '0F1FF0102')
 ) AS t(n, l, a, ma, c, mc)
 WHERE relate(l, a) <> ma OR relate(l, c) <> mc;
+-- Two meetings of a long edge 5e-13 of its length apart: a segment across a
+-- sliver of an area, straight and closed by an arc, a segment against a line
+-- leaving it over a spike, both ways round, and the ring of a square a line
+-- runs along but over a gap: the pairs whose matrix differs from the exact one
+SELECT n FROM (VALUES
+  (1, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Polygon((0.5 -1.0,0.5000000000005 -1.0,0.50000000000025 1.0,0.5 -1.0))', '101FF0212'),
+  (2, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.5 -1.0,0.50000000000025 -1.1,0.5000000000005 -1.0),(0.5000000000005 -1.0,0.50000000000025 1.0,0.5 -1.0)))', '101FF0212'),
+  (3, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Linestring(0 0,0.5 0,0.50000000000025 1.0,0.5000000000005 0,1.0 0)', '1F1F0F1F2'),
+  (4, geometry 'Linestring(0 0,0.5 0,0.50000000000025 1.0,0.5000000000005 0,1.0 0)',
+    geometry 'Linestring(0 0,1.0 0)', '1F1F0F1F2'),
+  (5, geometry 'Multilinestring((0 0,0.5 0),(0.5000000000005 0,1.0 0,1.0 1.0,0 1.0,0 0))',
+    geometry 'Polygon((0 0,1.0 0,1.0 1.0,0 1.0,0 0))', 'F1FF0F212'),
+  (6, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Polygon((500000.0 -1.0,500000.0000005 -1.0,500000.00000025 1.0,500000.0 -1.0))', '101FF0212'),
+  (7, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(500000.0 -1.0,500000.00000025 -1.1,500000.0000005 -1.0),(500000.0000005 -1.0,500000.00000025 1.0,500000.0 -1.0)))', '101FF0212'),
+  (8, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Linestring(0 0,500000.0 0,500000.00000025 1.0,500000.0000005 0,1000000.0 0)', '1F1F0F1F2'),
+  (9, geometry 'Linestring(0 0,500000.0 0,500000.00000025 1.0,500000.0000005 0,1000000.0 0)',
+    geometry 'Linestring(0 0,1000000.0 0)', '1F1F0F1F2'),
+  (10, geometry 'Multilinestring((0 0,500000.0 0),(500000.0000005 0,1000000.0 0,1000000.0 1000000.0,0 1000000.0,0 0))',
+    geometry 'Polygon((0 0,1000000.0 0,1000000.0 1000000.0,0 1000000.0,0 0))', 'F1FF0F212'),
+  (11, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Polygon((5.764607523034235e+17 -1152921504606.847,5.76460752304e+17 -1152921504606.847,5.764607523037117e+17 1152921504606.847,5.764607523034235e+17 -1152921504606.847))', '101FF0212'),
+  (12, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(5.764607523034235e+17 -1152921504606.847,5.764607523037117e+17 -1268213655067.5317,5.76460752304e+17 -1152921504606.847),(5.76460752304e+17 -1152921504606.847,5.764607523037117e+17 1152921504606.847,5.764607523034235e+17 -1152921504606.847)))', '101FF0212'),
+  (13, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Linestring(0 0,5.764607523034235e+17 0,5.764607523037117e+17 1152921504606.847,5.76460752304e+17 0,1.152921504606847e+18 0)', '1F1F0F1F2'),
+  (14, geometry 'Linestring(0 0,5.764607523034235e+17 0,5.764607523037117e+17 1152921504606.847,5.76460752304e+17 0,1.152921504606847e+18 0)',
+    geometry 'Linestring(0 0,1.152921504606847e+18 0)', '1F1F0F1F2'),
+  (15, geometry 'Multilinestring((0 0,5.764607523034235e+17 0),(5.76460752304e+17 0,1.152921504606847e+18 0,1.152921504606847e+18 1.152921504606847e+18,0 1.152921504606847e+18,0 0))',
+    geometry 'Polygon((0 0,1.152921504606847e+18 0,1.152921504606847e+18 1.152921504606847e+18,0 1.152921504606847e+18,0 0))', 'F1FF0F212')
+) AS t(n, a, b, m)
+WHERE relate(a, b) <> m;
 -- A line of straight edges holds no stretch of a circle, however small
 SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
     geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),

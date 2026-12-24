@@ -26027,12 +26027,9 @@ static MeosArray *relate_extract_edges(const LWGEOM *geom);
 static bool relate_reads_union(const LWGEOM *geom);
 static MeosArray *relate_union_edges(const LWGEOM *geom, MeosArray *all);
 static bool relate_area_boundary_edge(const Edge *e);
-static void relate_area_edge_point(const Edge *e, double t, double *x,
-  double *y);
-static double relate_area_edge_parameter(const Edge *e, double x, double y);
-static void relate_area_add_parameter(double t, double *params, int *nparams,
+static void relate_add_parameter(double t, double *params, int *nparams,
   int maxparams);
-static int relate_area_parameter_cmp(const void *a, const void *b);
+static int relate_parameter_cmp(const void *a, const void *b);
 static int relate_segarc_points(const Edge *seg, const Edge *arc,
   double ix[2], double iy[2]);
 static bool relate_arc_ends_defined(const Edge *e);
@@ -27282,28 +27279,29 @@ relate_edge_point(const Edge *e, double t, double *x, double *y)
 }
 
 /**
- * @brief Add an intersection parameter to an array
+ * @brief Add the parameter of a point where an edge is met to the cuts of
+ * that edge
+ * @details The point lies on the edge, so a parameter rounded past an end
+ * stands at that end. A parameter already held is the same cut, as where two
+ * boundary edges meet the edge at the vertex they share, and is added once;
+ * any other parameter, however near, is a cut of its own, the stretch
+ * between the two a piece of the edge
  */
 static void
 relate_add_parameter(double t, double *params, int *nparams, int maxparams)
 {
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
   if (t < 0.0)
     t = 0.0;
   if (t > 1.0)
     t = 1.0;
-
-  /* Avoid inserting the same intersection several times. This is
-   * particularly important at polygon vertices where two boundary
-   * edges meet. */
   for (int i = 0; i < *nparams; i++)
   {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
+    if (params[i] == t)
       return;
   }
   if (*nparams < maxparams)
     params[(*nparams)++] = t;
+  return;
 }
 
 /**
@@ -27924,8 +27922,6 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
   Edge buf;
   const Edge *in = relate_input_edge(line, &buf);
   double lx1 = in->x1, ly1 = in->y1, lx2 = in->x2, ly2 = in->y2;
-  double dx = line->x2 - line->x1, dy = line->y2 - line->y1;
-  bool alongx = fabs(dx) >= fabs(dy);
   for (int i = 0; i < ra->nedges; i++)
   {
     const Edge *b = ra->edges[i];
@@ -27934,8 +27930,8 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
     if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x1, b->y1) != 0 ||
         cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x2, b->y2) != 0)
       continue;
-    double t1 = alongx ? (b->x1 - line->x1) / dx : (b->y1 - line->y1) / dy;
-    double t2 = alongx ? (b->x2 - line->x1) / dx : (b->y2 - line->y1) / dy;
+    double t1 = relate_any_edge_parameter(line, b->x1, b->y1);
+    double t2 = relate_any_edge_parameter(line, b->x2, b->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -27958,8 +27954,6 @@ static void
 relate_linear_area_interval(const Edge *line, double t0, double t1,
   const RelateEdges *ra, MeosDE9IM *m)
 {
-  if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-    return;
   double tm = (t0 + t1) * 0.5;
   double x, y;
   relate_edge_point(line, tm, &x, &y);
@@ -28086,19 +28080,19 @@ relate_intervals_cover(RelateInterval *intervals, int count)
     return false;
   qsort(intervals, (size_t) count, sizeof(RelateInterval),
     relate_interval_cmp);
-  if (intervals[0].t0 > MEOS_GEOM_TOLERANCE)
+  if (intervals[0].t0 > 0.0)
     return false;
   double reach = intervals[0].t1;
   for (int i = 1; i < count; i++)
   {
-    if (reach >= 1.0 - MEOS_GEOM_TOLERANCE)
+    if (reach >= 1.0)
       break;
-    if (intervals[i].t0 > reach + MEOS_GEOM_TOLERANCE)
+    if (intervals[i].t0 > reach)
       return false;
     if (intervals[i].t1 > reach)
       reach = intervals[i].t1;
   }
-  return reach >= 1.0 - MEOS_GEOM_TOLERANCE;
+  return reach >= 1.0;
 }
 
 /**
@@ -28501,7 +28495,7 @@ relate_linear_area_stop(const MeosDE9IM *m, int want, const RelateQuery *q,
  * boundary edge exactly where the two lie on one line, a sign of cross
  * products of input coordinates (#cross_product_sign), and the piece lies
  * between its ends: the boundary is split at the parameters of those ends
- * (#relate_area_edge_parameter), so the parameter @p tm of the middle of a
+ * (#relate_any_edge_parameter), so the parameter @p tm of the middle of a
  * piece lies within that stretch or outside it, read on the same doubles. A
  * circular linear edge is read at the middle of the piece within its band
  * (#point_on_arc)
@@ -28522,7 +28516,7 @@ relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
     if (e->etype == EDGE_LINEARC)
     {
       double x, y;
-      relate_area_edge_point(boundary, tm, &x, &y);
+      relate_edge_point(boundary, tm, &x, &y);
       if (point_on_arc(x, y, e))
         return true;
       continue;
@@ -28532,8 +28526,8 @@ relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
     if (cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x1, e->y1) != 0 ||
         cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x2, e->y2) != 0)
       continue;
-    double t1 = relate_area_edge_parameter(boundary, e->x1, e->y1);
-    double t2 = relate_area_edge_parameter(boundary, e->x2, e->y2);
+    double t1 = relate_any_edge_parameter(boundary, e->x1, e->y1);
+    double t2 = relate_any_edge_parameter(boundary, e->x2, e->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -28643,7 +28637,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         int n = relate_area_edge_intersection(boundary, &le, ix, iy,
           &overlap);
         for (int k = 0; k < n; k++)
-          relate_area_add_parameter(relate_area_edge_parameter(boundary,
+          relate_add_parameter(relate_any_edge_parameter(boundary,
             ix[k], iy[k]), bparams, &nbparams, maxbparams);
         /* A linear edge running along the boundary edge ends somewhere on
          * it, and the boundary is split there as well; an end that is an
@@ -28654,15 +28648,13 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           double x = endpoint == 0 ? line->x1 : line->x2;
           double y = endpoint == 0 ? line->y1 : line->y2;
           if (relate_point_on_edge(x, y, boundary, ! line->cut))
-            relate_area_add_parameter(relate_area_edge_parameter(boundary, x,
+            relate_add_parameter(relate_any_edge_parameter(boundary, x,
               y), bparams, &nbparams, maxbparams);
         }
       }
-      qsort(bparams, nbparams, sizeof(double), relate_area_parameter_cmp);
+      qsort(bparams, nbparams, sizeof(double), relate_parameter_cmp);
       for (int k = 0; k < nbparams - 1; k++)
       {
-        if (bparams[k + 1] - bparams[k] <= MEOS_GEOM_TOLERANCE)
-          continue;
         double tm = (bparams[k] + bparams[k + 1]) * 0.5;
         if (boundary->etype == EDGE_POLYSEG)
         {
@@ -28682,7 +28674,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           cocircular = lines[i]->etype == EDGE_LINEARC &&
             arc_same_circle(boundary, lines[i]);
         double x, y;
-        relate_area_edge_point(boundary, tm, &x, &y);
+        relate_edge_point(boundary, tm, &x, &y);
         if (! cocircular || relate_point_in_linear(x, y, lines, nl, false) == 2)
         {
           m->eb = 1;
@@ -28763,20 +28755,10 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
       }
     }
 
-    /* Sort and remove duplicate parameters. */
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
-    int nuniq = 0;
-    for (int j = 0; j < nparams; j++)
-    {
-      if (nuniq == 0 || fabs(params[j] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-      {
-        params[nuniq++] = params[j];
-      }
-    }
-
     /* Classify every open portion between consecutive boundary
-     * intersections. */
-    for (int j = 0; j < nuniq - 1; j++)
+     * intersections, the cuts held once each (#relate_add_parameter) */
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+    for (int j = 0; j < nparams - 1; j++)
     {
       relate_linear_area_interval(line, params[j], params[j + 1], &ra, m);
     }
@@ -29024,94 +29006,6 @@ relate_area_edges_cross(const Edge *e1, const Edge *e2)
       return arcarc_cross(e1, e2);
   }
   return false;
-}
-
-/**
- * @brief Compute a point on an areal boundary edge
- * @details 
- *   t = 0 -> first endpoint
- *   t = 1 -> second endpoint
- * Circular arcs are evaluated exactly.
- */
-static void
-relate_area_edge_point(const Edge *e, double t, double *x, double *y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    *x = e->x1 + t * (e->x2 - e->x1);
-    *y = e->y1 + t * (e->y2 - e->y1);
-    return;
-  }
-
-  /* Circular polygon boundary */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
-  double theta = e->ccw ?
-    e->theta0 + t * sweep :
-    e->theta0 - t * sweep;
-  *x = e->cx + e->radius * cos(theta);
-  *y = e->cy + e->radius * sin(theta);
-  return;
-}
-
-/**
- * @brief Return the parameter of a point on a polygon boundary edge
- * @details The parameter is read along the coordinate the edge advances most
- * along. The ends of a segment are input vertices, so it has no direction
- * exactly where they are equal, and any other segment, however short, gives
- * each point along it a parameter of its own
- */
-static double
-relate_area_edge_parameter(const Edge *e, double x, double y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    double dx = e->x2 - e->x1;
-    double dy = e->y2 - e->y1;
-    if (fabs(dx) >= fabs(dy))
-      return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
-    return (y - e->y1) / dy;
-  }
-  return relate_arc_parameter(e, x, y);
-}
-
-/**
- * @brief Add an intersection parameter to an array
- */
-static void
-relate_area_add_parameter(double t, double *params, int *nparams,
-  int maxparams)
-{
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
-  if (t < 0.0)
-    t = 0.0;
-  if (t > 1.0)
-    t = 1.0;
-  for (int i = 0; i < *nparams; i++)
-  {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
-      return;
-  }
-  if (*nparams < maxparams)
-    params[(*nparams)++] = t;
-  return;
-}
-
-/**
- * @brief Sort area-edge parameters
- */
-static int
-relate_area_parameter_cmp(const void *a, const void *b)
-{
-  const double da = *(const double *) a;
-  const double db = *(const double *) b;
-  if (da < db)
-    return -1;
-  if (da > db)
-    return 1;
-  return 0;
 }
 
 /**
@@ -29834,21 +29728,21 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
        * for the classification of the remaining portions. */
       if (relate_point_on_edge(oedge->x1, oedge->y1, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x1,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x1,
           oedge->y1), params, &nparams, maxparams);
       }
 
       if (relate_point_on_edge(oedge->x2, oedge->y2, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x2,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x2,
           oedge->y2), params, &nparams, maxparams);
       }
       /* Keep the stretch itself, not only its ends: a point of the edge inside
        * it lies ON the other boundary, and no parity test can say so */
       if (nshared < maxparams)
       {
-        double ta = relate_area_edge_parameter(edge, oedge->x1, oedge->y1);
-        double tb = relate_area_edge_parameter(edge, oedge->x2, oedge->y2);
+        double ta = relate_any_edge_parameter(edge, oedge->x1, oedge->y1);
+        double tb = relate_any_edge_parameter(edge, oedge->x2, oedge->y2);
         double lo = fmax(0.0, fmin(ta, tb));
         double hi = fmin(1.0, fmax(ta, tb));
         if (hi > lo)
@@ -29862,30 +29756,19 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
     }
     for (int k = 0; k < n; k++)
     {
-      double t = relate_area_edge_parameter(edge, ix[k], iy[k]);
-      relate_area_add_parameter(t, params, &nparams, maxparams);
+      double t = relate_any_edge_parameter(edge, ix[k], iy[k]);
+      relate_add_parameter(t, params, &nparams, maxparams);
     }
   }
 
-  qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
-  /* Remove duplicates */
-  int nuniq = 0;
-  for (int i = 0; i < nparams; i++)
+  /* Classify each open interval between consecutive cuts, held once each
+   * (#relate_add_parameter) */
+  qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+  for (int i = 0; i < nparams - 1; i++)
   {
-    if (nuniq == 0 || fabs(params[i] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-    {
-      params[nuniq++] = params[i];
-    }
-  }
-
-  /* Classify each open interval */
-  for (int i = 0; i < nuniq - 1; i++)
-  {
-    if (params[i + 1] - params[i] <= MEOS_GEOM_TOLERANCE)
-      continue;
     double t = (params[i] + params[i + 1]) * 0.5;
     double x, y;
-    relate_area_edge_point(edge, t, &x, &y);
+    relate_edge_point(edge, t, &x, &y);
     /* Every point at which this edge meets the other boundary is one of the
      * parameters it was split at, so the OPEN interval between two consecutive
      * ones touches that boundary nowhere -- unless the edge runs along it,
@@ -30049,7 +29932,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
       return false;
     /* Take the midpoint of the edge */
     double px, py;
-    relate_area_edge_point(e, 0.5, &px, &py);
+    relate_edge_point(e, 0.5, &px, &py);
     /* Estimate a local tangent, and read the size of the edge the witness
      * steps off: its length, or the length of the arc */
     double tx, ty, size;
@@ -30796,7 +30679,7 @@ relate_portion_inside_union(const Edge *e, double t, const RelateComp *comps,
   int ncomp)
 {
   double x, y;
-  relate_area_edge_point(e, t, &x, &y);
+  relate_edge_point(e, t, &x, &y);
   /* A portion is interior to the union only where components MEET: the point
    * lies on the boundary of the component it belongs to, so some OTHER
    * component has to cover a neighbourhood of it, and that component's extent
@@ -30853,8 +30736,8 @@ relate_same_portion(const Edge *a, const Edge *b)
      * circle is read as carry the same pair and bow to opposite sides, so a
      * portion is told from its complement by a point strictly inside it */
     double amx, amy, bmx, bmy;
-    relate_area_edge_point(a, 0.5, &amx, &amy);
-    relate_area_edge_point(b, 0.5, &bmx, &bmy);
+    relate_edge_point(a, 0.5, &amx, &amy);
+    relate_edge_point(b, 0.5, &bmx, &bmy);
     if (! relate_same_point(amx, amy, bmx, bmy))
       return false;
   }
@@ -31443,17 +31326,17 @@ typedef struct
 
 /**
  * @brief Sort the cuts of an edge by their parameter, as
- * #relate_area_parameter_cmp sorts the parameters
+ * #relate_parameter_cmp sorts the parameters
  */
 static int
 relate_cut_cmp(const void *a, const void *b)
 {
-  return relate_area_parameter_cmp(&((const RelateCut *) a)->t,
+  return relate_parameter_cmp(&((const RelateCut *) a)->t,
     &((const RelateCut *) b)->t);
 }
 
 /**
- * @brief Add a parameter to the cuts of an edge, as #relate_area_add_parameter
+ * @brief Add a parameter to the cuts of an edge, as #relate_add_parameter
  * adds it, recording what cuts the edge there where it is added
  */
 static void
@@ -31461,7 +31344,7 @@ relate_union_add_cut(double t, RelateCutKind kind, const Edge *by,
   double *params, RelateCut *cuts, int *nparams, int maxparams)
 {
   int n = *nparams;
-  relate_area_add_parameter(t, params, nparams, maxparams);
+  relate_add_parameter(t, params, nparams, maxparams);
   if (*nparams > n)
   {
     cuts[n].t = params[n];
@@ -31499,10 +31382,10 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
       piece->crosser[end][1] = cut->by->y1;
       piece->crosser[end][2] = cut->by->x2;
       piece->crosser[end][3] = cut->by->y2;
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
     case RELATE_CUT_ROUNDED:
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
   }
   return;
@@ -31624,11 +31507,11 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
          * is where the other one starts and ends, not the two points an
          * intersection reports for a pair that merely crosses */
         if (relate_point_on_edge(other->x1, other->y1, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x1,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x1,
             other->y1), RELATE_CUT_VERTEX1, other, params, cuts, &nparams,
             maxparams);
         if (relate_point_on_edge(other->x2, other->y2, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x2,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x2,
             other->y2), RELATE_CUT_VERTEX2, other, params, cuts, &nparams,
             maxparams);
         continue;
@@ -31639,7 +31522,7 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
         other->etype == EDGE_POLYSEG && ! other->cut) ?
         RELATE_CUT_CROSSING : RELATE_CUT_ROUNDED;
       for (int k = 0; k < n; k++)
-        relate_union_add_cut(relate_area_edge_parameter(e, ix[k], iy[k]),
+        relate_union_add_cut(relate_any_edge_parameter(e, ix[k], iy[k]),
           kind, other, params, cuts, &nparams, maxparams);
     }
     qsort(cuts, nparams, sizeof(RelateCut), relate_cut_cmp);
@@ -31647,8 +31530,6 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
     for (int k = 0; k < nparams - 1; k++)
     {
       double t0 = cuts[k].t, t1 = cuts[k + 1].t;
-      if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-        continue;
       if (relate_portion_inside_union(e, (t0 + t1) * 0.5, comps, ncomp))
         continue;
       /* The portion lies on the boundary of the union, so it is kept. An end
@@ -31887,11 +31768,11 @@ relate_stratum_iter(const LWGEOM *geom, int dim, LWGEOM **comps, int *ncomp)
 
 /**
  * @brief Return the parameter at which a point lies on an edge of any type
- * @details The area helpers read every edge that is not a straight boundary
- * as an arc, so a linear edge reaches them with no arc to read. A straight
- * edge is read as #relate_area_edge_parameter reads one: it has no direction
- * exactly where its ends are equal, and any other, however short, gives each
- * point along it a parameter of its own
+ * @details An arc, of an area or of a line, is read along its sweep
+ * (#relate_arc_parameter). A straight edge is read along the coordinate it
+ * advances most along: it has no direction exactly where its ends are equal,
+ * and any other, however short, gives each point along it a parameter of
+ * its own
  */
 static double
 relate_any_edge_parameter(const Edge *e, double x, double y)
@@ -31972,14 +31853,12 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
         double ix[2], iy[2];
         int nint = relate_any_edge_intersection(e, comps[c].edges[j], ix, iy);
         for (int k = 0; k < nint; k++)
-          relate_area_add_parameter(relate_any_edge_parameter(e, ix[k],
+          relate_add_parameter(relate_any_edge_parameter(e, ix[k],
             iy[k]), params, &nparams, maxparams);
       }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_in_area_union(x, y, comps, ncomp);
@@ -32883,25 +32762,23 @@ relate_edges_cover(const RelateEdges *r1, Edge **e2, int n2)
       double ix[2], iy[2];
       int nint = relate_any_edge_intersection(e, o, ix, iy);
       for (int k = 0; k < nint; k++)
-        relate_area_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
+        relate_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
           params, &nparams, maxparams);
       /* Where the two run along each other no isolated point is found, and
        * the stretch they share ends at an end of the other edge */
       if (o->etype != EDGE_POINT)
       {
         if (relate_point_on_edge(o->x1, o->y1, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
             params, &nparams, maxparams);
         if (relate_point_on_edge(o->x2, o->y2, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
             params, &nparams, maxparams);
       }
     }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_point_in_edges(x, y, r1, false);
