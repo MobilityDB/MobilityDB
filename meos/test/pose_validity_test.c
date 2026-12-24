@@ -140,13 +140,13 @@ int main(void)
   printf("posearr_points(posearr, 1): %s, errno %d\n",
     points ? "a geometry" : "NULL", meos_errno());
   assert(points && geo_same(points, point)); assert(meos_errno() == 0);
-  free(points); free(point);
+  meos_free(points); meos_free(point);
   points = posearr_points(posearr, 2);
   printf("posearr_points(posearr, 2): %d geometries, errno %d\n",
     points ? geo_num_geometries(points) : -1, meos_errno());
   assert(points && geo_num_geometries(points) == 2);
   assert(meos_errno() == 0);
-  free(points); free(p1); free(p2);
+  meos_free(points); meos_free(p1); meos_free(p2);
 
   /* Finalize MEOS */
   meos_finalize();

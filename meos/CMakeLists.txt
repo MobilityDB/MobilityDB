@@ -291,6 +291,7 @@ if(MEOS)
   read_header(MEOS_ERROR_H meos_error.h)
   read_header(MEOS_ALLOC_H meos_alloc.h)
   read_header(MEOS_ARRAY_H meos_array.h)
+  read_header(MEOS_ALLOC_INTERNAL_H base/meos_alloc_internal.h)
   read_header(MEOS_ARRAY_INTERNAL_H base/meos_array_internal.h)
   read_header(MEOS_GEO_H meos_geo.h)
   read_header(MEOS_JSON_H meos_json.h)
@@ -318,7 +319,10 @@ if(MEOS)
 
   # Generate meos_internal_export.h
   replace_in_header(MEOS_INTERNAL_H "#include \"temporal/meos_catalog.h\"" "#include \"meos_catalog.h\"")
-  # meos.h, which it includes, already declares what meos_array.h does
+  # meos.h, which it includes, already declares what meos_alloc.h and
+  # meos_array.h do
+  replace_in_header(MEOS_ALLOC_INTERNAL_H "#include \"meos_alloc.h\"\n" "")
+  replace_in_header(MEOS_INTERNAL_H "#include \"base/meos_alloc_internal.h\"\n" "${MEOS_ALLOC_INTERNAL_H}")
   replace_in_header(MEOS_ARRAY_INTERNAL_H "#include \"meos_array.h\"\n" "")
   replace_in_header(MEOS_INTERNAL_H "#include \"base/meos_array_internal.h\"\n" "${MEOS_ARRAY_INTERNAL_H}")
   file(WRITE "${CMAKE_BINARY_DIR}/meos_internal_export.h" "${MEOS_INTERNAL_H}")

@@ -70,6 +70,10 @@ called directly, which the allocator does not see.
    (`@param[in,out]` with a result of the same type), and a value a skip list
    takes over, is a block the allocator served: a result of MEOS, or a block
    the program allocated with the allocating function it installed.
+   `meos_alloc`, which `meos_internal.h` declares, allocates such a block
+   with the allocating function installed, the one of the C library when
+   the program installs none. The new value a merge function of a skip list
+   returns is such a block, since the list frees it.
 5. **The settings of the program come from the C library.** The paths of the
    data files (`meos_set_spatial_ref_sys_csv`, `meos_set_ways_csv`,
    `meos_set_pointcloud_schemas_xml`) and the tables PostgreSQL keeps of the
@@ -131,6 +135,8 @@ free themselves, such as the contexts of PROJ and GEOS.
 
 - `meos/include/meos_alloc.h`: `meos_initialize_allocator` and `meos_free`.
 - `meos/src/base/meos_alloc.c`: the allocator and the functions reaching it.
+- `meos/include/base/meos_alloc_internal.h`: `meos_alloc`, `meos_alloc0` and
+  `meos_realloc`, which the installed `meos_internal.h` carries.
 - `meos/src/temporal/meos.c`: `meos_initialize`, which gives liblwgeom its
   allocators.
 - `pgtypes/common/fe_memutils.c`: `palloc`, `pstrdup` and `pfree` in the MEOS
